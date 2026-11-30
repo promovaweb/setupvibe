@@ -21,6 +21,9 @@ permissions:
   contents: read
 
 jobs:
+  remote:
+    uses: ./.github/workflows/v2-remote.yml
+
   validate:
     runs-on: ubuntu-24.04
     steps:
@@ -118,7 +121,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v2.')
-    needs: [validate, containers, macos, windows]
+    needs: [validate, containers, macos, windows, remote]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

@@ -1,0 +1,31 @@
+name: SetupVibe Remote
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  primeira-instalacao:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        imagem: ["debian:12", "debian:13", "ubuntu:24.04"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Instalação, SSH, segunda execução e linguagens
+        env:
+          IMAGEM: ${{ matrix.imagem }}
+        run: bash tests/containers/remote-init.sh "$PWD/dist/setupvibe" --distro "$IMAGEM" --php
