@@ -53,7 +53,7 @@ describe("remove plan", () => {
   test("mise, Git, Composer and gem items are removed in the user's space", () => {
     const plan = removePlan([item("go"), item("tpm"), item("laravel-installer"), item("rails")], "ubuntu", { home: HOME });
     const cmds = plan.steps.map((s) => describeCmd(s.commands[0]!));
-    expect(plan.steps[0]!.commands[0]!.argv).toEqual([join(HOME, ".local", "bin", process.platform === "win32" ? "mise.exe" : "mise"), "unuse", "--global", "--yes", "go"]);
+    expect(plan.steps[0]!.commands[0]!.argv).toEqual([join(HOME, ".local", "bin", "mise"), "unuse", "--global", "--yes", "go"]);
     expect(plan.steps[1]!.commands[0]!.argv.slice(0, 3)).toEqual(["rm", "-rf", join(HOME, ".tmux", "plugins", "tpm")]);
     expect(plan.steps[1]!.commands[0]!.argv.length).toBe(3 + Object.keys(item("tpm").plugins!).length);
     expect(cmds[2]).toBe("composer global remove --no-interaction laravel/installer");
