@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, macos-15, windows-2025]
+        runner: [ubuntu-24.04, macos-15, macos-15-intel, windows-2025]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -34,6 +34,27 @@ jobs:
         run: |
           ./dist/setupvibe macos system --json --no-update-check
           ./dist/setupvibe macos init --dry-run --json
+      - name: Preparar o Mac e conferir a segunda execução
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          for rodada in 1 2; do
+            codigo=0
+            ./dist/setupvibe macos init --non-interactive --allow-elevation --yes --json > "$RUNNER_TEMP/init-macos.json" || codigo=$?
+            bun -e '
+              const [arquivo, rodada, codigo] = process.argv.slice(1);
+              const {data} = await Bun.file(arquivo).json();
+              if (!data || data.code !== Number(codigo) || !data.findings?.length) throw Error("Resultado inválido");
+              for (const item of data.findings) {
+                console.log(item.id, item.ok, item.changed ?? false);
+                if (!item.ok && item.id !== "tailscale-session") throw Error(item.detail);
+                if (rodada === "2" && item.changed) throw Error("Segunda aplicação alterou " + item.id);
+              }
+            ' "$RUNNER_TEMP/init-macos.json" "$rodada" "$codigo"
+          done
       - name: Conferir recusa a Windows Server nas edições de estação
         if: runner.os == 'Windows'
         shell: pwsh
