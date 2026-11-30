@@ -41,10 +41,10 @@ export const INSTALL_SH_URL = rawUrl("install.sh");
 export const INSTALL_PS1_URL = rawUrl("install.ps1");
 
 /** Workflow identity that signs SHA256SUMS with keyless Sigstore (same as install.sh). */
-export const SIGNING_IDENTITY_REGEXP = "^https://github.com/promovaweb/setupvibe/\\.github/workflows/v2\\.yml@refs/tags/v2\\.";
+const SIGNING_WORKFLOW = "https://github.com/promovaweb/setupvibe/.github/workflows/v2.yml";
 export const SIGNING_OIDC_ISSUER = "https://token.actions.githubusercontent.com";
 
 /** cosign command that checks the signature bundle of SHA256SUMS. */
-export function cosignVerifyArgv(sumsPath: string, bundlePath: string, cosign = "cosign"): string[] {
-  return [cosign, "verify-blob", "--bundle", bundlePath, "--certificate-identity-regexp", SIGNING_IDENTITY_REGEXP, "--certificate-oidc-issuer", SIGNING_OIDC_ISSUER, sumsPath];
+export function cosignVerifyArgv(sumsPath: string, bundlePath: string, version: string, cosign = "cosign"): string[] {
+  return [cosign, "verify-blob", "--bundle", bundlePath, "--certificate-identity", `${SIGNING_WORKFLOW}@refs/tags/v${version}`, "--certificate-oidc-issuer", SIGNING_OIDC_ISSUER, sumsPath];
 }

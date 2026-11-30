@@ -1,6 +1,7 @@
 /** Network settings, cache, Docker daemon, encrypted overlay, PM2 autostart, mise lock, inventory bump and SBOM (spec sections 6, 7, 11 and 17). */
 import "../../desktop/src/edition.ts";
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import desktopJson from "../../desktop/inventory.json";
 import serverJson from "../../server/inventory.json";
 import type { Inventory, Item } from "../inventory";
@@ -35,7 +36,9 @@ describe("network settings", () => {
     process.env.HTTPS_PROXY = "http://proxy:3128";
     try {
       expect(commandEnv({ argv: ["apt-get", "update"] }).https_proxy).toBe("http://proxy:3128");
-      expect(finalArgv({ argv: ["apt-get", "update"], sudo: true }, false)).toContain("https_proxy=http://proxy:3128");
+      const argv = finalArgv({ argv: ["apt-get", "update"], sudo: true }, false);
+      if (process.platform === "win32") expect(argv).toEqual(["apt-get", "update"]);
+      else expect(argv).toContain("https_proxy=http://proxy:3128");
     } finally {
       if (previous === undefined) delete process.env.HTTPS_PROXY;
       else process.env.HTTPS_PROXY = previous;
@@ -102,7 +105,7 @@ describe("swarm and pm2 options", () => {
     expect(ids).toContain("mise-lock");
     expect(ids.indexOf("node")).toBeLessThan(ids.indexOf("mise-lock"));
     const lock = plan.steps.find((s) => s.id === "mise-lock")!.commands;
-    expect(describeCmd(lock[0]!)).toEndWith("/.config/mise/mise.lock");
+    expect(lock[0]!.argv).toEqual(["rm", "-f", join("/home/deploy", ".config", "mise", "mise.lock")]);
     expect(describeCmd(lock[1]!)).toMatch(/lock --global --platform (linux|macos|windows)-(x64|arm64)$/);
   });
 });
@@ -178,15 +181,16 @@ describe("upgrade signature", () => {
   const { cosignVerifyArgv } = require("../repo") as typeof import("../repo");
 
   test("without cosign the signature is skipped", async () => {
-    expect(await verifySignature("https://example.invalid", "", null)).toBe("skipped");
+    expect(await verifySignature("https://example.invalid", "", "2.0.0-dev.36", null)).toBe("skipped");
   });
 
   test("the cosign command pins the v2 release workflow", () => {
-    const argv = cosignVerifyArgv("/t/SHA256SUMS", "/t/b.json");
-    expect(argv.slice(0, 4)).toEqual(["cosign", "verify-blob", "--bundle", "/t/b.json"]);
-    expect(argv).toContain("https://token.actions.githubusercontent.com");
-    expect(argv.join(" ")).toContain("workflows/v2\\.yml@refs/tags/v2\\.");
-    expect(argv.at(-1)).toBe("/t/SHA256SUMS");
+    const argv = cosignVerifyArgv("/t/SHA256SUMS", "/t/b.json", "2.0.0-dev.36");
+    expect(argv).toEqual([
+      "cosign", "verify-blob", "--bundle", "/t/b.json",
+      "--certificate-identity", "https://github.com/promovaweb/setupvibe/.github/workflows/v2.yml@refs/tags/v2.0.0-dev.36",
+      "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com", "/t/SHA256SUMS",
+    ]);
   });
 });
 

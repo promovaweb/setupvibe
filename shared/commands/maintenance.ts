@@ -248,22 +248,21 @@ export const configSubcommands = [exportCommand, importCommand];
 
 /**
  * Checks the keyless Sigstore signature of SHA256SUMS when cosign is in PATH,
- * like install.sh. Without cosign or without a bundle in the release, the
- * SHA-256 check alone applies.
+ * O checksum basta se cosign estiver ausente ou se a tag for uma das doze anteriores à assinatura.
  */
-export async function verifySignature(base: string, sumsText: string, cosign: string | null = Bun.which("cosign")): Promise<"verified" | "invalid" | "skipped"> {
-  if (!cosign) return "skipped";
+export async function verifySignature(base: string, sumsText: string, version: string, cosign: string | null = Bun.which("cosign")): Promise<"verified" | "invalid" | "skipped"> {
+  if (!cosign || /^2\.0\.0-dev\.(?:[1-9]|1[0-2])$/.test(version)) return "skipped";
   let bundle: string;
   try {
     bundle = await (await fetchWithRetries(`${base}/SHA256SUMS.sigstore.json`, 30_000)).text();
   } catch {
-    return "skipped";
+    return "invalid";
   }
   const dir = mkdtempSync(join(tmpdir(), "setupvibe-sig-"));
   try {
     writeFileSync(join(dir, "SHA256SUMS"), sumsText);
     writeFileSync(join(dir, "SHA256SUMS.sigstore.json"), bundle);
-    const r = Bun.spawnSync(cosignVerifyArgv(join(dir, "SHA256SUMS"), join(dir, "SHA256SUMS.sigstore.json"), cosign), { stdout: "ignore", stderr: "ignore" });
+    const r = Bun.spawnSync(cosignVerifyArgv(join(dir, "SHA256SUMS"), join(dir, "SHA256SUMS.sigstore.json"), version, cosign), { stdout: "ignore", stderr: "ignore" });
     return r.exitCode === 0 ? "verified" : "invalid";
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -294,7 +293,7 @@ export const upgradeCommand: Command = {
     const [bin, sums] = await Promise.all([fetchWithRetries(`${base}/${asset}`, 300_000), fetchWithRetries(`${base}/SHA256SUMS`, 30_000)]);
     const data = new Uint8Array(await bin.arrayBuffer());
     const sumsText = await sums.text();
-    const signature = await verifySignature(base, sumsText);
+    const signature = await verifySignature(base, sumsText, status.latest);
     if (signature === "invalid") return { code: ExitCode.NETWORK_OR_API, data: { ...status, signature }, text: "✗ The Sigstore signature of SHA256SUMS does not match the SetupVibe release workflow." };
     const expected = findInChecksumList(sumsText, asset);
     if (!expected) return { code: ExitCode.NETWORK_OR_API, data: status, text: `✗ ${asset} is not listed in SHA256SUMS.` };
