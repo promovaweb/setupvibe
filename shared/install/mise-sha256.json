@@ -1,0 +1,8 @@
+{
+  "mise-v2026.11.6-linux-arm64": "85dc0c3514151f8c950745f9cafaec424dd7f13f379108fb60adb1402394a3c1",
+  "mise-v2026.11.6-linux-x64": "5fb74f80aab81e0a5ca20eb6414cc69b78ae0cab1deaeb521572ed26d8d4a6e3",
+  "mise-v2026.11.6-macos-arm64": "8b9b3459f331bde1e7b830d829dddd7cda5a558063103e451fba9f976e91acdb",
+  "mise-v2026.11.6-macos-x64": "a502913a19b7e2284ed9aa1f349434245929f0cd3ae53acfd300b0ad28043c71",
+  "mise-v2026.11.6-windows-arm64.exe": "4c3a5dd008ffceb0a002bae72817f3e4a9e945ed2db7d276d06f34f286f3e92d",
+  "mise-v2026.11.6-windows-x64.exe": "7c47026a1eba747411ea23cab9ee60223b2dff190e000ff300d4b3c851fe211f"
+}
