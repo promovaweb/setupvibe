@@ -96,6 +96,18 @@ jobs:
       - run: bun run build
       - run: .\dist\setupvibe.exe desktop system --no-update-check
       - run: .\dist\setupvibe.exe desktop auto --profile essencial --dry-run
+      - name: Confere a prévia do instalador no Windows
+        shell: pwsh
+        env:
+          SETUPVIBE_INSTALL_DRY_RUN: '1'
+        run: |
+          $env:SETUPVIBE_VERSION = (Get-Content ./package.json -Raw | ConvertFrom-Json).version
+          $preview = pwsh -NoProfile -File ./install.ps1
+          if ($LASTEXITCODE -ne 0 -or $preview -notcontains "version=$env:SETUPVIBE_VERSION") { throw "Versão divergente na prévia" }
+          $env:SETUPVIBE_VERSION = '../invalida'
+          pwsh -NoProfile -File ./install.ps1
+          if ($LASTEXITCODE -ne 2) { throw "A versão inválida deve retornar 2" }
+          exit 0
       - name: PowerShell completion
         run: |
           $env:PATH = "$PWD\dist;$env:PATH"

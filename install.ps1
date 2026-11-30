@@ -8,7 +8,7 @@
 # release SHA256SUMS and installs it to %LOCALAPPDATA%\Programs\SetupVibe,
 # added to the user PATH. Remaining arguments go to the installed binary.
 #
-# Environment: SETUPVIBE_CHANNEL (stable|beta), SETUPVIBE_INSTALL_DRY_RUN=1.
+# Environment: SETUPVIBE_CHANNEL (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DRY_RUN=1.
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -22,11 +22,22 @@ if ($arch -ne 'AMD64') {
   exit 11
 }
 
-$manifest = Invoke-RestMethod -Uri "$RawBase/version.json" -UseBasicParsing
-$version = $manifest.channels.$Channel.version
+if ($Channel -notin @('stable', 'beta')) {
+  Write-Error 'Use o canal stable ou beta.' -ErrorAction Continue
+  exit 2
+}
+$version = $env:SETUPVIBE_VERSION
 if (-not $version) {
-  Write-Error "Could not read the $Channel version from $RawBase/version.json."
-  exit 5
+  $manifest = Invoke-RestMethod -Uri "$RawBase/version.json" -UseBasicParsing
+  $version = $manifest.channels.$Channel.version
+  if (-not $version) {
+    Write-Error "Could not read the $Channel version from $RawBase/version.json."
+    exit 5
+  }
+}
+if ($version -cnotmatch '\A2\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?\z') {
+  Write-Error 'Versão inválida.' -ErrorAction Continue
+  exit 2
 }
 
 $asset = 'setupvibe-windows-x64.exe'

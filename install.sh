@@ -11,7 +11,7 @@
 # root). Any remaining arguments are passed to the installed binary.
 #
 # Environment: SETUPVIBE_EDITION (remote|desktop|server|omarchy), SETUPVIBE_CHANNEL
-# (stable|beta), SETUPVIBE_INSTALL_DIR, SETUPVIBE_INSTALL_DRY_RUN=1 (print the
+# (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DIR, SETUPVIBE_INSTALL_DRY_RUN=1 (print the
 # URLs and exit).
 set -eu
 
@@ -66,10 +66,23 @@ fetch() {
   curl --proto '=https' --tlsv1.2 -fsSL --retry 3 --connect-timeout 10 "$@"
 }
 
-version=$(fetch "$RAW_BASE/version.json" | tr -d '\n' | sed -n "s/.*\"$channel\"[^{]*{[^}]*\"version\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p")
+case "$channel" in
+  stable|beta) ;;
+  *) echo "setupvibe: use o canal stable ou beta" >&2; exit 2 ;;
+esac
+version=${SETUPVIBE_VERSION:-}
 if [ -z "$version" ]; then
-  echo "setupvibe: could not read the $channel version from $RAW_BASE/version.json" >&2
-  exit 5
+  version=$(fetch "$RAW_BASE/version.json" | tr -d '\n' | sed -n "s/.*\"$channel\"[^{]*{[^}]*\"version\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p")
+  if [ -z "$version" ]; then
+    echo "setupvibe: could not read the $channel version from $RAW_BASE/version.json" >&2
+    exit 5
+  fi
+fi
+case "$version" in
+  *[!0-9A-Za-z.-]*|'') echo "setupvibe: versão inválida" >&2; exit 2 ;;
+esac
+if ! printf '%s\n' "$version" | grep -Eq '^2[.][0-9]+[.][0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$'; then
+  echo "setupvibe: versão inválida" >&2; exit 2
 fi
 
 asset="$bin-$os-$arch"
