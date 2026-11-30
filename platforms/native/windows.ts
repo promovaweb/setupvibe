@@ -56,6 +56,8 @@ export function npmCli(host: Host, name: "npm" | "npx"): string | undefined {
 async function nodeKit(host: Host): Promise<Observation> {
   const result = await probe(host, "node");
   if (!result.ok) return result;
+  const lts = await host.runner.exec({ argv: [result.path!, "-p", "process.release.lts || ''"], timeoutMs: 10000 });
+  if (lts.code || !lts.stdout.trim()) return { ...result, ok: false, detail: "Selecione Node.js LTS na instalação existente." };
   for (const name of ["npm", "npx"] as const) {
     const script = npmCli(host, name);
     const r = script && await host.runner.exec({ argv: [result.path!, script, "--version"], timeoutMs: 10000 });
@@ -112,11 +114,11 @@ function cachedBinary(host: Host, id: string, version: string): string {
   const key = id.toUpperCase();
   const name = `${id}-windows-x64.exe`;
   if (id === "specsfy") {
-    const cache = process.env.SPECSFY_CACHE_DIR || join(process.env.LOCALAPPDATA || join(host.home, "AppData", "Local"), id, "cache");
-    return process.env.SPECSFY_BINARY || join(cache, "v" + version, name);
+    const cache = host.env.SPECSFY_CACHE_DIR || join(host.env.LOCALAPPDATA || join(host.home, "AppData", "Local"), id, "cache");
+    return host.env.SPECSFY_BINARY || join(cache, "v" + version, name);
   }
-  const cache = process.env[key + "_BINARY_DIR"] || join(host.home, "." + id, "bin", "v" + version);
-  return process.env[key + "_BINARY_PATH"] || join(cache, name);
+  const cache = host.env[key + "_BINARY_DIR"] || join(host.home, "." + id, "bin", "v" + version);
+  return host.env[key + "_BINARY_PATH"] || join(cache, name);
 }
 
 /** O npm instala apenas os launchers públicos com um asset Windows confirmado no catálogo. */

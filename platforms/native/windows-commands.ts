@@ -28,7 +28,7 @@ export function windowsSelection(host: Host, ctx: Context, command: "auto" | "in
     ids = ctx.args;
     if (!ids.length) throw error.usage("Informe ao menos um item do catálogo Windows.");
   } else {
-    const answers = resolveAnswers(ctx.options, process.env, file);
+    const answers = resolveAnswers(ctx.options, host.env, file);
     const profile = answers.profile ?? "essencial";
     if (profile !== "none" && !Object.hasOwn(host.inventory.profiles, profile)) throw error.usage(`Perfil Windows desconhecido: ${profile}.`);
     if (![answers.only, answers.exclude].every(list => Array.isArray(list) && list.every(id => typeof id === "string"))) {

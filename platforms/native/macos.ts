@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fetchWithRetries, itemSteps, miseCmd, miseSteps } from "../../shared/install/methods.ts";
+import { fetchWithRetries, itemSteps, miseCmd, miseSteps, verifyOutputMatches } from "../../shared/install/methods.ts";
 import { verify } from "../../shared/state/checksum.ts";
 import { applyBlock, upsertBlock, zshBlock } from "../../shared/shell/config.ts";
 import { ensureSudo } from "../../shared/commands/execute.ts";
@@ -64,6 +64,13 @@ export function macosUnits(host: Host): Unit[] {
   };
   const steps = (id: string) => itemSteps(item(id), "macos", { inventory, arch, home });
   const localMise = miseCmd(home, "macos");
+  const pinned = async (id: string, path: string) => {
+    const observation = await probe(host, path);
+    if (observation.ok && !verifyOutputMatches(item(id), observation.detail)) {
+      return { ...observation, ok: false, detail: `${observation.detail}. Versão do catálogo: ${item(id).version}.` };
+    }
+    return observation;
+  };
   return [
     { id: "build-deps", remedy: "Execute xcode-select --install na sessão gráfica, conclua a instalação e repita o init.",
       async inspect() {
@@ -91,17 +98,17 @@ export function macosUnits(host: Host): Unit[] {
       } },
     { id: "zsh", remedy: "Confira o Zsh do sistema em /bin/zsh.", inspect: () => probe(host, "zsh") },
     { id: "mise", remedy: "Disponibilizar o mise do catálogo em ~/.local/bin/mise.",
-      inspect: () => probe(host, localMise),
+      inspect: () => pinned("mise", localMise),
       async repair() {
-        const existing = await probe(host, "mise");
+        const existing = await pinned("mise", "mise");
         if (existing.path) {
-          if (!existing.ok) throw new Error(`Confira a instalação existente de mise em ${existing.path}.`);
+          if (!existing.ok) throw new Error(`Confira o mise em ${existing.path}. ${existing.detail}`);
           mkdirSync(dirname(localMise), { recursive: true });
           symlinkSync(existing.path, localMise);
         } else await apply(host, miseSteps(item("mise"), "macos", arch, home));
       } },
     { id: "starship", requires: ["mise"], remedy: "Instalar o Starship selecionado no catálogo com mise.",
-      inspect: () => probe(host, "starship"), repair: () => apply(host, steps("starship")) },
+      inspect: () => pinned("starship", "starship"), repair: () => apply(host, steps("starship")) },
     { id: "zsh-profile", requires: ["mise", "zsh", "starship"], remedy: "Configurar o PATH e o Starship nos blocos do SetupVibe no perfil Zsh.",
       async inspect() {
         const missing = localFiles(host).filter(({ file, body }) => {

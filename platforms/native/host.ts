@@ -16,6 +16,7 @@ export interface Host {
   home: string;
   arch: string;
   detected: DetectedSystem;
+  env: NodeJS.ProcessEnv;
   inventory: Inventory;
   interactive: boolean;
   zshDir?: string;
@@ -43,7 +44,7 @@ export function localHost(edition: NativeEdition, inventory: Inventory, detected
   };
   refresh();
   const delegate = realRunner({ verbose: false });
-  return { edition, inventory, arch, detected, home, interactive, elevation, refresh, zshDir: process.env.ZDOTDIR,
+  return { edition, inventory, arch, detected, env: process.env, home, interactive, elevation, refresh, zshDir: process.env.ZDOTDIR,
     which(name) {
       if (edition === "macos" && name === "tailscale") {
         return Bun.which(name, { PATH: path }) ?? Bun.which("/Applications/Tailscale.app/Contents/MacOS/Tailscale");

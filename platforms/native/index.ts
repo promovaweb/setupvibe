@@ -1,5 +1,6 @@
 /** Adaptador de comandos para o registro central das edições macOS e Windows. */
 import { hostname, userInfo } from "node:os";
+import { writeFileSync } from "node:fs";
 import { edition } from "../../shared/core/app/edition.ts";
 import { manifest } from "../../shared/core/app/manifest.ts";
 import { AppError, error } from "../../shared/core/app/errors.ts";
@@ -64,7 +65,8 @@ function gitUnits(host: Host, identity: AnswersFile["git"]): Unit[] {
 
 /** Executa a política do host recebido. O registry seleciona e valida a sessão real. */
 export async function runNativeHost(host: Host, ctx: Context, command: "init" | "install" | "auto" | "doctor"): Promise<Result> {
-  const dry = !!ctx.options["dry-run"];
+  const planFile = command === "auto" && typeof ctx.options.plan === "string" ? ctx.options.plan : undefined;
+  const dry = !!ctx.options["dry-run"] || !!planFile;
   const apply = !dry && (command !== "doctor" || !!ctx.options.fix);
   let units = host.edition === "macos" ? macosUnits(host) : windowsUnits(host);
   let file: AnswersFile = {};
@@ -95,15 +97,18 @@ export async function runNativeHost(host: Host, ctx: Context, command: "init" | 
         nativeHost: { target, findings } });
     }
     const nextAction = pending[0]?.action;
-    return { code, data: { code, edition: host.edition, target, dryRun: dry, ready: !pending.length,
-      steps: pending.map(f => f.action), findings, nextAction },
+    const steps = units.filter(u => findings.some(f => f.id === u.id && (!f.ok || f.changed)))
+      .map(u => ({ id: u.id, description: u.remedy }));
+    const data = { code, edition: host.edition, system: host.detected, target, dryRun: dry, ready: !pending.length,
+      items: units.map(u => u.id).filter(id => host.inventory.items.some(i => i.id === id)), steps, findings, nextAction };
+    if (planFile) writeFileSync(planFile, JSON.stringify(data, null, 2) + "\n");
+    return { code, data,
       text: findings.map(f => `${f.ok ? "✓" : "·"} ${f.id}  ${f.detail}${f.action ? "\n  " + f.action : ""}`).join("\n") };
   } finally { release?.(); }
 }
 
 /** Substitui comandos homônimos. A edição macOS preserva install do catálogo compartilhado. */
-export function nativeHostCommands(id: NativeEdition): Command[] {
-  const get = (ctx: Context) => session(id, ctx);
+export function nativeHostCommands(id: NativeEdition, get = (ctx: Context) => session(id, ctx)): Command[] {
   const commands: Command[] = [
     { name: "init", description: "Prepara a conta atual e verifica os componentes do kit nativo.",
       options: [...options, { name: "--config", argument: { name: "arquivo" }, description: "Respostas JSON com git.name e git.email opcionais." }],
@@ -128,6 +133,7 @@ export function nativeHostCommands(id: NativeEdition): Command[] {
     { name: "auto", description: "Prepara a seleção do Windows sem diálogos.",
       options: [...options,
         { name: "--config", argument: { name: "arquivo" }, description: "Usa as respostas de config export." },
+        { name: "--plan", argument: { name: "arquivo" }, description: "Salva a prévia da seleção em JSON." },
         { name: "--profile", argument: { name: "perfil" }, description: "Começa com o kit essencial ou o perfil vazio none." },
         { name: "--only", argument: { name: "ids" }, description: "Acrescenta os IDs separados por vírgulas." },
         { name: "--exclude", argument: { name: "ids" }, description: "Retira os IDs separados por vírgulas." }],

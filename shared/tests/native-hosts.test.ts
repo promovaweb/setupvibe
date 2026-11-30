@@ -4,7 +4,8 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { edition } from "../core/app/edition.ts";
+import { edition, withEdition } from "../core/app/edition.ts";
+import { root } from "../core/cli/commands.ts";
 import type { Context, Command } from "../core/cli/registry.ts";
 import { parse } from "../core/cli/parser.ts";
 import { realRunner, type Cmd, type CmdResult } from "../exec/runner.ts";
@@ -37,7 +38,7 @@ function windows(programs: string[]) {
   const files = new Set(["powershell.exe", ...programs]);
   const calls: Cmd[] = [];
   const host: Host = {
-    edition: "windows", detected, home: folder(), inventory: inventory(), arch: "x64", interactive: false, elevation: false,
+    edition: "windows", detected, env: {}, home: folder(), inventory: inventory(), arch: "x64", interactive: false, elevation: false,
     refresh() {}, which: name => files.has(name) ? name : null,
     runner: { dryRun: false, exec: async cmd => {
       calls.push(cmd);
@@ -99,7 +100,7 @@ test("uma cópia com defeito e um instalador sem efeito não geram sucesso", asy
   host.elevation = true;
   host.runner.exec = async cmd => {
     calls.push(cmd);
-    return cmd.argv[0] === "git" ? fail("Git quebrado") : ok();
+    return cmd.argv[0] === "git" ? fail("Git quebrado") : ok("1.0");
   };
   const result = await reconcile(selectedWindowsUnits(windowsUnits(host), ["git", "node", "typescript", "tailscale"]), true);
   expect(result.filter(i => i.ok)).toEqual([]);
@@ -136,6 +137,9 @@ test("auto Windows limita a seleção implícita, respeita o arquivo e recusa pr
   const file = join(host.home, "respostas.json");
   writeFileSync(file, JSON.stringify({ profile: "none", only: ["clickupfy"] }));
   expect(ids(await preview({ config: file }))).toEqual(["node", "clickupfy"]);
+  const plan = join(host.home, "plano.json");
+  await runNativeHost(host, context([], { config: file, plan }), "auto");
+  expect(JSON.parse(readFileSync(plan, "utf8"))).toMatchObject({ dryRun: true, items: ["node", "clickupfy"] });
   expect(ids(await preview({ profile: "none", only: "git,tailscale", exclude: "tailscale" }))).toEqual(["git"]);
   await expect(preview({ only: "astrofy" })).rejects.toMatchObject({ code: 11 });
   await expect(preview({ only: "wsl" })).rejects.toMatchObject({ code: 6 });
@@ -158,7 +162,14 @@ test("install registra o CLI opcional após npm e verificação de versão; list
       writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "@promovaweb/clickupfy", version: tool.version }));
       writeFileSync(shim, "");
     }
-    if (cmd.env?.SETUPVIBE_TOOL) { calls.push(cmd); return ok("clickupfy " + tool.version); }
+    if (cmd.env?.SETUPVIBE_TOOL) {
+      const dir = join(host.home, ".clickupfy", "bin", "v" + tool.version);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "clickupfy-windows-x64.exe"), "");
+      calls.push(cmd);
+      return ok("clickupfy " + tool.version);
+    }
+    if (cmd.argv[0]?.endsWith("clickupfy-windows-x64.exe")) { calls.push(cmd); return ok("clickupfy " + tool.version); }
     return previousExec(cmd);
   };
   const before = process.env.SETUPVIBE_HOME;
@@ -177,7 +188,15 @@ test("install registra o CLI opcional após npm e verificação de versão; list
     const rows = (list.data as { items: { id: string; status: string }[] }).items;
     expect(rows.find(i => i.id === "clickupfy")?.status).toBe("installed");
     expect(rows.find(i => i.id === "astrofy")?.status).toBe("unsupported");
-    expect(calls).toHaveLength(0);
+    expect(calls.every(c => c.argv[0]?.endsWith("clickupfy-windows-x64.exe"))).toBe(true);
+    const commands = nativeHostCommands("windows", () => host);
+    expect((await invoke(commands, ["check", "clickupfy"])).code).toBe(0);
+    rmSync(join(host.home, ".clickupfy", "bin", "v" + tool.version, "clickupfy-windows-x64.exe"));
+    const incomplete = await windowsList(host, context([], { category: "promovaweb" }));
+    expect((incomplete.data as { items: object[] }).items).toContainEqual(expect.objectContaining({ id: "clickupfy", status: "failed" }));
+    expect((await invoke(commands, ["check", "clickupfy"])).code).toBe(10);
+    expect((await invoke(commands, ["check"])).code).toBe(10);
+    expect(calls.some(mutates)).toBe(false);
   } finally {
     if (before === undefined) delete process.env.SETUPVIBE_HOME;
     else process.env.SETUPVIBE_HOME = before;
@@ -189,14 +208,43 @@ test("skill usa o npx nativo com pin e conserva os argumentos literais do passth
   const dir = join(host.home, "node_modules", "npm", "bin");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "npx-cli.js"), "process.stdout.write(JSON.stringify(process.argv.slice(2)))");
-  host.which = name => name === "node" ? Bun.which("node") : name === "npx.cmd" ? join(host.home, name) : null;
+  const js = Bun.which("node") ?? process.execPath;
+  host.which = name => name === "node" ? js : name === "npx.cmd" ? join(host.home, name) : null;
   const commands = [windowsSkillCommand(() => host)];
-  const plan = await invoke(commands, ["skill", "install", "herdrfy", "--dry-run"]);
+  const plan = await invoke(commands, ["skill", "install", "herdrfy", "--scope", "user", "--dry-run"]);
   const [skill] = (plan.data as { results: { argv: string[] }[] }).results;
-  expect(skill?.argv.slice(0, 2)).toEqual([Bun.which("node")!, join(dir, "npx-cli.js")]);
+  expect(skill?.argv.slice(0, 2)).toEqual([js, join(dir, "npx-cli.js")]);
   const result = await invoke(commands, ["skill", "vercel", "--", "list", "dois termos", "&echo"]);
   const args = JSON.parse((result.data as { output: string }).output);
   expect(args).toEqual(["--yes", expect.stringMatching(/^--package=skills@\d+\.\d+\.\d+$/), "--", "skills", "list", "dois termos", "&echo"]);
+});
+
+test("registry Windows substitui os verbos do Desktop e update/remove recusam antes de chamar provedores", async () => {
+  const { host, calls } = windows([]);
+  const native = nativeHostCommands("windows", () => host);
+  const registered = withEdition("windows", () => root.subcommands!);
+  for (const cmd of native) expect(registered.filter(c => c.name === cmd.name).map(c => c.description)).toEqual([cmd.description]);
+  expect((edition("windows").inventory as Inventory).items.some(i => i.id === "mise")).toBe(false);
+  for (const argv of [["update"], ["update", "--dry-run"], ["remove", "git", "--include-native", "--yes"], ["remove", "clickupfy", "--dry-run"]]) {
+    await expect(invoke(native, argv)).rejects.toMatchObject({ code: 11, details: { reason: "unsupported-operation", operation: argv[0] } });
+  }
+  expect(calls).toHaveLength(0);
+});
+
+test.skipIf(process.platform !== "darwin" && process.platform !== "win32")("CLI do host nativo executa prévia sem instalação", () => {
+  const id = process.platform === "darwin" ? "macos" : "windows";
+  const home = folder();
+  const child = Bun.spawnSync([process.execPath, join(import.meta.dir, "../../main.ts"), id, "init", "--dry-run", "--non-interactive", "--json"], {
+    stdin: "ignore", env: { ...process.env, SETUPVIBE_HOME: join(home, "estado") },
+  });
+  const json = JSON.parse(child.stdout.toString());
+  if (id === "windows" && json.error?.code === 11) {
+    expect(json.error.message).toContain("cliente");
+  } else {
+    expect(child.exitCode).toBe(0);
+    expect(json.data).toMatchObject({ edition: id, dryRun: true });
+    expect(json.data.findings.length).toBeGreaterThan(0);
+  }
 });
 
 test("o adaptador rejeita a edição incompatível antes de criar estado", async () => {
@@ -206,21 +254,47 @@ test("o adaptador rejeita a edição incompatível antes de criar estado", async
   }
 });
 
+test("política macOS prepara Starship e o perfil com executáveis simulados em qualquer runner", async () => {
+  const home = folder();
+  const inventory = edition("macos").inventory as Inventory;
+  const installed = new Set(["git", "zsh", "xcode-select", "tailscale", join(home, ".local", "bin", "mise")]);
+  const calls: Cmd[] = [];
+  const host: Host = { edition: "macos", detected: { ...detected, system: "macos", arch: "arm64" }, env: {}, arch: "arm64",
+    home, inventory, interactive: false, elevation: false, refresh() {},
+    which: name => installed.has(name) ? name : null, runner: { dryRun: false, exec: async cmd => {
+      calls.push(cmd);
+      if (cmd.argv.includes("use")) installed.add("starship");
+      if (cmd.argv.includes("status")) return ok('{"BackendState":"Running"}');
+      const id = basename(cmd.argv[0]!);
+      return ok(inventory.items.find(i => i.id === id)?.version || "1.0");
+    } },
+  };
+  const units = macosUnits(host);
+  expect((await reconcile(units, true)).filter(f => !f.ok)).toEqual([]);
+  expect((await reconcile(units, true)).every(f => f.ok && !f.changed)).toBe(true);
+  expect(calls.filter(c => c.argv.includes("use"))).toHaveLength(1);
+  expect(calls.some(c => c.sudo || c.argv.some(arg => /[.]exe$/.test(arg)))).toBe(false);
+  expect(readFileSync(join(home, ".zshrc"), "utf8")).toContain("starship init zsh");
+});
+
 test.skipIf(process.platform === "win32")("macOS adota mise e Git, prepara o perfil e preserva a segunda execução", async () => {
   const home = folder();
   const bin = join(home, "bin");
   mkdirSync(bin);
   const calls: Cmd[] = [];
   const stub = (name: string, body = "echo 1.0") => writeFileSync(join(bin, name), "#!/bin/sh\n" + body + "\n", { mode: 0o755 });
-  for (const name of ["git", "mise", "xcode-select", "zsh"]) stub(name);
+  const macInventory = edition("macos").inventory as Inventory;
+  const version = (id: string) => macInventory.items.find(item => item.id === id)!.version;
+  for (const name of ["git", "xcode-select", "zsh"]) stub(name);
+  stub("mise", "echo " + version("mise"));
   stub("tailscale", 'if [ "$1" = status ]; then echo \'{"BackendState":"Running"}\'; else echo 1.0; fi');
   const local = join(home, ".local", "bin", "mise");
   const runner = realRunner();
-  const host: Host = { edition: "macos", detected: { ...detected, system: "macos", arch: "arm64" }, arch: "arm64", home, inventory: edition("macos").inventory as Inventory, refresh() {},
+  const host: Host = { edition: "macos", detected: { ...detected, system: "macos", arch: "arm64" }, env: {}, arch: "arm64", home, inventory: edition("macos").inventory as Inventory, refresh() {},
     which: name => { const f = name === local ? local : join(bin, name); return existsSync(f) ? f : null; },
     elevation: false, interactive: false, runner: { dryRun: false, exec: async cmd => {
       calls.push(cmd);
-      if (cmd.argv.includes("use") && cmd.argv.some(a => a.startsWith("starship@"))) stub("starship");
+      if (cmd.argv.includes("use") && cmd.argv.some(a => a.startsWith("starship@"))) stub("starship", "echo " + version("starship"));
       return runner.exec(cmd);
     } },
   };
