@@ -4,7 +4,7 @@ Especificação de 30/11/2026 para a branch v2. A primeira entrega de produto co
 
 ## Como obter o executável disponível hoje
 
-O instalador escolhe o arquivo pelo SO e pela CPU. Bun é dependência de build. O aluno precisa do executável nativo, acesso HTTPS ao GitHub e permissão de escrita no destino. A pessoa pode instalar o programa antes de ter Node, npm, mise ou um projeto. A v2 está em pré-release. O manifesto consultado na revisão apontou `2.0.0-dev.34` tanto em `stable` quanto em `beta`. Registrar a versão efetiva em cada teste. [Release conferida](https://github.com/promovaweb/setupvibe/releases/tag/v2.0.0-dev.34).
+O instalador escolhe o arquivo pelo SO e pela CPU. Bun é dependência de build. O aluno precisa do executável nativo, acesso HTTPS ao GitHub e permissão de escrita no destino. A pessoa pode instalar o programa antes de ter Node, npm, mise ou um projeto. A v2 está em pré-release. O canal `beta` seleciona a pré-release com a edição Remote. Confira o número de versão antes de preparar a máquina. [Releases do SetupVibe](https://github.com/promovaweb/setupvibe/releases).
 
 ### Debian, Ubuntu, macOS e Omarchy
 
@@ -18,7 +18,7 @@ setupvibe --version
 setupvibe --help
 ```
 
-A prévia imprime versão, URL, checksum e destino. O script verifica o SHA-256 antes de instalar. Com `cosign` e o bundle disponíveis, também confere a assinatura. O usuário comum recebe `~/.local/bin/setupvibe`; root instala em `/usr/local/bin/setupvibe`. Se `setupvibe` ainda não estiver no PATH, rode pelo caminho impresso. Para a sessão do usuário comum, use `export PATH="$HOME/.local/bin:$PATH"`. Em imagens Debian mínimas, instalar `ca-certificates` e `curl` pelo APT com privilégios administrativos antes do download. [Instalador Unix](../install.sh).
+Para reproduzir uma instalação, informe a versão com `SETUPVIBE_VERSION=2.0.0-dev.35` no ambiente do instalador. A prévia imprime versão, URL, checksum e destino. O script verifica o SHA-256 antes de instalar. Com `cosign` e o bundle disponíveis, também confere a assinatura. O usuário comum recebe `~/.local/bin/setupvibe`; root instala em `/usr/local/bin/setupvibe`. Se `setupvibe` ainda não estiver no PATH, rode pelo caminho impresso. Para a sessão do usuário comum, use `export PATH="$HOME/.local/bin:$PATH"`. Em imagens Debian mínimas, instalar `ca-certificates` e `curl` pelo APT com privilégios administrativos antes do download. [Instalador Unix](../install.sh).
 
 ### Windows nativo e host do WSL
 
@@ -41,9 +41,9 @@ O script instala o arquivo Windows x64, compara o SHA-256 e inclui o diretório 
 
 Na página da mesma release, baixar `SHA256SUMS` e o arquivo `setupvibe-linux-{x64,arm64}`, `setupvibe-darwin-{x64,arm64}` ou `setupvibe-windows-x64.exe` correspondente. Comparar a linha do nome exato com `sha256sum ARQUIVO` no Linux, `shasum -a 256 ARQUIVO` no Mac ou `Get-FileHash -Algorithm SHA256 ARQUIVO` no PowerShell. Com hashes iguais, copiar para o destino acima com o nome `setupvibe` e modo 0755 em Unix, ou `setupvibe.exe` no Windows. Para instalação offline, transferir o binário e os comprovantes da mesma versão. O preparo posterior ainda precisa de fontes de pacotes acessíveis ou cache íntegro. Em falha de rede, arquitetura ou checksum, manter o executável anterior e repetir a obtenção. Para reproduzir uma versão específica, usar seus assets por tag.
 
-## Testar a edição Remote na árvore de desenvolvimento
+## Preparar uma VPS com a edição Remote
 
-Compile com `bun run build` no repositório do SetupVibe e copie `dist/setupvibe` para `/usr/local/bin/setupvibe` na VPS Debian ou Ubuntu. O instalador público continua entregando a versão da release. Na primeira sessão como root, rode:
+Com o script obtido acima, execute `SETUPVIBE_CHANNEL=beta sh install-setupvibe.sh --edition remote` no console da VPS. Confira a versão com `setupvibe --version`. Como root, coloque a chave **pública** de quem vai usar a máquina em `./dev.pub` e rode:
 
 ```bash
 setupvibe remote init --user dev --ssh-key ./dev.pub --dry-run
