@@ -32,7 +32,7 @@ import type { Command } from "./registry.ts";
 export const root: Command = {
   name: manifest.bin,
   get description() { return manifest.description; },
-  get subcommands() { return [editionCommand, tuiCommand, systemCommand, manifest.edition === "remote" ? remoteInitCommand : initCommand, autoCommand, ...(manifest.edition === "remote" ? [remoteTailscaleCommand] : []), ...inventoryCommands, checkCommand, shellCommand, ...(manifest.edition === "omarchy" ? [] : [migrateCommand]), upgradeCommand, skillCommand, reportCommand, selfCommand, sshCommand, userCommand, ...(manifest.edition === "omarchy" ? [] : [securityCommand]), ...(manifest.edition === "server" ? [swarmCommand] : []), aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root)]; },
+  get subcommands() { return [editionCommand, tuiCommand, systemCommand, manifest.edition === "remote" ? remoteInitCommand : initCommand, autoCommand, ...(manifest.edition === "remote" ? [remoteTailscaleCommand] : []), ...inventoryCommands, checkCommand, shellCommand, ...(manifest.edition === "omarchy" ? [] : [migrateCommand]), upgradeCommand, skillCommand, reportCommand, selfCommand, sshCommand, userCommand, ...(["desktop", "server"].includes(manifest.edition) ? [securityCommand] : []), ...(manifest.edition === "server" ? [swarmCommand] : []), aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root)]; },
   examples: [
     `${manifest.bin}`,
     `${manifest.bin} system`,

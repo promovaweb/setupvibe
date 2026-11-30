@@ -1,3 +1,4 @@
+import { remoteDocs } from "../../remote/src/docs.ts";
 import { edition, registerEdition } from "../../shared/core/app/edition.ts";
 import overview from "../docs/README.md" with { type: "text" };
 import cli from "../docs/cli.md" with { type: "text" };
@@ -33,6 +34,7 @@ registerEdition({
   ...edition("desktop"),
   id: "remote",
   title: "SetupVibe Remote",
+  docs: remoteDocs,
   description: "Ambiente remoto de desenvolvimento em Debian e Ubuntu.",
   inventory: { ...inventory, edition: "remote", systems: ["debian", "ubuntu", "wsl"] },
 });

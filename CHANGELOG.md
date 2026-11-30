@@ -6,6 +6,7 @@ All notable changes to **SetupVibe** are documented in this file.
 
 - Implementa `remote init` no Debian e Ubuntu, com conta de trabalho, acesso por chave, Git, Zsh, mise, Starship, OpenSSH, Tailscale e diagnóstico da instalação. A execução seguinte confere os pacotes e preserva as credenciais da conta.
 - O `doctor` reconhece ferramentas instaladas pelo gerenciador nativo. A edição Remote informa o estado do daemon e do pareamento e oferece login com QR e gerenciamento de rotas privadas do Tailscale Serve.
+- A ajuda embutida da Remote documenta a VPS em português e inglês. A árvore da edição mostra os comandos de desenvolvimento remoto.
 - Acrescenta o roteiro da primeira instalação e o plano das cinco edições. A matriz da Remote verifica Debian 12, Debian 13 e Ubuntu 24.04 em x64 e ARM64 antes da publicação da pré-release.
 
 ---
