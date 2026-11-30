@@ -242,7 +242,7 @@ function runPowerShell(fixture: Fixture, options: { version?: string } = {}) {
     `$env:USERPROFILE = '${quote(home)}'`,
     `$fixtures = '${quote(fixture.fixtures)}'`,
     `$testBin = '${quote(fixture.bin)}'`,
-    "$env:Path = $testBin + [IO.Path]::PathSeparator + $env:Path",
+    "$env:PATH = $testBin + [IO.Path]::PathSeparator + $env:PATH",
     "$verifier = Get-Command cosign -CommandType Application -ErrorAction Stop",
     "if ((Split-Path $verifier.Source -Parent) -ne $testBin) { throw 'O verificador de teste deve vir da pasta temporária.' }",
     "$savedUserPath = [Environment]::GetEnvironmentVariable('Path', 'User')",
