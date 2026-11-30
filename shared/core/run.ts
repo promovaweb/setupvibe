@@ -25,18 +25,18 @@ function fail(argv: string[], error: AppError): number {
 }
 
 /** Dispatches before parsing the edition-specific command tree. */
-export async function dispatch(argv: string[], sourceEdition?: EditionId): Promise<number> {
-  const explicit = isEdition(argv[0]) ? argv[0] : undefined;
-  if (explicit) argv.shift();
+export async function dispatch(input: readonly string[], sourceEdition?: EditionId): Promise<number> {
+  const explicit = isEdition(input[0]) ? input[0] : undefined;
+  const argv = input.slice(explicit ? 1 : 0);
   const legacy = legacyServerInvocation() ? "server" : undefined;
   const command = commandOf(argv);
   const tty = Boolean(process.stdin.isTTY && process.stdout.isTTY);
   const tui = command === "tui" || (argv.length === 0 && tty);
   let saved: EditionId | undefined;
   try {
-    saved = savedEdition();
+    if (!explicit && !legacy && !sourceEdition) saved = savedEdition();
   } catch (error) {
-    if (!explicit && !legacy && !sourceEdition && !metadataOnly(argv)) {
+    if (!metadataOnly(argv)) {
       return fail(argv, new AppError(ExitCode.CONFIG, `Cannot read the saved edition: ${(error as Error).message}`));
     }
   }
@@ -44,7 +44,7 @@ export async function dispatch(argv: string[], sourceEdition?: EditionId): Promi
   const selected = explicit ?? legacy ?? sourceEdition ?? saved ?? (tui ? undefined : implicit);
   const chooseEdition = !selected && tui && !metadataOnly(argv);
   const common = command === "edition" || (command === "mcp" && !argv.includes("install")) || command === "completion"
-    || (argv.length === 0 && !tty) || metadataOnly(argv, HELP_VERSION_FLAGS);
+    || (argv.length === 0 && !tty) || metadataOnly(argv);
   if (!selected && !chooseEdition && !common) return fail(argv, new AppError(ExitCode.EDITION_REQUIRED, EDITION_REQUIRED));
   if (!selected && command === "tui" && !tty && !metadataOnly(argv)) {
     return fail(argv, new AppError(ExitCode.NO_TTY, "The TUI needs an interactive terminal."));
@@ -55,6 +55,10 @@ export async function dispatch(argv: string[], sourceEdition?: EditionId): Promi
   }
   try {
     await startup(argv, edition().id, { chooseEdition, common: !selected && common });
+    if (selected === "wsl" && command && ["auto", "install", "update", "remove", "skill", "shell", "user"].includes(command) && !metadataOnly(argv)) {
+      throw new AppError(ExitCode.USAGE, `Para operar o stack Linux, execute setupvibe remote ${command} dentro da distro escolhida.`,
+        { edition: "wsl", target: "windows", nextAction: "setupvibe wsl distro list" });
+    }
   } catch (error) {
     if (error instanceof AppError) return fail(argv, error);
     throw error;

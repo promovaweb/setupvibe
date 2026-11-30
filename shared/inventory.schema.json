@@ -26,6 +26,9 @@
       "enum": [
         "desktop",
         "remote",
+        "macos",
+        "windows",
+        "wsl",
         "server",
         "omarchy"
       ]

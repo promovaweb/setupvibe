@@ -28,7 +28,7 @@ export const systemCommand: Command = {
     const detected = detectSystem(inventory.systems);
     const update = ctx.options["no-update-check"] ? undefined : await checkForUpdate(manifest.version, "stable");
     const v1 = detectV1Here(homedir());
-    const data = { edition: manifest.edition, ...detected, update, setupvibe1: v1 };
+    const data = { edition: manifest.edition, modules: edition().capabilities, ...detected, update, setupvibe1: v1 };
     const yes = (b: boolean) => (b ? "yes" : "no");
     return {
       data,

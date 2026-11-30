@@ -20,6 +20,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { baseDir } from "../core/config/paths.ts";
+import { currentEditionId } from "../core/app/edition.ts";
 import { manifest } from "../core/app/manifest.ts";
 
 export const STATE_FILES = ["config.json", "selection.json", "external.json", "edition.json"] as const;
@@ -44,6 +45,8 @@ export function registerMigration(file: StateFile, fromVersion: number, migrate:
 
 /** Path of a file or folder under the data directory. */
 export function statePath(...parts: string[]): string {
+  // A escolha do usuário vale para todas as edições. Os recibos WSL pertencem ao host.
+  if (currentEditionId() === "wsl" && parts[0] !== "edition.json") return join(baseDir(), "editions", "wsl", ...parts);
   return join(baseDir(), ...parts);
 }
 

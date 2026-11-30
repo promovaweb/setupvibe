@@ -15,9 +15,9 @@ import type { DetectedSystem } from "../system/detect.ts";
 
 const fixture: DetectedSystem = { system: "debian", id: "debian", name: "Debian", version: "13", headless: true, variant: "remote-headless", arch: "x64", wsl: false, publicIp: false };
 
-test("Windows e macOS usam a Desktop quando nenhuma edição foi salva", () => {
-  expect(platformEdition("win32")).toBe("desktop");
-  expect(platformEdition("darwin")).toBe("desktop");
+test("Windows e macOS usam a edição nativa quando nenhuma edição foi salva", () => {
+  expect(platformEdition("win32")).toBe("windows");
+  expect(platformEdition("darwin")).toBe("macos");
   expect(platformEdition("linux")).toBeUndefined();
 });
 

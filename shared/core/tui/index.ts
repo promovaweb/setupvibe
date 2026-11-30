@@ -23,7 +23,7 @@ import { icon } from "../../tui/icons.ts";
 import { hasText, otherLanguage, resetTuiLanguage, setTuiLanguage, tr, tuiLanguage } from "../../tui/i18n.ts";
 import { readSettings, getPath, setPath, writeSettings } from "../config/settings.ts";
 import { glyphs, currentTheme, themes, type Theme } from "./theme.ts";
-import { home, screens } from "./screens/index.ts";
+import { home, availableScreens } from "./screens/index.ts";
 import type { ScreenContext, Screen, ScreenKey } from "./screen.ts";
 
 export interface TuiOptions {
@@ -139,6 +139,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   let mounted = new Map<string, Renderable>();
   let active: Screen | undefined;
   let helpBox: BoxRenderable | undefined;
+  let focusBeforeHelp: Renderable | null = null;
   let picker: BoxRenderable | undefined;
   const suggested = suggestedEdition();
   let choice = EDITIONS.indexOf(suggested);
@@ -207,7 +208,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     build(app ? home.id : options.initialTab ?? defaultInitialTab());
   };
 
-  const all = (): Screen[] => [home, ...screens];
+  const all = (): Screen[] => [home, ...availableScreens()];
   const find = (id: string) => all().find((s) => s.id === id);
 
   const context: ScreenContext = {
@@ -215,18 +216,23 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     theme,
     open: (id) => show(id),
     goTo: (id) => show(id),
+    refreshKeys: () => refreshFooter(),
     back: () => show(home.id),
     quit,
   };
 
   const closeHelp = () => {
     if (!helpBox) return;
-    renderer.root.remove(helpBox);
+    helpBox.destroyRecursively();
     helpBox = undefined;
+    if (focusBeforeHelp && !focusBeforeHelp.isDestroyed) focusBeforeHelp.focus();
+    focusBeforeHelp = null;
   };
 
   const toggleHelp = () => {
     if (helpBox) return closeHelp();
+    focusBeforeHelp = renderer.currentFocusedRenderable;
+    focusBeforeHelp?.blur();
     helpBox = new BoxRenderable(renderer, {
       position: "absolute",
       right: 2,
@@ -258,7 +264,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     const rows: Array<[string, string]> = [
       ["←↑↓→  h j k l", tr("help.tabs")],
       ["Enter", tr("help.next")],
-      [`1 … ${screens.length}`, tr("help.go")],
+      [`1 … ${availableScreens().length}`, tr("help.go")],
       ["Esc  Backspace", tr("help.back")],
       ["L", tr("help.language")],
       ["T", tr("help.theme")],
@@ -280,13 +286,33 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
 
   const globalKeys = (onHome: boolean): ScreenKey[] => [
     ...(onHome ? [] : [{ key: "esc", action: tr("global.back"), press: "escape" }]),
-    { key: `1-${screens.length}`, action: tr("global.go") },
+    { key: `1-${availableScreens().length}`, action: tr("global.go") },
     { key: "E", action: tr("global.edition"), press: "E" },
     { key: "L", action: tr("global.language"), press: "L" },
     { key: "T", action: tr("global.theme"), press: "T" },
     { key: "?", action: tr("global.help"), press: "?" },
     { key: "q", action: tr("global.quit"), press: "q" },
   ];
+
+  let footerSignature = "";
+  function refreshFooter() {
+    if (!active || !app) return;
+    const keys = active.keys ?? [];
+    const globals = globalKeys(active === home);
+    const signature = JSON.stringify([renderer.width, keys, globals]);
+    if (footer && signature === footerSignature) return;
+    footer?.destroyRecursively();
+    footerSignature = signature;
+    footer = keyBar(renderer, theme, keys, globals, handleFooter);
+    app.add(footer);
+  }
+
+  /** Clicar numa tecla global continua funcionando durante a digitação. */
+  function handleFooter(key: string) {
+    if (key === "q") return quit();
+    if (key === "?") return toggleHelp();
+    handle(key);
+  }
 
   /** Shows the Home or a module, mounting it on first use. */
   const show = (id: string) => {
@@ -314,9 +340,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
       moduleBar.visible = !onHome;
       moduleTitle.content = onHome ? "" : t`${fg(theme.accent)(icon(screen.id))}  ${bold(fg(theme.textStrong)(screen.title))}   ${fg(theme.textDim)(hasText(`sub.${screen.id}`) ? tr(`sub.${screen.id}` as never) : screen.description)}`;
     }
-    if (footer) app.remove(footer);
-    footer = keyBar(renderer, theme, screen.keys ?? [], globalKeys(onHome), handle);
-    app.add(footer);
+    refreshFooter();
   };
 
   /** Builds the whole interface in the current language, keeping the open screen. */
@@ -330,6 +354,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
 
     const root = new BoxRenderable(renderer, { width: "100%", height: "100%", flexDirection: "column", backgroundColor: theme.background });
     root.onMouseDown = () => closeHelp();
+    root.onSizeChange = () => refreshFooter();
     app = root;
 
     // Header band: brand pill, version and where you are on the left; clock, PT · EN and the system on the right.
@@ -422,8 +447,13 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   /** Handles a key by name: the open screen first, then the global keys. */
   function handle(name: string): void {
     if (picker) return pickKey(name);
-    if (name === "E") return openPicker();
+    if (helpBox) {
+      if (["?", "escape", "backspace"].includes(name)) closeHelp();
+      else if (name === "q") quit();
+      return;
+    }
     if (active?.onKey?.(name, context)) return;
+    if (name === "E") return openPicker();
     const onHome = active === home;
     switch (name) {
       case "q":
@@ -431,8 +461,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
         return;
       case "escape":
       case "backspace":
-        if (helpBox) closeHelp();
-        else if (onHome) {
+        if (onHome) {
           if (name === "escape") quit();
         } else show(home.id);
         return;
@@ -449,7 +478,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
         break;
     }
     if (/^[1-9]$/.test(name)) {
-      const module = screens[Number(name) - 1];
+      const module = availableScreens()[Number(name) - 1];
       if (module) show(module.id);
     }
   }

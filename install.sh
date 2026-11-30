@@ -10,8 +10,8 @@
 # release SHA256SUMS and installs it to ~/.local/bin (or /usr/local/bin as
 # root). Any remaining arguments are passed to the installed binary.
 #
-# Environment: SETUPVIBE_EDITION (remote|desktop|server|omarchy), SETUPVIBE_CHANNEL
-# (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DIR, SETUPVIBE_INSTALL_DRY_RUN=1 (print the
+# Environment: SETUPVIBE_EDITION (remote|macos|windows|wsl|omarchy|desktop|server), SETUPVIBE_CHANNEL
+# (stable|beta), SETUPVIBE_INSTALL_DIR, SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DRY_RUN=1 (print the
 # URLs and exit).
 set -eu
 
@@ -22,14 +22,18 @@ edition="${SETUPVIBE_EDITION:-}"
 channel="${SETUPVIBE_CHANNEL:-stable}"
 
 if [ "${1:-}" = "--edition" ]; then
-  edition="${2:-}"
-  shift 2 || { echo "setupvibe: --edition needs remote, desktop, server or omarchy" >&2; exit 2; }
+  [ -n "${2:-}" ] || { echo "setupvibe: --edition precisa de uma edição" >&2; exit 2; }
+  edition="$2"
+  shift 2
 fi
-
+# O prefixo da chamada tem precedência sobre o padrão do ambiente.
+case "${1:-}" in
+  remote|macos|windows|wsl|omarchy|desktop|server) edition="$1" ;;
+esac
 bin="setupvibe"
 case "$edition" in
-  "" | remote | desktop | server | omarchy) ;;
-  *) echo "setupvibe: unknown edition '$edition' (use remote, desktop, server or omarchy)" >&2; exit 2 ;;
+  ""|remote|macos|windows|wsl|omarchy|desktop|server) ;;
+  *) echo "setupvibe: edição desconhecida '$edition'" >&2; exit 2 ;;
 esac
 
 case "$(uname -s)" in
@@ -37,16 +41,41 @@ case "$(uname -s)" in
   Darwin) os="darwin" ;;
   *) echo "setupvibe: unsupported operating system $(uname -s); on Windows use install.ps1" >&2; exit 11 ;;
 esac
-if { [ "$edition" = "remote" ] || [ "$edition" = "server" ] || [ "$edition" = "omarchy" ]; } && [ "$os" != "linux" ]; then
-  echo "setupvibe: the $edition edition runs on Linux only" >&2
-  exit 11
-fi
-if [ "$edition" = remote ] || [ "${1:-}" = remote ]; then
-  distro=$(if [ "$os" = linux ] && [ -r /etc/os-release ]; then . /etc/os-release; printf '%s' "${ID:-}"; fi)
-  case "$distro" in
-    debian|ubuntu) ;;
-    *) echo "setupvibe: a edição Remote requer Debian ou Ubuntu" >&2; exit 11 ;;
+case "$edition:$os" in
+  macos:linux|windows:*|wsl:*|remote:darwin|server:darwin|omarchy:darwin)
+    echo "setupvibe: edição $edition incompatível com $os" >&2; exit 11 ;;
+esac
+if [ "$edition" = remote ] || [ "$edition" = omarchy ]; then
+  distro=""
+  version_id=""
+  if [ -r /etc/os-release ]; then
+    # shellcheck source=/dev/null
+    . /etc/os-release
+    distro="${ID:-}"
+    version_id="${VERSION_ID:-}"
+  fi
+  case "$edition:$distro" in
+    remote:debian|remote:ubuntu)
+      minimum=12
+      if [ "$distro" = ubuntu ]; then minimum=24.04; fi
+      if ! awk -v current="$version_id" -v minimum="$minimum" 'BEGIN {
+        split(current, c, "."); split(minimum, m, ".")
+        exit !(current ~ /^[0-9]+([.][0-9]+)*$/ && (c[1]+0 > m[1]+0 || (c[1]+0 == m[1]+0 && c[2]+0 >= m[2]+0)))
+      }'; then
+        echo "setupvibe: $distro $version_id requer versão $minimum ou posterior" >&2; exit 11
+      fi ;;
+
+    omarchy:arch) [ -d /usr/share/omarchy ] || { echo "setupvibe: marcador Omarchy ausente" >&2; exit 11; } ;;
+    *) echo "setupvibe: edição $edition incompatível com $distro" >&2; exit 11 ;;
   esac
+fi
+
+if [ "$edition" = macos ]; then
+  product_version=$(sw_vers -productVersion)
+  major=${product_version%%.*}
+  if [ "$major" -lt 12 ]; then
+    echo "setupvibe: macOS 12 ou posterior requerido (encontrado $product_version)" >&2; exit 11
+  fi
 fi
 
 case "$(uname -m)" in
@@ -54,6 +83,10 @@ case "$(uname -m)" in
   aarch64 | arm64) arch="arm64" ;;
   *) echo "setupvibe: unsupported architecture $(uname -m)" >&2; exit 11 ;;
 esac
+
+if [ "$edition" = omarchy ] && [ "$arch" != x64 ]; then
+  echo "setupvibe: Omarchy requer x64 (encontrado $arch)" >&2; exit 11
+fi
 
 if [ "$(id -u)" = "0" ]; then
   default_dir="/usr/local/bin"
@@ -152,7 +185,7 @@ esac
 
 if [ "$#" -gt 0 ]; then
   case "$1" in
-    remote | desktop | server | omarchy) ;;
+    remote | macos | windows | wsl | omarchy | desktop | server) ;;
     *) if [ -n "$edition" ]; then set -- "$edition" "$@"; fi ;;
   esac
   exec "$install_dir/$bin" "$@"

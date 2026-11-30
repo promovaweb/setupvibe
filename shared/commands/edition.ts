@@ -2,19 +2,28 @@ import { EDITIONS, edition, isEdition, type EditionId } from "../core/app/editio
 import { AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Command } from "../core/cli/registry.ts";
-import { readState, writeState } from "../state/store.ts";
+import { backupFile, readState, statePath, writeState } from "../state/store.ts";
 import { ALL_SYSTEMS, type Inventory } from "../inventory.ts";
-import { detectSystem, hasGraphicalSession, type DetectedSystem } from "../system/detect.ts";
+import { detectSystem, hasGraphicalSession, unsupportedReason, type DetectedSystem } from "../system/detect.ts";
 import { isRoot } from "../exec/runner.ts";
 
-export const EDITION_REQUIRED = "Choose an edition: setupvibe <remote|desktop|server|omarchy> <command>, or run setupvibe edition set <edition>.";
+export const EDITION_REQUIRED = `Escolha com setupvibe <${EDITIONS.join("|")}> <comando> ou setupvibe edition set <edição>.`;
 
-/**
- * Edição implícita do sistema: Windows e macOS só aceitam a Desktop, então um
- * comando sem edição, como o `auto` repassado pelo install.ps1, não para no código 15. Vale para o CLI e o MCP.
- */
+/** Edição nativa para automação quando não há preferência salva. */
 export function platformEdition(platform: NodeJS.Platform = process.platform): EditionId | undefined {
-  return platform === "win32" || platform === "darwin" ? "desktop" : undefined;
+  if (platform === "win32") return "windows";
+  if (platform === "darwin") return "macos";
+  return undefined;
+}
+
+/** Indica o sucessor do Desktop antes de a pessoa confirmar a troca. */
+export function desktopSuccessor(system: DetectedSystem, platform = process.platform): EditionId | undefined {
+  if (system.unsupportedReason) return undefined;
+  if (platform === "win32" && system.windowsProduct !== "WinNT") return undefined;
+  if (platform !== "linux") return platformEdition(platform);
+  if (system.system === "omarchy") return "omarchy";
+  if (["debian", "ubuntu"].includes(system.id)) return "remote";
+  return undefined;
 }
 
 export function savedEdition(): EditionId | undefined {
@@ -24,14 +33,26 @@ export function savedEdition(): EditionId | undefined {
 
 export function suggestedEdition(system?: DetectedSystem, platform = process.platform): EditionId {
   const detected = system ?? detectSystem(ALL_SYSTEMS);
+  const native = platformEdition(platform);
+  if (native) return editionRefusal(native, detected, platform) ? "desktop" : native;
   if (detected.system === "omarchy") return "omarchy";
   const graphical = !detected.headless || (!system && platform === "linux" && hasGraphicalSession());
   if (platform !== "linux" || graphical) return "desktop";
-  return editionRefusal("remote", detected, platform) ? "server" : "remote";
+  return desktopSuccessor(detected, platform) ?? "desktop";
 }
 
 export function editionRefusal(id: EditionId, system: DetectedSystem, platform = process.platform): string | undefined {
-  if (id === "remote" && (platform !== "linux" || !["debian", "ubuntu"].includes(system.id))) return "A edição Remote requer Debian ou Ubuntu.";
+  const host = `${system.name} (${system.arch})`;
+  if (id === "macos" && platform !== "darwin") return `macOS requer um host Apple com macOS. Sistema encontrado: ${host}.`;
+  if (id === "windows" || id === "wsl") {
+    if (platform !== "win32") return `A edição ${id} requer o host Windows x64. Sistema encontrado: ${host}.`;
+    if (system.windowsProduct !== "WinNT") return `A edição ${id} requer Windows cliente. Sistema encontrado: ${host} (${system.windowsProduct ?? "tipo desconhecido"}).`;
+  }
+  if (id === "macos" || id === "windows" || id === "wsl") {
+    const expected = id === "macos" ? "macos" : "windows";
+    return system.unsupportedReason ?? unsupportedReason(system.system, system.version, system.arch, [expected]);
+  }
+  if (id === "remote" && (platform !== "linux" || !["debian", "ubuntu"].includes(system.id))) return `A edição Remote requer Debian ou Ubuntu. Sistema encontrado: ${host}.`;
   if (id === "omarchy" && system.system !== "omarchy") return "The Omarchy edition requires Omarchy (/usr/share/omarchy).";
   if (id === "server" && platform !== "linux") return "The Server edition runs on Linux only.";
   return system.unsupportedReason;
@@ -42,10 +63,12 @@ export function editionChange(before: EditionId | undefined, after: EditionId): 
 }
 
 export function saveEdition(id: EditionId): void {
-  if (isRoot() && id !== "server") throw new AppError(ExitCode.ROOT, `The ${id} edition does not run as root.`);
   const refusal = editionRefusal(id, detectSystem((edition(id).inventory as Inventory).systems));
   if (refusal) throw new AppError(ExitCode.UNSUPPORTED_SYSTEM, refusal);
-  writeState("edition.json", { edition: id });
+  if (isRoot() && id !== "server" && process.platform !== "win32") throw new AppError(ExitCode.ROOT, `The ${id} edition does not run as root.`);
+  const previous = readState<Record<string, unknown>>("edition.json", {});
+  if (previous.edition === "desktop" && id !== "desktop") backupFile(statePath("edition.json"), "edition.desktop.json");
+  writeState("edition.json", { ...previous, edition: id });
 }
 
 export const editionCommand: Command = {
@@ -54,6 +77,11 @@ export const editionCommand: Command = {
   examples: ["setupvibe edition", "setupvibe edition --json", "setupvibe edition set desktop", "setupvibe edition set server", "setupvibe edition set omarchy"],
   run: () => {
     const current = savedEdition();
+    if (current === "desktop") {
+      const successor = desktopSuccessor(detectSystem(ALL_SYSTEMS));
+      const preview = successor ? `Para usar ${successor}, execute setupvibe edition set ${successor}.` : "Conserve a edição Desktop de compatibilidade neste sistema.";
+      return { data: { edition: current, successor: successor ?? null }, text: `Desktop. ${preview}` };
+    }
     return { data: { edition: current ?? null }, text: current ? `Saved edition: ${current}` : `No edition saved. ${EDITION_REQUIRED}` };
   },
   subcommands: [{
