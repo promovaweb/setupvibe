@@ -8,6 +8,8 @@ All notable changes to **SetupVibe** are documented in this file.
 - Oferece o preparo nativo do Mac e o kit de PowerShell, OpenSSH, Git, Node, TypeScript e Tailscale no Windows. O usuário pode administrar o Debian pelo WSL.
 - Acrescenta a gestão de VMs do QEMU no Omarchy e um pack reversível com tema, wallpaper, plugin de relógio, extensão de terminal e atalhos.
 - Oferece um catálogo de ferramentas Promovaweb e skills por agente e escopo. As operações de cada edição também podem ser consultadas pelo MCP.
+- Os instaladores e o comando `upgrade` conferem a identidade exata da tag quando cosign está instalado. A atualização preserva a cópia anterior se a assinatura exigida estiver ausente ou inválida.
+- No Windows, o diagnóstico consulta as ACLs do sistema, o MCP usa o PATH nativo e a atualização de uma skill preserva a junction anterior durante a troca. No macOS, o diagnóstico reconhece o aplicativo Tailscale instalado e indica as aprovações pendentes na sessão.
 
 ---
 
