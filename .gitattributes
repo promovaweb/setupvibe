@@ -1,0 +1,4 @@
+*.sh text eol=lf
+shared/tests/tui-frames/*.txt text eol=lf
+omarchy/packs/promovaweb/** text eol=lf
+*.webp binary

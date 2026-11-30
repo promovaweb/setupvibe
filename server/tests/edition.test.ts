@@ -25,6 +25,10 @@ test("--skill embeds the server documentation", () => {
 
 test("about --json reports the server edition and the shared data directory", () => {
   const { code, stdout } = run(["about", "--json"]);
+  if (process.platform !== "linux") {
+    expect(code).toBe(11);
+    return;
+  }
   expect(code).toBe(0);
   const data = JSON.parse(stdout).data;
   expect(JSON.stringify(data)).toContain("setupvibe");
