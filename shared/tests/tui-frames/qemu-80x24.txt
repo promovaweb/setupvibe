@@ -1,0 +1,18 @@
+ ╭─ QEMU · 2/2 ─────────────╮ ╭─ Detalhes ────────────────────────────────────╮
+ │ ▌ Debian-A               │ │ [Tab] Ver ações                               │
+ │   ● Ativa                │ │ [u] Atualizar                                 │
+ │   Debian-B               │ │ Instância         Debian-A                    │
+ │   ○ Parada               │ │ Estado            ● Ativa                     │
+ │                          │ │ Fase              Boot pelo disco             │
+ │                          │ │ vCPUs             2                           │
+ │                          │ │ Memória (MiB)     4096                        │
+ │                          │ │ ISO               debian-13-netinst           │
+ │                          │ │ ISO inserida      Não                         │
+ │                          │ │ Disco (GiB)       30                          │
+ │                          │ │ Arquivo de disco  /vm/dev/disk.qcow2          │
+ │                          │ │ PID               3721                        │
+ │                          │ │ SSH               127.0.0.1:2222              │
+ │                          │ │ Remote            Sem informação              │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

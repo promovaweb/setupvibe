@@ -1,9 +1,9 @@
 import "../../../desktop/src/edition.ts";
 /** settings.json and credentials.json in a temporary directory. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, readFileSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { expectPrivateFile, privateTempDir } from "./permissions";
 import { MASTER_KEY_VARIABLE, HOME_VARIABLE, paths } from "../../core/config/paths.ts";
 import { convertValue, writeSettings, readSettings, getPath, setPath, removePath, flatten } from "../../core/config/settings.ts";
 import { setCredential, listCredentials, mask, getCredential, removeCredential, vaultStatus, validateName } from "../../core/config/credentials.ts";
@@ -19,7 +19,7 @@ const previousHome = process.env[HOME_VARIABLE];
 const previousKey = process.env[MASTER_KEY_VARIABLE];
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "termfy-test-"));
+  dir = privateTempDir("termfy-test-");
   process.env[HOME_VARIABLE] = dir;
   delete process.env[MASTER_KEY_VARIABLE];
 });
@@ -80,7 +80,7 @@ describe("credentials", () => {
     expect(getCredential("openai.api_key")).toBe("sk-1234567890abcdef");
     expect(mask("sk-1234567890abcdef")).toMatch(/^sk-1\*+ef$/);
     expect(vaultStatus().masterKeySource).toBe("file");
-    expect(statSync(paths.masterKey()).mode & 0o777).toBe(0o600);
+    expectPrivateFile(paths.masterKey());
     expect(removeCredential("openai.api_key")).toBe(true);
     expect(listCredentials()).toEqual([]);
   });

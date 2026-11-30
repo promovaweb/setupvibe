@@ -31,6 +31,8 @@ import { agentAliasesEnabled } from "../shell/config.ts";
 import { collect } from "../tailscale/status.ts";
 import { formatDuration, machineInfo } from "../system/info.ts";
 import { LiveSampler, rate, sparkline, type LiveReading } from "../system/live.ts";
+import { listVirtual } from "./virtual.ts";
+import { label } from "./virtual-actions.ts";
 import { meter, usageColor } from "./style.ts";
 import { tailscaleSummary } from "./tailscale.ts";
 import { checklistText } from "./screens.ts";
@@ -56,23 +58,24 @@ export const BENTO: Array<Array<{ id: string; grow: number }>> = [
 ];
 
 /** Moves the selection in the grid; returns [row, column]. */
-export function moveInBento(row: number, col: number, key: string): [number, number] {
-  const rows = BENTO.length;
+export function moveInBento(row: number, col: number, key: string, grid = BENTO): [number, number] {
+  const rows = grid.length;
   if (key === "left" || key === "h") return [row, Math.max(0, col - 1)];
-  if (key === "right" || key === "l") return [row, Math.min(BENTO[row]!.length - 1, col + 1)];
+  if (key === "right" || key === "l") return [row, Math.min(grid[row]!.length - 1, col + 1)];
   const nextRow = key === "up" || key === "k" ? Math.max(0, row - 1) : key === "down" || key === "j" ? Math.min(rows - 1, row + 1) : row;
   if (nextRow === row) return [row, col];
   // Keep the horizontal position: the card whose span covers the same share of the width.
-  const share = (r: number, c: number) => BENTO[r]!.slice(0, c).reduce((s, x) => s + x.grow, 0) / BENTO[r]!.reduce((s, x) => s + x.grow, 0);
+  const share = (r: number, c: number) => grid[r]!.slice(0, c).reduce((s, x) => s + x.grow, 0) / grid[r]!.reduce((s, x) => s + x.grow, 0);
   const target = share(row, col);
   let best = 0;
-  BENTO[nextRow]!.forEach((_, c) => {
+  grid[nextRow]!.forEach((_, c) => {
     if (share(nextRow, c) <= target + 1e-9) best = c;
   });
   return [nextRow, best];
 }
 
 export function createHomeScreen(modules: () => readonly Screen[]): Screen {
+  let grid = BENTO;
   let row = 0;
   let col = 0;
   let refresh = (_full?: boolean) => {};
@@ -80,6 +83,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
   let fast: ReturnType<typeof setInterval> | undefined;
   let slow: ReturnType<typeof setInterval> | undefined;
   let pollTailscale = () => {};
+  let pollVirtual = () => {};
   let sampler = new LiveSampler();
   let live: LiveReading | undefined;
   let update: UpdateStatus | undefined;
@@ -101,13 +105,16 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
     },
     mount: (ctx) => {
       context = ctx;
+      const virtual = modules().find((screen) => screen.id === "wsl" || screen.id === "qemu");
+      grid = virtual ? [[...BENTO[0]!, { id: virtual.id, grow: 2 }], BENTO[1]!] : BENTO;
+      col = Math.min(col, grid[row]!.length - 1);
       const { renderer, theme } = ctx;
       const root = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, gap: 1, paddingTop: 1 });
       const next = new TextRenderable(renderer, { content: "", height: 1, flexShrink: 0, wrapMode: "none" });
       root.add(next);
       const bodies = new Map<string, (content: Array<StyledText | string>) => void>();
       const cards = new Map<string, BoxRenderable>();
-      BENTO.forEach((cells, r) => {
+      grid.forEach((cells, r) => {
         // Fixed heights keep the grid compact; on short terminals the rows shrink.
         const rowBox = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, ...(r === 0 ? { height: 18, flexShrink: 1 } : { flexGrow: 1 }), minHeight: 6 });
         cells.forEach((cell, c) => {
@@ -134,6 +141,9 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       });
 
       let tailscale: ReturnType<typeof tailscaleSummary> | undefined;
+      let virtualCounts: { running: number; total: number } | undefined;
+      let virtualError = false;
+      let readingVirtual = false;
       let tailnetLine = "";
       let tailscaleIp = "";
       let tailscaleOnline: string[] = [];
@@ -206,6 +216,14 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
         const netNow = l.net.reduce((acc, n) => ({ rx: acc.rx + n.rxPerSec, tx: acc.tx + n.txPerSec }), { rx: 0, tx: 0 });
 
         const body: Record<string, Array<StyledText | string>> = {
+          ...(virtual ? { [virtual.id]: [
+            t`${strong(virtual.id === "wsl" ? "Windows · WSL 2" : "Omarchy · QEMU")}`,
+            ...(virtualCounts ? [
+              t`${fg(theme.ok)("● " + virtualCounts.running)} ${dim(label("ativas", "running"))}`,
+              t`${dim("○ " + (virtualCounts.total - virtualCounts.running) + " " + label("paradas", "stopped"))}`,
+            ] : [t`${fg(virtualError ? theme.warn : theme.textDim)(virtualError ? label("! Ver diagnóstico", "! Check host") : label("… Consultando", "… Loading"))}`]),
+
+          ] } : {}),
           inventory: [
             t`${invOn}${invOff}  ${bold(strong(`${done}/${counts.markable}`))}`,
             "",
@@ -286,10 +304,10 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
             t`${dim(tuiLanguage() === "pt-BR" ? "português · PT" : "English · EN")}`,
           ],
         };
-        for (const cells of BENTO) {
+        for (const cells of grid) {
           for (const cell of cells) {
             const card = cards.get(cell.id)!;
-            const selected = BENTO[row]![col]!.id === cell.id;
+            const selected = grid[row]![col]!.id === cell.id;
             card.title = ` ${icon(cell.id)}  ${numberOf(cell.id)} ${titleOf(cell.id)} `;
             // The selected card stands out with a lighter surface, not only the border.
             card.backgroundColor = selected ? theme.surfaceHigh : theme.surface;
@@ -310,6 +328,20 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
         paint();
       });
 
+      pollVirtual = () => {
+        if (!virtual || readingVirtual) return;
+        readingVirtual = true;
+        void listVirtual(virtual.id === "wsl" ? "wsl" : "qemu").then((items) => {
+          virtualError = false;
+          virtualCounts = { running: items.filter((item) => item.state === "running").length, total: items.length };
+        }, () => {
+          virtualCounts = undefined;
+          virtualError = true;
+        }).finally(() => {
+          readingVirtual = false;
+          if (isCurrent()) paint();
+        });
+      };
       pollTailscale = () =>
         void collect().then((s) => {
           if (!isCurrent()) return;
@@ -325,6 +357,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
     },
     onEnter: () => {
       refresh(true);
+      pollVirtual();
       // Live cards: machine every 2 s, Tailscale every 15 s, while the Home is shown.
       if (fast) clearInterval(fast);
       if (slow) clearInterval(slow);
@@ -333,7 +366,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
         live = sampler.tick(5);
         refresh();
       }, 2000);
-      slow = setInterval(() => pollTailscale(), 15_000);
+      slow = setInterval(() => { pollTailscale(); pollVirtual(); }, 15_000);
       fast.unref?.();
       slow.unref?.();
     },
@@ -346,15 +379,16 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
     onKey: (name) => {
       if (name === "u") {
         refresh(true);
+        pollVirtual();
         return true;
       }
       if (["left", "right", "up", "down", "h", "j", "k", "l"].includes(name)) {
-        [row, col] = moveInBento(row, col, name);
+        [row, col] = moveInBento(row, col, name, grid);
         refresh();
         return true;
       }
       if ((name === "return" || name === "enter" || name === "space" || name === " ") && context) {
-        context.open(BENTO[row]![col]!.id);
+        context.open(grid[row]![col]!.id);
         return true;
       }
       return false;

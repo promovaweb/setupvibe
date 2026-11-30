@@ -2,7 +2,7 @@ import omarchyJson from "../../omarchy/inventory.json";
 /** Testa respostas, seleção, plano, trava e execução de setupvibe auto (seção 9). */
 import "../../desktop/src/edition.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import desktopJson from "../../desktop/inventory.json";
@@ -185,12 +185,12 @@ describe("plan", () => {
     expect(local.commands[1]!.input).toContain("portainer/portainer-ce:2.45.3");
     // The name is freed before the stack starts, keeping the SetupVibe 1 data.
     expect(local.commands[2]!.argv.slice(0, 3)).toEqual(["sh", "-c", PORTAINER_TAKEOVER]);
-    expect(local.commands[2]!.argv.at(-2)).toEndWith("/.setupvibe/portainer_data");
-    expect(local.commands[2]!.argv.at(-1)).toEndWith("/.setupvibe/portainer/data");
+    expect(local.commands[2]!.argv.at(-2)).toBe(join("/home/deploy", ".setupvibe", "portainer_data"));
+    expect(local.commands[2]!.argv.at(-1)).toBe(join("/home/deploy", ".setupvibe", "portainer", "data"));
     expect(local.commands[3]!.argv).toContain("up");
   });
 
-  describe("Portainer takeover", () => {
+  describe.skipIf(!Bun.which("sh"))("Portainer takeover", () => {
     // A fake docker that answers inspect with $PROJECT and logs every call.
     const run = (project: string | null, legacy: boolean, dataFiles: string[]) => {
       const dir = mkdtempSync(join(tmpdir(), "sv-portainer-"));
@@ -306,8 +306,13 @@ describe("lock", () => {
 
 describe("command", () => {
   const root = join(import.meta.dir, "../..");
+  let home: string;
+  beforeAll(() => { home = mkdtempSync(join(tmpdir(), "sv-auto-command-")); });
+  afterAll(() => { rmSync(home, { recursive: true, force: true }); });
   const run = (entry: string, args: string[]) => {
-    const p = Bun.spawnSync(["bun", "run", entry, ...args], { cwd: root, env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: join(root, "node_modules", ".tmp-setupvibe-home") }, stdin: "ignore" });
+    const p = Bun.spawnSync([process.execPath, "--preload", join(import.meta.dir, "fixtures", "free-disk.ts"), entry, ...args], {
+      cwd: root, env: { ...process.env, NO_COLOR: "1", HOME: home, USERPROFILE: home, SETUPVIBE_HOME: join(home, ".setupvibe") }, stdin: "ignore",
+    });
     return { code: p.exitCode, stdout: p.stdout.toString() };
   };
 
@@ -320,8 +325,17 @@ describe("command", () => {
   });
 
   test("auto --plan writes the plan to a file", () => {
-    const file = join(root, "node_modules", ".tmp-setupvibe-plan.json");
-    expect(run("server/src/main.ts", ["auto", "--plan", file, "--manager"]).code).toBe(0);
+    const file = join(home, "plan.json");
+    const result = run("server/src/main.ts", ["auto", "--plan", file, "--manager", "--json"]);
+    if (process.platform !== "linux") {
+      expect(result.code).toBe(ExitCode.UNSUPPORTED_SYSTEM);
+      expect(JSON.parse(result.stdout).error.message).toContain("Linux only");
+      expect(existsSync(file)).toBe(false);
+      expect(run("desktop/src/main.ts", ["auto", "--plan", file, "--only", "node", "--json"]).code).toBe(0);
+      expect(JSON.parse(readFileSync(file, "utf8")).items).toContain("node");
+      return;
+    }
+    expect(result.code).toBe(0);
     expect(JSON.parse(readFileSync(file, "utf8")).steps.map((s: { id: string }) => s.id)).toContain("swarm-init");
   });
 

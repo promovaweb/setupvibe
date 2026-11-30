@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "promovaweb.utc",
+  "name": "Relógio UTC",
+  "version": "1.0.0",
+  "author": "Promovaweb",
+  "description": "Horário UTC para comparar logs e incidentes.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Relogio.qml"
+  },
+  "barWidget": {
+    "displayName": "Relógio UTC",
+    "category": "Sistema",
+    "defaultSection": "right",
+    "allowMultiple": false
+  }
+}

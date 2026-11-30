@@ -72,7 +72,12 @@ async function userDoctor(runner: Runner, account: LinuxAccount, git: GitIdentit
       "sh", "-c", 'cd "$HOME" && exec "$@"', "setupvibe", ...args] });
     let result;
     try { result = JSON.parse(child.stdout); } catch { throw error.config("Cannot start the working-user phase. Check access to the SetupVibe executable."); }
-    if (!result.ok) throw new AppError((child.code || ExitCode.PARTIAL) as ExitCode, result.error?.message ?? "The working-user phase failed.");
+    if (!result?.ok) {
+      const doctor = result?.data;
+      const reportedFindings = child.code === ExitCode.CONFIG && doctor?.ok === false
+        && Array.isArray(doctor.runtime) && Array.isArray(doctor.findings);
+      if (!reportedFindings) throw new AppError((child.code || ExitCode.PARTIAL) as ExitCode, result?.error?.message ?? "The working-user phase failed.");
+    }
     return { code: child.code as ExitCode, data: result.data, text: "" };
   } finally { if (temp) rmSync(temp, { recursive: true, force: true }); }
 }

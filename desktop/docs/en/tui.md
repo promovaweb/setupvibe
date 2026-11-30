@@ -1,10 +1,6 @@
 # TUI
 
-Open `setupvibe` in an interactive terminal. On first launch, the
-menu suggests Omarchy when it finds `/usr/share/omarchy`, Desktop with a
-graphical session, or Server on headless Linux. Use the arrows and press
-Enter to save. On later launches, the saved edition appears in the header.
-Press `E` or click the edition to change the preference.
+Open `setupvibe` in an interactive terminal. On first launch, the menu suggests the supported native edition on Windows or macOS, Omarchy when detected, or Remote on headless Debian and Ubuntu. It falls back to Desktop on other graphical Linux installations. Use the arrows and Enter to save a compatible edition. Press `E` or click the edition in the header to change it.
 
 The terminal interface opens with `{{bin}}` without arguments or with
 `{{bin}} tui`. It requires stdin and stdout in a TTY; outside one the process

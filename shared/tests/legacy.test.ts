@@ -1,9 +1,10 @@
 /** SetupVibe 1 detection and migration (task 15, spec section 16). */
 import "../../desktop/src/edition.ts";
 import { describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
+import { expectPrivateFile, privateTempDir } from "./core/permissions";
 import { BLOCK_START } from "../shell/config";
 import {
   addedLines,
@@ -26,7 +27,8 @@ const zshrcV1 = V1_ZSHRC[0]!;
 const tmuxV1 = V1_TMUX[0]!;
 
 function probe(files: Record<string, string>, programData?: string): V1Probe {
-  return { home: "/h", exists: (p) => p in files, read: (p) => files[p] ?? "", ...(programData ? { programData } : {}) };
+  const paths = new Map(Object.entries(files).map(([path, content]) => [normalize(path), content]));
+  return { home: "/h", exists: (p) => paths.has(normalize(p)), read: (p) => paths.get(normalize(p)) ?? "", ...(programData ? { programData } : {}) };
 }
 
 describe("detection", () => {
@@ -79,11 +81,11 @@ describe("migration", () => {
 
   test("Linuxbrew is never removed by SetupVibe", () => {
     expect(legacyRemoveStep("legacy-linuxbrew", "/h")).toBeUndefined();
-    expect(legacyRemoveStep("legacy-go", "/h")!.commands[0]!.argv).toEqual(["rm", "-rf", "/h/.local/go"]);
+    expect(legacyRemoveStep("legacy-go", "/h")!.commands[0]!.argv).toEqual(["rm", "-rf", join("/h", ".local", "go")]);
   });
 
   test("migrate backs up, moves the personal lines and writes the shortcut", async () => {
-    const home = mkdtempSync(join(tmpdir(), "sv-v1-"));
+    const home = privateTempDir("sv-v1-");
     try {
       mkdirSync(join(home, ".setupvibe", "bin"), { recursive: true });
       writeFileSync(join(home, ".zshrc"), `${zshrcV1}\nalias k=kubectl\n`);
@@ -103,7 +105,7 @@ describe("migration", () => {
       expect(readFileSync(join(home, ".tmux.conf"), "utf8")).toContain(BLOCK_START);
       expect(readdirSync(home).some((f) => f.includes(".setupvibe-") && f.endsWith(".tmp"))).toBe(false);
       // Moved lines can hold tokens, so the .local file is private.
-      expect(statSync(join(home, ".zshrc.local")).mode & 0o777).toBe(0o600);
+      expectPrivateFile(join(home, ".zshrc.local"));
       const local = readFileSync(join(home, ".zshrc.local"), "utf8");
       expect(local).toContain("export MINE=1");
       expect(local).toContain("alias k=kubectl");

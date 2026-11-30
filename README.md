@@ -16,16 +16,17 @@
 
 # SetupVibe 2
 
-O SetupVibe prepara ambientes de desenvolvimento e servidores com um único
-executável. Esta branch distribui a v2 em pré-release. Você pode consultar o
-plano de instalação pelo CLI, selecionar ferramentas pela TUI ou usar o
-servidor MCP. O perfil `essencial` reúne os itens padrão de cada edição.
+Na VPS, o SetupVibe prepara a conta Linux, o SSH, o shell e o mise com um único executável. Depois do primeiro login como usuário de trabalho, você escolhe as linguagens e verifica o ambiente com `setupvibe remote doctor`. O mesmo binário oferece CLI, TUI e servidor MCP.
 
-| Edição | Sistemas |
-| --- | --- |
-| Desktop | macOS, Windows, WSL, Ubuntu, Debian, Mint e Zorin |
-| Server | Debian e Ubuntu |
-| Omarchy | Omarchy em Arch Linux x64 |
+| Edição | Comando | Ambiente |
+| --- | --- | --- |
+| Remote | `setupvibe remote init` | VPS Debian ou Ubuntu, inclusive o Debian convidado no WSL ou QEMU |
+| macOS | `setupvibe macos init` | Mac Intel ou Apple Silicon, com a conta da sessão |
+| Windows | `setupvibe windows init` | Windows cliente x64, com PowerShell, SSH, Git, Node e Tailscale |
+| WSL | `setupvibe wsl init` | Host Windows que administra o Debian convidado |
+| Omarchy | `setupvibe omarchy init` | Desktop Omarchy com packs opcionais e gerenciador de QEMU |
+
+A edição Remote está no candidato v2.0.0-dev.35. As outras quatro edições são desenvolvidas nesta branch. Os prefixos `desktop` e `server` continuam disponíveis para instalações existentes. Consulte a [primeira instalação](docs/primeira-instalacao-edicoes.md) e o [roteiro por plataforma](docs/edicoes.md).
 
 ## Instalação
 

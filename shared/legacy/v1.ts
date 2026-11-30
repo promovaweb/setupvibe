@@ -20,7 +20,7 @@
  * duplicates are only removed when the person confirms each one.
  */
 import { existsSync, readFileSync, writeFileSync, mkdirSync, chmodSync, renameSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import zshrcLinux from "./v1/zshrc-linux.zsh" with { type: "text" };
 import zshrcMacos from "./v1/zshrc-macos.zsh" with { type: "text" };
 import zshrcServer from "./v1/zshrc-server.zsh" with { type: "text" };
@@ -194,7 +194,7 @@ function convertStep(id: string, description: string, file: string, local: strin
     action: async () => {
       const current = existsSync(file) ? readFileSync(file, "utf8") : "";
       backupOnce(file, home);
-      const moved = movedBlock(addedLines(current, originals), file.replace(home, "~"), now());
+      const moved = movedBlock(addedLines(current, originals), `~/${relative(home, file).split(sep).join("/")}`, now());
       if (moved) writeFileSync(local, (existsSync(local) ? readFileSync(local, "utf8") : "") + moved, { mode: 0o600 });
       else if (!existsSync(local)) writeFileSync(local, "", { mode: 0o600 });
       if (moved) chmodSync(local, 0o600);

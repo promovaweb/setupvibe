@@ -36,8 +36,12 @@ test("completion follows command depth and option or argument enums", () => {
 });
 
 for (const shell of COMPLETION_SHELLS) {
-  test.skipIf(!Bun.which(shell))(`${shell} accepts the generated script syntax`, () => {
-    const result = Bun.spawnSync([shell, "-n"], { stdin: Buffer.from(generateCompletion(root, shell)) });
+  const executable = shell === "powershell" ? Bun.which("pwsh") ?? Bun.which("powershell") : Bun.which(shell);
+  test.skipIf(!executable)(`${shell} accepts the generated script syntax`, () => {
+    const args = shell === "powershell"
+      ? ["-NoProfile", "-NonInteractive", "-Command", "$e=$null; [void][System.Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(),[ref]$null,[ref]$e); if ($e.Count) { [Console]::Error.WriteLine($e); exit 1 }"]
+      : ["-n"];
+    const result = Bun.spawnSync([executable!, ...args], { stdin: Buffer.from(generateCompletion(root, shell)) });
     expect(result.stderr.toString()).toBe("");
     expect(result.exitCode).toBe(0);
   });

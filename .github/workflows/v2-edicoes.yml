@@ -1,0 +1,75 @@
+name: Edições nativas do SetupVibe
+
+on:
+  pull_request:
+    branches: [v2]
+  push:
+    branches: [v2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contratos:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-26, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Executar a suíte completa no sistema do runner
+        id: suite
+        continue-on-error: true
+        run: bun test
+      - name: Contratos nativos, edição e MCP
+        run: bun test shared/tests/native-hosts.test.ts shared/tests/mcp-editions.test.ts
+      - name: Verificar o namespace e o plano da conta macOS
+        if: runner.os == 'macOS'
+        run: |
+          ./dist/setupvibe macos system --json --no-update-check
+          ./dist/setupvibe macos init --dry-run --json
+      - name: Preparar o Mac e conferir a segunda execução
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          SETUPVIBE_VERBOSE: '1'
+        run: |
+          for rodada in 1 2; do
+            codigo=0
+            ./dist/setupvibe macos init --non-interactive --allow-elevation --yes --json > "$RUNNER_TEMP/init-macos.json" || codigo=$?
+            bun -e '
+              const [arquivo, rodada, codigo] = process.argv.slice(1);
+              const {data} = await Bun.file(arquivo).json();
+              if (!data || data.code !== Number(codigo) || !data.findings?.length) throw Error("Resultado inválido");
+              for (const item of data.findings) {
+                console.log(item.id, item.ok, item.changed ?? false);
+                if (!item.ok && item.id !== "tailscale-session") throw Error(item.detail);
+                if (rodada === "2" && item.changed) throw Error("Segunda aplicação alterou " + item.id);
+              }
+            ' "$RUNNER_TEMP/init-macos.json" "$rodada" "$codigo"
+          done
+      - name: Conferir recusa a Windows Server nas edições de estação
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($edition in @('windows', 'wsl')) {
+            & .\dist\setupvibe.exe $edition init --dry-run --json
+            if ($LASTEXITCODE -ne 11) { throw "Código inesperado para $edition em Windows Server" }
+          }
+          exit 0
+      - name: Conferir o resultado da suíte completa
+        if: always() && steps.suite.outcome == 'failure'
+        shell: bash
+        run: exit 1

@@ -29,6 +29,8 @@ export interface DetectedSystem {
   version: string;
   /** Normalized architecture, or the raw value when unsupported. */
   arch: Arch | string;
+  /** ProductType do registro Windows: WinNT identifica o sistema cliente. */
+  windowsProduct?: string;
   wsl: boolean;
   headless: boolean;
   publicIp: boolean;
@@ -222,7 +224,7 @@ function macosVersion(): string {
 export function detectSystem(allowed: readonly System[]): DetectedSystem {
   const env = process.env;
   const platform = osPlatform();
-  const arch = normalizeArch(osArch());
+  const arch = normalizeArch((platform === "win32" ? env.PROCESSOR_ARCHITEW6432 ?? env.PROCESSOR_ARCHITECTURE : undefined)?.toLowerCase() ?? osArch());
   const tty = Boolean(process.stdin.isTTY && process.stdout.isTTY);
   const headless = isHeadless(env, platform, tty);
   const publicIp = hasPublicIp();
@@ -232,6 +234,7 @@ export function detectSystem(allowed: readonly System[]): DetectedSystem {
   let name = platform as string;
   let version = "";
   let wsl = false;
+  let windowsProduct: string | undefined;
   let distro: DetectedSystem["distro"];
 
   if (platform === "linux") {
@@ -253,6 +256,9 @@ export function detectSystem(allowed: readonly System[]): DetectedSystem {
     id = "windows";
     version = osRelease().split(".")[2] ?? "";
     name = `Windows build ${version}`;
+    const reg = Bun.which("reg.exe");
+    const product = reg ? Bun.spawnSync([reg, "query", "HKLM\\SYSTEM\\CurrentControlSet\\Control\\ProductOptions", "/v", "ProductType"], { timeout: 3000 }) : undefined;
+    windowsProduct = product?.stdout?.toString().match(/ProductType\s+REG_SZ\s+(\S+)/i)?.[1];
   }
 
   return {
@@ -264,10 +270,11 @@ export function detectSystem(allowed: readonly System[]): DetectedSystem {
     wsl,
     headless,
     publicIp,
+    ...(windowsProduct ? { windowsProduct } : {}),
     variant: variantOf(headless, publicIp),
     unsupportedReason: !system && id.toLowerCase() === "arch"
       ? "Arch Linux without Omarchy is not supported."
-      : unsupportedReason(system, version, arch, allowed),
+      : unsupportedReason(system, version, arch, allowed) ?? (system === "wsl" ? unsupportedReason(id as System, version, arch, ["debian", "ubuntu"]) : undefined),
     ...(distro ? { distro } : {}),
   };
 }

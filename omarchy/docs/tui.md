@@ -1,10 +1,6 @@
 # TUI
 
-Abra `setupvibe` em um terminal interativo. No primeiro uso, o menu
-sugere Omarchy quando encontra `/usr/share/omarchy`, Desktop quando há uma
-sessão gráfica e Server em Linux sem interface gráfica. Escolha com as setas
-e pressione Enter para salvar. Nas próximas aberturas, a edição salva aparece
-no cabeçalho. Pressione `E` ou clique na edição para mudar a preferência.
+Abra `setupvibe` em um terminal interativo. No primeiro uso, o menu sugere a edição nativa compatível no Windows ou macOS, Omarchy quando detectado ou Remote em Debian e Ubuntu sem sessão gráfica. Nos demais desktops Linux com sessão gráfica, sugere Desktop. Use as setas e Enter para salvar uma edição compatível. Pressione `E` ou clique na edição no cabeçalho para mudar a preferência.
 
 A interface de terminal abre com `{{bin}}` sem argumentos ou com
 `{{bin}} tui`. Ela exige stdin e stdout em um TTY; fora disso o processo
@@ -24,6 +20,7 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 | 5 Tailscale | segunda linha | estado, IP, tailnet e as máquinas online, atualizados a cada 15 segundos |
 | 6 Máquina | primeira linha, à direita | CPU, RAM, disco raiz, carga, rede por segundo e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | segunda linha, à direita | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
+| 8 Máquinas virtuais | primeira linha, à direita | VMs QEMU ativas e paradas |
 
 Acima dos cartões, o **próximo passo** recomendado: migrar o SetupVibe 1,
 concluir o `init`, corrigir itens com falha, atualizar versões ou instalar o
@@ -62,9 +59,13 @@ completo.
 
 A TUI abre no Início, ou no módulo de `tui.initialTab` no `settings.json` ou de
 `--tab` (`overview` é o Início; `inventory`, `user`, `doctor`, `logs`,
-`tailscale`, `machine` ou `about`). Num terminal com menos de 110 colunas ou 32
+`tailscale`, `machine`, `about` ou `qemu`). Num terminal com menos de 110 colunas ou 32
 linhas, o Inventário estreita as colunas, encurta o painel de detalhes e reduz
 os espaços; as listas rolam quando não cabem.
+
+## Máquinas virtuais
+
+Abra o cartão 8 ou execute `{{bin}} tui --tab qemu`. Selecione uma VM para ver a mídia de boot, o disco, o PID e a porta SSH local. Use as setas ou clique numa linha, pressione `/` para filtrar e `u` para atualizar. Abra Ações com Tab ou Enter. Confira o comando e o alvo antes de confirmar. Esc cancela o plano. A remoção da definição conserva o disco por padrão. Apagar o disco é uma ação separada.
 
 ## Teclas globais
 
@@ -72,7 +73,7 @@ os espaços; as listas rolam quando não cabem.
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | no Início, move entre os cartões |
 | `Enter`, `espaço` | abre o cartão selecionado |
-| `1` a `7` | abre o módulo de mesmo número, de qualquer lugar |
+| `1` a `8` | abre o módulo de mesmo número, de qualquer lugar |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `L` | troca o idioma (PT · EN) |
 | `T` | troca entre as paletas `night` e `day` |

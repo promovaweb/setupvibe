@@ -11,10 +11,13 @@
     "edition": {
       "type": "string",
       "enum": [
-        "desktop",
-        "server",
+        "remote",
+        "macos",
+        "windows",
+        "wsl",
         "omarchy",
-        "remote"
+        "desktop",
+        "server"
       ],
       "description": "Edition selected explicitly for commands and the TUI."
     }

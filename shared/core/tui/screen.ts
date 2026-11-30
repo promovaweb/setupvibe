@@ -25,6 +25,8 @@ export interface ScreenContext {
   open: (id: string) => void;
   /** Same as open, kept for screens written for tabs. */
   goTo: (id: string) => void;
+  /** Atualiza os atalhos quando a tela abre um formulário ou pede confirmação. */
+  refreshKeys?: () => void;
   /** Back to the Home. */
   back: () => void;
   /** Closes the TUI. */

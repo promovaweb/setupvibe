@@ -1,10 +1,6 @@
 # TUI
 
-Open `setupvibe` in an interactive terminal. On first launch, the
-menu suggests Omarchy when it finds `/usr/share/omarchy`, Desktop with a
-graphical session, or Server on headless Linux. Use the arrows and press
-Enter to save. On later launches, the saved edition appears in the header.
-Press `E` or click the edition to change the preference.
+Open `setupvibe` in an interactive terminal. On first launch, the menu suggests the supported native edition on Windows or macOS, Omarchy when detected, or Remote on headless Debian and Ubuntu. It falls back to Desktop on other graphical Linux installations. Use the arrows and Enter to save a compatible edition. Press `E` or click the edition in the header to change it.
 
 The terminal interface opens with `{{bin}}` without arguments or with
 `{{bin}} tui`. It requires stdin and stdout in a TTY; outside one the process
@@ -24,6 +20,7 @@ module. The numbers follow the module order, not the grid position.
 | 5 Tailscale | second row | state, IP, tailnet and the online machines, refreshed every 15 seconds |
 | 6 Machine | first row, right | CPU, RAM, root disk, load, network per second and CPU history, refreshed every 2 seconds |
 | 7 About | second row, right | version, edition, update status, outdated items, system and language |
+| 8 Virtual machines | first row, right | running and stopped QEMU instances |
 
 Above the cards, the recommended **next step**: migrate SetupVibe 1, finish
 `init`, fix items with a failure, update versions or install what is missing. A
@@ -61,9 +58,13 @@ hold `Shift` while dragging. The keyboard stays complete.
 
 The TUI opens on the Home, or on the module of `tui.initialTab` in
 `settings.json` or of `--tab` (`overview` is the Home; `inventory`, `user`,
-`doctor`, `logs`, `tailscale`, `machine` or `about`). In a terminal with fewer
+`doctor`, `logs`, `tailscale`, `machine`, `about` or `qemu`). In a terminal with fewer
 than 110 columns or 32 rows, the Inventory narrows the columns, shortens the
 detail panel and reduces the spacing; the lists scroll when they do not fit.
+
+## Virtual machines
+
+Open card 8 or run `{{bin}} tui --tab qemu`. Select a VM to see its boot media, disk, PID and local SSH port. Use the arrow keys or click a row, press `/` to filter and `u` to refresh. Open Actions with Tab or Enter. Read the command and verify the target before confirming. Esc cancels the plan. Removing the definition keeps the disk by default. Erasing it is a separate action.
 
 ## Global keys
 
@@ -71,7 +72,7 @@ detail panel and reduces the spacing; the lists scroll when they do not fit.
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | on the Home, move between the cards |
 | `Enter`, `space` | open the selected card |
-| `1` to `7` | open the module with that number, from anywhere |
+| `1` to `8` | open the module with that number, from anywhere |
 | `Esc`, `Backspace` | go back to the Home; on the Home, `Esc` quits |
 | `L` | switch the language (PT · EN) |
 | `T` | switch between the `night` and `day` palettes |

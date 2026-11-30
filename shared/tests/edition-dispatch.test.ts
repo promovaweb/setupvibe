@@ -11,13 +11,13 @@ import { autoPlan } from "../auto/plan.ts";
 import { resolveAnswers } from "../auto/answers.ts";
 import { edition, selectEdition } from "../core/app/edition.ts";
 import type { Inventory } from "../inventory.ts";
-import type { DetectedSystem } from "../system/detect.ts";
+import { detectSystem, type DetectedSystem } from "../system/detect.ts";
 
 const fixture: DetectedSystem = { system: "debian", id: "debian", name: "Debian", version: "13", headless: true, variant: "remote-headless", arch: "x64", wsl: false, publicIp: false };
 
-test("Windows e macOS usam a Desktop quando nenhuma edição foi salva", () => {
-  expect(platformEdition("win32")).toBe("desktop");
-  expect(platformEdition("darwin")).toBe("desktop");
+test("Windows e macOS usam a edição nativa quando nenhuma edição foi salva", () => {
+  expect(platformEdition("win32")).toBe("windows");
+  expect(platformEdition("darwin")).toBe("macos");
   expect(platformEdition("linux")).toBeUndefined();
 });
 
@@ -65,8 +65,15 @@ test("uses the saved edition without changing it during explicit runs", async ()
   // The old field describes what ran init, and must not become the saved default.
   mkdirSync(state, { recursive: true });
   writeFileSync(join(state, "config.json"), '{"schemaVersion":1,"edition":"desktop"}\n');
-  expect(await cli("system", "--no-update-check")).toMatchObject({ code: 15, stdout: { ok: false, error: { name: "EDITION_REQUIRED" } } });
-  expect(await cli("skill", "--", "--help")).toMatchObject({ code: 15 });
+  const implicit = await cli("system", "--no-update-check");
+  if (process.platform === "win32" && detectSystem(["windows"]).windowsProduct !== "WinNT") {
+    expect(implicit).toMatchObject({ code: 11, stdout: { error: { message: expect.stringContaining("Windows cliente") } } });
+  } else if (process.platform === "darwin" || process.platform === "win32") {
+    expect(implicit).toMatchObject({ code: 0, stdout: { data: { edition: process.platform === "darwin" ? "macos" : "windows" } } });
+  } else {
+    expect(implicit).toMatchObject({ code: 15, stdout: { ok: false, error: { name: "EDITION_REQUIRED" } } });
+    expect(await cli("skill", "--", "--help")).toMatchObject({ code: 15 });
+  }
   expect((await cli("edition")).stdout.data.edition).toBeNull();
   expect(await cli("edition", "set", "desktop")).toMatchObject({ code: 0, stdout: { data: { previous: null, edition: "desktop" } } });
   if (process.platform === "linux") expect((await cli("server", "system", "--no-update-check")).stdout.data.edition).toBe("server");

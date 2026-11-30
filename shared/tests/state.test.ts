@@ -37,10 +37,18 @@ describe("state files", () => {
   });
 
   test("older files are migrated and backed up", () => {
-    writeFileSync(statePath("external.json"), JSON.stringify({ schemaVersion: 0, apps: ["jq"] }));
+    const original = JSON.stringify({ schemaVersion: 0, apps: ["jq"] });
+    writeFileSync(statePath("external.json"), original);
     registerMigration("external.json", 0, (d) => ({ apps: (d.apps as string[]).map((tool) => ({ tool })) }));
-    expect(readState<Record<string, unknown>>("external.json", { apps: [] })).toEqual({ apps: [{ tool: "jq" }], schemaVersion: 1 });
-    expect(readdirSync(statePath("backups")).some((f) => f.startsWith("external.json.schema-0"))).toBe(true);
+    const convertido = { apps: [{ tool: "jq" }], schemaVersion: 1 };
+    const backups = () => readdirSync(statePath("backups")).filter(f => f.startsWith("external.json.schema-0"));
+    expect(readState("external.json", {}, { readOnly: true })).toEqual(convertido);
+    expect(readFileSync(statePath("external.json"), "utf8")).toBe(original);
+    expect(backups()).toEqual([]);
+    expect(readState("external.json", {})).toEqual(convertido);
+    expect(JSON.parse(readFileSync(statePath("external.json"), "utf8"))).toEqual(convertido);
+    expect(backups()).toHaveLength(1);
+    expect(readFileSync(statePath("backups", backups()[0]!), "utf8")).toBe(original);
   });
 
   test("newer files are refused", () => {

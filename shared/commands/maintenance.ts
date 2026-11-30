@@ -26,7 +26,7 @@ import { collectDoctorChecks } from "../core/cli/commands/doctor.ts";
 import type { Inventory } from "../inventory.ts";
 import { realRunner, runSteps, type Step } from "../exec/runner.ts";
 import { detectSystem } from "../system/detect.ts";
-import { ensureStateDirs, readState, statePath, writeJsonAtomic } from "../state/store.ts";
+import { ensureStateDirs, readState, statePath, writeJsonAtomic, type StateReadOptions } from "../state/store.ts";
 import type { InitRecord } from "../init/plan.ts";
 import { readAnswersFile } from "../auto/answers.ts";
 import { checkForUpdate, compareSemver, type Channel } from "../state/update.ts";
@@ -60,12 +60,12 @@ import { collect as tailscaleStatus } from "../tailscale/status.ts";
 import { remoteBaseFindings, remoteNetworkFinding, verifyRemoteBase } from "../ops/remote-doctor.ts";
 import { otherManagerPath } from "../ops/other-manager.ts";
 
-function context() {
+function context(options?: StateReadOptions) {
   const inventory = edition().inventory as Inventory;
   const detected = detectSystem(inventory.systems);
-  const config = readState<Record<string, unknown>>("config.json", {});
-  const selection = readState<{ items?: SelectedItem[] }>("selection.json", {}).items ?? [];
-  const external = readState<{ apps?: ExternalApp[] }>("external.json", {}).apps ?? [];
+  const config = readState<Record<string, unknown>>("config.json", {}, options);
+  const selection = readState<{ items?: SelectedItem[] }>("selection.json", {}, options).items ?? [];
+  const external = readState<{ apps?: ExternalApp[] }>("external.json", {}, options).apps ?? [];
   return { inventory, detected, config, selection, external, init: config.init as InitRecord | undefined };
 }
 
@@ -74,8 +74,8 @@ function rcFile(system: string | undefined): string {
 }
 
 /** SetupVibe findings for the running machine. */
-export function machineFindings(): Finding[] {
-  const c = context();
+export function machineFindings(options?: StateReadOptions): Finding[] {
+  const c = context(options);
   const rc = rcFile(c.detected.system);
   const findings = setupvibeFindings({
     inventory: c.inventory,
@@ -103,8 +103,8 @@ export function machineFindings(): Finding[] {
   return findings;
 }
 
-export async function doctorFindings(): Promise<Finding[]> {
-  const findings = machineFindings();
+export async function doctorFindings(options?: StateReadOptions): Promise<Finding[]> {
+  const findings = machineFindings(options);
   if (manifest.edition === "remote") {
     const base = findings.findIndex(finding => finding.id === "remote-base");
     if (base !== -1) findings[base] = await verifyRemoteBase();
@@ -150,30 +150,42 @@ export const doctorCommand: Command = {
       if (process.platform !== "win32" && !ctx.options["dry-run"]) return { code: ExitCode.UNSUPPORTED_SYSTEM, data: {}, text: "✗ --repair-windows runs on Windows only." };
       return executePlan(ctx, "windows-repair", windowsRepairSteps());
     }
+    const readOptions = { readOnly: Boolean(ctx.options["dry-run"]) };
     let runtime = collectDoctorChecks();
-    let findings = await doctorFindings();
+    let findings = await doctorFindings(readOptions);
+    let preview: Result | undefined;
     const applied: string[] = [];
     if (ctx.options.fix) {
-      const c = context();
+      const c = context(readOptions);
       const steps: Step[] = [];
       if (findings.some((f) => f.id === "local-bin" && f.level !== "ok")) steps.push({ id: "local-bin", description: "Create ~/.local/bin", commands: [{ argv: ["mkdir", "-p", join(homedir(), ".local", "bin")] }] });
-      ensureStateDirs();
-      chmodSync(statePath(), 0o700);
-      applied.push("~/.setupvibe mode 700");
       if (findings.some((f) => f.id === "shell" && f.level !== "ok") && c.detected.system) {
         // SetupVibe 1 files are converted first, so the new block does not pile on the old file.
         const legacy = detectV1Here(homedir());
         if (manifest.edition !== "omarchy" && legacy.found) steps.push(...migrateSteps({ home: homedir(), detection: { ...legacy, sshCopyId: false } }));
         steps.push(...shellSteps({ system: c.detected.system, edition: manifest.edition, bin: manifest.bin, user: currentUser().username, zsh: Boolean(Bun.which("zsh")), tmux: Boolean(Bun.which("tmux")), starship: Boolean(findAgent("starship")), agentAliases: agentAliasesEnabled(c.config) }));
       }
-      const results = await runSteps(steps, realRunner());
-      applied.push(...results.filter((r) => r.status !== "fail").map((r) => r.id));
-      // Check again after the fixes, so the result describes the machine as it is now.
-      runtime = collectDoctorChecks();
-      findings = await doctorFindings();
+      if (readOptions.readOnly) {
+        const dir = statePath();
+        const state: Step = {
+          id: "state-directories",
+          description: `Preparar o diretório de dados ${dir}`,
+          commands: [],
+          actionDescription: `Criar ${dir} e os subdiretórios state, logs e backups se ausentes e ajustar ${dir} para o modo 0700`,
+        };
+        preview = await executePlan(ctx, "doctor --fix", [state, ...steps]);
+      } else {
+        ensureStateDirs();
+        chmodSync(statePath(), 0o700);
+        applied.push("~/.setupvibe mode 700");
+        const results = await runSteps(steps, realRunner());
+        applied.push(...results.filter((r) => r.status === "ok").map((r) => r.id));
+        runtime = collectDoctorChecks();
+        findings = await doctorFindings();
+      }
     }
     const failing = findings.some((f) => f.level === "fail") || !runtime.ok;
-    const data = { ok: !failing, runtime: runtime.checks, findings, ...(ctx.options.fix ? { applied } : {}) };
+    const data = { ok: !failing, runtime: runtime.checks, findings, ...(ctx.options.fix ? { applied } : {}), ...(preview?.data ?? {}) };
     return {
       data,
       code: failing ? ExitCode.CONFIG : ExitCode.SUCCESS,
@@ -183,7 +195,8 @@ export const doctorCommand: Command = {
           runtime.checks.map((c) => `${mark(c.status)} ${c.name}: ${c.detail}`).join("\n"),
           section("SetupVibe"),
           findings.map((f) => `${mark(f.level)} ${f.text}${f.fix && f.level !== "ok" ? `\n  ${color.dim(`→ ${f.fix}`)}` : ""}`).join("\n"),
-          ctx.options.fix ? `${section("Applied")}\n${applied.length ? applied.map((a) => `✓ ${a}`).join("\n") : "Nothing to fix automatically."}` : "",
+          typeof preview?.text === "function" ? preview.text() : preview?.text ?? "",
+          ctx.options.fix && !preview ? `${section("Applied")}\n${applied.length ? applied.map((a) => `✓ ${a}`).join("\n") : "Nothing to fix automatically."}` : "",
         ),
     };
   },
@@ -248,22 +261,21 @@ export const configSubcommands = [exportCommand, importCommand];
 
 /**
  * Checks the keyless Sigstore signature of SHA256SUMS when cosign is in PATH,
- * like install.sh. Without cosign or without a bundle in the release, the
- * SHA-256 check alone applies.
+ * O checksum basta se cosign estiver ausente ou se a tag for uma das doze anteriores à assinatura.
  */
-export async function verifySignature(base: string, sumsText: string, cosign: string | null = Bun.which("cosign")): Promise<"verified" | "invalid" | "skipped"> {
-  if (!cosign) return "skipped";
+export async function verifySignature(base: string, sumsText: string, version: string, cosign: string | null = Bun.which("cosign")): Promise<"verified" | "invalid" | "skipped"> {
+  if (!cosign || /^2\.0\.0-dev\.(?:[1-9]|1[0-2])$/.test(version)) return "skipped";
   let bundle: string;
   try {
     bundle = await (await fetchWithRetries(`${base}/SHA256SUMS.sigstore.json`, 30_000)).text();
   } catch {
-    return "skipped";
+    return "invalid";
   }
   const dir = mkdtempSync(join(tmpdir(), "setupvibe-sig-"));
   try {
     writeFileSync(join(dir, "SHA256SUMS"), sumsText);
     writeFileSync(join(dir, "SHA256SUMS.sigstore.json"), bundle);
-    const r = Bun.spawnSync(cosignVerifyArgv(join(dir, "SHA256SUMS"), join(dir, "SHA256SUMS.sigstore.json"), cosign), { stdout: "ignore", stderr: "ignore" });
+    const r = Bun.spawnSync(cosignVerifyArgv(join(dir, "SHA256SUMS"), join(dir, "SHA256SUMS.sigstore.json"), version, cosign), { stdout: "ignore", stderr: "ignore" });
     return r.exitCode === 0 ? "verified" : "invalid";
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -294,7 +306,7 @@ export const upgradeCommand: Command = {
     const [bin, sums] = await Promise.all([fetchWithRetries(`${base}/${asset}`, 300_000), fetchWithRetries(`${base}/SHA256SUMS`, 30_000)]);
     const data = new Uint8Array(await bin.arrayBuffer());
     const sumsText = await sums.text();
-    const signature = await verifySignature(base, sumsText);
+    const signature = await verifySignature(base, sumsText, status.latest);
     if (signature === "invalid") return { code: ExitCode.NETWORK_OR_API, data: { ...status, signature }, text: "✗ The Sigstore signature of SHA256SUMS does not match the SetupVibe release workflow." };
     const expected = findInChecksumList(sumsText, asset);
     if (!expected) return { code: ExitCode.NETWORK_OR_API, data: status, text: `✗ ${asset} is not listed in SHA256SUMS.` };

@@ -41,8 +41,12 @@ describe("runner", () => {
   });
 
   test("adds sudo -n with a non-interactive environment when not root", () => {
-    expect(finalArgv({ argv: ["apt-get", "update"], sudo: true }, false).slice(0, 3)).toEqual(["sudo", "-n", "env"]);
-    expect(finalArgv({ argv: ["apt-get", "update"], sudo: true }, false)).toContain("DEBIAN_FRONTEND=noninteractive");
+    const argv = finalArgv({ argv: ["apt-get", "update"], sudo: true }, false);
+    if (process.platform === "win32") expect(argv).toEqual(["apt-get", "update"]);
+    else {
+      expect(argv.slice(0, 3)).toEqual(["sudo", "-n", "env"]);
+      expect(argv).toContain("DEBIAN_FRONTEND=noninteractive");
+    }
     expect(finalArgv({ argv: ["apt-get", "update"], sudo: true }, true)).toEqual(["apt-get", "update"]);
     expect(finalArgv({ argv: ["ls"] }, false)).toEqual(["ls"]);
   });
@@ -70,7 +74,9 @@ describe("install methods", () => {
 
   test("mise items pin the inventory version", () => {
     const ctx = { arch: "x64", inventory: desktop, home: HOME };
-    expect(commands(itemSteps(item(desktop, "node"), "ubuntu", ctx))).toEqual([`${HOME}/.local/bin/mise use --global --yes node@24.22.3`]);
+    expect(itemSteps(item(desktop, "node"), "ubuntu", ctx).flatMap(s => s.commands.map(c => c.argv))).toEqual([
+      [join(HOME, ".local", "bin", "mise"), "use", "--global", "--yes", "node@24.22.3"],
+    ]);
     expect(commands(itemSteps(item(desktop, "codex"), "macos", ctx))[0]).toEndWith("npm:@openai/codex@0.167.1");
     expect(commands(itemSteps(item(desktop, "spec-kit"), "debian", ctx))[0]).toEndWith("pipx:git+https://github.com/github/spec-kit.git@v1.4.0");
     expect(commands(itemSteps(item(desktop, "bandwhich"), "debian", ctx))[0]).toEndWith("github:imsnif/bandwhich@0.23.1");
@@ -116,7 +122,7 @@ describe("install methods", () => {
     const steps = itemSteps(item(desktop, "tpm"), "ubuntu", { arch: "x64", inventory: desktop, home: HOME });
     expect(steps.length).toBe(1 + Object.keys(item(desktop, "tpm").plugins!).length);
     expect(commands(steps).join("\n")).toContain(`checkout --quiet --detach ${item(desktop, "tpm").version}`);
-    expect(commands(steps).join("\n")).toContain(`${HOME}/.tmux/plugins/tmux-resurrect`);
+    expect(commands(steps).join("\n")).toContain(join(HOME, ".tmux", "plugins", "tmux-resurrect"));
   });
 
   test("archives and installers are verified downloads, previewed in dry runs", () => {
@@ -277,7 +283,7 @@ describe("security module", () => {
 describe("commands", () => {
   const root = join(import.meta.dir, "../..");
   const run = (args: string[]) => {
-    const p = Bun.spawnSync(["bun", "run", "desktop/src/main.ts", ...args], { cwd: root, env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: join(root, "node_modules", ".tmp-setupvibe-home") }, stdin: "ignore" });
+    const p = Bun.spawnSync([process.execPath, "--preload", join(import.meta.dir, "fixtures", "free-disk.ts"), "desktop/src/main.ts", ...args], { cwd: root, env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: join(root, "node_modules", ".tmp-setupvibe-home") }, stdin: "ignore" });
     return { code: p.exitCode, stdout: p.stdout.toString(), stderr: p.stderr.toString() };
   };
 
@@ -296,7 +302,11 @@ describe("commands", () => {
   test("security apply --dry-run previews the module", () => {
     const r = run(["security", "apply", "--dry-run", "--json"]);
     expect(r.code).toBe(0);
-    expect(JSON.parse(r.stdout).data.steps.map((s: { id: string }) => s.id)).toContain("ufw");
+    const data = JSON.parse(r.stdout).data;
+    if (process.platform === "darwin" || process.platform === "win32") {
+      expect(data.steps).toEqual([]);
+      expect(data.skipped).toContainEqual({ part: "all", reason: (process.platform === "darwin" ? "macos" : "windows") + " keeps its own firewall and updates." });
+    } else expect(data.steps.map((s: { id: string }) => s.id)).toContain("ufw");
   });
 });
 
@@ -436,7 +446,11 @@ describe("sudo check before a plan", () => {
     expect(planNeedsSudo([{ id: "a", description: "", commands: [], actionSudo: true }])).toBe(true);
   });
 
-  test.skipIf(root)("passwordless sudo passes; a terminal asks once; no terminal stops", () => {
+  test.skipIf(!root && process.platform !== "win32")("Windows e root dispensam a consulta ao sudo", () => {
+    expect(ensureSudo(false, () => { throw Error("consulta inesperada ao sudo"); })).toBeUndefined();
+  });
+
+  test.skipIf(root || process.platform === "win32")("passwordless sudo passes; a terminal asks once; no terminal stops", () => {
     const calls: string[] = [];
     expect(ensureSudo(false, (a) => (calls.push(a[1]!), 0))).toBeUndefined();
     expect(ensureSudo(true, (a) => (calls.push(a[1]!), a[1] === "-v" ? 0 : 1))).toBeUndefined();

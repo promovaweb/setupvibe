@@ -1,0 +1,18 @@
+ ╭─ WSL · 2/2 ──────────────╮ ╭─ Detalhes ────────────────────────────────────╮
+ │ ▌ Debian-A               │ │ [Tab] Ver ações                               │
+ │   ● Ativa                │ │ [u] Atualizar                                 │
+ │   Debian-B               │ │ Instância       Debian-A                      │
+ │   ○ Parada               │ │ Estado          ● Ativa                       │
+ │                          │ │ Distro          Debian 13                     │
+ │                          │ │ Versão WSL      2                             │
+ │                          │ │ Usuário padrão  dev                           │
+ │                          │ │ Remote          2.0                           │
+ │                          │ │ PID 1           systemd                       │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

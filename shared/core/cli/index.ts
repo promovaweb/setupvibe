@@ -1,3 +1,4 @@
+import { ecosystemArgv } from "../../commands/ecosystem.ts";
 /**
  * CLI execution.
  *
@@ -49,7 +50,7 @@ export async function runCli(argv: readonly string[], features: Pick<Context, "c
   let commandName = manifest.bin;
 
   try {
-    const parsed = parse(root, argv);
+    const parsed = parse(root, ["remote", "macos", "windows", "omarchy"].includes(manifest.edition) ? ecosystemArgv(argv) : argv);
     const { command, path, args, options } = parsed;
     commandName = [manifest.bin, ...path].join(" ");
     json = options.json === true || (options.json === undefined && prefersJson());

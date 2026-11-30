@@ -2,10 +2,12 @@
 
 Use `setupvibe <edition> <command>` to choose the edition for that
 invocation. Without an explicit edition, the CLI uses the saved edition
-and reports it on stderr. Edition commands exit with code 15
-(`EDITION_REQUIRED`) if neither is available. On Windows and macOS, where only Desktop runs, a command without an edition uses Desktop. Run
+and reports it on stderr. Without a saved preference, CLI commands use `windows` on Windows and `macos` on macOS. On Linux, a command that requires an edition exits with 15 (`EDITION_REQUIRED`) until you supply a prefix or save a preference. Run
 `setupvibe edition set <edition>` to save a choice. In the TUI, press `E` to
 open the edition menu.
+
+For the Remote edition, run `setupvibe remote docs cli --lang en` or
+`setupvibe remote docs mcp --lang en` to read its command and tool references.
 
 Omarchy adds packages through `omarchy pkg add` and uses the Bash block for
 SetupVibe aliases and completion. It keeps the shell, prompt, Tmux, Docker
@@ -30,7 +32,7 @@ MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --versi
 - [configuration.md](configuration.md): settings.json, state files, credentials.json, master key and environment variables.
 - [exit-codes.md](exit-codes.md): exit code table, the codes of each command and how to handle them.
 - [troubleshooting.md](troubleshooting.md): symptom, cause, command and exit code for the failures the binary handles.
-- [migration.md](migration.md): the guide for people coming from SetupVibe 1, with what `migrate` converts and what it asks.
+- [migration.md](migration.md): how to check the inventory and add aliases and completion to Bash when coming from SetupVibe 1.
 
 ## Embedded documentation
 

@@ -18,7 +18,7 @@ setupvibe --version
 setupvibe --help
 ```
 
-Para reproduzir uma instalação, informe a versão com `SETUPVIBE_VERSION=2.0.0-dev.35` no ambiente do instalador. A prévia imprime versão, URL, checksum e destino. O script verifica o SHA-256 antes de instalar. Com `cosign` e o bundle disponíveis, também confere a assinatura. O usuário comum recebe `~/.local/bin/setupvibe`; root instala em `/usr/local/bin/setupvibe`. Se `setupvibe` ainda não estiver no PATH, rode pelo caminho impresso. Para a sessão do usuário comum, use `export PATH="$HOME/.local/bin:$PATH"`. Em imagens Debian mínimas, instalar `ca-certificates` e `curl` pelo APT com privilégios administrativos antes do download. [Instalador Unix](../install.sh).
+Para reproduzir uma instalação, informe a versão com `SETUPVIBE_VERSION=2.0.0-dev.35` no ambiente do instalador. A prévia imprime versão, URL, checksum e destino. O script verifica o SHA-256 antes de instalar. Com `cosign`, versões a partir de `2.0.0-dev.13` exigem o bundle `SHA256SUMS.sigstore.json` da tag exata e recusam a instalação quando ele não baixa ou não corresponde ao workflow de release; as tags `2.0.0-dev.1` a `2.0.0-dev.12` avisam e seguem só pelo hash. O usuário comum recebe `~/.local/bin/setupvibe`; root instala em `/usr/local/bin/setupvibe`. Se `setupvibe` ainda não estiver no PATH, rode pelo caminho impresso. Para a sessão do usuário comum, use `export PATH="$HOME/.local/bin:$PATH"`. Em imagens Debian mínimas, instalar `ca-certificates` e `curl` pelo APT com privilégios administrativos antes do download. [Instalador Unix](../install.sh).
 
 ### Windows nativo e host do WSL
 

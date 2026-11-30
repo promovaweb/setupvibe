@@ -15,9 +15,11 @@ Os três modos compartilham a mesma identidade, a mesma configuração
 (`~/.setupvibe/credentials.json`, cifrado) e a mesma tabela de exit codes.
 Execute `setupvibe <edition> <command>` para escolher a edição naquela
 execução. Sem o prefixo, o CLI usa a edição salva e a informa em stderr.
-Sem edição explícita ou salva, os comandos da edição saem com código 15
-(`EDITION_REQUIRED`). No Windows e no macOS, onde só a Desktop roda, o comando sem edição usa a Desktop. Rode `setupvibe edition set <edition>` para gravar a
+Sem preferência salva, o CLI usa `windows` no Windows e `macos` no macOS. No Linux, um comando que exige edição retorna 15 (`EDITION_REQUIRED`) até que você indique o prefixo ou salve a preferência. Rode `setupvibe edition set <edition>` para gravar a
 escolha. Na TUI, use `E` para abrir o menu de edições.
+
+Para consultar os comandos e as tools da edição Remote, abra os manuais dela com
+`setupvibe remote docs cli --lang pt-BR` e `setupvibe remote docs mcp --lang pt-BR`.
 
 ## Instalação automática
 

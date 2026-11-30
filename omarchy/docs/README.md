@@ -2,9 +2,11 @@
 
 Execute `setupvibe <edition> <command>` para escolher a edição naquela
 execução. Sem o prefixo, o CLI usa a edição salva e a informa em stderr.
-Sem edição explícita ou salva, os comandos da edição saem com código 15
-(`EDITION_REQUIRED`). No Windows e no macOS, onde só a Desktop roda, o comando sem edição usa a Desktop. Rode `setupvibe edition set <edition>` para gravar a
+Sem preferência salva, o CLI usa `windows` no Windows e `macos` no macOS. No Linux, um comando que exige edição retorna 15 (`EDITION_REQUIRED`) até que você indique o prefixo ou salve a preferência. Rode `setupvibe edition set <edition>` para gravar a
 escolha. Na TUI, use `E` para abrir o menu de edições.
+
+Para consultar os comandos e as tools da edição Remote, abra os manuais dela com
+`setupvibe remote docs cli --lang pt-BR` e `setupvibe remote docs mcp --lang pt-BR`.
 
 A edição adiciona pacotes por `omarchy pkg add` e usa um bloco em Bash para
 aliases e autocomplete do SetupVibe. O Omarchy continua a administrar o
@@ -29,7 +31,7 @@ MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --versi
 - [configuration.md](configuration.md): settings.json, arquivos de estado, credentials.json, master key e variáveis de ambiente.
 - [exit-codes.md](exit-codes.md): tabela de exit codes, os codes de cada command e como tratá-los.
 - [troubleshooting.md](troubleshooting.md): sintoma, causa, comando e exit code das falhas que o binário trata.
-- [migration.md](migration.md): guia de quem vem do SetupVibe 1, com o que o `migrate` converte e o que ele pergunta.
+- [migration.md](migration.md): como conferir o inventário e integrar os aliases e o autocomplete ao Bash ao vir do SetupVibe 1.
 
 ## Documentação embutida
 

@@ -7,10 +7,12 @@
  * and never change the machine.
  */
 import "../../desktop/src/edition.ts";
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, afterEach, spyOn, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as detection from "../system/detect";
+import * as requirements from "../init/requirements";
 import { HOME_VARIABLE } from "../core/config/paths";
 import { root } from "../core/cli/commands";
 import type { Command, Context, Result } from "../core/cli/registry";
@@ -20,7 +22,7 @@ import type { Inventory } from "../inventory";
 import { V1_ZSHRC } from "../legacy/v1";
 
 let home: string;
-const saved = { HOME: process.env.HOME, data: process.env[HOME_VARIABLE], lang: process.env.SETUPVIBE_LANG, xdg: process.env.XDG_CONFIG_HOME };
+const saved = { HOME: process.env.HOME, profile: process.env.USERPROFILE, data: process.env[HOME_VARIABLE], lang: process.env.SETUPVIBE_LANG, xdg: process.env.XDG_CONFIG_HOME };
 
 function find(path: string[]): Command {
   let c: Command | undefined = root;
@@ -48,6 +50,7 @@ const initRecord = () => {
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), "sv-cmd-"));
   process.env.HOME = home;
+  process.env.USERPROFILE = home;
   process.env[HOME_VARIABLE] = join(home, ".setupvibe");
   process.env.SETUPVIBE_LANG = "en";
   // Git reads ~/.config/git/config too: keep it inside the temporary home.
@@ -55,7 +58,7 @@ beforeAll(() => {
 });
 afterAll(() => {
   rmSync(home, { recursive: true, force: true });
-  for (const [k, v] of [["HOME", saved.HOME], [HOME_VARIABLE, saved.data], ["SETUPVIBE_LANG", saved.lang], ["XDG_CONFIG_HOME", saved.xdg]] as const) {
+  for (const [k, v] of [["USERPROFILE", saved.profile], ["HOME", saved.HOME], [HOME_VARIABLE, saved.data], ["SETUPVIBE_LANG", saved.lang], ["XDG_CONFIG_HOME", saved.xdg]] as const) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
@@ -128,13 +131,22 @@ describe("commands that need init", () => {
 });
 
 describe("plans in dry-run", () => {
+  // Estes comandos montam o plano Debian mesmo quando o teste roda em outro host.
+  const restore: (() => void)[] = [];
+  beforeEach(() => {
+    const host = spyOn(detection, "detectSystem").mockReturnValue({
+      id: "debian", system: "debian", name: "Debian", version: "13", arch: "x64",
+      distro: { distro: "debian", codename: "trixie" }, variant: "local", headless: false, publicIp: false, wsl: false,
+    });
+    const disk = spyOn(requirements, "freeDiskGb").mockReturnValue(100);
+    restore.push(() => host.mockRestore(), () => disk.mockRestore());
+  });
+  afterEach(() => { for (const reset of restore.splice(0)) reset(); });
   test("auto --dry-run plans init, items, shell and the git skip", async () => {
     const r = await run(["auto"], { "dry-run": true, profile: "essencial", "skip-network-check": true });
-    expect([ExitCode.SUCCESS, ExitCode.DISK_SPACE] as number[]).toContain(r.code);
-    if (r.code === ExitCode.SUCCESS) {
-      expect(JSON.stringify(r.data)).toContain("shell-block");
-      expect(r.text).toContain("Skipped");
-    }
+    expect(r.code).toBe(ExitCode.SUCCESS);
+    expect(JSON.stringify(r.data)).toContain("shell-block");
+    expect(r.text).toContain("Skipped");
   });
 
   test("init --dry-run checks the requirements", async () => {
@@ -146,8 +158,13 @@ describe("plans in dry-run", () => {
     const sec = await run(["security", "apply"], { "dry-run": true });
     expect(sec.text).toContain("Record the state before the security module");
     expect((await run(["security", "remove"], { "dry-run": true })).code).toBe(ExitCode.CONFIG);
-    const shell = await run(["shell", "apply"], { "dry-run": true });
-    expect(shell.text).toContain("SetupVibe block");
+    const which = Bun.which;
+    const programs = spyOn(Bun, "which").mockImplementation((name, options) =>
+      name === "zsh" ? join(home, "bin", "zsh") : which(name, options));
+    try {
+      const shell = await run(["shell", "apply"], { "dry-run": true });
+      expect(shell.text).toContain("SetupVibe block");
+    } finally { programs.mockRestore(); }
   });
 
   test("user create --dry-run and its argument check", async () => {
@@ -197,7 +214,7 @@ describe("migrate", () => {
     expect(r.text).toContain("legacy-go");
     expect((await run(["migrate"], { "dry-run": true, "remove-legacy": "linuxbrew" })).code).toBe(ExitCode.USAGE);
     const chosen = await run(["migrate"], { "dry-run": true, "remove-legacy": "go" });
-    expect(chosen.text).toContain(".local/go");
+    expect(chosen.text).toContain(join(home, ".local", "go"));
     expect(existsSync(join(home, ".local", "go"))).toBe(true);
   });
 });

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Omarchy — Consultar atalhos
+TryExec=omarchy-menu-keybindings
+Exec=omarchy-menu-keybindings
+Terminal=false
+Categories=Utility;

@@ -10,26 +10,33 @@
 # release SHA256SUMS and installs it to ~/.local/bin (or /usr/local/bin as
 # root). Any remaining arguments are passed to the installed binary.
 #
-# Environment: SETUPVIBE_EDITION (remote|desktop|server|omarchy), SETUPVIBE_CHANNEL
-# (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DIR, SETUPVIBE_INSTALL_DRY_RUN=1 (print the
+# Environment: SETUPVIBE_EDITION (remote|macos|windows|wsl|omarchy|desktop|server), SETUPVIBE_CHANNEL
+# (stable|beta), SETUPVIBE_INSTALL_DIR, SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DRY_RUN=1 (print the
 # URLs and exit).
 set -eu
 
 RAW_BASE="https://raw.githubusercontent.com/promovaweb/setupvibe/v2"
 RELEASES_BASE="https://github.com/promovaweb/setupvibe/releases/download"
+WORKFLOW="https://github.com/promovaweb/setupvibe/.github/workflows/v2.yml"
+# Message constant: first tag built with the keyless Sigstore signature.
+SIGNED_MIN_VERSION="2.0.0-dev.13"
 
 edition="${SETUPVIBE_EDITION:-}"
 channel="${SETUPVIBE_CHANNEL:-stable}"
 
 if [ "${1:-}" = "--edition" ]; then
-  edition="${2:-}"
-  shift 2 || { echo "setupvibe: --edition needs remote, desktop, server or omarchy" >&2; exit 2; }
+  [ -n "${2:-}" ] || { echo "setupvibe: --edition precisa de uma edição" >&2; exit 2; }
+  edition="$2"
+  shift 2
 fi
-
+# O prefixo da chamada tem precedência sobre o padrão do ambiente.
+case "${1:-}" in
+  remote|macos|windows|wsl|omarchy|desktop|server) edition="$1" ;;
+esac
 bin="setupvibe"
 case "$edition" in
-  "" | remote | desktop | server | omarchy) ;;
-  *) echo "setupvibe: unknown edition '$edition' (use remote, desktop, server or omarchy)" >&2; exit 2 ;;
+  ""|remote|macos|windows|wsl|omarchy|desktop|server) ;;
+  *) echo "setupvibe: edição desconhecida '$edition'" >&2; exit 2 ;;
 esac
 
 case "$(uname -s)" in
@@ -37,16 +44,41 @@ case "$(uname -s)" in
   Darwin) os="darwin" ;;
   *) echo "setupvibe: unsupported operating system $(uname -s); on Windows use install.ps1" >&2; exit 11 ;;
 esac
-if { [ "$edition" = "remote" ] || [ "$edition" = "server" ] || [ "$edition" = "omarchy" ]; } && [ "$os" != "linux" ]; then
-  echo "setupvibe: the $edition edition runs on Linux only" >&2
-  exit 11
-fi
-if [ "$edition" = remote ] || [ "${1:-}" = remote ]; then
-  distro=$(if [ "$os" = linux ] && [ -r /etc/os-release ]; then . /etc/os-release; printf '%s' "${ID:-}"; fi)
-  case "$distro" in
-    debian|ubuntu) ;;
-    *) echo "setupvibe: a edição Remote requer Debian ou Ubuntu" >&2; exit 11 ;;
+case "$edition:$os" in
+  macos:linux|windows:*|wsl:*|remote:darwin|server:darwin|omarchy:darwin)
+    echo "setupvibe: edição $edition incompatível com $os" >&2; exit 11 ;;
+esac
+if [ "$edition" = remote ] || [ "$edition" = omarchy ]; then
+  distro=""
+  version_id=""
+  if [ -r /etc/os-release ]; then
+    # shellcheck source=/dev/null
+    . /etc/os-release
+    distro="${ID:-}"
+    version_id="${VERSION_ID:-}"
+  fi
+  case "$edition:$distro" in
+    remote:debian|remote:ubuntu)
+      minimum=12
+      if [ "$distro" = ubuntu ]; then minimum=24.04; fi
+      if ! awk -v current="$version_id" -v minimum="$minimum" 'BEGIN {
+        split(current, c, "."); split(minimum, m, ".")
+        exit !(current ~ /^[0-9]+([.][0-9]+)*$/ && (c[1]+0 > m[1]+0 || (c[1]+0 == m[1]+0 && c[2]+0 >= m[2]+0)))
+      }'; then
+        echo "setupvibe: $distro $version_id requer versão $minimum ou posterior" >&2; exit 11
+      fi ;;
+
+    omarchy:arch) [ -d /usr/share/omarchy ] || { echo "setupvibe: marcador Omarchy ausente" >&2; exit 11; } ;;
+    *) echo "setupvibe: edição $edition incompatível com $distro" >&2; exit 11 ;;
   esac
+fi
+
+if [ "$edition" = macos ]; then
+  product_version=$(sw_vers -productVersion)
+  major=${product_version%%.*}
+  if [ "$major" -lt 12 ]; then
+    echo "setupvibe: macOS 12 ou posterior requerido (encontrado $product_version)" >&2; exit 11
+  fi
 fi
 
 case "$(uname -m)" in
@@ -54,6 +86,10 @@ case "$(uname -m)" in
   aarch64 | arm64) arch="arm64" ;;
   *) echo "setupvibe: unsupported architecture $(uname -m)" >&2; exit 11 ;;
 esac
+
+if [ "$edition" = omarchy ] && [ "$arch" != x64 ]; then
+  echo "setupvibe: Omarchy requer x64 (encontrado $arch)" >&2; exit 11
+fi
 
 if [ "$(id -u)" = "0" ]; then
   default_dir="/usr/local/bin"
@@ -64,6 +100,16 @@ install_dir="${SETUPVIBE_INSTALL_DIR:-$default_dir}"
 
 fetch() {
   curl --proto '=https' --tlsv1.2 -fsSL --retry 3 --connect-timeout 10 "$@"
+}
+
+# Tags v2.0.0-dev.1 to v2.0.0-dev.12 were built before the signing step and
+# never published SHA256SUMS.sigstore.json. Every other tag must bring it.
+legacy_version() {
+  case "$1" in
+    2.0.0-dev.1|2.0.0-dev.2|2.0.0-dev.3|2.0.0-dev.4|2.0.0-dev.5|2.0.0-dev.6) return 0 ;;
+    2.0.0-dev.7|2.0.0-dev.8|2.0.0-dev.9|2.0.0-dev.10|2.0.0-dev.11|2.0.0-dev.12) return 0 ;;
+  esac
+  return 1
 }
 
 case "$channel" in
@@ -101,17 +147,27 @@ echo "Downloading $bin $version for $os-$arch..." >&2
 fetch -o "$tmp/$asset" "$url"
 fetch -o "$tmp/SHA256SUMS" "$sums"
 
-# Releases built by CI carry a keyless Sigstore signature of SHA256SUMS. When
-# cosign is installed, the signature must match the v2 release workflow.
-if command -v cosign >/dev/null 2>&1 && fetch -o "$tmp/SHA256SUMS.sigstore.json" "$sums.sigstore.json" 2>/dev/null; then
-  if ! cosign verify-blob --bundle "$tmp/SHA256SUMS.sigstore.json" \
-    --certificate-identity-regexp '^https://github.com/promovaweb/setupvibe/\.github/workflows/v2\.yml@refs/tags/v2\.' \
-    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    "$tmp/SHA256SUMS" >/dev/null 2>&1; then
-    echo "setupvibe: the Sigstore signature of SHA256SUMS does not match the SetupVibe release workflow" >&2
-    exit 1
+# Releases built by CI carry a keyless Sigstore signature of SHA256SUMS. With
+# cosign installed, a signed tag must bring a bundle that proves the exact tag
+# and the release workflow before the executable can be moved into place. A
+# missing bundle is an error, never a silent fallback to the bare checksum.
+if command -v cosign >/dev/null 2>&1; then
+  if legacy_version "$version"; then
+    echo "setupvibe: $version predates the Sigstore signature introduced in v$SIGNED_MIN_VERSION; verifying the SHA-256 checksum only" >&2
+  else
+    if ! fetch -o "$tmp/SHA256SUMS.sigstore.json" "$sums.sigstore.json"; then
+      echo "setupvibe: $version publishes a Sigstore signature of SHA256SUMS, but $sums.sigstore.json could not be downloaded" >&2
+      exit 1
+    fi
+    if ! cosign verify-blob --bundle "$tmp/SHA256SUMS.sigstore.json" \
+      --certificate-identity "$WORKFLOW@refs/tags/v$version" \
+      --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+      "$tmp/SHA256SUMS" >/dev/null 2>&1; then
+      echo "setupvibe: the Sigstore signature of SHA256SUMS does not match the tag v$version and the SetupVibe release workflow" >&2
+      exit 1
+    fi
+    echo "Signature of SHA256SUMS verified with cosign for v$version." >&2
   fi
-  echo "Signature of SHA256SUMS verified with cosign." >&2
 fi
 
 expected=$(sed -n "s/^\([0-9a-fA-F]\{64\}\)[[:space:]]\{1,\}\*\{0,1\}\(\.\/\)\{0,1\}$asset\$/\1/p" "$tmp/SHA256SUMS")
@@ -152,7 +208,7 @@ esac
 
 if [ "$#" -gt 0 ]; then
   case "$1" in
-    remote | desktop | server | omarchy) ;;
+    remote | macos | windows | wsl | omarchy | desktop | server) ;;
     *) if [ -n "$edition" ]; then set -- "$edition" "$@"; fi ;;
   esac
   exec "$install_dir/$bin" "$@"
