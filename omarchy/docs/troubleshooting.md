@@ -334,8 +334,7 @@ command `tui` exige stdin e stdout em TTY e devolve 8 fora disso.
 
 Execute `setupvibe <edition> <command>` para escolher a edição naquela
 execução. Sem o prefixo, o CLI usa a edição salva e a informa em stderr.
-Sem edição explícita ou salva, os comandos da edição saem com código 15
-(`EDITION_REQUIRED`). No Windows e no macOS, onde só a Desktop roda, o comando sem edição usa a Desktop. Rode `setupvibe edition set <edition>` para gravar a
+Sem preferência salva, o CLI usa `windows` no Windows e `macos` no macOS. No Linux, um comando que exige edição retorna 15 (`EDITION_REQUIRED`) até que você indique o prefixo ou salve a preferência. Rode `setupvibe edition set <edition>` para gravar a
 escolha. Na TUI, use `E` para abrir o menu de edições. Omarchy exige Omarchy e Server exige Linux.
 
 ## PATH e bloco do shell

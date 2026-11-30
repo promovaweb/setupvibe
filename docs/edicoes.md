@@ -1,6 +1,6 @@
 # Roteiro de implementação das edições do SetupVibe 2
 
-Decisões de produto de 30/11/2026. O primeiro percurso de uso é instalar o executável numa VPS Debian ou Ubuntu, preparar a máquina e verificar que o usuário consegue instalar e usar seu stack. Os comandos deste contrato entram por etapas. O candidato registra Remote, Desktop, Server e Omarchy. [Primeira instalação](primeira-instalacao-edicoes.md).
+Decisões de produto de 30/11/2026. O primeiro percurso de uso é instalar o executável numa VPS Debian ou Ubuntu, preparar a máquina e verificar que o usuário consegue instalar e usar seu stack. Os comandos deste contrato entram por etapas. A branch registra os cinco prefixos abaixo e conserva Desktop e Server. A primeira pré-release com Remote é a dev.35. [Primeira instalação](primeira-instalacao-edicoes.md).
 
 ## 1. Identificar a máquina e seu papel
 

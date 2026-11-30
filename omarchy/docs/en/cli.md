@@ -10,8 +10,7 @@ command tree in a shorter form.
 
 Use `setupvibe <edition> <command>` to choose the edition for that
 invocation. Without an explicit edition, the CLI uses the saved edition
-and reports it on stderr. Edition commands exit with code 15
-(`EDITION_REQUIRED`) if neither is available. On Windows and macOS, where only Desktop runs, a command without an edition uses Desktop. Run
+and reports it on stderr. Without a saved preference, CLI commands use `windows` on Windows and `macos` on macOS. On Linux, a command that requires an edition exits with 15 (`EDITION_REQUIRED`) until you supply a prefix or save a preference. Run
 `setupvibe edition set <edition>` to save a choice. In the TUI, press `E` to
 open the edition menu.
 
@@ -173,7 +172,7 @@ setupvibe edition set <edition>
 
 #### Arguments and options
 
-Accepts `desktop`, `server`, or `omarchy`.
+Accepts `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. The selection must be compatible with the host.
 
 #### Output
 
@@ -234,7 +233,7 @@ User, Doctor, Logs, Tailscale, Machine and About.
 
 | Name | Type | Required | Default | Accepted values |
 | --- | --- | --- | --- | --- |
-| `--tab` | enum | no | `tui.initialTab`, or `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` |
+| `--tab` | enum | no | `tui.initialTab`, or `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `qemu` |
 
 #### Output
 
@@ -543,6 +542,8 @@ comes in.
 
 ### `{{bin}} list`
 
+Use `{{bin}} list --category promovaweb --json` to inspect catalog CLIs. The `distributions` field gives versions and sources. The `projects` field identifies restricted projects, templates, skill collections and other projects distributed separately.
+
 Shows the inventory with the status of each item on this machine.
 
 #### Syntax
@@ -607,6 +608,8 @@ machine. `--check` verifies only items already selected.
 ```
 
 ### `{{bin}} install`
+
+To install a catalog CLI, inspect `{{bin}} list --category promovaweb`, preview `{{bin}} install clickupfy --dry-run` and apply with `{{bin}} install clickupfy`. The installer resolves the version and dependencies from the edition inventory.
 
 Installs inventory items and their dependencies, or an app outside the
 inventory with `--external`.
@@ -1159,67 +1162,58 @@ sudo {{bin}} upgrade   # when the binary is in /usr/local/bin
 
 ### `{{bin}} skill`
 
-Runs the Vercel skills CLI pinned in the inventory. Arguments go after `--`.
+Manage catalog skills by agent and scope.
 
 #### Syntax
 
 ```bash
-{{bin}} skill [--] <args>...
+{{bin}} skill <list|install|update|remove>
 ```
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `args` | text, variadic | no | - | skills CLI arguments |
+Choose a subcommand for the catalog. `skill -- ARGS` forwards the arguments to the Vercel Skills CLI.
 
 #### Output
 
-Text: the output of the skills CLI itself. `data` carries
-`command`, `exitCode` and, with `--json`, `output` with the captured text.
+Catalog operations report each skill’s ID, state and destination.
 
 #### Persistent effects
 
-They depend on the skills subcommand. Installing and
-removing skills writes to the chosen agent folders.
+`list` inspects destinations. Changes depend on the action and scope.
 
 #### Permissions
 
-The permissions of the skills CLI and the destination
-folder. No root.
+Read access to the Omarchy user environment.
 
 #### Refusals and exit codes
 
-Skills CLI failure: `GENERIC_ERROR` (1). Invalid
-argument for the binary: `USAGE` (2).
+An unknown skill ID returns 6. A group operation with failed items returns 10.
 
 #### Limits
 
-It uses the `skills` item when installed; without it, it runs
-`npx skills@<pinned version>`, which requires network. The `--` is needed so
-that `--json` and other options reach skills. The SetupVibe embedded
-documentation lives in `docs` and `--skill`.
+SetupVibe pins catalog skill revisions. Calls after `--` follow Vercel Skills behavior.
 
 #### Examples
 
 ```bash
-{{bin}} skill -- list   # lists the installed skills
+{{bin}} skill --help
 ```
 
 ```bash
-{{bin}} skill -- add promovaweb/herdrfy -g -a claude-code   # installs the skill for Claude Code
+{{bin}} skill list
 ```
 
 ```bash
-{{bin}} skill -- add https://github.com/promovaweb/setupvibe/tree/v2/desktop/skills/setupvibe   # installs the skill that operates the binary
+{{bin}} skill install promovaweb --dry-run
 ```
 
 ```bash
-{{bin}} skill -- update   # updates the installed skills
+{{bin}} skill update --agent claude-code --scope user --dry-run
 ```
 
 ```bash
-{{bin}} skill -- list --json   # keeps the skills output in the envelope
+{{bin}} skill -- --help
 ```
 
 ### `{{bin}} report`
@@ -3240,4 +3234,1467 @@ eval "$({{bin}} completion zsh)"   # completion in the current Zsh session
 
 ```bash
 {{bin}} completion zsh > ~/.zsh/completions/_setupvibe   # file to load later
+```
+
+### `{{bin}} qemu`
+
+Manage Debian VMs on the Omarchy x64 host.
+
+#### Syntax
+
+```bash
+{{bin}} qemu <doctor|init|iso|vm>
+```
+
+#### Arguments and options
+
+Choose `doctor` to inspect the host, `init` to prepare it, `iso` for media or `vm` for an instance.
+
+#### Output
+
+Help lists all four entry points.
+
+#### Persistent effects
+
+The chosen subcommand determines which files or packages change.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Run `qemu doctor` before allocating resources to the VM.
+
+#### Examples
+
+```bash
+{{bin}} qemu --help
+```
+
+```bash
+{{bin}} qemu doctor
+```
+
+```bash
+{{bin}} qemu iso list
+```
+
+```bash
+{{bin}} qemu vm list
+```
+
+```bash
+{{bin}} qemu vm create --help
+```
+
+### `{{bin}} qemu doctor`
+
+Check KVM access for the current user and identify missing programs.
+
+#### Syntax
+
+```bash
+{{bin}} qemu doctor
+```
+
+#### Arguments and options
+
+No local arguments.
+
+#### Output
+
+`data` includes `kvm`, `cpus`, `memoryMiB`, `diskGiB` and `missing`.
+
+#### Persistent effects
+
+Reads the available host capacity.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Read `kvm` and `missing` even when the command exits successfully.
+
+#### Examples
+
+```bash
+{{bin}} qemu doctor
+```
+
+```bash
+{{bin}} qemu doctor --help
+```
+
+```bash
+{{bin}} qemu doctor --json | jq '.data.missing'
+```
+
+```bash
+{{bin}} qemu doctor --json | jq '.data.kvm'
+```
+
+```bash
+{{bin}} qemu doctor --json | jq '.data | {cpus,memoryMiB,diskGiB}'
+```
+
+### `{{bin}} qemu init`
+
+Prepare virtualization dependencies on Omarchy.
+
+#### Syntax
+
+```bash
+{{bin}} qemu init
+```
+
+#### Arguments and options
+
+No local arguments. Use `qemu doctor` to inspect the prerequisites before installation.
+
+#### Output
+
+Returns the host capacity and any programs that are still missing.
+
+#### Persistent effects
+
+When executables are missing, installs packages with `sudo -n pacman -S --needed` and checks KVM again.
+
+#### Permissions
+
+Run as the Omarchy user. Installing missing packages requires non-interactive sudo.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Exit 10 if programs or access to `/dev/kvm` are still missing. Check firmware settings and device permissions.
+
+#### Examples
+
+```bash
+{{bin}} qemu init --help
+```
+
+```bash
+{{bin}} qemu doctor
+{{bin}} qemu init
+```
+
+```bash
+{{bin}} qemu init --json
+```
+
+```bash
+{{bin}} qemu init --json | jq '.data.missing'
+```
+
+```bash
+{{bin}} qemu init
+{{bin}} qemu doctor
+```
+
+### `{{bin}} qemu iso`
+
+Inspect and fetch Debian installation media.
+
+#### Syntax
+
+```bash
+{{bin}} qemu iso <list|fetch>
+```
+
+#### Arguments and options
+
+`list` reads the cache. `fetch debian` retrieves the amd64 netinst image.
+
+#### Output
+
+Help lists the media subcommands.
+
+#### Persistent effects
+
+The `fetch` operation writes the ISO.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Use the image later with `qemu vm create`.
+
+#### Examples
+
+```bash
+{{bin}} qemu iso --help
+```
+
+```bash
+{{bin}} qemu iso list
+```
+
+```bash
+{{bin}} qemu iso list --json
+```
+
+```bash
+{{bin}} qemu iso fetch --help
+```
+
+```bash
+{{bin}} qemu iso fetch debian
+```
+
+### `{{bin}} qemu iso list`
+
+List the images in the local cache.
+
+#### Syntax
+
+```bash
+{{bin}} qemu iso list
+```
+
+#### Arguments and options
+
+No local arguments.
+
+#### Output
+
+`data.items` contains `name` and `bytes` for media with both an ISO and a checksum file.
+
+#### Persistent effects
+
+Reads local files only.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+An empty list means you can fetch media with `qemu iso fetch debian`.
+
+#### Examples
+
+```bash
+{{bin}} qemu iso list
+```
+
+```bash
+{{bin}} qemu iso list --help
+```
+
+```bash
+{{bin}} qemu iso list --json | jq '.data.items | length'
+```
+
+```bash
+{{bin}} qemu iso list --json | jq -r '.data.items[].name'
+```
+
+```bash
+{{bin}} qemu iso list --json | jq '.data.items[] | {name,bytes}'
+```
+
+### `{{bin}} qemu iso fetch`
+
+Download the Debian amd64 netinst image and verify its authenticity.
+
+#### Syntax
+
+```bash
+{{bin}} qemu iso fetch debian
+```
+
+#### Arguments and options
+
+`debian` is the only accepted distribution identifier.
+
+#### Output
+
+`name`, `path`, `sha256` and `cached` identify the verified media and report cache reuse.
+
+#### Persistent effects
+
+Verifies the Debian manifest signature and the ISO SHA-256 before storing the files in the user cache.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Exit 14 for insufficient disk space. An invalid signature or checksum prevents the new image from being committed to the cache.
+
+#### Examples
+
+```bash
+{{bin}} qemu iso fetch --help
+```
+
+```bash
+{{bin}} qemu iso fetch debian
+```
+
+```bash
+{{bin}} qemu iso fetch debian --json | jq -r '.data.sha256'
+```
+
+```bash
+{{bin}} qemu iso fetch debian --json | jq '.data.cached'
+```
+
+```bash
+{{bin}} qemu iso fetch debian
+{{bin}} qemu iso list
+```
+
+### `{{bin}} qemu vm`
+
+Manage the current user’s VM definitions, disks and QEMU processes.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm <action>
+```
+
+#### Arguments and options
+
+Choose `list`, `status`, `create`, `start`, `stop`, `eject`, `console`, `provision` or `remove`.
+
+#### Output
+
+Help lists the instance operations.
+
+#### Persistent effects
+
+Each VM has a `virtualization/qemu/vms/NAME/` directory under the SetupVibe data directory.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Use the definition name returned by the list command.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm --help
+```
+
+```bash
+{{bin}} qemu vm list
+```
+
+```bash
+{{bin}} qemu vm status dev
+```
+
+```bash
+{{bin}} qemu vm create --help
+```
+
+```bash
+{{bin}} qemu vm remove --help
+```
+
+### `{{bin}} qemu vm list`
+
+List active definitions and their process state.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm list
+```
+
+#### Arguments and options
+
+No local arguments.
+
+#### Output
+
+`data.items` contains the names, resources, media, disks, phases and states of registered VMs.
+
+#### Persistent effects
+
+Reads definitions and inspects local processes.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Definitions retired with their disks preserved are omitted from this list.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm list
+```
+
+```bash
+{{bin}} qemu vm list --help
+```
+
+```bash
+{{bin}} qemu vm list --json | jq '.data.items | length'
+```
+
+```bash
+{{bin}} qemu vm list --json | jq -r '.data.items[].name'
+```
+
+```bash
+{{bin}} qemu vm list --json | jq '.data.items[] | select(.state == "running")'
+```
+
+### `{{bin}} qemu vm status`
+
+Check whether the process matches the VM UUID and its expected PID file.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm status NAME
+```
+
+#### Arguments and options
+
+Supply the registered VM name.
+
+#### Output
+
+`state`, `phase`, `pid`, `disk`, `iso`, `attached` and `port` show what is running and how the VM boots.
+
+#### Persistent effects
+
+Reads the definition and inspects the process.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Exit 6 if the VM is absent. The `disk-boot` phase describes boot configuration and does not certify guest installation.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm status dev
+```
+
+```bash
+{{bin}} qemu vm status --help
+```
+
+```bash
+{{bin}} qemu vm status dev --json | jq '.data.state'
+```
+
+```bash
+{{bin}} qemu vm status dev --json | jq '.data | {phase,attached,iso}'
+```
+
+```bash
+{{bin}} qemu vm status dev --json | jq '.data | {pid,port,disk}'
+```
+
+### `{{bin}} qemu vm create`
+
+Create the VM definition and its qcow2 disk.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm create NAME [--iso ID] [--cpus N] [--memory SIZE] [--disk SIZE] [--ssh-port PORT]
+```
+
+#### Arguments and options
+
+Use up to 40 ASCII letters, digits, hyphens or underscores, beginning with a letter or digit. `--iso` accepts a cached image ID or `debian`. Defaults are 2 vCPUs, 4G of RAM and a 30G disk. `--ssh-port` accepts 1024 to 65535. Automatic selection starts at 2222.
+
+#### Output
+
+Returns the definition, disk path and SSH port reserved in the configuration.
+
+#### Persistent effects
+
+Creates `vm.json` and `disk.qcow2`. A definition with matching resources can reuse its preserved disk.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Exit 14 for insufficient disk space. A conflicting definition or a port reserved by another VM prevents creation.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm create --help
+```
+
+```bash
+{{bin}} qemu vm create dev
+```
+
+```bash
+{{bin}} qemu vm create build --cpus 4 --memory 8G --disk 60G
+```
+
+```bash
+{{bin}} qemu vm create teste --iso debian --memory 2048M
+```
+
+```bash
+{{bin}} qemu vm create ci --ssh-port 2230 --json
+```
+
+### `{{bin}} qemu vm start`
+
+Start the VM using KVM and loopback SSH forwarding.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm start NAME
+```
+
+#### Arguments and options
+
+Supply the definition name.
+
+#### Output
+
+Shows the state and PID of the process identified by the definition.
+
+#### Persistent effects
+
+Starts QEMU in the background with private QMP and VNC sockets. An already running VM keeps its process.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Exit 7 when the user cannot access `/dev/kvm`. Incompatible memory, disk or ISO settings prevent startup.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm start --help
+```
+
+```bash
+{{bin}} qemu vm start dev
+```
+
+```bash
+{{bin}} qemu vm start dev --json | jq '.data.pid'
+```
+
+```bash
+{{bin}} qemu vm start ci --json | jq '.data.port'
+```
+
+```bash
+{{bin}} qemu vm start dev
+{{bin}} qemu vm console dev
+```
+
+### `{{bin}} qemu vm stop`
+
+Request an ACPI guest shutdown over QMP.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm stop NAME
+```
+
+#### Arguments and options
+
+Supply the name of the VM to stop.
+
+#### Output
+
+Returns the state observed after the shutdown request.
+
+#### Persistent effects
+
+Waits for the selected VM process to exit. Its disk remains available.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Exit 10 if the guest is still running after the wait. Check its console and status before retrying.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm stop --help
+```
+
+```bash
+{{bin}} qemu vm stop dev
+```
+
+```bash
+{{bin}} qemu vm stop ci --json
+```
+
+```bash
+{{bin}} qemu vm stop dev
+{{bin}} qemu vm status dev
+```
+
+```bash
+{{bin}} qemu vm stop dev && {{bin}} qemu vm eject dev
+```
+
+### `{{bin}} qemu vm eject`
+
+Detach the ISO from the next boot configuration.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm eject NAME
+```
+
+#### Arguments and options
+
+Supply the name of a stopped VM.
+
+#### Output
+
+The `attached` field becomes `false`. Inspect `phase` and `disk`.
+
+#### Persistent effects
+
+Saves the definition for disk boot. The ISO remains cached.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Exit 3 for a running VM. Complete Debian installation before detaching its media.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm eject --help
+```
+
+```bash
+{{bin}} qemu vm eject dev
+```
+
+```bash
+{{bin}} qemu vm eject dev --json | jq '.data.attached'
+```
+
+```bash
+{{bin}} qemu vm stop ci && {{bin}} qemu vm eject ci
+```
+
+```bash
+{{bin}} qemu vm eject dev && {{bin}} qemu vm start dev
+```
+
+### `{{bin}} qemu vm console`
+
+Open the graphical console of the running VM.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm console NAME
+```
+
+#### Arguments and options
+
+Supply the VM name. Use a graphical session with a TTY and an available `vncviewer`.
+
+#### Output
+
+Opens the VNC viewer on the private socket and returns VM status when the viewer closes.
+
+#### Persistent effects
+
+The session lets you operate the installer and guest OS.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Exit 8 in a non-interactive context. Use the text CLI or the TUI to open the console.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm console --help
+```
+
+```bash
+{{bin}} qemu vm console dev
+```
+
+```bash
+{{bin}} qemu vm status ci
+{{bin}} qemu vm console ci
+```
+
+```bash
+{{bin}} qemu vm start dev && {{bin}} qemu vm console dev
+```
+
+```bash
+{{bin}} qemu vm console build
+{{bin}} qemu vm status build
+```
+
+### `{{bin}} qemu vm provision`
+
+Provision Remote inside Debian over the VM’s SSH transport.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm provision NAME --user LOGIN [--host-key PUBLIC_KEY] [--identity FILE]
+```
+
+#### Arguments and options
+
+`--user` identifies the guest account. On the first connection, provide its host public key verified in the console, as text or a file. `--identity` selects a local SSH identity file.
+
+#### Output
+
+Returns the definition with a `remote` receipt after provisioning.
+
+#### Persistent effects
+
+Pins the SSH host key per VM, installs the Linux binary when needed and runs guest `remote init`.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Requires a running supported Debian guest, detached ISO, authenticated SSH and guest `sudo -n`. A changed host key prevents connection (exit 4).
+
+#### Examples
+
+```bash
+{{bin}} qemu vm provision --help
+```
+
+```bash
+{{bin}} qemu vm provision dev --user dev --host-key ./dev-host.pub
+```
+
+```bash
+{{bin}} qemu vm provision dev --user dev --identity ~/.ssh/dev
+```
+
+```bash
+{{bin}} qemu vm provision ci --user deploy --host-key ./ci-host.pub --identity ~/.ssh/ci
+```
+
+```bash
+{{bin}} qemu vm provision dev --user dev --json | jq '.data.remote'
+```
+
+### `{{bin}} qemu vm remove`
+
+Retire a VM definition and choose whether to erase its disk.
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm remove NAME --confirm NAME [--delete-disk]
+```
+
+#### Arguments and options
+
+Repeat the exact name with `--confirm`. Add `--delete-disk` only to permanently erase guest data.
+
+#### Output
+
+`removed`, `diskPreserved` and `disk` report the result and disk path.
+
+#### Persistent effects
+
+By default, retires the definition and keeps its disk for reuse. Explicit disk deletion removes the VM’s managed files.
+
+#### Permissions
+
+Run in the Omarchy user session with access to the SetupVibe data directory.
+
+#### Refusals and exit codes
+
+Exit 11 indicates an incompatible host. See the exit code table for shared errors.
+
+#### Limits
+
+Exit 2 for a mismatched confirmation. Stop the VM first. Unrecognized files in its directory prevent disk deletion.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm remove --help
+```
+
+```bash
+{{bin}} qemu vm remove dev --confirm dev
+```
+
+```bash
+{{bin}} qemu vm stop ci && {{bin}} qemu vm remove ci --confirm ci
+```
+
+```bash
+{{bin}} qemu vm remove build --confirm build --json | jq '.data.diskPreserved'
+```
+
+```bash
+{{bin}} qemu vm remove descartavel --confirm descartavel --delete-disk
+```
+
+### `{{bin}} pack`
+
+Inspect and manage components of the Promovaweb pack on Omarchy.
+
+#### Syntax
+
+```bash
+{{bin}} pack <list|show|install|update|remove>
+```
+
+#### Arguments and options
+
+Choose a query or an action. `show`, `install`, `update` and `remove` take the `promovaweb` ID.
+
+#### Output
+
+Help lists the five subcommands.
+
+#### Persistent effects
+
+Changes depend on the selected action.
+
+#### Permissions
+
+Read access to the Omarchy user environment.
+
+#### Refusals and exit codes
+
+Choose one of the five subcommands. An unknown subcommand returns 2.
+
+#### Limits
+
+The catalog ships with the executable.
+
+#### Examples
+
+```bash
+{{bin}} pack --help
+```
+
+```bash
+{{bin}} pack list
+```
+
+```bash
+{{bin}} pack show promovaweb
+```
+
+```bash
+{{bin}} pack install promovaweb --component tema --dry-run
+```
+
+```bash
+{{bin}} pack remove promovaweb --component portal --dry-run
+```
+
+### `{{bin}} pack list`
+
+Discover the packs included in this version.
+
+#### Syntax
+
+```bash
+{{bin}} pack list
+```
+
+#### Arguments and options
+
+No local arguments.
+
+#### Output
+
+`data` is an array of manifests containing IDs, versions and components.
+
+#### Persistent effects
+
+Reads the embedded manifest.
+
+#### Permissions
+
+Read access to the Omarchy user environment.
+
+#### Refusals and exit codes
+
+This command takes no pack ID. A positional argument returns 2.
+
+#### Limits
+
+Catalog membership alone does not indicate installation.
+
+#### Examples
+
+```bash
+{{bin}} pack list
+```
+
+```bash
+{{bin}} pack list --help
+```
+
+```bash
+{{bin}} pack list --json | jq -r '.data[].id'
+```
+
+```bash
+{{bin}} pack list --json | jq '.data[] | {id,versao}'
+```
+
+```bash
+{{bin}} pack list --json | jq -r '.data[].componentes[].id'
+```
+
+### `{{bin}} pack show`
+
+Inspect files, destinations, dependencies, authors and licenses for each component.
+
+#### Syntax
+
+```bash
+{{bin}} pack show promovaweb
+```
+
+#### Arguments and options
+
+The required argument is the pack ID `promovaweb`.
+
+#### Output
+
+`data.componentes` includes type, dependency, destination, files and usage instructions.
+
+#### Persistent effects
+
+Reads the manifest, including hashes for the distributed files.
+
+#### Permissions
+
+Read access to the Omarchy user environment.
+
+#### Refusals and exit codes
+
+A missing ID returns 2. An ID other than `promovaweb` returns 6.
+
+#### Limits
+
+Read `uso` before activating a theme or plugin.
+
+#### Examples
+
+```bash
+{{bin}} pack show promovaweb
+```
+
+```bash
+{{bin}} pack show --help
+```
+
+```bash
+{{bin}} pack show promovaweb --json | jq -r '.data.componentes[].destino'
+```
+
+```bash
+{{bin}} pack show promovaweb --json | jq '.data.componentes[] | {id,dependencia}'
+```
+
+```bash
+{{bin}} pack show promovaweb --json | jq '.data.componentes[] | select(.id == "wallpaper") | {autoria,licenca}'
+```
+
+### `{{bin}} pack install`
+
+Install the selected component files in your account.
+
+#### Syntax
+
+```bash
+{{bin}} pack install promovaweb [--component IDS] [--backup-existing] [--dry-run]
+```
+
+#### Arguments and options
+
+`--component` selects comma-separated IDs. `--backup-existing` authorizes backing up and replacing a preexisting file. `--dry-run` displays the plan.
+
+#### Output
+
+`passos` identifies the destination and step for each file. Review any reported conflicts before applying the changes.
+
+#### Persistent effects
+
+Writes files to their manifest destinations and keeps receipts for updates and removal.
+
+#### Permissions
+
+Run as the Omarchy user with write access to the selected destination.
+
+#### Refusals and exit codes
+
+Exit 11 on an incompatible host. An unknown pack returns 6 when a pack ID is required. A blocked change returns 3.
+
+#### Limits
+
+Check user XDG directories and component dependencies before applying.
+
+#### Examples
+
+```bash
+{{bin}} pack install promovaweb --dry-run
+```
+
+```bash
+{{bin}} pack install promovaweb --component atalhos,portal --dry-run
+```
+
+```bash
+{{bin}} pack install promovaweb --component tmux
+```
+
+```bash
+{{bin}} pack install promovaweb --component tema,wallpaper --dry-run --json
+```
+
+```bash
+{{bin}} pack install promovaweb --component portal --backup-existing --dry-run
+```
+
+### `{{bin}} pack update`
+
+Update managed files to the revision shipped with the binary.
+
+#### Syntax
+
+```bash
+{{bin}} pack update promovaweb [--component IDS] [--dry-run]
+```
+
+#### Arguments and options
+
+Select IDs with `--component`. Use `--dry-run` to inspect hashes and destinations before updating.
+
+#### Output
+
+The steps identify files eligible for update and files already installed.
+
+#### Persistent effects
+
+Updates selected files that still match their recorded versions and updates their receipts.
+
+#### Permissions
+
+Run as the Omarchy user with write access to the selected destination.
+
+#### Refusals and exit codes
+
+Exit 11 on an incompatible host. An unknown pack returns 6 when a pack ID is required. A blocked change returns 3.
+
+#### Limits
+
+Local modifications require review before updating the selection.
+
+#### Examples
+
+```bash
+{{bin}} pack update promovaweb --dry-run
+```
+
+```bash
+{{bin}} pack update promovaweb --component portal
+```
+
+```bash
+{{bin}} pack update promovaweb --component tmux --dry-run --json
+```
+
+```bash
+{{bin}} pack update promovaweb --component tema,wallpaper --dry-run
+```
+
+```bash
+{{bin}} pack update promovaweb --component plugin --dry-run
+```
+
+### `{{bin}} pack remove`
+
+Remove selected components and restore files with recorded backups.
+
+#### Syntax
+
+```bash
+{{bin}} pack remove promovaweb [--component IDS] [--dry-run]
+```
+
+#### Arguments and options
+
+Select IDs using `--component`. Omitting the option considers the entire pack. Use `--dry-run` to review destinations.
+
+#### Output
+
+`passos` distinguishes restoration, deletion, files outside the installed selection and blockers.
+
+#### Persistent effects
+
+Restores the recorded backup when present or removes the managed copy.
+
+#### Permissions
+
+Run as the Omarchy user with write access to the selected destination.
+
+#### Refusals and exit codes
+
+Exit 11 on an incompatible host. An unknown pack returns 6 when a pack ID is required. A blocked change returns 3.
+
+#### Limits
+
+Switch the active theme or background and disable the plugin before removing in-use components. Locally modified files are preserved.
+
+#### Examples
+
+```bash
+{{bin}} pack remove promovaweb --dry-run
+```
+
+```bash
+{{bin}} pack remove promovaweb --component atalhos --dry-run --json
+```
+
+```bash
+{{bin}} pack remove promovaweb --component portal
+```
+
+```bash
+{{bin}} pack remove promovaweb --component tema,wallpaper --dry-run
+```
+
+```bash
+{{bin}} pack remove promovaweb --component plugin --dry-run
+```
+
+### `{{bin}} skill list`
+
+Discover available skills and inspect which ones belong to the agent.
+
+#### Syntax
+
+```bash
+{{bin}} skill list [ID] [--agent AGENT] [--scope SCOPE]
+```
+
+#### Arguments and options
+
+The optional ID accepts a skill ID or the groups `promovaweb` and `recomendadas`. `--agent` accepts `codex` (default), `claude-code` and `opencode`. `--scope` accepts `project` (default) and `user`.
+
+#### Output
+
+`results` includes `id`, `source`, `revision`, `target`, `status` and `owners`.
+
+#### Persistent effects
+
+Inspects local links and receipts.
+
+#### Permissions
+
+Read access to the Omarchy user environment.
+
+#### Refusals and exit codes
+
+An unknown skill ID returns 6. A group operation with failed items returns 10.
+
+#### Limits
+
+External and modified copies have their own states.
+
+#### Examples
+
+```bash
+{{bin}} skill list
+```
+
+```bash
+{{bin}} skill list promovaweb
+```
+
+```bash
+{{bin}} skill list recomendadas --agent claude-code
+```
+
+```bash
+{{bin}} skill list herdrfy --scope user
+```
+
+```bash
+{{bin}} skill list --agent opencode --scope project --json
+```
+
+### `{{bin}} skill install`
+
+Install a skill or group for the selected agent.
+
+#### Syntax
+
+```bash
+{{bin}} skill install ID [--agent AGENT] [--scope SCOPE] [--dry-run]
+```
+
+#### Arguments and options
+
+Supply the ID or group. `--dry-run` shows the revision, destination and planned operation. `--agent` accepts `codex` (default), `claude-code` and `opencode`. `--scope` accepts `project` (default) and `user`.
+
+#### Output
+
+`results` includes planned or applied changes and per-item errors.
+
+#### Persistent effects
+
+Fetches the revision with Vercel Skills, verifies the `SKILL.md` hash and records the managed copy and agent link.
+
+#### Permissions
+
+Run as the Omarchy user with write access to the selected destination.
+
+#### Refusals and exit codes
+
+An unknown skill ID returns 6. A group operation with failed items returns 10.
+
+#### Limits
+
+Prepare Node, npx and mise to fetch revisions. An external or modified copy blocks replacement.
+
+#### Examples
+
+```bash
+{{bin}} skill install brandfy-setup --dry-run
+```
+
+```bash
+{{bin}} skill install herdrfy --agent codex --scope project
+```
+
+```bash
+{{bin}} skill install recomendadas --agent claude-code --scope user --dry-run
+```
+
+```bash
+{{bin}} skill install promovaweb --agent opencode --dry-run --json
+```
+
+```bash
+{{bin}} skill install termfy-init --scope user --dry-run
+```
+
+### `{{bin}} skill update`
+
+Update managed skills to the catalog revision.
+
+#### Syntax
+
+```bash
+{{bin}} skill update [ID] [--agent AGENT] [--scope SCOPE] [--dry-run]
+```
+
+#### Arguments and options
+
+Omit the ID to inspect the managed selection. Supply an ID or group to narrow the request. Use `--dry-run` to review. `--agent` accepts `codex` (default), `claude-code` and `opencode`. `--scope` accepts `project` (default) and `user`.
+
+#### Output
+
+`results` reports each destination, state and effect.
+
+#### Persistent effects
+
+Publishes a new generation when the installed revision is outdated.
+
+#### Permissions
+
+Run as the Omarchy user with write access to the selected destination.
+
+#### Refusals and exit codes
+
+An unknown skill ID returns 6. A group operation with failed items returns 10.
+
+#### Limits
+
+Review failed items before retrying. Updates preserve modified copies.
+
+#### Examples
+
+```bash
+{{bin}} skill update --dry-run
+```
+
+```bash
+{{bin}} skill update herdrfy --scope user --dry-run
+```
+
+```bash
+{{bin}} skill update brandfy-setup --agent codex
+```
+
+```bash
+{{bin}} skill update promovaweb --agent opencode --dry-run
+```
+
+```bash
+{{bin}} skill update --agent claude-code --scope user --dry-run --json
+```
+
+### `{{bin}} skill remove`
+
+Remove the agent’s claim on a skill or group.
+
+#### Syntax
+
+```bash
+{{bin}} skill remove ID [--agent AGENT] [--scope SCOPE] [--dry-run]
+```
+
+#### Arguments and options
+
+Supply an ID or group and select the agent and scope used for installation. Inspect the plan using `--dry-run`. `--agent` accepts `codex` (default), `claude-code` and `opencode`. `--scope` accepts `project` (default) and `user`.
+
+#### Output
+
+`results` shows the affected links and managed copies.
+
+#### Persistent effects
+
+Removes the agent from the receipt. Removing the last owner releases the link and managed generation.
+
+#### Permissions
+
+Run as the Omarchy user with write access to the selected destination.
+
+#### Refusals and exit codes
+
+An unknown skill ID returns 6. A group operation with failed items returns 10.
+
+#### Limits
+
+External copies and local changes are preserved.
+
+#### Examples
+
+```bash
+{{bin}} skill remove herdrfy --dry-run
+```
+
+```bash
+{{bin}} skill remove brandfy-setup --agent codex --scope project
+```
+
+```bash
+{{bin}} skill remove recomendadas --agent claude-code --scope user --dry-run
+```
+
+```bash
+{{bin}} skill remove promovaweb --agent opencode --dry-run --json
+```
+
+```bash
+{{bin}} skill remove termfy-init --scope user --dry-run
 ```

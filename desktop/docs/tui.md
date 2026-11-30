@@ -1,10 +1,6 @@
 # TUI
 
-Abra `setupvibe` em um terminal interativo. No primeiro uso, o menu
-sugere Omarchy quando encontra `/usr/share/omarchy`, Desktop quando há uma
-sessão gráfica e Server em Linux sem interface gráfica. Escolha com as setas
-e pressione Enter para salvar. Nas próximas aberturas, a edição salva aparece
-no cabeçalho. Pressione `E` ou clique na edição para mudar a preferência.
+Abra `setupvibe` em um terminal interativo. No primeiro uso, o menu sugere a edição nativa compatível no Windows ou macOS, Omarchy quando detectado ou Remote em Debian e Ubuntu sem sessão gráfica. Nos demais desktops Linux com sessão gráfica, sugere Desktop. Use as setas e Enter para salvar uma edição compatível. Pressione `E` ou clique na edição no cabeçalho para mudar a preferência.
 
 A interface de terminal abre com `{{bin}}` sem argumentos ou com
 `{{bin}} tui`. Ela exige stdin e stdout em um TTY; fora disso o processo

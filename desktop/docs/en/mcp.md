@@ -1,11 +1,6 @@
 # MCP
 
-Pass `edition` to a tool as `desktop`, `server`, or `omarchy`.
-Tools default to the edition saved by the user. To set a default for one
-connection, launch `setupvibe server mcp` or use the desired edition prefix.
-Tools that require an inventory return exit code 15 when no edition is
-available. On Windows and macOS, Desktop is used. Inventory and documentation
-resources use the default edition.
+For tools that accept an edition, the request’s `edition` field takes precedence over the edition specified when starting the MCP server, then the saved preference, then the native `windows` or `macos` edition. On Linux, operations that require an edition return 15 if none is selected. The available tools depend on the server prefix. Run `{{bin}} mcp --list --json` to inspect this edition’s catalog.
 
 For a real Server `install` or `update` on a graphical Linux system, send
 `confirm_security: true` only after the user approves the security plan.

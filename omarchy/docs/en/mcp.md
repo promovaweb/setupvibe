@@ -1,11 +1,6 @@
 # MCP
 
-Pass `edition` to a tool as `desktop`, `server`, or `omarchy`.
-Tools default to the edition saved by the user. To set a default for one
-connection, launch `setupvibe server mcp` or use the desired edition prefix.
-Tools that require an inventory return exit code 15 when no edition is
-available. On Windows and macOS, Desktop is used. Inventory and documentation
-resources use the default edition.
+For tools that accept an edition, the request’s `edition` field takes precedence over the edition specified when starting the MCP server, then the saved preference, then the native `windows` or `macos` edition. On Linux, operations that require an edition return 15 if none is selected. The available tools depend on the server prefix. Run `{{bin}} mcp --list --json` to inspect this edition’s catalog.
 
 For a real Server `install` or `update` on a graphical Linux system, send
 `confirm_security: true` only after the user approves the security plan.
@@ -16,13 +11,15 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-The server exposes 20 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
+The server exposes 24 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
 
 ## How the server answers
 
 A tool returns `content[0].text` with JSON and, when the output is structured, `structuredContent` with the same object.
 
 CLI-backed tools return the envelope `{ exitCode, ok, command, data }` or `{ exitCode, ok: false, error }`. Native tools (`about`, `exit_codes`, `skill`, `config_list`, `config_get`, `credentials_status`, `health`, `logs`, `tailscale`, `machine`) return the object described in each section.
+
+The edition tools (`omarchy_qemu`, `omarchy_pack`, `edition_skills` and `edition_ecosystem`) return `ok`, `edition`, `exitCode` and `data` on success. Read `error` on failure.
 
 `isError: true` appears when the CLI exit code is not zero or when the tool refuses the call. The `data` may come with it: `doctor` with a fail finding returns the findings and marks `isError`, with exit code 3. Read `exitCode` before `isError`.
 
@@ -79,6 +76,10 @@ The list shows the name and description of each tool, the URI of each resource a
 | `logs` | runs and the events of one of them | no |
 | `tailscale` | local Tailscale client | no |
 | `machine` | system, CPU, memory, disks, network and processes | no |
+| `omarchy_qemu` | Manage Debian installation media and QEMU VMs on the Omarchy host. | `dry_run: false` + `confirm: true` |
+| `omarchy_pack` | Inspect or apply components of the `promovaweb` pack in the Omarchy user account. | `dry_run: false` + `confirm: true` |
+| `edition_skills` | Manage catalog skills for an agent in the project or user account. | `dry_run: false` + `confirm: true` |
+| `edition_ecosystem` | Inspect the Promovaweb catalog and install a CLI supported by the edition. | `dry_run: false` + `confirm: true` |
 
 ### Tool `about`
 
@@ -551,6 +552,86 @@ None. The tool takes no argument.
 - **Only the summary:** `machine { "processes": 0 }` returns `live.processes: []` and keeps CPU, memory and disks.
 - **Check memory and swap:** `machine {}` returns `live.memUsed`, `memTotal`, `swapUsed` and `swapTotal`.
 - **Check the disks:** `machine {}` returns `info.disks` with usage, free space and percentage per mount point.
+
+### Tool `omarchy_qemu`
+
+**Purpose.** Manage Debian installation media and QEMU VMs on the Omarchy host.
+
+**Input.** Use `edition: "omarchy"` or omit the edition. Set `operation.action` to `doctor`, `iso_list`, `vm_list`, `status`, `init`, `iso_fetch`, `create`, `start`, `stop`, `eject`, `provision` or `remove`. Instance operations take `name`. Optional `create` fields are `iso`, `cpus` (1–256), `memory_mib` (512–1048576), `disk_gib` (2–65536) and `ssh_port` (1024–65535). `provision` requires `user` and accepts absolute paths in `host_key_file` (public `.pub` file) and `identity_file`. `remove` accepts `delete_disk`, which defaults to `false`.
+
+**Output.** A query returns capabilities, media or instances under `data`. A change preview returns the parameters in `data.plan` and the corresponding inspection result in `data.current`.
+
+**Effects and permissions.** Changes default to preview. To apply, send `dry_run: false` and `confirm: true` inside `operation`. Removal also requires `confirm_name` to match `name`. The disk is retained unless you request `delete_disk: true`.
+
+**Refusals and limits.** Use an account on Omarchy x64. Starting the VM requires access to KVM. For the console, use the TUI or run `{{bin}} qemu vm console NAME` in a graphical session with a TTY.
+
+**Examples.**
+
+- Inspect KVM — `{"name":"omarchy_qemu","arguments":{"edition":"omarchy","operation":{"action":"doctor"}}}`.
+- List images — `{"name":"omarchy_qemu","arguments":{"edition":"omarchy","operation":{"action":"iso_list"}}}`.
+- Preview VM creation — `{"name":"omarchy_qemu","arguments":{"edition":"omarchy","operation":{"action":"create","name":"dev","cpus":2,"memory_mib":4096,"disk_gib":30}}}`.
+- Inspect a definition — `{"name":"omarchy_qemu","arguments":{"edition":"omarchy","operation":{"action":"status","name":"dev"}}}`.
+- Retire a stopped VM and keep its disk — `{"name":"omarchy_qemu","arguments":{"edition":"omarchy","operation":{"action":"remove","name":"dev","confirm_name":"dev","dry_run":false,"confirm":true}}}`.
+
+### Tool `omarchy_pack`
+
+**Purpose.** Inspect or apply components of the `promovaweb` pack in the Omarchy user account.
+
+**Input.** `operation.action` accepts `list`, `show`, `install`, `update` or `remove`. For changes, `components` is an optional array of manifest IDs from `atalhos`, `portal`, `tema`, `wallpaper`, `plugin` and `tmux`. `backup_existing` is optional on `install`.
+
+**Output.** `list` and `show` return manifest data. Other actions report the version, per-file steps and whether the plan is blocked.
+
+**Effects and permissions.** The default is `dry_run: true`. Submit `dry_run: false, confirm: true` in the operation to write the reviewed selection. Removal restores recorded backups.
+
+**Refusals and limits.** Requires Omarchy. Inspect destinations and dependencies with `show`. Conflicts, modified files or in-use components can block the change.
+
+**Examples.**
+
+- List packs — `{"name":"omarchy_pack","arguments":{"edition":"omarchy","operation":{"action":"list"}}}`.
+- Inspect the manifest — `{"name":"omarchy_pack","arguments":{"edition":"omarchy","operation":{"action":"show"}}}`.
+- Preview the theme and wallpaper — `{"name":"omarchy_pack","arguments":{"edition":"omarchy","operation":{"action":"install","components":["tema","wallpaper"]}}}`.
+- Review the plugin update — `{"name":"omarchy_pack","arguments":{"edition":"omarchy","operation":{"action":"update","components":["plugin"]}}}`.
+- Remove the extension after reviewing the plan — `{"name":"omarchy_pack","arguments":{"edition":"omarchy","operation":{"action":"remove","components":["tmux"],"dry_run":false,"confirm":true}}}`.
+
+### Tool `edition_skills`
+
+**Purpose.** Manage catalog skills for an agent in the project or user account.
+
+**Input.** `operation.action` accepts `list`, `install`, `update` and `remove`. `id` selects a catalog skill or group and is required for install and remove. `agent` accepts `codex` (default), `claude-code` and `opencode`. `scope` accepts `project` (default) and `user`.
+
+**Output.** `data.results` reports IDs, destinations and states per skill. Group failures can return individual results along with the error.
+
+**Effects and permissions.** Project scope uses the MCP server’s working directory. Applying a change requires `dry_run: false` and `confirm: true` in the operation. The adapter maintains a receipt for each managed destination.
+
+**Refusals and limits.** Available for `remote`, `macos`, `windows` and `omarchy`. The provider checks host compatibility and preserves locally modified copies.
+
+**Examples.**
+
+- List the catalog — `{"name":"edition_skills","arguments":{"edition":"omarchy","operation":{"action":"list"}}}`.
+- Inspect recommended OpenCode skills — `{"name":"edition_skills","arguments":{"edition":"omarchy","operation":{"action":"list","id":"recomendadas","agent":"opencode","scope":"user"}}}`.
+- Preview installation — `{"name":"edition_skills","arguments":{"edition":"omarchy","operation":{"action":"install","id":"brandfy-setup"}}}`.
+- Review the update — `{"name":"edition_skills","arguments":{"edition":"omarchy","operation":{"action":"update","id":"herdrfy","scope":"user"}}}`.
+- Remove after preview — `{"name":"edition_skills","arguments":{"edition":"omarchy","operation":{"action":"remove","id":"herdrfy","scope":"user","dry_run":false,"confirm":true}}}`.
+
+### Tool `edition_ecosystem`
+
+**Purpose.** Inspect the Promovaweb catalog and install a CLI supported by the edition.
+
+**Input.** `operation.action` accepts `list` and `install`. Installation takes one tool catalog `id`, such as `clickupfy` or `designfy`.
+
+**Output.** The listing includes project classifications in `projects` and CLI distributions in `distributions`. Installation returns the inventory installer’s result.
+
+**Effects and permissions.** Listing is read-only. Installation defaults to a plan. To install the CLI and its dependencies, send `dry_run: false` and `confirm: true` in the operation.
+
+**Refusals and limits.** Accepted editions are `remote`, `macos`, `windows` and `omarchy`. Availability depends on OS and architecture. Templates, services and restricted projects do not provide installable IDs for this tool.
+
+**Examples.**
+
+- Inspect the catalog — `{"name":"edition_ecosystem","arguments":{"edition":"omarchy","operation":{"action":"list"}}}`.
+- Preview ClickUpfy installation — `{"name":"edition_ecosystem","arguments":{"edition":"omarchy","operation":{"action":"install","id":"clickupfy"}}}`.
+- Inspect Designfy dependencies — `{"name":"edition_ecosystem","arguments":{"edition":"omarchy","operation":{"action":"install","id":"designfy"}}}`.
+- Check Stacksfy availability — `{"name":"edition_ecosystem","arguments":{"edition":"omarchy","operation":{"action":"install","id":"stacksfy"}}}`.
+- Apply the ClickUpfy plan — `{"name":"edition_ecosystem","arguments":{"edition":"omarchy","operation":{"action":"install","id":"clickupfy","dry_run":false,"confirm":true}}}`.
 
 ## Resources
 

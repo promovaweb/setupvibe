@@ -1,12 +1,6 @@
 # MCP
 
-Passe `edition` como parâmetro da ferramenta com o valor `desktop`,
-`server` ou `omarchy`. Sem o parâmetro, o servidor usa a edição salva pelo
-usuário. Para fixar a edição padrão da conexão, inicie com
-`setupvibe server mcp` ou com o prefixo da edição desejada. Ferramentas que
-precisam de um inventário retornam código 15 quando nenhuma edição foi
-selecionada. No Windows e no macOS, a Desktop entra sem pedido. Os recursos de
-inventário e documentação usam a edição padrão.
+Nas ferramentas que aceitam edição, o campo `edition` da chamada tem prioridade sobre a edição usada ao iniciar o servidor MCP. Em seguida, o servidor consulta a preferência salva e a edição nativa `windows` ou `macos`. No Linux, operações que exigem edição retornam 15 se nenhuma tiver sido escolhida. O prefixo do servidor determina as ferramentas oferecidas. Confira o catálogo desta edição com `{{bin}} mcp --list --json`.
 
 Para executar `install` ou `update` com Server em um Linux com sessão
 gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.

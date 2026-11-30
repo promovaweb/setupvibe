@@ -20,7 +20,7 @@ devem tratar o code antes de interpretar a mensagem.
 | 12 | `ROOT` | Desktop ou Omarchy executado como root | rode como usuário comum |
 | 13 | `SUDO_PASSWORD` | `auto` e `migrate` quando o `sudo` pede senha e não há terminal | rode no terminal, ou crie a regra com `{{bin}} user nopasswd <nome>` |
 | 14 | `DISK_SPACE` | `init` e `auto` quando a pasta do usuário tem menos de 10 GB livres no desktop ou 5 GB no servidor | libere espaço e rode de novo |
-| 15 | `EDITION_REQUIRED` | edição ausente no comando e no estado, em Linux | passe `desktop`, `server` ou `omarchy`, ou use `setupvibe edition set` |
+| 15 | `EDITION_REQUIRED` | edição ausente no comando e no estado, em Linux | passe o prefixo de uma edição compatível ou salve a escolha com `setupvibe edition set` |
 | 20 | `REBOOT_PENDING` | `auto` quando existe reinício pendente e `--reboot` não foi passado | reinicie e rode `auto` de novo, ou passe `--reboot` |
 | 30 | `LOCKED` | `auto` quando outra execução segura `~/.setupvibe/run.lock` | espere a outra execução terminar; confira o PID do lock |
 | 130 | `INTERRUPTED` | qualquer command interrompido com Ctrl+C; `remove`, `self uninstall` e `credentials` quando você recusa a confirmação | nada foi concluído; rode de novo quando quiser |
@@ -36,8 +36,25 @@ para todos.
 
 | Command | Codes declarados |
 | --- | --- |
+| `edition set` | 11, 12 |
 | `tui` | 8 |
 | `system` | 11 |
+| `credentials` | 4, 7, 130 |
+| `credentials set` | 4, 7, 130 |
+| `credentials get` | 4, 7, 130 |
+| `credentials list` | 4, 7, 130 |
+| `credentials remove` | 4, 7, 130 |
+| `credentials clear` | 4, 7, 130 |
+| `credentials rotate-key` | 4, 7, 130 |
+| `mcp` | 9 |
+| `mcp install` | 10 |
+| `upgrade` | 5, 7, 11 |
+| `config` | 3, 6, 7 |
+| `config list` | 3, 6, 7 |
+| `config get` | 3, 6, 7 |
+| `config set` | 3, 6, 7 |
+| `config unset` | 3, 6, 7 |
+| `config import` | 3, 10 |
 | `init` | 5, 10, 11, 12, 14 |
 | `auto` | 5, 10, 11, 12, 13, 14, 20, 30 |
 | `list` | 11 |
@@ -45,23 +62,17 @@ para todos.
 | `remove` | 6, 10, 11, 130 |
 | `update` | 3, 10, 11 |
 | `check` | 10, 11 |
-| `shell apply` | 10, 11 |
-| `shell remove` | 10 |
-| `migrate` | 10, 11, 13 |
-| `upgrade` | 5, 7, 11 |
+| `doctor` | 3, 10 |
 | `self uninstall` | 10, 130 |
 | `ssh copy-id` | 6 |
+| `shell apply` | 10, 11 |
+| `shell remove` | 10 |
 | `user create` | 10, 11 |
 | `user nopasswd` | 10 |
-| `security apply` | 10, 11 |
+| `migrate` | 10, 11, 13 |
+| `security apply` | 10, 11, 130 |
 | `security remove` | 3, 10 |
 | `swarm token` | 3 |
-| `config` e subcommands | 3, 6, 7 |
-| `config import` | 3, 10 |
-| `credentials` e subcommands | 4, 7, 130 |
-| `mcp` | 9 |
-| `mcp install` | 10 |
-| `doctor` | 3, 10 |
 
 Alguns caminhos devolvem um code que a lista do command não declara:
 `upgrade` devolve 2 quando roda a partir do código-fonte, `config import`

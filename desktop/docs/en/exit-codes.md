@@ -20,7 +20,7 @@ must handle the code before interpreting the message.
 | 12 | `ROOT` | Desktop or Omarchy run as root | run as a regular user |
 | 13 | `SUDO_PASSWORD` | `auto` and `migrate` when `sudo` asks for a password and there is no terminal | run it in a terminal, or create the rule with `{{bin}} user nopasswd <name>` |
 | 14 | `DISK_SPACE` | `init` and `auto` when the user folder has less than 10 GB free on the desktop or 5 GB on the server | free space and run again |
-| 15 | `EDITION_REQUIRED` | no explicit or saved edition, on Linux | pass `desktop`, `server`, or `omarchy`, or use `setupvibe edition set` |
+| 15 | `EDITION_REQUIRED` | no explicit or saved edition, on Linux | pass a compatible edition as a prefix or save it with `setupvibe edition set <edition>` |
 | 20 | `REBOOT_PENDING` | `auto` when a restart is pending and `--reboot` was not passed | restart and run `auto` again, or pass `--reboot` |
 | 30 | `LOCKED` | `auto` when another run holds `~/.setupvibe/run.lock` | wait for the other run; check the PID in the lock |
 | 130 | `INTERRUPTED` | any command interrupted with Ctrl+C; `remove`, `self uninstall` and `credentials` when you refuse the confirmation | nothing was completed; run it again when you want |
@@ -36,8 +36,25 @@ to every command.
 
 | Command | Declared codes |
 | --- | --- |
+| `edition set` | 11, 12 |
 | `tui` | 8 |
 | `system` | 11 |
+| `credentials` | 4, 7, 130 |
+| `credentials set` | 4, 7, 130 |
+| `credentials get` | 4, 7, 130 |
+| `credentials list` | 4, 7, 130 |
+| `credentials remove` | 4, 7, 130 |
+| `credentials clear` | 4, 7, 130 |
+| `credentials rotate-key` | 4, 7, 130 |
+| `mcp` | 9 |
+| `mcp install` | 10 |
+| `upgrade` | 5, 7, 11 |
+| `config` | 3, 6, 7 |
+| `config list` | 3, 6, 7 |
+| `config get` | 3, 6, 7 |
+| `config set` | 3, 6, 7 |
+| `config unset` | 3, 6, 7 |
+| `config import` | 3, 10 |
 | `init` | 5, 10, 11, 12, 14 |
 | `auto` | 5, 10, 11, 12, 13, 14, 20, 30 |
 | `list` | 11 |
@@ -45,22 +62,16 @@ to every command.
 | `remove` | 6, 10, 11, 130 |
 | `update` | 3, 10, 11 |
 | `check` | 10, 11 |
-| `shell apply` | 10, 11 |
-| `shell remove` | 10 |
-| `migrate` | 10, 11, 13 |
-| `upgrade` | 5, 7, 11 |
+| `doctor` | 3, 10 |
 | `self uninstall` | 10, 130 |
 | `ssh copy-id` | 6 |
+| `shell apply` | 10, 11 |
+| `shell remove` | 10 |
 | `user create` | 10, 11 |
 | `user nopasswd` | 10 |
-| `security apply` | 10, 11 |
+| `migrate` | 10, 11, 13 |
+| `security apply` | 10, 11, 130 |
 | `security remove` | 3, 10 |
-| `config` and subcommands | 3, 6, 7 |
-| `config import` | 3, 10 |
-| `credentials` and subcommands | 4, 7, 130 |
-| `mcp` | 9 |
-| `mcp install` | 10 |
-| `doctor` | 3, 10 |
 
 Some paths return a code the command list does not declare: `upgrade` returns
 2 when it runs from source, `config import` returns 2 with an unreadable file,

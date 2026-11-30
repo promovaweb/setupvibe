@@ -2,6 +2,15 @@
 
 All notable changes to **SetupVibe** are documented in this file.
 
+## Unreleased
+
+- Registra os namespaces `macos`, `windows` e `wsl`, conserva as entradas anteriores e verifica o sistema antes de aplicar mudanças.
+- Oferece o preparo nativo do Mac e o kit de PowerShell, OpenSSH, Git, Node, TypeScript e Tailscale no Windows. O usuário pode administrar o Debian pelo WSL.
+- Acrescenta a gestão de VMs do QEMU no Omarchy e um pack reversível com tema, wallpaper, plugin de relógio, extensão de terminal e atalhos.
+- Oferece um catálogo de ferramentas Promovaweb e skills por agente e escopo. As operações de cada edição também podem ser consultadas pelo MCP.
+
+---
+
 ## [v2.0.0-dev.35] - 2026-11-30
 
 - Implementa `remote init` no Debian e Ubuntu, com conta de trabalho, acesso por chave, Git, Zsh, mise, Starship, OpenSSH, Tailscale e diagnóstico da instalação. A execução seguinte confere os pacotes e preserva as credenciais da conta.
