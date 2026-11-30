@@ -219,7 +219,6 @@ const findPwsh = () => {
   return result.exitCode === 0 ? (result.stdout.toString().trim().split(/\r?\n/)[0] ?? "") : "";
 };
 const pwsh = findPwsh();
-const pathSep = process.platform === "win32" ? ";" : ":";
 const powershellTarget = (fixture: Fixture) => join(fixture.dir, "appdata", "Programs", "SetupVibe", "setupvibe.exe");
 
 function runPowerShell(fixture: Fixture, options: { version?: string } = {}) {
@@ -242,6 +241,10 @@ function runPowerShell(fixture: Fixture, options: { version?: string } = {}) {
     `$env:HOME = '${quote(home)}'`,
     `$env:USERPROFILE = '${quote(home)}'`,
     `$fixtures = '${quote(fixture.fixtures)}'`,
+    `$testBin = '${quote(fixture.bin)}'`,
+    "$env:Path = $testBin + [IO.Path]::PathSeparator + $env:Path",
+    "$verifier = Get-Command cosign -CommandType Application -ErrorAction Stop",
+    "if ((Split-Path $verifier.Source -Parent) -ne $testBin) { throw 'O verificador de teste deve vir da pasta temporária.' }",
     "$savedUserPath = [Environment]::GetEnvironmentVariable('Path', 'User')",
     "function Invoke-WebRequest {",
     "  param([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing)",
@@ -252,9 +255,11 @@ function runPowerShell(fixture: Fixture, options: { version?: string } = {}) {
     "}",
     "try {",
     `  & '${quote(powershellScript)}'`,
+    "  $installerCode = $LASTEXITCODE",
     "} finally {",
     "  [Environment]::SetEnvironmentVariable('Path', $savedUserPath, 'User')",
     "}",
+    "exit $installerCode",
   ].join("\n") + "\n");
   const result = Bun.spawnSync([pwsh, "-NoProfile", "-File", wrapper], {
     env: {
@@ -263,7 +268,6 @@ function runPowerShell(fixture: Fixture, options: { version?: string } = {}) {
       USERPROFILE: home,
       COSIGN_LOG: fixture.log,
       COSIGN_EXPECT_IDENTITY: `${workflow}@refs/tags/v${version}`,
-      PATH: fixture.bin + pathSep + process.env.PATH,
     },
     stdin: "ignore",
   });

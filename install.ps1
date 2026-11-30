@@ -103,7 +103,7 @@ try {
   # With cosign installed, a signed tag must bring a bundle that proves the
   # exact tag and the release workflow. A missing bundle is an error, never a
   # silent fallback to the bare checksum.
-  $cosign = Get-Command cosign -ErrorAction SilentlyContinue
+  $cosign = Get-Command cosign -CommandType Application -ErrorAction SilentlyContinue
   if ($cosign) {
     if (Test-LegacyVersion $version) {
       Write-Host "$version predates the Sigstore signature introduced in v$SignedMinVersion; verifying the SHA-256 checksum only."
