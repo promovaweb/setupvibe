@@ -375,3 +375,28 @@ test.skipIf(process.platform === "win32" || !Bun.which("ssh-keygen") || !Bun.whi
   expect((await invoke(commands, ["ssh", "test", "dev@vps", "--key", publicKey])).code).toBe(10);
   await expect(invoke(commands, ["ssh", "test", "--", "-V"])).rejects.toMatchObject({ code: 2 });
 });
+
+test("macOS reconhece o bundle fechado pelo plist e conserva a aprovação como pendência", async () => {
+  const { host, calls } = windows([]);
+  host.edition = "macos";
+  host.inventory = edition("macos").inventory as Inventory;
+  const app = "/Applications/Tailscale.app";
+  const binary = app + "/Contents/MacOS/Tailscale";
+  host.which = name => name === binary ? binary : name === "tailscale" ? "/usr/local/bin/tailscale" : null;
+  host.runner.exec = async cmd => {
+    calls.push(cmd);
+    if (cmd.argv[0] === "/usr/bin/plutil") return ok("1.104.7\n");
+    if (cmd.argv[0] === "/usr/bin/lsappinfo") return ok("");
+    throw new Error("Consulta inesperada");
+  };
+  const units = macosUnits(host).filter(u => u.id.startsWith("tailscale"));
+  for (const apply of [false, true, true]) {
+    const [installation, session] = await reconcile(units, apply);
+    expect(installation).toMatchObject({ ok: true, path: binary, detail: "1.104.7" });
+    expect(session).toMatchObject({ ok: false, id: "tailscale-session", action: expect.stringContaining("autentique") });
+    expect(calls.splice(0).map(c => c.argv)).toEqual([
+      ["/usr/bin/plutil", "-extract", "CFBundleShortVersionString", "raw", "-o", "-", app + "/Contents/Info.plist"],
+      ["/usr/bin/lsappinfo", "find", "bundlepath=" + app],
+    ]);
+  }
+});

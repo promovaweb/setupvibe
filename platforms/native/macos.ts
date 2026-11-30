@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fetchWithRetries, itemSteps, miseCmd, miseSteps, verifyOutputMatches } from "../../shared/install/methods.ts";
+import { clientPath, inspectClient } from "../../shared/tailscale/client.ts";
 import { verify } from "../../shared/state/checksum.ts";
 import { applyBlock, upsertBlock, zshBlock } from "../../shared/shell/config.ts";
 import { ensureSudo } from "../../shared/commands/execute.ts";
@@ -119,11 +120,22 @@ export function macosUnits(host: Host): Unit[] {
       },
       async repair() { for (const { file, body } of localFiles(host)) applyBlock(file, body, home); } },
     { id: "tailscale", requires: ["build-deps"], remedy: "Preparar o Homebrew, instalar o cask Tailscale e aprovar as permissões do aplicativo.",
-      inspect: () => probe(host, "tailscale", ["version"]),
+      async inspect() {
+        const path = clientPath(host.which, true);
+        if (!path) return { ok: false, detail: "Cliente Tailscale ausente." };
+        const r = await inspectClient(path, host.runner);
+        const version = r.stdout.trim();
+        return { ok: r.code === 0 && !!version, path, detail: (r.code === 0 && version) || r.stderr.trim() || "Versão do Tailscale indisponível." };
+      },
       async repair() {
         authorize(host, host.which("brew") ? "instalar o cask Tailscale" : "instalar o Homebrew e o cask Tailscale");
         await ensureBrew(host);
-        await apply(host, steps("tailscale"));
+        // Um pkg que aguarda aprovação pode continuar depois que brew termina.
+        // A próxima execução sonda o bundle antes de tentar o instalador de novo.
+        const install = steps("tailscale").map(step => ({
+          ...step, commands: step.commands.map(cmd => ({ ...cmd, timeoutMs: 300_000, retries: 0 })),
+        }));
+        await apply(host, install);
       } },
     networkUnit(host),
   ];

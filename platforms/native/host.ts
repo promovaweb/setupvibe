@@ -3,6 +3,7 @@ import { join, win32 } from "node:path";
 import { homedir } from "../../shared/system/home.ts";
 import { registryPath, miseShims } from "../../shared/install/methods.ts";
 import { realRunner, type Runner } from "../../shared/exec/runner.ts";
+import { clientPath, clientReady, queryClient, sessionPending } from "../../shared/tailscale/client.ts";
 import { parseStatus } from "../../shared/tailscale/status.ts";
 import { AppError } from "../../shared/core/app/errors.ts";
 import { ExitCode } from "../../shared/core/app/exit-codes.ts";
@@ -45,12 +46,7 @@ export function localHost(edition: NativeEdition, inventory: Inventory, detected
   refresh();
   const delegate = realRunner({ verbose: false });
   return { edition, inventory, arch, detected, env: process.env, home, interactive, elevation, refresh, zshDir: process.env.ZDOTDIR,
-    which(name) {
-      if (edition === "macos" && name === "tailscale") {
-        return Bun.which(name, { PATH: path }) ?? Bun.which("/Applications/Tailscale.app/Contents/MacOS/Tailscale");
-      }
-      return Bun.which(name, { PATH: path });
-    },
+    which: name => Bun.which(name, { PATH: path }),
     runner: { dryRun: false, exec: cmd => delegate.exec({ ...cmd, env: { PATH: path, ...(windows ? { Path: path } : {}), TAILSCALE_BE_CLI: "1", ...cmd.env } }) },
   };
 }
@@ -88,11 +84,12 @@ export function networkUnit(host: Host): Unit {
     id: "tailscale-session", requires: ["tailscale"],
     remedy: "Abra o Tailscale, aprove as permissões do sistema e autentique a máquina. Repita doctor.",
     async inspect() {
-      const cli = host.which("tailscale");
+      const cli = clientPath(host.which, host.edition === "macos");
       if (!cli) return { ok: false, detail: "Cliente Tailscale ausente." };
-      const r = await host.runner.exec({ argv: [cli, "status", "--json"], timeoutMs: 10000 });
+      if (!(await clientReady(cli, host.runner))) return { ok: false, detail: sessionPending };
+      const r = await queryClient(cli, ["status", "--json"], 10000, host.runner);
       const state = parseStatus(r.stdout).state;
-      return { ok: !r.code && state === "Running", detail: state || "Estado do serviço indisponível." };
+      return { ok: !r.code && state === "Running", detail: (!r.code && state) || r.stderr.trim() || state || "Estado do serviço indisponível." };
     },
   };
 }
