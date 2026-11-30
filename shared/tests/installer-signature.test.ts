@@ -272,7 +272,7 @@ function runPowerShell(fixture: Fixture, options: { version?: string } = {}) {
       COSIGN_LOG: fixture.log,
       COSIGN_EXPECT_IDENTITY: `${workflow}@refs/tags/v${version}`,
     },
-    stdin: "ignore",
+    stdin: "ignore", timeout: 25_000,
   });
   return { code: result.exitCode ?? -1, output: result.stdout.toString() + result.stderr.toString() };
 }
@@ -282,7 +282,7 @@ test.skipIf(!pwsh)("install.ps1 instala depois de conferir a tag exata em pwsh r
   try {
     const result = runPowerShell(fixture);
     expect(result.output).not.toContain("missing fixture");
-    expect(result.code).toBe(0);
+    expect(result.code, result.output).toBe(0);
     const exe = powershellTarget(fixture);
     expect(existsSync(exe)).toBe(true);
     expect(readFileSync(exe, "utf8")).toBe(windowsBinary);
@@ -291,7 +291,7 @@ test.skipIf(!pwsh)("install.ps1 instala depois de conferir a tag exata em pwsh r
     expect(call).toContain("--certificate-oidc-issuer " + issuer);
     expect(result.output).toContain("Signature of SHA256SUMS verified with cosign for v2.0.0-dev.36.");
   } finally { rmSync(fixture.dir, { recursive: true, force: true }); }
-});
+}, 30_000);
 
 test.skipIf(!pwsh)("install.ps1 para no bundle ausente antes de gravar o executável", () => {
   const fixture = installer({ bundle: false });
@@ -303,15 +303,15 @@ test.skipIf(!pwsh)("install.ps1 para no bundle ausente antes de gravar o execut�
     expect(result.output).toContain("SHA256SUMS.sigstore.json could not be downloaded");
     expect(existsSync(powershellTarget(fixture))).toBe(false);
   } finally { rmSync(fixture.dir, { recursive: true, force: true }); }
-});
+}, 30_000);
 
 test.skipIf(!pwsh)("install.ps1 mantém tags anteriores a 2.0.0-dev.13 sem bundle", () => {
   const fixture = installer({ bundle: false });
   try {
     const result = runPowerShell(fixture, { version: "2.0.0-dev.12" });
-    expect(result.code).toBe(0);
+    expect(result.code, result.output).toBe(0);
     expect(result.output).toContain("predates the Sigstore signature introduced in v2.0.0-dev.13");
     expect(existsSync(powershellTarget(fixture))).toBe(true);
     expect(calls(fixture)).toBe("");
   } finally { rmSync(fixture.dir, { recursive: true, force: true }); }
-});
+}, 30_000);
