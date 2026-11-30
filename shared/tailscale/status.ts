@@ -237,9 +237,10 @@ async function output(argv: string[], timeoutMs: number): Promise<{ code: number
 }
 
 /** Reads the local Tailscale client: status and serve. */
-export async function collect(which: (cmd: string) => string | null = (c) => Bun.which(c)): Promise<TailscaleSnapshot> {
-  if (!which("tailscale")) return { installed: false, state: "", version: "", health: [], peers: [], serve: [] };
-  const [status, serve] = await Promise.all([output(["tailscale", "status", "--json"], 5000), output(["tailscale", "serve", "status", "--json"], 5000)]);
+export async function collect(which: (cmd: string) => string | null = (c) => Bun.which(c, { PATH: process.env.PATH })): Promise<TailscaleSnapshot> {
+  const client = which("tailscale");
+  if (!client) return { installed: false, state: "", version: "", health: [], peers: [], serve: [] };
+  const [status, serve] = await Promise.all([output([client, "status", "--json"], 5000), output([client, "serve", "status", "--json"], 5000)]);
   const parsed = parseStatus(status.text);
   return { installed: true, ...parsed, serve: serve.code === 0 ? parseServe(serve.text) : [] };
 }
