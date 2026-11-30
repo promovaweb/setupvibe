@@ -6,12 +6,15 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { EDITIONS, type EditionId } from "../shared/core/app/edition.ts";
+
 const binIndex = process.argv.indexOf("--bin");
 const bin = binIndex > 0 ? process.argv[binIndex + 1]! : "dist/setupvibe";
 const home = mkdtempSync(join(tmpdir(), "sv-smoke-"));
 const linux = process.platform === "linux";
 const distro = linux ? readFileSync("/etc/os-release", "utf8") : "";
-const suggested = linux ? (/^ID=["']?(debian|ubuntu)["']?$/m.test(distro) ? "remote" : "server") : "desktop";
+const suggested: EditionId = process.platform === "darwin" ? "macos" :
+  /^ID=["']?(debian|ubuntu)["']?$/m.test(distro) ? "remote" : "desktop";
 const modules = ["1", "\x1b", "2", "\x1b", "3", "\x1b", "4", "\x1b", "5", "\x1b", "6", "\x1b", "7", "\x1b", "?", "?"];
 const state = () => JSON.parse(readFileSync(join(home, "edition.json"), "utf8")).edition;
 
@@ -54,7 +57,11 @@ try {
   if (!first.includes("Choose edition") || !first.includes(suggested) || state() !== suggested) {
     throw new Error(`first launch did not suggest and save ${suggested}`);
   }
-  const second = await screen(linux ? ["E", suggested === "remote" ? "\x1b[B" : "\x1b[A", "\r", "q"] : ["q"]);
+  const count = EDITIONS.length;
+  const down = (EDITIONS.indexOf("desktop") - EDITIONS.indexOf(suggested) + count) % count;
+  const up = (count - down) % count;
+  const arrows = Array.from({ length: Math.min(up, down) }, () => up < down ? "\x1b[A" : "\x1b[B");
+  const second = await screen(["E", ...arrows, "\r", "q"]);
   if (!second.includes(`[${suggested}]`) || state() !== "desktop") throw new Error("saved edition or edition switch failed");
   const third = await screen(["q"]);
   if (!third.includes("[desktop]") || third.includes("Choose edition")) throw new Error("the TUI did not reopen in the saved Desktop edition");
