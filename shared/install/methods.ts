@@ -12,6 +12,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "../system/home.ts";
 import { dirname, join } from "node:path";
+import miseChecksums from "./mise-sha256.json";
 import type { InstallEntry, Inventory, Item, Repository, System } from "../inventory.ts";
 import { resolveInstall, withVersion } from "../inventory.ts";
 import type { Cmd, Step } from "../exec/runner.ts";
@@ -155,14 +156,12 @@ async function downloadVerified(
   const data = new Uint8Array(await response.arrayBuffer());
   let expected = check.sha256;
   if (!expected && check.listUrl) {
-    const listResponse = await fetch(check.listUrl, { signal: AbortSignal.timeout(30_000) });
-    if (!listResponse.ok) throw new Error(`Checksum list unavailable: ${check.listUrl}`);
+    const listResponse = await fetchWithRetries(check.listUrl, 30_000);
     expected = findInChecksumList(await listResponse.text(), check.listName ?? "");
     if (!expected) throw new Error(`${check.listName} is not in ${check.listUrl}.`);
   }
   if (check.digestUrl) {
-    const digestResponse = await fetch(check.digestUrl, { signal: AbortSignal.timeout(30_000) });
-    if (!digestResponse.ok) throw new Error(`Checksum unavailable: ${check.digestUrl}`);
+    const digestResponse = await fetchWithRetries(check.digestUrl, 30_000);
     expected = (await digestResponse.text()).trim().split(/\s+/)[0];
   }
   if (expected) verify(data, expected, check.algorithm ?? "sha256", url);
@@ -181,6 +180,9 @@ export function miseSteps(item: Item, system: System, arch: string, home = homed
   const entry = resolveInstall(item, system);
   if (!entry || entry.method === "preinstalled" || entry.method === "unsupported") return [];
   const asset = miseAsset(item.version, system, arch);
+  // Cada nome inclui a versão, evitando usar o hash anterior ao atualizar o catálogo.
+  const checksums: Record<string, string> = miseChecksums;
+  const sha256 = checksums[asset];
   const base = `https://github.com/jdx/mise/releases/download/v${item.version}`;
   const target = miseCmd(home, system);
   return [
@@ -189,9 +191,9 @@ export function miseSteps(item: Item, system: System, arch: string, home = homed
       description: `Install mise ${item.version} to ${target} (SHA-256 from the release)`,
       ...(system === "windows" ? {} : { skipIf: { argv: ["sh", "-c", `"${target}" --version 2>/dev/null | grep -q "^${item.version} "`] } }),
       commands: [],
-      actionDescription: `download ${base}/${asset}, verify it with ${base}/SHASUMS256.txt and write ${target}`,
+      actionDescription: `download ${base}/${asset}, verify it with ${sha256 ?? base + "/SHASUMS256.txt"} and write ${target}`,
       action: async () => {
-        await downloadVerified(`${base}/${asset}`, target, { listUrl: `${base}/SHASUMS256.txt`, listName: asset }, 0o755);
+        await downloadVerified(`${base}/${asset}`, target, { sha256, listUrl: `${base}/SHASUMS256.txt`, listName: asset }, 0o755);
       },
     },
   ];
