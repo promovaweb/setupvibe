@@ -116,7 +116,19 @@ export async function changeSkill(target: SkillDestination, skill: CatalogSkill,
       const nextLink = `${target.path}.${basename(staged)}`;
       symlinkSync(payload, nextLink, "junction");
       pendingLink = nextLink;
-      renameSync(pendingLink, target.path);
+      if (process.platform === "win32") {
+        // O NTFS não substitui uma junction por rename. Guarde o ponteiro anterior
+        // na própria geração até que a nova junction esteja no lugar.
+        const backup = join(before.generation, "link-anterior");
+        if (stat(backup)) throw error.config(`Confira a recuperação pendente em ${backup}.`);
+        renameSync(target.path, backup);
+        try { renameSync(pendingLink, target.path); }
+        catch (cause) {
+          if (stat(target.path)) throw error.config(`O destino mudou. A junction anterior foi preservada em ${backup}.`);
+          renameSync(backup, target.path);
+          throw cause;
+        }
+      } else renameSync(pendingLink, target.path);
       pendingLink = undefined;
     } else symlinkSync(payload, target.path, "junction");
     staged = undefined;
