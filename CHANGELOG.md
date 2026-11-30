@@ -10,6 +10,8 @@ All notable changes to **SetupVibe** are documented in this file.
 - Oferece um catálogo de ferramentas Promovaweb e skills por agente e escopo. As operações de cada edição também podem ser consultadas pelo MCP.
 - Os instaladores e o comando `upgrade` conferem a identidade exata da tag quando cosign está instalado. A atualização preserva a cópia anterior se a assinatura exigida estiver ausente ou inválida.
 - No Windows, o diagnóstico consulta as ACLs do sistema, o MCP usa o PATH nativo e a atualização de uma skill preserva a junction anterior durante a troca. No macOS, o diagnóstico reconhece o aplicativo Tailscale instalado e indica as aprovações pendentes na sessão.
+- Quando o diagnóstico final da VPS encontra uma falha, `remote init` devolve os achados do `doctor`, o estado do SSH e do Tailscale e o comando para retomar a verificação.
+- A prévia de `doctor --fix --dry-run` mostra os reparos previstos e preserva o perfil, as permissões, o cache de atualização e os arquivos de versões anteriores.
 
 ---
 
