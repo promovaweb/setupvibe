@@ -12,6 +12,9 @@ All notable changes to **SetupVibe** are documented in this file.
 - No Windows, o diagnóstico consulta as ACLs do sistema, o MCP usa o PATH nativo e a atualização de uma skill preserva a junction anterior durante a troca. No macOS, o diagnóstico reconhece o aplicativo Tailscale instalado e indica as aprovações pendentes na sessão.
 - Quando o diagnóstico final da VPS encontra uma falha, `remote init` devolve os achados do `doctor`, o estado do SSH e do Tailscale e o comando para retomar a verificação.
 - A prévia de `doctor --fix --dry-run` mostra os reparos previstos e preserva o perfil, as permissões, o cache de atualização e os arquivos de versões anteriores.
+- A tela do Tailscale mostra o atalho de login quando o dispositivo precisa de aprovação. Ao concluir o pareamento, a tela conserva o estado mais recente mesmo se uma consulta anterior terminar depois.
+- A remoção de ferramentas e gems usa o executável do mise correspondente ao sistema de destino.
+- Os workflows de teste e distribuição fixam as ações externas pelo SHA e deixam as credenciais do checkout fora dos passos seguintes.
 
 ---
 
