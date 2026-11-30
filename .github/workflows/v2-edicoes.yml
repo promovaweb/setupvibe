@@ -1,0 +1,45 @@
+name: Edições nativas do SetupVibe
+
+on:
+  pull_request:
+    branches: [v2]
+  push:
+    branches: [v2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contratos:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Contratos nativos, edição e MCP
+        run: bun test shared/tests/native-hosts.test.ts shared/tests/mcp-editions.test.ts
+      - name: Verificar o namespace e o plano da conta macOS
+        if: runner.os == 'macOS'
+        run: |
+          ./dist/setupvibe macos system --json --no-update-check
+          ./dist/setupvibe macos init --dry-run --json
+      - name: Conferir recusa a Windows Server nas edições de estação
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($edition in @('windows', 'wsl')) {
+            & .\dist\setupvibe.exe $edition init --dry-run --json
+            if ($LASTEXITCODE -ne 11) { throw "Código inesperado para $edition em Windows Server" }
+          }
+          exit 0

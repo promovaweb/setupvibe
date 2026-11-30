@@ -1,3 +1,4 @@
+import { nativeHostCommands } from "../../../platforms/native/index.ts";
 import { catalogCommands, ecosystemSkillCommand } from "../../commands/ecosystem.ts";
 import { omarchyPackCommand } from "../../commands/omarchy-pack.ts";
 /**
@@ -46,7 +47,7 @@ export const root: Command = {
       const settings = { ...configCommand, subcommands: configCommand.subcommands?.filter(cmd => !["import", "export"].includes(cmd.name)) };
       return [...common, settings, ...wslHostCommands];
     }
-    return [
+    const commands = [
       ...common, configCommand, id === "remote" ? remoteInitCommand : initCommand, autoCommand,
       ...(curated ? catalogCommands() : inventoryCommands), checkCommand, doctorCommand, curated ? ecosystemSkillCommand : skillCommand, selfCommand, sshCommand,
       ...(capabilities.includes("shell") ? [shellCommand] : []),
@@ -57,6 +58,9 @@ export const root: Command = {
       ...(capabilities.includes("tailscale-serve") ? [remoteTailscaleCommand] : []),
       ...(capabilities.includes("swarm") ? [swarmCommand] : []),
     ];
+    if (id !== "macos" && id !== "windows") return commands;
+    const overrides = new Map(nativeHostCommands(id).map(cmd => [cmd.name, cmd]));
+    return commands.map(cmd => overrides.get(cmd.name) ?? cmd);
   },
   get examples() {
     if (manifest.edition === "wsl") return [

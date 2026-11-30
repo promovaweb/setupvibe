@@ -1,3 +1,4 @@
+import { windowsNativeCatalog } from "./native/catalog.ts";
 import { withEcosystemInventory } from "../shared/ecosystem/catalog.ts";
 /** Registra os catálogos específicos sem alterar o inventário histórico do Desktop. */
 import { edition, registerEdition, type EditionId } from "../shared/core/app/edition.ts";
@@ -80,7 +81,7 @@ registerEdition({
   ...desktop, id: "windows", title: "SetupVibe Windows",
   description: "Git, Node.js, TypeScript e Tailscale no Windows x64. Para administrar distros, use setupvibe wsl.",
   docs: platformDocs("windows", "Ambiente nativo no Windows cliente x64. Para administrar distros, use setupvibe wsl.", "Native environment for Windows x64 clients. Use setupvibe wsl to manage distributions."),
-  inventory: catalog("windows", ["windows"]),
+  inventory: windowsNativeCatalog(catalog("windows", ["windows"])),
 });
 registerEdition({
   ...desktop, id: "wsl", title: "SetupVibe WSL",
@@ -91,7 +92,7 @@ registerEdition({
 
 
 // O catálogo de ferramentas é optativo e usa as regras de instalação da edição.
-for (const id of ["remote", "macos", "windows", "omarchy"] as const) {
+for (const id of ["remote", "macos", "omarchy"] as const) {
   const definition = edition(id);
   registerEdition({ ...definition, inventory: withEcosystemInventory(definition.inventory as Inventory) });
 }

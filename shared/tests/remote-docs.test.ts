@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, normalize } from "node:path";
 import { pathToFileURL } from "node:url";
-import { SETTINGS_SCHEMA } from "../core/config/settings.ts";
+import { SETTINGS_SCHEMA, STANDARD_TABS } from "../core/config/settings.ts";
 import { exitCodeDescriptions } from "../core/app/exit-codes.ts";
 import { remoteDocs } from "../../remote/src/docs.ts";
 
@@ -169,9 +169,7 @@ function parseFailures(all: Example[]): Array<{ file: string; line: number; text
   return [...local, ...(JSON.parse(result.stdout.toString()) as typeof local)];
 }
 
-const allExamples = folders.flatMap((folder) =>
-  topics.flatMap((file) => (file === "README.md" || file === "cli.md" || file === "tui.md" || file === "mcp.md" || file === "configuration.md" || file === "exit-codes.md" || file === "troubleshooting.md" || file === "migration.md" ? examples(folder, file) : [])),
-);
+const allExamples = folders.flatMap((folder) => topics.flatMap((file) => examples(folder, file)));
 
 test("remoteDocs exporta os oito tópicos nas duas línguas", () => {
   expect(Object.keys(remoteDocs).sort()).toEqual(["en", "pt-BR"]);
@@ -281,7 +279,7 @@ test("a configuração documenta todos os tipos, padrões e valores aceitos", ()
       if (!markdown.includes(String(definition.default))) problems.push(`${definition.key}: default ${definition.default}`);
       // O guia da Remote documenta só os módulos que a edição publica. As abas
       // wsl e qemu pertencem às edições que gerenciam essas máquinas.
-      const allowed = definition.values ?? [];
+      const allowed = definition.key === "tui.initialTab" ? STANDARD_TABS : definition.values ?? [];
       for (const value of allowed) if (!markdown.includes(value)) problems.push(`${definition.key}: value ${value}`);
       return problems;
     });
