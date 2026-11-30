@@ -38,7 +38,7 @@ import { isRoot } from "../exec/runner.ts";
 import type { Inventory } from "../inventory.ts";
 import { selfArgv } from "../commands/auto.ts";
 import { readState } from "../state/store.ts";
-import { machineFindings } from "../commands/maintenance.ts";
+import { doctorFindings } from "../commands/maintenance.ts";
 import { logEvents, logFiles } from "../tui/model.ts";
 import { collect } from "../tailscale/status.ts";
 import { machineInfo } from "../system/info.ts";
@@ -208,9 +208,9 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   );
 
   add("health", "Only the SetupVibe findings of doctor (prerequisites, items, shell, leftovers), without the runtime checks.");
-  server.registerTool("health", { title: "SetupVibe health", description: "Doctor findings for the SetupVibe installation.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) => read(edition, () => {
+  server.registerTool("health", { title: "SetupVibe health", description: "Doctor findings for the SetupVibe installation.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) => read(edition, async () => {
     // The same findings as `setupvibe doctor` and the TUI Doctor module.
-    const findings = machineFindings();
+    const findings = await doctorFindings();
     return json({ ok: findings.every((f) => f.level === "ok"), findings });
   }));
 
@@ -227,8 +227,8 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   add("init", "Checks requirements and installs the prerequisites; a dry run unless dry_run is false.");
   server.registerTool(
     "init",
-    { title: "Init", description: "Installs the build dependencies and mise. Returns the plan when dry_run is true (default).", inputSchema: { edition: editionInput, dry_run: z.boolean().default(true).describe("Preview without changes. Set false to run.") } },
-    async ({ edition, dry_run }) => run(edition, ["init", ...(dry_run ? ["--dry-run"] : [])]),
+    { title: "Init", description: "Prepara a base da edição. Em Remote, user indica a conta de trabalho e ssh_key a chave pública.", inputSchema: { edition: editionInput, user: z.string().optional(), ssh_key: z.string().optional(), nopasswd: z.boolean().optional().describe("Remote: criar uma nova conta por chave com sudo sem senha."), dry_run: z.boolean().default(true).describe("Preview without changes. Set false to run.") } },
+    async ({ edition, user, ssh_key, nopasswd, dry_run }) => run(edition, ["init", ...(user ? ["--user", user] : []), ...(ssh_key ? ["--ssh-key", ssh_key] : []), ...(nopasswd ? ["--nopasswd"] : []), ...(dry_run ? ["--dry-run"] : [])]),
   );
 
   add("migrate", "Moves a SetupVibe 1 machine to SetupVibe 2; a dry run unless dry_run is false and confirm is true.");
@@ -266,7 +266,10 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
 
   add("tailscale", "Local Tailscale client: this machine, tailnet, peers with connection type, serve and health.");
   server.registerTool("tailscale", { title: "Tailscale", description: "Reads the local Tailscale client (tailscale status and serve), without the Tailscale API. Returns installed: false when the client is missing.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) =>
-    read(edition, async () => json({ ok: true, ...(await collect()) } as Record<string, unknown>)),
+    read(edition, async () => {
+      const { authUrl: _interactiveUrl, ...snapshot } = await collect();
+      return json({ ok: true, ...snapshot });
+    }),
   );
 
   add("machine", "System, CPU, memory, swap, disks, network rates and the processes using the most CPU.");

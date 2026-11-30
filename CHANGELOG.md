@@ -2,6 +2,12 @@
 
 All notable changes to **SetupVibe** are documented in this file.
 
+## Unreleased
+
+- Implementa `remote init` no Debian e Ubuntu, com conta de trabalho, acesso por chave, Git, Zsh, mise, Starship, OpenSSH, Tailscale e diagnóstico da instalação. A execução seguinte confere os pacotes e preserva as credenciais da conta.
+- O `doctor` reconhece ferramentas instaladas pelo gerenciador nativo. A edição Remote informa o estado do daemon e do pareamento e oferece login com QR e gerenciamento de rotas privadas do Tailscale Serve.
+- Specifies first installation and onboarding for Remote, macOS, Windows, WSL and Omarchy, including the CLI, TUI, MCP, compatibility path and acceptance criteria.
+
 ---
 
 ## [v2.0.0-dev.34] - 2026-11-23

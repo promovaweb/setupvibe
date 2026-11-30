@@ -87,7 +87,7 @@ export function itemStatus(item: Item, system: System, headless: boolean, select
  * is not selected but whose command exists outside the mise folders shows
  * `other` and the path (spec section 10).
  */
-export function statusWithOrigin(item: Item, system: System, headless: boolean, selected: SelectedItem[], other: (i: Item) => string | undefined = (i) => otherManagerPath(i)): { status: string; elsewhere?: string } {
+export function statusWithOrigin(item: Item, system: System, headless: boolean, selected: SelectedItem[], other: (i: Item) => string | undefined = (i) => otherManagerPath(i, system)): { status: string; elsewhere?: string } {
   const status = itemStatus(item, system, headless, selected);
   const elsewhere = status === "available" ? other(item) : undefined;
   return elsewhere ? { status: "other", elsewhere } : { status };
@@ -177,10 +177,11 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
   if (typeof securityRefusal !== "boolean") return securityRefusal;
   for (const s of selection.skipped) if (!ctx.json) ctx.stderr(`- ${s.id}: ${s.reason}`);
   for (const i of selection.items) {
-    const elsewhere = otherManagerPath(i);
+    const elsewhere = otherManagerPath(i, m.system);
     if (elsewhere && !ctx.json) ctx.stderr(`! ${i.id}: another copy exists at ${elsewhere}; SetupVibe installs its own through mise and leaves that one in place. Check which comes first in PATH.`);
   }
   const result = await executePlan(ctx, "install", steps, { items: selection.items.map((i) => i.id), skipped: selection.skipped });
+  if (!dryRun && !result.results) return result;
   if (!dryRun && selection.items.length) {
     const checked = await checkItems(selection.items.filter((i) => !i.securityModule), realRunner());
     const added = selection.items.map((i) => ({ id: i.id, version: i.version, status: checked.find((c) => c.id === i.id)?.status ?? ("ok" as const) }));

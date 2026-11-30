@@ -15,6 +15,8 @@ import { tuiCommand } from "./commands/tui.ts";
 import { doctorCommand, skillCommand, upgradeCommand, reportCommand, selfCommand, sshCommand } from "../../commands/maintenance.ts";
 import { createCompletionCommand } from "./commands/completion.ts";
 import { systemCommand } from "../../commands/system.ts";
+import { remoteTailscaleCommand } from "../../commands/remote-tailscale.ts";
+import { remoteInitCommand } from "../../commands/remote-init.ts";
 import { initCommand } from "../../commands/init.ts";
 import { userCommand } from "../../commands/user.ts";
 import { securityCommand } from "../../commands/security.ts";
@@ -30,7 +32,7 @@ import type { Command } from "./registry.ts";
 export const root: Command = {
   name: manifest.bin,
   get description() { return manifest.description; },
-  get subcommands() { return [editionCommand, tuiCommand, systemCommand, initCommand, autoCommand, ...inventoryCommands, checkCommand, shellCommand, ...(manifest.edition === "omarchy" ? [] : [migrateCommand]), upgradeCommand, skillCommand, reportCommand, selfCommand, sshCommand, userCommand, ...(manifest.edition === "omarchy" ? [] : [securityCommand]), ...(manifest.edition === "server" ? [swarmCommand] : []), aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root)]; },
+  get subcommands() { return [editionCommand, tuiCommand, systemCommand, manifest.edition === "remote" ? remoteInitCommand : initCommand, autoCommand, ...(manifest.edition === "remote" ? [remoteTailscaleCommand] : []), ...inventoryCommands, checkCommand, shellCommand, ...(manifest.edition === "omarchy" ? [] : [migrateCommand]), upgradeCommand, skillCommand, reportCommand, selfCommand, sshCommand, userCommand, ...(manifest.edition === "omarchy" ? [] : [securityCommand]), ...(manifest.edition === "server" ? [swarmCommand] : []), aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root)]; },
   examples: [
     `${manifest.bin}`,
     `${manifest.bin} system`,

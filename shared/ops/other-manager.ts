@@ -7,8 +7,8 @@
  * `install` prints where the existing command comes from.
  */
 import { homedir } from "../system/home.ts";
-import { join } from "node:path";
-import type { Item } from "../inventory.ts";
+import { join, sep } from "node:path";
+import { resolveInstall, type Item, type System } from "../inventory.ts";
 
 /** Command checked by an item, from the first word of `verify.command`. */
 export function verifyCommandName(item: Item): string | undefined {
@@ -21,11 +21,12 @@ export function verifyCommandName(item: Item): string | undefined {
  * Path of the command when it lives outside SetupVibe's folders (the mise
  * installs and shims and ~/.local/bin), or undefined.
  */
-export function otherManagerPath(item: Item, which: (cmd: string) => string | null = (c) => Bun.which(c), home = homedir()): string | undefined {
+export function otherManagerPath(item: Item, system: System | undefined, which: (cmd: string) => string | null = (c) => Bun.which(c), home = homedir()): string | undefined {
+  if (!system || resolveInstall(item, system)?.method !== "mise") return undefined;
   const cmd = verifyCommandName(item);
   if (!cmd) return undefined;
   const path = which(cmd);
   if (!path) return undefined;
   const ours = [join(home, ".local", "share", "mise"), join(home, ".local", "bin"), join(process.env.LOCALAPPDATA ?? join(home, "AppData", "Local"), "mise")];
-  return ours.some((dir) => path.startsWith(dir)) ? undefined : path;
+  return ours.some((dir) => path.startsWith(dir + sep)) ? undefined : path;
 }

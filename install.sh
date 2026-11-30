@@ -10,7 +10,7 @@
 # release SHA256SUMS and installs it to ~/.local/bin (or /usr/local/bin as
 # root). Any remaining arguments are passed to the installed binary.
 #
-# Environment: SETUPVIBE_EDITION (desktop|server|omarchy), SETUPVIBE_CHANNEL
+# Environment: SETUPVIBE_EDITION (remote|desktop|server|omarchy), SETUPVIBE_CHANNEL
 # (stable|beta), SETUPVIBE_INSTALL_DIR, SETUPVIBE_INSTALL_DRY_RUN=1 (print the
 # URLs and exit).
 set -eu
@@ -23,13 +23,13 @@ channel="${SETUPVIBE_CHANNEL:-stable}"
 
 if [ "${1:-}" = "--edition" ]; then
   edition="${2:-}"
-  shift 2 || { echo "setupvibe: --edition needs desktop, server or omarchy" >&2; exit 2; }
+  shift 2 || { echo "setupvibe: --edition needs remote, desktop, server or omarchy" >&2; exit 2; }
 fi
 
 bin="setupvibe"
 case "$edition" in
-  "" | desktop | server | omarchy) ;;
-  *) echo "setupvibe: unknown edition '$edition' (use desktop, server or omarchy)" >&2; exit 2 ;;
+  "" | remote | desktop | server | omarchy) ;;
+  *) echo "setupvibe: unknown edition '$edition' (use remote, desktop, server or omarchy)" >&2; exit 2 ;;
 esac
 
 case "$(uname -s)" in
@@ -37,9 +37,16 @@ case "$(uname -s)" in
   Darwin) os="darwin" ;;
   *) echo "setupvibe: unsupported operating system $(uname -s); on Windows use install.ps1" >&2; exit 11 ;;
 esac
-if { [ "$edition" = "server" ] || [ "$edition" = "omarchy" ]; } && [ "$os" != "linux" ]; then
+if { [ "$edition" = "remote" ] || [ "$edition" = "server" ] || [ "$edition" = "omarchy" ]; } && [ "$os" != "linux" ]; then
   echo "setupvibe: the $edition edition runs on Linux only" >&2
   exit 11
+fi
+if [ "$edition" = remote ] || [ "${1:-}" = remote ]; then
+  distro=$(if [ "$os" = linux ] && [ -r /etc/os-release ]; then . /etc/os-release; printf '%s' "${ID:-}"; fi)
+  case "$distro" in
+    debian|ubuntu) ;;
+    *) echo "setupvibe: a edição Remote requer Debian ou Ubuntu" >&2; exit 11 ;;
+  esac
 fi
 
 case "$(uname -m)" in
@@ -132,7 +139,7 @@ esac
 
 if [ "$#" -gt 0 ]; then
   case "$1" in
-    desktop | server | omarchy) ;;
+    remote | desktop | server | omarchy) ;;
     *) if [ -n "$edition" ]; then set -- "$edition" "$@"; fi ;;
   esac
   exec "$install_dir/$bin" "$@"

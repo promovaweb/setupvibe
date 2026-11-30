@@ -7,7 +7,7 @@ import { ALL_SYSTEMS, type Inventory } from "../inventory.ts";
 import { detectSystem, hasGraphicalSession, type DetectedSystem } from "../system/detect.ts";
 import { isRoot } from "../exec/runner.ts";
 
-export const EDITION_REQUIRED = "Choose an edition: setupvibe <desktop|server|omarchy> <command>, or run setupvibe edition set <edition>.";
+export const EDITION_REQUIRED = "Choose an edition: setupvibe <remote|desktop|server|omarchy> <command>, or run setupvibe edition set <edition>.";
 
 /**
  * Edição implícita do sistema: Windows e macOS só aceitam a Desktop, então um
@@ -26,10 +26,12 @@ export function suggestedEdition(system?: DetectedSystem, platform = process.pla
   const detected = system ?? detectSystem(ALL_SYSTEMS);
   if (detected.system === "omarchy") return "omarchy";
   const graphical = !detected.headless || (!system && platform === "linux" && hasGraphicalSession());
-  return platform === "linux" && !graphical ? "server" : "desktop";
+  if (platform !== "linux" || graphical) return "desktop";
+  return editionRefusal("remote", detected, platform) ? "server" : "remote";
 }
 
 export function editionRefusal(id: EditionId, system: DetectedSystem, platform = process.platform): string | undefined {
+  if (id === "remote" && (platform !== "linux" || !["debian", "ubuntu"].includes(system.id))) return "A edição Remote requer Debian ou Ubuntu.";
   if (id === "omarchy" && system.system !== "omarchy") return "The Omarchy edition requires Omarchy (/usr/share/omarchy).";
   if (id === "server" && platform !== "linux") return "The Server edition runs on Linux only.";
   return system.unsupportedReason;

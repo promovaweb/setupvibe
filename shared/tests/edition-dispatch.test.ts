@@ -22,7 +22,7 @@ test("Windows e macOS usam a Desktop quando nenhuma edição foi salva", () => {
 });
 
 test("suggestions and platform and root guards", () => {
-  expect(suggestedEdition(fixture, "linux")).toBe("server");
+  expect(suggestedEdition(fixture, "linux")).toBe("remote");
   expect(suggestedEdition({ ...fixture, headless: false }, "linux")).toBe("desktop");
   expect(suggestedEdition({ ...fixture, system: "omarchy" }, "linux")).toBe("omarchy");
   expect(editionRefusal("server", fixture, "darwin")).toContain("Linux only");

@@ -56,6 +56,8 @@ import {
   upgradeAsset,
   type Finding,
 } from "../ops/maintenance.ts";
+import { collect as tailscaleStatus } from "../tailscale/status.ts";
+import { remoteBaseFindings, remoteNetworkFinding, verifyRemoteBase } from "../ops/remote-doctor.ts";
 import { otherManagerPath } from "../ops/other-manager.ts";
 
 function context() {
@@ -75,7 +77,7 @@ function rcFile(system: string | undefined): string {
 export function machineFindings(): Finding[] {
   const c = context();
   const rc = rcFile(c.detected.system);
-  return setupvibeFindings({
+  const findings = setupvibeFindings({
     inventory: c.inventory,
     supported: c.detected.unsupportedReason,
     init: c.init,
@@ -93,10 +95,23 @@ export function machineFindings(): Finding[] {
       .map((s) => c.inventory.items.find((i) => i.id === s.id))
       .filter((i): i is NonNullable<typeof i> => Boolean(i))
       .flatMap((i) => {
-        const path = otherManagerPath(i);
+        const path = otherManagerPath(i, c.detected.system);
         return path ? [{ id: i.id, path }] : [];
       }),
   });
+  if (manifest.edition === "remote" && c.init?.done) findings.push(...remoteBaseFindings());
+  return findings;
+}
+
+export async function doctorFindings(): Promise<Finding[]> {
+  const findings = machineFindings();
+  if (manifest.edition === "remote") {
+    const base = findings.findIndex(finding => finding.id === "remote-base");
+    if (base !== -1) findings[base] = await verifyRemoteBase();
+    const ts = await tailscaleStatus();
+    if (ts.installed) findings.push(remoteNetworkFinding(ts.state, existsSync("/run/systemd/system")));
+  }
+  return findings;
 }
 
 /**
@@ -136,7 +151,7 @@ export const doctorCommand: Command = {
       return executePlan(ctx, "windows-repair", windowsRepairSteps());
     }
     let runtime = collectDoctorChecks();
-    let findings = machineFindings();
+    let findings = await doctorFindings();
     const applied: string[] = [];
     if (ctx.options.fix) {
       const c = context();
@@ -155,7 +170,7 @@ export const doctorCommand: Command = {
       applied.push(...results.filter((r) => r.status !== "fail").map((r) => r.id));
       // Check again after the fixes, so the result describes the machine as it is now.
       runtime = collectDoctorChecks();
-      findings = machineFindings();
+      findings = await doctorFindings();
     }
     const failing = findings.some((f) => f.level === "fail") || !runtime.ok;
     const data = { ok: !failing, runtime: runtime.checks, findings, ...(ctx.options.fix ? { applied } : {}) };

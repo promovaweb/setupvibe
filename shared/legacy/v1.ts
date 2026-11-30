@@ -204,7 +204,7 @@ function convertStep(id: string, description: string, file: string, local: strin
 }
 
 export interface MigrateOptions {
-  edition?: "desktop" | "server" | "omarchy";
+  edition?: import("../core/app/edition.ts").EditionId;
   home: string;
   detection: V1Detection;
   /** Clock for the note in the `.local` files. */

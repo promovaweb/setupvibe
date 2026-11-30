@@ -56,7 +56,7 @@ export function inventoryModel(
   headless: boolean,
   selection: SelectedItem[],
   language: "en" | "pt-BR" = "pt-BR",
-  other: (item: Item) => string | undefined = (item) => otherManagerPath(item),
+  other: (item: Item) => string | undefined = (item) => otherManagerPath(item, system),
 ): InventoryCategory[] {
   return inventory.categories
     .map((c) => ({
