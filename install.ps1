@@ -14,7 +14,16 @@ $ErrorActionPreference = 'Stop'
 
 $RawBase = 'https://raw.githubusercontent.com/promovaweb/setupvibe/v2'
 $ReleasesBase = 'https://github.com/promovaweb/setupvibe/releases/download'
+$Workflow = 'https://github.com/promovaweb/setupvibe/.github/workflows/v2.yml'
+# Message constant: first tag built with the keyless Sigstore signature.
+$SignedMinVersion = '2.0.0-dev.13'
 $Channel = if ($env:SETUPVIBE_CHANNEL) { $env:SETUPVIBE_CHANNEL } else { 'stable' }
+
+# Tags v2.0.0-dev.1 to v2.0.0-dev.12 were built before the signing step and
+# never published SHA256SUMS.sigstore.json. Every other tag must bring it.
+function Test-LegacyVersion([string]$Version) {
+  return $Version -cmatch '^2\.0\.0-dev\.(?:[1-9]|1[0-2])$'
+}
 
 $editions = @('remote', 'macos', 'windows', 'wsl', 'omarchy', 'desktop', 'server')
 $edition = $env:SETUPVIBE_EDITION
@@ -87,7 +96,33 @@ New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
   Write-Host "Downloading setupvibe $version for windows-x64..."
   Invoke-WebRequest -Uri $url -OutFile (Join-Path $tmp $asset) -UseBasicParsing
-  $sums = (Invoke-WebRequest -Uri $sumsUrl -UseBasicParsing).Content
+  $sumsPath = Join-Path $tmp 'SHA256SUMS'
+  Invoke-WebRequest -Uri $sumsUrl -OutFile $sumsPath -UseBasicParsing
+  $sums = Get-Content -Raw -Path $sumsPath
+
+  # With cosign installed, a signed tag must bring a bundle that proves the
+  # exact tag and the release workflow. A missing bundle is an error, never a
+  # silent fallback to the bare checksum.
+  $cosign = Get-Command cosign -ErrorAction SilentlyContinue
+  if ($cosign) {
+    if (Test-LegacyVersion $version) {
+      Write-Host "$version predates the Sigstore signature introduced in v$SignedMinVersion; verifying the SHA-256 checksum only."
+    } else {
+      $bundle = Join-Path $tmp 'SHA256SUMS.sigstore.json'
+      try {
+        Invoke-WebRequest -Uri "$sumsUrl.sigstore.json" -OutFile $bundle -UseBasicParsing
+      } catch {
+        throw "$version publishes a Sigstore signature of SHA256SUMS, but $sumsUrl.sigstore.json could not be downloaded."
+      }
+      $identity = "$Workflow@refs/tags/v$version"
+      $verification = & $cosign.Source verify-blob --bundle $bundle --certificate-identity $identity --certificate-oidc-issuer https://token.actions.githubusercontent.com $sumsPath 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        throw "The Sigstore signature of SHA256SUMS does not match the tag v$version and the SetupVibe release workflow. $($verification | Out-String)"
+      }
+      Write-Host "Signature of SHA256SUMS verified with cosign for v$version."
+    }
+  }
+
   $line = ($sums -split "`n") | Where-Object { $_ -match "^([0-9a-fA-F]{64})\s+\*?(\./)?$([regex]::Escape($asset))\s*$" } | Select-Object -First 1
   if (-not $line) { throw "$asset is not listed in SHA256SUMS." }
   $expected = ($line -split '\s+')[0].ToLower()

@@ -133,11 +133,14 @@ test.skipIf(process.platform === "win32")("install.sh confere host e prefixo ant
       'while [ "$#" -gt 1 ] && [ "$1" != -o ]; do shift; done',
       `if [ "$1" != -o ]; then echo '{"channels":{"stable":{"version":"2.0.0"}}}'; exit; fi`,
       'case "$3" in',
-      '  *.sigstore.json) exit 1;;',
+      '  *.sigstore.json) printf "%s\\n" bundle >"$2";;',
       '  */SHA256SUMS) (cd "$(dirname "$2")" && shasum -a 256 setupvibe-darwin-arm64) >"$2";;',
       `  *) printf '%s\\n' '#!/bin/sh' 'printf "%s\\n" "$@"' >"$2";;`,
       'esac',
     ]);
+    // A cosign present on the host would make the signed 2.0.0 tag demand the
+    // bundle; the fixture keeps the edition assertions independent of it.
+    fake("cosign", ["exit 0"]);
     const run = (...args: string[]) => Bun.spawnSync(["sh", script, ...args], {
       env: { ...process.env, SETUPVIBE_INSTALL_DIR: target, SETUPVIBE_CHANNEL: "stable", SETUPVIBE_EDITION: "", SETUPVIBE_INSTALL_DRY_RUN: "", PATH: bin + ":" + process.env.PATH },
     });

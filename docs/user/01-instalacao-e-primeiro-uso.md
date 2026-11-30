@@ -83,14 +83,18 @@ com `cosign`. A versão exibida acompanha o canal escolhido.
 
 ```text
 Downloading setupvibe 2.0.0-dev.25 for linux-x64...
-Signature of SHA256SUMS verified with cosign.
+Signature of SHA256SUMS verified with cosign for v2.0.0-dev.25.
 Installed ~/.local/bin/setupvibe (2.0.0-dev.25).
 ```
 
-A linha da assinatura aparece só quando o `cosign` existe na máquina. Nesse
-caso, o installer confere a assinatura Sigstore do `SHA256SUMS` contra o
-workflow de release do repositório e aborta quando ela não corresponde. Sem
-`cosign`, a conferência fica no checksum.
+A linha da assinatura aparece quando o `cosign` existe na máquina. Nesse caso,
+versões a partir de `2.0.0-dev.13` exigem o arquivo
+`SHA256SUMS.sigstore.json` da mesma tag: se ele não baixar, o installer para em
+vez de seguir só com o checksum. A assinatura precisa citar a tag exata que
+está sendo instalada e o workflow de release do repositório; quando não cita, a
+instalação é recusada antes de gravar o binário. As tags `2.0.0-dev.1` a
+`2.0.0-dev.12` nunca tiveram assinatura: nelas o installer avisa e confere só o
+`SHA256SUMS`. Sem `cosign`, a conferência fica no checksum em qualquer versão.
 
 O destino é `~/.local/bin` na instalação sem root e `/usr/local/bin` com root.
 Quando a pasta não está no `PATH`, o installer avisa em vez de editar o seu
@@ -400,7 +404,7 @@ original em `~/.setupvibe/backups/` antes da primeira alteração.
 | exit code 14 `DISK_SPACE` | menos de 10 GB livres na desktop | libere espaço e repita |
 | exit code 20 `REBOOT_PENDING` | o sistema pede reinício | reinicie ou use `auto --reboot` |
 | exit code 10 `PARTIAL` | um passo falhou e os outros seguiram | leia `~/.setupvibe/logs/` e rode `setupvibe desktop doctor` |
-| installer recusa a assinatura | `SHA256SUMS` não corresponde ao workflow | não use o arquivo baixado; baixe de novo e confira o release |
+| installer recusa a assinatura | `SHA256SUMS` ou o bundle não corresponde à tag e ao workflow | não use o arquivo baixado; baixe de novo e confira o release |
 
 ## Próximo passo
 
