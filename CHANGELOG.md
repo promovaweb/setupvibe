@@ -2,7 +2,7 @@
 
 All notable changes to **SetupVibe** are documented in this file.
 
-## Unreleased
+## [v2.0.0-dev.36] - 2026-11-30
 
 - Registra os namespaces `macos`, `windows` e `wsl`, conserva as entradas anteriores e verifica o sistema antes de aplicar mudanças.
 - Oferece o preparo nativo do Mac e o kit de PowerShell, OpenSSH, Git, Node, TypeScript e Tailscale no Windows. O usuário pode administrar o Debian pelo WSL.
