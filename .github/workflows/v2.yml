@@ -99,6 +99,7 @@ jobs:
       - name: Confere a prévia do instalador no Windows
         shell: pwsh
         env:
+          SETUPVIBE_EDITION: desktop
           SETUPVIBE_INSTALL_DRY_RUN: '1'
         run: |
           $env:SETUPVIBE_VERSION = (Get-Content ./package.json -Raw | ConvertFrom-Json).version
