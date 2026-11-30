@@ -206,7 +206,7 @@ linux("o parser e o handler da CLI aplicam a seleção, o dry-run e o home do pr
   function cli(...args: string[]) {
     const resultado = Bun.spawnSync([process.execPath, "-e", programa, "--", "pack", ...args], {
       cwd: raiz, env: { ...process.env, HOME: dirname(bin), PACK_TEST_HOME: pasta,
-        XDG_DATA_HOME: args[0] === "remove" ? dirname(bin) : "", PATH: bin },
+        XDG_CONFIG_HOME: "", XDG_DATA_HOME: args[0] === "remove" ? dirname(bin) : "", PATH: bin },
     });
     expect(resultado.stderr.toString()).toBe("");
     return { codigo: resultado.exitCode, data: JSON.parse(resultado.stdout.toString()) };
