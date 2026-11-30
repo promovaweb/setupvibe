@@ -27,6 +27,10 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Executar a suíte completa no sistema do runner
+        id: suite
+        continue-on-error: true
+        run: bun test
       - name: Contratos nativos, edição e MCP
         run: bun test shared/tests/native-hosts.test.ts shared/tests/mcp-editions.test.ts
       - name: Verificar o namespace e o plano da conta macOS
@@ -64,3 +68,7 @@ jobs:
             if ($LASTEXITCODE -ne 11) { throw "Código inesperado para $edition em Windows Server" }
           }
           exit 0
+      - name: Conferir o resultado da suíte completa
+        if: always() && steps.suite.outcome == 'failure'
+        shell: bash
+        run: exit 1
