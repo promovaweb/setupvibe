@@ -2,7 +2,7 @@ import { EDITIONS, edition, isEdition, type EditionId } from "../core/app/editio
 import { AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Command } from "../core/cli/registry.ts";
-import { backupFile, readState, statePath, writeState } from "../state/store.ts";
+import { backupFile, readState, statePath, writeState, type StateReadOptions } from "../state/store.ts";
 import { ALL_SYSTEMS, type Inventory } from "../inventory.ts";
 import { detectSystem, hasGraphicalSession, unsupportedReason, type DetectedSystem } from "../system/detect.ts";
 import { isRoot } from "../exec/runner.ts";
@@ -26,8 +26,8 @@ export function desktopSuccessor(system: DetectedSystem, platform = process.plat
   return undefined;
 }
 
-export function savedEdition(): EditionId | undefined {
-  const { edition } = readState<Record<string, unknown>>("edition.json", {});
+export function savedEdition(options?: StateReadOptions): EditionId | undefined {
+  const { edition } = readState<Record<string, unknown>>("edition.json", {}, options);
   return isEdition(edition) ? edition : undefined;
 }
 

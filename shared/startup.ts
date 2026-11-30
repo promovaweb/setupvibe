@@ -24,6 +24,13 @@ export function metadataOnly(argv: string[], flags = METADATA_FLAGS): boolean {
   return argv.slice(0, end < 0 ? argv.length : end).some(arg => flags.includes(arg) || (flags.includes("--skill") && arg.startsWith("--skill=")));
 }
 
+/** Reconhece a prévia antes da seleção da edição e respeita o fim das opções. */
+export function isDoctorPreview(argv: string[]): boolean {
+  const end = argv.indexOf("--");
+  const options = end === -1 ? argv : argv.slice(0, end);
+  return commandOf(options) === "doctor" && options.includes("--dry-run");
+}
+
 export function rootRefusal(argv: string[], root: boolean, platform = process.platform, id = manifest.edition): string | undefined {
   if (!root || platform === "win32" || id === "server" || metadataOnly(argv)) return undefined;
   if (id === "remote" && commandOf(argv) === "init") return undefined;
@@ -54,17 +61,18 @@ export async function startup(argv: string[], id: EditionId, options: { chooseEd
     if (refusal && (!runningTui || argv.length || process.stdin.isTTY)) throw new AppError(ExitCode.ROOT, refusal);
   }
 
+  const preview = isDoctorPreview(argv);
   for (const file of STATE_FILES) {
     if (!existsSync(statePath(file))) continue;
     try {
-      const data = readState(file, {});
+      const data = readState(file, {}, { readOnly: preview });
       if (Object.keys(data).length) for (const p of stateProblems(file, data)) process.stderr.write(`! ~/.setupvibe/${file}: ${p}\n`);
     } catch (e) {
       process.stderr.write(`! ~/.setupvibe/${file}: ${(e as Error).message}\n`);
     }
   }
 
-  if (wantsUpdateNotice(argv, Boolean(process.stderr.isTTY))) {
+  if (!preview && wantsUpdateNotice(argv, Boolean(process.stderr.isTTY))) {
     try {
       const channel = ((readState<Record<string, unknown>>("config.json", {}).channel as Channel | undefined) ?? "stable") as Channel;
       const status = await checkForUpdate(manifest.version, channel, { timeoutMs: 1500 });
