@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
-import { expectPrivateFile } from "./core/permissions";
+import { expectPrivateFile, privateTempDir } from "./core/permissions";
 import { BLOCK_START } from "../shell/config";
 import {
   addedLines,
@@ -85,7 +85,7 @@ describe("migration", () => {
   });
 
   test("migrate backs up, moves the personal lines and writes the shortcut", async () => {
-    const home = mkdtempSync(join(tmpdir(), "sv-v1-"));
+    const home = privateTempDir("sv-v1-");
     try {
       mkdirSync(join(home, ".setupvibe", "bin"), { recursive: true });
       writeFileSync(join(home, ".zshrc"), `${zshrcV1}\nalias k=kubectl\n`);

@@ -2,13 +2,12 @@ import "../../../desktop/src/edition.ts";
 /** Tests key rotation, environment replacement and unchanged files on rejection. */
 import { afterEach, beforeEach, expect, test, spyOn } from "bun:test";
 import * as fs from "node:fs";
-import { mkdtempSync, readFileSync, rmSync, unlinkSync } from "node:fs";
+import { readFileSync, rmSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { getCredential, rotateMasterKey, setCredential } from "../../core/config/credentials.ts";
 import { decrypt } from "../../core/config/crypto.ts";
 import { HOME_VARIABLE, MASTER_KEY_VARIABLE, paths } from "../../core/config/paths.ts";
-import { expectPrivateFile } from "./permissions";
+import { expectPrivateFile, privateTempDir } from "./permissions";
 import { ExitCode } from "../../core/app/exit-codes.ts";
 
 let dir: string;
@@ -16,7 +15,7 @@ let home: string | undefined;
 let envKey: string | undefined;
 beforeEach(() => {
   home = process.env[HOME_VARIABLE]; envKey = process.env[MASTER_KEY_VARIABLE];
-  dir = mkdtempSync(join(tmpdir(), "rotate-")); process.env[HOME_VARIABLE] = dir; delete process.env[MASTER_KEY_VARIABLE];
+  dir = privateTempDir("rotate-"); process.env[HOME_VARIABLE] = dir; delete process.env[MASTER_KEY_VARIABLE];
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });

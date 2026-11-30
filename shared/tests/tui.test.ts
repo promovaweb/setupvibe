@@ -1,3 +1,4 @@
+import { privateTempDir } from "./core/permissions";
 import omarchyJson from "../../omarchy/inventory.json";
 /** SetupVibe TUI: inventory model, checklist, doctor and the rendered screens (spec section 10). */
 import "../../desktop/src/edition.ts";
@@ -67,7 +68,7 @@ describe("inventory model", () => {
 
 describe("user checklist", () => {
   test("groups, sudo, folders and init", () => {
-    const home = mkdtempSync(join(tmpdir(), "sv-user-"));
+    const home = privateTempDir("sv-user-");
     mkdirSync(join(home, ".setupvibe"), { mode: 0o700 });
     mkdirSync(join(home, ".local", "bin"), { recursive: true });
     const entries = userChecklist({ groups: ["deploy", "sudo"], sudoNoPassword: false, home, path: [join(home, ".local", "bin"), join(home, "other-bin")].join(delimiter), initDone: true });

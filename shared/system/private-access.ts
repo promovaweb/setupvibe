@@ -5,7 +5,12 @@ import { spawnSync } from "node:child_process";
 
 const aclScript = `
 $ErrorActionPreference = 'Stop'
-$acl = Get-Acl -LiteralPath $env:SETUPVIBE_ACL_PATH
+$path = $env:SETUPVIBE_ACL_PATH
+$acl = if ([IO.Directory]::Exists($path)) {
+  [IO.Directory]::GetAccessControl($path)
+} else {
+  [IO.File]::GetAccessControl($path)
+}
 $tipo = [System.Security.Principal.SecurityIdentifier]
 $usuario = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $permitidos = @($usuario, 'S-1-5-18', 'S-1-5-32-544', 'S-1-3-0', 'S-1-3-4')
