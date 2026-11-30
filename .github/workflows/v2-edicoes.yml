@@ -44,6 +44,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HOMEBREW_NO_AUTO_UPDATE: '1'
+          SETUPVIBE_VERBOSE: '1'
         run: |
           for rodada in 1 2; do
             codigo=0

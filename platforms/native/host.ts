@@ -102,6 +102,7 @@ export async function reconcile(units: Unit[], apply: boolean, notify?: (message
   const findings: Array<Observation & { id: string; action?: string; changed?: boolean; code?: ExitCode }> = [];
   for (const unit of units) {
     try {
+      if (process.env.SETUPVIBE_VERBOSE === "1") notify?.(`Verificando ${unit.id}.`);
       const before = await unit.inspect(apply);
       if (before.ok || !apply || !unit.repair || before.path) {
         findings.push({ id: unit.id, ...before, ...(!before.ok ? { action: unit.remedy } : {}) });

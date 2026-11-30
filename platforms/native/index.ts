@@ -79,7 +79,7 @@ export async function runNativeHost(host: Host, ctx: Context, command: "init" | 
   try {
     const config = apply ? readState<Record<string, unknown>>("config.json", {}) : {};
     const selection = apply ? readState<{ items?: SelectedItem[] }>("selection.json", {}) : {};
-    const findings = await reconcile(units, apply, ctx.json ? undefined : ctx.stderr);
+    const findings = await reconcile(units, apply, ctx.json && process.env.SETUPVIBE_VERBOSE !== "1" ? undefined : ctx.stderr);
     const pending = findings.filter(f => !f.ok);
     const code = !pending.length || dry ? ExitCode.SUCCESS : pending.find(f => f.code)?.code ?? ExitCode.PARTIAL;
     const target = { host: hostname(), user: userInfo().username, arch: host.arch, home: host.home };
