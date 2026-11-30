@@ -61,7 +61,7 @@ export function removeBlock(text: string): string {
 
 /** Body of the ZSH block. */
 export function zshBlock(home: string, bin = "setupvibe", edition: EditionId = "desktop", macos = process.platform === "darwin"): string {
-  const plugins = [...ZSH_PLUGINS, ...(macos ? ["macos", "tmux"] : ["nmap", "tmux"]), ...(edition === "desktop" ? desktopPlugins : [])];
+  const plugins = [...ZSH_PLUGINS, ...(macos ? ["macos", "tmux"] : ["nmap", "tmux"]), ...((edition === "desktop" || edition === "remote") ? desktopPlugins : [])];
   return [
     "# Managed by SetupVibe. Personal settings go in ~/.zshrc.local.",
     'export PATH="$HOME/.local/bin:$PATH"',
@@ -317,11 +317,11 @@ export function shellRemoveSteps(home = homedir()): Step[] {
   return [
     {
       id: "shell-blocks-remove",
-      description: "Remove the SetupVibe blocks from ~/.zshrc, ~/.bashrc and ~/.tmux.conf",
+      description: "Remove the SetupVibe blocks from ~/.zshrc, ~/.zshenv, ~/.bashrc and ~/.tmux.conf",
       commands: [],
       actionDescription: "delete only the lines between the SetupVibe markers",
       action: async () => {
-        for (const f of [".zshrc", ".bashrc", ".tmux.conf"]) dropBlock(join(home, f));
+        for (const f of [".zshrc", ".zshenv", ".bashrc", ".tmux.conf"]) dropBlock(join(home, f));
       },
     },
   ];

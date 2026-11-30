@@ -121,7 +121,7 @@ export function parseStatus(text: string): Omit<TailscaleSnapshot, "installed" |
 
 /** Reads `tailscale serve status --json` into "address → target" lines. */
 export function parseServe(text: string): string[] {
-  let json: { Web?: Record<string, { Handlers?: Record<string, Record<string, string>> }>; AllowFunnel?: Record<string, boolean>; Services?: Record<string, unknown> };
+  let json: { TCP?: Record<string, { HTTP?: boolean }>; Web?: Record<string, { Handlers?: Record<string, Record<string, string>> }>; AllowFunnel?: Record<string, boolean>; Services?: Record<string, unknown> };
   try {
     json = JSON.parse(text);
   } catch {
@@ -130,9 +130,12 @@ export function parseServe(text: string): string[] {
   const out: string[] = [];
   for (const [host, web] of Object.entries(json.Web ?? {})) {
     const funnel = json.AllowFunnel?.[host] ? " (Funnel)" : "";
+    const port = host.split(":").at(-1) ?? "";
+    const scheme = json.TCP?.[port]?.HTTP ? "http" : "https";
+    const address = host.replace(scheme === "http" ? /:80$/ : /:443$/, "");
     for (const [path, handler] of Object.entries(web.Handlers ?? {})) {
       const target = handler.Proxy ?? handler.Path ?? handler.Text ?? "?";
-      out.push(`https://${host.replace(/:443$/, "")}${path === "/" ? "" : path} → ${target}${funnel}`);
+      out.push(`${scheme}://${address}${path === "/" ? "" : path} → ${target}${funnel}`);
     }
   }
   for (const name of Object.keys(json.Services ?? {})) out.push(`${name.replace(/^svc:/, "service ")}`);
@@ -234,9 +237,10 @@ async function output(argv: string[], timeoutMs: number): Promise<{ code: number
 }
 
 /** Reads the local Tailscale client: status and serve. */
-export async function collect(which: (cmd: string) => string | null = (c) => Bun.which(c)): Promise<TailscaleSnapshot> {
-  if (!which("tailscale")) return { installed: false, state: "", version: "", health: [], peers: [], serve: [] };
-  const [status, serve] = await Promise.all([output(["tailscale", "status", "--json"], 5000), output(["tailscale", "serve", "status", "--json"], 5000)]);
+export async function collect(which: (cmd: string) => string | null = (c) => Bun.which(c, { PATH: process.env.PATH })): Promise<TailscaleSnapshot> {
+  const client = which("tailscale");
+  if (!client) return { installed: false, state: "", version: "", health: [], peers: [], serve: [] };
+  const [status, serve] = await Promise.all([output([client, "status", "--json"], 5000), output([client, "serve", "status", "--json"], 5000)]);
   const parsed = parseStatus(status.text);
   return { installed: true, ...parsed, serve: serve.code === 0 ? parseServe(serve.text) : [] };
 }

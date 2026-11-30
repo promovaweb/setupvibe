@@ -11,6 +11,8 @@
  * Nothing calls the Tailscale API: every value comes from the local client.
  */
 import { BoxRenderable, ScrollBoxRenderable, TextAttributes, TextRenderable, fg, t, type CliRenderer } from "@opentui/core";
+import { loginWithQr } from "../commands/remote-tailscale.ts";
+import { manifest } from "../core/app/manifest.ts";
 import { panel } from "../core/tui/components.ts";
 import type { Theme } from "../core/tui/theme.ts";
 import type { Screen } from "../core/tui/screen.ts";
@@ -46,6 +48,8 @@ export const tailscaleScreen: Screen = (() => {
   let checking = false;
   let loading = false;
   let row = 0;
+  let pairing = false;
+  let login = () => {};
   let refresh = () => {};
   let load = () => {};
 
@@ -59,6 +63,7 @@ export const tailscaleScreen: Screen = (() => {
       return [
         { key: "j/k", action: tr("key.item"), press: "j" },
         { key: "n", action: "netcheck", press: "n" },
+        ...(manifest.edition === "remote" && snapshot?.installed && ["NeedsLogin", "Stopped"].includes(snapshot.state) ? [{ key: "l", action: "Login QR", press: "l" }] : []),
         { key: "u", action: tr("key.refresh"), press: "u" },
       ];
     },
@@ -209,6 +214,19 @@ ${k("ts.keyExpiry")}${pExpiry === undefined ? dim("-") : `${(p.keyExpiry ?? "").
           refresh();
         });
       };
+      login = () => {
+        if (pairing) return;
+        pairing = true;
+        void (async () => {
+          await renderer.suspend();
+          try {
+            await loginWithQr();
+          } finally {
+            await renderer.resume();
+            load();
+          }
+        })().catch(() => { load(); }).finally(() => { pairing = false; });
+      };
       load();
       return root;
     },
@@ -218,6 +236,7 @@ ${k("ts.keyExpiry")}${pExpiry === undefined ? dim("-") : `${(p.keyExpiry ?? "").
       if (name === "j" || name === "down") row = Math.min(row + 1, Math.max(total - 1, 0));
       else if (name === "k" || name === "up") row = Math.max(row - 1, 0);
       else if (name === "u") load();
+      else if (name === "l" && manifest.edition === "remote" && snapshot?.installed && ["NeedsLogin", "Stopped"].includes(snapshot.state)) login();
       else if (name === "n" && snapshot?.installed && !checking) {
         checking = true;
         refresh();

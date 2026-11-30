@@ -26,6 +26,7 @@ export function metadataOnly(argv: string[], flags = METADATA_FLAGS): boolean {
 
 export function rootRefusal(argv: string[], root: boolean, platform = process.platform, id = manifest.edition): string | undefined {
   if (!root || platform === "win32" || id === "server" || metadataOnly(argv)) return undefined;
+  if (id === "remote" && commandOf(argv) === "init") return undefined;
   return `The ${id} edition does not run as root. Run SetupVibe as a regular user.`;
 }
 /** True when the update notice may be printed for this run. */

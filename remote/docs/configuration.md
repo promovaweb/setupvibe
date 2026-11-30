@@ -1,0 +1,171 @@
+# Configuração e credenciais da Remote
+
+Tudo que o `{{bin}}` persiste fica em `~/.setupvibe/`. A pasta é criada com
+0700 e os arquivos de dados com 0600. A edição Remote compartilha a pasta e o
+prefixo `SETUPVIBE_` com o núcleo.
+
+## Arquivos em `~/.setupvibe/`
+
+| Caminho | O que guarda | Quem escreve |
+| --- | --- | --- |
+| `settings.json` | preferências em texto claro | `config set`, `config unset` e a TUI |
+| `credentials.json` | envelope AES-256-GCM com os segredos | `credentials set` e os demais subcommands |
+| `master.key` | 32 bytes em hexadecimal | `credentials set`, `credentials rotate-key` |
+| `edition.json` | edição salva para o usuário atual | `setupvibe edition set remote`, menu da TUI |
+| `config.json` | usuário, sistema, registro do `init`, Git e `network` | `init`, `auto`, `user create`, `migrate` |
+| `selection.json` | itens escolhidos, versão instalada e status do check | `init`, `auto`, `install`, `remove`, `update` |
+| `external.json` | apps do mise fora do inventário | `install --external` |
+| `last-run.json` | resultado completo do último `auto` | `auto` |
+| `run.lock` | PID da execução que altera a máquina | `auto` e a fase de usuário do `init` |
+| `logs/<data>-<command>.log` | um evento NDJSON por linha, com segredos mascarados | todo comando que executa um plano |
+| `backups/` | cópia de um arquivo antes da primeira mudança | `shell apply`, `migrate` |
+| `state/update-check.json` | cache de seis horas da checagem de versão | execução que anuncia versão nova |
+| `shell/` | aliases, `aliases-agents.sh` e `tmux.conf` carregados pelo shell | `shell apply` |
+| `tmp/` | download temporário de um método de instalação | métodos `installer` e `archive` |
+
+O `doctor` lista os restos do SetupVibe 1 nessa pasta, como
+`bin/ssh_copy_id` e `portainer-compose.yml`. O `migrate` trata os dois.
+
+## `config.json`
+
+O arquivo é estado, não preferência. Use os comandos; o campo `channel` é a
+exceção e hoje só muda editando o arquivo.
+
+| Campo | Conteúdo |
+| --- | --- |
+| `schemaVersion` | versão do formato; um binário antigo recusa um arquivo mais novo |
+| `user` | conta de trabalho criada ou adotada |
+| `edition` | `remote` depois do `init` |
+| `system` | `debian`, `ubuntu` ou `wsl` |
+| `init` | `done`, `at`, a versão que concluiu e os pré-requisitos |
+| `git` | `name` e `email` usados quando o Git global estava vazio |
+| `channel` | canal lido pelo `upgrade`: `stable` ou `beta` |
+| `network` | `caFile` e `cacheDir` fixos da máquina |
+| `migratedFromV1` | data e edição de origem gravadas pelo `migrate` |
+| `nopasswd` | `true` quando uma regra de sudo sem senha foi criada |
+
+O bloco `network` evita repetir opção em toda execução. Grave-o no
+`~/.setupvibe/config.json`; não há comando que escreva esse campo.
+
+```json
+{ "network": { "caFile": "/etc/ssl/certs/corp.pem", "cacheDir": "/srv/setupvibe-cache" } }
+```
+
+## `settings.json`
+
+| Key | Tipo | Padrão | Valores aceitos | Efeito |
+| --- | --- | --- | --- | --- |
+| `output.format` | enum | `text` | `text`, `json` | formato padrão quando `--json` não é passado |
+| `output.colors` | boolean | `true` | `true`, `false` | cores ANSI na saída de texto |
+| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | módulo aberto quando a TUI inicia |
+| `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI e da documentação |
+| `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font |
+| `tui.mouse` | boolean | `true` | `true`, `false` | clique e roda na TUI |
+| `tui.theme` | enum | `night` | `night`, `day` | paleta da TUI |
+| `shell.agentAliases` | boolean | `true` | `true`, `false` | aliases `cco`, `cxo`, `oco`, `cx` e `oc`; rode `shell apply` depois |
+| `telemetry.enabled` | boolean | `false` | `true`, `false` | reservado; o binário não envia nada |
+
+Para boolean, o `config set` aceita `true`/`false`, `yes`/`no`, `1`/`0` e
+`on`/`off`. Para enum, aceita só um valor da coluna de valores. Qualquer outro
+texto devolve exit code 3 (`CONFIG`). Uma key fora do schema é gravada como
+texto e a saída avisa.
+
+### `config set`
+
+```bash
+{{bin}} config set output.format json                 # scripts que já leem --json
+{{bin}} config set tui.theme day                      # terminal com fundo claro
+{{bin}} config set tui.initialTab inventory           # abre direto no Inventário
+{{bin}} config set shell.agentAliases false           # sem aliases que pulam confirmação
+{{bin}} config set output.colors off                  # saída sem ANSI em um pipe
+```
+
+### `config get`
+
+```bash
+{{bin}} config get tui.language                       # pt-BR
+{{bin}} config get tui.initialTab --json              # {"key":"tui.initialTab","value":"overview"}
+{{bin}} config get output.format                      # text, quando nunca foi gravado
+{{bin}} config get shell.agentAliases                 # true
+{{bin}} config get editor.preferred                   # exit 3 quando a key não existe
+```
+
+### `config unset`
+
+```bash
+{{bin}} config unset output.format                    # remove o json gravado
+{{bin}} config unset tui.theme                        # volta a night
+{{bin}} config unset telemetry.enabled                # remove a key reservada
+{{bin}} config unset shell.agentAliases               # os aliases voltam ligados
+{{bin}} config unset editor.preferred                 # exit 0, avisa que não estava gravada
+```
+
+`config export` grava a seleção e o Git em um arquivo de respostas;
+`config import` repete a seleção em outra máquina. O arquivo não carrega
+segredo.
+
+```bash
+{{bin}} config export /tmp/selecao.json
+{{bin}} config import /tmp/selecao.json --dry-run
+```
+
+## Credenciais
+
+O cofre cifra o arquivo com AES-256-GCM e usa uma master key de 32 bytes, vinda
+de `SETUPVIBE_MASTER_KEY` (64 caracteres hexadecimais) ou de `master.key`. Gere
+uma chave com `openssl rand -hex 32`. O valor nunca entra por argumento: o
+`credentials set` lê do stdin ou do terminal.
+
+```bash
+{{bin}} credentials set github.token
+{{bin}} credentials get github.token
+{{bin}} credentials status --json
+{{bin}} credentials rotate-key
+```
+
+Um name inexistente, cofre ilegível ou chave ausente devolve 4. Nenhuma tool
+MCP devolve valor de credencial.
+
+## Variáveis de ambiente
+
+| Variável | Efeito |
+| --- | --- |
+| `SETUPVIBE_HOME` | troca `~/.setupvibe/`, inclusive os arquivos de estado |
+| `SETUPVIBE_LANG` | fixa o idioma em `pt-BR` ou `en` |
+| `SETUPVIBE_ICONS` | `0` troca os ícones da TUI por símbolos comuns |
+| `NO_COLOR` | desliga as cores na saída de texto |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, `ALL_PROXY` | proxy de todo download |
+| `SETUPVIBE_CA_FILE` | bundle de CA corporativa |
+| `SETUPVIBE_CACHE_DIR` | pasta única de downloads |
+| `SETUPVIBE_VERBOSE` | `1` mostra a saída completa de cada comando |
+| `SETUPVIBE_USER` | conta de trabalho |
+| `SETUPVIBE_SSH_KEY` | chave pública ou arquivo com ela |
+| `SETUPVIBE_GIT_NAME`, `SETUPVIBE_GIT_EMAIL` | identidade do Git |
+| `SETUPVIBE_PROFILE` | perfil do inventário |
+| `SETUPVIBE_ONLY`, `SETUPVIBE_EXCLUDE` | itens a acrescentar ou deixar de fora |
+| `SETUPVIBE_TIMEZONE` | fuso horário |
+| `SETUPVIBE_REBOOT` | `1` reinicia e retoma o `auto` |
+| `SETUPVIBE_KEEP_NOPASSWD` | `1` mantém a regra de sudo criada pelo `auto` |
+| `SETUPVIBE_PM2_AUTOSTART` | `1` sobe o PM2 e os apps salvos no boot |
+| `SETUPVIBE_TAILSCALE_SSH` | `1` liga o Tailscale SSH depois de entrar na tailnet |
+| `TAILSCALE_AUTHKEY` | chave de inscrição do Tailscale, lida e descartada |
+| `GH_TOKEN`, `GITHUB_TOKEN` | token herdado por ferramentas que o leem |
+| `SSHPASS` | senha usada por `ssh copy-id` quando `--password-stdin` não é passado |
+
+As respostas valem quando a opção correspondente não foi passada. A ordem é
+opção, depois variável, depois arquivo `--config`. Segredos nunca entram em
+`argv`; o log substitui o valor por `***`.
+
+## Rede e cache
+
+Proxy, CA e cache valem para todo download e todo comando do plano. Em uma
+rede corporativa, aponte o bundle e a pasta de cache uma vez:
+
+```bash
+{{bin}} auto --ca-file /etc/ssl/certs/corp.pem --cache-dir /srv/setupvibe-cache
+{{bin}} install node --verbose
+```
+
+Com o cache quente, um download fixado no inventário instala sem rede. O
+`--verbose` mostra cada `argv` e a saída completa. Para investigar uma falha de
+rede, comece pelo `doctor`.

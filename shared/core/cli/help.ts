@@ -32,7 +32,7 @@ function optionDescription(o: OptionDefinition): string {
 
 /** Usage line of a command, e.g. `termfy config set <key> <value>`. */
 export function usageLine(path: string[], command: Command): string {
-  const parts = path.length ? [commandPrefix(path), ...path] : [manifest.bin, "[desktop|server|omarchy]"];
+  const parts = path.length ? [commandPrefix(path), ...path] : [manifest.bin, "[remote|desktop|server|omarchy]"];
   if (command.subcommands?.length) parts.push("<subcommand>");
   for (const a of command.arguments ?? []) parts.push(argumentUsage(a));
   if ((command.options?.length ?? 0) > 0 || GLOBAL_OPTIONS.length > 0) parts.push("[options]");

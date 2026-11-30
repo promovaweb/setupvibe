@@ -51,7 +51,7 @@ export interface AutoPlan {
 export function securityApplies(edition: EditionId, variant: AutoContext["variant"], selection: Selection): boolean {
   if (edition === "omarchy") return false;
   if (edition === "server") return true;
-  if (variant === "remote-exposed") return true;
+  if (edition !== "remote" && variant === "remote-exposed") return true;
   return selection.items.some((i) => i.securityModule);
 }
 
@@ -191,7 +191,7 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
   const home = ctx.home ?? homedir();
 
   if (!ctx.initDone) steps.push(...initPlan({ inventory: ctx.inventory, system: ctx.system, arch: ctx.arch, distro: ctx.distro, home }));
-  else {
+  else if (ctx.edition !== "remote" || ctx.selection.items.some(item => resolveInstall(item, ctx.system)?.method === "native")) {
     const refresh = nativeRefreshCmd(ctx.system);
     if (refresh) steps.push({ id: "package-index", description: "Refresh the package index", commands: [refresh] });
   }

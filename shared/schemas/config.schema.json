@@ -14,7 +14,8 @@
       "enum": [
         "desktop",
         "server",
-        "omarchy"
+        "omarchy",
+        "remote"
       ]
     },
     "system": {

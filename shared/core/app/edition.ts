@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export const EDITIONS = ["desktop", "server", "omarchy"] as const;
+export const EDITIONS = ["desktop", "server", "omarchy", "remote"] as const;
 export type EditionId = (typeof EDITIONS)[number];
 
 export function isEdition(value: unknown): value is EditionId {

@@ -25,6 +25,7 @@
     "edition": {
       "enum": [
         "desktop",
+        "remote",
         "server",
         "omarchy"
       ]

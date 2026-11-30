@@ -15,6 +15,20 @@ itens antes e depois, instala o primeiro conjunto e confere o resultado. O
 Windows e o servidor têm capítulos próprios. Aqui o caminho é o de uma máquina
 de trabalho com terminal.
 
+## VPS Debian ou Ubuntu
+
+O canal beta inclui a edição Remote a partir da versão 2.0.0-dev.35. Na VPS, entre como administrador e copie sua chave pública SSH para `./dev.pub`. Baixe o instalador e confira o plano antes de criar a conta.
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL -o install-setupvibe.sh https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh
+SETUPVIBE_CHANNEL=beta sh install-setupvibe.sh --edition remote
+setupvibe --version
+setupvibe remote init --user dev --ssh-key ./dev.pub --dry-run
+setupvibe remote init --user dev --ssh-key ./dev.pub
+```
+
+Quando o programa pedir, defina a senha usada pelo sudo. Mantenha a sessão administrativa aberta e conecte-se por SSH em outro terminal como `dev`. Execute `setupvibe remote doctor` para conferir a base e `setupvibe remote tailscale login` para parear o dispositivo. Para preparar seu primeiro projeto Node, rode `setupvibe remote install node` e confira com `node --version`.
+
 ## O que a máquina precisa
 
 O binário recusa um sistema fora da lista e avisa quando a versão é anterior à

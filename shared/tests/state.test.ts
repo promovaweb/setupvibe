@@ -118,8 +118,10 @@ test("version.json at the repository root is a valid manifest for this version",
   const pkg = (await import("../../package.json")).default;
   const file = JSON.parse(readFileSync(join(import.meta.dir, "../../version.json"), "utf8")) as VersionManifest;
   expect(file.schemaVersion).toBe(1);
+  expect(file.channels.beta.version).toBe(pkg.version);
   for (const channel of ["stable", "beta"] as const) {
-    expect(compareSemver(file.channels[channel].version, pkg.version)).toBe(0);
+    expect(compareSemver(file.channels[channel].minimum, file.channels[channel].version)).toBeLessThanOrEqual(0);
+    expect(compareSemver(file.channels[channel].version, pkg.version)).toBeLessThanOrEqual(0);
     expect(file.channels[channel].changelog).toContain("/blob/v2/");
   }
 });

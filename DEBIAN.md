@@ -35,6 +35,19 @@ feita em Debian GNU/Linux 13.6 `trixie`, arquitetura `amd64`.
 
 ## Modelo de privilégios
 
+Na edição `remote`, o primeiro `init` pode começar como root. Use
+`--user` para indicar a conta de trabalho. O processo instala os pacotes do
+sistema e passa para o UID dessa conta antes de configurar mise, Starship
+e os arquivos pessoais. A senha de uma conta nova pode entrar por
+`--password-stdin`. A opção `--nopasswd` exige uma chave pública.
+
+Em uma imagem com systemd, confira `systemctl is-enabled tailscaled` e
+`systemctl is-active tailscaled` depois de reiniciar. Em um container com
+`sh` como PID 1, o diagnóstico pode indicar que o supervisor ainda precisa
+iniciar o daemon. `NeedsLogin` indica que o cliente já conversa com o daemon
+e aguarda o pareamento. Para conferir o shell usado por agentes, rode
+`ssh dev@vps 'mise --version && starship --version'` em uma sessão sem TTY.
+
 Os scripts podem ser iniciados por um usuário comum, por `sudo bash` ou
 diretamente como root. A identidade que receberá ferramentas e configurações
 deve ser mantida separada da identidade do processo:

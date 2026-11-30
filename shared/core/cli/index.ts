@@ -93,7 +93,10 @@ export async function runCli(argv: readonly string[], features: Pick<Context, "c
     };
 
     const result: Result = await command.run(ctx);
-    if (json) printJson(commandName, result.data);
+    if (json && result.code) {
+      const message = typeof result.text === "string" && result.text ? result.text : exitCodeName(result.code);
+      write(JSON.stringify({ ok: false, command: commandName, error: new AppError(result.code, message).toJSON(), data: result.data }, null, 2));
+    } else if (json) printJson(commandName, result.data);
     else write(typeof result.text === "function" ? result.text() : result.text);
     return result.code ?? ExitCode.SUCCESS;
   } catch (e) {

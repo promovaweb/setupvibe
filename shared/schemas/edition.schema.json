@@ -13,7 +13,8 @@
       "enum": [
         "desktop",
         "server",
-        "omarchy"
+        "omarchy",
+        "remote"
       ],
       "description": "Edition selected explicitly for commands and the TUI."
     }
