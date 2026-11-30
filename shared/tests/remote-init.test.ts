@@ -58,7 +58,16 @@ describe("Remote account boundary", () => {
     }
     expect(publicKey(key)).toBe(key);
   });
-  test("authorized_keys stays valid and preserves options, comments and file modes on rerun", async () => {
+  test("a instalação da chave usa o HOME do convidado e entrega a chave por stdin", () => {
+    for (const root of [true, false]) {
+      const command = installKeyStep(account, key, root).commands[0]!;
+      const prefix = root ? ["runuser", "-u", account.name, "--"] : [];
+      expect(command.argv.slice(0, -1)).toEqual([...prefix, "env", "-i", "PATH=/usr/bin:/bin", "HOME=" + account.home, "sh", "-c"]);
+      expect(command.input).toBe(key + "\n");
+      expect(command.argv.join(" ")).not.toContain(key);
+    }
+  });
+  test.skipIf(process.platform !== "linux")("authorized_keys stays valid and preserves options, comments and file modes on rerun", async () => {
     const home = mkdtempSync(join(tmpdir(), "remote-key-"));
     try {
       const folder = join(home, ".ssh");
@@ -82,7 +91,7 @@ describe("Remote account boundary", () => {
 });
 
 describe("Remote PATH over SSH", () => {
-  test("keeps personal dotfiles, permissions, the original backup and a single managed block", async () => {
+  test.skipIf(process.platform === "win32")("keeps personal dotfiles, permissions, the original backup and a single managed block", async () => {
     const home = mkdtempSync(join(tmpdir(), "remote-dotfiles-"));
     try {
       const dotfile = join(home, ".zshenv");
@@ -102,7 +111,7 @@ describe("Remote PATH over SSH", () => {
     } finally { rmSync(home, { recursive: true, force: true }); }
   });
 
-  test.skipIf(!Bun.which("zsh"))("zsh -c resolves Node from mise without a terminal or plugin output, including in a nested shell", async () => {
+  test.skipIf(process.platform === "win32" || !Bun.which("zsh"))("zsh -c resolves Node from mise without a terminal or plugin output, including in a nested shell", async () => {
     const home = mkdtempSync(join(tmpdir(), "remote-ssh-"));
     try {
       const local = join(home, ".local/bin");

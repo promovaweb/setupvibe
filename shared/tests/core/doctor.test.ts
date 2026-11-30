@@ -1,7 +1,7 @@
 import "../../../desktop/src/edition.ts";
 /** Verifies diagnostic health, redaction and MCP parity. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -10,6 +10,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { collectDoctorChecks, doctorCommand } from "../../core/cli/commands/doctor.ts";
 import { HOME_VARIABLE, MASTER_KEY_VARIABLE, paths } from "../../core/config/paths.ts";
 import { setCredential } from "../../core/config/credentials.ts";
+import { grantPublicRead } from "./permissions";
 import { ExitCode } from "../../core/app/exit-codes.ts";
 import type { Context } from "../../core/cli/registry.ts";
 
@@ -30,7 +31,7 @@ test("fresh installation only warns; old Bun and loose permissions fail", () => 
   expect(data.ok).toBe(true);
   expect(data.checks.find((c) => c.name === "master-key")?.detail).toBe("none");
   expect(collectDoctorChecks({ version: "1.4.3", stdin: true, stdout: true }).ok).toBe(false);
-  chmodSync(dir, 0o755);
+  grantPublicRead(dir);
   expect(collectDoctorChecks().checks.find((c) => c.name === "directory")?.status).toBe("fail");
 });
 test("corrupt settings and undecryptable vault fail without exposing content", async () => {

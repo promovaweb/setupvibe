@@ -1,7 +1,7 @@
 /** doctor, config export/import, upgrade, report, self uninstall, ssh copy-id, skill and the current user (spec sections 8, 16 and 17). */
 import "../../desktop/src/edition.ts";
 import { describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import desktopJson from "../../desktop/inventory.json";
@@ -59,7 +59,7 @@ describe("doctor findings", () => {
   });
 
   test("SetupVibe 1 leftovers are reported (spec section 16)", () => {
-    const present = new Set(["/h/.local/go", "/h/.npm-global"]);
+    const present = new Set([join("/h", ".local", "go"), join("/h", ".npm-global")]);
     expect(legacyFindings((p) => present.has(p), "/h").map((x) => x.id)).toEqual(["legacy-go", "legacy-npm-global"]);
   });
 });
@@ -112,14 +112,14 @@ describe("self uninstall", () => {
     expect(cmds[1]).toBe("rm -f /h/.local/bin/setupvibe");
     expect(cmds[2]).toBe("sudo rm -f /usr/local/bin/setupvibe");
     const data = steps.at(-1)!.commands[0]!.argv;
-    expect(data.slice(2)).toEqual(MANAGED_DATA.map((p) => `/h/.setupvibe/${p}`));
+    expect(data.slice(2)).toEqual(MANAGED_DATA.map((p) => join("/h/.setupvibe", p)));
     expect(data).not.toContain("/h/.setupvibe");
     for (const kept of ["backups", "portainer", "bin", "portainer_data"]) expect(MANAGED_DATA).not.toContain(kept);
   });
 
   test("--keep-data removes only the shell files", () => {
     const steps = selfUninstallSteps({ dataDir: "/h/.setupvibe", binaries: [], keepData: true, user: "u", sudoersExists: false });
-    expect(steps.map((s) => describeCmd(s.commands[0]!))).toEqual(["rm -rf /h/.setupvibe/shell"]);
+    expect(steps.map((s) => s.commands[0]!.argv)).toEqual([["rm", "-rf", join("/h/.setupvibe", "shell")]]);
   });
 });
 
@@ -127,7 +127,8 @@ describe("ssh copy-id", () => {
   test("targets, key choice and the remote script that never sees the key in argv", () => {
     for (const ok of ["deploy@203.0.113.10", "host.example.com", "root@[2001:db8::1]"]) expect(SSH_TARGET.test(ok), ok).toBe(true);
     for (const bad of ["bad@@x", "a b", "$(rm)"]) expect(SSH_TARGET.test(bad), bad).toBe(false);
-    expect(defaultPublicKey("/h", (p) => p === "/h/.ssh/id_rsa.pub")).toBe("/h/.ssh/id_rsa.pub");
+    const key = join("/h", ".ssh", "id_rsa.pub");
+    expect(defaultPublicKey("/h", (p) => p === key)).toBe(key);
     const argv = copyIdArgv("deploy@host", 2222, false);
     expect(argv.slice(0, 3)).toEqual(["ssh", "-p", "2222"]);
     expect(argv.at(-1)).toBe(COPY_ID_REMOTE);
@@ -137,7 +138,11 @@ describe("ssh copy-id", () => {
 });
 
 describe("current user", () => {
-  test("id -un wins over a stale USER", () => {
+  test("uses the Windows account or id -un on Unix", () => {
+    if (process.platform === "win32") {
+      expect(currentUserName({ USERNAME: "test-account" })).toBe("test-account");
+      return;
+    }
     const real = Bun.spawnSync(["id", "-un"]).stdout.toString().trim();
     expect(currentUserName({ USER: "root-from-runuser" })).toBe(real);
   });
@@ -182,7 +187,8 @@ describe("commands", () => {
     expect(run(["self", "uninstall"]).code).toBe(ExitCode.USAGE);
     const r = run(["self", "uninstall", "--dry-run", "--json"]);
     expect(r.code).toBe(0);
-    expect(JSON.stringify(JSON.parse(r.stdout).data.steps)).toContain(join(home, "config.json"));
+    const steps = JSON.parse(r.stdout).data.steps as { id: string; commands: string[] }[];
+    expect(steps.find(step => step.id === "data")?.commands[0]).toContain(join(home, "config.json"));
   });
 
   test("ssh copy-id rejects invalid targets", () => {
@@ -194,16 +200,17 @@ describe("commands", () => {
     // (the npx fallback downloaded the package and timed out on CI).
     const fakeHome = mkdtempSync(join(tmpdir(), "sv-skill-"));
     mkdirSync(join(fakeHome, ".local", "bin"), { recursive: true });
-    writeFileSync(join(fakeHome, ".local", "bin", "skills"), '#!/bin/sh\necho "fake skills $*"\n');
-    chmodSync(join(fakeHome, ".local", "bin", "skills"), 0o755);
+    const windows = process.platform === "win32";
+    const executable = join(fakeHome, ".local", "bin", windows ? "skills.cmd" : "skills");
+    writeFileSync(executable, windows ? "@echo fake skills %*\r\n" : '#!/bin/sh\necho "fake skills $*"\n', { mode: 0o755 });
     const p = Bun.spawnSync([process.execPath, "run", "desktop/src/main.ts", "skill", "--json", "--", "--version"], {
       cwd: root,
-      env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: home, HOME: fakeHome, PATH: "/usr/bin:/bin" },
+      env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: home, HOME: fakeHome, USERPROFILE: fakeHome, PATH: windows ? process.env.SystemRoot + "\\System32" : "/usr/bin:/bin" },
       stdin: "ignore",
     });
     expect(p.exitCode).toBe(0);
     const data = JSON.parse(p.stdout.toString()).data;
-    expect(data.command).toEqual([join(fakeHome, ".local", "bin", "skills"), "--version"]);
+    expect(data.command).toEqual([executable, "--version"]);
     expect(data.output).toContain("fake skills --version");
     rmSync(fakeHome, { recursive: true, force: true });
   });

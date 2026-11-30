@@ -53,8 +53,8 @@ describe("remove plan", () => {
   test("mise, Git, Composer and gem items are removed in the user's space", () => {
     const plan = removePlan([item("go"), item("tpm"), item("laravel-installer"), item("rails")], "ubuntu", { home: HOME });
     const cmds = plan.steps.map((s) => describeCmd(s.commands[0]!));
-    expect(cmds[0]).toBe(`${HOME}/.local/bin/mise unuse --global --yes go`);
-    expect(cmds[1]).toContain(`rm -rf ${HOME}/.tmux/plugins/tpm`);
+    expect(plan.steps[0]!.commands[0]!.argv).toEqual([join(HOME, ".local", "bin", process.platform === "win32" ? "mise.exe" : "mise"), "unuse", "--global", "--yes", "go"]);
+    expect(plan.steps[1]!.commands[0]!.argv.slice(0, 3)).toEqual(["rm", "-rf", join(HOME, ".tmux", "plugins", "tpm")]);
     expect(plan.steps[1]!.commands[0]!.argv.length).toBe(3 + Object.keys(item("tpm").plugins!).length);
     expect(cmds[2]).toBe("composer global remove --no-interaction laravel/installer");
     expect(cmds[3]).toContain("gem uninstall rails");
@@ -92,7 +92,9 @@ describe("apps outside the inventory", () => {
   });
 
   test("external installs pin the version", () => {
-    expect(describeCmd(externalInstallStep("terraform", "1.13.4", HOME).commands[0]!)).toBe(`${HOME}/.local/bin/mise use --global --yes terraform@1.13.4`);
+    expect(externalInstallStep("terraform", "1.13.4", HOME).commands[0]!.argv).toEqual([
+      join(HOME, ".local", "bin", process.platform === "win32" ? "mise.exe" : "mise"), "use", "--global", "--yes", "terraform@1.13.4",
+    ]);
   });
 });
 

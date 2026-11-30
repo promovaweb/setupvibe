@@ -83,9 +83,9 @@ describe("contents", () => {
   });
 
   test("agent aliases are optional", () => {
-    expect(Object.keys(managedFiles("/h", "desktop", true))).toContain("/h/.setupvibe/shell/aliases-agents.sh");
-    expect(Object.keys(managedFiles("/h", "desktop", false))).not.toContain("/h/.setupvibe/shell/aliases-agents.sh");
-    expect(managedFiles("/h", "desktop", true)["/h/.setupvibe/shell/aliases.sh"]).not.toContain("--dangerously-skip-permissions");
+    expect(Object.keys(managedFiles("/h", "desktop", true))).toContain(join("/h", ".setupvibe", "shell", "aliases-agents.sh"));
+    expect(Object.keys(managedFiles("/h", "desktop", false))).not.toContain(join("/h", ".setupvibe", "shell", "aliases-agents.sh"));
+    expect(managedFiles("/h", "desktop", true)[join("/h", ".setupvibe", "shell", "aliases.sh")]).not.toContain("--dangerously-skip-permissions");
   });
 
   test("the aliases file is valid in Bash and ZSH", () => {
@@ -121,7 +121,7 @@ describe("steps", () => {
     const steps = shellSteps({ system: "debian", edition: "desktop", user: "u", home, zsh: true, tmux: true, starship: false });
     await runSteps(steps.filter((s) => s.action), { dryRun: false, exec: async () => ({ code: 0, stdout: "", stderr: "" }) });
     expect(readFileSync(join(home, ".zshrc"), "utf8")).toContain(BLOCK_START);
-    expect(readFileSync(join(home, ".tmux.conf"), "utf8")).toContain(".setupvibe/shell/tmux.conf");
+    expect(readFileSync(join(home, ".tmux.conf"), "utf8")).toContain(join(".setupvibe", "shell", "tmux.conf"));
     for (const f of [".zshrc.local", ".tmux.conf.local", ".setupvibe/shell/aliases.sh"]) expect(existsSync(join(home, f)), f).toBe(true);
     rmSync(home, { recursive: true, force: true });
   });
@@ -129,7 +129,7 @@ describe("steps", () => {
   test("Omarchy edits .bashrc only and never switches the login shell", () => {
     const steps = shellSteps({ system: "omarchy", edition: "omarchy", user: "u", home: "/h", zsh: false, tmux: true, starship: true });
     expect(steps.map((s) => s.id)).toEqual(["shell-files", "shell-block"]);
-    expect(steps.find((s) => s.id === "shell-block")!.description).toContain("/h/.bashrc");
+    expect(steps.find((s) => s.id === "shell-block")!.description).toContain(join("/h", ".bashrc"));
   });
 
   test("auto configures the shell; a plain install does not", async () => {
@@ -183,15 +183,17 @@ describe("aliases never hide your setup or a real program (task 17)", () => {
   });
 
   for (const shell of ["bash", "zsh"]) {
-    test.skipIf(!Bun.which(shell))(`${shell}: your alias stays, a command with the same name wins, df wraps`, () => {
+    const executable = Bun.which(shell);
+    test.skipIf(!executable)(`${shell}: your alias stays, a command with the same name wins, df wraps`, () => {
       const dir = mk(join(td(), "sv-alias-"));
       try {
         md(join(dir, "bin"));
         wf(join(dir, "bin", "gstat"), "#!/bin/sh\n");
         cm(join(dir, "bin", "gstat"), 0o755);
         const files = join(import.meta.dir, "../shell/files");
-        const script = `alias ll="echo mine"; . "${files}/aliases.sh"; . "${files}/aliases-agents.sh"; for n in ll gstat df cco cxo oco; do alias $n 2>/dev/null || echo "$n=skipped"; done; type _sv_alias >/dev/null 2>&1 && echo leaked || echo clean`;
-        const out = Bun.spawnSync([shell, "-c", script], { env: { HOME: dir, PATH: `${join(dir, "bin")}:/usr/bin:/bin` } }).stdout.toString();
+        for (const name of ["aliases.sh", "aliases-agents.sh"]) wf(join(dir, name), readFileSync(join(files, name)));
+        const script = `PATH="$PWD/bin:/usr/bin:/bin"; alias ll="echo mine"; . ./aliases.sh; . ./aliases-agents.sh; for n in ll gstat df cco cxo oco; do alias $n 2>/dev/null || echo "$n=skipped"; done; type _sv_alias >/dev/null 2>&1 && echo leaked || echo clean`;
+        const out = Bun.spawnSync([executable!, "-c", script], { cwd: dir, env: { ...process.env, HOME: dir, ZDOTDIR: dir } }).stdout.toString();
         expect(out).toContain("ll='echo mine'");
         expect(out).toContain("gstat=skipped");
         expect(out).toContain("df='df -h'");

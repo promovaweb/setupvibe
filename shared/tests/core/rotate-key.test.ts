@@ -2,12 +2,13 @@ import "../../../desktop/src/edition.ts";
 /** Tests key rotation, environment replacement and unchanged files on rejection. */
 import { afterEach, beforeEach, expect, test, spyOn } from "bun:test";
 import * as fs from "node:fs";
-import { mkdtempSync, readFileSync, rmSync, statSync, unlinkSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { getCredential, rotateMasterKey, setCredential } from "../../core/config/credentials.ts";
 import { decrypt } from "../../core/config/crypto.ts";
 import { HOME_VARIABLE, MASTER_KEY_VARIABLE, paths } from "../../core/config/paths.ts";
+import { expectPrivateFile } from "./permissions";
 import { ExitCode } from "../../core/app/exit-codes.ts";
 
 let dir: string;
@@ -28,8 +29,8 @@ test("random rotation preserves credentials and rejects the previous key", () =>
   expect(rotateMasterKey()).toEqual({ rotated: true, source: "file" });
   expect(getCredential("test.token")).toBe("secret-value");
   expect(readFileSync(paths.masterKey(), "utf8").trim()).not.toBe(oldKey);
-  expect(statSync(paths.masterKey()).mode & 0o777).toBe(0o600);
-  expect(statSync(paths.credentials()).mode & 0o777).toBe(0o600);
+  expectPrivateFile(paths.masterKey());
+  expectPrivateFile(paths.credentials());
   expect(() => decrypt(JSON.parse(readFileSync(paths.credentials(), "utf8")), Buffer.from(oldKey, "hex"))).toThrow();
 });
 test("from-env opens with the disk key and replaces it with the environment key", () => {
@@ -98,7 +99,7 @@ test("a failed rollback retains the original key for recovery", () => {
     expect(backup).toBeDefined();
     const recoveryKey = join(dir, backup!, "previous.key");
     expect(readFileSync(recoveryKey, "utf8")).toBe(originalKey);
-    expect(statSync(recoveryKey).mode & 0o777).toBe(0o600);
+    expectPrivateFile(recoveryKey);
     rename(recoveryKey, paths.masterKey());
     expect(getCredential("test.token")).toBe("secret-value");
   } finally { fault.mockRestore(); }

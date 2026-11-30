@@ -279,7 +279,7 @@ test("QEMU prepara a Remote por SSH com identidade fixada e desliga somente a VM
   expect((await call(h, "qemu", "vm provision", ["dev"], { user: "dev", "host-key": key(1) })).data).toMatchObject({ phase: "provisioned", remote: { user: "dev" } });
   expect(ssh.every(a => a.includes("StrictHostKeyChecking=yes") && a.includes("HostKeyAlias=setupvibe-" + vm.uuid) && a.includes("dev@127.0.0.1"))).toBe(true);
   await expect(call(h, "qemu", "vm provision", ["dev"], { user: "dev", "host-key": key(2) })).rejects.toMatchObject({ code: 4 });
-  h.powerdown = async (path, uuid) => { expect(uuid).toBe(vm.uuid); expect(path).toEndWith("/dev/qmp.sock"); };
+  h.powerdown = async (path, uuid) => { expect(uuid).toBe(vm.uuid); expect(path).toBe(join(h.root, "qemu", "vms", "dev", "qmp.sock")); };
   await expect(call(h, "qemu", "vm stop", ["dev"])).rejects.toMatchObject({ code: 10 });
   h.powerdown = async () => { processes.clear(); };
   expect((await call(h, "qemu", "vm stop", ["dev"])).data).toMatchObject({ state: "stopped" });

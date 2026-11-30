@@ -27,7 +27,7 @@ describe("windows health", () => {
   });
 
   test("init shows the result as a warning, never as a block", () => {
-    expect(windowsHealthChecks(undefined)).toEqual([]);
+    if (process.platform !== "win32") expect(windowsHealthChecks()).toEqual([]);
     expect(windowsHealthChecks("broken")[0]!.status).toBe("warn");
     expect(windowsHealthChecks("healthy")[0]!.status).toBe("ok");
   });
