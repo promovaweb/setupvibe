@@ -260,6 +260,12 @@ The SetupVibe 1 paths above refer to `main`.
 
 ## Status das tarefas no ClickUp
 
+Ao criar cada tarefa ou subtarefa, informe início e vencimento. Registre o
+tempo efetivamente trabalhado no controle de horas da própria tarefa, por
+cronômetro ou lançamento retroativo com data e duração reais. Na entrega,
+confira as duas datas, o identificador da entrada e os intervalos de trabalho.
+Horas pendentes de confirmação ficam vinculadas ao executor até o lançamento.
+
 Todo trabalho no SetupVibe v2 deve ser registrado pelo ClickUpfy na lista
 `SetupVibe v2` (ID `1400510000002240`) do espaço Promovaweb. Antes de começar,
 use o MCP `setupvibe` no Claude Code, Codex ou OpenCode para localizar a
