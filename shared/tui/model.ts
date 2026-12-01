@@ -119,7 +119,7 @@ export function userChecklist(probes: { groups: string[]; sudoNoPassword: boolea
   const octal = (m: number | undefined) => (m === undefined ? "missing" : m.toString(8).padStart(3, "0"));
   return [
     { group: "permissions", label: "sudo or wheel group", ok: admin, detail: probes.groups.join(", ") || "none" },
-    { group: "permissions", label: "sudo without password", ok: probes.sudoNoPassword, detail: probes.sudoNoPassword ? "available (needed by auto)" : "asks for a password" },
+    { group: "permissions", label: "sudo without password", ok: probes.sudoNoPassword, detail: probes.sudoNoPassword ? "available (needed by auto)" : "unavailable without a password" },
     { group: "folders", label: "~/.setupvibe is 700", ok: dataMode === 0o700, detail: octal(dataMode) },
     { group: "folders", label: "~/.local/bin in PATH", ok: existsSync(localBin) && inPath, detail: !existsSync(localBin) ? "missing" : inPath ? "yes" : "not in PATH" },
     { group: "folders", label: "~/.ssh is 700", ok: sshMode === undefined || sshMode === 0o700, detail: octal(sshMode) },
@@ -134,13 +134,14 @@ export function userChecklist(probes: { groups: string[]; sudoNoPassword: boolea
 
 /** Current user's groups. */
 export function currentGroups(): string[] {
+  if (process.platform === "win32" || !Bun.which("id")) return [];
   const proc = Bun.spawnSync(["id", "-nG"], { stdout: "pipe", stderr: "ignore" });
   return proc.stdout.toString().trim().split(/\s+/).filter(Boolean);
 }
 
-/** Whether sudo works without a password right now. */
+/** A consulta de contas também funciona em instalações mínimas, onde sudo pode estar ausente. */
 export function sudoWithoutPassword(): boolean {
-  if (process.platform === "win32") return false;
+  if (process.platform === "win32" || !Bun.which("sudo")) return false;
   return Bun.spawnSync(["sudo", "-n", "true"], { stdout: "ignore", stderr: "ignore" }).exitCode === 0;
 }
 

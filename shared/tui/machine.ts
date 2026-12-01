@@ -14,6 +14,7 @@
 import { BoxRenderable, TextRenderable, bold, fg, t, type CliRenderer, type StyledText } from "@opentui/core";
 import { edition } from "../core/app/edition.ts";
 import { panel } from "../core/tui/components.ts";
+import type { Theme } from "../core/tui/theme.ts";
 import type { Screen } from "../core/tui/screen.ts";
 import type { Inventory } from "../inventory.ts";
 import { detectSystem } from "../system/detect.ts";
@@ -28,7 +29,7 @@ import { meter, usageColor } from "./style.ts";
 export { usageColor };
 
 /** A panel body made of one text line per entry, rewritten on each refresh. */
-function lines(renderer: CliRenderer, parent: BoxRenderable, color: string) {
+function lines(renderer: CliRenderer, parent: BoxRenderable, color: Theme["text"]) {
   const box = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, minHeight: 0 });
   parent.add(box);
   return (content: Array<StyledText | string>) => {

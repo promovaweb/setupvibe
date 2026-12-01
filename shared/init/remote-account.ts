@@ -5,7 +5,9 @@ import { AppError, error } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Runner, Step } from "../exec/runner.ts";
 import { parseAccounts, type LinuxAccount } from "../users/accounts.ts";
-import { SSH_KEY, USER_NAME, sudoersPath } from "../users/create.ts";
+import { installKey } from "../users/ssh-key.ts";
+export { publicKey } from "../users/ssh-key.ts";
+import { USER_NAME, sudoersPath } from "../users/create.ts";
 
 const serviceNames = new Set("root daemon bin sys sync games man lp mail news uucp proxy www-data backup list irc gnats nobody messagebus sshd ssh polkitd postfix postgres redis mysql nginx apache docker tailscale sudo adm".split(" "));
 
@@ -42,22 +44,6 @@ export function inspectHome(account: LinuxAccount) {
   if (!dir.isDirectory() || dir.uid !== account.uid) throw error.usage("The working user must own their home directory.");
 }
 
-/** Accept one public key and reject options or extra lines even in a file. */
-export function publicKey(value?: string): string | undefined {
-  if (value === undefined) return;
-  let key: string;
-  try {
-    key = /^(?:ssh-|sk-|ecdsa-)/.test(value) ? value : readFileSync(value, "utf8");
-  } catch { throw error.usage("Cannot read the SSH public key file."); }
-  key = key.replace(/\r?\n$/, "");
-  if (!SSH_KEY.test(key) || /[\x00-\x1f\x7f]/.test(key)) throw error.usage("Supply exactly one SSH public key.");
-  const [type, b64] = key.split(" ");
-  const bytes = Buffer.from(b64!, "base64");
-  if (bytes.length <= 4 + type!.length || bytes.readUInt32BE(0) !== type!.length ||
-      bytes.subarray(4, 4 + type!.length).toString() !== type) throw error.usage("Invalid SSH public key encoding.");
-  return key;
-}
-
 // Only a successful useradd arms rollback. A preexisting login, home or rule belongs to its owner.
 const create = `set -eu
 home=/home/$1
@@ -90,25 +76,6 @@ export function createAccountStep(name: string, password?: string): Step {
     commands: [{ argv: ["sh", "-c", create, "setupvibe", name, sudoersPath(name), password === undefined ? "key" : "password"],
       sudo: true, input: (password ?? randomBytes(48).toString("base64url")) + "\n" }] };
 }
-
-/** Preserve authorized_keys options when the same key arrives with a different comment. */
-const installKey = `set -eu
-cd "$HOME"
-umask 077
-mkdir -p .ssh
-chmod 700 .ssh
-cd .ssh
-touch authorized_keys
-chmod 600 authorized_keys
-exec 9>>authorized_keys
-flock -x 9
-IFS= read -r key
-identity=$(printf '%s\\n' "$key" | ssh-keygen -E sha256 -lf -)
-fingerprint=$(printf '%s\\n' "$identity" | awk '{print $2}')
-if ! ssh-keygen -E sha256 -lf authorized_keys 2>/dev/null | awk -v fp="$fingerprint" '$2 == fp {found=1} END {exit !found}'; then
-  if [ -s authorized_keys ] && [ "$(tail -c 1 authorized_keys | wc -l)" -eq 0 ]; then printf '\\n' >&9; fi
-  printf '%s\\n' "$key" >&9
-fi`;
 
 export function installKeyStep(account: LinuxAccount, key: string, root: boolean): Step {
   const args = ["env", "-i", "PATH=/usr/bin:/bin", "HOME=" + account.home, "sh", "-c", installKey];

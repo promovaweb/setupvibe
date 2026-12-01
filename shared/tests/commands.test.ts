@@ -16,6 +16,7 @@ import { root } from "../core/cli/commands";
 import type { Command, Context, Result } from "../core/cli/registry";
 import { ExitCode } from "../core/app/exit-codes";
 import { edition } from "../core/app/edition";
+import { detectSystem } from "../system/detect";
 import type { Inventory } from "../inventory";
 import { V1_ZSHRC } from "../legacy/v1";
 
@@ -152,8 +153,73 @@ describe("plans in dry-run", () => {
 
   test("user create --dry-run and its argument check", async () => {
     const ok = await run(["user", "create"], { "dry-run": true }, ["deploy"]);
+    if (process.platform !== "linux") {
+      expect(ok.code).toBe(ExitCode.UNSUPPORTED_SYSTEM);
+      return;
+    }
     expect(ok.text).toContain("deploy");
     expect((await run(["user", "create"], { "dry-run": true }, [])).code).toBe(ExitCode.USAGE);
+  });
+
+  test.skipIf(process.platform !== "linux")("sem senha a criação falha antes de executar useradd, mesmo com --nopasswd", async () => {
+    for (const options of [{}, { sudo: true }, { nopasswd: true }]) {
+      const result = await run(["user", "create"], options as Record<string, boolean>, ["sv-no-password"]);
+      expect(result.code).toBe(ExitCode.USAGE);
+      expect(result.text).toContain("--password-stdin");
+    }
+  });
+
+  test.skipIf(process.platform !== "linux")("o CLI consulta o NSS em JSON e interrompe a criação antes de obter privilégios", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sv-cli-accounts-"));
+    const fake = (name: string, script: string) => writeFileSync(join(dir, name), "#!/bin/sh\n" + script, { mode: 0o700 });
+    fake("getent", 'printf "svc:private:998:998:Service:/srv/svc:/bin/false\\n"');
+    fake("id", 'case "$1" in -gn) echo staff;; -Gnz) printf "staff\\0ops\\0";; *) exit 1;; esac');
+    fake("passwd", 'echo "svc L 2026-11-27 0 90 7 -1"');
+    fake("chage", 'echo "Password expires: never"');
+    fake("sudo", 'case "$2" in -l) echo "User svc is not allowed to run sudo on host." >&2; exit 1;; esac\necho probe >> "$QA_TRACE"; exit "$QA_SUDO_CODE"');
+    const trace = join(dir, "trace");
+    const host = detectSystem((edition().inventory as Inventory).systems);
+    const id = host.system === "omarchy" ? "omarchy" : "desktop";
+    const invoke = (edition: string, args: string[], input = "", sudoCode = 1) => {
+      const p = Bun.spawnSync([process.execPath, join(import.meta.dir, "../../main.ts"), edition, "user", ...args, "--json"], {
+        env: { ...process.env, SETUPVIBE_HOME: dir, PATH: dir + ":" + process.env.PATH, QA_TRACE: trace, QA_SUDO_CODE: String(sudoCode) },
+        stdin: Buffer.from(input),
+      });
+      return { code: p.exitCode, json: JSON.parse(p.stdout.toString()), raw: p.stdout.toString() + p.stderr.toString() };
+    };
+    try {
+      const editions = process.getuid?.() === 0 ? ["server"] : [id];
+      if (process.getuid?.() !== 0 && ["debian", "ubuntu"].includes(host.id)) editions.push("remote");
+      for (const ed of editions) {
+        expect(invoke(ed, ["list"]).json.data.users[0].name).toBe("svc");
+        const details = invoke(ed, ["list", "svc"]);
+        expect(details.code).toBe(0);
+        expect(details.json.data.account).toMatchObject({ uid: 998, primary: "staff", groups: ["staff", "ops"], rules: [], passwordStatus: "L", expires: "never" });
+        expect(details.raw).not.toContain("private");
+        expect(invoke(ed, ["list", "missing"]).json.error.code).toBe(6);
+        for (const input of ["", "  \n", "first\nsecond\n"]) {
+          expect(invoke(ed, ["create", "sv-test", "--nopasswd", "--password-stdin"], input).code).toBe(2);
+        }
+        expect(existsSync(trace)).toBe(false);
+        if (process.getuid?.() !== 0) {
+          const denied = invoke(ed, ["create", "sv-test", "--sudo", "--password-stdin"], "pipe-test-secret\n");
+          expect(denied.json.error.code).toBe(13);
+          expect(denied.raw).not.toContain("pipe-test-secret");
+          const config = join(dir, "config.json");
+          writeFileSync(config, JSON.stringify({ schemaVersion: 1, user: "operator", nopasswd: false }));
+          const granted = invoke(ed, ["create", "sv-test", "--nopasswd", "--password-stdin"], "pipe-test-secret\n", 0);
+          expect(granted.code).toBe(0);
+          expect(granted.json.data.results.map((r: {id: string}) => r.id)).toEqual(["user", "group", "sudo-nopasswd"]);
+          expect(granted.raw + readFileSync(granted.json.data.log, "utf8")).not.toContain("pipe-test-secret");
+          expect(JSON.parse(readFileSync(config, "utf8"))).toMatchObject({ user: "operator", nopasswd: false });
+          for (const mode of [true, false]) {
+            expect(invoke(ed, ["sudo", "operator", ...(mode ? ["--nopasswd"] : [])], "", 0).code).toBe(0);
+            expect(JSON.parse(readFileSync(config, "utf8")).nopasswd).toBe(mode);
+          }
+          rmSync(trace);
+        }
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   test("self uninstall --dry-run keeps backups; doctor --repair-windows plans DISM and sfc", async () => {

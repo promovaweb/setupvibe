@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD033 -->
 <p align="center">
   <a href="https://promovaweb.com/setupvibe/">
     <picture>
@@ -13,6 +14,7 @@
   <a href="https://promovaweb.com/harness/">Harness</a> ·
   <a href="https://promovaweb.com/ferramentas/">Tools</a>
 </p>
+<!-- markdownlint-enable MD033 -->
 
 # SetupVibe 2
 
@@ -24,6 +26,7 @@ servidor MCP. O perfil `essencial` reúne os itens padrão de cada edição.
 | Edição | Sistemas |
 | --- | --- |
 | Desktop | macOS, Windows, WSL, Ubuntu, Debian, Mint e Zorin |
+| Remote | desenvolvimento por SSH em Debian ou Ubuntu |
 | Server | Debian e Ubuntu |
 | Omarchy | Omarchy em Arch Linux x64 |
 
@@ -62,7 +65,7 @@ setupvibe desktop auto --profile essencial
 setupvibe desktop check
 ```
 
-Use `server` ou `omarchy` no lugar de `desktop` para outra edição. No Windows e
+Use `remote`, `server` ou `omarchy` no lugar de `desktop` para outra edição. No Windows e
 no macOS, um comando sem edição usa a Desktop. Abra `setupvibe` em um terminal
 interativo para usar a TUI. O [guia de instalação](docs/user/01-instalacao-e-primeiro-uso.md)
 detalha os requisitos de cada sistema.
@@ -83,7 +86,7 @@ A lista completa por sistema sai de `setupvibe desktop list`.
 
 - [Guia do usuário](docs/user/README.md) e [edições do guia em PDF e EPUB](ebook/)
 - [Shell, presets do Starship e plugins](docs/user/05-shell-e-terminal.md)
-- Manuais do CLI para [Desktop](desktop/docs/cli.md), [Server](server/docs/cli.md) e [Omarchy](omarchy/docs/cli.md)
+- Manuais do CLI para [Desktop](desktop/docs/cli.md), [Remote](remote/docs/cli.md), [Server](server/docs/cli.md) e [Omarchy](omarchy/docs/cli.md)
 - [Arquitetura da v2](V2.md), construída com [Termfy](https://github.com/promovaweb/termfy)
 - [Instaladores e documentação histórica da v1](legacy/README.md)
 

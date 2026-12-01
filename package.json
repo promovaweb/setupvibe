@@ -1,6 +1,6 @@
 {
   "name": "setupvibe",
-  "version": "2.0.0-dev.35",
+  "version": "2.0.0-dev.36",
   "description": "SetupVibe 2: pinned development and server environments in one command, with TUI, CLI and MCP.",
   "type": "module",
   "private": true,
@@ -28,15 +28,15 @@
     "ebook:verify": "bun run .ebook/build-ebook.mjs --check"
   },
   "engines": {
-    "bun": ">=1.4.4"
+    "bun": ">=1.4.5"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@opentui/core": "^0.8.4",
+    "@opentui/core": "^0.9.9",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4",
+    "@types/bun": "^1.4.5",
     "typescript": "^7.0.2"
   }
 }

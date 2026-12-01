@@ -90,6 +90,9 @@ describe("TUI features", () => {
     expect(settings.tui.theme).toBe("day");
     setup.mockInput.pressKey("t", { shift: true } as never);
     await setup.renderOnce();
+    expect(JSON.parse(readFileSync(join(dir, "settings.json"), "utf8")).tui.theme).toBe("terminal");
+    setup.mockInput.pressKey("t", { shift: true } as never);
+    await setup.renderOnce();
     expect(JSON.parse(readFileSync(join(dir, "settings.json"), "utf8")).tui.theme).toBe("night");
   });
 });

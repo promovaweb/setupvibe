@@ -43,16 +43,18 @@ prefixo `setupvibe server` nos comandos. Para mudar o padrão da conta, use
 
 ## Usuário de trabalho
 
-Como root, crie o usuário antes de qualquer outra etapa. O `user create` cria o
-usuário, o home, a entrada no grupo de sudo (`sudo` no Ubuntu e no Debian),
-instala a chave pública em `authorized_keys` e, com `--nopasswd`, a regra de
-sudo sem senha validada por `visudo -cf` antes de entrar no lugar.
+Para criar um usuário de trabalho com sudo e chave SSH no Server, execute:
 
 ```bash
-setupvibe server user create deploy --ssh-key ~/.ssh/id_ed25519.pub
+setupvibe server user create deploy --sudo --ssh-key ~/.ssh/id_ed25519.pub
 ```
 
-A saída termina com o próximo passo: entrar como o usuário novo e rodar o `init`.
+Confira a ficha com `setupvibe server user list deploy --json`. O campo `data.account` inclui os grupos e o estado e os prazos da senha que o Linux permite consultar. Para listar todas as contas, omita o nome.
+
+O padrão é criar um usuário comum. Digite a senha local e confirme-a quando o CLI pedir. Para conceder sudo a um usuário
+existente, use `setupvibe server user sudo deploy`. Acrescente `--nopasswd`
+para conceder sudo sem senha. Abra uma nova sessão para carregar os grupos.
+
 A permissão de sudo sem senha criada pelo `auto` é temporária. Com
 `user create --nopasswd`, ela fica até você removê-la:
 

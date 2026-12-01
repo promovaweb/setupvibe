@@ -3,6 +3,8 @@ import omarchyJson from "../../omarchy/inventory.json";
 import "../../desktop/src/edition.ts";
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import desktopJson from "../../desktop/inventory.json";
 import serverJson from "../../server/inventory.json";
 import type { Inventory, Item } from "../inventory";
@@ -10,7 +12,7 @@ import { describeCmd, dryRunner, failureOutput, finalArgv, runSteps, type Step }
 import { itemSteps, miseAsset, misePlatform, nativeInstallCmd, verifyOutputMatches } from "../install/methods";
 import { initPlan, missingPrerequisites } from "../init/plan";
 import { checkClock, checkDisk, checkLocale, checkMemory, checkRoot, exitCodeOf } from "../init/requirements";
-import { nopasswdStep, sudoersPath, userCreatePlan, validateUserOptions } from "../users/create";
+import { nopasswdStep, sudoersPath, temporarySudoRule, userCreatePlan, userSudoPlan, validateUserOptions } from "../users/create";
 import { SSHD_DROPIN, securityPlan, SWARM_PORTS } from "../security/plan";
 import { ExitCode } from "../core/app/exit-codes";
 import { autoPlan } from "../auto/plan";
@@ -208,29 +210,80 @@ describe("user create", () => {
   test("validates names, keys and systems", () => {
     expect(() => validateUserOptions({ name: "Deploy", system: "debian" })).toThrow("Invalid user name");
     expect(() => validateUserOptions({ name: "root", system: "debian" })).toThrow("cannot be root");
-    expect(() => validateUserOptions({ name: "deploy", system: "debian", sshKey: "not a key" })).toThrow("SSH key");
+    expect(() => validateUserOptions({ name: "deploy", system: "debian", sshKey: "not a key" })).toThrow("SSH public key");
     expect(() => validateUserOptions({ name: "deploy", system: "macos" })).toThrow("not available on macos");
   });
 
-  test("creates the user, adds the group and installs the key without a shell string", () => {
+  test("creates an ordinary account by default and installs SSH keys as the account", () => {
     const key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBy4x test@laptop";
     const steps = userCreatePlan({ name: "deploy", system: "ubuntu", sshKey: key });
-    expect(steps.map((s) => s.id)).toEqual(["user", "group", "ssh-key"]);
-    expect(describeCmd(steps[0]!.commands[0]!)).toBe("sudo useradd --create-home --shell /bin/bash --groups sudo deploy");
-    const append = steps[2]!.commands[1]!;
-    expect(append.argv.at(-1)).toBe(key);
-    expect(append.argv[2]).not.toContain(key);
+    expect(steps.map(s => s.id)).toEqual(["user", "ssh-key"]);
+    expect(steps[0]!.commands[0]!.argv).toEqual(["ssh-keygen", "-lf", "-"]);
+    expect(steps[0]!.commands[0]!.argv).not.toContain("--groups");
+    expect(steps[1]!.commands[0]!.argv.slice(0, 4)).toEqual(["runuser", "-u", "deploy", "--"]);
+    expect(steps[1]!.commands[0]!.input).toBe(key + "\n");
   });
 
-  test("Arch uses the wheel group", () => {
-    expect(describeCmd(userCreatePlan({ name: "dev", system: "omarchy" })[0]!.commands[0]!)).toContain("--groups wheel");
+  test("uses the distro group for ordinary and passwordless sudo", () => {
+    for (const system of ["ubuntu", "debian", "mint", "zorin", "wsl", "omarchy"] as const) {
+      const group = system === "omarchy" ? "wheel" : "sudo";
+      for (const nopasswd of [false, true]) {
+        const create = userCreatePlan({ name: "ana", system, sudo: true, nopasswd });
+        expect(create.find(s => s.id === "group")!.commands[0]!.argv).toContain(group);
+        const grant = userSudoPlan("ana", system, nopasswd);
+        expect(grant[0]!.commands[0]!.argv).toEqual(["usermod", "--append", "--groups", group, "ana"]);
+        expect(grant[1]!.id).toBe(nopasswd ? "sudo-nopasswd" : "sudo-nopasswd-remove");
+      }
+    }
   });
 
-  test("the sudo rule is validated with visudo before it is installed", () => {
-    const step = nopasswdStep("deploy");
-    expect(step.commands.map((c) => c.argv[0])).toEqual(["tee", "chmod", "visudo", "mv"]);
-    expect(step.commands.at(-1)!.argv.at(-1)).toBe(sudoersPath("deploy"));
-    expect(step.commands[0]!.input).toContain("deploy ALL=(ALL) NOPASSWD:ALL");
+  test("stops before changing permissions when account creation or group assignment fails", async () => {
+    for (const plan of [userCreatePlan({ name: "ana", system: "ubuntu", nopasswd: true }), userSudoPlan("ana", "ubuntu", true)]) {
+      const runner = dryRunner({ [describeCmd(plan[0]!.commands[0]!)]: { code: 1 } });
+      expect((await runSteps(plan, runner)).map(r => r.status)).toEqual(["fail"]);
+      expect(runner.calls).toHaveLength(1);
+    }
+  });
+
+  test("adopting the working account preserves its password and group memberships", () => {
+    const plan = userCreatePlan({ name: "deploy", system: "debian", nopasswd: true, adoptExisting: true });
+    expect(plan[0]!.commands[0]!.argv).toEqual(["id", "-u", "deploy"]);
+    expect(plan.map(s => s.id)).toEqual(["user", "sudo-nopasswd"]);
+    const rule = temporarySudoRule("deploy");
+    expect(rule.path).not.toBe(sudoersPath("deploy"));
+    expect(rule.path).not.toBe(temporarySudoRule("deploy").path);
+    expect(rule.step.commands[0]?.argv.at(-1)).toBe(rule.path);
+  });
+
+  test.skipIf(process.platform !== "linux")("a recusa do PAM desfaz apenas a criação desta execução", () => {
+    const folder = mkdtempSync(join(tmpdir(), "sv-account-rollback-"));
+    const trace = join(folder, "trace");
+    const mock = (name: string, body: string) => writeFileSync(join(folder, name), "#!/bin/sh\n" + body, { mode: 0o700 });
+    try {
+      mock("useradd", 'if [ "$1" = -D ]; then echo "HOME=$QA_DIR"; exit 0; fi\necho create >> "$QA_TRACE"; exit "$QA_CREATE"');
+      mock("chpasswd", 'IFS= read -r line; [ "$line" = "ana:example" ] || exit 2; echo password >> "$QA_TRACE"; exit 1');
+      mock("userdel", 'echo "rollback $*" >> "$QA_TRACE"');
+      const cmd = userCreatePlan({ name: "ana", system: "debian", password: "example", nopasswd: true })[0]!.commands[0]!;
+      const argv = [...cmd.argv.slice(0, -1), join(folder, "sudo-rule")];
+      for (const create of ["0", "1"]) {
+        writeFileSync(trace, "");
+        const result = Bun.spawnSync(argv, { stdin: Buffer.from(cmd.input!), env: {
+          PATH: folder + ":/usr/bin:/bin", QA_DIR: folder, QA_TRACE: trace, QA_CREATE: create,
+        } });
+        expect(result.exitCode).not.toBe(0);
+        expect(result.stderr.toString()).not.toContain("example");
+        expect(readFileSync(trace, "utf8").trim().split("\n")).toEqual(create === "0"
+          ? ["create", "password", "rollback --remove -- ana"] : ["create"]);
+      }
+    } finally { rmSync(folder, { recursive: true, force: true }); }
+  });
+
+  test("validates the temporary sudo rule before installing it", () => {
+    const command = nopasswdStep("deploy").commands[0]!;
+    expect(command.argv[2]).toMatch(/visudo -cf[^]*mv -f/);
+    expect(command.argv.at(-1)).toBe(sudoersPath("deploy"));
+    expect(command.input).toContain("deploy ALL=(ALL) NOPASSWD:ALL");
+    expect(() => sudoersPath("../invalid")).toThrow();
   });
 });
 
@@ -290,7 +343,7 @@ describe("commands", () => {
   });
 
   test("user create rejects an invalid name with USAGE", () => {
-    expect(run(["user", "create", "Bad Name", "--dry-run"]).code).toBe(ExitCode.USAGE);
+    expect(run(["user", "create", "Bad Name", "--dry-run"]).code).toBe(process.platform === "linux" ? ExitCode.USAGE : ExitCode.UNSUPPORTED_SYSTEM);
   });
 
   test("security apply --dry-run previews the module", () => {

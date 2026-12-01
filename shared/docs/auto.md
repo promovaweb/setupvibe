@@ -9,7 +9,9 @@ implements section 9 of the specification.
 1. **Root phase.** Server can run as root on Linux. With `--user <name>`,
    it creates the user with the sudo group, the `--ssh-key` and a temporary
    NOPASSWD rule, copies the executable to `/usr/local/bin` and runs as that
-   user through `runuser`. Desktop and Omarchy require a regular user.
+   user through `runuser`. A new login requires a confirmed password or one line
+   through `--password-stdin`. Adoption preserves the existing password and
+   groups. Desktop, Remote and Omarchy run `auto` as a regular user.
 2. **User phase.** sudo must work without a password (`sudo -n true`),
    otherwise `SUDO_PASSWORD` (13). Disk, memory, locale, network and clock are
    checked.
@@ -20,8 +22,9 @@ implements section 9 of the specification.
 4. **Plan.** init when not done, the items, lingering, swap and Portainer, the
    security module (server, exposed desktops, or when its items are
    selected), Git identity, Tailscale login with `TAILSCALE_AUTHKEY`, Docker
-   Swarm on the server, and the removal of the temporary sudo rule unless
-   `--keep-nopasswd`.
+   Swarm on the server. The root process removes its own temporary sudo rule
+   when the user phase exits, including on failure. Use `--keep-nopasswd`
+   to request a persistent rule.
 5. **Run.** `~/.setupvibe/run.lock` prevents parallel runs (`LOCKED`, 30).
    A failed step does not stop the others. Events go to the run log and, with
    `--json`, to stdout as NDJSON.

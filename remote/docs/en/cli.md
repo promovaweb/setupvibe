@@ -13,7 +13,8 @@ saved edition. The full tree, with every option and exit code, comes from
 - `--json` returns the envelope `{ ok, command, data }` or `{ ok, command, error }`.
 - Commands that change the machine accept `--dry-run`, which shows the plan
   without executing it.
-- Passwords and keys never go through an argument.
+- Enter account passwords at the hidden prompt or use `--password-stdin`.
+  `--ssh-key` accepts a public key or the path to its file.
 
 The edition is saved once and applies to the next sessions:
 
@@ -114,15 +115,25 @@ only the given route.
 ## Account, access and shell
 
 ```bash
-{{bin}} user create dev --ssh-key ~/.ssh/id_ed25519.pub
+{{bin}} user list --json
+{{bin}} user list dev --json
+{{bin}} user create dev --sudo --ssh-key ~/.ssh/id_ed25519.pub
+{{bin}} user sudo dev --nopasswd --dry-run
 {{bin}} user nopasswd dev --remove
 {{bin}} ssh copy-id dev@203.0.113.10 --port 2222
 {{bin}} shell apply --dry-run
 {{bin}} migrate --dry-run
 ```
 
-`user create` creates the working account with sudo and a key. `user nopasswd`
-adds or removes the passwordless sudo rule. `ssh copy-id` authorizes your key
+Run account commands as a regular user. `user list` returns all NSS accounts, including services and root, in `data.users`. With an exact name it returns `data.account`. Fields restricted by Linux are omitted.
+
+`user create NAME` creates an ordinary login. For administrative access, scripts that relied on implicit sudo must add `--sudo` or choose `--nopasswd` for passwordless sudo. All three modes require a local password. Enter and confirm it at the prompt, or pipe one line with `--password-stdin`. `--ssh-key` accepts a public key or its file. Preview changes with `--dry-run`.
+
+A new login requires an unused home directory and no existing SetupVibe sudo rule for its name.
+
+For an existing login, `user sudo NAME` adds ordinary sudo and removes the SetupVibe passwordless rule. Add `--nopasswd` to grant passwordless sudo. `user nopasswd NAME --remove` removes only that rule. Other groups and policies are preserved.
+
+`ssh copy-id` authorizes your key
 on another server. `shell apply` reapplies the shell blocks and `shell remove`
 takes them out. For a machine that came from SetupVibe 1, see
 [migration.md](migration.md).

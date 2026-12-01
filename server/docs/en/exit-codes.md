@@ -15,10 +15,10 @@ must handle the code before interpreting the message.
 | 7 | `PERMISSION` | `config`, `credentials` and `upgrade` when the file or the binary cannot be read, written or replaced | fix the owner and the mode of the named path |
 | 8 | `NO_TTY` | `tui`, when stdin or stdout is not a terminal | run it in a terminal, or use the CLI with `--json` |
 | 9 | `MCP` | `mcp`, when the server does not start or loses the stdio transport | check the MCP client configuration and the server stderr |
-| 10 | `PARTIAL` | `init`, `auto`, `install`, `remove`, `update`, `check`, `shell apply`, `shell remove`, `migrate`, `self uninstall`, `user create`, `user nopasswd`, `security apply`, `security remove`, `config import`, `mcp install`, `doctor --repair-windows` when some steps failed and the rest stayed applied | read the run log; the closing message has the path |
-| 11 | `UNSUPPORTED_SYSTEM` | `system`, `init`, `auto`, `list`, `install`, `remove`, `update`, `check`, `shell apply`, `migrate`, `user create`, `security apply`; `upgrade` when there is no binary for the platform | check `{{bin}} system`; the edition or the architecture has no support |
+| 10 | `PARTIAL` | `init`, `auto`, `install`, `remove`, `update`, `check`, `shell apply`, `shell remove`, `migrate`, `self uninstall`, `user create`, `user sudo`, `user nopasswd`, `security apply`, `security remove`, `config import`, `mcp install`, `doctor --repair-windows` when some steps failed and the rest stayed applied | read the run log; the closing message has the path |
+| 11 | `UNSUPPORTED_SYSTEM` | `system`, `init`, `auto`, `list`, `install`, `remove`, `update`, `check`, `shell apply`, `migrate`, `user list`, `user create`, `user sudo`, `user nopasswd`, `security apply`; `upgrade` when there is no binary for the platform | check `{{bin}} system`; the edition or the architecture has no support |
 | 12 | `ROOT` | Desktop or Omarchy run as root | run as a regular user |
-| 13 | `SUDO_PASSWORD` | `auto` and `migrate` when `sudo` asks for a password and there is no terminal | run it in a terminal, or create the rule with `{{bin}} user nopasswd <name>` |
+| 13 | `SUDO_PASSWORD` | `user create`, `user sudo`, `user nopasswd`, `auto` and `migrate` when `sudo` asks for a password and there is no terminal | run it in a terminal, or create the rule with `{{bin}} user nopasswd <name>` |
 | 14 | `DISK_SPACE` | `init` and `auto` when the user folder has less than 10 GB free on the desktop or 5 GB on the server | free space and run again |
 | 15 | `EDITION_REQUIRED` | no explicit or saved edition, on Linux | pass `desktop`, `server`, or `omarchy`, or use `setupvibe edition set` |
 | 20 | `REBOOT_PENDING` | `auto` when a restart is pending and `--reboot` was not passed | restart and run `auto` again, or pass `--reboot` |
@@ -39,7 +39,7 @@ to every command.
 | `tui` | 8 |
 | `system` | 11 |
 | `init` | 5, 10, 11, 12, 14 |
-| `auto` | 5, 10, 11, 12, 13, 14, 20, 30 |
+| `auto` | 5, 10, 11, 12, 13, 14, 20, 30, 130 |
 | `list` | 11 |
 | `install` | 3, 6, 10, 11 |
 | `remove` | 6, 10, 11, 130 |
@@ -51,8 +51,10 @@ to every command.
 | `upgrade` | 5, 7, 11 |
 | `self uninstall` | 10, 130 |
 | `ssh copy-id` | 6 |
-| `user create` | 10, 11 |
-| `user nopasswd` | 10 |
+| `user list` | 6, 11 |
+| `user create` | 2, 10, 11, 13, 130 |
+| `user sudo` | 2, 10, 11, 13 |
+| `user nopasswd` | 2, 10, 11, 13 |
 | `security apply` | 10, 11 |
 | `security remove` | 3, 10 |
 | `swarm token` | 3 |

@@ -59,6 +59,8 @@ export interface Step {
   actionDescription?: string;
   /** The action runs sudo commands itself (so the sudo check covers it). */
   actionSudo?: boolean;
+  /** As etapas seguintes dependem do sucesso desta operação. */
+  stopOnFailure?: boolean;
 }
 
 /** True when a plan runs anything through sudo. */
@@ -234,6 +236,7 @@ export async function runSteps(steps: Step[], runner: Runner, onStep?: (r: StepR
     }
     results.push(result);
     onStep?.(result);
+    if (step.stopOnFailure && result.status === "fail") break;
   }
   return results;
 }

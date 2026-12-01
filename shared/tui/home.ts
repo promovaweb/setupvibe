@@ -115,10 +115,20 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
           card.add(new BoxRenderable(renderer, { height: 1, flexShrink: 0 }));
           const bodyBox = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, minHeight: 0, overflow: "hidden" });
           card.add(bodyBox);
-          // One text line per entry, rewritten on each refresh.
+          // Preserva o alvo do clique quando os dados chegam entre a renderização e o mouse.
+          const lines: TextRenderable[] = [];
           const body = (content: Array<StyledText | string>) => {
-            for (const child of bodyBox.getChildren()) bodyBox.remove(child);
-            for (const c of content) bodyBox.add(new TextRenderable(renderer, { content: c, fg: theme.text, flexShrink: 0, wrapMode: "word" }));
+            while (lines.length > content.length) lines.pop()!.destroy();
+            content.forEach((value, index) => {
+              const existing = lines[index];
+              if (existing) {
+                existing.content = value;
+              } else {
+                const line = new TextRenderable(renderer, { content: value, fg: theme.text, flexShrink: 0, wrapMode: "word" });
+                bodyBox.add(line);
+                lines.push(line);
+              }
+            });
           };
           card.onMouseDown = (e) => {
             e.stopPropagation();

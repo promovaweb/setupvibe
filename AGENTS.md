@@ -4,7 +4,7 @@ This file provides instructions and context for OpenAI Codex when working with t
 
 ## Branch v2
 
-Start with [V2.md](V2.md) for the three editions, the unified binary and
+Start with [V2.md](V2.md) for the four editions, the unified binary and
 `bun run validate`. The following shell-script instructions describe the
 [v1 sources](legacy/README.md).
 
@@ -253,9 +253,10 @@ No third AI agent context is maintained for this repository. Do not add extra ag
 ## SetupVibe 2 (`v2` branch)
 
 On the `v2` branch, read [V2.md](V2.md) before changing anything in
-`shared/`, `desktop/`, `server/`, `omarchy/` or `scripts/`. SetupVibe 2
+`shared/`, `desktop/`, `server/`, `omarchy/`, `remote/` or `scripts/`. SetupVibe 2
 uses Termfy and compiles to one Bun executable, `setupvibe`, with Desktop,
-Server and Omarchy inventories. Run `bun run validate` to check, test and
+Server, Omarchy and Remote editions. Use Bun 1.4.5 or later and the OpenTUI
+version in `bun.lock` (0.9.9). Run `bun run validate` to check, test and
 build it. Commands use `setupvibe <edition> <command>`, and the user saves
 a default with `setupvibe edition set`. Every SetupVibe file URL in the v2
 code points at the `v2` branch through `shared/repo.ts`. On this branch,

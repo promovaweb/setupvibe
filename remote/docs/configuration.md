@@ -12,7 +12,7 @@ prefixo `SETUPVIBE_` com o núcleo.
 | `credentials.json` | envelope AES-256-GCM com os segredos | `credentials set` e os demais subcommands |
 | `master.key` | 32 bytes em hexadecimal | `credentials set`, `credentials rotate-key` |
 | `edition.json` | edição salva para o usuário atual | `setupvibe edition set remote`, menu da TUI |
-| `config.json` | usuário, sistema, registro do `init`, Git e `network` | `init`, `auto`, `user create`, `migrate` |
+| `config.json` | usuário, sistema, registro do `init`, Git e `network` | `init`, `auto`, `user create`, `user sudo`, `user nopasswd`, `migrate` |
 | `selection.json` | itens escolhidos, versão instalada e status do check | `init`, `auto`, `install`, `remove`, `update` |
 | `external.json` | apps do mise fora do inventário | `install --external` |
 | `last-run.json` | resultado completo do último `auto` | `auto` |
@@ -42,7 +42,7 @@ exceção e hoje só muda editando o arquivo.
 | `channel` | canal lido pelo `upgrade`: `stable` ou `beta` |
 | `network` | `caFile` e `cacheDir` fixos da máquina |
 | `migratedFromV1` | data e edição de origem gravadas pelo `migrate` |
-| `nopasswd` | `true` quando uma regra de sudo sem senha foi criada |
+| `nopasswd` | sudo sem senha registrado para a conta de trabalho. Administrar outra conta preserva esse valor |
 
 O bloco `network` evita repetir opção em toda execução. Grave-o no
 `~/.setupvibe/config.json`; não há comando que escreva esse campo.
@@ -61,7 +61,7 @@ O bloco `network` evita repetir opção em toda execução. Grave-o no
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI e da documentação |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique e roda na TUI |
-| `tui.theme` | enum | `night` | `night`, `day` | paleta da TUI |
+| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | paleta da TUI |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | aliases `cco`, `cxo`, `oco`, `cx` e `oc`; rode `shell apply` depois |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reservado; o binário não envia nada |
 

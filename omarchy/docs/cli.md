@@ -440,6 +440,7 @@ arquivo `--config`.
 | --- | --- | --- | --- | --- |
 | `--user` | texto | não (Server) | `SETUPVIBE_USER` | nome de usuário |
 | `--ssh-key` | texto ou caminho | não | `SETUPVIBE_SSH_KEY` | chave pública ou arquivo |
+| `--password-stdin` | flag | não | ausente | lê pelo pipe a senha local do novo usuário de trabalho |
 | `--git-name` | texto | não | `SETUPVIBE_GIT_NAME` | nome livre |
 | `--git-email` | texto | não | `SETUPVIBE_GIT_EMAIL` | e-mail |
 | `--profile` | texto | não | inventory completo | nome de profile do inventory, ou `none` |
@@ -1549,136 +1550,246 @@ printf %s "$PASS" | {{bin}} ssh copy-id root@host --password-stdin   # usa sshpa
 
 ### `{{bin}} user`
 
-Cria o usuário de trabalho e gerencia a regra de sudo dele.
+Administra usuários Linux no Desktop, Server, Omarchy e Remote.
 
 #### Sintaxe
 
 ```bash
-{{bin}} user <create|nopasswd> [options]
+{{bin}} user <list|create|sudo|nopasswd>
 ```
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
-
-Sem subcommand, imprime o help e sai com 0; com `--json`, o help vem em `data.help`.
+Escolha o subcomando conforme a operação.
 
 #### Saída
 
-Depende do subcommand. Consulte `user create` e `user nopasswd`.
+Consulte a saída de cada subcomando ou use `--json`.
 
 #### Efeitos persistentes
 
-Cria usuário, home, grupo de sudo e regra em
-`/etc/sudoers.d/`.
+A criação e a concessão alteram a máquina Linux.
 
 #### Permissões
 
-Roda como root.
+Qualquer usuário pode consultar a lista. Para criar usuários ou conceder permissões, use
+sudo ou, no Server, root.
 
 #### Recusas e exit codes
 
-Subcommand inválido: `USAGE` (2).
+Um subcomando inválido retorna 2.
 
 #### Limites
 
-O grupo não tem ação própria. Use `user create` antes do init na
-máquina nova.
+As operações se aplicam à máquina atual.
 
 #### Exemplos
 
 ```bash
-{{bin}} user create deploy --ssh-key ~/.ssh/id_ed25519.pub   # cria o usuário com a chave
+{{bin}} user --help
 ```
 
 ```bash
-{{bin}} user create deploy --nopasswd   # cria com sudo sem senha para automação
+{{bin}} user list
 ```
 
 ```bash
-{{bin}} user nopasswd deploy   # acrescenta a regra de sudo sem senha
+{{bin}} user create ana --dry-run
 ```
 
 ```bash
-{{bin}} user nopasswd deploy --remove   # tira a regra
+{{bin}} user sudo ana --dry-run
 ```
 
 ```bash
-{{bin}} user create deploy --dry-run   # mostra as etapas sem criar o usuário
+{{bin}} user nopasswd ana --remove --dry-run
+```
+
+### `{{bin}} user list`
+
+Lista os usuários que o Linux enumera, incluindo root, usuários de serviço e usuários
+criados fora do SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} user list [name] [--json]
+```
+
+#### Argumentos e options
+
+Use `--json` para ler a lista em um script.
+
+#### Saída
+
+Cada linha contém nome, UID, GID, home e shell. O JSON traz `data.users`. Informe o nome exato para consultar uma ficha em `data.account`, com grupos, regras sudo e estado da senha. Campos restritos são omitidos quando indisponíveis.
+
+#### Efeitos persistentes
+
+A consulta é somente leitura.
+
+#### Permissões
+
+Qualquer usuário pode consultar.
+
+#### Recusas e exit codes
+
+Conta ausente retorna 6. Falha na consulta retorna 1. Plataforma incompatível retorna 11.
+
+#### Limites
+
+A enumeração segue as fontes NSS configuradas para `getent passwd`.
+
+#### Exemplos
+
+```bash
+{{bin}} user list
+```
+
+```bash
+{{bin}} user list --help
+```
+
+```bash
+{{bin}} user list --json
+```
+
+```bash
+{{bin}} user list --json | jq '.data.users | length'
+```
+
+```bash
+{{bin}} user list ana --json
 ```
 
 ### `{{bin}} user create`
 
-Cria o usuário de trabalho com sudo, uma chave SSH e, opcionalmente, a regra
-de sudo sem senha.
+Cria um usuário Linux sem sudo por padrão.
 
 #### Sintaxe
 
 ```bash
-{{bin}} user create [name] [--ssh-key <key-or-file>] [--nopasswd] [--dry-run]
+{{bin}} user create [name] [--sudo] [--nopasswd] [--ssh-key <key-or-file>] [--password-stdin] [--dry-run]
 ```
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `name` | texto | não | pergunta no terminal | letras minúsculas, dígitos, `-` e `_` |
-| `--ssh-key` | texto ou caminho | não | - | chave pública ou arquivo |
-| `--nopasswd` | flag | não | ausente | presente ou ausente |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+Informe o nome ou digite-o quando solicitado. `--sudo` concede sudo comum. `--nopasswd`
+concede sudo sem senha.
+
+Digite e confirme a senha local nos campos ocultos. Em automações, use
+`--password-stdin` para enviar uma linha pelo pipe. As três permissões exigem
+senha local. A simulação com `--dry-run` apenas mostra o plano.
 
 #### Saída
 
-Texto: cada etapa e o próximo passo, que é entrar como o usuário e
-rodar `init`. `data` traz `user`; no plano, `dryRun` e `steps`; na execução, `log`,
-`results` e `next`.
+O plano mostra os comandos. A execução informa o resultado e o caminho do log.
 
 #### Efeitos persistentes
 
-Cria o usuário, o home, o grupo de sudo (`wheel` no
-Omarchy), o `authorized_keys` com a chave e, com `--nopasswd`, a
-regra `/etc/sudoers.d/90-setupvibe-<name>` validada com `visudo -cf`. Grava
-`user` e `nopasswd` em `config.json`.
+Cria o usuário e seu diretório pessoal. Com `--ssh-key`, instala a chave pública. As
+modalidades administrativas atribuem o grupo `sudo` ou `wheel` no Omarchy. O primeiro
+administrador pode ser registrado como usuário de trabalho.
 
 #### Permissões
 
-Exige root. Sem nome e com terminal, pergunta o nome. Não usa
-sudo: já roda como root.
+Qualquer usuário pode consultar a lista. Para criar usuários ou conceder permissões, use
+sudo ou, no Server, root.
 
 #### Recusas e exit codes
 
-Nome ausente sem terminal: `USAGE` (2). Nome
-inválido: `USAGE` (2). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11). Etapa
-com falha: `PARTIAL` (10).
+Argumentos inválidos retornam 2, falha de etapa retorna 10, plataforma incompatível
+retorna 11 e falha de autenticação do operador retorna 13.
+
+Cancelar a leitura da senha com Ctrl+C retorna 130.
 
 #### Limites
 
-Cria um usuário por execução. A chave pode ser o texto da chave
-pública ou um arquivo; só a primeira linha do arquivo é usada. Depois de
-criar, o `init` roda como o usuário novo, não como root.
+Scripts que dependiam do sudo
+automático precisam passar `--sudo`. Para um usuário existente, use `user sudo`.
+
+Uma conta nova requer um diretório pessoal livre e um nome sem regra sudo anterior do SetupVibe.
 
 #### Exemplos
 
 ```bash
-{{bin}} user create deploy --ssh-key ~/.ssh/id_ed25519.pub   # cria com a chave do arquivo
+{{bin}} user create ana
 ```
 
 ```bash
-{{bin}} user create deploy --ssh-key "ssh-ed25519 AAAA..."   # cria com a chave no próprio argumento
+{{bin}} user create ana --sudo
 ```
 
 ```bash
-{{bin}} user create deploy --nopasswd   # cria com sudo sem senha para automação
+{{bin}} user create deploy --nopasswd
 ```
 
 ```bash
-{{bin}} user create deploy --dry-run   # plano completo sem criar nada
+{{bin}} user create deploy --sudo --ssh-key ~/.ssh/id_ed25519.pub
 ```
 
 ```bash
-{{bin}} user create deploy --json   # resultado e próximo passo em JSON
+{{bin}} user create ana --dry-run --json
+```
+
+### `{{bin}} user sudo`
+
+Concede sudo a um usuário Linux existente.
+
+#### Sintaxe
+
+```bash
+{{bin}} user sudo <name> [--nopasswd] [--dry-run]
+```
+
+#### Argumentos e options
+
+Informe o nome do usuário. Use `--nopasswd` para dispensar a senha e `--dry-run` para
+conferir o plano.
+
+#### Saída
+
+Mostra o plano ou o resultado de cada etapa.
+
+#### Efeitos persistentes
+
+Acrescenta o usuário ao grupo administrativo. O modo comum remove a regra sem senha do
+SetupVibe. O modo sem senha instala a regra depois que `visudo` a valida.
+
+#### Permissões
+
+Qualquer usuário pode consultar a lista. Para criar usuários ou conceder permissões, use
+sudo ou, no Server, root.
+
+#### Recusas e exit codes
+
+Argumentos inválidos retornam 2, falha de etapa retorna 10, plataforma incompatível
+retorna 11 e falha de autenticação do operador retorna 13.
+
+#### Limites
+
+Abra uma nova sessão para carregar os grupos do usuário. Regras de sudo externas continuam valendo.
+
+#### Exemplos
+
+```bash
+{{bin}} user sudo ana
+```
+
+```bash
+{{bin}} user sudo deploy --nopasswd
+```
+
+```bash
+{{bin}} user sudo ana --dry-run
+```
+
+```bash
+{{bin}} user sudo deploy --nopasswd --dry-run
+```
+
+```bash
+{{bin}} user sudo ana --dry-run --json
 ```
 
 ### `{{bin}} user nopasswd`

@@ -26,7 +26,9 @@ quando uma delas falha.
 | reinício | com reinício pendente, sai com 20 ou agenda a retomada com `--reboot` |
 
 O Server aceita root. Com `--user`, o `auto` cria o usuário, copia o binário
-compilado para `/usr/local/bin` e se executa de novo com `runuser`. A regra de
+compilado para `/usr/local/bin` e se executa de novo com `runuser`. Para um
+novo usuário, informe e confirme a senha no terminal ou envie-a por pipe com
+`--password-stdin`. Ao adotar um usuário existente, o instalador preserva a senha, os grupos e as regras de sudo anteriores. A regra de
 sudo sem senha que ele cria no começo é removida no fim, salvo
 `--keep-nopasswd`.
 

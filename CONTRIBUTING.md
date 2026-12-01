@@ -114,7 +114,7 @@ documentation fails `bun test`.
 
 ## Testes e CI
 
-Rode da raiz do repositório com Bun 1.4.4 ou superior. Os testes apontam
+Rode da raiz do repositório com Bun 1.4.5 ou superior. O lockfile fixa o OpenTUI em 0.9.9. Os testes apontam
 `HOME` ou `SETUPVIBE_HOME` para uma pasta temporária, então não leem nem
 gravam o `~/.setupvibe/` real.
 
@@ -242,7 +242,7 @@ que ele compartilha.
 | `.github/workflows/v2-health.yml` | diário às 06:17 UTC e manual | `inventory:health` para chaves de APT, arquivos e installers, depois `inventory:bump` como relatório de versões novas |
 | `.github/workflows/v2-macos-arm64.yml` | tags `v2.*` e manual | Apple Silicon: build, `system`, `auto --profile essencial` e `check`; fica separado porque os runners arm64 hospedados têm capacidade limitada |
 
-Todos os workflows fixam Bun 1.4.4 e instalam com `--frozen-lockfile`. O job
+Todos os workflows fixam Bun 1.4.5 e instalam com `--frozen-lockfile`. O job
 de release do `v2.yml` roda só em tags e depende de `validate`, `containers`,
 `macos` e `windows`. Os instaladores leem a versão do `version.json` na branch
 `v2`. Por isso, publique primeiro a tag (`git push origin v2.0.0-dev.N`),
@@ -251,7 +251,7 @@ nenhuma instalação busca uma versão sem binário.
 
 ## Tests and CI
 
-Run from the repository root with Bun 1.4.4 or later. The tests point `HOME` or
+Run from the repository root with Bun 1.4.5 or later. The lockfile resolves OpenTUI 0.9.9. The tests point `HOME` or
 `SETUPVIBE_HOME` at a temporary folder, so they do not read or write the real
 `~/.setupvibe/`.
 
@@ -379,7 +379,7 @@ shares.
 | `.github/workflows/v2-health.yml` | daily at 06:17 UTC and manual | `inventory:health` for APT keys, archives and installers, then `inventory:bump` as a report of newer versions |
 | `.github/workflows/v2-macos-arm64.yml` | tags `v2.*` and manual | Apple Silicon: build, `system`, `auto --profile essencial` and `check`; kept apart because the hosted arm64 runners are capacity constrained |
 
-All workflows pin Bun 1.4.4 and install with `--frozen-lockfile`. The
+All workflows pin Bun 1.4.5 and install with `--frozen-lockfile`. The
 `v2.yml` release job runs only on tags and needs `validate`, `containers`,
 `macos` and `windows`. The installers read the version from `version.json` on
 the `v2` branch. Push the tag first (`git push origin v2.0.0-dev.N`), wait

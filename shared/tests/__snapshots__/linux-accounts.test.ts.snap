@@ -1,0 +1,142 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`quadro de referência do painel de contas em 80×24 1`] = `
+"╭─ Contas Linux (3) ───────────╮
+│ ▸ root  ·  UID 0             │
+│   ana  ·  UID 1001           │
+│   worker  ·  UID 900         │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│ Enter  Abrir ficha           │
+│ n  Criar usuário             │
+│ s  Atribuir sudo             │
+│ /  Filtrar por nome ou UID   │
+╰──────────────────────────────╯"
+`;
+
+exports[`quadro de referência do painel de contas em 130×40 1`] = `
+"╭─ Contas Linux (3) ───────────────────────────────╮
+│ ▸ root  ·  UID 0                                 │
+│   ana  ·  UID 1001                               │
+│   worker  ·  UID 900                             │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│                                                  │
+│ Enter  Abrir ficha                               │
+│ n  Criar usuário                                 │
+│ s  Atribuir sudo                                 │
+│ /  Filtrar por nome ou UID                       │
+╰──────────────────────────────────────────────────╯"
+`;
+
+exports[`modal de criação em 80×24 1`] = `
+"           ╭─ Criar usuário ────────────────────────────────────────╮
+           │                                                        │
+           │  Nome da conta                                         │
+           │  ana                                                   │
+           │  Escolha a permissão                                   │
+           │  ◉  0  Sem sudo                                        │
+           │  ○  1  Sudo com senha                                  │
+           │  ○  2  Sudo sem senha                                  │
+           │  Senha do usuário                                      │
+           │                                                        │
+           │  Confirmar senha                                       │
+           │                                                        │
+           │  Chave pública SSH (opcional)                          │
+           │                                                        │
+           │                                                        │
+           │   Criar usuário    Cancelar                            │
+           │  Tab campos · ↑↓ permissão · Enter avança · Esc sai    │
+           │                                                        │
+           ╰────────────────────────────────────────────────────────╯"
+`;
+
+exports[`modal de criação em 130×40 1`] = `
+"                                    ╭─ Criar usuário ────────────────────────────────────────╮
+                                    │                                                        │
+                                    │  Nome da conta                                         │
+                                    │  ana                                                   │
+                                    │  Escolha a permissão                                   │
+                                    │  ◉  0  Sem sudo                                        │
+                                    │  ○  1  Sudo com senha                                  │
+                                    │  ○  2  Sudo sem senha                                  │
+                                    │  Senha do usuário                                      │
+                                    │                                                        │
+                                    │  Confirmar senha                                       │
+                                    │                                                        │
+                                    │  Chave pública SSH (opcional)                          │
+                                    │                                                        │
+                                    │                                                        │
+                                    │   Criar usuário    Cancelar                            │
+                                    │  Tab campos · ↑↓ permissão · Enter avança · Esc sai    │
+                                    │                                                        │
+                                    ╰────────────────────────────────────────────────────────╯"
+`;
+
+exports[`duplo clique abre a conta apontada e Esc preserva filtro e seleção em 80×24 1`] = `
+"╭─ Contas Linux (2/3) ─────────╮
+│ ╭─ Detalhes da conta ──────────────────────────────────────────────────────╮
+│ │  Nome da conta  andre                                                    │
+│ │  Nome e descrição (GECOS)  André Silva                                   │
+│ │  UID  1002                                                               │
+│ │  GID  100                                                                │
+│ │  Diretório pessoal  /srv/andre                                           │
+│ │  Shell  /bin/zsh                                                         │
+│ │  Grupo principal  equipe                                                 │
+│ │  Grupos  equipe, wheel                                                   │
+│ │  Regras sudo  (ALL) NOPASSWD: ALL                                        │
+│ │  Senha de login  Definida                                                │
+│ │  Última alteração de senha  2026-11-27                                   │
+│ │  Expiração da senha  Nunca                                               │
+│ │  Desativação após expirar  Nunca                                         │
+│ │  Expiração da conta  Nunca                                               │
+│ │  Intervalo mínimo entre senhas (dias)  0                                 │
+│ │  Validade máxima da senha (dias)  90                                     │
+│ │  Aviso de expiração (dias)  7                                            │
+│ │                                                                          │
+│ │                                                                          │
+│ │  ↑↓ Rolar   Esc Fechar                                                   │
+│ ╰──────────────────────────────────────────────────────────────────────────╯
+╰──────────────────────────────╯"
+`;

@@ -75,7 +75,7 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     key: "tui.theme",
     type: "enum",
     default: "night",
-    values: ["night", "day"],
+    values: ["night", "day", "terminal"],
     description: "TUI palette. `night` is the default modern unix palette.",
   },
   {

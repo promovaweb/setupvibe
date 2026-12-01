@@ -29,7 +29,7 @@ instalar o que falta. Um clique no passo abre o módulo onde ele se resolve.
 | Cartão | O que resume |
 | --- | --- |
 | Inventário | barra de progresso, itens por status e uma barra por categoria |
-| Usuário | usuário, pendências da checklist e estado do sudo |
+| Usuários | usuários Linux, criação, concessão de sudo e checklist do usuário de trabalho |
 | Doctor | problemas, avisos, estado do `init` e os primeiros achados |
 | Logs | última execução, eventos com falha e as execuções anteriores |
 | Tailscale | estado, IP, tailnet e máquinas online, a cada 15 segundos |
@@ -47,9 +47,9 @@ No rodapé, as teclas do módulo aparecem separadas das globais. Use `?` para
 consultar a lista completa ou `q` para sair. Esses dois controles permanecem
 visíveis quando o terminal fica estreito e as últimas teclas deixam de caber.
 
-`L` alterna o idioma e grava em `tui.language`. `T` alterna entre o tema escuro
-(`night`) e o claro (`day`), grava em `tui.theme` e pode ser acionado pelo ícone
-de lua ou sol no cabeçalho. Com `SETUPVIBE_LANG` definida, o idioma fica fixo nas
+`L` alterna o idioma e grava em `tui.language`. `T` alterna entre as paletas
+`night`, `day` e `terminal`, grava em `tui.theme` e pode ser acionado pelo ícone
+de tema no cabeçalho. Com `SETUPVIBE_LANG` definida, o idioma fica fixo nas
 próximas execuções.
 
 ## Teclas
@@ -102,6 +102,19 @@ concluídos e o tempo decorrido em segundos. Os últimos passos aparecem com
 usam o log da execução. Ao terminar, a borda fica verde ou vermelha e você pode
 pressionar qualquer tecla para voltar aos detalhes.
 
+## Consultar e criar usuários no Linux
+
+Em **Usuários**, dê um duplo clique no nome ou selecione a conta e pressione
+Enter. O modal mostra os identificadores, os grupos, o diretório pessoal,
+o shell, as regras sudo e a situação da senha e da conta. Dados protegidos
+aparecem como indisponíveis quando o Linux restringe a consulta. Esc fecha
+os detalhes e mantém a seleção e o filtro.
+
+Em **Usuários**, tecle `n` para abrir **Criar usuário**. Preencha o nome,
+a permissão, a senha local e a confirmação. A senha também é obrigatória para
+quem recebe sudo sem senha. Para autorizar o login por SSH, cole a chave pública no campo opcional. Use Tab para navegar e Enter no botão de criação.
+Esc fecha o modal.
+
 ## Doctor e Logs
 
 O módulo Doctor agrupa os mesmos achados do `setupvibe desktop doctor`: problemas,
@@ -134,7 +147,8 @@ leitura nova.
 
 ## Tema, ícones e mouse
 
-Duas paletas definem os temas: `night` (o padrão) e `day`. As
+A paleta `terminal` usa as cores ANSI do seu terminal. O SetupVibe também oferece
+`night` (padrão) e `day`. As
 cores têm nome de papel (`accent`, `textDim`, `border`), então a troca de paleta
 não muda as telas. A escolha fica em `tui.theme`.
 

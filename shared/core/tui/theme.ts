@@ -1,35 +1,46 @@
 /**
  * Modern unix TUI theme.
  *
- * Two palettes: `night` (default) and `day`. Color names follow their role
+ * Branded palettes: `night` (default) and `day`. Color names follow their role
  * in the interface, not the hue, so switching palettes never touches the
  * screens. Rounded borders, dimmed labels and strong values build the visual
  * hierarchy. The choice comes from `tui.theme` in settings.json.
  */
+import { RGBA, type ColorInput } from "@opentui/core";
 import { readSettings, getPath } from "../config/settings.ts";
 
 export interface Theme {
-  name: string;
-  background: string;
-  surface: string;
-  surfaceHigh: string;
-  border: string;
-  borderActive: string;
-  text: string;
-  textDim: string;
-  textStrong: string;
-  accent: string;
-  accentSecondary: string;
-  ok: string;
-  warn: string;
-  error: string;
-  barBackground: string;
-  barText: string;
-  keyBackground: string;
-  keyText: string;
+  name: "night" | "day" | "terminal";
+  background: ColorInput;
+  surface: ColorInput;
+  surfaceHigh: ColorInput;
+  border: ColorInput;
+  borderActive: ColorInput;
+  text: ColorInput;
+  textDim: ColorInput;
+  textStrong: ColorInput;
+  accent: ColorInput;
+  accentSecondary: ColorInput;
+  ok: ColorInput;
+  warn: ColorInput;
+  error: ColorInput;
+  barBackground: ColorInput;
+  barText: ColorInput;
+  keyBackground: ColorInput;
+  keyText: ColorInput;
 }
 
-export const themes: Record<"night" | "day", Theme> = {
+export const themes: Record<Theme["name"], Theme> = {
+  terminal: {
+    name: "terminal",
+    background: RGBA.defaultBackground(), surface: RGBA.defaultBackground(), surfaceHigh: RGBA.fromIndex(0),
+    border: RGBA.fromIndex(8), borderActive: RGBA.fromIndex(14),
+    text: RGBA.defaultForeground(), textStrong: RGBA.defaultForeground(), textDim: RGBA.fromIndex(7),
+    accent: RGBA.fromIndex(14), accentSecondary: RGBA.fromIndex(13),
+    ok: RGBA.fromIndex(10), warn: RGBA.fromIndex(11), error: RGBA.fromIndex(9),
+    barBackground: RGBA.defaultBackground(), barText: RGBA.defaultForeground(),
+    keyBackground: RGBA.fromIndex(4), keyText: RGBA.fromIndex(15),
+  },
   night: {
     name: "night",
     background: "#1a1b26",
@@ -76,7 +87,7 @@ export const themes: Record<"night" | "day", Theme> = {
 export function currentTheme(): Theme {
   try {
     const name = getPath(readSettings(), "tui.theme");
-    if (name === "day") return themes.day;
+    if (name === "day" || name === "terminal") return themes[name];
   } catch {
     // Without readable settings, keep the default palette.
   }

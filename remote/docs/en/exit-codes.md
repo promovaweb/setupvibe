@@ -32,7 +32,7 @@ must handle the code before interpreting the message.
 | `tui` | 8 |
 | `system` | 11 |
 | `init` | 3, 5, 10, 11, 12, 13, 30 |
-| `auto` | 5, 10, 11, 12, 13, 14, 20, 30 |
+| `auto` | 5, 10, 11, 12, 13, 14, 20, 30, 130 |
 | `list` | 11 |
 | `install` | 3, 6, 10, 11 |
 | `remove` | 6, 10, 11, 130 |
@@ -42,8 +42,10 @@ must handle the code before interpreting the message.
 | `upgrade` | 5, 7, 11 |
 | `self uninstall` | 10, 130 |
 | `ssh copy-id` | 6 |
-| `user create` | 10, 11 |
-| `user nopasswd` | 10 |
+| `user list` | 6, 11 |
+| `user create` | 2, 10, 11, 13, 130 |
+| `user sudo` | 2, 10, 11, 13 |
+| `user nopasswd` | 2, 10, 11, 13 |
 | `migrate` | 10, 11, 13 |
 | `shell apply` | 10, 11 |
 | `shell remove` | 10 |

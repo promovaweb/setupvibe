@@ -11,7 +11,7 @@ with 0700, and the data files are written with 0600. All editions share the data
 | `credentials.json` | AES-256-GCM envelope with the secrets | `credentials set`, `credentials remove`, `credentials clear`, `credentials rotate-key` |
 | `master.key` | 32 bytes in hexadecimal, created on the first vault write | `credentials set` and `credentials rotate-key` |
 | `edition.json` | edition saved for this user | `setupvibe edition set`, TUI edition menu |
-| `config.json` | user, detected system, `init` record, Git identity, release channel, `network` and `migratedFromV1` | `init`, `auto`, `user create`, `migrate`; `self uninstall` deletes it |
+| `config.json` | user, detected system, `init` record, Git identity, release channel, `network` and `migratedFromV1` | `init`, `auto`, `user create`, `user sudo`, `user nopasswd`, `migrate`; `self uninstall` deletes it |
 | `selection.json` | chosen items, installed version and the status of the last check | `install`, `remove`, `update`, `auto`, `init` |
 | `external.json` | apps installed through mise outside the inventory | `install --external`, `remove --external` |
 | `last-run.json` | full result of the last `auto`, step by step | `auto` |
@@ -45,7 +45,7 @@ and today only changes by editing the file.
 | `network` | fixed `caFile` and `cacheDir` of the machine, see [Network and cache](#network-and-cache) |
 | `migratedFromV1` | date and source edition written by `migrate` |
 | `shell` | legacy place of the `agentAliases` switch; `settings.json` is read first |
-| `nopasswd` | `true` when `user create --nopasswd` created the sudo rule |
+| `nopasswd` | `true` when SetupVibe recorded passwordless sudo for the working user |
 
 The `network` block avoids repeating options on every run. Write it to
 `~/.setupvibe/config.json`; no command writes this field.
@@ -67,7 +67,7 @@ key outside the schema is accepted as text, for derived projects.
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI language; the `L` key and the `PT · EN` switch write it |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons; `false` switches to symbols every font has |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clicks on cards, items, buttons and keys, and the wheel to scroll |
-| `tui.theme` | enum | `night` | `night`, `day` | TUI palette; the `T` key and the header icon switch it and write here |
+| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI palette; the `T` key and the header icon switch it and write here |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | writes `cco`, `cxo`, `oco`, `cx` and `oc`, which start the agents without prompts; run `{{bin}} shell apply` afterwards |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reserved for derived projects; the binary sends nothing |
 

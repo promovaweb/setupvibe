@@ -37,7 +37,7 @@ export function keyValueRow(
   key: string,
   value: string,
   keyWidth: number,
-  valueColor?: string,
+  valueColor?: Theme["text"],
 ): BoxRenderable {
   const row = new BoxRenderable(renderer, { flexDirection: "row", height: 1 });
   // The key column never shrinks, so long values cannot push the labels out of line.
@@ -48,7 +48,7 @@ export function keyValueRow(
 }
 
 /** Creates aligned key/value rows. */
-export function keyValueTable(renderer: CliRenderer, theme: Theme, pairs: Array<[string, string, string?]>): BoxRenderable {
+export function keyValueTable(renderer: CliRenderer, theme: Theme, pairs: Array<[string, string, Theme["text"]?]>): BoxRenderable {
   const box = new BoxRenderable(renderer, { flexDirection: "column" });
   const width = Math.max(...pairs.map(([k]) => k.length));
   for (const [k, v, c] of pairs) box.add(keyValueRow(renderer, theme, k, v, width, c));

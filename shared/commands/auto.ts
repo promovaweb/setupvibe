@@ -14,11 +14,12 @@
  * 5. a pending restart exits with REBOOT_PENDING, or restarts and resumes
  *    with `--reboot`.
  */
-import { copyFileSync, existsSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { currentUser } from "../system/user.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { edition } from "../core/app/edition.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
+import { AppError } from "../core/app/errors.ts";
 import { blocks, color, section } from "../core/cli/format.ts";
 import type { Command, Context } from "../core/cli/registry.ts";
 import type { Inventory } from "../inventory.ts";
@@ -29,13 +30,14 @@ import { openRunLog } from "../state/log.ts";
 import { acquireLock } from "../state/lock.ts";
 import { checkDisk, checkLocale, checkMemory, checkNetworkAndClock, exitCodeOf, freeDiskGb, totalMemoryGb, type RequirementCheck } from "../init/requirements.ts";
 import { missingPrerequisites, type InitRecord } from "../init/plan.ts";
-import { userCreatePlan } from "../users/create.ts";
+import { accountPassword, PASSWORD_STDIN } from "../users/password.ts";
+import { temporarySudoRule, validateUserOptions, userCreatePlan } from "../users/create.ts";
 import { readAnswersFile, resolveAnswers, type AnswersFile } from "../auto/answers.ts";
 import { selectItems } from "../auto/selection.ts";
 import { autoPlan } from "../auto/plan.ts";
 import { checkItems } from "../auto/check.ts";
 import { confirmSecurity, CONFIRM_SECURITY_OPTION, hasAuthorizedKey } from "./security.ts";
-import { readSshKey } from "./user.ts";
+import { publicKey as readSshKey } from "../users/ssh-key.ts";
 import { planText } from "./execute.ts";
 import { mergeSelection, type SelectedItem } from "../ops/inventory-ops.ts";
 import { detectV1Here } from "../legacy/v1.ts";
@@ -73,6 +75,7 @@ export function childArgs(args: string[]): string[] {
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
     const name = a.split("=")[0]!;
+    if (name === "--password-stdin") continue;
     if (ROOT_ONLY.includes(name)) {
       if (!a.includes("=")) i++;
       continue;
@@ -147,6 +150,7 @@ export function rebootSteps(user: string, command: string[]): Step[] {
 
 const OPTIONS = [
   { name: "--user", argument: { name: "name" }, description: "Optional working user for root Server runs: created with sudo, then auto continues as that user. Env: SETUPVIBE_USER." },
+  PASSWORD_STDIN,
   { name: "--ssh-key", argument: { name: "key-or-file" }, description: "SSH public key for the working user. Env: SETUPVIBE_SSH_KEY." },
   { name: "--git-name", argument: { name: "name" }, description: "Git user.name. Env: SETUPVIBE_GIT_NAME." },
   { name: "--git-email", argument: { name: "email" }, description: "Git user.email. Env: SETUPVIBE_GIT_EMAIL." },
@@ -170,6 +174,25 @@ const OPTIONS = [
   { name: "--skip-network-check", description: "Skip the network and clock check.", hidden: true },
   ...NETWORK_OPTIONS,
 ] as const;
+
+/** Transfere o provisionamento para a conta de trabalho sem repassar sua senha. */
+async function runAsWorkingUser(name: string, securityConfirmed: boolean) {
+  let self = selfArgv();
+  if (self.length === 1) {
+    // The user phase needs a binary it can read; root may run it from /root.
+    const target = `/usr/local/bin/${manifest.bin}`;
+    if (!existsSync(target) || realpathSync(self[0]!) !== realpathSync(target)) copyFileSync(self[0]!, target);
+    self = [target];
+  }
+  const child = Bun.spawn(["runuser", "-u", name, "--", "env", "SETUPVIBE_AUTO_CREATED_NOPASSWD=0", ...self, ...autoChildArgs(securityConfirmed)], {
+    stdin: "ignore",
+    stdout: "inherit",
+    stderr: "inherit",
+    env: process.env,
+  });
+  const code = await child.exited;
+  return { code: code as ExitCode, data: { phase: "root", user: name, childExitCode: code }, text: "" };
+}
 
 async function run(ctx: Context) {
   applyNetworkOptions(ctx.options);
@@ -195,9 +218,19 @@ async function run(ctx: Context) {
   // Root phase: create the working user, then run again as that user.
   if (isRoot() && answers.user) {
     let steps: Step[];
+    let temporary: ReturnType<typeof temporarySudoRule> | undefined;
     try {
-      steps = userCreatePlan({ name: answers.user, system, sshKey: readSshKey(answers.sshKey), nopasswd: true });
+      const options = { name: answers.user, system, sshKey: readSshKey(answers.sshKey), sudo: true, nopasswd: answers.keepNopasswd };
+      validateUserOptions(options);
+      const exists = Bun.spawnSync(["id", "-u", answers.user], { stdout: "ignore", stderr: "ignore" }).exitCode === 0;
+      const password = dryRun || exists ? undefined : await accountPassword(ctx);
+      steps = userCreatePlan({ ...options, password, adoptExisting: exists });
+      if (!answers.keepNopasswd) {
+        temporary = temporarySudoRule(answers.user);
+        steps.push(temporary.step);
+      }
     } catch (e) {
+      if (e instanceof AppError) throw e;
       return { code: ExitCode.USAGE, data: { error: String(e) }, text: `✗ ${(e as Error).message}` };
     }
     if (dryRun) {
@@ -207,21 +240,11 @@ async function run(ctx: Context) {
     if (results.some((r) => r.status === "fail")) {
       return { code: ExitCode.PARTIAL, data: { phase: "root", results }, text: `✗ Could not create ${answers.user}: ${results.find((r) => r.status === "fail")?.message}` };
     }
-    let self = selfArgv();
-    if (self.length === 1) {
-      // The user phase needs a binary it can read; root may run it from /root.
-      const target = `/usr/local/bin/${manifest.bin}`;
-      if (!existsSync(target) || realpathSync(self[0]!) !== realpathSync(target)) copyFileSync(self[0]!, target);
-      self = [target];
+    try {
+      return await runAsWorkingUser(answers.user, securityConfirmed);
+    } finally {
+      if (temporary) rmSync(temporary.path, { force: true });
     }
-    const child = Bun.spawn(["runuser", "-u", answers.user, "--", "env", "SETUPVIBE_AUTO_CREATED_NOPASSWD=1", ...self, ...autoChildArgs(securityConfirmed)], {
-      stdin: "ignore",
-      stdout: "inherit",
-      stderr: "inherit",
-      env: process.env,
-    });
-    const code = await child.exited;
-    return { code: code as ExitCode, data: { phase: "root", user: answers.user, childExitCode: code }, text: "" };
   }
 
   // User phase.
@@ -321,7 +344,7 @@ export const autoCommand: Command = {
   longDescription:
     "Answers come from options, environment variables or --config. As root, --user creates the working user and auto continues as it. Without a profile, the whole inventory compatible with this system is installed; GUI items are skipped on headless machines.",
   options: OPTIONS,
-  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.ROOT, ExitCode.SUDO_PASSWORD, ExitCode.DISK_SPACE, ExitCode.NETWORK_OR_API, ExitCode.REBOOT_PENDING, ExitCode.LOCKED],
+  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.ROOT, ExitCode.SUDO_PASSWORD, ExitCode.DISK_SPACE, ExitCode.NETWORK_OR_API, ExitCode.REBOOT_PENDING, ExitCode.LOCKED, ExitCode.INTERRUPTED],
   examples: [
     `${manifest.bin} auto --dry-run`,
     `${manifest.bin} auto --user deploy --ssh-key "ssh-ed25519 AAAA..."`,

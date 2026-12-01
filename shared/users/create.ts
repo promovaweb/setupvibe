@@ -1,25 +1,20 @@
-/**
- * `user create`: the working user that owns the SetupVibe installation.
- *
- * On a fresh server only root exists. This command is one of the two that
- * run as root (spec section 3): it creates the user, adds it to the sudo
- * group, installs an SSH public key and, when asked, a sudoers rule without
- * password. The rule is validated with `visudo -c` before it is moved into
- * place, so a bad file never locks sudo.
- */
+/** Planos compartilhados de criação de contas Linux e concessão de sudo. */
 import type { System } from "../inventory.ts";
+import { installKey, parsePublicKey } from "./ssh-key.ts";
+import { validPassword } from "./password.ts";
 import type { Step } from "../exec/runner.ts";
 
 /** Valid Linux user names (conservative subset of useradd rules). */
 export const USER_NAME = /^[a-z_][a-z0-9_-]{0,31}$/;
 
-/** Valid SSH public key line. */
-export const SSH_KEY = /^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/=]+( [^\n]*)?$/;
-
 export interface UserCreateOptions {
   name: string;
   system: System;
   sshKey?: string;
+  sudo?: boolean;
+  password?: string;
+  /** O instalador pode continuar com a conta de trabalho que já existe. */
+  adoptExisting?: boolean;
   /** Sudo without password (temporary in `auto`, spec section 9). */
   nopasswd?: boolean;
   /** Login shell; bash by default, zsh is set later by the shell items. */
@@ -33,6 +28,7 @@ export function sudoGroup(system: System): string {
 
 /** Path of the SetupVibe sudoers rule for a user. */
 export function sudoersPath(name: string): string {
+  if (!USER_NAME.test(name) || name === "root") throw new Error("Invalid user name for a sudo rule.");
   return `/etc/sudoers.d/90-setupvibe-${name}`;
 }
 
@@ -44,37 +40,55 @@ export function sudoersPath(name: string): string {
 export function validateUserOptions(o: UserCreateOptions): void {
   if (!USER_NAME.test(o.name)) throw new Error(`Invalid user name: ${o.name}. Use lowercase letters, digits, - and _.`);
   if (o.name === "root") throw new Error("The working user cannot be root.");
-  if (o.sshKey !== undefined && !SSH_KEY.test(o.sshKey.trim())) throw new Error("The SSH key must be a single public key line, such as ssh-ed25519 AAAA...");
+  if (o.sshKey !== undefined) parsePublicKey(o.sshKey);
   if (o.system === "macos" || o.system === "windows") throw new Error(`user create is not available on ${o.system}; create the account in the system settings.`);
 }
+
+// useradd começa com o login bloqueado. Só depois de o PAM aceitar a senha
+// o plano habilita sudo ou SSH. Em caso de falha, desfaz a criação desta execução.
+const CREATE_WITH_PASSWORD = [
+  "set -eu",
+  "unset password",
+  'IFS= read -r password && [ -n "$password" ] || { echo "Missing account password" >&2; exit 1; }',
+  `base=$(useradd -D | sed -n 's/^HOME=//p')`,
+  'case "$base" in /*) ;; *) echo "Invalid useradd home directory" >&2; exit 1 ;; esac',
+  'home=${base%/}/$1',
+  'for path in "$home" "$3"; do if [ -e "$path" ] || [ -L "$path" ]; then echo "Home or sudo rule already exists." >&2; exit 1; fi; done',
+  'useradd --create-home --home-dir "$home" --shell "$2" -- "$1"',
+  `trap 'userdel --remove -- "$1"' EXIT`,
+  `trap 'exit 1' HUP INT TERM`,
+  `printf '%s:%s\\n' "$1" "$password" | chpasswd >/dev/null 2>&1 || { echo "The system could not set the account password." >&2; exit 1; }`,
+  "trap - EXIT HUP INT TERM",
+].join("\n");
 
 /** Steps that create the user. Run as root. */
 export function userCreatePlan(o: UserCreateOptions): Step[] {
   validateUserOptions(o);
-  const group = sudoGroup(o.system);
-  const home = `/home/${o.name}`;
-  const steps: Step[] = [
-    {
-      id: "user",
-      description: `Create the user ${o.name} with a home folder and the ${group} group`,
-      skipIf: { argv: ["id", "-u", o.name] },
-      commands: [{ argv: ["useradd", "--create-home", "--shell", o.shell ?? "/bin/bash", "--groups", group, o.name], sudo: true }],
-    },
-    {
-      id: "group",
-      description: `Make sure ${o.name} is in the ${group} group`,
-      commands: [{ argv: ["usermod", "--append", "--groups", group, o.name], sudo: true }],
-    },
-  ];
+  if (o.password !== undefined && !validPassword(o.password)) throw new Error("Invalid account password.");
+  const admin = o.sudo || o.nopasswd;
+  const steps: Step[] = [o.adoptExisting ? {
+    id: "user", description: `Adopt existing login ${o.name}`, stopOnFailure: true,
+    commands: [{ argv: ["id", "-u", o.name] }],
+  } : {
+    id: "user",
+    description: `Create ${o.name} with a home folder and a local password`,
+    stopOnFailure: true,
+    commands: [{
+      argv: ["sh", "-c", CREATE_WITH_PASSWORD, "setupvibe-user", o.name, o.shell ?? "/bin/bash", sudoersPath(o.name)],
+      sudo: true,
+      input: o.password === undefined ? undefined : `${o.password}\n`,
+    }],
+  }];
+  if (admin && !o.adoptExisting) steps.push(groupStep(o.name, o.system));
   if (o.sshKey) {
+    // O OpenSSH verifica a chave inteira antes de qualquer alteração da conta.
+    steps[0]!.commands.unshift({ argv: ["ssh-keygen", "-lf", "-"], input: o.sshKey + "\n" });
     steps.push({
       id: "ssh-key",
-      description: `Install the SSH public key in ${home}/.ssh/authorized_keys`,
+      stopOnFailure: true,
+      description: `Install the SSH public key for ${o.name}`,
       commands: [
-        { argv: ["install", "-d", "-m", "0700", "-o", o.name, "-g", o.name, `${home}/.ssh`], sudo: true },
-        { argv: ["sh", "-c", 'f="$1"; touch "$f"; grep -qxF "$2" "$f" || printf "%s\\n" "$2" >> "$f"', "sh", `${home}/.ssh/authorized_keys`, o.sshKey.trim()], sudo: true },
-        { argv: ["chown", `${o.name}:${o.name}`, `${home}/.ssh/authorized_keys`], sudo: true },
-        { argv: ["chmod", "0600", `${home}/.ssh/authorized_keys`], sudo: true },
+        { argv: ["runuser", "-u", o.name, "--", "sh", "-c", installKey], sudo: true, input: o.sshKey + "\n" },
       ],
     });
   }
@@ -82,19 +96,44 @@ export function userCreatePlan(o: UserCreateOptions): Step[] {
   return steps;
 }
 
-/** Step that writes the NOPASSWD rule, validated before it is installed. */
+/** Conserva os grupos suplementares da conta e interrompe o plano se ela não existir. */
+function groupStep(name: string, system: System): Step {
+  const group = sudoGroup(system);
+  return { id: "group", description: `Add ${name} to ${group}`, stopOnFailure: true,
+    commands: [{ argv: ["usermod", "--append", "--groups", group, name], sudo: true }] };
+}
+
+export function userSudoPlan(name: string, system: System, nopasswd: boolean): Step[] {
+  validateUserOptions({ name, system });
+  return [groupStep(name, system), nopasswd ? nopasswdStep(name) : removeNopasswdStep(name)];
+}
+
+/** Cada execução valida um arquivo temporário próprio no diretório protegido. */
 export function nopasswdStep(name: string): Step {
-  const target = sudoersPath(name);
-  const tmp = `${target}.tmp`;
+  return installRuleStep(name, sudoersPath(name));
+}
+
+/** A fase root remove apenas a regra temporária desta execução. */
+export function temporarySudoRule(name: string) {
+  const path = `${sudoersPath(name)}-auto-${crypto.randomUUID()}`;
+  return { path, step: installRuleStep(name, path) };
+}
+
+function installRuleStep(name: string, target: string): Step {
+  const installRule = [
+    'set -eu',
+    'tmp=$(mktemp "${1}.XXXXXXXX")',
+    `trap 'rm -f -- "$tmp"' EXIT`,
+    'cat > "$tmp"',
+    'chmod 0440 "$tmp"',
+    'visudo -cf "$tmp"',
+    'mv -f -- "$tmp" "$1"',
+  ].join("\n");
   return {
     id: "sudo-nopasswd",
-    description: `Allow ${name} to use sudo without a password (${target})`,
-    commands: [
-      { argv: ["tee", tmp], sudo: true, input: `# Managed by SetupVibe. Remove with: setupvibe user nopasswd --remove ${name}\n${name} ALL=(ALL) NOPASSWD:ALL\n` },
-      { argv: ["chmod", "0440", tmp], sudo: true },
-      { argv: ["visudo", "-cf", tmp], sudo: true },
-      { argv: ["mv", tmp, target], sudo: true },
-    ],
+    description: `Allow ${name} to use sudo without a password`,
+    commands: [{ argv: ["sh", "-c", installRule, "sh", target], sudo: true,
+      input: `# Managed by SetupVibe\n${name} ALL=(ALL) NOPASSWD:ALL\n` }],
   };
 }
 

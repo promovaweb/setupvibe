@@ -129,6 +129,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   let clock: TextRenderable | undefined;
   const tickClock = () => {
     if (!clock) return;
+    clock.visible = renderer.width >= 100;
     const now = new Date();
     clock.content = `${icon("clock")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   };
@@ -352,8 +353,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     crumb = new TextRenderable(renderer, { content: "", flexShrink: 0, bg: theme.barBackground });
     brand.add(crumb);
     header.add(brand);
-    header.add(new BoxRenderable(renderer, { flexGrow: 1, flexShrink: 1, minWidth: 0 }));
-    const system = new TextRenderable(renderer, { content: systemSummary(), fg: theme.textDim, flexShrink: 1, minWidth: 0, wrapMode: "none", height: 1, bg: theme.barBackground });
+    const system = new TextRenderable(renderer, { content: systemSummary(), fg: theme.textDim, flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 0, wrapMode: "none", height: 1, bg: theme.barBackground });
     header.add(system);
     // Language switch: the active language is highlighted; a click or L switches it.
     const pt = tuiLanguage() === "pt-BR";
@@ -369,7 +369,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     };
     header.add(languageSwitch);
     // Theme switch: moon for the dark palette, sun for the light one; a click or T switches it.
-    const themeSwitch = new TextRenderable(renderer, { content: ` ${icon(theme.name === "day" ? "day" : "night")} `, fg: theme.accent, flexShrink: 0, selectable: false, bg: theme.barBackground });
+    const themeSwitch = new TextRenderable(renderer, { content: ` ${icon(theme.name)} `, fg: theme.accent, flexShrink: 0, selectable: false, bg: theme.barBackground });
     themeSwitch.onMouseDown = (e) => {
       e.stopPropagation();
       switchTheme();
@@ -401,7 +401,8 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
 
   /** Switches between the dark and light palettes, saves the choice and rebuilds in place. */
   const switchTheme = () => {
-    theme = theme.name === "day" ? themes.night : themes.day;
+    const nextTheme = { night: themes.day, day: themes.terminal, terminal: themes.night };
+    theme = nextTheme[theme.name];
     context.theme = theme;
     renderer.setBackgroundColor(theme.background);
     try {
@@ -422,8 +423,8 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   /** Handles a key by name: the open screen first, then the global keys. */
   function handle(name: string): void {
     if (picker) return pickKey(name);
-    if (name === "E") return openPicker();
     if (active?.onKey?.(name, context)) return;
+    if (name === "E") return openPicker();
     const onHome = active === home;
     switch (name) {
       case "q":
@@ -455,8 +456,11 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   }
 
   const onKey = (key: KeyEvent) => {
+    // O editor recebe texto, colagem e Enter sem disparar atalhos globais.
+    if (renderer.currentFocusedEditor && key.name !== "escape") return;
     // Shift+l is L (language); plain l stays with the screens.
     handle(key.shift && ["l", "t", "e"].includes(key.name) ? key.name.toUpperCase() : key.name);
+    if (renderer.currentFocusedEditor) key.preventDefault();
   };
   renderer.keyInput.on("keypress", onKey);
   renderer.once("destroy", () => {

@@ -103,6 +103,7 @@ const PLAIN: Record<string, string> = {
 };
 
 let enabled: boolean | undefined;
+const ASCII: Record<string, string> = { back: "<", update: "^", check: "x", uncheck: "_", ok: "+", error: "x" };
 
 /** True when Nerd Font icons are on (`tui.icons`, SETUPVIBE_ICONS). */
 export function iconsEnabled(): boolean {
@@ -123,5 +124,8 @@ export function resetIcons(): void {
 
 /** Icon for a module, category or state; empty when unknown. */
 export function icon(name: string): string {
-  return (iconsEnabled() ? NERD[name] : PLAIN[name]) ?? "";
+  if (iconsEnabled()) return NERD[name] ?? "";
+  const plain = PLAIN[name] ?? "";
+  if (process.env.TERM !== "dumb" || /^[\x20-\x7e]*$/.test(plain)) return plain;
+  return ASCII[name] ?? name.charAt(0).toUpperCase();
 }

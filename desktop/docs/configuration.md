@@ -12,7 +12,7 @@ As edições compartilham a pasta de dados e o prefixo `SETUPVIBE_`.
 | `credentials.json` | envelope AES-256-GCM com os segredos | `credentials set`, `credentials remove`, `credentials clear`, `credentials rotate-key` |
 | `master.key` | 32 bytes em hexadecimal, criados na primeira gravação do cofre | `credentials set` e `credentials rotate-key` |
 | `edition.json` | edição salva para o usuário atual | `setupvibe edition set`, menu de edições da TUI |
-| `config.json` | usuário, sistema detectado, registro do `init`, identidade do Git, canal de release, `network` e `migratedFromV1` | `init`, `auto`, `user create`, `migrate`; o `self uninstall` apaga |
+| `config.json` | usuário, sistema detectado, registro do `init`, identidade do Git, canal de release, `network` e `migratedFromV1` | `init`, `auto`, `user create`, `user sudo`, `user nopasswd`, `migrate`; o `self uninstall` apaga |
 | `selection.json` | itens escolhidos, versão instalada e status do último check | `install`, `remove`, `update`, `auto`, `init` |
 | `external.json` | apps instalados pelo mise fora do inventário | `install --external`, `remove --external` |
 | `last-run.json` | resultado completo do último `auto`, passo por passo | `auto` |
@@ -46,7 +46,7 @@ exceção e hoje só muda editando o arquivo.
 | `network` | `caFile` e `cacheDir` fixos da máquina, ver [Rede e cache](#rede-e-cache) |
 | `migratedFromV1` | data e edição de origem gravadas pelo `migrate` |
 | `shell` | lugar antigo do interruptor `agentAliases`; o `settings.json` é lido primeiro |
-| `nopasswd` | `true` quando `user create --nopasswd` criou a regra de sudo |
+| `nopasswd` | `true` quando o SetupVibe registrou sudo sem senha para o usuário de trabalho |
 
 O bloco `network` evita repetir opção em toda execução. Grave-o no
 `~/.setupvibe/config.json`; não há command que escreva esse campo.
@@ -68,7 +68,7 @@ fora do schema é aceita como texto, para projetos derivados.
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI; a tecla `L` e o seletor `PT · EN` gravam aqui |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font; `false` troca por símbolos que toda fonte tem |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique em cartões, itens, botões e teclas, e roda para rolar |
-| `tui.theme` | enum | `night` | `night`, `day` | paleta da TUI; a tecla `T` e o ícone no cabeçalho trocam e gravam aqui |
+| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | paleta da TUI; a tecla `T` e o ícone no cabeçalho trocam e gravam aqui |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | escreve `cco`, `cxo`, `oco`, `cx` e `oc`, que abrem os agentes sem confirmação; rode `{{bin}} shell apply` depois |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reservado para projetos derivados; o binário não envia nada |
 

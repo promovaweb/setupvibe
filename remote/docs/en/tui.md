@@ -26,7 +26,7 @@ TUI runs where the binary runs.
 | Number and module | What it shows |
 | --- | --- |
 | 1 Inventory | installed, available and failing items, by category |
-| 2 User | working account, permissions, folders and `init` state |
+| 2 Users | Linux accounts and the working account checklist |
 | 3 Doctor | problems, warnings and passing items, the same as `doctor` |
 | 4 Logs | runs and events from `~/.setupvibe/logs` |
 | 5 Tailscale | device, IP, tailnet, published services and network check |
@@ -45,7 +45,7 @@ The Home card summarises the state and the recommended next step. A click or
 | `1` to `7` | open the module with that number |
 | `Esc`, `Backspace` | back to the Home; on the Home, `Esc` quits |
 | `L` | switch the language between Portuguese and English |
-| `T` | switch the `night` and `day` palettes |
+| `T` | switch the `night`, `day` and `terminal` palettes |
 | `?` | show or hide the help |
 | `q`, `Ctrl+C` | quit |
 
@@ -58,6 +58,12 @@ In Tailscale, `j` and `k` choose the tailnet machine, `n` runs `netcheck` and
 for connection, `l` opens the login with URL and QR. Approval in the tailnet is
 still an administration step.
 
+## Linux accounts
+
+Filter by name or UID with `/`. Click a row or use the arrow keys to select it. Enter or a double-click opens its details, including groups, home, shell, sudo rules and password expiry when readable. Esc closes the details and preserves the filter and selection.
+
+Press `n` to create an account. Enter the name, access mode and local password twice. You can paste a public SSH key. Tab moves between fields and Enter on **Create user** submits the form. To grant sudo to an existing login, press `s`, select ordinary or passwordless sudo and confirm. Press `u` to reload.
+
 ## Language, theme and icons
 
 The `PT · EN` selector in the header and the `L` key switch the language; the
@@ -65,6 +71,8 @@ choice goes to `tui.language`. `T` switches the theme and saves it in
 `tui.theme`. Icons use the Nerd Font, which is an inventory item and does not
 come from `init`. On a terminal without that font, run
 `{{bin}} config set tui.icons false` or export `SETUPVIBE_ICONS=0`.
+
+With icons disabled and `TERM=dumb`, module icons use ASCII.
 
 ## Settings
 

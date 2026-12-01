@@ -2,7 +2,8 @@
 
 Open `setupvibe` in an interactive terminal. On first launch, the
 menu suggests Omarchy when it finds `/usr/share/omarchy`, Desktop with a
-graphical session, or Server on headless Linux. Use the arrows and press
+graphical session, Remote on headless Debian or Ubuntu, and Server on other
+supported headless Linux systems. Use the arrows and press
 Enter to save. On later launches, the saved edition appears in the header.
 Press `E` or click the edition to change the preference.
 
@@ -18,7 +19,7 @@ module. The numbers follow the module order, not the grid position.
 | Number and module | Grid position | What the card sums up |
 | --- | --- | --- |
 | 1 Inventory | first row, left | progress bar, items by status and one bar per category |
-| 2 User | second row | user, checklist pendings and the sudo state |
+| 2 Users | second row | user, checklist pendings and the sudo state |
 | 3 Doctor | first row, centre | problems, warnings, `init` state and the first three findings, the same as the module and translated |
 | 4 Logs | second row | last run, failed events, a strip with the last 16 runs and the list of the previous ones |
 | 5 Tailscale | second row | state, IP, tailnet and the online machines, refreshed every 15 seconds |
@@ -65,6 +66,8 @@ The TUI opens on the Home, or on the module of `tui.initialTab` in
 than 110 columns or 32 rows, the Inventory narrows the columns, shortens the
 detail panel and reduces the spacing; the lists scroll when they do not fit.
 
+With icons disabled and `TERM=dumb`, module icons use ASCII.
+
 ## Global keys
 
 | Key | Action |
@@ -74,7 +77,7 @@ detail panel and reduces the spacing; the lists scroll when they do not fit.
 | `1` to `7` | open the module with that number, from anywhere |
 | `Esc`, `Backspace` | go back to the Home; on the Home, `Esc` quits |
 | `L` | switch the language (PT · EN) |
-| `T` | switch between the `night` and `day` palettes |
+| `T` | switch between the `night`, `day` and `terminal` palettes |
 | `?` | show or hide the key help |
 | `q`, `Ctrl+C` | quit |
 
@@ -95,7 +98,7 @@ detail panel and reduces the spacing; the lists scroll when they do not fit.
 | Inventory | `s` | cycle the filter: all, actionable, installed, problems |
 | Inventory | `i` | install the marked items, or the current item when nothing is marked |
 | Inventory | `r` | remove the marked items, or the current item when nothing is marked |
-| User | none | read-only module; the global keys are enough |
+| Users | ↑/↓, n, s, u | select an account, create a user, grant sudo and refresh the list |
 | Doctor | `f` | apply the safe fixes |
 | Doctor | `u` | run the check again |
 | Logs | `j` `k`, `↓` `↑` | change the run shown on the right |
@@ -130,11 +133,14 @@ the last steps with `✓` (ok), `✗` (failure) and `↷` (skipped), and the err
 message of each failure, read from the run log. When it ends, the border turns
 green or red; any key goes back to the details.
 
-**User.** Two panels: who the user is (user, edition, system, variant and the
-data folder) and the checklist grouped in Permissions, Folders and SetupVibe,
-with the `sudo` or `wheel` group, sudo without a password, the mode of
-`~/.setupvibe`, `~/.ssh` and `authorized_keys`, the `init` and the `cco`, `cxo`
-and `oco` aliases.
+**Users.** On Linux, filter by name or UID with `/`. Press `n` to open
+**Create user**. Enter the name, choose ordinary access, sudo with a password
+or passwordless sudo, then enter and confirm the local password.
+Paste a public SSH key in the optional field to authorize SSH login. Tab moves between
+fields, the arrow keys select access and Enter activates **Create user**.
+Esc cancels. To grant sudo to an existing user, select the name and press `s`.
+Double-click the name or press Enter to see account details, groups and sudo rules.
+Esc closes the dialog and returns to the selected account.
 
 **Doctor.** The same findings as `doctor`, grouped into problems, warnings and
 passing items, with the command that fixes each one. The finding and fix text
@@ -171,7 +177,7 @@ language.
 
 ## Theme
 
-Two palettes in `shared/core/tui/theme.ts`: `night` (the default) and `day`. The
+The `terminal` palette uses the terminal’s ANSI colors. The SetupVibe palettes are `night` (default) and `day`. The
 `T` key or the header button switch them and write `tui.theme`. Colors have role names (`accent`, `textDim`,
 `border`), not hue names, so a palette change does not require editing the screens.
 

@@ -2,7 +2,8 @@
 
 Abra `setupvibe` em um terminal interativo. No primeiro uso, o menu
 sugere Omarchy quando encontra `/usr/share/omarchy`, Desktop quando há uma
-sessão gráfica e Server em Linux sem interface gráfica. Escolha com as setas
+sessão gráfica e Remote no Debian ou Ubuntu sem interface gráfica. Nos demais
+sistemas Linux compatíveis sem interface gráfica, sugere Server. Escolha com as setas
 e pressione Enter para salvar. Nas próximas aberturas, a edição salva aparece
 no cabeçalho. Pressione `E` ou clique na edição para mudar a preferência.
 
@@ -18,7 +19,7 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 | Número e módulo | Onde fica no grid | O que o cartão resume |
 | --- | --- | --- |
 | 1 Inventário | primeira linha, à esquerda | barra de progresso, itens por status e uma barra por categoria |
-| 2 Usuário | segunda linha | usuário, pendências da checklist e o estado do sudo |
+| 2 Usuários | segunda linha | usuário, pendências da checklist e o estado do sudo |
 | 3 Doctor | primeira linha, ao centro | problemas, avisos, estado do `init` e os três primeiros achados, os mesmos do módulo e traduzidos |
 | 4 Logs | segunda linha | última execução, eventos com falha, uma faixa com as últimas 16 execuções e a lista das anteriores |
 | 5 Tailscale | segunda linha | estado, IP, tailnet e as máquinas online, atualizados a cada 15 segundos |
@@ -66,6 +67,8 @@ A TUI abre no Início, ou no módulo de `tui.initialTab` no `settings.json` ou d
 linhas, o Inventário estreita as colunas, encurta o painel de detalhes e reduz
 os espaços; as listas rolam quando não cabem.
 
+Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
+
 ## Teclas globais
 
 | Tecla | Ação |
@@ -75,7 +78,7 @@ os espaços; as listas rolam quando não cabem.
 | `1` a `7` | abre o módulo de mesmo número, de qualquer lugar |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `L` | troca o idioma (PT · EN) |
-| `T` | troca entre as paletas `night` e `day` |
+| `T` | troca entre as paletas `night`, `day` e `terminal` |
 | `?` | mostra ou esconde a ajuda de teclas |
 | `q`, `Ctrl+C` | sai |
 
@@ -96,7 +99,7 @@ os espaços; as listas rolam quando não cabem.
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
 | Inventário | `i` | instala os itens marcados, ou o item atual quando nada está marcado |
 | Inventário | `r` | remove os itens marcados, ou o item atual quando nada está marcado |
-| Usuário | nenhuma | módulo de leitura; as teclas globais bastam |
+| Usuários | ↑/↓, n, s, u | selecionar um usuário, criar outro, conceder sudo e atualizar a lista |
 | Doctor | `f` | aplica as correções seguras |
 | Doctor | `u` | refaz a checagem |
 | Logs | `j` `k`, `↓` `↑` | troca a execução mostrada à direita |
@@ -131,11 +134,14 @@ segundos decorridos, os últimos passos com `✓` (ok), `✗` (falha) e `↷` (p
 e a mensagem de erro de cada falha, lida do log da execução. Ao terminar, a
 borda fica verde ou vermelha; qualquer tecla volta aos detalhes.
 
-**Usuário.** Dois painéis: quem é o usuário (usuário, edição, sistema, variação
-e a pasta de dados) e a checklist agrupada em Permissões, Pastas e SetupVibe,
-com o estado do grupo `sudo` ou `wheel`, do sudo sem senha, do modo de
-`~/.setupvibe`, de `~/.ssh` e de `authorized_keys`, do `init` e dos aliases
-`cco`, `cxo` e `oco`.
+**Usuários.** No Linux, use `/` para filtrar por nome ou UID. A tecla `n` abre
+o modal **Criar usuário**. Informe o nome, escolha entre **Sem sudo**,
+**Sudo com senha** e **Sudo sem senha**, digite a senha local e repita-a. Para autorizar o login por SSH, cole a chave pública no campo opcional.
+Use Tab para mudar de campo, as setas para escolher a permissão e Enter em
+**Criar usuário** para aplicar. Esc cancela. Para conceder sudo a um usuário
+existente, selecione o nome e tecle `s`.
+Dê um duplo clique no nome ou pressione Enter para ver os dados da conta,
+os grupos e as regras sudo. Esc fecha os detalhes e volta à seleção.
 
 **Doctor.** Os mesmos achados do `doctor`, agrupados em problemas, avisos e
 itens aprovados, com o comando que resolve cada um. O texto dos achados e das
@@ -172,7 +178,7 @@ da TUI.
 
 ## Tema
 
-Duas paletas em `shared/core/tui/theme.ts`: `night` (padrão) e `day`. A tecla
+A paleta `terminal` usa as cores ANSI do terminal. As paletas do SetupVibe são `night` (padrão) e `day`. A tecla
 `T` ou o botão do cabeçalho trocam e gravam a escolha em `tui.theme`. As cores
 têm nomes de papel (`accent`, `textDim`, `border`),
 não de matiz, para que uma troca de paleta não exija editar as screens.

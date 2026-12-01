@@ -26,13 +26,18 @@ export function planText(steps: Step[]): string {
 
 const mark = (r: StepResult) => (r.status === "ok" ? color.ok("✓") : r.status === "skip" ? color.dim("-") : color.error("✗"));
 
+/** A TUI acompanha o mesmo plano sem interpretar texto ou registros do CLI. */
+export interface PlanContext extends Context {
+  onStep?: (completed: number, total: number) => void;
+}
+
 /**
  * Runs or previews a plan.
  *
  * @param command name used for the run log, such as `init`
  * @param extra data merged into the JSON result
  */
-export async function executePlan(ctx: Context, command: string, steps: Step[], extra: Record<string, unknown> = {}, runner?: Runner): Promise<Result & { results?: StepResult[] }> {
+export async function executePlan(ctx: PlanContext, command: string, steps: Step[], extra: Record<string, unknown> = {}, runner?: Runner): Promise<Result & { results?: StepResult[] }> {
   const dryRun = Boolean(ctx.options["dry-run"]);
   if (dryRun) {
     return {
@@ -45,7 +50,10 @@ export async function executePlan(ctx: Context, command: string, steps: Step[], 
     if (blocked) return { code: ExitCode.SUDO_PASSWORD, data: { ...extra, sudo: false }, text: `✗ ${blocked}` };
   }
   const log = openRunLog(command);
+  let completed = 0;
+  ctx.onStep?.(0, steps.length);
   const results = await runSteps(steps, runner ?? realRunner(), (r) => {
+    ctx.onStep?.(++completed, steps.length);
     log.event({ item: r.id, action: command, status: r.status, durationMs: r.durationMs, ...(r.message ? { message: r.message } : {}) });
     if (!ctx.json) ctx.stderr(`${mark(r)} ${steps.find((s) => s.id === r.id)?.description ?? r.id}${r.message && r.status === "fail" ? `\n  ${color.dim(r.message)}` : ""}`);
   });
@@ -78,6 +86,7 @@ export function ensureSudo(interactive: boolean, probe: (argv: string[], inherit
 }
 
 function runSudo(argv: string[], inherit: boolean): number {
+  if (!Bun.which("sudo")) return 127;
   return Bun.spawnSync(argv, { stdin: inherit ? "inherit" : "ignore", stdout: inherit ? "inherit" : "ignore", stderr: inherit ? "inherit" : "ignore" }).exitCode ?? 1;
 }
 

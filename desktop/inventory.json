@@ -2,7 +2,7 @@
   "$schema": "../shared/inventory.schema.json",
   "schemaVersion": 1,
   "edition": "desktop",
-  "updated": "2026-11-22",
+  "updated": "2026-11-27",
   "systems": [
     "ubuntu",
     "debian",
@@ -706,7 +706,7 @@
         "pt-BR": "Runtime e conjunto de ferramentas JavaScript."
       },
       "homepage": "https://bun.sh/",
-      "version": "1.4.4",
+      "version": "1.4.5",
       "versionPolicy": "exact",
       "default": false,
       "install": {
@@ -717,7 +717,7 @@
       },
       "verify": {
         "command": "bun --version",
-        "expect": "1.4.4"
+        "expect": "1.4.5"
       }
     },
     {

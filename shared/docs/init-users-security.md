@@ -11,8 +11,9 @@ Work is a list of steps. Each step has commands (argv arrays, never shell
 strings), an optional `skipIf` command and an optional code action, such as a
 verified download. Privileged commands run through `sudo -n` with
 `DEBIAN_FRONTEND=noninteractive`, `NEEDRESTART_MODE=a`, `NONINTERACTIVE=1` and
-`CI=1`. A failed step does not stop the next ones; the command exits with
-`PARTIAL` (10) and the run log lists each result. Network commands (Git
+`CI=1`. Independent steps continue after a failure. Account plans stop when a prerequisite
+fails, so a failed creation or group assignment cannot grant sudo in a later step.
+The command exits with `PARTIAL` (10) and logs each executed step. Network commands (Git
 clones and fetches, `mise use`, APT, Omarchy and Homebrew installs) and
 downloads are retried three times, waiting 2, 4 and 8 seconds.
 
@@ -49,15 +50,22 @@ hand, it builds the first `selection.json` from the items that already pass
 their check, marked `adopted`. `remove` keeps adopted items unless `--force`,
 because SetupVibe did not install them.
 
-## `user create <name>`
+## Linux accounts
 
-Creates the working user with a home folder and the `sudo` group (`wheel` on
-Omarchy), installs `--ssh-key` in `~/.ssh/authorized_keys` and, with
-`--nopasswd`, a sudoers rule in `/etc/sudoers.d/90-setupvibe-<name>`. The rule
-is checked with `visudo -cf` before it is moved into place. `user nopasswd
-<name> --remove` deletes it. Without a name, a terminal asks for it. On
-success the command prints the next step: log in as the new user and run
-`init`.
+`user list` enumerates NSS accounts with `getent passwd`. The CLI and the
+Users module share the account operations on Desktop, Server, Omarchy and Remote.
+`user list NAME --json` returns one account and the details the operator can read.
+`user create NAME` creates an ordinary account. Pass `--sudo` for administrative
+access or `--nopasswd` for passwordless sudo. Creation requires a confirmed local
+password in the TUI or terminal. Both interfaces accept an optional public SSH key. Scripts supply a single line over a pipe with
+`--password-stdin`. The installer also requires a password for a new working user.
+Existing installation scripts that relied on implicit sudo must pass `--sudo`.
+
+`user sudo NAME` adds an existing account to the administrative group
+(`wheel` on Omarchy) and removes SetupVibe’s passwordless rule. Add
+`--nopasswd` to install the validated rule. Other sudo policies remain
+effective. The automatic installer explicitly requests administrative access
+for its working account.
 
 ## `security apply`
 

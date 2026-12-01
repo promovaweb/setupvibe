@@ -446,6 +446,7 @@ file.
 | --- | --- | --- | --- | --- |
 | `--user` | text | no (Server) | `SETUPVIBE_USER` | user name |
 | `--ssh-key` | text or path | no | `SETUPVIBE_SSH_KEY` | public key or file |
+| `--password-stdin` | flag | no | absent | read the new working user’s local password from a pipe |
 | `--git-name` | text | no | `SETUPVIBE_GIT_NAME` | free text |
 | `--git-email` | text | no | `SETUPVIBE_GIT_EMAIL` | e-mail |
 | `--profile` | text | no | whole inventory | inventory profile name, or `none` |
@@ -1552,136 +1553,242 @@ printf %s "$PASS" | {{bin}} ssh copy-id root@host --password-stdin   # uses sshp
 
 ### `{{bin}} user`
 
-Creates the working user and manages its sudo rule.
+Manage Linux accounts in Desktop, Server, Omarchy and Remote.
 
 #### Syntax
 
 ```bash
-{{bin}} user <create|nopasswd> [options]
+{{bin}} user <list|create|sudo|nopasswd>
 ```
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
-
-Without a subcommand, it prints the help and exits with 0; with `--json`, the help comes in `data.help`.
+Choose the subcommand for the operation.
 
 #### Output
 
-Depends on the subcommand. See `user create` and `user nopasswd`.
+See each subcommand for output, or use `--json`.
 
 #### Persistent effects
 
-Creates the user, home, sudo group and rule in
-`/etc/sudoers.d/`.
+Creation and grants change the Linux machine.
 
 #### Permissions
 
-Runs as root.
+Listing accounts is unprivileged. Changes require sudo, or root in the Server edition.
 
 #### Refusals and exit codes
 
-Invalid subcommand: `USAGE` (2).
+An invalid subcommand returns 2.
 
 #### Limits
 
-The group has no action of its own. Use `user create` before init
-on a new machine.
+Operations apply to the current machine.
 
 #### Examples
 
 ```bash
-{{bin}} user create deploy --ssh-key ~/.ssh/id_ed25519.pub   # creates the user with the key
+{{bin}} user --help
 ```
 
 ```bash
-{{bin}} user create deploy --nopasswd   # creates the user with passwordless sudo for automation
+{{bin}} user list
 ```
 
 ```bash
-{{bin}} user nopasswd deploy   # adds the passwordless sudo rule
+{{bin}} user create ana --dry-run
 ```
 
 ```bash
-{{bin}} user nopasswd deploy --remove   # removes the rule
+{{bin}} user sudo ana --dry-run
 ```
 
 ```bash
-{{bin}} user create deploy --dry-run   # shows the steps without creating the user
+{{bin}} user nopasswd ana --remove --dry-run
+```
+
+### `{{bin}} user list`
+
+List Linux accounts including root, services and accounts created outside SetupVibe.
+
+#### Syntax
+
+```bash
+{{bin}} user list [name] [--json]
+```
+
+#### Arguments and options
+
+Use `--json` for scripting.
+
+#### Output
+
+Each row contains name, UID, GID, home and shell. JSON exposes `data.users`. Supply an exact name to read one record in `data.account`, including groups, sudo policy and password status. Protected fields are omitted when unavailable.
+
+#### Persistent effects
+
+This is a read-only query.
+
+#### Permissions
+
+Any user can list accounts.
+
+#### Refusals and exit codes
+
+An unknown account returns 6. Enumeration failure returns 1. An unsupported platform returns 11.
+
+#### Limits
+
+Enumeration uses the NSS sources configured for `getent passwd`.
+
+#### Examples
+
+```bash
+{{bin}} user list
+```
+
+```bash
+{{bin}} user list --help
+```
+
+```bash
+{{bin}} user list --json
+```
+
+```bash
+{{bin}} user list --json | jq '.data.users | length'
+```
+
+```bash
+{{bin}} user list ana --json
 ```
 
 ### `{{bin}} user create`
 
-Creates the working user with sudo, an SSH key and, optionally, the
-passwordless sudo rule.
+Create an ordinary Linux account by default.
 
 #### Syntax
 
 ```bash
-{{bin}} user create [name] [--ssh-key <key-or-file>] [--nopasswd] [--dry-run]
+{{bin}} user create [name] [--sudo] [--nopasswd] [--ssh-key <key-or-file>] [--password-stdin] [--dry-run]
 ```
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `name` | text | no | asks in a terminal | lower-case letters, digits, `-` and `_` |
-| `--ssh-key` | text or path | no | - | public key or file |
-| `--nopasswd` | flag | no | absent | present or absent |
-| `--dry-run` | flag | no | absent | present or absent |
+Supply the name or enter it at the prompt. Use `--sudo` for ordinary sudo and `--nopasswd`
+for passwordless sudo.
+
+Enter and confirm the local password at the hidden prompts. For automation, send one
+password line through a pipe with `--password-stdin`. All three access modes require
+a local password. A dry run only previews the changes.
 
 #### Output
 
-Text: each step and the next step, which is to log in as the user
-and run `init`. `data` carries `user`; in the plan, `dryRun` and `steps`; in the run,
-`log`, `results` and `next`.
+The preview lists commands. Execution reports step results and the log path.
 
 #### Persistent effects
 
-Creates the user, the home, the sudo group (`wheel` on
-Omarchy), the `authorized_keys` with the key and, with `--nopasswd`,
-the `/etc/sudoers.d/90-setupvibe-<name>` rule validated with `visudo -cf`.
-Writes `user` and `nopasswd` to `config.json`.
+Creates the account and home. With `--ssh-key`, installs the public key. Administrative
+accounts join `sudo`, or `wheel` on Omarchy. The first administrator may become the
+recorded working user.
 
 #### Permissions
 
-Requires root. Without a name and with a terminal, it asks
-for the name. It does not use sudo: it already runs as root.
+Listing accounts is unprivileged. Changes require sudo, or root in the Server edition.
 
 #### Refusals and exit codes
 
-Missing name without a terminal: `USAGE` (2).
-Invalid name: `USAGE` (2). Unsupported system: `UNSUPPORTED_SYSTEM` (11). A
-step failed: `PARTIAL` (10).
+Invalid arguments return 2, a failed step returns 10, an unsupported platform returns 11
+and operator authentication failure returns 13.
+
+Cancelling the password prompt with Ctrl+C returns 130.
 
 #### Limits
 
-Creates one user per run. The key may be the public key text or a
-file; only the first line of the file is used. After creation, `init` runs as
-the new user, not as root.
+Existing
+scripts that expect an administrative account must pass `--sudo`. For an existing account,
+use `user sudo`.
+
+A new login requires an unused home directory and no existing SetupVibe sudo rule for its name.
 
 #### Examples
 
 ```bash
-{{bin}} user create deploy --ssh-key ~/.ssh/id_ed25519.pub   # creates the user with the key from the file
+{{bin}} user create ana
 ```
 
 ```bash
-{{bin}} user create deploy --ssh-key "ssh-ed25519 AAAA..."   # creates the user with the key in the argument
+{{bin}} user create ana --sudo
 ```
 
 ```bash
-{{bin}} user create deploy --nopasswd   # creates the user with passwordless sudo for automation
+{{bin}} user create deploy --nopasswd
 ```
 
 ```bash
-{{bin}} user create deploy --dry-run   # full plan without creating anything
+{{bin}} user create deploy --sudo --ssh-key ~/.ssh/id_ed25519.pub
 ```
 
 ```bash
-{{bin}} user create deploy --json   # result and next step in JSON
+{{bin}} user create ana --dry-run --json
+```
+
+### `{{bin}} user sudo`
+
+Grant sudo to an existing Linux account.
+
+#### Syntax
+
+```bash
+{{bin}} user sudo <name> [--nopasswd] [--dry-run]
+```
+
+#### Arguments and options
+
+Supply the account name. Use `--nopasswd` for passwordless sudo and `--dry-run` to preview the plan.
+
+#### Output
+
+Displays the plan or the result of each step.
+
+#### Persistent effects
+
+Adds the user to the administrative group. Ordinary sudo removes SetupVibe’s passwordless
+rule. Passwordless sudo installs the rule after validation by `visudo`.
+
+#### Permissions
+
+Listing accounts is unprivileged. Changes require sudo, or root in the Server edition.
+
+#### Refusals and exit codes
+
+Invalid arguments return 2, a failed step returns 10, an unsupported platform returns 11
+and operator authentication failure returns 13.
+
+#### Limits
+
+Log in again to refresh session groups. External sudo policies still apply.
+
+#### Examples
+
+```bash
+{{bin}} user sudo ana
+```
+
+```bash
+{{bin}} user sudo deploy --nopasswd
+```
+
+```bash
+{{bin}} user sudo ana --dry-run
+```
+
+```bash
+{{bin}} user sudo deploy --nopasswd --dry-run
+```
+
+```bash
+{{bin}} user sudo ana --dry-run --json
 ```
 
 ### `{{bin}} user nopasswd`

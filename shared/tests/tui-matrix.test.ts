@@ -49,7 +49,7 @@ interface Problem {
   what: string;
 }
 
-async function sweep(language: "pt-BR" | "en", theme: "night" | "day"): Promise<Problem[]> {
+async function sweep(language: "pt-BR" | "en", theme: "night" | "day" | "terminal"): Promise<Problem[]> {
   const dir = mkdtempSync(join(tmpdir(), "sv-matrix-"));
   process.env[HOME_VARIABLE] = dir;
   process.env.SETUPVIBE_LANG = language;
@@ -111,6 +111,10 @@ describe("TUI matrix", () => {
 
   test("English, light palette: every screen at every size", async () => {
     expect(await sweep("en", "day")).toEqual([]);
+  }, 60_000);
+
+  test("paleta do terminal em todos os módulos e tamanhos de referência", async () => {
+    expect(await sweep("pt-BR", "terminal")).toEqual([]);
   }, 60_000);
 });
 

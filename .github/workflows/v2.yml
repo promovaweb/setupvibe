@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run validate
       - name: Unit test coverage (fails below the minimum in scripts/coverage-check.ts)
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run scripts/container-test.ts --system "${{ matrix.system }}" --edition "${{ matrix.edition }}" ${{ matrix.root }}
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: ./dist/setupvibe desktop system --no-update-check
@@ -91,7 +91,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: .\dist\setupvibe.exe desktop system --no-update-check
@@ -142,7 +142,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - run: bun install --frozen-lockfile --os="*" --cpu="*" --libc="*"
       - run: bun run release:assets
       - uses: sigstore/cosign-installer@v4.1.3

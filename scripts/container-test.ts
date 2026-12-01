@@ -46,8 +46,8 @@ const binary = join("dist", bin);
 const tag = `setupvibe-test:${system.replace(/[^a-z0-9_.-]/g, "-")}-${edition}-${process.pid}`;
 const name = `setupvibe-test-${system.replace(/[:/.]/g, "-")}-${edition}-${process.pid}`;
 
-async function sh(cmd: string[], opts: { quiet?: boolean; allowFail?: boolean } = {}): Promise<{ code: number; out: string }> {
-  const proc = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe" });
+async function sh(cmd: string[], opts: { quiet?: boolean; allowFail?: boolean; input?: string } = {}): Promise<{ code: number; out: string }> {
+  const proc = Bun.spawn(cmd, { stdin: opts.input ? new Response(opts.input) : "ignore", stdout: "pipe", stderr: "pipe" });
   const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
   const code = await proc.exited;
   if (!opts.quiet || (code !== 0 && !opts.allowFail)) process.stderr.write(out + err);
@@ -85,7 +85,7 @@ try {
 
   const autoArgs = ["auto", "--profile", profile, "--skip-network-check", ...extra];
   const user = asRoot ? [] : ["--user", "tester"];
-  const first = asRoot ? [...cli, ...autoArgs, "--user", "deploy", "--git-name", "Test", "--git-email", "test@example.com"] : [...cli, ...autoArgs];
+  const first = asRoot ? [...cli, ...autoArgs, "--user", "deploy", "--password-stdin", "--git-name", "Test", "--git-email", "test@example.com"] : [...cli, ...autoArgs];
 
   if (edition === "desktop" && !asRoot) {
     // A machine set up by SetupVibe 1: its .zshrc and .tmux.conf with a personal line,
@@ -102,7 +102,7 @@ try {
   }
 
   phase(`first run: ${first.join(" ")}`);
-  const r1 = await sh(["docker", "exec", ...user, name, ...first], { allowFail: true });
+  const r1 = await sh(["docker", "exec", ...(asRoot ? ["-i"] : user), name, ...first], { allowFail: true, input: asRoot ? crypto.randomUUID() : undefined });
   console.error(`exit code ${r1.code}`);
   if (r1.code !== 0) failed = true;
 

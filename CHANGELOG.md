@@ -2,6 +2,18 @@
 
 All notable changes to **SetupVibe** are documented in this file.
 
+## [v2.0.0-dev.36] - 2026-12-01
+
+- Acrescenta a gestão de contas Linux no CLI e na TUI das edições Desktop, Server, Omarchy e Remote. `user list` enumera todas as contas, inclusive root e contas de serviço, e `user list NOME` mostra a ficha com UID, GID, grupos, home, shell, regras sudo e estado da senha.
+- `user create NOME` cria uma conta comum por padrão. `--sudo` concede sudo e `--nopasswd` concede sudo sem senha. A senha local é obrigatória, digitada de modo oculto ou lida por `--password-stdin`, e uma senha rejeitada pelo Linux desfaz a criação antes de qualquer permissão.
+- `user sudo NOME [--nopasswd]` concede ou troca o modo de sudo de uma conta existente, preservando arquivos, senha e grupos. O `auto --user` distingue criação de adoção e remove a regra temporária ao terminar, salvo com `--keep-nopasswd`.
+- A TUI ganha o painel de contas com ficha (Enter ou duplo clique), formulário de criação com chave pública opcional, progresso e nova tentativa, em 80×24 a 200×60.
+- Atualiza o Bun para 1.4.5 e o OpenTUI para 0.9.9, com ajustes de contraste e de cores da paleta do terminal.
+- Acrescenta `docs/teste-gestao-usuarios.md`, roteiro de teste da gestão de contas numa VPS ou num contêiner, com os endereços da branch `v2`.
+- Validação: `bun run validate` com 515 testes aprovados e cobertura de 91,51% das linhas e 90,66% das funções.
+
+---
+
 ## [v2.0.0-dev.35] - 2026-11-30
 
 - Implementa `remote init` no Debian e Ubuntu, com conta de trabalho, acesso por chave, Git, Zsh, mise, Starship, OpenSSH, Tailscale e diagnóstico da instalação. A execução seguinte confere os pacotes e preserva as credenciais da conta.

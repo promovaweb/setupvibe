@@ -25,7 +25,7 @@ binário roda.
 | Número e módulo | O que mostra |
 | --- | --- |
 | 1 Inventário | itens instalados, disponíveis e com problema, por categoria |
-| 2 Usuário | conta de trabalho, permissões, pastas e estado do `init` |
+| 2 Usuários | contas Linux e checklist da conta de trabalho |
 | 3 Doctor | problemas, avisos e itens aprovados, iguais aos do `doctor` |
 | 4 Logs | execuções e eventos de `~/.setupvibe/logs` |
 | 5 Tailscale | dispositivo, IP, tailnet, serviços publicados e teste de rede |
@@ -44,7 +44,7 @@ O cartão do Início resume o estado e o próximo passo recomendado. Um clique o
 | `1` a `7` | abre o módulo de mesmo número |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `L` | troca o idioma entre português e inglês |
-| `T` | troca as paletas `night` e `day` |
+| `T` | troca as paletas `night`, `day` e `terminal` |
 | `?` | mostra ou esconde a ajuda |
 | `q`, `Ctrl+C` | sai |
 
@@ -57,6 +57,12 @@ No Tailscale, `j` e `k` escolhem a máquina da tailnet, `n` roda o `netcheck` e
 conexão, `l` abre o login com URL e QR. A aprovação na tailnet continua sendo
 uma etapa da administração.
 
+## Contas Linux
+
+Use `/` para filtrar por nome ou UID. Um clique ou as setas selecionam a conta. Enter ou um duplo clique abre a ficha com grupos, home, shell, regras sudo e prazos da senha que o Linux permite consultar. Esc fecha a ficha e preserva o filtro e a seleção.
+
+Pressione `n` para criar uma conta. Preencha nome, permissão, senha local e confirmação. Se quiser, cole a chave pública SSH. Tab muda de campo e Enter em **Criar usuário** confirma. Para conceder sudo a uma conta existente, pressione `s`, selecione sudo comum ou sem senha e confirme. Use `u` para recarregar.
+
 ## Idioma, tema e ícones
 
 O seletor `PT · EN` no cabeçalho e a tecla `L` trocam o idioma; a escolha fica
@@ -64,6 +70,8 @@ em `tui.language`. `T` troca o tema e grava em `tui.theme`. Os ícones usam a
 Nerd Font, que é um item do inventário e não entra pelo `init`. Num terminal sem
 essa fonte, rode `{{bin}} config set tui.icons false` ou exporte
 `SETUPVIBE_ICONS=0`.
+
+Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 
 ## Ajustes
 

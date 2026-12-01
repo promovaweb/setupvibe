@@ -33,6 +33,7 @@ import { selfArgv } from "../commands/auto.ts";
 import { machineFindings } from "../commands/maintenance.ts";
 import { tr, tuiLanguage, type TextKey, findingFix, findingText } from "./i18n.ts";
 import { icon } from "./icons.ts";
+import { accountPanel } from "./accounts.ts";
 import { meter, tint } from "./style.ts";
 import {
   currentGroups,
@@ -66,7 +67,7 @@ function machine() {
 }
 
 /** Theme color of an item status. */
-function statusColor(theme: Theme, status: string): string {
+function statusColor(theme: Theme, status: string): Theme["text"] {
   if (status === "installed") return theme.ok;
   if (status === "outdated" || status === "other") return theme.warn;
   if (status === "failed") return theme.error;
@@ -90,7 +91,7 @@ function line(renderer: CliRenderer, theme: Theme, options: { bold?: boolean; wr
 }
 
 /** Section title inside a panel. */
-function sectionTitle(renderer: CliRenderer, theme: Theme, text: string, color?: string): TextRenderable {
+function sectionTitle(renderer: CliRenderer, theme: Theme, text: string, color?: Theme["text"]): TextRenderable {
   return new TextRenderable(renderer, { content: t`${fg(color ?? theme.textStrong)(text)}`, attributes: TextAttributes.BOLD, height: 1, flexShrink: 0 });
 }
 
@@ -106,7 +107,7 @@ function hangingRow(renderer: CliRenderer, lead: StyledText | string, leadWidth:
 }
 
 /** A clickable label drawn as a button. */
-function button(renderer: CliRenderer, theme: Theme, label: string, color: string, onClick: () => void): TextRenderable {
+function button(renderer: CliRenderer, theme: Theme, label: string, color: Theme["text"], onClick: () => void): TextRenderable {
   const b = new TextRenderable(renderer, { content: ` ${label} `, fg: theme.keyText, bg: color, flexShrink: 0, height: 1, selectable: false });
   b.onMouseDown = (e) => {
     e.stopPropagation();
@@ -156,6 +157,7 @@ type InventoryFocus = "categories" | "items";
  * accent bar with light text; in the other list the selection stays subtle.
  */
 function blockColors(theme: Theme, selected: boolean, focused: boolean) {
+  if (selected && focused && theme.name === "terminal") return { bg: theme.keyBackground, strong: theme.keyText, text: theme.keyText, dim: theme.keyText, bar: theme.accent };
   if (selected && focused) return { bg: tint(theme.accent, theme.surface, 0.2), strong: theme.textStrong, text: theme.text, dim: theme.text, bar: theme.accent };
   if (selected) return { bg: theme.surfaceHigh, strong: theme.textStrong, text: theme.text, dim: theme.textDim, bar: theme.accent };
   return { bg: theme.surface, strong: theme.text, text: theme.text, dim: theme.textDim, bar: theme.surface };
@@ -619,7 +621,7 @@ const CHECKLIST_PT: Record<string, string> = {
   "agent aliases off": "aliases dos agentes desligados",
   "agent aliases skip permissions": "aliases dos agentes sem confirmação",
   "available (needed by auto)": "disponível (o auto precisa)",
-  "asks for a password": "pede senha",
+  "unavailable without a password": "indisponível sem senha",
   yes: "sim",
   missing: "não existe",
   "not in PATH": "fora do PATH",
@@ -632,27 +634,37 @@ const CHECKLIST_PT: Record<string, string> = {
 export const checklistText = (text: string) => (tuiLanguage() === "pt-BR" ? (CHECKLIST_PT[text] ?? text) : text);
 
 export const userScreen: Screen = (() => {
+  let accounts: ReturnType<typeof accountPanel> | undefined;
   let refresh = () => {};
   return {
     id: "user",
     get title() {
       return tr("tab.user");
     },
-    description: "Working user, permissions and folders",
+    description: "Linux accounts, permissions and folders",
+    get keys() {
+      return process.platform === "linux" ? [
+        { key: "n", action: tr("accounts.new"), press: "n" },
+        { key: "s", action: tr("accounts.grant"), press: "s" },
+        { key: "↑↓", action: tr("tab.user") },
+        { key: "u", action: tr("key.refresh"), press: "u" },
+      ] : [];
+    },
     mount: ({ renderer, theme }) => {
       const root = new BoxRenderable(renderer, { flexDirection: "row", flexGrow: 1, gap: 2, paddingTop: 1 });
-      const who = panel(renderer, theme, { title: `${icon("user")}  ${tr("user.who")}`, width: 48, active: true });
       const whoText = line(renderer, theme);
-      const createText = line(renderer, theme, { wrap: true });
-      who.add(gap(renderer));
-      who.add(whoText);
-      who.add(gap(renderer, 2));
-      who.add(createText);
+      accounts = process.platform === "linux" ? accountPanel(renderer, theme) : undefined;
+      const identity = accounts?.box ?? panel(renderer, theme, { title: `${icon("user")}  ${tr("user.who")}`, width: 48, active: true });
+      if (accounts) identity.flexShrink = 0;
+      if (!accounts) {
+        identity.add(gap(renderer));
+        identity.add(whoText);
+      }
 
       const checks = panel(renderer, theme, { title: "Checklist", flexGrow: 1 });
       const checksBody = scrollBox(renderer, theme);
       checks.add(checksBody);
-      root.add(who);
+      root.add(identity);
       root.add(checks);
 
       refresh = () => {
@@ -662,9 +674,9 @@ export const userScreen: Screen = (() => {
         const strong = fg(theme.textStrong);
         const k = (key: TextKey) => dim(fit(tr(key), 11));
         whoText.content = t`${k("user.user")}${strong(userName(config))}\n${k("user.edition")}${strong(manifest.edition)}\n${k("user.system")}${strong(detected.name)}\n${k("user.variant")}${strong(variantText(detected.variant))}\n${k("user.data")}${strong("~/.setupvibe")}`;
-        createText.content = t`${dim(tr("user.create"))}\n${fg(theme.accent)(`${manifest.bin} ${manifest.edition} user create <${tuiLanguage() === "pt-BR" ? "nome" : "name"}>`)}`;
 
         clear(checksBody);
+        if (accounts) checksBody.add(whoText);
         const agentAliases = agentAliasesEnabled(config);
         const entries = userChecklist({ groups: currentGroups(), sudoNoPassword: sudoWithoutPassword(), initDone: Boolean(init?.done), agentAliases });
         const pendingCount = entries.filter((e) => !e.ok).length;
@@ -676,14 +688,23 @@ export const userScreen: Screen = (() => {
           checksBody.add(sectionTitle(renderer, theme, `${icon(glyph)}  ${tr(title)}`));
           for (const e of entries.filter((x) => x.group === group)) {
             const label = checklistText(e.label);
-            checksBody.add(hangingRow(renderer, t`  ${fg(e.ok ? theme.ok : theme.warn)(e.ok ? "✓" : "!")} ${fg(e.ok ? theme.text : theme.textStrong)(fit(label, 36))}`, 41, t`${fg(e.ok ? theme.textDim : theme.warn)(checklistText(e.detail))}`));
+            const mark = fg(e.ok ? theme.ok : theme.warn)(e.ok ? "✓" : "!");
+            const title = fg(e.ok ? theme.text : theme.textStrong);
+            const detail = fg(e.ok ? theme.textDim : theme.warn)(checklistText(e.detail));
+            if (accounts && renderer.width < 110) {
+              checksBody.add(new TextRenderable(renderer, { content: t`${mark} ${title(label)}\n  ${detail}`, wrapMode: "word", flexShrink: 0 }));
+            } else {
+              checksBody.add(hangingRow(renderer, t`  ${mark} ${title(fit(label, 36))}`, 41, t`${detail}`));
+            }
           }
         });
       };
       refresh();
       return root;
     },
-    onEnter: () => refresh(),
+    onEnter: () => { refresh(); accounts?.enter(); },
+    onLeave: () => accounts?.leave(),
+    onKey: key => accounts?.onKey(key) ?? false,
   };
 })();
 
@@ -748,7 +769,7 @@ export const doctorScreen: Screen = (() => {
         const ok = findings.filter((f) => f.level === "ok");
         // The system is already in the header band; here only the counts.
         summary.content = t`${bold(fg(fail.length ? theme.error : warn.length ? theme.warn : theme.ok)(tr("doctor.summary", { fail: fail.length, warn: warn.length, ok: ok.length })))}`;
-        const group = (title: string, color: string, glyph: string, list: typeof findings, withFix: boolean) => {
+        const group = (title: string, color: Theme["text"], glyph: string, list: typeof findings, withFix: boolean) => {
           if (!list.length) return;
           body.add(sectionTitle(renderer, theme, `${title} (${list.length})`, color));
           for (const f of list) {

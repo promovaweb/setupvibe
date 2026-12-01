@@ -14,7 +14,8 @@ e em `{{bin}} --skill reference`.
 - `--json` devolve o envelope `{ ok, command, data }` ou `{ ok, command, error }`.
 - Comandos que alteram a máquina aceitam `--dry-run`, que mostra o plano sem
   executar.
-- Senhas e chaves nunca entram por argumento.
+- Digite a senha da conta no prompt oculto ou use `--password-stdin`.
+  `--ssh-key` aceita a chave pública ou o caminho do arquivo que a contém.
 
 Grave a escolha uma vez e ela vale para as próximas sessões:
 
@@ -112,15 +113,25 @@ HTTP no loopback em uma rota privada e confere a regra lida do cliente;
 ## Conta, acesso e shell
 
 ```bash
-{{bin}} user create dev --ssh-key ~/.ssh/id_ed25519.pub
+{{bin}} user list --json
+{{bin}} user list dev --json
+{{bin}} user create dev --sudo --ssh-key ~/.ssh/id_ed25519.pub
+{{bin}} user sudo dev --nopasswd --dry-run
 {{bin}} user nopasswd dev --remove
 {{bin}} ssh copy-id dev@203.0.113.10 --port 2222
 {{bin}} shell apply --dry-run
 {{bin}} migrate --dry-run
 ```
 
-`user create` cria a conta de trabalho com sudo e chave. `user nopasswd`
-adiciona ou remove a regra de sudo sem senha. `ssh copy-id` autoriza a sua chave
+Execute os comandos de contas como usuário comum. `user list` retorna todas as contas NSS, inclusive serviços e root, em `data.users`. Com o nome exato, retorna a ficha em `data.account`. O Linux pode restringir alguns campos, que são omitidos no JSON.
+
+`user create NOME` cria uma conta comum. Scripts que dependiam de sudo automático precisam incluir `--sudo` para acesso administrativo ou `--nopasswd` para sudo sem senha. Nos três modos, digite e confirme a senha local ou envie uma linha por pipe com `--password-stdin`. A opção `--ssh-key` aceita a chave pública ou o caminho do arquivo. Use `--dry-run` para conferir o plano.
+
+Uma conta nova requer um diretório pessoal livre e um nome sem regra sudo anterior do SetupVibe.
+
+Para uma conta existente, `user sudo NOME` concede sudo comum e remove a regra sem senha do SetupVibe. Acrescente `--nopasswd` para conceder sudo sem senha. `user nopasswd NOME --remove` remove apenas essa regra. Os outros grupos e políticas são preservados.
+
+`ssh copy-id` autoriza a sua chave
 em outro servidor. `shell apply` reaplica os blocos do shell e `shell remove`
 os retira. Para uma máquina que veio do SetupVibe 1, veja
 [migration.md](migration.md).

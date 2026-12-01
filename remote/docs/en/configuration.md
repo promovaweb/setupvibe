@@ -12,7 +12,7 @@ and the `SETUPVIBE_` prefix with the core.
 | `credentials.json` | AES-256-GCM envelope with the secrets | `credentials set` and the other subcommands |
 | `master.key` | 32 bytes in hexadecimal | `credentials set`, `credentials rotate-key` |
 | `edition.json` | edition saved for the current user | `setupvibe edition set remote`, TUI menu |
-| `config.json` | user, system, `init` record, Git and `network` | `init`, `auto`, `user create`, `migrate` |
+| `config.json` | user, system, `init` record, Git and `network` | `init`, `auto`, `user create`, `user sudo`, `user nopasswd`, `migrate` |
 | `selection.json` | chosen items, installed version and check status | `init`, `auto`, `install`, `remove`, `update` |
 | `external.json` | mise apps outside the inventory | `install --external` |
 | `last-run.json` | full result of the last `auto` | `auto` |
@@ -42,7 +42,7 @@ and today only changes by editing the file.
 | `channel` | channel read by `upgrade`: `stable` or `beta` |
 | `network` | `caFile` and `cacheDir` fixed for the machine |
 | `migratedFromV1` | date and origin edition written by `migrate` |
-| `nopasswd` | `true` when a passwordless sudo rule was created |
+| `nopasswd` | passwordless sudo recorded for the working login. Managing another account preserves this value |
 
 The `network` block avoids repeating the option in every run. Write it to
 `~/.setupvibe/config.json`; no command writes that field.
@@ -61,7 +61,7 @@ The `network` block avoids repeating the option in every run. Write it to
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI and documentation language |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons |
 | `tui.mouse` | boolean | `true` | `true`, `false` | click and wheel in the TUI |
-| `tui.theme` | enum | `night` | `night`, `day` | TUI palette |
+| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI palette |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | `cco`, `cxo`, `oco`, `cx` and `oc` aliases; run `shell apply` afterwards |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reserved; the binary sends nothing |
 
