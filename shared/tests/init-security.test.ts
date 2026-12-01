@@ -7,7 +7,7 @@ import desktopJson from "../../desktop/inventory.json";
 import serverJson from "../../server/inventory.json";
 import type { Inventory, Item } from "../inventory";
 import { describeCmd, dryRunner, failureOutput, finalArgv, runSteps, type Step } from "../exec/runner";
-import { itemSteps, miseAsset, misePlatform, nativeInstallCmd, verifyOutputMatches } from "../install/methods";
+import { itemSteps, miseAsset, misePlatform, miseSteps, nativeInstallCmd, verifyOutputMatches } from "../install/methods";
 import { initPlan, missingPrerequisites } from "../init/plan";
 import { checkClock, checkDisk, checkLocale, checkMemory, checkRoot, exitCodeOf } from "../init/requirements";
 import { nopasswdStep, sudoersPath, userCreatePlan, validateUserOptions } from "../users/create";
@@ -329,6 +329,24 @@ describe("network retries", () => {
     expect(itemSteps(item(desktop, "node"), "ubuntu", ctx)[0]!.commands[0]!.retries).toBe(3);
     expect(itemSteps(item(desktop, "tpm"), "macos", ctx)[1]!.commands[0]!.retries).toBe(3);
     expect(nativeInstallCmd("debian", ["zsh"])[0]!.retries).toBe(3);
+  });
+});
+
+describe("mise release checksums", () => {
+  test("a versão do inventário tem SHA-256 local nos seis alvos", () => {
+    const mise = item(desktop, "mise");
+    for (const system of ["debian", "macos", "windows"] as const) {
+      for (const arch of ["x64", "arm64"]) {
+        const step = miseSteps(mise, system, arch, HOME)[0];
+        expect(step?.actionDescription).toMatch(/verify it with [0-9a-f]{64} and write /);
+      }
+    }
+  });
+
+  test("uma versão sem hash local usa a lista da própria release", () => {
+    const mise = { ...item(desktop, "mise"), version: "2000.1.0" };
+    const step = miseSteps(mise, "debian", "x64", HOME)[0];
+    expect(step?.actionDescription).toContain("/v2000.1.0/SHASUMS256.txt");
   });
 });
 
