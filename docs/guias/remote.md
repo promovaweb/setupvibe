@@ -20,6 +20,12 @@ setupvibe edition set remote
 setupvibe edition
 ```
 
+![Tela Início da edição Remote com os sete módulos e o próximo passo](../images/tui/remote-inicio.png)
+
+| Consultar a ajuda do CLI | Conferir a versão em Sobre |
+| --- | --- |
+| ![Ajuda do CLI Remote com a sintaxe e os comandos da edição](../images/cli/remote-help.png) | ![Sobre com versão, executável e créditos da edição Remote](../images/tui/remote-sobre.png) |
+
 ## Preparar o ambiente
 
 Escolha a conta e confira os pacotes, o SSH e o shell no plano. Troque `dev` e o caminho da chave pelos seus. Aplique em um terminal para informar a senha de uma nova conta. Uma conta já existente conserva a senha e as regras de sudo.
@@ -39,6 +45,16 @@ setupvibe remote auto --profile essencial
 setupvibe remote tui --tab inventory
 ```
 
+![Inventário Remote filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/remote-inventario.png)
+
+| Ver as teclas do Inventário | Conferir o plano |
+| --- | --- |
+| ![Ajuda do Inventário com as teclas de seleção, filtro e navegação](../images/tui/remote-ajuda.png) | ![Plano de instalação com os passos previstos e a tecla de confirmação](../images/tui/remote-plano.png) |
+
+| Acompanhar os passos | Conferir o resultado |
+| --- | --- |
+| ![Instalação em andamento com barra de progresso e o primeiro passo registrado](../images/tui/remote-progresso.png) | ![Instalação concluída com a contagem de passos e os últimos eventos](../images/tui/remote-resultado.png) |
+
 ## Escolher itens, configurar o shell e consultar contas
 
 Consulte a lista da edição antes de instalar. `check` compara o binário encontrado com a versão fixada. `update` usa as versões da lista embutida.
@@ -52,6 +68,8 @@ setupvibe remote update --dry-run
 setupvibe remote remove node --dry-run
 ```
 
+![Lista de ferramentas da edição Remote com versões e estados por categoria](../images/cli/remote-list.png)
+
 Confira os arquivos de shell no plano e aplique os blocos desejados. Reabra o terminal para carregar o ambiente. Use `shell remove --dry-run` para ver quais blocos podem sair.
 
 ```bash
@@ -59,12 +77,20 @@ setupvibe remote shell apply --dry-run
 setupvibe remote shell apply
 ```
 
+![Categoria Shell do Inventário Remote com as ferramentas e versões disponíveis](../images/tui/remote-shell.png)
+
 No Linux, consulte a conta pelo nome. Para preparar outra conta, confira o plano de criação. A criação efetiva pede a senha local. Acrescente `--sudo` se a nova conta precisar administrar a máquina.
 
 ```bash
 setupvibe remote user list
 setupvibe remote user create dev --dry-run
 ```
+
+![Contas Linux ana e deploy com os UIDs e o checklist de permissões](../images/tui/remote-usuarios.png)
+
+| Abrir a ficha da conta | Consultar o formulário de criação | Conferir as contas pelo CLI |
+| --- | --- | --- |
+| ![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/remote-ficha.png) | ![Formulário Criar usuário com nome, permissão, confirmação da senha e chave pública SSH](../images/tui/remote-criar-usuario.png) | ![Saída de user list com UID, GID, diretório e shell de cada conta](../images/cli/remote-user-list.png) |
 
 ## Conectar a máquina à tailnet
 
@@ -79,6 +105,8 @@ setupvibe remote tailscale serve add --port 3000 --path /app
 setupvibe remote tailscale serve list
 setupvibe remote tailscale serve remove --path /app
 ```
+
+![Máquina local e dispositivo da tailnet com seus endereços Tailscale](../images/tui/remote-tailscale.png)
 
 ## Conectar agentes e manter a instalação
 
@@ -98,6 +126,12 @@ setupvibe remote report --output setupvibe-report.md
 setupvibe remote upgrade --channel beta --check
 setupvibe remote self uninstall --dry-run
 ```
+
+![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](../images/cli/remote-doctor.png)
+
+| Abrir Doctor na TUI | Consultar os logs | Consultar os recursos da máquina |
+| --- | --- | --- |
+| ![Doctor com o aviso sobre o bloco de shell e o comando para aplicá-lo](../images/tui/remote-doctor.png) | ![Eventos da instalação selecionada no módulo Logs](../images/tui/remote-logs.png) | ![Máquina Remote com os medidores de CPU, memória e disco](../images/tui/remote-maquina.png) |
 
 ## Todos os comandos da edição
 

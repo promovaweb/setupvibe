@@ -20,6 +20,12 @@ setupvibe edition set omarchy
 setupvibe edition
 ```
 
+![Omarchy home screen with seven module cards and the suggested next step](../../images/tui/omarchy-inicio.png)
+
+| View CLI help | Check the version in About |
+| --- | --- |
+| ![Omarchy CLI help with usage and edition commands](../../images/cli/omarchy-help.png) | ![About screen with the Omarchy version, executable and credits](../../images/tui/omarchy-sobre.png) |
+
 ## Prepare the environment
 
 Inspect the detected system and the prerequisite plan. Run `init` to install dependencies before selecting individual items.
@@ -38,6 +44,16 @@ setupvibe omarchy auto --profile essencial
 setupvibe omarchy tui --tab inventory
 ```
 
+![Omarchy inventory filtered to installable tools, with one language selected](../../images/tui/omarchy-inventario.png)
+
+| View inventory shortcuts | Review the plan |
+| --- | --- |
+| ![Inventory help with selection, filter and navigation keys](../../images/tui/omarchy-ajuda.png) | ![Installation plan with the proposed steps and confirmation key](../../images/tui/omarchy-plano.png) |
+
+| Follow the steps | Check the result |
+| --- | --- |
+| ![Installation in progress with the first completed step in the log](../../images/tui/omarchy-progresso.png) | ![Completed installation with the step count and final log entries](../../images/tui/omarchy-resultado.png) |
+
 ## Choose items, configure the shell and inspect accounts
 
 Read the edition’s list before installing. `check` compares the installed binary with its pinned version. `update` uses the versions in the embedded list.
@@ -51,6 +67,8 @@ setupvibe omarchy update --dry-run
 setupvibe omarchy remove node --dry-run
 ```
 
+![Omarchy tool list with versions and status by category](../../images/cli/omarchy-list.png)
+
 Omarchy manages the global mise configuration. For tools outside the list, use the distribution’s mise. `shell apply` writes the SetupVibe block to `~/.bashrc`. The distribution retains its tmux and login shell configuration. An explicit preset goes in `~/.setupvibe/shell/starship.toml`.
 
 ```bash
@@ -58,12 +76,20 @@ setupvibe omarchy shell apply --dry-run
 setupvibe omarchy shell apply
 ```
 
+![Shell category in the Omarchy inventory with available tools and versions](../../images/tui/omarchy-shell.png)
+
 On Linux, inspect the account by name. To prepare another account, review its creation plan. Creating it requires a local password. Add `--sudo` if the new account needs to administer the machine.
 
 ```bash
 setupvibe omarchy user list
 setupvibe omarchy user create dev --dry-run
 ```
+
+![Linux accounts ana and deploy with their UIDs and permissions checklist](../../images/tui/omarchy-usuarios.png)
+
+| Open account details | View the account creation form | Inspect accounts in the CLI |
+| --- | --- | --- |
+| ![Account details for ana, including UID, home directory, groups and sudo rules](../../images/tui/omarchy-ficha.png) | ![Create user form with account name, access level, password confirmation and SSH public key](../../images/tui/omarchy-criar-usuario.png) | ![User list output with UID, GID, home directory and shell for each account](../../images/cli/omarchy-user-list.png) |
 
 ## Connect agents and maintain the installation
 
@@ -83,6 +109,16 @@ setupvibe omarchy report --output setupvibe-report.md
 setupvibe omarchy upgrade --channel beta --check
 setupvibe omarchy self uninstall --dry-run
 ```
+
+![CLI diagnostics showing runtime and environment checks](../../images/cli/omarchy-doctor.png)
+
+| Open Doctor in the TUI | Inspect the logs |
+| --- | --- |
+| ![Doctor showing the missing shell block and the command to apply it](../../images/tui/omarchy-doctor.png) | ![Events for the selected installation in the Logs module](../../images/tui/omarchy-logs.png) |
+
+| Inspect machine resources | Inspect the tailnet |
+| --- | --- |
+| ![Omarchy machine dashboard with CPU, memory and disk usage](../../images/tui/omarchy-maquina.png) | ![Local machine and tailnet peer with their Tailscale addresses](../../images/tui/omarchy-tailscale.png) |
 
 ## All edition commands
 

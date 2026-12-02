@@ -10,6 +10,8 @@ O `auto` aplica esse bloco ao fim da instalação e `shell apply` permite
 reaplicá-lo depois. Ambos convertem arquivos do SetupVibe 1 antes de escrever
 o bloco novo, preservando as suas personalizações num arquivo separado.
 
+![Ajuda de shell com os subcomandos apply e remove](../images/cli/desktop-shell.png)
+
 ## O que o `shell apply` escreve
 
 | Caminho | Conteúdo |

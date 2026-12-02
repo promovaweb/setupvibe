@@ -385,3 +385,13 @@ All workflows pin Bun 1.4.5 and install with `--frozen-lockfile`. The
 the `v2` branch. Push the tag first (`git push origin v2.0.0-dev.N`), wait
 until the GitHub Release has the binaries, and only then push the `v2` branch,
 so no install looks for a version without binaries.
+
+## Prints da documentação
+
+Quando você alterar uma tela, uma saída do CLI usada nos guias ou a versão
+mostrada no cabeçalho, rode `bun run screenshots` na raiz do projeto em Linux.
+Use as dependências do `bun.lock`, o Chromium do Playwright e a fonte DejaVu
+Sans Mono. A geração usa quatro máquinas fictícias e grava os PNGs em
+`docs/images/` com escala de 1,5× e paleta indexada de até 64 cores.
+Confira a tela em 80×24 e rode `bun test shared/tests/documentation-images.test.ts`
+para validar os links, o manifesto, a paleta e o limite de 6 MiB para a pasta.

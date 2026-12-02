@@ -173,6 +173,8 @@ Open the terminal interface at the module you need.
 setupvibe <edition> tui [options]
 ```
 
+![Desktop home screen with seven module cards and the suggested next step](../images/tui/desktop-inicio.png)
+
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
@@ -704,6 +706,8 @@ Inspect Linux accounts and manage their privileges.
 ```bash
 setupvibe <edition> user <subcommand> [options]
 ```
+
+![User list output with UID, GID, home directory and shell for each account](../images/cli/desktop-user-list.png)
 
 Only global options apply.
 
@@ -1355,6 +1359,8 @@ Inspect the runtime, state, selected items and files left by the previous versio
 ```bash
 setupvibe <edition> doctor [options]
 ```
+
+![CLI diagnostics showing runtime and environment checks](../images/cli/desktop-doctor.png)
 
 #### Options
 

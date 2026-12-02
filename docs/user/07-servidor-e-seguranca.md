@@ -65,6 +65,8 @@ setupvibe server user nopasswd deploy --remove
 A regra fica em `/etc/sudoers.d/90-setupvibe-deploy`. Outras regras em
 `/etc/sudoers.d/` são preservadas.
 
+![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/server-ficha.png)
+
 ## Módulo de segurança
 
 `security apply` configura o UFW para negar conexões de entrada, liberando SSH
@@ -95,6 +97,8 @@ O `remove` apaga os arquivos que o SetupVibe criou, desliga o fail2ban e o UFW
 quando eles estavam desligados antes e apaga o registro. Os pacotes continuam
 instalados. Os arquivos preexistentes são preservados. Sem registro, o
 comando sai com 3, `CONFIG`.
+
+![Categoria Segurança com as ferramentas de proteção disponíveis na edição Server](../images/tui/server-seguranca.png)
 
 ## O fluxo de um VPS novo
 
@@ -155,6 +159,8 @@ segurança entrar:
 ```bash
 setupvibe server ssh copy-id deploy@203.0.113.10
 ```
+
+![Máquina local e dispositivo da tailnet com seus endereços Tailscale](../images/tui/server-tailscale.png)
 
 ## Conferir o servidor
 

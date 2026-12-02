@@ -15,7 +15,7 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import { delimiter, dirname, join, relative, resolve } from "node:path";
 import { posix } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -124,10 +124,27 @@ function prepare(text) {
     .replace(/em migration\.md/g, "na documentação de migração, no repositório");
 }
 
+/** Imagens locais referenciadas nos capítulos, compartilhadas com os guias do CLI. */
+async function chapterImages(paths) {
+  const images = new Set();
+  for (const path of paths) {
+    const markdown = await readFile(path, "utf8");
+    for (const match of markdown.matchAll(/!\[[^\]]*\]\((\.\.\/images\/[\w./-]+)\)/g)) {
+      images.add(resolve(dirname(path), match[1]));
+    }
+  }
+  return [...images].sort();
+}
+
 async function preparedPages(paths) {
   const directory = join(BUILD_ROOT, "pages");
   await mkdir(directory, { recursive: true });
   const inputs = [];
+  for (const image of await chapterImages(paths)) {
+    const target = resolve(directory, relative(DOCS_ROOT, image));
+    await mkdir(dirname(target), { recursive: true });
+    await copyFile(image, target);
+  }
   const assets = join(DOCS_ROOT, "assets");
   const htmlAssets = join(BUILD_ROOT, "assets");
   await mkdir(htmlAssets, { recursive: true });
@@ -245,7 +262,7 @@ async function build(value, sources, pagePaths) {
   run("weasyprint", [coverHtml, coverPdf, "--base-url", SCRIPT_DIR, "--stylesheet", PDF_STYLE, "--stylesheet", coverCss]);
   run("pdftoppm", ["-png", "-r", "254", "-singlefile", coverPdf, cover.replace(/\.png$/, "")]);
   const common = ["--from=markdown", "--standalone", "--file-scope", "--toc", "--toc-depth=2", "--no-highlight", `--metadata-file=${METADATA}`, "--metadata", `version=${value}`];
-  run("pandoc", [...prepared.inputs, "--to=html5", ...common, `--template=${TEMPLATE}`, "--metadata", `date=${datePtBr()}`, "--output", html], { cwd: prepared.directory });
+  run("pandoc", [...prepared.inputs, "--to=html5", ...common, "--embed-resources", `--resource-path=${[prepared.directory, SCRIPT_DIR].join(delimiter)}`, `--template=${TEMPLATE}`, "--metadata", `date=${datePtBr()}`, "--output", html], { cwd: prepared.directory });
   run("weasyprint", [html, paths.pdf, "--base-url", SCRIPT_DIR, "--stylesheet", PDF_STYLE]);
   run("pandoc", [...prepared.inputs, "--to=epub3", ...common, `--css=${EPUB_STYLE}`, `--epub-cover-image=${cover}`, ...FONT_FILES.flatMap((font) => [`--epub-embed-font=${font}`]), "--output", paths.epub], { cwd: prepared.directory });
   const manifest = {
@@ -270,7 +287,7 @@ async function main() {
   const value = await version();
   const pagePaths = await pages();
   const appendixFiles = APPENDIX_SOURCES.map((appendix) => join(ROOT, "desktop", "docs", appendix.file));
-  const sources = [...await filesIn(DOCS_ROOT), ...appendixFiles, VERSION_FILE, PACKAGE_FILE, PDF_STYLE, EPUB_STYLE, TEMPLATE, METADATA, LOGO, COVER_HTML, COVER_CSS, SCRIPT].sort();
+  const sources = [...await filesIn(DOCS_ROOT), ...await chapterImages(pagePaths), ...appendixFiles, VERSION_FILE, PACKAGE_FILE, PDF_STYLE, EPUB_STYLE, TEMPLATE, METADATA, LOGO, COVER_HTML, COVER_CSS, SCRIPT].sort();
   if (onlyCheck) await check(value, sources);
   else await build(value, sources, pagePaths);
 }

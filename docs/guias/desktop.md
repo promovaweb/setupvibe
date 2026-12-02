@@ -22,6 +22,12 @@ setupvibe edition set desktop
 setupvibe edition
 ```
 
+![Tela Início da edição Desktop com os sete módulos e o próximo passo](../images/tui/desktop-inicio.png)
+
+| Consultar a ajuda do CLI | Conferir a versão em Sobre |
+| --- | --- |
+| ![Ajuda do CLI Desktop com a sintaxe e os comandos da edição](../images/cli/desktop-help.png) | ![Sobre com versão, executável e créditos da edição Desktop](../images/tui/desktop-sobre.png) |
+
 ## Preparar o ambiente
 
 Confira o sistema detectado e o plano de pré-requisitos. Execute `init` para instalar as dependências antes de selecionar itens individuais.
@@ -40,6 +46,16 @@ setupvibe desktop auto --profile essencial
 setupvibe desktop tui --tab inventory
 ```
 
+![Inventário Desktop filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/desktop-inventario.png)
+
+| Ver as teclas do Inventário | Conferir o plano |
+| --- | --- |
+| ![Ajuda do Inventário com as teclas de seleção, filtro e navegação](../images/tui/desktop-ajuda.png) | ![Plano de instalação com os passos previstos e a tecla de confirmação](../images/tui/desktop-plano.png) |
+
+| Acompanhar os passos | Conferir o resultado |
+| --- | --- |
+| ![Instalação em andamento com barra de progresso e o primeiro passo registrado](../images/tui/desktop-progresso.png) | ![Instalação concluída com a contagem de passos e os últimos eventos](../images/tui/desktop-resultado.png) |
+
 ## Escolher itens, configurar o shell e consultar contas
 
 Consulte a lista da edição antes de instalar. `check` compara o binário encontrado com a versão fixada. `update` usa as versões da lista embutida.
@@ -53,6 +69,8 @@ setupvibe desktop update --dry-run
 setupvibe desktop remove node --dry-run
 ```
 
+![Lista de ferramentas da edição Desktop com versões e estados por categoria](../images/cli/desktop-list.png)
+
 Confira os arquivos de shell no plano e aplique os blocos desejados. Reabra o terminal para carregar o ambiente. Use `shell remove --dry-run` para ver quais blocos podem sair.
 
 ```bash
@@ -60,12 +78,20 @@ setupvibe desktop shell apply --dry-run
 setupvibe desktop shell apply
 ```
 
+![Categoria Shell do Inventário Desktop com as ferramentas e versões disponíveis](../images/tui/desktop-shell.png)
+
 No Linux, consulte a conta pelo nome. Para preparar outra conta, confira o plano de criação. A criação efetiva pede a senha local. Acrescente `--sudo` se a nova conta precisar administrar a máquina.
 
 ```bash
 setupvibe desktop user list
 setupvibe desktop user create dev --dry-run
 ```
+
+![Contas Linux ana e deploy com os UIDs e o checklist de permissões](../images/tui/desktop-usuarios.png)
+
+| Abrir a ficha da conta | Consultar o formulário de criação | Conferir as contas pelo CLI |
+| --- | --- | --- |
+| ![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/desktop-ficha.png) | ![Formulário Criar usuário com nome, permissão, confirmação da senha e chave pública SSH](../images/tui/desktop-criar-usuario.png) | ![Saída de user list com UID, GID, diretório e shell de cada conta](../images/cli/desktop-user-list.png) |
 
 ## Conferir o módulo de segurança
 
@@ -76,6 +102,10 @@ setupvibe desktop security apply --dry-run
 setupvibe desktop security apply
 setupvibe desktop security remove --dry-run
 ```
+
+![Categoria Segurança com as ferramentas de proteção disponíveis na edição Desktop](../images/tui/desktop-seguranca.png)
+
+![Ajuda de security apply com as opções para revisar o plano](../images/cli/desktop-security.png)
 
 ## Conectar agentes e manter a instalação
 
@@ -95,6 +125,16 @@ setupvibe desktop report --output setupvibe-report.md
 setupvibe desktop upgrade --channel beta --check
 setupvibe desktop self uninstall --dry-run
 ```
+
+![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](../images/cli/desktop-doctor.png)
+
+| Abrir Doctor na TUI | Consultar os logs |
+| --- | --- |
+| ![Doctor com o aviso sobre o bloco de shell e o comando para aplicá-lo](../images/tui/desktop-doctor.png) | ![Eventos da instalação selecionada no módulo Logs](../images/tui/desktop-logs.png) |
+
+| Consultar os recursos da máquina | Consultar a tailnet |
+| --- | --- |
+| ![Máquina Desktop com os medidores de CPU, memória e disco](../images/tui/desktop-maquina.png) | ![Máquina local e dispositivo da tailnet com seus endereços Tailscale](../images/tui/desktop-tailscale.png) |
 
 ## Todos os comandos da edição
 

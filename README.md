@@ -30,6 +30,8 @@ servidor MCP. O perfil `essencial` reúne os itens padrão de cada edição.
 | Server | Debian e Ubuntu |
 | Omarchy | Omarchy em Arch Linux x64 |
 
+![Tela Início da edição Desktop com os sete módulos e o próximo passo](docs/images/tui/desktop-inicio.png)
+
 ## Instalação
 
 O instalador lê a versão publicada em `version.json`, baixa o binário do seu

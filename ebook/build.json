@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "version": "2.0.0-dev.37",
-  "edition": "v2.0.0-dev.37",
+  "version": "2.0.0-dev.38",
+  "edition": "v2.0.0-dev.38",
   "design_system": "1.0.0",
-  "generated_at": "2026-12-02T00:18:17Z",
-  "source_sha256": "5cec2890e5e198e37cc9a5f8dc90917fde98c96486ec31aac5bf703d79bce829",
+  "generated_at": "2026-12-02T00:44:03Z",
+  "source_sha256": "999ea513d8a1be7425daa0480e7d7152da3ef597b6711b3c1358ca4e548cf042",
   "sources": [
     ".ebook/assets/logo.png",
     ".ebook/build-ebook.mjs",
@@ -18,6 +18,26 @@
     "desktop/docs/configuration.md",
     "desktop/docs/exit-codes.md",
     "desktop/docs/mcp.md",
+    "docs/images/cli/desktop-config.png",
+    "docs/images/cli/desktop-doctor.png",
+    "docs/images/cli/desktop-shell.png",
+    "docs/images/tui/desktop-80x24.png",
+    "docs/images/tui/desktop-ajuda.png",
+    "docs/images/tui/desktop-criar-usuario.png",
+    "docs/images/tui/desktop-doctor.png",
+    "docs/images/tui/desktop-ficha.png",
+    "docs/images/tui/desktop-inicio.png",
+    "docs/images/tui/desktop-inventario.png",
+    "docs/images/tui/desktop-logs.png",
+    "docs/images/tui/desktop-maquina.png",
+    "docs/images/tui/desktop-plano.png",
+    "docs/images/tui/desktop-progresso.png",
+    "docs/images/tui/desktop-resultado.png",
+    "docs/images/tui/desktop-usuarios.png",
+    "docs/images/tui/remote-tailscale.png",
+    "docs/images/tui/server-ficha.png",
+    "docs/images/tui/server-seguranca.png",
+    "docs/images/tui/server-tailscale.png",
     "docs/user/00-visao-geral.md",
     "docs/user/01-instalacao-e-primeiro-uso.md",
     "docs/user/02-instalacao-automatica.md",
@@ -37,12 +57,12 @@
   ],
   "artifacts": {
     "pdf": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.37.pdf",
-      "sha256": "3b9b6ce5632db2d8589dbb800980ba79b7cbcafba2e6f0d9e1873d8f14ca2226"
+      "file": "SetupVibe-Guia-v2.0.0-dev.38.pdf",
+      "sha256": "00da5302a62d8a629cc27173177993a79e22accaead4515f57ce1a59730a8296"
     },
     "epub": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.37.epub",
-      "sha256": "ad504a7a5e61494b1b3d048eb8af3f2ee541398b419373f6cc1eeebcf9bec8f9"
+      "file": "SetupVibe-Guia-v2.0.0-dev.38.epub",
+      "sha256": "22e1a39ef52c09b3869091604d280596b558145b6ef02031f00841a25beeb5ef"
     }
   }
 }

@@ -22,6 +22,12 @@ setupvibe edition set desktop
 setupvibe edition
 ```
 
+![Desktop home screen with seven module cards and the suggested next step](../../images/tui/desktop-inicio.png)
+
+| View CLI help | Check the version in About |
+| --- | --- |
+| ![Desktop CLI help with usage and edition commands](../../images/cli/desktop-help.png) | ![About screen with the Desktop version, executable and credits](../../images/tui/desktop-sobre.png) |
+
 ## Prepare the environment
 
 Inspect the detected system and the prerequisite plan. Run `init` to install dependencies before selecting individual items.
@@ -40,6 +46,16 @@ setupvibe desktop auto --profile essencial
 setupvibe desktop tui --tab inventory
 ```
 
+![Desktop inventory filtered to installable tools, with one language selected](../../images/tui/desktop-inventario.png)
+
+| View inventory shortcuts | Review the plan |
+| --- | --- |
+| ![Inventory help with selection, filter and navigation keys](../../images/tui/desktop-ajuda.png) | ![Installation plan with the proposed steps and confirmation key](../../images/tui/desktop-plano.png) |
+
+| Follow the steps | Check the result |
+| --- | --- |
+| ![Installation in progress with the first completed step in the log](../../images/tui/desktop-progresso.png) | ![Completed installation with the step count and final log entries](../../images/tui/desktop-resultado.png) |
+
 ## Choose items, configure the shell and inspect accounts
 
 Read the edition’s list before installing. `check` compares the installed binary with its pinned version. `update` uses the versions in the embedded list.
@@ -53,6 +69,8 @@ setupvibe desktop update --dry-run
 setupvibe desktop remove node --dry-run
 ```
 
+![Desktop tool list with versions and status by category](../../images/cli/desktop-list.png)
+
 Review the shell files in the plan and apply the desired blocks. Open a new terminal to load the environment. Use `shell remove --dry-run` to see which blocks can be removed.
 
 ```bash
@@ -60,12 +78,20 @@ setupvibe desktop shell apply --dry-run
 setupvibe desktop shell apply
 ```
 
+![Shell category in the Desktop inventory with available tools and versions](../../images/tui/desktop-shell.png)
+
 On Linux, inspect the account by name. To prepare another account, review its creation plan. Creating it requires a local password. Add `--sudo` if the new account needs to administer the machine.
 
 ```bash
 setupvibe desktop user list
 setupvibe desktop user create dev --dry-run
 ```
+
+![Linux accounts ana and deploy with their UIDs and permissions checklist](../../images/tui/desktop-usuarios.png)
+
+| Open account details | View the account creation form | Inspect accounts in the CLI |
+| --- | --- | --- |
+| ![Account details for ana, including UID, home directory, groups and sudo rules](../../images/tui/desktop-ficha.png) | ![Create user form with account name, access level, password confirmation and SSH public key](../../images/tui/desktop-criar-usuario.png) | ![User list output with UID, GID, home directory and shell for each account](../../images/cli/desktop-user-list.png) |
 
 ## Review the security module
 
@@ -76,6 +102,10 @@ setupvibe desktop security apply --dry-run
 setupvibe desktop security apply
 setupvibe desktop security remove --dry-run
 ```
+
+![Security category with the protection tools available in Desktop](../../images/tui/desktop-seguranca.png)
+
+![Security apply help with options for reviewing the plan](../../images/cli/desktop-security.png)
 
 ## Connect agents and maintain the installation
 
@@ -95,6 +125,16 @@ setupvibe desktop report --output setupvibe-report.md
 setupvibe desktop upgrade --channel beta --check
 setupvibe desktop self uninstall --dry-run
 ```
+
+![CLI diagnostics showing runtime and environment checks](../../images/cli/desktop-doctor.png)
+
+| Open Doctor in the TUI | Inspect the logs |
+| --- | --- |
+| ![Doctor showing the missing shell block and the command to apply it](../../images/tui/desktop-doctor.png) | ![Events for the selected installation in the Logs module](../../images/tui/desktop-logs.png) |
+
+| Inspect machine resources | Inspect the tailnet |
+| --- | --- |
+| ![Desktop machine dashboard with CPU, memory and disk usage](../../images/tui/desktop-maquina.png) | ![Local machine and tailnet peer with their Tailscale addresses](../../images/tui/desktop-tailscale.png) |
 
 ## All edition commands
 

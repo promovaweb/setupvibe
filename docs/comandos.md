@@ -173,6 +173,8 @@ Abra a interface de terminal no módulo desejado.
 setupvibe <edição> tui [options]
 ```
 
+![Tela Início da edição Desktop com os sete módulos e o próximo passo](images/tui/desktop-inicio.png)
+
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
@@ -704,6 +706,8 @@ Consulte contas Linux e gerencie suas permissões.
 ```bash
 setupvibe <edição> user <subcomando> [options]
 ```
+
+![Saída de user list com UID, GID, diretório e shell de cada conta](images/cli/desktop-user-list.png)
 
 Aceita somente as opções globais.
 
@@ -1355,6 +1359,8 @@ Confira o runtime, o estado, os itens e os arquivos da versão anterior.
 ```bash
 setupvibe <edição> doctor [options]
 ```
+
+![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](images/cli/desktop-doctor.png)
 
 #### Opções
 

@@ -2,6 +2,16 @@
 
 All notable changes to **SetupVibe** are documented in this file.
 
+## [v2.0.0-dev.38] - 2026-12-01
+
+- Acrescenta prints reais das telas à documentação: 63 quadros da TUI e 21 saídas do CLI das quatro edições, em `docs/images/`, com dados de exemplo fixos e as cores do terminal.
+- Os guias por edição, os capítulos do guia do usuário (e o ebook), o README e as seções `tui`, `doctor` e `user` do mapa de comandos mostram as telas ao lado de cada passo, com texto alternativo em português e inglês.
+- `bun run screenshots` regera os prints de forma determinística pelo renderizador de teste do OpenTUI, em SVG e PNG de paleta indexada (3,9 MiB no total). O ebook copia as imagens citadas.
+- Um teste confere que cada imagem citada nos Markdown de `docs/` existe e que o manifesto lista exatamente os PNGs da pasta.
+- Validação: `bun run validate` com 523 testes aprovados.
+
+---
+
 ## [v2.0.0-dev.37] - 2026-12-01
 
 - Acrescenta `docs/comandos.md` (e `docs/en/commands.md`), o mapa de todos os comandos das quatro edições: opções globais, matriz de disponibilidade por edição e, para cada comando e subcomando, sintaxe, argumentos e options com alias, tipo, padrão, obrigatoriedade e edições, exit codes e exemplo.

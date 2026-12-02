@@ -20,6 +20,12 @@ setupvibe edition set remote
 setupvibe edition
 ```
 
+![Remote home screen with seven module cards and the suggested next step](../../images/tui/remote-inicio.png)
+
+| View CLI help | Check the version in About |
+| --- | --- |
+| ![Remote CLI help with usage and edition commands](../../images/cli/remote-help.png) | ![About screen with the Remote version, executable and credits](../../images/tui/remote-sobre.png) |
+
 ## Prepare the environment
 
 Choose the working account and review the packages, SSH and shell steps. Replace `dev` and the public key path with yours. Apply the plan in a terminal to enter a password for a new account. Existing accounts retain their password and sudo policy.
@@ -39,6 +45,16 @@ setupvibe remote auto --profile essencial
 setupvibe remote tui --tab inventory
 ```
 
+![Remote inventory filtered to installable tools, with one language selected](../../images/tui/remote-inventario.png)
+
+| View inventory shortcuts | Review the plan |
+| --- | --- |
+| ![Inventory help with selection, filter and navigation keys](../../images/tui/remote-ajuda.png) | ![Installation plan with the proposed steps and confirmation key](../../images/tui/remote-plano.png) |
+
+| Follow the steps | Check the result |
+| --- | --- |
+| ![Installation in progress with the first completed step in the log](../../images/tui/remote-progresso.png) | ![Completed installation with the step count and final log entries](../../images/tui/remote-resultado.png) |
+
 ## Choose items, configure the shell and inspect accounts
 
 Read the edition’s list before installing. `check` compares the installed binary with its pinned version. `update` uses the versions in the embedded list.
@@ -52,6 +68,8 @@ setupvibe remote update --dry-run
 setupvibe remote remove node --dry-run
 ```
 
+![Remote tool list with versions and status by category](../../images/cli/remote-list.png)
+
 Review the shell files in the plan and apply the desired blocks. Open a new terminal to load the environment. Use `shell remove --dry-run` to see which blocks can be removed.
 
 ```bash
@@ -59,12 +77,20 @@ setupvibe remote shell apply --dry-run
 setupvibe remote shell apply
 ```
 
+![Shell category in the Remote inventory with available tools and versions](../../images/tui/remote-shell.png)
+
 On Linux, inspect the account by name. To prepare another account, review its creation plan. Creating it requires a local password. Add `--sudo` if the new account needs to administer the machine.
 
 ```bash
 setupvibe remote user list
 setupvibe remote user create dev --dry-run
 ```
+
+![Linux accounts ana and deploy with their UIDs and permissions checklist](../../images/tui/remote-usuarios.png)
+
+| Open account details | View the account creation form | Inspect accounts in the CLI |
+| --- | --- | --- |
+| ![Account details for ana, including UID, home directory, groups and sudo rules](../../images/tui/remote-ficha.png) | ![Create user form with account name, access level, password confirmation and SSH public key](../../images/tui/remote-criar-usuario.png) | ![User list output with UID, GID, home directory and shell for each account](../../images/cli/remote-user-list.png) |
 
 ## Connect the machine to the tailnet
 
@@ -79,6 +105,8 @@ setupvibe remote tailscale serve add --port 3000 --path /app
 setupvibe remote tailscale serve list
 setupvibe remote tailscale serve remove --path /app
 ```
+
+![Local machine and tailnet peer with their Tailscale addresses](../../images/tui/remote-tailscale.png)
 
 ## Connect agents and maintain the installation
 
@@ -98,6 +126,12 @@ setupvibe remote report --output setupvibe-report.md
 setupvibe remote upgrade --channel beta --check
 setupvibe remote self uninstall --dry-run
 ```
+
+![CLI diagnostics showing runtime and environment checks](../../images/cli/remote-doctor.png)
+
+| Open Doctor in the TUI | Inspect the logs | Inspect machine resources |
+| --- | --- | --- |
+| ![Doctor showing the missing shell block and the command to apply it](../../images/tui/remote-doctor.png) | ![Events for the selected installation in the Logs module](../../images/tui/remote-logs.png) | ![Remote machine dashboard with CPU, memory and disk usage](../../images/tui/remote-maquina.png) |
 
 ## All edition commands
 

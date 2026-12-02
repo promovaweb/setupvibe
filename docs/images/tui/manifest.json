@@ -1,0 +1,506 @@
+[
+  {
+    "file": "desktop-inicio.png",
+    "edition": "desktop",
+    "screen": "Início",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-shell.png",
+    "edition": "desktop",
+    "screen": "Ferramentas de shell",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-seguranca.png",
+    "edition": "desktop",
+    "screen": "Ferramentas de segurança",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-inventario.png",
+    "edition": "desktop",
+    "screen": "Inventário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-ajuda.png",
+    "edition": "desktop",
+    "screen": "Ajuda do Inventário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-plano.png",
+    "edition": "desktop",
+    "screen": "Plano de instalação",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-progresso.png",
+    "edition": "desktop",
+    "screen": "Instalação em andamento",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-resultado.png",
+    "edition": "desktop",
+    "screen": "Resultado da instalação",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-usuarios.png",
+    "edition": "desktop",
+    "screen": "Usuários",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-ficha.png",
+    "edition": "desktop",
+    "screen": "Detalhes da conta",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-criar-usuario.png",
+    "edition": "desktop",
+    "screen": "Criar usuário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-doctor.png",
+    "edition": "desktop",
+    "screen": "Doctor",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-logs.png",
+    "edition": "desktop",
+    "screen": "Logs",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-tailscale.png",
+    "edition": "desktop",
+    "screen": "Tailscale",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-maquina.png",
+    "edition": "desktop",
+    "screen": "Máquina",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-sobre.png",
+    "edition": "desktop",
+    "screen": "Sobre",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "desktop-80x24.png",
+    "edition": "desktop",
+    "screen": "Logs",
+    "cols": 80,
+    "rows": 24,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-inicio.png",
+    "edition": "server",
+    "screen": "Início",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-shell.png",
+    "edition": "server",
+    "screen": "Ferramentas de shell",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-seguranca.png",
+    "edition": "server",
+    "screen": "Ferramentas de segurança",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-inventario.png",
+    "edition": "server",
+    "screen": "Inventário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-ajuda.png",
+    "edition": "server",
+    "screen": "Ajuda do Inventário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-plano.png",
+    "edition": "server",
+    "screen": "Plano de instalação",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-progresso.png",
+    "edition": "server",
+    "screen": "Instalação em andamento",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-resultado.png",
+    "edition": "server",
+    "screen": "Resultado da instalação",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-usuarios.png",
+    "edition": "server",
+    "screen": "Usuários",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-ficha.png",
+    "edition": "server",
+    "screen": "Detalhes da conta",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-criar-usuario.png",
+    "edition": "server",
+    "screen": "Criar usuário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-doctor.png",
+    "edition": "server",
+    "screen": "Doctor",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-logs.png",
+    "edition": "server",
+    "screen": "Logs",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-tailscale.png",
+    "edition": "server",
+    "screen": "Tailscale",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-maquina.png",
+    "edition": "server",
+    "screen": "Máquina",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "server-sobre.png",
+    "edition": "server",
+    "screen": "Sobre",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-inicio.png",
+    "edition": "omarchy",
+    "screen": "Início",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-shell.png",
+    "edition": "omarchy",
+    "screen": "Ferramentas de shell",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-inventario.png",
+    "edition": "omarchy",
+    "screen": "Inventário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-ajuda.png",
+    "edition": "omarchy",
+    "screen": "Ajuda do Inventário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-plano.png",
+    "edition": "omarchy",
+    "screen": "Plano de instalação",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-progresso.png",
+    "edition": "omarchy",
+    "screen": "Instalação em andamento",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-resultado.png",
+    "edition": "omarchy",
+    "screen": "Resultado da instalação",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-usuarios.png",
+    "edition": "omarchy",
+    "screen": "Usuários",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-ficha.png",
+    "edition": "omarchy",
+    "screen": "Detalhes da conta",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-criar-usuario.png",
+    "edition": "omarchy",
+    "screen": "Criar usuário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-doctor.png",
+    "edition": "omarchy",
+    "screen": "Doctor",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-logs.png",
+    "edition": "omarchy",
+    "screen": "Logs",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-tailscale.png",
+    "edition": "omarchy",
+    "screen": "Tailscale",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-maquina.png",
+    "edition": "omarchy",
+    "screen": "Máquina",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "omarchy-sobre.png",
+    "edition": "omarchy",
+    "screen": "Sobre",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-inicio.png",
+    "edition": "remote",
+    "screen": "Início",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-shell.png",
+    "edition": "remote",
+    "screen": "Ferramentas de shell",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-inventario.png",
+    "edition": "remote",
+    "screen": "Inventário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-ajuda.png",
+    "edition": "remote",
+    "screen": "Ajuda do Inventário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-plano.png",
+    "edition": "remote",
+    "screen": "Plano de instalação",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-progresso.png",
+    "edition": "remote",
+    "screen": "Instalação em andamento",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-resultado.png",
+    "edition": "remote",
+    "screen": "Resultado da instalação",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-usuarios.png",
+    "edition": "remote",
+    "screen": "Usuários",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-ficha.png",
+    "edition": "remote",
+    "screen": "Detalhes da conta",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-criar-usuario.png",
+    "edition": "remote",
+    "screen": "Criar usuário",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-doctor.png",
+    "edition": "remote",
+    "screen": "Doctor",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-logs.png",
+    "edition": "remote",
+    "screen": "Logs",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-tailscale.png",
+    "edition": "remote",
+    "screen": "Tailscale",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-maquina.png",
+    "edition": "remote",
+    "screen": "Máquina",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  },
+  {
+    "file": "remote-sobre.png",
+    "edition": "remote",
+    "screen": "Sobre",
+    "cols": 130,
+    "rows": 40,
+    "version": "2.0.0-dev.37"
+  }
+]

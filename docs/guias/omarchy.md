@@ -20,6 +20,12 @@ setupvibe edition set omarchy
 setupvibe edition
 ```
 
+![Tela Início da edição Omarchy com os sete módulos e o próximo passo](../images/tui/omarchy-inicio.png)
+
+| Consultar a ajuda do CLI | Conferir a versão em Sobre |
+| --- | --- |
+| ![Ajuda do CLI Omarchy com a sintaxe e os comandos da edição](../images/cli/omarchy-help.png) | ![Sobre com versão, executável e créditos da edição Omarchy](../images/tui/omarchy-sobre.png) |
+
 ## Preparar o ambiente
 
 Confira o sistema detectado e o plano de pré-requisitos. Execute `init` para instalar as dependências antes de selecionar itens individuais.
@@ -38,6 +44,16 @@ setupvibe omarchy auto --profile essencial
 setupvibe omarchy tui --tab inventory
 ```
 
+![Inventário Omarchy filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/omarchy-inventario.png)
+
+| Ver as teclas do Inventário | Conferir o plano |
+| --- | --- |
+| ![Ajuda do Inventário com as teclas de seleção, filtro e navegação](../images/tui/omarchy-ajuda.png) | ![Plano de instalação com os passos previstos e a tecla de confirmação](../images/tui/omarchy-plano.png) |
+
+| Acompanhar os passos | Conferir o resultado |
+| --- | --- |
+| ![Instalação em andamento com barra de progresso e o primeiro passo registrado](../images/tui/omarchy-progresso.png) | ![Instalação concluída com a contagem de passos e os últimos eventos](../images/tui/omarchy-resultado.png) |
+
 ## Escolher itens, configurar o shell e consultar contas
 
 Consulte a lista da edição antes de instalar. `check` compara o binário encontrado com a versão fixada. `update` usa as versões da lista embutida.
@@ -51,6 +67,8 @@ setupvibe omarchy update --dry-run
 setupvibe omarchy remove node --dry-run
 ```
 
+![Lista de ferramentas da edição Omarchy com versões e estados por categoria](../images/cli/omarchy-list.png)
+
 O Omarchy gerencia o mise global. Para ferramentas externas à lista, use o mise da distribuição. `shell apply` grava o bloco do SetupVibe em `~/.bashrc`. O tmux e o shell de login conservam a configuração da distribuição. Um preset explícito fica em `~/.setupvibe/shell/starship.toml`.
 
 ```bash
@@ -58,12 +76,20 @@ setupvibe omarchy shell apply --dry-run
 setupvibe omarchy shell apply
 ```
 
+![Categoria Shell do Inventário Omarchy com as ferramentas e versões disponíveis](../images/tui/omarchy-shell.png)
+
 No Linux, consulte a conta pelo nome. Para preparar outra conta, confira o plano de criação. A criação efetiva pede a senha local. Acrescente `--sudo` se a nova conta precisar administrar a máquina.
 
 ```bash
 setupvibe omarchy user list
 setupvibe omarchy user create dev --dry-run
 ```
+
+![Contas Linux ana e deploy com os UIDs e o checklist de permissões](../images/tui/omarchy-usuarios.png)
+
+| Abrir a ficha da conta | Consultar o formulário de criação | Conferir as contas pelo CLI |
+| --- | --- | --- |
+| ![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/omarchy-ficha.png) | ![Formulário Criar usuário com nome, permissão, confirmação da senha e chave pública SSH](../images/tui/omarchy-criar-usuario.png) | ![Saída de user list com UID, GID, diretório e shell de cada conta](../images/cli/omarchy-user-list.png) |
 
 ## Conectar agentes e manter a instalação
 
@@ -83,6 +109,16 @@ setupvibe omarchy report --output setupvibe-report.md
 setupvibe omarchy upgrade --channel beta --check
 setupvibe omarchy self uninstall --dry-run
 ```
+
+![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](../images/cli/omarchy-doctor.png)
+
+| Abrir Doctor na TUI | Consultar os logs |
+| --- | --- |
+| ![Doctor com o aviso sobre o bloco de shell e o comando para aplicá-lo](../images/tui/omarchy-doctor.png) | ![Eventos da instalação selecionada no módulo Logs](../images/tui/omarchy-logs.png) |
+
+| Consultar os recursos da máquina | Consultar a tailnet |
+| --- | --- |
+| ![Máquina Omarchy com os medidores de CPU, memória e disco](../images/tui/omarchy-maquina.png) | ![Máquina local e dispositivo da tailnet com seus endereços Tailscale](../images/tui/omarchy-tailscale.png) |
 
 ## Todos os comandos da edição
 

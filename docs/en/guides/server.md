@@ -20,6 +20,12 @@ setupvibe edition set server
 setupvibe edition
 ```
 
+![Server home screen with seven module cards and the suggested next step](../../images/tui/server-inicio.png)
+
+| View CLI help | Check the version in About |
+| --- | --- |
+| ![Server CLI help with usage and edition commands](../../images/cli/server-help.png) | ![About screen with the Server version, executable and credits](../../images/tui/server-sobre.png) |
+
 ## Prepare the environment
 
 Inspect the detected system and the prerequisite plan. Run `init` to install dependencies before selecting individual items.
@@ -38,6 +44,16 @@ setupvibe server auto --profile essencial
 setupvibe server tui --tab inventory
 ```
 
+![Server inventory filtered to installable tools, with one language selected](../../images/tui/server-inventario.png)
+
+| View inventory shortcuts | Review the plan |
+| --- | --- |
+| ![Inventory help with selection, filter and navigation keys](../../images/tui/server-ajuda.png) | ![Installation plan with the proposed steps and confirmation key](../../images/tui/server-plano.png) |
+
+| Follow the steps | Check the result |
+| --- | --- |
+| ![Installation in progress with the first completed step in the log](../../images/tui/server-progresso.png) | ![Completed installation with the step count and final log entries](../../images/tui/server-resultado.png) |
+
 ## Choose items, configure the shell and inspect accounts
 
 Read the edition’s list before installing. `check` compares the installed binary with its pinned version. `update` uses the versions in the embedded list.
@@ -51,6 +67,8 @@ setupvibe server update --dry-run
 setupvibe server remove node --dry-run
 ```
 
+![Server tool list with versions and status by category](../../images/cli/server-list.png)
+
 Review the shell files in the plan and apply the desired blocks. Open a new terminal to load the environment. Use `shell remove --dry-run` to see which blocks can be removed.
 
 ```bash
@@ -58,12 +76,20 @@ setupvibe server shell apply --dry-run
 setupvibe server shell apply
 ```
 
+![Shell category in the Server inventory with available tools and versions](../../images/tui/server-shell.png)
+
 On Linux, inspect the account by name. To prepare another account, review its creation plan. Creating it requires a local password. Add `--sudo` if the new account needs to administer the machine.
 
 ```bash
 setupvibe server user list
 setupvibe server user create dev --dry-run
 ```
+
+![Linux accounts ana and deploy with their UIDs and permissions checklist](../../images/tui/server-usuarios.png)
+
+| Open account details | View the account creation form | Inspect accounts in the CLI |
+| --- | --- | --- |
+| ![Account details for ana, including UID, home directory, groups and sudo rules](../../images/tui/server-ficha.png) | ![Create user form with account name, access level, password confirmation and SSH public key](../../images/tui/server-criar-usuario.png) | ![User list output with UID, GID, home directory and shell for each account](../../images/cli/server-user-list.png) |
 
 ## Review the security module
 
@@ -75,6 +101,10 @@ setupvibe server security apply
 setupvibe server security remove --dry-run
 ```
 
+![Security category with the protection tools available in Server](../../images/tui/server-seguranca.png)
+
+![Security apply help with options for reviewing the plan](../../images/cli/server-security.png)
+
 ## Prepare a Swarm manager
 
 Review the step that initializes the manager. After applying the plan, run `swarm token worker` on the manager to obtain a worker join token. The command prints the secret to stdout.
@@ -83,6 +113,8 @@ Review the step that initializes the manager. After applying the plan, run `swar
 setupvibe server auto --profile essencial --manager --dry-run
 setupvibe server swarm token --help
 ```
+
+![Swarm token help with the worker and manager roles](../../images/cli/server-swarm.png)
 
 ## Connect agents and maintain the installation
 
@@ -102,6 +134,16 @@ setupvibe server report --output setupvibe-report.md
 setupvibe server upgrade --channel beta --check
 setupvibe server self uninstall --dry-run
 ```
+
+![CLI diagnostics showing runtime and environment checks](../../images/cli/server-doctor.png)
+
+| Open Doctor in the TUI | Inspect the logs |
+| --- | --- |
+| ![Doctor showing the missing shell block and the command to apply it](../../images/tui/server-doctor.png) | ![Events for the selected installation in the Logs module](../../images/tui/server-logs.png) |
+
+| Inspect machine resources | Inspect the tailnet |
+| --- | --- |
+| ![Server machine dashboard with CPU, memory and disk usage](../../images/tui/server-maquina.png) | ![Local machine and tailnet peer with their Tailscale addresses](../../images/tui/server-tailscale.png) |
 
 ## All edition commands
 

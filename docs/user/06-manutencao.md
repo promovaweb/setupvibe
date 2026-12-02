@@ -36,6 +36,8 @@ setupvibe desktop doctor --repair-windows
 Ela roda `DISM /RestoreHealth` e depois `sfc /scannow`, exige PowerShell elevado
 e demora. Se um dos dois falhar, o comando sai com 10.
 
+![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](../images/cli/desktop-doctor.png)
+
 ## Atualizar o binário
 
 O `upgrade` troca o executável pela release mais nova do canal. A verificação é
@@ -98,6 +100,8 @@ jq '.steps[] | select(.status=="fail")' ~/.setupvibe/last-run.json
 A TUI mostra a execução e os eventos dentro do módulo Logs, com a mensagem de
 erro abaixo de cada falha. No terminal, o `tail` resolve o caso de uma execução
 recente. Use o `jq` para filtrar os passos do `last-run.json`.
+
+![Eventos da instalação selecionada no módulo Logs](../images/tui/desktop-logs.png)
 
 ## Repetir uma seleção em outra máquina
 
