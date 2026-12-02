@@ -114,3 +114,5 @@ funcionando como atalho de `{{bin}} ssh copy-id` e as duplicidades (Go em
 `~/.local/go`, rbenv, `~/.npm-global`, NodeSource) só saem quando você confirma
 cada uma. O `auto` também converte o `.zshrc` e o `.tmux.conf` antes de
 escrever os blocos novos, então nada é carregado em dobro.
+
+[Referência de comandos](../../docs/comandos.md) · [Guia da edição Desktop](../../docs/guias/desktop.md)

@@ -26,7 +26,7 @@ open the edition menu.
 - All data output goes to stdout. Warnings, progress and errors in text mode
   go to stderr.
 - Names of commands, subcommands, options, arguments, keys and output fields
-  are in English. So are the binary's messages.
+  are in English. Messages may be in English or Portuguese.
 - Commands that install or remove items, create users, apply security, write the
   shell configuration, migrate the machine or configure agents accept
   `--dry-run`. The plan shows each step and each command without running
@@ -47,7 +47,7 @@ open the edition menu.
 | `--opencli` | OpenCLI 0.1 description of the command tree in JSON. |
 | `--no-color` | Turns off ANSI colors. `NO_COLOR=1` has the same effect. |
 
-The `docs` command accepts the same topics as `--skill` plus `inventory`, and
+The `docs` command accepts the same topics as `--skill` and
 has `--lang` to choose the language.
 
 ## Text and JSON output
@@ -95,9 +95,11 @@ limits and five examples. The table uses `-` for what does not apply and
 `flag` for an option without a value.
 
 Commands that only group subcommands (`config`, `credentials`, `shell`,
-`self`, `ssh`, `user`, `security` and `swarm`) print the help and exit with 0
+`self`, `ssh`, `user`, `security` and `swarm`) print the help and exit with 2
 when called without a subcommand. Their sections show the group purpose and
 examples that combine the subcommands.
+
+In parameter tables, D means Desktop, S Server, O Omarchy and R Remote. The default¹ column gives a value or its source.
 
 ## Commands
 
@@ -173,7 +175,11 @@ setupvibe edition set <edition>
 
 #### Arguments and options
 
-Accepts `desktop`, `server`, or `omarchy`.
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `edition` | – | `desktop`, `server`, `omarchy`, `remote` | – | yes | S | Edition used by the TUI and by commands that omit the edition. |
 
 #### Output
 
@@ -186,7 +192,7 @@ Writes `~/.setupvibe/edition.json` for the current user.
 
 #### Permissions
 
-Requires write access to the state directory. Root can select Server on Linux.
+Writes to the current account. Only Server can be saved as root.
 
 #### Refusals and exit codes
 
@@ -363,12 +369,15 @@ and mise. It also records the init and the first selection.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | no | absent | present or absent |
-| `--verbose` | flag | no | absent | present or absent |
-| `--cache-dir` | path | no | `SETUPVIBE_CACHE_DIR`, then `config.json` | existing or created folder |
-| `--ca-file` | path | no | `SETUPVIBE_CA_FILE`, then `config.json` | PEM file |
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | S | Show what would run without changing anything. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | S | Extra CA bundle for corporate networks. |
+| `--skip-network-check` | – | flag | `false` | no | S | Internal. Skip the network and clock check. |
 
 #### Output
 
@@ -441,35 +450,36 @@ file.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--user` | text | no (Server) | `SETUPVIBE_USER` | user name |
-| `--ssh-key` | text or path | no | `SETUPVIBE_SSH_KEY` | public key or file |
-| `--password-stdin` | flag | no | absent | read the new working user’s local password from a pipe |
-| `--git-name` | text | no | `SETUPVIBE_GIT_NAME` | free text |
-| `--git-email` | text | no | `SETUPVIBE_GIT_EMAIL` | e-mail |
-| `--profile` | text | no | whole inventory | inventory profile name, or `none` |
-| `--only` | text | no | `SETUPVIBE_ONLY` | comma-separated ids |
-| `--exclude` | text | no | `SETUPVIBE_EXCLUDE` | comma-separated ids |
-| `--tailscale-authkey` | text | no | `TAILSCALE_AUTHKEY` | Tailscale auth key |
-| `--manager` | flag | no | `SETUPVIBE_SWARM_MANAGER=1` | server: starts Swarm as manager |
-| `--join` | text | no | `SETUPVIBE_SWARM_TOKEN` | server: Swarm join token |
-| `--advertise-addr` | text | no | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | address, such as `10.0.0.1:2377` |
-| `--timezone` | text | no | `SETUPVIBE_TIMEZONE` | IANA zone, such as `America/Sao_Paulo` |
-| `--reboot` | flag | no | `SETUPVIBE_REBOOT=1` | present or absent |
-| `--keep-nopasswd` | flag | no | `SETUPVIBE_KEEP_NOPASSWD=1` | present or absent |
-| `--encrypted-network` | flag | no | `SETUPVIBE_SWARM_ENCRYPTED=1` | server: encrypted overlay network |
-| `--pm2-autostart` | flag | no | `SETUPVIBE_PM2_AUTOSTART=1` | present or absent |
-| `--tailscale-ssh` | flag | no | `SETUPVIBE_TAILSCALE_SSH=1` | present or absent |
-| `--config` | path | no | - | file in the `config export` format |
-| `--plan` | path | no | - | JSON output file for the plan |
-| `--dry-run` | flag | no | absent | present or absent |
-| `--verbose` | flag | no | absent | present or absent |
-| `--cache-dir` | path | no | `SETUPVIBE_CACHE_DIR` | cache folder |
-| `--ca-file` | path | no | `SETUPVIBE_CA_FILE` | PEM file |
+##### Options
 
-Each answer follows the precedence option, environment variable, `--config`
-file. Tokens come only from environment variables.
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | S (effect in S) | Optional working user for root Server runs: created with sudo, then auto continues as that user. |
+| `--password-stdin` | – | flag | `false` | no | S (effect in S) | Read the new Linux account password as one line from a pipe. |
+| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | S (effect in S) | SSH public key for the working user. |
+| `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | S | Git `user.name`. |
+| `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | S | Git `user.email`. |
+| `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / all items | no | S | Inventory profile; the whole inventory when omitted. |
+| `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | S | Comma-separated items to add. |
+| `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | S | Comma-separated items to leave out. |
+| `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | S | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | S (effect in S) | initialize Docker Swarm as manager. |
+| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | S (effect in S) | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
+| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | S (effect in S) | Swarm advertise address, or the manager address with `--join`. |
+| `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | S | Time zone, such as America/Sao_Paulo. |
+| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | S | Restart when needed and resume automatically. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | S (effect in S) | Keep the sudo rule without password created by auto. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | S (effect in S) | encrypt the traffic of the overlay network. |
+| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | S | Start PM2 and its saved apps at boot. |
+| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | S | Turn on Tailscale SSH after joining the tailnet. |
+| `--config` `<file>` | – | text | – | no | S | Answers file in the `config export` format, without secrets. |
+| `--plan` `<file>` | – | text | – | no | S | Write the plan as JSON to a file and exit without changes. |
+| `--dry-run` | – | flag | `false` | no | S | Print the plan without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | S | Extra CA bundle for corporate networks. |
+| `--skip-network-check` | – | flag | `false` | no | S | Internal. Skip the network and clock check. |
 
 #### Output
 
@@ -619,15 +629,23 @@ inventory with `--external`.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `items` | text, variadic | yes | - | inventory ids, or one tool with `--external` |
-| `--external` | flag | no | absent | present or absent |
-| `--force` | flag | no | absent | reinstalls what already passes its check |
-| `--dry-run` | flag | no | absent | present or absent |
-| `--verbose` | flag | no | absent | present or absent |
-| `--cache-dir` | path | no | `SETUPVIBE_CACHE_DIR` | cache folder |
-| `--ca-file` | path | no | `SETUPVIBE_CA_FILE` | PEM file |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | text (repeatable) | – | yes | S | Item ids, or one mise tool with `--external` (tool or tool@version). |
+
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--external` | – | flag | `false` | no | S | Install a mise tool that is not in the inventory; the version is pinned and recorded in `external.json`. |
+| `--force` | – | flag | `false` | no | S | Reinstall items that already pass their check. |
+| `--dry-run` | – | flag | `false` | no | S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | S | Extra CA bundle for corporate networks. |
 
 #### Output
 
@@ -700,14 +718,21 @@ Removes inventory items, or an app installed with `install --external`.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `items` | text, variadic | yes | - | inventory ids, or one tool with `--external` |
-| `--external` | flag | no | absent | present or absent |
-| `--include-native` | flag | no | absent | removes packages from the system package manager |
-| `--force` | flag | no | absent | removes a dependent or adopted item |
-| `--yes` | flag | no | absent | skips the confirmation (`-y`) |
-| `--dry-run` | flag | no | absent | present or absent |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | text (repeatable) | – | yes | S | Item ids, or one tool with `--external`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--external` | – | flag | `false` | no | S | Remove an app installed outside the inventory. |
+| `--include-native` | – | flag | `false` | no | S | Also remove packages installed by the system package manager. |
+| `--force` | – | flag | `false` | no | S | Remove even when other selected items require it, or when init found the item on the machine before SetupVibe. |
+| `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | S | Do not ask for confirmation. |
+| `--dry-run` | – | flag | `false` | no | S | Show what would run without changing anything. |
 
 #### Output
 
@@ -775,12 +800,15 @@ inventory.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | no | absent | present or absent |
-| `--verbose` | flag | no | absent | present or absent |
-| `--cache-dir` | path | no | `SETUPVIBE_CACHE_DIR` | cache folder |
-| `--ca-file` | path | no | `SETUPVIBE_CA_FILE` | PEM file |
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | S | Extra CA bundle for corporate networks. |
 
 #### Output
 
@@ -916,7 +944,7 @@ Groups the terminal environment configuration. `apply` writes the blocks and
 | --- | --- | --- | --- | --- |
 | (none) | - | - | - | - |
 
-Without a subcommand, it prints the help and exits with 0; with `--json`, the help comes in `data.help`.
+Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
 #### Output
 
@@ -1388,7 +1416,7 @@ Groups the commands that manage the SetupVibe installation itself.
 | --- | --- | --- | --- | --- |
 | (none) | - | - | - | - |
 
-Without a subcommand, it prints the help and exits with 0; with `--json`, the help comes in `data.help`.
+Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
 #### Output
 
@@ -1520,7 +1548,7 @@ Groups the SSH helpers.
 | --- | --- | --- | --- | --- |
 | (none) | - | - | - | - |
 
-Without a subcommand, it prints the help and exits with 0; with `--json`, the help comes in `data.help`.
+Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
 #### Output
 
@@ -1703,7 +1731,11 @@ List Linux accounts including root, services and accounts created outside SetupV
 
 #### Arguments and options
 
-Use `--json` for scripting.
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | all accounts | no | S | Linux account name. |
 
 #### Output
 
@@ -1759,12 +1791,21 @@ Create an ordinary Linux account by default.
 
 #### Arguments and options
 
-Supply the name or enter it at the prompt. Use `--sudo` for ordinary sudo and `--nopasswd`
-for passwordless sudo.
+##### Positional arguments
 
-Enter and confirm the local password at the hidden prompts. For automation, send one
-password line through a pipe with `--password-stdin`. All three access modes require
-a local password. A dry run only previews the changes.
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | prompt in a TTY | outside a prompt | S | Linux account name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--ssh-key` `<key-or-file>` | – | text | – | no | S | SSH public key or file. |
+| `--sudo` | – | flag | `false` | no | S | Grant ordinary sudo. |
+| `--nopasswd` | – | flag | `false` | no | S | Grant sudo without a password. |
+| `--password-stdin` | – | flag | `false` | no | S | Read the new Linux account password as one line from a pipe. |
+| `--dry-run` | – | flag | `false` | no | S | Show what would run without changing anything. |
 
 #### Output
 
@@ -1829,7 +1870,18 @@ Grant sudo to an existing Linux account.
 
 #### Arguments and options
 
-Supply the account name. Use `--nopasswd` for passwordless sudo and `--dry-run` to preview the plan.
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | S | Linux account name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--nopasswd` | – | flag | `false` | no | S | Grant sudo without a password. |
+| `--dry-run` | – | flag | `false` | no | S | Show what would run without changing anything. |
 
 #### Output
 
@@ -1887,11 +1939,18 @@ Adds or removes the SetupVibe passwordless sudo rule for a user.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `name` | text | yes | - | existing user name |
-| `--remove` | flag | no | absent | removes the rule |
-| `--dry-run` | flag | no | absent | present or absent |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | S | Linux account name. |
+
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--remove` | – | flag | `false` | no | S | Remove the rule. |
+| `--dry-run` | – | flag | `false` | no | S | Show what would run without changing anything. |
 
 #### Output
 
@@ -1958,7 +2017,7 @@ applied.
 | --- | --- | --- | --- | --- |
 | (none) | - | - | - | - |
 
-Without a subcommand, it prints the help and exits with 0; with `--json`, the help comes in `data.help`.
+Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
 #### Output
 
@@ -2020,11 +2079,14 @@ sync.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--timezone` | text | no | current zone | IANA zone, such as `America/Sao_Paulo` |
-| `--swarm` | flag | no | absent | server: opens the Swarm ports |
-| `--dry-run` | flag | no | absent | present or absent |
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--timezone` `<zone>` | – | text | – | no | S | Time zone, such as America/Sao_Paulo. |
+| `--swarm` | – | flag | `false` | no | S (effect in S) | Open the Docker Swarm ports (server only). |
+| `--dry-run` | – | flag | `false` | no | S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
 
 #### Output
 
@@ -2165,7 +2227,7 @@ server join without opening the Docker CLI.
 | --- | --- | --- | --- | --- |
 | (none) | - | - | - | - |
 
-Without a subcommand, it prints the help and exits with 0; with `--json`, the help comes in `data.help`.
+Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
 #### Output
 
@@ -2355,7 +2417,7 @@ Reads and writes preferences in `~/.setupvibe/settings.json`.
 | --- | --- | --- | --- | --- |
 | (none) | - | - | - | - |
 
-Without a subcommand, it prints the help and exits with 0; with `--json`, the help comes in `data.help`.
+Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
 #### Output
 
@@ -2860,10 +2922,18 @@ Installs the items and the Git identity of a file exported on another machine.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `file` | path | yes | - | file from `config export` |
-| `--dry-run` | flag | no | absent | present or absent |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | text | – | yes | S | Answers file from `config export`. |
+
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
 
 #### Output
 
@@ -2936,7 +3006,7 @@ Groups the secret vault encrypted with AES-256-GCM in
 | (none) | - | - | - | - |
 
 The `cred` alias has the same effect. Without a subcommand, it prints the help
-and exits with 0; with `--json`, the help comes in `data.help`.
+and exits with 2; with `--json`, the help comes in `data.help`.
 
 #### Output
 
@@ -3645,11 +3715,13 @@ the SetupVibe 1 leftovers. With `--fix`, it applies the safe fixes.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--fix` | flag | no | absent | applies the safe fixes |
-| `--repair-windows` | flag | no | absent | Windows: DISM `/RestoreHealth` and `sfc /scannow`; on the server it returns `UNSUPPORTED_SYSTEM` |
-| `--dry-run` | flag | no | absent | present or absent |
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--fix` | – | flag | `false` | no | S | Apply the safe fixes (folders, shell block) and list the ones that need a decision. |
+| `--repair-windows` | – | flag | `false` | no | S (runs on Windows) | Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes. |
+| `--dry-run` | – | flag | `false` | no | S | Preview the `--repair-windows` plan. With `--fix`, repairs still run when this flag is present. |
 
 #### Output
 
@@ -3684,6 +3756,8 @@ A missing TTY and files not yet created produce `warn`, not `fail`. It points
 out containers publishing a port on every interface, an item resolved by
 another manager and a pending restart. It does not fix a failing item; that is
 `install --force`.
+
+Run `doctor` alone to inspect state. `--dry-run` previews Windows repair only. Combining it with `--fix` still applies fixes.
 
 #### Examples
 

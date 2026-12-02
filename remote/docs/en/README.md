@@ -122,3 +122,5 @@ Markdown file without secrets to attach to an issue.
 the short tree of commands, options and exit codes; `inventory` brings the
 profiles and items by category. `SETUPVIBE_LANG` or `--lang` select the
 language. Command, option and key names and `--json` fields are in English.
+
+[Command map](../../../docs/en/commands.md) · [SetupVibe Remote guide](../../../docs/en/guides/remote.md)

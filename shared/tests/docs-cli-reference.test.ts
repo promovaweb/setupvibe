@@ -1,126 +1,39 @@
-/**
- * CLI manual coverage.
- *
- * Both editions publish the same command registry to `--opencli`, and the
- * embedded manual in `desktop/docs/cli.md` and `server/docs/cli.md` must
- * describe every public command. This test walks the public tree of each
- * edition and requires, in the Portuguese and in the English manual, one
- * `###` section per command and per subcommand with at least five distinct
- * example blocks, plus the full `--skill` topic list.
- *
- * The edition is read from the entry point in a subprocess because only one
- * edition can be registered per process, and `root` is built from the
- * registered edition. A command added without documentation fails here.
- */
-import { afterAll, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+/** Confere os manuais e os mapas bilíngues contra o registro usado pelo parser. */
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import "../../desktop/src/edition.ts";
+import "../../server/src/edition.ts";
+import "../../omarchy/src/edition.ts";
+import { EDITIONS, withEdition } from "../core/app/edition.ts";
+import { root } from "../core/cli/commands.ts";
+import { GLOBAL_OPTIONS, SKILL_TOPICS, type Command } from "../core/cli/registry.ts";
 
 const repo = join(import.meta.dir, "..", "..");
-const home = mkdtempSync(join(tmpdir(), "sv-docs-cli-"));
-const trees = new Map<string, PublicTree>();
 
-afterAll(() => {
-  rmSync(home, { recursive: true, force: true });
-});
-
-interface OpenCliOption {
-  name: string;
-  arguments?: Array<{ acceptedValues?: string[] }>;
-}
-
-interface OpenCliCommand {
-  name: string;
-  options?: OpenCliOption[];
-  commands?: OpenCliCommand[];
-}
-
-interface PublicTree {
-  commands: OpenCliCommand[];
-  topics: string[];
-}
-
-interface EditionCase {
-  id: string;
-  bin: string;
-  docs: { language: "pt-BR" | "en"; file: string; examples: string; labels: string[] }[];
+function commandPaths(parent: Command, prefix: string[] = []): { path: string; command: Command }[] {
+  return (parent.subcommands ?? []).flatMap((command) => {
+    const path = [...prefix, command.name];
+    return [{ path: path.join(" "), command }, ...commandPaths(command, path)];
+  });
 }
 
 const ptLabels = ["Sintaxe", "Argumentos e options", "Saída", "Efeitos persistentes", "Permissões", "Recusas e exit codes", "Limites"];
 const enLabels = ["Syntax", "Arguments and options", "Output", "Persistent effects", "Permissions", "Refusals and exit codes", "Limits"];
 
-const editions: EditionCase[] = [
-  {
-    id: "desktop",
-    bin: "setupvibe desktop",
-    docs: [
-      { language: "pt-BR", file: "desktop/docs/cli.md", examples: "#### Exemplos", labels: ptLabels },
-      { language: "en", file: "desktop/docs/en/cli.md", examples: "#### Examples", labels: enLabels },
-    ],
-  },
-  {
-    id: "server",
-    bin: "setupvibe server",
-    docs: [
-      { language: "pt-BR", file: "server/docs/cli.md", examples: "#### Exemplos", labels: ptLabels },
-      { language: "en", file: "server/docs/en/cli.md", examples: "#### Examples", labels: enLabels },
-    ],
-  },
-  {
-    id: "omarchy",
-    bin: "setupvibe omarchy",
-    docs: [
-      { language: "pt-BR", file: "omarchy/docs/cli.md", examples: "#### Exemplos", labels: ptLabels },
-      { language: "en", file: "omarchy/docs/en/cli.md", examples: "#### Examples", labels: enLabels },
-    ],
-  },
-];
-
-/** Runs the edition entry point with `--opencli` and returns the public tree. */
-function publicTree(edition: EditionCase): PublicTree {
-  const result = Bun.spawnSync([process.execPath, join(repo, "main.ts"), edition.id, "--opencli"], {
-    cwd: repo,
-    stdout: "pipe",
-    stderr: "pipe",
-    env: { ...process.env, SETUPVIBE_HOME: home, NO_COLOR: "1" },
-  });
-  if (result.exitCode !== 0) {
-    throw new Error(`setupvibe ${edition.id} --opencli failed: ${result.stderr.toString()}`);
-  }
-  const document = JSON.parse(result.stdout.toString()) as { command: OpenCliCommand };
-  const skill = document.command.options?.find((option) => option.name === "--skill");
-  return { commands: collect(document.command, []), topics: skill?.arguments?.[0]?.acceptedValues ?? [] };
-}
-
-/** Cached public tree of one edition. */
-function treeFor(edition: EditionCase): PublicTree {
-  let tree = trees.get(edition.id);
-  if (!tree) {
-    tree = publicTree(edition);
-    trees.set(edition.id, tree);
-  }
-  return tree;
-}
-
-/** Full command paths below the root, such as `config set`. */
-function collect(command: OpenCliCommand, path: string[]): OpenCliCommand[] {
-  const here = path.length ? [{ ...command, name: path.join(" ") }] : [];
-  return [...here, ...(command.commands ?? []).flatMap((child) => collect(child, [...path, child.name]))];
-}
-
-/** Content of one `###` section, or undefined when the heading is absent. */
+/** Isola a seção de um comando pelo título completo ou pelo caminho sem prefixo. */
 function section(markdown: string, bin: string, path: string): string | undefined {
   const lines = markdown.split("\n");
   const heading = `### \`${bin} ${path}\``;
-  const start = lines.findIndex((line) => line.replaceAll("{{bin}}", bin).trim() === heading);
+  const shortHeading = "### `" + path + "`";
+  const start = lines.findIndex((line) => line === shortHeading || line.replaceAll("{{bin}}", bin) === heading);
   if (start < 0) return undefined;
   const rest = lines.slice(start + 1);
   const end = rest.findIndex((line) => /^### /.test(line));
   return (end < 0 ? rest : rest.slice(0, end)).join("\n").replaceAll("{{bin}}", bin);
 }
 
-/** Example blocks below the example heading. */
+/** Extrai os blocos de código da seção de exemplos. */
 function examples(body: string, heading: string): string[] {
   const lines = body.split("\n");
   const start = lines.findIndex((line) => line.trim() === heading);
@@ -142,31 +55,41 @@ function examples(body: string, heading: string): string[] {
   return blocks;
 }
 
-for (const edition of editions) {
-  for (const doc of edition.docs) {
-    test(`${edition.id} cli.md documents every public command (${doc.language})`, () => {
-      const { commands } = treeFor(edition);
+for (const id of EDITIONS) {
+  const editionBin = "setupvibe " + id;
+  const commands = withEdition(id, () => commandPaths(root));
+  for (const doc of [
+    { language: "pt-BR", file: id + "/docs/cli.md", map: "docs/comandos.md", examples: "#### Exemplos", labels: ptLabels },
+    { language: "en", file: id + "/docs/en/cli.md", map: "docs/en/commands.md", examples: "#### Examples", labels: enLabels },
+  ]) {
+    test(`${id} cli.md documents every public command (${doc.language})`, () => {
+      const mapHeadings = new Set(readFileSync(join(repo, doc.map), "utf8").split("\n"));
       const markdown = readFileSync(join(repo, doc.file), "utf8");
       const missing: string[] = [];
       const incomplete: string[] = [];
       const short: string[] = [];
       const repeated: string[] = [];
 
-      for (const command of commands) {
-        const bin = command.name.startsWith("edition") ? "setupvibe" : edition.bin;
-        const body = section(markdown, bin, command.name);
+      for (const { path, command } of commands) {
+        expect(mapHeadings.has("### `" + path + "`"), doc.map + " / " + path).toBe(true);
+        const bin = path.startsWith("edition") ? "setupvibe" : editionBin;
+        const body = section(markdown, bin, path);
         if (!body) {
-          missing.push(command.name);
+          missing.push(path);
           continue;
+        }
+        const params = body.split("#### " + doc.labels[1] + "\n")[1]?.split("\n#### ")[0] ?? "";
+        for (const opt of command.options ?? []) {
+          expect(params, doc.file + " / " + path + " / " + opt.name).toMatch(new RegExp(opt.name + "(?![a-zA-Z0-9-])"));
         }
         const absent = doc.labels.filter((label) => !body.split("\n").some((line) => line.trim() === `#### ${label}`));
         if (absent.length) {
-          incomplete.push(`${command.name} (${absent.join(", ")})`);
+          incomplete.push(`${path} (${absent.join(", ")})`);
           continue;
         }
         const blocks = examples(body, doc.examples).filter((block) => block.includes(bin));
-        if (blocks.length < 5) short.push(`${command.name} (${blocks.length})`);
-        else if (new Set(blocks).size < 5) repeated.push(command.name);
+        if (blocks.length < 5) short.push(`${path} (${blocks.length})`);
+        else if (new Set(blocks).size < 5) repeated.push(path);
       }
 
       expect(missing).toEqual([]);
@@ -175,13 +98,17 @@ for (const edition of editions) {
       expect(repeated).toEqual([]);
     });
 
-    test(`${edition.id} cli.md lists every --skill topic (${doc.language})`, () => {
-      const { topics } = treeFor(edition);
+    test(`${id} cli.md lists every --skill topic (${doc.language})`, () => {
+      const topics = SKILL_TOPICS;
       const markdown = readFileSync(join(repo, doc.file), "utf8");
+      const globals = markdown.split(/^### /m)[0]!;
+      for (const opt of GLOBAL_OPTIONS) {
+        expect(globals, doc.file + " / " + opt.name).toMatch(new RegExp(opt.name + "(?![a-zA-Z0-9-])"));
+      }
       const list = topics.map((topic) => `\`${topic}\``).join(", ");
       expect(topics.length).toBeGreaterThan(0);
       expect(markdown).toContain(`Topics: ${list}`);
-      const docs = section(markdown, edition.bin, "docs");
+      const docs = section(markdown, editionBin, "docs");
       expect(docs).toBeDefined();
       if (!docs) return;
       expect(docs).toContain(list);

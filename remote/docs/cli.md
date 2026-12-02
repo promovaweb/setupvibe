@@ -12,8 +12,7 @@ e em `{{bin}} --skill reference`.
 - Toda saída para um consumidor vai para stdout; progresso e erro vão para
   stderr.
 - `--json` devolve o envelope `{ ok, command, data }` ou `{ ok, command, error }`.
-- Comandos que alteram a máquina aceitam `--dry-run`, que mostra o plano sem
-  executar.
+- Nos comandos com `--dry-run`, consulte a seção correspondente para ver o alcance da simulação.
 - Digite a senha da conta no prompt oculto ou use `--password-stdin`.
   `--ssh-key` aceita a chave pública ou o caminho do arquivo que a contém.
 
@@ -66,13 +65,13 @@ A instalação automática segue o mesmo caminho:
 ```
 
 `list` mostra o status de cada item no sistema. `install` resolve dependências,
-instala pelo método do inventário e confere o binário no PATH do usuário alvo.
+instala pelo método da lista de itens e confere o binário no PATH do usuário alvo.
 `check` compara com a versão fixada. `update` troca as versões que mudaram no
-inventário do binário. `remove` tira o que o SetupVibe instalou; acrescente
+lista de itens do binário. `remove` tira o que o SetupVibe instalou; acrescente
 `--include-native` para remover também um pacote do sistema e `--force` quando
 outro item depende dele.
 
-Para uma ferramenta que não está no inventário:
+Para uma ferramenta que não está na lista de itens:
 
 ```bash
 {{bin}} install --external terraform@1.13.4
@@ -153,21 +152,3749 @@ quando o cosign está instalado, pela assinatura. `self uninstall` remove só as
 partes que o SetupVibe controla. `docs` imprime os tópicos embutidos e `mcp
 install` registra o servidor nos clientes de agente.
 
-## Referência compartilhada
+## Opções globais
 
-Os comandos de leitura e escrita de preferências, credenciais, atualização e
-completions são os mesmos do núcleo. Em vez de repetir cada tabela aqui, o
-binário publica a referência gerada:
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--help` | `-h` | flag | `false` | não | R | Exibe a ajuda do comando atual. |
+| `--version` | `-V` | flag | `false` | não | R | Exibe a versão do binário. |
+| `--json` | – | flag | `output.format` / `text` | não | R | Emite o resultado ou erro em JSON. |
+| `--skill` `[topic]` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos os tópicos se usada sozinha | não | R | Imprime os manuais embutidos. Com um tópico, imprime a seção correspondente. |
+| `--opencli` | – | flag | `false` | não | R | Emite a descrição OpenCLI da árvore em JSON. |
+| `--no-color` | – | flag | `NO_COLOR` | não | R | Desativa cores ANSI na saída. |
+
+Topics: `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference`.
+
+Nas tabelas, R identifica a Remote e S identifica a Server. A coluna de padrão mostra um valor ou sua fonte.
+
+## Comandos
+
+### `edition`
+
+Consulte a edição salva para a sua conta.
+
+#### Sintaxe
 
 ```bash
-{{bin}} --help
-{{bin}} --skill reference
-{{bin}} --skill inventory
-{{bin}} docs inventory
+setupvibe edition [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Mostra a edição salva em texto e em `data.edition` ao usar `--json`. A
+ausência de uma escolha aparece como `null` em JSON.
+
+#### Efeitos persistentes
+
+Lê `~/.setupvibe/edition.json`.
+
+#### Permissões
+
+Exige acesso de leitura ao estado do usuário.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O campo `edition` em `config.json` registra a última inicialização. A
+preferência de uso fica em `edition.json`.
+
+#### Exemplos
+
+```bash
+setupvibe edition
+```
+
+```bash
+setupvibe edition --json
+```
+
+```bash
+setupvibe edition set remote
+```
+
+```bash
+setupvibe edition --help
+```
+
+```bash
+setupvibe edition --no-color
+```
+
+### `edition set`
+
+Escolha a edição usada pela TUI e pelos comandos sem prefixo.
+
+#### Sintaxe
+
+```bash
+setupvibe edition set <edition> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `edition` | – | `desktop`, `server`, `omarchy`, `remote` | – | sim | R | Edição usada pela TUI e pelos comandos sem prefixo. |
+
+#### Saída
+
+A mudança prevista aparece em stderr. Em JSON, `data.previous` e
+`data.edition` mostram a escolha anterior e a nova.
+
+#### Efeitos persistentes
+
+Grava `~/.setupvibe/edition.json` para o usuário atual.
+
+#### Permissões
+
+Para salvar a edição Remote, execute na conta de trabalho.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O novo valor só altera a edição padrão desta conta.
+
+#### Exemplos
+
+```bash
+setupvibe edition set remote
+```
+
+```bash
+setupvibe edition set remote --json
+```
+
+```bash
+setupvibe edition set --help
+```
+
+```bash
+setupvibe edition set remote --no-color
+```
+
+```bash
+setupvibe edition --json
+```
+
+### `tui`
+
+Abra a interface de terminal no módulo desejado.
+
+#### Sintaxe
+
+```bash
+{{bin}} tui [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | `tui.initialTab` / `overview` | não | R | Abre a TUI no módulo escolhido. |
+
+#### Saída
+
+Texto: a interface. Ao fechar, nada é impresso. Com `--json`, o
+envelope final traz `data = { "closed": true }`.
+
+#### Efeitos persistentes
+
+A primeira escolha de edição grava `edition.json`. Os módulos
+podem gravar `settings.json` e os arquivos de estado quando você altera uma
+preferência ou executa uma ação nelas.
+
+#### Permissões
+
+Exige TTY em stdin e stdout. Não exige sudo.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `8`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+É o mesmo modo aberto por `{{bin}}` sem argumentos. `--tab`
+sobrepõe a preferência apenas nesta execução.
+
+#### Exemplos
+
+```bash
+{{bin}} tui
+```
+
+```bash
+{{bin}} tui --tab inventory
+```
+
+```bash
+{{bin}} tui --tab doctor
+```
+
+```bash
+{{bin}} tui --tab user
+```
+
+```bash
+{{bin}} tui --tab machine
+```
+
+### `system`
+
+Consulte o sistema detectado e a disponibilidade de atualização.
+
+#### Sintaxe
+
+```bash
+{{bin}} system [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--no-update-check` | – | flag | `false` | não | R | Pula a consulta de atualização. |
+
+#### Saída
+
+Texto: tabelas `System` e `Update`. `data` traz `edition`,
+`system`, `id`, `name`, `version`, `arch`, `wsl`, `headless`, `publicIp`,
+`variant`, `distro` quando houver, `unsupportedReason` quando houver,
+`update` quando a consulta roda e `setupvibe1`. `update` traz `current`, `latest`, `minimum`, `changelog`,
+`updateAvailable`, `updateRequired`, `checkedAt` e `source` (`network`,
+`cache` ou `offline`).
+
+#### Efeitos persistentes
+
+A consulta de atualização grava o cache de seis
+horas em `~/.setupvibe/state/update-check.json`. Nada mais é alterado.
+
+#### Permissões
+
+Rode como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+A consulta de rede tem timeout curto e nunca interrompe o
+comando. Sem rede, `source` é `offline` e `latest` fica ausente.
+
+#### Exemplos
+
+```bash
+{{bin}} system
+```
+
+```bash
+{{bin}} system --no-update-check
+```
+
+```bash
+{{bin}} system --json
+```
+
+```bash
+{{bin}} system | grep SetupVibe
+```
+
+```bash
+{{bin}} system --json | jq '.data.update.updateAvailable'
+```
+
+### `init`
+
+Prepare a conta de trabalho, o SSH, o Tailscale e o shell em Debian ou Ubuntu sem sessão gráfica.
+
+#### Sintaxe
+
+```bash
+{{bin}} init [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<login>` | – | texto | `SETUPVIBE_USER` / JSON / login atual ou prompt | root, sem outra fonte de login | R | Escolhe a conta de trabalho. Root informa a conta e o usuário comum prepara a própria conta. |
+| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | nova conta com `--nopasswd` | R | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--password-stdin` | – | flag | `false` | conta nova com senha, sem TTY e fora da simulação | R | Lê do pipe uma linha com a senha local da nova conta. |
+| `--nopasswd` | – | flag | `false` | não | R | Configura sudo sem senha para uma conta nova com chave pública. Contas existentes conservam a política atual. |
+| `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R | Preenche o nome Git se a conta ainda não o definiu. |
+| `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R | Preenche o e-mail Git se a conta ainda não o definiu. |
+| `--config` `<file>` | – | texto | – | não | R | Lê a conta de trabalho, a chave pública e a identidade Git do arquivo de respostas. |
+| `--yes` | – | flag | `false` | não | R | Confirma a adoção da conta de trabalho existente. |
+| `--non-interactive` | – | flag | `false` | não | R | Usa as respostas fornecidas sem abrir prompts. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+| `--work-environment` | – | flag | `false` | não | R | Uso interno. O próprio comando inicia a fase que prepara o ambiente da conta de trabalho. |
+
+#### Saída
+
+O plano separa pacotes presentes e ausentes. A execução informa conta, SSH, pareamento e resultado do doctor.
+
+#### Efeitos persistentes
+
+Instala pacotes por APT, prepara a conta, configura a chave pública, Zsh, mise e Starship e verifica o ambiente como a conta de trabalho.
+
+#### Permissões
+
+Root indica a conta com `--user`. Você pode preparar a própria conta como usuário comum com sudo.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `5`, `7`, `10`, `11`, `12`, `13`, `30`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Use Debian ou Ubuntu sem sessão gráfica. Para uma nova conta com `--nopasswd`, forneça uma chave pública. Para usar senha em um pipe, forneça `--password-stdin`.
+
+#### Exemplos
+
+```bash
+{{bin}} init --user dev --dry-run
+```
+
+```bash
+{{bin}} init --user dev --ssh-key ./dev.pub --dry-run
+```
+
+```bash
+{{bin}} init --user dev --config ./respostas.json --non-interactive --yes
+```
+
+```bash
+{{bin}} init --user dev --ssh-key ./dev.pub --password-stdin
+```
+
+```bash
+{{bin}} init --user dev --ssh-key ./dev.pub --nopasswd --dry-run
+```
+
+### `auto`
+
+Instale os itens de um perfil e suas dependências com as respostas da linha de comando, do ambiente ou de um arquivo.
+
+#### Sintaxe
+
+```bash
+{{bin}} auto [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R (efeito em S) | Escolhe a conta de trabalho para a fase iniciada por root. |
+| `--password-stdin` | – | flag | `false` | não | R (efeito em S) | Lê do pipe uma linha com a senha local da nova conta. |
+| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R (efeito em S) | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R | Define o nome na identidade Git. |
+| `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R | Define o e-mail na identidade Git. |
+| `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / lista completa | não | R | Seleciona um perfil da lista de itens. |
+| `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | R | Adiciona os IDs indicados, separados por vírgulas. |
+| `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | R | Retira os IDs indicados, separados por vírgulas. |
+| `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R | Aceita pelo parser. Sem efeito na Remote. Inicia o Swarm como manager na edição Server. |
+| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R | Aceita pelo parser. Sem efeito na Remote. Usa o token de ingresso no Swarm na edição Server. |
+| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | com `--join` no Server | R | Aceita pelo parser. Sem efeito na Remote. No Server, define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. |
+| `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R | Define o fuso horário, como `America/Sao_Paulo`. |
+| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | R | Reinicia quando necessário e agenda a retomada. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R (efeito em S) | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R | Aceita pelo parser. Sem efeito na Remote. No Server, ativa a cifragem de tráfego da rede overlay do Swarm. |
+| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | R | Inicia o PM2 e as aplicações salvas durante o boot. |
+| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | R | Ativa o Tailscale SSH após conectar à tailnet. |
+| `--config` `<file>` | – | texto | – | não | R | Lê as respostas do arquivo JSON sem segredos. |
+| `--plan` `<file>` | – | texto | – | não | R | Grava o plano em JSON no arquivo indicado e encerra antes da instalação. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R | Carrega o arquivo PEM de certificados adicionais. |
+| `--skip-network-check` | – | flag | `false` | não | R | Uso interno. Pula a verificação de rede e relógio. |
+
+#### Saída
+
+O plano lista itens e etapas. A execução informa o log, as verificações e os itens pulados.
+
+#### Efeitos persistentes
+
+Instala a seleção e registra os resultados. Conforme os itens escolhidos, também ajusta o shell e a identidade Git.
+
+#### Permissões
+
+Execute na conta de trabalho depois do primeiro `init`. Algumas etapas usam sudo.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `5`, `10`, `11`, `12`, `13`, `14`, `20`, `30`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Escolha um perfil ou parta de `--profile none` e acrescente IDs com `--only`. O parser compartilhado aceita opções do Server que só têm efeito naquela edição.
+
+#### Exemplos
+
+```bash
+{{bin}} auto --dry-run
+```
+
+```bash
+{{bin}} auto --profile essencial --dry-run
+```
+
+```bash
+{{bin}} auto --profile none --only node --dry-run
+```
+
+```bash
+{{bin}} auto --plan plano.json
+```
+
+```bash
+{{bin}} auto --config respostas.json --dry-run
+```
+
+### `tailscale`
+
+Consulte a conexão e gerencie serviços privados na sua tailnet.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale <subcomando> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Escolha um subcomando (`status`, `netcheck`, `login`, `serve`).
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale --help
+```
+
+```bash
+{{bin}} tailscale status
+```
+
+```bash
+{{bin}} tailscale netcheck
+```
+
+```bash
+{{bin}} tailscale login
+```
+
+```bash
+{{bin}} tailscale serve list
+```
+
+### `tailscale status`
+
+Confira o dispositivo, o cliente local e as rotas publicadas.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale status [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Retorna o estado, as informações de integridade e as rotas Serve.
+
+#### Efeitos persistentes
+
+Consulta o cliente local.
+
+#### Permissões
+
+A conta precisa conseguir consultar o cliente Tailscale.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Se o cliente estiver ausente, prepare a base com `init`.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale status --json
+```
+
+```bash
+{{bin}} tailscale status --help
+```
+
+```bash
+{{bin}} tailscale status --json --json
+```
+
+```bash
+{{bin}} tailscale status --json --no-color
+```
+
+```bash
+{{bin}} tailscale status --help --json
+```
+
+### `tailscale netcheck`
+
+Consulte o diagnóstico de conectividade do cliente Tailscale.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale netcheck [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Retorna o diagnóstico de conectividade do Tailscale.
+
+#### Efeitos persistentes
+
+Executa a consulta de rede do cliente.
+
+#### Permissões
+
+A conta precisa ter acesso ao cliente local e à rede.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `5`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O código 5 indica que o cliente não forneceu um diagnóstico.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale netcheck
+```
+
+```bash
+{{bin}} tailscale netcheck --help
+```
+
+```bash
+{{bin}} tailscale netcheck --json
+```
+
+```bash
+{{bin}} tailscale netcheck --no-color
+```
+
+```bash
+{{bin}} tailscale netcheck --help --json
+```
+
+### `tailscale login`
+
+Abra o pareamento com URL e QR no terminal.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale login [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Em uma sessão interativa, exibe URL e QR. Em JSON, retorna o estado e a próxima ação.
+
+#### Efeitos persistentes
+
+Inicia o pareamento quando a máquina ainda precisa entrar na tailnet.
+
+#### Permissões
+
+O pareamento usa um terminal interativo e pode exigir sudo.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+A aprovação do dispositivo depende da política da tailnet.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale login
+```
+
+```bash
+{{bin}} tailscale login --json
+```
+
+```bash
+{{bin}} tailscale status
+```
+
+```bash
+{{bin}} tailscale netcheck
+```
+
+```bash
+{{bin}} tailscale login --help
+```
+
+### `tailscale serve`
+
+Gerencie rotas privadas para serviços locais.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale serve <subcomando> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Escolha um subcomando (`list`, `add`, `remove`).
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale serve --help
+```
+
+```bash
+{{bin}} tailscale serve list
+```
+
+```bash
+{{bin}} tailscale serve add --port 3000 --dry-run
+```
+
+```bash
+{{bin}} tailscale serve remove --path /app --dry-run
+```
+
+```bash
+{{bin}} tailscale serve list --json
+```
+
+### `tailscale serve list`
+
+Liste as rotas publicadas com Tailscale Serve.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale serve list [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Lista as rotas privadas publicadas pelo cliente local em `data.routes`.
+
+#### Efeitos persistentes
+
+Lê a configuração Serve.
+
+#### Permissões
+
+A conta precisa conseguir consultar o cliente.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Uma lista vazia indica que o cliente não publicou rotas.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale serve list
+```
+
+```bash
+{{bin}} tailscale serve list --help
+```
+
+```bash
+{{bin}} tailscale serve list --json
+```
+
+```bash
+{{bin}} tailscale serve list --no-color
+```
+
+```bash
+{{bin}} tailscale serve list --help --json
+```
+
+### `tailscale serve add`
+
+Encaminhe uma rota privada para uma porta HTTP local.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale serve add --port <porta> [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--path` `<rota>` | – | texto | `/` | não | R | Caminho privado do serviço na tailnet. |
+| `--http` | – | flag | `false` | não | R | Usa HTTP na porta 80 da tailnet. A conexão padrão usa HTTPS na porta 443. |
+| `--port` `<porta>` | – | texto | – | sim | R | Porta HTTP do serviço em `127.0.0.1`, de 1 a 65535. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+
+#### Saída
+
+Retorna a URL privada, o caminho, o destino local e o estado `enabled`.
+
+#### Efeitos persistentes
+
+Grava a rota no Serve e confere o resultado. A simulação mostra os argumentos da operação.
+
+#### Permissões
+
+Exige um dispositivo conectado com nome DNS e permissão para alterar Serve. A execução pode solicitar sudo.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `7`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O destino é HTTP no loopback. Outra aplicação na mesma rota ou Funnel ativo no endereço impedem a publicação.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale serve add --port 3000 --dry-run
+```
+
+```bash
+{{bin}} tailscale serve add --port 3000 --path /app --dry-run
+```
+
+```bash
+{{bin}} tailscale serve add --port 8080 --http --dry-run
+```
+
+```bash
+{{bin}} tailscale serve add --port 3000 --path /app
+```
+
+```bash
+{{bin}} tailscale serve list
+```
+
+### `tailscale serve remove`
+
+Remova a rota privada indicada.
+
+#### Sintaxe
+
+```bash
+{{bin}} tailscale serve remove --path <rota> [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--path` `<rota>` | – | texto | – | sim | R | Caminho privado a remover. |
+| `--http` | – | flag | `false` | não | R | Seleciona a rota no listener HTTP da porta 80. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+
+#### Saída
+
+Retorna a URL privada, o caminho e `enabled: false`.
+
+#### Efeitos persistentes
+
+Retira o caminho do listener escolhido e verifica a configuração.
+
+#### Permissões
+
+Exige acesso ao cliente conectado e permissão para alterar Serve. A execução pode solicitar sudo.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `7`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Informe `--http` se a rota foi criada no listener da porta 80.
+
+#### Exemplos
+
+```bash
+{{bin}} tailscale serve remove --path /app --dry-run
+```
+
+```bash
+{{bin}} tailscale serve remove --path /app --http --dry-run
+```
+
+```bash
+{{bin}} tailscale serve remove --path /app --dry-run --json
+```
+
+```bash
+{{bin}} tailscale serve remove --path /app
+```
+
+```bash
+{{bin}} tailscale serve list
+```
+
+### `list`
+
+Consulte os itens disponíveis e o estado de cada um no sistema.
+
+#### Sintaxe
+
+```bash
+{{bin}} list [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--category` `<id>` | – | texto | todas | não | R | Filtra a lista por categoria. |
+| `--check` | – | flag | `false` | não | R | Executa as verificações dos itens selecionados. |
+
+#### Saída
+
+Texto: uma seção por categoria, com marcador, id, versão e status.
+`data` traz `system` e `items`, e cada item traz `id`, `name`, `category`,
+`version`, `default`, `status`, `elsewhere` quando a cópia veio de outro
+gerenciador e `check` com `--check`.
+
+#### Efeitos persistentes
+
+Nenhum. `--check` executa os comandos de verificação
+dos itens selecionados, sem instalar nem remover.
+
+#### Permissões
+
+Nenhuma. Não exige init.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O status `other` indica uma cópia fora das pastas do mise; o
+caminho aparece ao lado. `gui` marca item gráfico pulado em máquina sem
+interface. `--check` verifica só itens já selecionados.
+
+#### Exemplos
+
+```bash
+{{bin}} list
+```
+
+```bash
+{{bin}} list --category ai
+```
+
+```bash
+{{bin}} list --check
+```
+
+```bash
+{{bin}} list --json
+```
+
+```bash
+{{bin}} list | grep outdated
+```
+
+### `install`
+
+Instale os itens selecionados e suas dependências ou uma ferramenta externa pelo mise.
+
+#### Sintaxe
+
+```bash
+{{bin}} install <items>... [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto (repetível) | – | sim | R | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--external` | – | flag | `false` | não | R | Usa um item externo gerenciado pelo mise. |
+| `--force` | – | flag | `false` | não | R | Reinstala itens que já passaram na verificação. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R | Carrega o arquivo PEM de certificados adicionais. |
+
+#### Saída
+
+Texto: cada etapa e, na execução, o caminho do log. `data` traz `dryRun`, `items` e
+`skipped` no plano; `log` e `results` na execução, com `checks` quando alguma
+verificação falha. Com
+`--external`, traz `tool` e `version`.
+
+#### Efeitos persistentes
+
+Instala as dependências e registra a seleção. Ferramentas externas são registradas em `external.json`.
+
+#### Permissões
+
+Execute na conta de trabalho. O plano pode exigir sudo para pacotes do sistema.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O item aprovado na verificação é pulado, salvo `--force`.
+Dependências entram mesmo quando não foram citadas. Uma cópia instalada por
+outro gerenciador é preservada e o aviso mostra o caminho. `--external` aceita
+uma ferramenta por execução.
+
+#### Exemplos
+
+```bash
+{{bin}} install node --dry-run
+```
+
+```bash
+{{bin}} install docker
+```
+
+```bash
+{{bin}} install go rust --dry-run
+```
+
+```bash
+{{bin}} install --external terraform@1.13.4
+```
+
+```bash
+{{bin}} install docker --force
+```
+
+### `remove`
+
+Remova itens selecionados ou uma ferramenta externa instalada pelo mise.
+
+#### Sintaxe
+
+```bash
+{{bin}} remove <items>... [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto (repetível) | – | sim | R | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--external` | – | flag | `false` | não | R | Usa um item externo gerenciado pelo mise. |
+| `--include-native` | – | flag | `false` | não | R | Inclui os pacotes instalados pelo gerenciador do sistema na remoção. |
+| `--force` | – | flag | `false` | não | R | Permite remover um item adotado ou exigido por outro item selecionado. |
+| `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | R | Confirma a operação sem perguntar. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+
+#### Saída
+
+Texto: cada etapa e os itens recusados com o motivo. `data` traz
+`dryRun` e `refused` no plano; `log` e `results` na execução.
+
+#### Efeitos persistentes
+
+Remove o que foi instalado no espaço do usuário e
+atualiza `selection.json`. Com `--external`, remove de `external.json`.
+Pacotes nativos só saem com `--include-native`.
+
+#### Permissões
+
+Usa sudo para pacotes do sistema. Pede confirmação em
+terminal; sem terminal, exige `--yes`.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `6`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Item adotado pelo init fica na máquina salvo `--force`. Um item exigido
+por outro item selecionado não sai sem `--force`. Item instalado pelo init
+ou pelo sistema não é removido; o motivo aparece no texto. `--dry-run` mostra
+o plano e não pede confirmação.
+
+#### Exemplos
+
+```bash
+{{bin}} remove node --dry-run
+```
+
+```bash
+{{bin}} remove go --yes
+```
+
+```bash
+{{bin}} remove docker --include-native --dry-run
+```
+
+```bash
+{{bin}} remove --external terraform --yes
+```
+
+```bash
+{{bin}} remove node --force --yes
+```
+
+### `update`
+
+Atualize os itens selecionados cuja versão fixada mudou nesta edição.
+
+#### Sintaxe
+
+```bash
+{{bin}} update [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R | Carrega o arquivo PEM de certificados adicionais. |
+
+#### Saída
+
+Texto: cada item alterado, de qual versão para qual, e as etapas.
+`data` traz `outdated`, com `id`, `from` e `to`, e, na execução, `log` e `results`,
+com `checks` quando houver falha.
+
+#### Efeitos persistentes
+
+Reinstala os itens desatualizados e atualiza
+`selection.json`. Grava um run log.
+
+#### Permissões
+
+Execute na conta de trabalho. O plano pode exigir sudo para pacotes do sistema.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Não consulta versões novas na internet: compara a seleção com o
+inventory embutido no binário. Para atualizar o binário, use `upgrade`. Item
+fora do inventory não entra no `update`.
+
+#### Exemplos
+
+```bash
+{{bin}} update --dry-run
+```
+
+```bash
+{{bin}} update
+```
+
+```bash
+{{bin}} update --json
+```
+
+```bash
+{{bin}} update --cache-dir /var/cache/setupvibe
+```
+
+```bash
+{{bin}} update --dry-run | grep '↑'
+```
+
+### `check`
+
+Confira a instalação e a versão dos itens selecionados.
+
+#### Sintaxe
+
+```bash
+{{bin}} check [items]... [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto (repetível) | seleção / `essencial` | não | R | IDs dos itens cujas versões você quer conferir. |
+
+#### Saída
+
+Texto: uma linha por item, com ✓ ou ✗, a saída da verificação e a
+versão esperada. `data` traz `system` e `results`, e cada resultado traz `id`,
+`status`, `output` e `expected`.
+
+#### Efeitos persistentes
+
+Nenhum. Só executa os comandos de verificação.
+
+#### Permissões
+
+Nenhuma além do que o próprio item exige.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `10`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Sem argumentos, usa a seleção; sem seleção, usa o profile
+`essencial`. Itens `initOnly`, do módulo de segurança e não instaláveis no
+sistema não entram na verificação.
+
+#### Exemplos
+
+```bash
+{{bin}} check
+```
+
+```bash
+{{bin}} check node php --json
+```
+
+```bash
+{{bin}} check docker
+```
+
+```bash
+{{bin}} check --json | jq '.data.results[] | select(.status=="fail")'
+```
+
+```bash
+{{bin}} check node || echo "run: {{bin}} install node"
+```
+
+### `shell`
+
+Gerencie a configuração de shell criada pelo SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} shell <subcomando> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Escolha um subcomando (`apply`, `remove`).
+
+#### Exemplos
+
+```bash
+{{bin}} shell --help
+```
+
+```bash
+{{bin}} shell apply --dry-run
+```
+
+```bash
+{{bin}} shell remove --dry-run
+```
+
+```bash
+{{bin}} shell apply
+```
+
+```bash
+{{bin}} shell remove
+```
+
+### `shell apply`
+
+Aplique os blocos de shell e os ajustes de prompt compatíveis com a edição.
+
+#### Sintaxe
+
+```bash
+{{bin}} shell apply [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+| `--preset` `<name>` | – | texto | configuração existente ou padrão da edição | não | R | Aplica um preset disponível em `starship preset --list`. |
+
+#### Saída
+
+Texto: cada etapa com o resultado e o caminho do log. `data` traz
+`dryRun` e `steps` no plano; `log` e `results` na execução.
+
+#### Efeitos persistentes
+
+Grava o bloco entre `# >>> setupvibe >>>` e
+`# <<< setupvibe <<<`, os aliases em `~/.setupvibe/shell/aliases.sh` e
+`aliases-agents.sh`, o preset `gruvbox-rainbow` quando não existe configuração
+do Starship, o `~/.setupvibe/shell/tmux.conf` e os arquivos `.local` vazios.
+Faz backup dos arquivos antes da primeira mudança. No Linux, troca o shell de
+login para ZSH com `chsh`.
+
+Com `--preset`, o arquivo gerado fica em `~/.setupvibe/shell/starship.toml`. Uma variável `STARSHIP_CONFIG` já definida tem prioridade.
+
+#### Permissões
+
+Usa sudo no `chsh` quando necessário. Não exige TTY.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `10`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Reabra o terminal para carregar os ajustes. Confira os aliases ignorados com `doctor`.
+
+#### Exemplos
+
+```bash
+{{bin}} shell apply --dry-run
+```
+
+```bash
+{{bin}} shell apply
+```
+
+```bash
+{{bin}} config set shell.agentAliases false && {{bin}} shell apply
+```
+
+```bash
+{{bin}} shell apply --json
+```
+
+```bash
+{{bin}} shell apply && exec $SHELL -l
+```
+
+### `shell remove`
+
+Retire os blocos do SetupVibe dos arquivos de inicialização do shell e do tmux.
+
+#### Sintaxe
+
+```bash
+{{bin}} shell remove [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+
+#### Saída
+
+Texto: cada etapa e, na execução, o caminho do log. `data` traz `dryRun` e `steps` no plano; `log`
+e `results` na execução.
+
+#### Efeitos persistentes
+
+Apaga apenas o conteúdo entre os marcadores. Os
+arquivos `.local`, os backups e os itens instalados ficam.
+
+#### Permissões
+
+Nenhuma além da escrita nos arquivos do seu home.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `10`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Não desinstala pacotes, não apaga `~/.setupvibe/` e não desfaz a
+troca do shell de login. Para isso, use `self uninstall`.
+
+#### Exemplos
+
+```bash
+{{bin}} shell remove --dry-run
+```
+
+```bash
+{{bin}} shell remove
+```
+
+```bash
+{{bin}} shell remove && exec $SHELL -l
+```
+
+```bash
+{{bin}} shell remove --json
+```
+
+```bash
+{{bin}} shell remove && {{bin}} shell apply
+```
+
+### `migrate`
+
+Converta a configuração do SetupVibe 1 para o SetupVibe 2.
+
+#### Sintaxe
+
+```bash
+{{bin}} migrate [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+| `--remove-legacy` `<items>` | – | texto | – | não | R | Seleciona duplicatas da versão 1 para remoção sem terminal. `go`, `rbenv`, `npm-global`, `nodesource`, `all`. |
+
+#### Saída
+
+Texto: o plano, as linhas que mudam de arquivo e as duplicidades
+mantidas. `data` traz `v1`, `moved`, `removeLegacy` e `keptLegacy`; no plano, `dryRun` e
+`steps`; na execução, `log` e `results`; `linuxbrewUninstall` aparece quando
+houver Linuxbrew.
+
+#### Efeitos persistentes
+
+Faz backup do `.zshrc` e do `.tmux.conf` antigos,
+move as linhas pessoais para os arquivos `.local`, escreve os blocos do
+SetupVibe 2, mantém `ssh_copy_id` como atalho, registra `migratedFromV1` em
+`config.json` e adota os itens já instalados em `selection.json`. Remove as
+duplicidades confirmadas.
+
+#### Permissões
+
+Em terminal, pergunta uma vez por duplicidade. Sem terminal,
+remove apenas os ids passados em `--remove-legacy`. Usa sudo quando a remoção
+exige.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O Linuxbrew nunca é removido, porque outras fórmulas podem
+depender dele; o texto mostra o comando de desinstalação. Segredos nas linhas
+movidas aparecem mascarados no plano. Sem vestígios do SetupVibe 1, o comando
+termina com 0 e não altera nada.
+
+#### Exemplos
+
+```bash
+{{bin}} migrate --dry-run
+```
+
+```bash
+{{bin}} migrate
+```
+
+```bash
+{{bin}} migrate --remove-legacy go,rbenv
+```
+
+```bash
+{{bin}} migrate --remove-legacy all
+```
+
+```bash
+{{bin}} migrate --json --dry-run
+```
+
+### `upgrade`
+
+Consulte o canal de releases ou substitua o binário pela versão verificada.
+
+#### Sintaxe
+
+```bash
+{{bin}} upgrade [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--check` | – | flag | `false` | não | R | Consulta a versão disponível e encerra antes de substituir o binário. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | não | R | Seleciona o canal de releases consultado. |
+
+#### Saída
+
+Texto: a versão atual, a nova e o resultado da verificação. `data`
+traz `current`, `latest`, `minimum`, `changelog`, `updateAvailable`,
+`updateRequired`, `checkedAt`, `source` e, quando troca, `upgraded`, `path` e
+`signature` (`verified`, `skipped` ou `invalid`).
+
+#### Efeitos persistentes
+
+Baixa o binário da release, confere o SHA-256 e
+substitui o executável no próprio caminho. Grava o cache da consulta de versão
+em `~/.setupvibe/state/update-check.json`.
+
+#### Permissões
+
+Precisa de permissão de escrita no diretório do binário. Não
+executa sudo automaticamente.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `5`, `7`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Só troca binários compilados. A release precisa listar o arquivo
+da plataforma no `SHA256SUMS`. Sem cosign, a conferência fica no SHA-256 e o
+texto informa isso. O canal também pode vir de `config.json`.
+
+#### Exemplos
+
+```bash
+{{bin}} upgrade --check
+```
+
+```bash
+{{bin}} upgrade
+```
+
+```bash
+{{bin}} upgrade --channel beta
+```
+
+```bash
+{{bin}} upgrade --check --json
+```
+
+```bash
+{{bin}} upgrade --help
+```
+
+### `skill`
+
+Execute o CLI de skills da Vercel. Passe os argumentos dele após `--`.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill -- [args]... [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `args` | – | texto (repetível) | – | não | R | Argumentos posicionais do CLI de skills após `--`. |
+
+#### Saída
+
+Texto: a saída do próprio skills CLI. `data` traz `command`,
+`exitCode` e, com `--json`, `output` com o texto capturado.
+
+#### Efeitos persistentes
+
+Dependem do subcomando do skills. Instalação e
+remoção de skills gravam nos diretórios do agente escolhido.
+
+#### Permissões
+
+As do skills CLI e do diretório de destino. Não exige root.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Usa o item `skills` quando ele está instalado; sem ele, roda
+`npx skills@<versão fixada>`, que exige rede. O `--` é necessário para que
+`--json` e outras options cheguem ao skills. A documentação embutida do
+SetupVibe fica em `docs` e `--skill`.
+
+#### Exemplos
+
+```bash
+{{bin}} skill -- list
+```
+
+```bash
+{{bin}} skill -- --help
+```
+
+```bash
+{{bin}} skill -- list -g
+```
+
+```bash
+{{bin}} skill -- find
+```
+
+```bash
+{{bin}} skill -- list --help
+```
+
+### `report`
+
+Gere um relatório da máquina em Markdown, com os segredos ocultos.
+
+#### Sintaxe
+
+```bash
+{{bin}} report [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--output` `<file>` | – | texto | stdout | não | R | Grava o relatório no arquivo indicado. |
+
+#### Saída
+
+Texto: o Markdown. `data` traz `markdown`. Com `--output`, o texto
+é uma confirmação e o arquivo recebe o relatório.
+
+#### Efeitos persistentes
+
+Cria o arquivo indicado. Não altera o estado do
+SetupVibe.
+
+#### Permissões
+
+Rode como usuário comum. Não exige TTY.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O relatório inclui sistema, achados do doctor, itens, apps
+externos, último run e as últimas linhas do log, com valores de variáveis
+sensíveis mascarados. Ele não substitui o log completo quando o problema
+depende de detalhe.
+
+#### Exemplos
+
+```bash
+{{bin}} report --output setupvibe-report.md
+```
+
+```bash
+{{bin}} report
+```
+
+```bash
+{{bin}} report --output report.md
+```
+
+```bash
+{{bin}} report --json
+```
+
+```bash
+{{bin}} report --output report.md && gh issue create --body-file report.md
+```
+
+### `self`
+
+Gerencie a instalação do próprio SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} self <subcomando> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Escolha um subcomando (`uninstall`).
+
+#### Exemplos
+
+```bash
+{{bin}} self --help
+```
+
+```bash
+{{bin}} self uninstall --dry-run
+```
+
+```bash
+{{bin}} self uninstall --yes
+```
+
+```bash
+{{bin}} self uninstall --yes --keep-data
+```
+
+```bash
+{{bin}} self uninstall --items --yes
+```
+
+### `self uninstall`
+
+Remova o binário, os blocos de shell e os arquivos de estado do SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} self uninstall [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--items` | – | flag | `false` | não | R | Inclui os itens selecionados do espaço do usuário na remoção. |
+| `--keep-data` | – | flag | `false` | não | R | Preserva o diretório de estado, os logs e os backups. |
+| `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | R | Confirma a operação sem perguntar. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+
+#### Saída
+
+Texto: cada etapa e o resumo. `data` traz `dryRun` e `steps` no plano; `log` e
+`results` na execução.
+
+#### Efeitos persistentes
+
+Remove os blocos do shell, a regra
+`/etc/sudoers.d/90-setupvibe-<user>`, os binários encontrados e, sem
+`--keep-data`, `~/.setupvibe/`. Com `--items`, remove também os itens
+selecionados no espaço do usuário.
+
+#### Permissões
+
+Usa sudo para a regra de sudo e para pacotes. Sem terminal,
+exige `--yes`.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `10`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Backups dos seus arquivos, volumes do Portainer e restos do
+SetupVibe 1 ficam. `--keep-data` preserva estado, logs e backups. Os itens do
+espaço do usuário só saem com `--items`.
+
+#### Exemplos
+
+```bash
+{{bin}} self uninstall --dry-run
+```
+
+```bash
+{{bin}} self uninstall --yes
+```
+
+```bash
+{{bin}} self uninstall --yes --keep-data
+```
+
+```bash
+{{bin}} self uninstall --items --yes
+```
+
+```bash
+{{bin}} self uninstall --yes --json
+```
+
+### `ssh`
+
+Gerencie o acesso por chave SSH.
+
+#### Sintaxe
+
+```bash
+{{bin}} ssh <subcomando> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Escolha um subcomando (`copy-id`).
+
+#### Exemplos
+
+```bash
+{{bin}} ssh --help
+```
+
+```bash
+{{bin}} ssh copy-id deploy@203.0.113.10
+```
+
+```bash
+{{bin}} ssh copy-id deploy@host --port 2222
+```
+
+```bash
+{{bin}} ssh copy-id deploy@host --key ~/.ssh/id_ed25519.pub
+```
+
+```bash
+{{bin}} ssh copy-id deploy@host --json
+```
+
+### `ssh copy-id`
+
+Autorize sua chave pública OpenSSH na conta de destino.
+
+#### Sintaxe
+
+```bash
+{{bin}} ssh copy-id <target> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `target` | – | texto | – | sim | R | Conta e host no formato `user@host` ou apenas o host. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--port` `<port>` | – | texto | `22` | não | R | Define a porta SSH no destino. |
+| `--key` `<file>` | – | texto | `~/.ssh/id_ed25519.pub` / `~/.ssh/id_ecdsa.pub` / `~/.ssh/id_rsa.pub` | não | R | Seleciona o arquivo da chave pública SSH. |
+| `--password-stdin` | – | flag | `false` | não | R | Lê a senha remota de stdin para usar com o sshpass. |
+
+#### Saída
+
+Texto: confirmação com o arquivo da chave e o destino. `data` traz
+`target`, `key` e `exitCode`.
+
+#### Efeitos persistentes
+
+Acrescenta a chave ao `authorized_keys` do servidor
+remoto. Na máquina local, nada muda.
+
+#### Permissões
+
+Precisa de acesso SSH ao destino. Com `--password-stdin`,
+exige `sshpass` instalado. A chave viaja pelo stdin, nunca pela linha de
+comando.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `6`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Instala uma chave por execução. Não cria chave nova; use
+`ssh-keygen -t ed25519`. Não altera a configuração do servidor além do
+`authorized_keys`.
+
+#### Exemplos
+
+```bash
+{{bin}} ssh copy-id deploy@203.0.113.10
+```
+
+```bash
+{{bin}} ssh copy-id deploy@host --port 2222
+```
+
+```bash
+{{bin}} ssh copy-id deploy@host --key ~/.ssh/id_ed25519.pub
+```
+
+```bash
+{{bin}} ssh copy-id deploy@host --json
+```
+
+```bash
+{{bin}} ssh copy-id --help
+```
+
+### `user`
+
+Consulte contas Linux e gerencie suas permissões.
+
+#### Sintaxe
+
+```bash
+{{bin}} user <subcomando> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Escolha um subcomando (`list`, `create`, `sudo`, `nopasswd`).
+
+#### Exemplos
+
+```bash
+{{bin}} user --help
+```
+
+```bash
+{{bin}} user list --json
+```
+
+```bash
+{{bin}} user create dev --dry-run
+```
+
+```bash
+{{bin}} user sudo dev --dry-run
+```
+
+```bash
+{{bin}} user nopasswd dev --remove --dry-run
+```
+
+### `user list`
+
+Liste as contas do NSS ou consulte uma pelo nome exato.
+
+#### Sintaxe
+
+```bash
+{{bin}} user list [name] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | todas as contas | não | R | Nome da conta Linux. |
+
+#### Saída
+
+Cada linha contém nome, UID, GID, home e shell. O JSON traz `data.users`. Informe o nome exato para consultar uma ficha em `data.account`, com grupos, regras sudo e estado da senha. Campos restritos são omitidos quando indisponíveis.
+
+#### Efeitos persistentes
+
+A consulta é somente leitura.
+
+#### Permissões
+
+Qualquer usuário pode consultar.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `6`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+A enumeração segue as fontes NSS configuradas para `getent passwd`.
+
+#### Exemplos
+
+```bash
+{{bin}} user list
+```
+
+```bash
+{{bin}} user list --json
+```
+
+```bash
+{{bin}} user list dev
+```
+
+```bash
+{{bin}} user list dev --json
+```
+
+```bash
+{{bin}} user list --help
+```
+
+### `user create`
+
+Crie uma conta Linux e escolha como ela poderá acessar a máquina.
+
+#### Sintaxe
+
+```bash
+{{bin}} user create [name] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | prompt em TTY | fora do prompt | R | Nome da conta Linux. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--ssh-key` `<key-or-file>` | – | texto | – | não | R | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--sudo` | – | flag | `false` | não | R | Concede sudo com senha. |
+| `--nopasswd` | – | flag | `false` | não | R | Concede sudo sem senha. |
+| `--password-stdin` | – | flag | `false` | não | R | Lê do pipe uma linha com a senha local da nova conta. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+
+#### Saída
+
+O plano mostra os comandos. A execução informa o resultado e o caminho do log.
+
+#### Efeitos persistentes
+
+Cria a conta e seu diretório pessoal. As opções escolhidas controlam o grupo administrativo, a regra de sudo e a chave pública.
+
+#### Permissões
+
+A conta de trabalho precisa de sudo para alterar outra conta.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Scripts que dependiam do sudo
+automático precisam passar `--sudo`. Para um usuário existente, use `user sudo`.
+
+Uma conta nova requer um diretório pessoal livre e um nome sem regra sudo anterior do SetupVibe.
+
+#### Exemplos
+
+```bash
+{{bin}} user create dev --dry-run
+```
+
+```bash
+{{bin}} user create ana
+```
+
+```bash
+{{bin}} user create ana --sudo
+```
+
+```bash
+{{bin}} user create deploy --nopasswd
+```
+
+```bash
+{{bin}} user create deploy --sudo --ssh-key ~/.ssh/id_ed25519.pub
+```
+
+### `user sudo`
+
+Conceda sudo a uma conta existente.
+
+#### Sintaxe
+
+```bash
+{{bin}} user sudo <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R | Nome da conta Linux. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--nopasswd` | – | flag | `false` | não | R | Concede sudo sem senha. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+
+#### Saída
+
+Mostra o plano ou o resultado de cada etapa.
+
+#### Efeitos persistentes
+
+Acrescenta o usuário ao grupo administrativo. O modo comum remove a regra sem senha do
+SetupVibe. O modo sem senha instala a regra depois que `visudo` a valida.
+
+#### Permissões
+
+A conta de trabalho precisa de sudo para alterar outra conta.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Abra uma nova sessão para carregar os grupos do usuário. Regras de sudo externas continuam valendo.
+
+#### Exemplos
+
+```bash
+{{bin}} user sudo dev --dry-run
+```
+
+```bash
+{{bin}} user sudo dev --nopasswd --dry-run
+```
+
+```bash
+{{bin}} user sudo dev --dry-run --json
+```
+
+```bash
+{{bin}} user sudo dev
+```
+
+```bash
+{{bin}} user list dev
+```
+
+### `user nopasswd`
+
+Adicione ou retire a regra de sudo sem senha do SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} user nopasswd <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R | Nome da conta Linux. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--remove` | – | flag | `false` | não | R | Retira a regra de sudo sem senha criada pelo SetupVibe. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+
+#### Saída
+
+Texto: cada etapa e, na execução, o caminho do log. `data` traz `user`; no plano,
+`dryRun` e `steps`; na execução, `log` e `results`.
+
+#### Efeitos persistentes
+
+Cria ou apaga
+`/etc/sudoers.d/90-setupvibe-<name>`. A regra é validada com `visudo -cf`
+antes de entrar no lugar.
+
+#### Permissões
+
+Exige root ou sudo.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Não cria usuário. Só mexe na regra do SetupVibe; outras regras em
+`/etc/sudoers.d/` ficam intactas.
+
+#### Exemplos
+
+```bash
+{{bin}} user nopasswd dev --dry-run
+```
+
+```bash
+{{bin}} user nopasswd dev --remove --dry-run
+```
+
+```bash
+{{bin}} user nopasswd dev --dry-run --json
+```
+
+```bash
+{{bin}} user nopasswd dev --remove
+```
+
+```bash
+{{bin}} user list dev
+```
+
+### `about`
+
+Consulte a versão, o executável, o runtime, a plataforma e os créditos.
+
+#### Sintaxe
+
+```bash
+{{bin}} about [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Texto: título, descrição e as tabelas `Binary`, `Project` e
+`Credits`. `data` traz `bin`, `title`, `version`, `description`, `author`,
+`site`, `repository`, `license`, `executable`, `runtime`, `platform`,
+`system`, `pid`, `dataDir` e `credits`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Rode como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+`system` é um resumo de uma linha; para os detalhes, use
+`system`. O `pid` muda a cada execução.
+
+#### Exemplos
+
+```bash
+{{bin}} about
+```
+
+```bash
+{{bin}} about --json
+```
+
+```bash
+{{bin}} about | grep -i credit -A 10
+```
+
+```bash
+{{bin}} about --json | jq -r '.data.executable'
+```
+
+```bash
+{{bin}} about --json | jq -r '.data.version'
+```
+
+### `config`
+
+Consulte ou altere as preferências do usuário.
+
+#### Sintaxe
+
+```bash
+{{bin}} config <subcomando> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Escolha um subcomando (`list`, `get`, `set`, `unset`, `path`, `schema`, `export`, `import`).
+
+#### Exemplos
+
+```bash
+{{bin}} config --help
+```
+
+```bash
+{{bin}} config list
+```
+
+```bash
+{{bin}} config get tui.initialTab
+```
+
+```bash
+{{bin}} config set output.format json
+```
+
+```bash
+{{bin}} config unset telemetry.enabled
+```
+
+### `config list`
+
+Liste os valores efetivos após combinar preferências gravadas e padrões.
+
+#### Sintaxe
+
+```bash
+{{bin}} config list [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Texto: o caminho do arquivo e uma tabela `chave valor`. `data` traz
+`file`, `exists` e `values`, com um objeto de chave para valor.
+
+#### Efeitos persistentes
+
+Nenhum. O arquivo não é criado.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O valor é o efetivo, não só o que está no arquivo. `exists`
+informa se o arquivo já foi criado.
+
+#### Exemplos
+
+```bash
+{{bin}} config list
+```
+
+```bash
+{{bin}} config list --json
+```
+
+```bash
+{{bin}} config list | grep tui
+```
+
+```bash
+{{bin}} config list --json | jq -r '.data.values["output.format"]'
+```
+
+```bash
+{{bin}} config list --json | jq '.data.exists'
+```
+
+### `config get`
+
+Leia o valor de uma chave.
+
+#### Sintaxe
+
+```bash
+{{bin}} config get <key> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto | – | sim | R | Chave de preferência em notação de ponto, como `output.format`. |
+
+#### Saída
+
+Texto: o valor. Strings saem sem aspas; números, booleanos e
+objetos saem em JSON. `data` traz `key` e `value`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Devolve o valor efetivo, inclusive padrão. Não distingue valor
+gravado de valor padrão; para isso, leia o arquivo ou use `list --json` com
+`exists`.
+
+#### Exemplos
+
+```bash
+{{bin}} config get tui.initialTab
+```
+
+```bash
+{{bin}} config get output.format
+```
+
+```bash
+{{bin}} config get tui.theme
+```
+
+```bash
+{{bin}} config get tui.initialTab --json
+```
+
+```bash
+{{bin}} config get missing.key
+echo "$?"
+```
+
+### `config set`
+
+Grave um valor em `settings.json` usando o tipo da chave.
+
+#### Sintaxe
+
+```bash
+{{bin}} config set <key> <value> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto | – | sim | R | Chave de preferência em notação de ponto, como `output.format`. |
+| `value` | – | texto | – | sim | R | Valor como texto. Para booleanos, use `true/false`, `yes/no`, `1/0` ou `on/off`. |
+
+#### Saída
+
+Texto: confirmação com o valor convertido e um aviso quando a chave
+está fora do schema. `data` traz `key`, `value`, `file` e `unknownKey`.
+
+#### Efeitos persistentes
+
+Cria ou atualiza `settings.json`, com modo 0600 e
+indentação de dois espaços. Chave fora do schema é gravada como texto.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Não valida o efeito da preferência em outros arquivos. Depois de
+mudar `shell.agentAliases`, rode `shell apply`. `output.format = json` muda o
+formato padrão de todos os comandos.
+
+#### Exemplos
+
+```bash
+{{bin}} config set output.format json
+```
+
+```bash
+{{bin}} config set output.colors false
+```
+
+```bash
+{{bin}} config set shell.agentAliases false
+```
+
+```bash
+{{bin}} config set tui.theme day
+```
+
+```bash
+{{bin}} config set my.key value --json
+```
+
+### `config unset`
+
+Remova uma preferência gravada para voltar ao padrão da chave, quando houver.
+
+#### Sintaxe
+
+```bash
+{{bin}} config unset <key> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto | – | sim | R | Chave de preferência em notação de ponto, como `output.format`. |
+
+#### Saída
+
+Texto: confirmação ou aviso de que a chave não estava gravada.
+`data` traz `key` e `removed`.
+
+#### Efeitos persistentes
+
+Reescreve `settings.json` só quando algo foi
+removido.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Chave ausente não é erro: retorna 0 com `removed = false`. Para
+voltar ao padrão, remova a chave em vez de gravar o valor padrão.
+
+#### Exemplos
+
+```bash
+{{bin}} config unset telemetry.enabled
+```
+
+```bash
+{{bin}} config unset output.format
+```
+
+```bash
+{{bin}} config unset tui.theme --json
+```
+
+```bash
+{{bin}} config unset my.key
+echo "$?"
+```
+
+```bash
+{{bin}} config unset shell.agentAliases && {{bin}} shell apply
+```
+
+### `config path`
+
+Localize o diretório de dados, as preferências e os arquivos do cofre.
+
+#### Sintaxe
+
+```bash
+{{bin}} config path [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Texto: tabela com `Directory`, `settings.json`, `credentials.json`
+e `master.key`. `data` traz `base`, `settings`, `credentials` e `masterKey`.
+
+#### Efeitos persistentes
+
+Nenhum. Não cria a pasta.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Com `SETUPVIBE_HOME`, os caminhos apontam para a pasta
+alternativa. As três edições usam `~/.setupvibe/`.
+
+#### Exemplos
+
+```bash
+{{bin}} config path
+```
+
+```bash
+{{bin}} config path --json
+```
+
+```bash
+{{bin}} config path --json | jq -r '.data.settings'
+```
+
+```bash
+{{bin}} config path --json | jq -r '.data.masterKey'
+```
+
+```bash
+{{bin}} config path --help
+```
+
+### `config schema`
+
+Consulte as chaves conhecidas, os tipos e os padrões.
+
+#### Sintaxe
+
+```bash
+{{bin}} config schema [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Texto: tabela com chave, descrição, tipo e padrão. `data` traz
+`keys`, e cada chave traz `key`, `type`, `default`, `description` e `values`
+quando for enum.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O schema cobre as chaves do SetupVibe. Projetos derivados podem
+ter chaves próprias; essas aparecem em `set` com `unknownKey = true`.
+
+#### Exemplos
+
+```bash
+{{bin}} config schema --json
+```
+
+```bash
 {{bin}} config schema
 ```
 
-O tópico `reference` lista commands, options e exit codes da árvore desta
-edição. O tópico `inventory` traz os perfis e os itens por categoria.
-[configuration.md](configuration.md) cobre os arquivos de estado e as variáveis
-de ambiente; [exit-codes.md](exit-codes.md) cobre a tabela de códigos.
+```bash
+{{bin}} config schema | grep -A 1 output.format
+```
+
+```bash
+{{bin}} config schema --json | jq -r '.data.keys[].key'
+```
+
+```bash
+{{bin}} config schema | grep enum
+```
+
+### `config export`
+
+Exporte a seleção de itens e a identidade Git para um arquivo de respostas.
+
+#### Sintaxe
+
+```bash
+{{bin}} config export [file] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | texto | stdout | não | R | Caminho do arquivo de respostas exportado. |
+
+#### Saída
+
+Sem arquivo, o JSON do arquivo de respostas. Com arquivo, uma
+confirmação com a quantidade de itens. `data` traz `schemaVersion`, `edition`,
+`user` quando houver, `git` quando houver, `profile`, `only` e `timezone`
+quando houver.
+
+#### Efeitos persistentes
+
+Cria o arquivo indicado. Não altera a máquina.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O arquivo não leva segredos. A lista `only` traz os ids da
+seleção naquele momento; itens fora do inventory não entram. O campo `profile`
+é `none`; no `auto --config`, isso vale como sem profile e a seleção vem de
+`only`.
+
+#### Exemplos
+
+```bash
+{{bin}} config export setupvibe.json
+```
+
+```bash
+{{bin}} config export
+```
+
+```bash
+{{bin}} config export --json
+```
+
+```bash
+{{bin}} config export | jq -r '.only[]'
+```
+
+```bash
+{{bin}} config export setupvibe.json && scp setupvibe.json deploy@host:
+```
+
+### `config import`
+
+Instale os itens e aplique a identidade Git de um arquivo exportado.
+
+#### Sintaxe
+
+```bash
+{{bin}} config import <file> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | texto | – | sim | R | Caminho do arquivo de respostas exportado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+
+#### Saída
+
+Texto: cada etapa e, na execução, o caminho do log. `data` traz `dryRun`, `items` e
+`skipped` no plano; `log` e `results` na execução, com `checks` quando houver
+falha.
+
+#### Efeitos persistentes
+
+Instala os itens do arquivo, grava a identidade do
+Git com `git config --global` e atualiza `selection.json`.
+
+#### Permissões
+
+Execute na conta de trabalho. O plano pode exigir sudo para pacotes do sistema.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O arquivo precisa vir de `config export`; campos com
+`tailscaleAuthKey`, `ghToken`, `token` ou `swarmToken` são recusados. Apps
+instalados com `--external` não entram na importação.
+
+#### Exemplos
+
+```bash
+{{bin}} config import setupvibe.json --dry-run
+```
+
+```bash
+{{bin}} config import setupvibe.json
+```
+
+```bash
+{{bin}} config import setupvibe.json --json
+```
+
+```bash
+{{bin}} config import setupvibe.json 2>/dev/null
+echo "$?"
+```
+
+```bash
+{{bin}} config import setupvibe.json && {{bin}} check
+```
+
+### `credentials`
+
+Gerencie os segredos do cofre local cifrado com AES-256-GCM.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials <subcomando> [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Sem subcomando, exibe a ajuda e sai com 2. `--help` sai com 0.
+
+#### Efeitos persistentes
+
+A ajuda apenas lê a árvore de comandos.
+
+#### Permissões
+
+Você pode consultar a ajuda como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Escolha um subcomando (`set`, `get`, `list`, `remove`, `status`, `clear`, `rotate-key`).
+
+#### Exemplos
+
+```bash
+{{bin}} credentials --help
+```
+
+```bash
+{{bin}} credentials set openai.api_key
+```
+
+```bash
+{{bin}} credentials get openai.api_key
+```
+
+```bash
+{{bin}} credentials list --json
+```
+
+```bash
+{{bin}} credentials remove github.token
+```
+
+### `credentials set`
+
+Grave ou substitua uma credencial lida do terminal ou de stdin.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials set <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--stdin` | – | flag | `false` | não | R | Lê o valor da primeira linha de stdin, inclusive em um terminal interativo. |
+
+#### Saída
+
+Texto: confirmação com o caminho do cofre. `data` traz `name`,
+`file` e `saved`.
+
+#### Efeitos persistentes
+
+Cria ou atualiza `credentials.json`. Cria
+`master.key` com modo 0600 na primeira gravação, quando não há chave no
+ambiente.
+
+#### Permissões
+
+Exige terminal para digitar sem eco; sem terminal ou com
+`--stdin`, lê a primeira linha do stdin.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Não aceita o valor por argumento, para não deixar o segredo no
+histórico e na lista de processos. Uma credencial por execução. O valor é
+gravado como texto e cifrado no arquivo.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials set openai.api_key
+```
+
+```bash
+{{bin}} credentials set openai.api_key --json
+```
+
+```bash
+{{bin}} credentials set --help
+```
+
+```bash
+{{bin}} credentials set openai.api_key --no-color
+```
+
+```bash
+{{bin}} credentials set --help --json
+```
+
+### `credentials get`
+
+Leia a credencial mascarada ou solicite o valor completo.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials get <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | flag | `false` | não | R | Mostra o valor completo. O JSON usa o campo `value`. |
+
+#### Saída
+
+Sem `--reveal`, texto com a máscara e `data` com `name`, `masked` e
+`length`. Com `--reveal`, texto com o valor e `data` com `name` e `value`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma, mas o valor completo aparece no terminal e no
+histórico de saída.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+A máscara mostra poucos caracteres. `--reveal` em um agente
+grava o segredo no log da sessão; prefira consumir o valor direto no comando
+que precisa dele. Não existe opção para copiar para a área de transferência.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials get openai.api_key
+```
+
+```bash
+{{bin}} credentials get openai.api_key --reveal
+```
+
+```bash
+{{bin}} credentials get openai.api_key --json
+```
+
+```bash
+{{bin}} credentials get missing.credential
+echo "$?"
+```
+
+```bash
+{{bin}} credentials get --help
+```
+
+### `credentials list`
+
+Liste os nomes gravados no cofre.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials list [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Texto: um nome por linha, ou o aviso de cofre vazio. `data` traz
+`count` e `names`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Lista apenas nomes. Para saber a origem da chave, use `status`.
+Cofre inexistente devolve lista vazia e code 0.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials list --json
+```
+
+```bash
+{{bin}} credentials list
+```
+
+```bash
+{{bin}} credentials list | wc -l
+```
+
+```bash
+{{bin}} credentials list --json | jq -r '.data.names[]'
+```
+
+```bash
+{{bin}} credentials list --help
+```
+
+### `credentials remove`
+
+Remova uma credencial pelo nome.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials remove <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
+
+#### Saída
+
+Texto: confirmação ou aviso de que a credencial não existia.
+`data` traz `name` e `removed`.
+
+#### Efeitos persistentes
+
+Reescreve `credentials.json` sem a credencial.
+
+#### Permissões
+
+Nenhuma além da escrita no cofre.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Nome ausente não é erro: retorna 0 com `removed = false`. A
+chave mestra não é trocada.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials remove github.token
+```
+
+```bash
+{{bin}} credentials remove github.token --json
+```
+
+```bash
+{{bin}} credentials remove old.key
+echo "$?"
+```
+
+```bash
+{{bin}} credentials remove github.token && {{bin}} credentials list
+```
+
+```bash
+{{bin}} credentials remove github.token 2>/dev/null || true
+```
+
+### `credentials status`
+
+Consulte o caminho do cofre, a origem da chave mestra e o número de credenciais.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials status [options]
+```
+
+#### Argumentos e options
+
+Aceita somente as opções globais.
+
+#### Saída
+
+Texto: tabela com `File`, `Cipher`, `Master key` e `Credentials`,
+seguida dos nomes. `data` traz `file`, `exists`, `masterKeySource`, `count`,
+`names`, `masterKeyVariable` e `algorithm`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+`masterKeySource` é `env`, `file` ou `none`. O status não decifra
+os valores, só tenta ler os nomes.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials status
+```
+
+```bash
+{{bin}} credentials status --json
+```
+
+```bash
+{{bin}} credentials status | grep Master
+```
+
+```bash
+{{bin}} credentials status --json | jq -r '.data.masterKeySource'
+```
+
+```bash
+{{bin}} credentials status --json | jq '.data.count'
+```
+
+### `credentials clear`
+
+Apague o cofre. A chave mestra permanece no disco.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials clear [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | sem confirmação interativa | R | Confirma a operação sem perguntar. |
+
+#### Saída
+
+Texto: confirmação ou aviso de que não havia cofre. `data` traz
+`file` e `deleted`.
+
+#### Efeitos persistentes
+
+Apaga o cofre cifrado. A chave mestra e os demais
+arquivos ficam.
+
+#### Permissões
+
+Em terminal, pede confirmação. Sem terminal e sem `--yes`,
+considera a resposta negativa.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Não apaga `master.key`, então um cofre novo usará a mesma chave.
+Para trocar a chave, use `rotate-key`. Não há como recuperar os valores
+apagados.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials clear --help
+```
+
+```bash
+{{bin}} credentials clear
+```
+
+```bash
+{{bin}} credentials clear --yes
+```
+
+```bash
+{{bin}} credentials clear --yes --json
+```
+
+```bash
+{{bin}} credentials clear --yes && {{bin}} credentials status
+```
+
+### `credentials rotate-key`
+
+Cifre novamente o cofre com uma nova chave mestra.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials rotate-key [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--from-env` | – | flag | `false` | não | R | Usa os 64 dígitos hexadecimais de `SETUPVIBE_MASTER_KEY` como nova chave e lê a atual de `master.key`. |
+
+#### Saída
+
+Texto: confirmação. `data` traz `rotated` e `source` (`env` ou
+`file`).
+
+#### Efeitos persistentes
+
+Substitui `master.key` e recifra
+`credentials.json`. Com `--from-env`, a chave atual é lida de `master.key` e a
+nova vem da variável.
+
+#### Permissões
+
+Nenhuma além da escrita no cofre.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+A variável precisa ter 64 caracteres hexadecimais. Sem
+`--from-env`, a chave nova é aleatória e a variável antiga deve ser removida
+do shell. Em caso de falha, o cofre original é preservado.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials rotate-key --help
+```
+
+```bash
+{{bin}} credentials rotate-key
+```
+
+```bash
+{{bin}} credentials rotate-key --from-env
+```
+
+```bash
+{{bin}} credentials rotate-key && unset SETUPVIBE_MASTER_KEY
+```
+
+```bash
+{{bin}} credentials rotate-key 2>/dev/null
+echo "$?"
+```
+
+### `mcp`
+
+Inicie o servidor MCP em stdio ou consulte o catálogo para agentes.
+
+#### Sintaxe
+
+```bash
+{{bin}} mcp [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--list` | – | flag | `false` | não | R | Lista as ferramentas, os recursos e os prompts e encerra. |
+
+#### Saída
+
+Com `--list`, texto com `Tools`, `Resources` e `Prompts`, e `data`
+com `name`, `version`, `tools`, `resources` e `prompts`. Sem `--list`, o
+processo fala JSON-RPC em stdin e stdout até o cliente fechar, e o envelope
+final traz `data = { "closed": true }`.
+
+#### Efeitos persistentes
+
+Nenhum. O servidor só lê o estado e executa tools
+quando o cliente pede.
+
+#### Permissões
+
+As mesmas do binário. Tools que instalam ou removem itens usam
+sudo e exigem init, como no CLI.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `9`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Nada além de JSON-RPC pode ir para stdout; diagnósticos vão para
+stderr. O cliente configura `{ "command": "setupvibe", "args": ["mcp"] }`.
+Nenhuma tool devolve o valor de uma credencial.
+
+#### Exemplos
+
+```bash
+{{bin}} mcp
+```
+
+```bash
+{{bin}} mcp --list
+```
+
+```bash
+{{bin}} mcp --list --json
+```
+
+```bash
+{{bin}} mcp install --dry-run
+```
+
+```bash
+{{bin}} mcp --help
+```
+
+### `mcp install`
+
+Configure o servidor MCP nos clientes Claude Code, Codex e OpenCode encontrados.
+
+#### Sintaxe
+
+```bash
+{{bin}} mcp install [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+
+#### Saída
+
+Texto: cada agente configurado, os pulados e o caminho do log.
+`data` traz `dryRun`, `skipped` e `steps` no plano; `log` e `results` na execução.
+
+#### Efeitos persistentes
+
+No Claude Code, `claude mcp add --scope user`. No
+Codex, `codex mcp add`. No OpenCode, o bloco `mcp.setupvibe` em
+`~/.config/opencode/opencode.json`, com backup em `.setupvibe.bak` antes da
+primeira alteração. O restante do arquivo é preservado.
+
+#### Permissões
+
+Nenhuma além da escrita nos arquivos dos agentes. Não exige
+TTY.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `10`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Agente não instalado é pulado, e o texto informa qual. Rodar de
+novo não muda o que já está configurado. Não instala os agentes; use
+`install` para isso.
+
+#### Exemplos
+
+```bash
+{{bin}} mcp install --dry-run
+```
+
+```bash
+{{bin}} mcp install
+```
+
+```bash
+{{bin}} mcp install --json
+```
+
+```bash
+{{bin}} mcp install 2>&1 | grep not
+```
+
+```bash
+{{bin}} mcp install && claude mcp get setupvibe
+```
+
+### `docs`
+
+Leia a documentação embutida completa ou um tópico no idioma escolhido.
+
+#### Sintaxe
+
+```bash
+{{bin}} docs [topic] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos | não | R | Tópico da documentação embutida. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG` / locale | não | R | Seleciona o idioma dos manuais. |
+
+Topics: `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference`.
+
+#### Saída
+
+Texto: o Markdown. `data` traz `topic` (`all` sem argumento) e
+`markdown`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Rode como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Todos os topics valem em `--skill`, em `docs` e na tool MCP `skill`. `troubleshooting` traz o guia de
+diagnóstico e `migration` o guia de migração do SetupVibe 1. `inventory` gera a
+lista a partir do inventory embutido. `reference` traz apenas a referência do
+registry, com commands, arguments, options e exit codes. O texto embutido
+corresponde à versão do binário.
+
+#### Exemplos
+
+```bash
+{{bin}} docs inventory
+```
+
+```bash
+{{bin}} docs cli --lang en
+```
+
+```bash
+{{bin}} docs tui --lang pt-BR
+```
+
+```bash
+{{bin}} docs migration
+```
+
+```bash
+{{bin}} docs reference
+```
+
+### `doctor`
+
+Confira o runtime, o estado, os itens e os arquivos da versão anterior.
+
+#### Sintaxe
+
+```bash
+{{bin}} doctor [options]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--fix` | – | flag | `false` | não | R | Aplica as correções automáticas e lista os ajustes que exigem intervenção. |
+| `--repair-windows` | – | flag | `false` | não | R | Aceita pelo parser. Sem alterações no sistema da Remote. No Linux, a tentativa de aplicar o reparo retorna o código 11. Com `--dry-run`, o comando apenas exibe o plano de reparo do Windows. |
+| `--dry-run` | – | flag | `false` | não | R | Exibe o plano de reparo do Windows. Com `--fix`, as correções são aplicadas mesmo com esta opção. |
+
+#### Saída
+
+O resultado distingue runtime, estado dos itens, daemon parado, pareamento pendente e aprovação na tailnet.
+
+#### Efeitos persistentes
+
+A consulta lê o estado. Com `--fix`, o comando ajusta permissões e reaplica os componentes que consegue corrigir.
+
+#### Permissões
+
+Use a conta de trabalho para conferir seu próprio ambiente.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Para inspecionar a máquina, execute o comando sem opções. Reservado ao reparo do Windows, o modo de simulação não impede as gravações de `--fix`.
+
+#### Exemplos
+
+```bash
+{{bin}} doctor
+```
+
+```bash
+{{bin}} doctor --json
+```
+
+```bash
+{{bin}} doctor --fix
+```
+
+```bash
+{{bin}} doctor --help
+```
+
+```bash
+{{bin}} report --output setupvibe-report.md
+```
+
+### `completion`
+
+Gere o script de completion para o seu shell.
+
+#### Sintaxe
+
+```bash
+{{bin}} completion <shell> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R | Shell que vai carregar o script. |
+
+#### Saída
+
+Texto: o script. `data` traz `shell` e `script`.
+
+#### Efeitos persistentes
+
+Nenhum. O script só entra no shell quando você o
+carrega ou acrescenta a linha ao arquivo de inicialização.
+
+#### Permissões
+
+Rode como usuário comum.
+
+#### Recusas e exit codes
+
+Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O script cobre commands, subcommands, options locais e globais e
+valores de enum do registry. Uma pessoa que muda de versão precisa gerar o
+script de novo. O Zsh usa `compdef` e `compadd`, sem `bashcompinit`.
+
+#### Exemplos
+
+```bash
+{{bin}} completion bash
+```
+
+```bash
+{{bin}} completion zsh
+```
+
+```bash
+{{bin}} completion fish
+```
+
+```bash
+{{bin}} completion bash > setupvibe.bash
+```
+
+```bash
+{{bin}} completion --help
+```

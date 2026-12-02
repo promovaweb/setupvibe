@@ -121,6 +121,10 @@ especificação ficam no repositório e orientam a manutenção do SetupVibe.
 
 ## Documentação relacionada
 
+- [Referência de comandos](../comandos.md) · [Command map](../en/commands.md)
+- Guias por edição: [Desktop](../guias/desktop.md), [Server](../guias/server.md), [Omarchy](../guias/omarchy.md), [Remote](../guias/remote.md)
+- Edition guides: [Desktop](../en/guides/desktop.md), [Server](../en/guides/server.md), [Omarchy](../en/guides/omarchy.md), [Remote](../en/guides/remote.md)
+
 - `setupvibe desktop --skill` imprime a documentação embutida no binário, escrita para
   agentes lerem sem o repositório. `setupvibe desktop docs` aceita os mesmos tópicos e
   mais `inventory`, gerado da lista embutida.

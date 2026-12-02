@@ -25,7 +25,7 @@ escolha. Na TUI, use `E` para abrir o menu de edições.
 - Toda saída destinada a um consumidor vai para stdout. Avisos, progresso e erros em modo
   texto vão para stderr.
 - Nomes de commands, subcommands, options, arguments, keys e campos de saída
-  são em inglês. Mensagens do binário também.
+  são em inglês. As mensagens podem aparecer em português ou inglês.
 - Os comandos que instalam ou removem itens, criam usuários, aplicam segurança,
   escrevem a configuração do shell, migram a máquina ou configuram agentes
   aceitam `--dry-run`. O plano mostra cada etapa e cada comando sem executar
@@ -45,7 +45,7 @@ escolha. Na TUI, use `E` para abrir o menu de edições.
 | `--opencli` | Descrição OpenCLI 0.1 da árvore de commands em JSON. |
 | `--no-color` | Desliga cores ANSI. `NO_COLOR=1` tem o mesmo efeito. |
 
-O comando `docs` aceita os mesmos topics de `--skill` e mais `inventory`, e
+O comando `docs` aceita os mesmos topics de `--skill` e
 tem `--lang` para escolher a língua.
 
 ## Saída em texto e em JSON
@@ -92,9 +92,11 @@ persistentes, permissões, recusas com exit codes, limites e cinco exemplos.
 A tabela usa `-` para o que não se aplica e `flag` para option sem valor.
 
 Os comandos que só agrupam subcommands (`config`, `credentials`, `shell`,
-`self`, `ssh`, `user`, `security` e `swarm`) imprimem o help e saem com 0
+`self`, `ssh`, `user`, `security` e `swarm`) imprimem o help e saem com 2
 quando chamados sem subcommand. As seções deles mostram a finalidade do grupo
 e exemplos que combinam os subcommands.
+
+Nas tabelas de parâmetros, D indica Desktop, S indica Server, O indica Omarchy e R indica Remote. A coluna de padrão¹ mostra o valor ou a fonte consultada.
 
 ## Commands
 
@@ -158,7 +160,7 @@ setupvibe edition --json --no-color
 
 ### `setupvibe edition set`
 
-Mostra a edição anterior e o inventário que a TUI e os comandos sem edição
+Mostra a edição anterior e a lista de itens que a TUI e os comandos sem edição
 passarão a usar. Depois grava a nova preferência.
 
 #### Sintaxe
@@ -169,7 +171,11 @@ setupvibe edition set <edition>
 
 #### Argumentos e options
 
-Aceita `desktop`, `server` ou `omarchy`.
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `edition` | – | `desktop`, `server`, `omarchy`, `remote` | – | sim | S | Edição usada pela TUI e pelos comandos sem prefixo. |
 
 #### Saída
 
@@ -182,7 +188,7 @@ Grava `~/.setupvibe/edition.json` para o usuário atual.
 
 #### Permissões
 
-Exige acesso de escrita ao estado. A conta root pode escolher Server em Linux.
+Grava o arquivo na conta atual. Apenas a edição Server aceita salvar a escolha como root.
 
 #### Recusas e exit codes
 
@@ -359,12 +365,15 @@ mise. Também registra o init e a primeira seleção.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
-| `--verbose` | flag | não | ausente | presente ou ausente |
-| `--cache-dir` | caminho | não | `SETUPVIBE_CACHE_DIR`, depois `config.json` | pasta existente ou criada |
-| `--ca-file` | caminho | não | `SETUPVIBE_CA_FILE`, depois `config.json` | arquivo PEM |
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | S | Carrega o arquivo PEM de certificados adicionais. |
+| `--skip-network-check` | – | flag | `false` | não | S | Uso interno. Pula a verificação de rede e relógio. |
 
 #### Saída
 
@@ -435,35 +444,36 @@ arquivo `--config`.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--user` | texto | não (Server) | `SETUPVIBE_USER` | nome de usuário |
-| `--ssh-key` | texto ou caminho | não | `SETUPVIBE_SSH_KEY` | chave pública ou arquivo |
-| `--password-stdin` | flag | não | ausente | lê pelo pipe a senha local do novo usuário de trabalho |
-| `--git-name` | texto | não | `SETUPVIBE_GIT_NAME` | nome livre |
-| `--git-email` | texto | não | `SETUPVIBE_GIT_EMAIL` | e-mail |
-| `--profile` | texto | não | inventory completo | nome de profile do inventory, ou `none` |
-| `--only` | texto | não | `SETUPVIBE_ONLY` | ids separados por vírgula |
-| `--exclude` | texto | não | `SETUPVIBE_EXCLUDE` | ids separados por vírgula |
-| `--tailscale-authkey` | texto | não | `TAILSCALE_AUTHKEY` | auth key do Tailscale |
-| `--manager` | flag | não | `SETUPVIBE_SWARM_MANAGER=1` | server: inicia o Swarm como manager |
-| `--join` | texto | não | `SETUPVIBE_SWARM_TOKEN` | server: token de entrada no Swarm |
-| `--advertise-addr` | texto | não | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | endereço, como `10.0.0.1:2377` |
-| `--timezone` | texto | não | `SETUPVIBE_TIMEZONE` | zona IANA, como `America/Sao_Paulo` |
-| `--reboot` | flag | não | `SETUPVIBE_REBOOT=1` | presente ou ausente |
-| `--keep-nopasswd` | flag | não | `SETUPVIBE_KEEP_NOPASSWD=1` | presente ou ausente |
-| `--encrypted-network` | flag | não | `SETUPVIBE_SWARM_ENCRYPTED=1` | server: rede overlay cifrada |
-| `--pm2-autostart` | flag | não | `SETUPVIBE_PM2_AUTOSTART=1` | presente ou ausente |
-| `--tailscale-ssh` | flag | não | `SETUPVIBE_TAILSCALE_SSH=1` | presente ou ausente |
-| `--config` | caminho | não | - | arquivo no formato de `config export` |
-| `--plan` | caminho | não | - | arquivo JSON de saída do plano |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
-| `--verbose` | flag | não | ausente | presente ou ausente |
-| `--cache-dir` | caminho | não | `SETUPVIBE_CACHE_DIR` | pasta de cache |
-| `--ca-file` | caminho | não | `SETUPVIBE_CA_FILE` | arquivo PEM |
+##### Opções
 
-Cada resposta segue a precedência option, variável de ambiente, arquivo
-`--config`. Tokens entram apenas por variável de ambiente.
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | S (efeito em S) | Escolhe a conta de trabalho para a fase iniciada por root. |
+| `--password-stdin` | – | flag | `false` | não | S (efeito em S) | Lê do pipe uma linha com a senha local da nova conta. |
+| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | S (efeito em S) | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | S | Define o nome na identidade Git. |
+| `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | S | Define o e-mail na identidade Git. |
+| `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / lista completa | não | S | Seleciona um perfil da lista de itens. |
+| `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | S | Adiciona os IDs indicados, separados por vírgulas. |
+| `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | S | Retira os IDs indicados, separados por vírgulas. |
+| `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | S | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | S (efeito em S) | Inicia o Swarm como manager na edição Server. |
+| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | S (efeito em S) | Usa o token de ingresso no Swarm na edição Server. |
+| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | com `--join` no Server | S (efeito em S) | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. |
+| `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | S | Define o fuso horário, como `America/Sao_Paulo`. |
+| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | S | Reinicia quando necessário e agenda a retomada. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | S (efeito em S) | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | S (efeito em S) | Ativa a cifragem de tráfego da rede overlay do Swarm. |
+| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | S | Inicia o PM2 e as aplicações salvas durante o boot. |
+| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | S | Ativa o Tailscale SSH após conectar à tailnet. |
+| `--config` `<file>` | – | texto | – | não | S | Lê as respostas do arquivo JSON sem segredos. |
+| `--plan` `<file>` | – | texto | – | não | S | Grava o plano em JSON no arquivo indicado e encerra antes da instalação. |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | S | Carrega o arquivo PEM de certificados adicionais. |
+| `--skip-network-check` | – | flag | `false` | não | S | Uso interno. Pula a verificação de rede e relógio. |
 
 #### Saída
 
@@ -611,15 +621,23 @@ Instala itens do inventory e as dependências, ou um app fora do inventory com
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `items` | texto, variádico | sim | - | ids do inventory, ou uma ferramenta com `--external` |
-| `--external` | flag | não | ausente | presente ou ausente |
-| `--force` | flag | não | ausente | reinstala o que já passa na verificação |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
-| `--verbose` | flag | não | ausente | presente ou ausente |
-| `--cache-dir` | caminho | não | `SETUPVIBE_CACHE_DIR` | pasta de cache |
-| `--ca-file` | caminho | não | `SETUPVIBE_CA_FILE` | arquivo PEM |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto (repetível) | – | sim | S | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--external` | – | flag | `false` | não | S | Usa um item externo gerenciado pelo mise. |
+| `--force` | – | flag | `false` | não | S | Reinstala itens que já passaram na verificação. |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | S | Carrega o arquivo PEM de certificados adicionais. |
 
 #### Saída
 
@@ -694,14 +712,21 @@ Remove itens do inventory, ou um app instalado com `install --external`.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `items` | texto, variádico | sim | - | ids do inventory, ou uma ferramenta com `--external` |
-| `--external` | flag | não | ausente | presente ou ausente |
-| `--include-native` | flag | não | ausente | remove pacotes do gerenciador do sistema |
-| `--force` | flag | não | ausente | remove dependente ou item adotado |
-| `--yes` | flag | não | ausente | não pede confirmação (`-y`) |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto (repetível) | – | sim | S | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--external` | – | flag | `false` | não | S | Usa um item externo gerenciado pelo mise. |
+| `--include-native` | – | flag | `false` | não | S | Inclui os pacotes instalados pelo gerenciador do sistema na remoção. |
+| `--force` | – | flag | `false` | não | S | Permite remover um item adotado ou exigido por outro item selecionado. |
+| `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | S | Confirma a operação sem perguntar. |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -769,12 +794,15 @@ versão do SetupVibe.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
-| `--verbose` | flag | não | ausente | presente ou ausente |
-| `--cache-dir` | caminho | não | `SETUPVIBE_CACHE_DIR` | pasta de cache |
-| `--ca-file` | caminho | não | `SETUPVIBE_CA_FILE` | arquivo PEM |
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | S | Carrega o arquivo PEM de certificados adicionais. |
 
 #### Saída
 
@@ -909,7 +937,7 @@ Agrupa a configuração do ambiente do terminal. `apply` escreve os blocos e
 | --- | --- | --- | --- | --- |
 | (nenhum) | - | - | - | - |
 
-Sem subcommand, imprime o help e sai com 0; com `--json`, o help vem em `data.help`.
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
 #### Saída
 
@@ -1201,7 +1229,7 @@ em `~/.setupvibe/state/update-check.json`.
 #### Permissões
 
 Precisa de permissão de escrita no diretório do binário. Não
-usa sudo por conta própria.
+executa sudo automaticamente.
 
 #### Recusas e exit codes
 
@@ -1385,7 +1413,7 @@ Agrupa os comandos que gerenciam a própria instalação do SetupVibe.
 | --- | --- | --- | --- | --- |
 | (nenhum) | - | - | - | - |
 
-Sem subcommand, imprime o help e sai com 0; com `--json`, o help vem em `data.help`.
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
 #### Saída
 
@@ -1518,7 +1546,7 @@ Agrupa os utilitários de SSH.
 | --- | --- | --- | --- | --- |
 | (nenhum) | - | - | - | - |
 
-Sem subcommand, imprime o help e sai com 0; com `--json`, o help vem em `data.help`.
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
 #### Saída
 
@@ -1704,7 +1732,11 @@ criados fora do SetupVibe.
 
 #### Argumentos e options
 
-Use `--json` para ler a lista em um script.
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | todas as contas | não | S | Nome da conta Linux. |
 
 #### Saída
 
@@ -1760,12 +1792,21 @@ Cria um usuário Linux sem sudo por padrão.
 
 #### Argumentos e options
 
-Informe o nome ou digite-o quando solicitado. `--sudo` concede sudo comum. `--nopasswd`
-concede sudo sem senha.
+##### Argumentos posicionais
 
-Digite e confirme a senha local nos campos ocultos. Em automações, use
-`--password-stdin` para enviar uma linha pelo pipe. As três permissões exigem
-senha local. A simulação com `--dry-run` apenas mostra o plano.
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | prompt em TTY | fora do prompt | S | Nome da conta Linux. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--ssh-key` `<key-or-file>` | – | texto | – | não | S | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--sudo` | – | flag | `false` | não | S | Concede sudo com senha. |
+| `--nopasswd` | – | flag | `false` | não | S | Concede sudo sem senha. |
+| `--password-stdin` | – | flag | `false` | não | S | Lê do pipe uma linha com a senha local da nova conta. |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -1830,8 +1871,18 @@ Concede sudo a um usuário Linux existente.
 
 #### Argumentos e options
 
-Informe o nome do usuário. Use `--nopasswd` para dispensar a senha e `--dry-run` para
-conferir o plano.
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | S | Nome da conta Linux. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--nopasswd` | – | flag | `false` | não | S | Concede sudo sem senha. |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -1890,11 +1941,18 @@ Acrescenta ou remove a regra de sudo sem senha do SetupVibe para um usuário.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `name` | texto | sim | - | nome de usuário existente |
-| `--remove` | flag | não | ausente | remove a regra |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | S | Nome da conta Linux. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--remove` | – | flag | `false` | não | S | Retira a regra de sudo sem senha criada pelo SetupVibe. |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -1961,7 +2019,7 @@ atualizações automáticas, login SSH só por chave e sincronização de horár
 | --- | --- | --- | --- | --- |
 | (nenhum) | - | - | - | - |
 
-Sem subcommand, imprime o help e sai com 0; com `--json`, o help vem em `data.help`.
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
 #### Saída
 
@@ -2023,11 +2081,14 @@ por chave e a sincronização de horário.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--timezone` | texto | não | fuso atual | zona IANA, como `America/Sao_Paulo` |
-| `--swarm` | flag | não | ausente | server: abre as portas do Swarm |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--timezone` `<zone>` | – | texto | – | não | S | Define o fuso horário, como `America/Sao_Paulo`. |
+| `--swarm` | – | flag | `false` | não | S (efeito em S) | Abre no firewall as portas usadas pelo Docker Swarm no Server. |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
 
 #### Saída
 
@@ -2170,7 +2231,7 @@ juntar outro servidor sem abrir o Docker CLI.
 | --- | --- | --- | --- | --- |
 | (nenhum) | - | - | - | - |
 
-Sem subcommand, imprime o help e sai com 0; com `--json`, o help vem em `data.help`.
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
 #### Saída
 
@@ -2360,7 +2421,7 @@ Lê e grava preferências em `~/.setupvibe/settings.json`.
 | --- | --- | --- | --- | --- |
 | (nenhum) | - | - | - | - |
 
-Sem subcommand, imprime o help e sai com 0; com `--json`, o help vem em `data.help`.
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
 #### Saída
 
@@ -2862,10 +2923,18 @@ máquina.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `file` | caminho | sim | - | arquivo de `config export` |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | texto | – | sim | S | Caminho do arquivo de respostas exportado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
 
 #### Saída
 
@@ -2937,7 +3006,7 @@ Agrupa o cofre de segredos cifrado com AES-256-GCM em
 | --- | --- | --- | --- | --- |
 | (nenhum) | - | - | - | - |
 
-O alias `cred` tem o mesmo efeito. Sem subcommand, imprime o help e sai com 0; com `--json`, o help vem em `data.help`.
+O alias `cred` tem o mesmo efeito. Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
 #### Saída
 
@@ -3646,11 +3715,13 @@ itens e os restos do SetupVibe 1. Com `--fix`, aplica as correções seguras.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--fix` | flag | não | ausente | aplica as correções seguras |
-| `--repair-windows` | flag | não | ausente | Windows: DISM `/RestoreHealth` e `sfc /scannow`; no server, retorna `UNSUPPORTED_SYSTEM` |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--fix` | – | flag | `false` | não | S | Aplica as correções automáticas e lista os ajustes que exigem intervenção. |
+| `--repair-windows` | – | flag | `false` | não | S (executa no Windows) | Executa o reparo do Windows em PowerShell elevado. |
+| `--dry-run` | – | flag | `false` | não | S | Mostra o plano de `--repair-windows`. Com `--fix`, as correções são aplicadas mesmo com esta opção. |
 
 #### Saída
 
@@ -3685,6 +3756,8 @@ ausente e arquivos ainda não criados geram `warn`, não `fail`. Ele aponta
 containers que publicam porta em todas as interfaces, item resolvido por outro
 gerenciador e reinício pendente. Não corrige item com falha; isso é
 `install --force`.
+
+Execute `doctor` sem opções para consultar o estado. `--dry-run` só simula o reparo do Windows. `--fix` aplica correções mesmo quando as duas opções são combinadas.
 
 #### Exemplos
 

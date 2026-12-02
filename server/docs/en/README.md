@@ -137,3 +137,5 @@ shortcut to `{{bin}} ssh copy-id`, and the duplicates (`~/.npm-global`,
 NodeSource and, when present, Go and rbenv) leave only when you confirm each
 one. `auto` also converts `.zshrc` and `.tmux.conf` before writing the new
 blocks, so nothing loads twice.
+
+[Command map](../../../docs/en/commands.md) · [SetupVibe Server guide](../../../docs/en/guides/server.md)

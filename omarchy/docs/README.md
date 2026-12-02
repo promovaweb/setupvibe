@@ -59,3 +59,5 @@ português do Brasil e em inglês, com os termos técnicos preservados em inglê
 ## Vindo do SetupVibe 1
 
 Veja as [notas de migração](migration.md) para integrar o Bash.
+
+[Referência de comandos](../../docs/comandos.md) · [Guia da edição Omarchy](../../docs/guias/omarchy.md)

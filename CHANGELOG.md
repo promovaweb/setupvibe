@@ -2,6 +2,17 @@
 
 All notable changes to **SetupVibe** are documented in this file.
 
+## [v2.0.0-dev.37] - 2026-12-01
+
+- Acrescenta `docs/comandos.md` (e `docs/en/commands.md`), o mapa de todos os comandos das quatro edições: opções globais, matriz de disponibilidade por edição e, para cada comando e subcomando, sintaxe, argumentos e options com alias, tipo, padrão, obrigatoriedade e edições, exit codes e exemplo.
+- Acrescenta os guias por edição em `docs/guias/` (Desktop, Server, Omarchy e Remote) e em `docs/en/guides/`, da instalação pela branch `v2` ao uso diário, com a tabela de comandos de cada edição.
+- Completa os manuais embutidos `cli.md` das quatro edições, em português e inglês, com todos os comandos e options registrados. O manual da Remote passa ao formato por comando e marca as opções aceitas pelo parser que não têm efeito na edição.
+- Corrige os manuais: `edition set` aceita `remote`, grupos sem subcomando saem com 2, e `user create --ssh-key` e `--confirm-security` passam a constar.
+- O teste `docs-cli-reference` falha quando um comando ou option registrado fica sem documentação em alguma edição ou idioma.
+- Validação: `bun run validate` com 520 testes aprovados.
+
+---
+
 ## [v2.0.0-dev.36] - 2026-12-01
 
 - Acrescenta a gestão de contas Linux no CLI e na TUI das edições Desktop, Server, Omarchy e Remote. `user list` enumera todas as contas, inclusive root e contas de serviço, e `user list NOME` mostra a ficha com UID, GID, grupos, home, shell, regras sudo e estado da senha.

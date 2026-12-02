@@ -1,12 +1,10 @@
 /**
  * Cobertura do guia embutido da edição Remote.
  *
- * O guia publicado em `remote/docs/` é curto de propósito: descreve o percurso
- * da Remote, não repete o manual completo do núcleo e aponta a referência
- * gerada (`--skill reference`, `--help`) para as partes comuns. Este teste
- * confere os oito tópicos nas duas línguas, cada exemplo contra o parser real do
- * binário da edição Remote, as preferências, os exit codes, os links relativos
- * e a ausência de comandos e trechos de outras edições.
+ * O CLI documenta o registro completo, inclusive as opções aceitas pelo parser
+ * cujo efeito pertence a outra edição. Os outros sete tópicos são guias curtos
+ * de uso da Remote. Os testes cobrem ambos os idiomas e validam os exemplos
+ * contra o parser da edição.
  *
  * O parser é executado em um subprocesso porque só uma edição pode ficar ativa
  * por processo e as demais suítes registram a Desktop.
@@ -25,6 +23,9 @@ const folders = ["remote/docs", "remote/docs/en"];
 
 /** Tópicos que o guia publica em cada língua. */
 const topics = ["README.md", "cli.md", "tui.md", "mcp.md", "configuration.md", "exit-codes.md", "troubleshooting.md", "migration.md"];
+
+const guideTopics = topics.filter((file) => file !== "cli.md");
+const otherEditionOptions = ["--repair-windows", "--manager", "--join", "--advertise-addr", "--encrypted-network"];
 
 const home = mkdtempSync(join(tmpdir(), "sv-remote-docs-"));
 const work = mkdtempSync(join(tmpdir(), "sv-remote-docs-cases-"));
@@ -194,9 +195,9 @@ test("cada pasta publica exatamente os oito tópicos", () => {
   }
 });
 
-test("o guia é curto e não reproduz o manual completo do núcleo", () => {
+test("os sete tópicos de orientação respeitam os limites individuais e o total de linhas", () => {
   for (const folder of folders) {
-    const lines = topics.map((file) => ({ file, count: read(folder, file).split("\n").length }));
+    const lines = guideTopics.map((file) => ({ file, count: read(folder, file).split("\n").length }));
     const long = lines.filter((entry) => entry.count > 260);
     expect({ folder, long }).toEqual({ folder, long: [] });
     const total = lines.reduce((sum, entry) => sum + entry.count, 0);
@@ -249,16 +250,36 @@ test("o guia cobre root, senha, SSH, plano, QR, doutor, rede e diagnóstico", ()
   }
 });
 
-test("o guia não traz comandos nem trechos de outras edições", () => {
+test("os sete tópicos de orientação não trazem comandos nem trechos de outras edições", () => {
   const forbidden = [
     "setupvibe macos", "setupvibe windows", "setupvibe wsl", "setupvibe omarchy", "setupvibe desktop", "setupvibe server",
-    "swarm", "security apply", "security remove", "--repair-windows", "--manager", "--join", "--advertise-addr", "--encrypted-network",
+    "swarm", "security apply", "security remove", ...otherEditionOptions,
     "powershell", "PowerShell", "Homebrew", "homebrew", "winget", "WinGet", "DISM", "UFW", "fail2ban", "systemctl enable --now ssh",
   ];
   for (const folder of folders) {
-    const markdown = topics.map((file) => read(folder, file)).join("\n");
+    const markdown = guideTopics.map((file) => read(folder, file)).join("\n");
     const found = forbidden.filter((term) => markdown.includes(term));
     expect({ folder, found }).toEqual({ folder, found: [] });
+  }
+});
+
+test("o CLI identifica cada ocorrência das opções exclusivas de outra edição", () => {
+  for (const folder of folders) {
+    const lines = read(folder, "cli.md").split("\n");
+    const english = folder.endsWith("/en");
+    const parserNote = english ? "Accepted by the parser." : "Aceita pelo parser.";
+    for (const option of otherEditionOptions) {
+      const token = new RegExp(option + "(?![\\w-])");
+      const mentions = lines.filter((line) => token.test(line));
+      const effect = option === "--repair-windows"
+        ? (english ? "No system changes on Remote." : "Sem alterações no sistema da Remote.")
+        : (english ? "No effect on Remote." : "Sem efeito na Remote.");
+      expect(mentions.length, folder + " / " + option).toBeGreaterThan(0);
+      for (const line of mentions) {
+        expect(line, folder + " / " + option).toContain(parserNote);
+        expect(line, folder + " / " + option).toContain(effect);
+      }
+    }
   }
 });
 
@@ -324,7 +345,7 @@ test("as tools citadas no guia MCP existem no catálogo da Remote", () => {
   }
 });
 
-test("o guia aponta a referência gerada em vez de repetir o catálogo", () => {
+test("o CLI aponta a ajuda, a referência gerada e a lista de itens", () => {
   for (const folder of folders) {
     const cli = read(folder, "cli.md");
     expect(cli).toContain("--skill reference");

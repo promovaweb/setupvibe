@@ -121,3 +121,5 @@ sem segredos para anexar em uma issue.
 árvore resumida de commands, options e exit codes; `inventory` traz os perfis
 e os itens por categoria. `SETUPVIBE_LANG` ou `--lang` escolhem a língua.
 Nomes de commands, options, keys e campos do `--json` são em inglês.
+
+[Referência de comandos](../../docs/comandos.md) · [Guia da edição Remote](../../docs/guias/remote.md)

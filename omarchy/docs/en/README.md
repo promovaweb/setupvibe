@@ -60,3 +60,5 @@ Brazilian Portuguese and in English, with the technical terms kept in English.
 ## Coming from SetupVibe 1
 
 See [the migration notes](migration.md) for Bash integration.
+
+[Command map](../../../docs/en/commands.md) · [SetupVibe Omarchy guide](../../../docs/en/guides/omarchy.md)

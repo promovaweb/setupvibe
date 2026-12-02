@@ -84,6 +84,10 @@ A lista completa por sistema sai de `setupvibe desktop list`.
 
 ## Documentação
 
+- [Referência de comandos](docs/comandos.md) · [Command map](docs/en/commands.md)
+- Guias por edição: [Desktop](docs/guias/desktop.md), [Server](docs/guias/server.md), [Omarchy](docs/guias/omarchy.md), [Remote](docs/guias/remote.md)
+- Edition guides: [Desktop](docs/en/guides/desktop.md), [Server](docs/en/guides/server.md), [Omarchy](docs/en/guides/omarchy.md), [Remote](docs/en/guides/remote.md)
+
 - [Guia do usuário](docs/user/README.md) e [edições do guia em PDF e EPUB](ebook/)
 - [Shell, presets do Starship e plugins](docs/user/05-shell-e-terminal.md)
 - Manuais do CLI para [Desktop](desktop/docs/cli.md), [Remote](remote/docs/cli.md), [Server](server/docs/cli.md) e [Omarchy](omarchy/docs/cli.md)
