@@ -38,37 +38,35 @@ to every command.
 | --- | --- |
 | `tui` | 8 |
 | `system` | 11 |
-| `init` | 5, 10, 11, 12, 14 |
+| `init` | 5, 10, 11, 12, 13, 14 |
 | `auto` | 5, 10, 11, 12, 13, 14, 20, 30, 130 |
 | `list` | 11 |
-| `install` | 3, 6, 10, 11 |
-| `remove` | 6, 10, 11, 130 |
-| `update` | 3, 10, 11 |
+| `install` | 3, 6, 10, 11, 13, 130 |
+| `remove` | 6, 10, 11, 13, 130 |
+| `update` | 3, 10, 11, 13, 130 |
 | `check` | 10, 11 |
-| `shell apply` | 10, 11 |
+| `shell apply` | 10, 11, 13 |
 | `shell remove` | 10 |
 | `migrate` | 10, 11, 13 |
 | `upgrade` | 5, 7, 11 |
-| `self uninstall` | 10, 130 |
+| `self uninstall` | 10, 13, 130 |
 | `ssh copy-id` | 6 |
 | `user list` | 6, 11 |
-| `user create` | 2, 10, 11, 13, 130 |
-| `user sudo` | 2, 10, 11, 13 |
-| `user nopasswd` | 2, 10, 11, 13 |
-| `security apply` | 10, 11 |
-| `security remove` | 3, 10 |
+| `user create` | 10, 11, 13, 130 |
+| `user sudo` | 10, 11, 13 |
+| `user nopasswd` | 10, 11, 13 |
+| `security apply` | 10, 11, 13, 130 |
+| `security remove` | 3, 10, 13 |
 | `swarm token` | 3 |
 | `config` and subcommands | 3, 6, 7 |
-| `config import` | 3, 10 |
-| `credentials` and subcommands | 4, 7, 130 |
+| `config import` | 3, 10, 11, 13, 130 |
+| `credentials get`, `list`, `clear`, `rotate-key` | 4, 6, 7, 130 |
+| `credentials set`, `credentials remove` | 3, 4, 6, 7, 130 |
 | `mcp` | 9 |
 | `mcp install` | 10 |
-| `doctor` | 3, 10 |
+| `doctor` | 3, 10, 11 |
 
-Some paths return a code the command list does not declare: `upgrade` returns
-2 when it runs from source, `config import` returns 2 with an unreadable file,
-and `self uninstall` returns 2 without `--yes` outside a terminal. Handle the
-code you observe, not only the list.
+Code 2 covers invalid usage, including a missing confirmation or an unreadable answers file.
 
 MCP tools that refuse a real run without confirmation return `exitCode: 2` in
 the tool result, without starting a process. `doctor`, `check`, `install` and

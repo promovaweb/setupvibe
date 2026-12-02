@@ -105,6 +105,7 @@ Inspect the machine with `doctor` and save a diagnostic report with `report`. Ch
 
 ```bash
 setupvibe omarchy doctor
+setupvibe omarchy doctor --fix --dry-run
 setupvibe omarchy report --output setupvibe-report.md
 setupvibe omarchy upgrade --channel beta --check
 setupvibe omarchy self uninstall --dry-run
@@ -131,8 +132,8 @@ setupvibe omarchy self uninstall --dry-run
 | [`init`](../commands.md#init) | Check the requirements and install build dependencies and mise. |
 | [`auto`](../commands.md#auto) | Install a profile and its dependencies using answers from the command line, environment or a file. |
 | [`list`](../commands.md#list) | List available items and their status on this machine. |
-| [`install`](../commands.md#install) | Install selected items and dependencies, or an external tool through mise. |
-| [`remove`](../commands.md#remove) | Remove selected items or an external tool installed through mise. |
+| [`install`](../commands.md#install) | Install selected items and dependencies. |
+| [`remove`](../commands.md#remove) | Remove selected items. |
 | [`update`](../commands.md#update) | Update selected items whose pinned version has changed in this edition. |
 | [`check`](../commands.md#check) | Check installed items against their pinned versions. |
 | [`shell`](../commands.md#shell) | Manage the shell configuration written by SetupVibe. |

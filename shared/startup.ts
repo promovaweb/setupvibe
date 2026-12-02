@@ -29,9 +29,14 @@ export function rootRefusal(argv: string[], root: boolean, platform = process.pl
   if (id === "remote" && commandOf(argv) === "init") return undefined;
   return `The ${id} edition does not run as root. Run SetupVibe as a regular user.`;
 }
+/** A prévia de doctor também preserva o cache de atualização e as versões dos arquivos de estado. */
+export function doctorPreview(argv: string[]): boolean {
+  return commandOf(argv) === "doctor" && metadataOnly(argv, ["--dry-run"]);
+}
+
 /** True when the update notice may be printed for this run. */
 export function wantsUpdateNotice(argv: string[], stderrTty: boolean): boolean {
-  if (!stderrTty) return false;
+  if (!stderrTty || doctorPreview(argv)) return false;
   if (argv.some((a) => ["--json", "--version", "-V", "--skill", "--help", "-h"].includes(a))) return false;
   const command = commandOf(argv);
   return !["mcp", "upgrade", "docs", "completion", "system"].includes(command ?? "");
@@ -57,7 +62,7 @@ export async function startup(argv: string[], id: EditionId, options: { chooseEd
   for (const file of STATE_FILES) {
     if (!existsSync(statePath(file))) continue;
     try {
-      const data = readState(file, {});
+      const data = readState(file, {}, { readOnly: doctorPreview(argv) });
       if (Object.keys(data).length) for (const p of stateProblems(file, data)) process.stderr.write(`! ~/.setupvibe/${file}: ${p}\n`);
     } catch (e) {
       process.stderr.write(`! ~/.setupvibe/${file}: ${(e as Error).message}\n`);

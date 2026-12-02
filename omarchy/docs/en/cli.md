@@ -619,14 +619,12 @@ machine. `--check` verifies only items already selected.
 
 ### `{{bin}} install`
 
-Installs inventory items and their dependencies, or an app outside the
-inventory with `--external`.
+Install inventory items and their dependencies.
 
 #### Syntax
 
 ```bash
 {{bin}} install <items>... [options]
-{{bin}} install --external <tool[@version]> [options]
 ```
 
 #### Arguments and options
@@ -635,13 +633,12 @@ inventory with `--external`.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | – | yes | O | Item ids, or one mise tool with `--external` (tool or tool@version). |
+| `items` | – | text (repeatable) | – | yes | O | Inventory item IDs. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | no | O (Omarchy returns 2) | Install a mise tool that is not in the inventory; the version is pinned and recorded in `external.json`. |
 | `--force` | – | flag | `false` | no | O | Reinstall items that already pass their check. |
 | `--dry-run` | – | flag | `false` | no | O | Show what would run without changing anything. |
 | `--confirm-security` | – | flag | `false` | no | O (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
@@ -652,38 +649,29 @@ inventory with `--external`.
 #### Output
 
 Text: each step and, in the run, the log path. `data` carries `dryRun`, `items` and `skipped` in the plan; `log` and `results`
-in the run, with `checks` when a check fails. With
-`--external`, it carries `tool` and `version`.
+in the run, with `checks` when a check fails.
 
 #### Persistent effects
 
 Installs through the inventory method (APT, pacman,
 Homebrew, mise, Git, verified archive, official installer, Composer or gem).
-Updates `selection.json` with the version and status. With `--external`, it
-writes the app to `external.json` and pins the resolved version.
+Updates `selection.json` with the version and status.
 
 #### Permissions
-
-On a graphical Linux machine, the Server security module asks for
-confirmation. In automation or JSON mode, pass `--confirm-security` after
-reviewing the plan. A refused prompt exits with code 130.
 
 Uses sudo when the method requires it. Requires a completed
 init. Does not require a TTY.
 
 #### Refusals and exit codes
 
-Without init: `CONFIG` (3). Unknown item or
-`--external` with more than one tool: `USAGE` (2). Tool unknown to mise:
-`NOT_FOUND` (6). Unsupported system: `UNSUPPORTED_SYSTEM` (11). A step or a
+Without init: `CONFIG` (3). An unknown item returns `USAGE` (2). Unsupported system: `UNSUPPORTED_SYSTEM` (11). A step or a
 check failed: `PARTIAL` (10). sudo asks for a password: `SUDO_PASSWORD` (13).
 
 #### Limits
 
 An item that already passes its check is skipped unless `--force`.
 Dependencies come in even when not named. A copy installed by another manager
-is preserved and the warning shows its path. `--external` accepts one tool per
-run.
+is preserved and the warning shows its path. Use the distribution’s mise installation for tools outside the inventory.
 
 #### Examples
 
@@ -696,7 +684,7 @@ run.
 ```
 
 ```bash
-{{bin}} install --external terraform@1.13.4   # pins a tool outside the inventory
+{{bin}} install node --dry-run --json
 ```
 
 ```bash
@@ -709,13 +697,12 @@ run.
 
 ### `{{bin}} remove`
 
-Removes inventory items, or an app installed with `install --external`.
+Remove selected inventory items.
 
 #### Syntax
 
 ```bash
 {{bin}} remove <items>... [options]
-{{bin}} remove --external <tool> [options]
 ```
 
 #### Arguments and options
@@ -724,13 +711,12 @@ Removes inventory items, or an app installed with `install --external`.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | – | yes | O | Item ids, or one tool with `--external`. |
+| `items` | – | text (repeatable) | – | yes | O | Inventory item IDs. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | no | O (Omarchy returns 2) | Remove an app installed outside the inventory. |
 | `--include-native` | – | flag | `false` | no | O | Also remove packages installed by the system package manager. |
 | `--force` | – | flag | `false` | no | O | Remove even when other selected items require it, or when init found the item on the machine before SetupVibe. |
 | `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | O | Do not ask for confirmation. |
@@ -744,8 +730,7 @@ carries `dryRun` and `refused` in the plan; `log` and `results` in the run.
 #### Persistent effects
 
 Removes what was installed in the user space and
-updates `selection.json`. With `--external`, it removes the entry from
-`external.json`. Native packages leave only with `--include-native`.
+updates `selection.json`. Native packages leave only with `--include-native`.
 
 #### Permissions
 
@@ -754,10 +739,11 @@ terminal; without one, it requires `--yes`.
 
 #### Refusals and exit codes
 
+If sudo requires a password and cannot obtain it, the command returns 13.
+
 Without `--yes` and without a terminal: `USAGE`
 (2). Negative answer or Ctrl+C: `INTERRUPTED` (130). Unknown item or a
-selected dependent without `--force`: `USAGE` (2). Unknown external tool:
-`NOT_FOUND` (6). A step failed: `PARTIAL` (10). Unsupported system:
+selected dependent without `--force`: `USAGE` (2). A step failed: `PARTIAL` (10). Unsupported system:
 `UNSUPPORTED_SYSTEM` (11).
 
 #### Limits
@@ -778,7 +764,7 @@ appears in the text. `--dry-run` shows the plan and skips the confirmation.
 ```
 
 ```bash
-{{bin}} remove --external terraform --yes   # removes an app installed with install --external
+{{bin}} remove node --dry-run --json
 ```
 
 ```bash
@@ -2532,6 +2518,8 @@ it.
 
 #### Refusals and exit codes
 
+An unsupported system returns 11.
+
 Invalid JSON or a file with a secret: `USAGE`
 (2). Without init: `CONFIG` (3). A step failed: `PARTIAL` (10). sudo asks for a
 password: `SUDO_PASSWORD` (13).
@@ -2539,8 +2527,7 @@ password: `SUDO_PASSWORD` (13).
 #### Limits
 
 The file must come from `config export`; fields with
-`tailscaleAuthKey`, `ghToken`, `token` or `swarmToken` are refused. Apps
-installed with `--external` do not enter the import.
+`tailscaleAuthKey`, `ghToken`, `token` or `swarmToken` are refused.
 
 #### Examples
 
@@ -2667,6 +2654,8 @@ or with `--stdin`, it reads the first stdin line.
 
 #### Refusals and exit codes
 
+If a file disappears during access, the command can return 6. Failure to prepare the vault directory can return 3.
+
 Invalid name: `USAGE` (2). Empty value on stdin: `USAGE` (2). Ctrl+C:
 `INTERRUPTED` (130). Key or vault failure: `CREDENTIALS` (4). Write failure:
 `PERMISSION` (7).
@@ -2733,6 +2722,8 @@ output history.
 
 #### Refusals and exit codes
 
+If a file disappears during access, the command can return 6.
+
 Invalid name: `USAGE` (2). Missing credential:
 `CREDENTIALS` (4). Unreadable vault: `CREDENTIALS` (4).
 
@@ -2797,6 +2788,8 @@ None.
 
 #### Refusals and exit codes
 
+If a file disappears during access, the command can return 6.
+
 Unreadable vault: `CREDENTIALS` (4).
 
 #### Limits
@@ -2858,6 +2851,8 @@ Rewrites `credentials.json` without the credential.
 None beyond writing to the vault.
 
 #### Refusals and exit codes
+
+If a file disappears during access, the command can return 6. Failure to prepare the vault directory can return 3.
 
 Invalid name: `USAGE` (2). Vault failure:
 `CREDENTIALS` (4). Write failure: `PERMISSION` (7).
@@ -2985,6 +2980,8 @@ and without `--yes`, it treats the answer as negative.
 
 #### Refusals and exit codes
 
+If a file disappears during access, the command can return 6.
+
 Negative answer or no `--yes` outside a terminal:
 `INTERRUPTED` (130). Write failure: `PERMISSION` (7).
 
@@ -3048,6 +3045,8 @@ Replaces `master.key` and re-encrypts
 None beyond writing to the vault.
 
 #### Refusals and exit codes
+
+If a file disappears during access, the command can return 6.
 
 Missing vault: `CREDENTIALS` (4). Missing or
 malformed variable: `CREDENTIALS` (4). Write failure: `PERMISSION` (7).
@@ -3297,7 +3296,7 @@ the SetupVibe 1 leftovers. With `--fix`, it applies the safe fixes.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--fix` | – | flag | `false` | no | O | Apply the safe fixes (folders, shell block) and list the ones that need a decision. |
 | `--repair-windows` | – | flag | `false` | no | O (runs on Windows) | Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes. |
-| `--dry-run` | – | flag | `false` | no | O | Preview the `--repair-windows` plan. With `--fix`, repairs still run when this flag is present. |
+| `--dry-run` | – | flag | `false` | no | O | Preview the steps for `--fix` or `--repair-windows` without applying them. |
 
 #### Output
 
@@ -3333,7 +3332,7 @@ out containers publishing a port on every interface, an item resolved by
 another manager and a pending restart. It does not fix a failing item; that is
 `install --force`.
 
-Run `doctor` alone to inspect state. `--dry-run` previews Windows repair only. Combining it with `--fix` still applies fixes.
+Use `doctor --fix --dry-run` to review the repair steps. In JSON, `data.steps` lists the planned actions.
 
 #### Examples
 

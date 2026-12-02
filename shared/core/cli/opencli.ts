@@ -67,6 +67,7 @@ function argument(a: ArgumentDefinition): OpenCliArgument {
 function option(o: OptionDefinition): OpenCliOption {
   const out: OpenCliOption = { name: o.name, description: o.description };
   if (o.aliases?.length) out.aliases = [...o.aliases];
+  if (o.required) out.required = true;
   if (o.recursive) out.recursive = true;
   if (o.argument) {
     out.arguments = [

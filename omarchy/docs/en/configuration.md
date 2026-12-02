@@ -13,7 +13,7 @@ with 0700, and the data files are written with 0600. All editions share the data
 | `edition.json` | edition saved for this user | `setupvibe edition set`, TUI edition menu |
 | `config.json` | user, detected system, `init` record, Git identity, release channel, `network` and `migratedFromV1` | `init`, `auto`, `user create`, `user sudo`, `user nopasswd`, `migrate`; `self uninstall` deletes it |
 | `selection.json` | chosen items, installed version and the status of the last check | `install`, `remove`, `update`, `auto`, `init` |
-| `external.json` | apps installed through mise outside the inventory | `install --external`, `remove --external` |
+| `external.json` | External tools recorded by other editions | Omarchy uses its own inventory and leaves these entries to the edition that created them. |
 | `last-run.json` | full result of the last `auto`, step by step | `auto` |
 | `run.lock` | PID of the run that is changing the machine | `auto` |
 | `logs/<date>-<command>.log` | one NDJSON event per line, with secrets masked | every command that runs a plan |

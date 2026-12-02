@@ -41,7 +41,7 @@ import { detectV1Here, migrateSteps } from "../legacy/v1.ts";
 import { windowsHealth, windowsHealthFinding, windowsRepairSteps } from "../ops/windows-health.ts";
 import { CONFIRM_SECURITY_OPTION } from "./security.ts";
 import { DRY_RUN_OPTION, executePlan } from "./execute.ts";
-import { installItemsFor } from "./inventory.ts";
+import { installItemsFor, installExitCodes } from "./inventory.ts";
 import { removePlan, type ExternalApp, type SelectedItem } from "../ops/inventory-ops.ts";
 import {
   copyIdArgv,
@@ -135,6 +135,33 @@ export function parseExposed(text: string): string[] {
 
 const mark = (l: string) => (l === "ok" ? color.ok("✓") : l === "warn" ? color.warn("!") : color.error("✗"));
 
+/** Monta apenas os reparos automáticos. Consultas ao daemon e ao DISM ficam no diagnóstico. */
+function doctorRepairPlan(readOnly: boolean): Step[] {
+  const steps: Step[] = [{
+    id: "~/.setupvibe mode 700",
+    description: "Create the state, logs and backups directories and set the data directory mode to 0700",
+    commands: [],
+    stopOnFailure: true,
+    action: async () => {
+      ensureStateDirs();
+      chmodSync(statePath(), 0o700);
+    },
+  }];
+  const home = homedir();
+  const bin = join(home, ".local", "bin");
+  if (!existsSync(bin)) steps.push({ id: "local-bin", description: "Create ~/.local/bin", commands: [{ argv: ["mkdir", "-p", bin] }] });
+  const config = readState<Record<string, unknown>>("config.json", {}, { readOnly });
+  if (!(config.init as InitRecord | undefined)?.done) return steps;
+  const { system } = detectSystem((edition().inventory as Inventory).systems);
+  const rc = rcFile(system);
+  if (!system || (existsSync(rc) && hasBlock(readFileSync(rc, "utf8")))) return steps;
+  const legacy = detectV1Here(home);
+  if (manifest.edition !== "omarchy" && legacy.found) steps.push(...migrateSteps({ home, detection: { ...legacy, sshCopyId: false } }));
+  steps.push(...shellSteps({ system, edition: manifest.edition, bin: manifest.bin, user: currentUser().username,
+    zsh: Boolean(Bun.which("zsh")), tmux: Boolean(Bun.which("tmux")), starship: Boolean(findAgent("starship")), agentAliases: agentAliasesEnabled(config) }));
+  return steps;
+}
+
 export const doctorCommand: Command = {
   name: "doctor",
   description: "Check the runtime, SetupVibe state, pending prerequisites, items and SetupVibe 1 leftovers; --fix applies the safe fixes.",
@@ -143,32 +170,21 @@ export const doctorCommand: Command = {
     { name: "--repair-windows", description: "Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes." },
     DRY_RUN_OPTION,
   ],
-  exitCodes: [ExitCode.CONFIG, ExitCode.PARTIAL],
+  exitCodes: [ExitCode.CONFIG, ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM],
   examples: [`${manifest.bin} doctor`, `${manifest.bin} doctor --fix`, `${manifest.bin} doctor --json`],
   run: async (ctx) => {
     if (ctx.options["repair-windows"]) {
       if (process.platform !== "win32" && !ctx.options["dry-run"]) return { code: ExitCode.UNSUPPORTED_SYSTEM, data: {}, text: "✗ --repair-windows runs on Windows only." };
       return executePlan(ctx, "windows-repair", windowsRepairSteps());
     }
+    if (ctx.options.fix && ctx.options["dry-run"]) return executePlan(ctx, "doctor --fix", doctorRepairPlan(true));
     let runtime = collectDoctorChecks();
     let findings = await doctorFindings();
     const applied: string[] = [];
     if (ctx.options.fix) {
-      const c = context();
-      const steps: Step[] = [];
-      if (findings.some((f) => f.id === "local-bin" && f.level !== "ok")) steps.push({ id: "local-bin", description: "Create ~/.local/bin", commands: [{ argv: ["mkdir", "-p", join(homedir(), ".local", "bin")] }] });
-      ensureStateDirs();
-      chmodSync(statePath(), 0o700);
-      applied.push("~/.setupvibe mode 700");
-      if (findings.some((f) => f.id === "shell" && f.level !== "ok") && c.detected.system) {
-        // SetupVibe 1 files are converted first, so the new block does not pile on the old file.
-        const legacy = detectV1Here(homedir());
-        if (manifest.edition !== "omarchy" && legacy.found) steps.push(...migrateSteps({ home: homedir(), detection: { ...legacy, sshCopyId: false } }));
-        steps.push(...shellSteps({ system: c.detected.system, edition: manifest.edition, bin: manifest.bin, user: currentUser().username, zsh: Boolean(Bun.which("zsh")), tmux: Boolean(Bun.which("tmux")), starship: Boolean(findAgent("starship")), agentAliases: agentAliasesEnabled(c.config) }));
-      }
-      const results = await runSteps(steps, realRunner());
-      applied.push(...results.filter((r) => r.status !== "fail").map((r) => r.id));
-      // Check again after the fixes, so the result describes the machine as it is now.
+      const results = await runSteps(doctorRepairPlan(false), realRunner());
+      if (results[0]?.status === "fail") throw new Error(results[0].message);
+      applied.push(...results.filter(result => result.status !== "fail").map(result => result.id));
       runtime = collectDoctorChecks();
       findings = await doctorFindings();
     }
@@ -225,7 +241,7 @@ const importCommand: Command = {
   description: "Install the items and Git identity of an answers file exported from another machine.",
   arguments: [{ name: "file", description: "Answers file from config export.", required: true }],
   options: [DRY_RUN_OPTION, CONFIRM_SECURITY_OPTION],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.CONFIG],
+  get exitCodes() { return installExitCodes(); },
   examples: [`${manifest.bin} config import setupvibe.json --dry-run`],
   run: async (ctx) => {
     let file;
@@ -347,7 +363,7 @@ const uninstallCommand: Command = {
     { name: "--yes", aliases: ["-y"], description: "Do not ask for confirmation." },
     DRY_RUN_OPTION,
   ],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.INTERRUPTED],
+  exitCodes: [ExitCode.PARTIAL, ExitCode.SUDO_PASSWORD, ExitCode.INTERRUPTED],
   examples: [`${manifest.bin} self uninstall --dry-run`, `${manifest.bin} self uninstall --yes --keep-data`],
   run: async (ctx) => {
     const c = context();

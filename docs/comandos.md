@@ -97,7 +97,7 @@ A Remote tem seu próprio `init` e a árvore `tailscale`. O Server acrescenta `s
 
 ## Códigos de saída
 
-Cada seção lista os códigos do registro e os retornos adicionais identificados na implementação. Antes de executar o comando, o binário pode recusar o estado da edição (3), o sistema (11), root (12) ou a falta da edição (15). Uma interrupção por Ctrl+C retorna 130.
+Cada seção lista os códigos de saída do comando. Antes de executar o comando, o binário pode recusar o estado da edição (3), o sistema (11), root (12) ou a falta da edição (15). Uma interrupção por Ctrl+C retorna 130.
 
 | Código | Significado |
 | --- | --- |
@@ -359,7 +359,7 @@ setupvibe <edição> install <items>... [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | não | D, S, O, R (Omarchy recusa com 2) | Usa um item externo gerenciado pelo mise. |
+| `--external` | – | flag | `false` | não | D, S, R | Usa um item externo gerenciado pelo mise. |
 | `--force` | – | flag | `false` | não | D, S, O, R | Reinstala itens que já passaram na verificação. |
 | `--dry-run` | – | flag | `false` | não | D, S, O, R | Mostra o plano antes da execução. |
 | `--confirm-security` | – | flag | `false` | não | D, S, O, R (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
@@ -393,7 +393,7 @@ setupvibe <edição> remove <items>... [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | não | D, S, O, R (Omarchy recusa com 2) | Usa um item externo gerenciado pelo mise. |
+| `--external` | – | flag | `false` | não | D, S, R | Usa um item externo gerenciado pelo mise. |
 | `--include-native` | – | flag | `false` | não | D, S, O, R | Inclui os pacotes instalados pelo gerenciador do sistema na remoção. |
 | `--force` | – | flag | `false` | não | D, S, O, R | Permite remover um item adotado ou exigido por outro item selecionado. |
 | `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | D, S, O, R | Confirma a operação sem perguntar. |
@@ -488,7 +488,7 @@ setupvibe <edição> shell apply [options]
 | `--dry-run` | – | flag | `false` | não | D, S, O, R | Mostra o plano antes da execução. |
 | `--preset` `<name>` | – | texto | configuração existente ou padrão da edição | não | D, S, O, R | Aplica um preset disponível em `starship preset --list`. |
 
-Códigos de saída `0`, `1`, `2`, `10`, `11`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`.
 
 #### Exemplo
 
@@ -1096,7 +1096,7 @@ setupvibe <edição> config import <file> [options]
 | `--dry-run` | – | flag | `false` | não | D, S, O, R | Mostra o plano antes da execução. |
 | `--confirm-security` | – | flag | `false` | não | D, S, O, R (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`, `130`.
+Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
 
 #### Exemplo
 
@@ -1114,7 +1114,7 @@ setupvibe <edição> credentials <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
@@ -1142,7 +1142,7 @@ setupvibe <edição> credentials set <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--stdin` | – | flag | `false` | não | D, S, O, R | Lê o valor da primeira linha de stdin, inclusive em um terminal interativo. |
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
@@ -1170,7 +1170,7 @@ setupvibe <edição> credentials get <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--reveal` | – | flag | `false` | não | D, S, O, R | Mostra o valor completo. O JSON usa o campo `value`. |
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
@@ -1188,7 +1188,7 @@ setupvibe <edição> credentials list [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
@@ -1210,7 +1210,7 @@ setupvibe <edição> credentials remove <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | texto | – | sim | D, S, O, R | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
@@ -1250,7 +1250,7 @@ setupvibe <edição> credentials clear [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--yes` | `-y` | flag | `false` | sem confirmação interativa | D, S, O, R | Confirma a operação sem perguntar. |
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
@@ -1272,7 +1272,7 @@ setupvibe <edição> credentials rotate-key [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--from-env` | – | flag | `false` | não | D, S, O, R | Usa os 64 dígitos hexadecimais de `SETUPVIBE_MASTER_KEY` como nova chave e lê a atual de `master.key`. |
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
@@ -1368,7 +1368,7 @@ setupvibe <edição> doctor [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--fix` | – | flag | `false` | não | D, S, O, R | Aplica as correções automáticas e lista os ajustes que exigem intervenção. |
 | `--repair-windows` | – | flag | `false` | não | D, S, O, R (executa no Windows) | Executa o reparo do Windows em PowerShell elevado. |
-| `--dry-run` | – | flag | `false` | não | D, S, O, R | Mostra o plano de `--repair-windows`. Com `--fix`, as correções são aplicadas mesmo com esta opção. |
+| `--dry-run` | – | flag | `false` | não | D, S, O, R | Mostra as etapas de `--fix` ou `--repair-windows` sem aplicá-las. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`.
 

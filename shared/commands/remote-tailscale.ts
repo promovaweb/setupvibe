@@ -68,15 +68,15 @@ const httpOption = { name: "--http", description: "Usar HTTP na porta 80 dentro 
 export const remoteTailscaleCommand: Command = {
   name: "tailscale", description: "Conexão e serviços privados da tailnet.",
   subcommands: [
-    { name: "status", description: "Consulta o estado do dispositivo.", run: async () => {
+    { name: "status", exitCodes: [ExitCode.CONFIG, ExitCode.NOT_FOUND], description: "Consulta o estado do dispositivo.", run: async () => {
       const { installed, state, health, serve, error: failure } = await collect();
       return { code: !installed ? ExitCode.NOT_FOUND : failure ? ExitCode.CONFIG : ExitCode.SUCCESS, data: { installed, state, health, serve }, text: state || "Confira o cliente e o serviço tailscaled." };
     } },
-    { name: "netcheck", description: "Verifica a conectividade com a tailnet.", run: async () => {
+    { name: "netcheck", exitCodes: [ExitCode.NETWORK_OR_API], description: "Verifica a conectividade com a tailnet.", run: async () => {
       const data = await runNetcheck();
       return { code: data ? ExitCode.SUCCESS : ExitCode.NETWORK_OR_API, data, text: data ? JSON.stringify(data, null, 2) : "Sem diagnóstico de conectividade." };
     } },
-    { name: "login", description: "Abre o pareamento com URL e QR no terminal.", run: async ctx => {
+    { name: "login", exitCodes: [ExitCode.CONFIG, ExitCode.NOT_FOUND], description: "Abre o pareamento com URL e QR no terminal.", run: async ctx => {
       const { state, installed } = await collect();
       if (!installed) throw error.notFound("Execute setupvibe remote init.");
       if (state === "Running" || state === "NeedsMachineAuth" || !ctx.interactive || ctx.json) {
@@ -87,12 +87,12 @@ export const remoteTailscaleCommand: Command = {
       return { data: { state: (await collect()).state }, text: "Pareamento solicitado." };
     } },
     { name: "serve", description: "Gerencia rotas privadas para serviços locais.", subcommands: [
-      { name: "list", description: "Lista as rotas publicadas.", run: async () => {
+      { name: "list", exitCodes: [ExitCode.CONFIG], description: "Lista as rotas publicadas.", run: async () => {
         const routes = parseServe(JSON.stringify(await serveConfig()));
         return { data: { routes }, text: routes.join("\n") || "Nenhum serviço publicado." };
       } },
-      { name: "add", description: "Encaminha uma rota privada a uma porta local.", options: [pathOption, httpOption, { name: "--port", argument: { name: "porta" }, description: "Porta HTTP no loopback." }, DRY_RUN_OPTION], run: ctx => changeServe(ctx, true) },
-      { name: "remove", description: "Remove a rota indicada.", options: [pathOption, httpOption, DRY_RUN_OPTION], run: ctx => changeServe(ctx, false) },
+      { name: "add", exitCodes: [ExitCode.CONFIG, ExitCode.PERMISSION], description: "Encaminha uma rota privada a uma porta local.", options: [pathOption, httpOption, { name: "--port", required: true, argument: { name: "porta" }, description: "Porta HTTP no loopback." }, DRY_RUN_OPTION], run: ctx => changeServe(ctx, true) },
+      { name: "remove", exitCodes: [ExitCode.CONFIG, ExitCode.PERMISSION], description: "Remove a rota indicada.", options: [{ ...pathOption, required: true }, httpOption, DRY_RUN_OPTION], run: ctx => changeServe(ctx, false) },
     ] },
   ],
 };

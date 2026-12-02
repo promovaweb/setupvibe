@@ -25,7 +25,7 @@ import { confirm, readSecret, readStdin } from "../input.ts";
 import { blocks, color, table } from "../format.ts";
 import type { Command } from "../registry.ts";
 
-const codes = [ExitCode.CREDENTIALS, ExitCode.PERMISSION, ExitCode.INTERRUPTED] as const;
+const codes = [ExitCode.CREDENTIALS, ExitCode.NOT_FOUND, ExitCode.PERMISSION, ExitCode.INTERRUPTED] as const;
 
 const set: Command = {
   name: "set",
@@ -38,7 +38,7 @@ const set: Command = {
     },
   ],
   options: [{ name: "--stdin", description: "Force reading the value from the first stdin line, even on an interactive terminal." }],
-  exitCodes: codes,
+  exitCodes: [...codes, ExitCode.CONFIG],
   interactive: true,
   examples: [`${manifest.bin} credentials set openai.api_key`, `printf '%s' "$TOKEN" | ${manifest.bin} credentials set github.token --stdin`],
   run: async (ctx) => {
@@ -96,7 +96,7 @@ const remove: Command = {
   aliases: ["rm"],
   description: "Remove a credential from the vault.",
   arguments: [{ name: "name", description: "Credential identifier.", required: true }],
-  exitCodes: codes,
+  exitCodes: [...codes, ExitCode.CONFIG],
   examples: [`${manifest.bin} credentials remove github.token`],
   run: (ctx) => {
     const name = validateName(ctx.args[0] as string);

@@ -19,7 +19,7 @@ const applyCommand: Command = {
   name: "apply",
   description: "Write the SetupVibe shell block, aliases, Starship preset and tmux settings.",
   options: [DRY_RUN_OPTION, { name: "--preset", argument: { name: "name" }, description: "Apply a preset from starship preset --list." }],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM],
+  exitCodes: [ExitCode.PARTIAL, ExitCode.SUDO_PASSWORD, ExitCode.UNSUPPORTED_SYSTEM],
   examples: [`${manifest.bin} shell apply --dry-run`],
   run: (ctx) => {
     const inventory = edition().inventory as Inventory;

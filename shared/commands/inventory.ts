@@ -191,6 +191,13 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
   return result;
 }
 
+/** Instalação, atualização e importação passam pelo mesmo plano de itens do inventário. */
+export function installExitCodes(): ExitCode[] {
+  const codes: ExitCode[] = [ExitCode.PARTIAL, ExitCode.CONFIG, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.SUDO_PASSWORD];
+  if (manifest.edition === "server") codes.push(ExitCode.INTERRUPTED);
+  return codes;
+}
+
 const installCommand: Command = {
   name: "install",
   description: "Install inventory items, or an app outside the inventory with --external.",
@@ -202,7 +209,7 @@ const installCommand: Command = {
     CONFIRM_SECURITY_OPTION,
     ...NETWORK_OPTIONS,
   ],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.CONFIG, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.NOT_FOUND],
+  get exitCodes() { return [...installExitCodes(), ExitCode.NOT_FOUND]; },
   examples: [`${manifest.bin} install docker`, `${manifest.bin} install go rust --dry-run`, `${manifest.bin} install --external terraform@1.13.4`],
   run: async (ctx) => {
     const m = machine(true);
@@ -238,7 +245,7 @@ const removeCommand: Command = {
     { name: "--yes", aliases: ["-y"], description: "Do not ask for confirmation." },
     DRY_RUN_OPTION,
   ],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.INTERRUPTED, ExitCode.NOT_FOUND],
+  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.INTERRUPTED, ExitCode.SUDO_PASSWORD, ExitCode.NOT_FOUND],
   examples: [`${manifest.bin} remove go --yes`, `${manifest.bin} remove docker --include-native --dry-run`, `${manifest.bin} remove --external terraform --yes`],
   run: async (ctx) => {
     const m = machine(false);
@@ -291,7 +298,7 @@ const updateCommand: Command = {
   name: "update",
   description: "Update the selected items whose pinned version changed in this SetupVibe's inventory.",
   options: [DRY_RUN_OPTION, CONFIRM_SECURITY_OPTION, ...NETWORK_OPTIONS],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.CONFIG, ExitCode.UNSUPPORTED_SYSTEM],
+  get exitCodes() { return installExitCodes(); },
   examples: [`${manifest.bin} update --dry-run`, `${manifest.bin} update`],
   run: async (ctx) => {
     const m = machine(true);
@@ -311,7 +318,24 @@ export async function installItemsFor(ctx: Context, ids: string[]): Promise<Resu
   return installItems(ctx, m, ids, false);
 }
 
-export const inventoryCommands: Command[] = [listCommand, installCommand, removeCommand, updateCommand];
+/** O mise global da Omarchy pertence à distribuição. */
+export function inventoryCommands(): Command[] {
+  if (manifest.edition !== "omarchy") return [listCommand, installCommand, removeCommand, updateCommand];
+  const inventoryOnly = (command: Command, description: string): Command => ({
+    ...command,
+    description,
+    arguments: [{ name: "items", description: "Inventory item ids.", required: true, variadic: true }],
+    options: command.options?.filter(option => option.name !== "--external"),
+    examples: command.examples?.filter(example => !example.includes("--external")),
+    exitCodes: command.exitCodes?.filter(code => code !== ExitCode.NOT_FOUND),
+  });
+  return [
+    listCommand,
+    inventoryOnly(installCommand, "Install inventory items and their dependencies."),
+    inventoryOnly(removeCommand, "Remove inventory items."),
+    updateCommand,
+  ];
+}
 
 /** Re-exported for tests. */
 export { runSteps };

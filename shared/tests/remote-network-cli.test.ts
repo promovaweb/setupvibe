@@ -24,6 +24,9 @@ test.skipIf(process.platform === "win32")("Serve confirma o estado observado e p
   const command = (name: string) => remoteTailscaleCommand.subcommands!.find(c => c.name === name)!;
   const serve = (name: string) => command("serve").subcommands!.find(c => c.name === name)!;
   try {
+    process.env.PATH = dir;
+    expect((await invoke(command("status"))).code).toBe(6);
+    expect((await invoke(command("netcheck"))).code).toBe(5);
     // Leitura e escrita seguem o protocolo do cliente local, sem rede ou sudo.
     writeFileSync(join(dir, "tailscale"), `#!/bin/sh
 cd "$(dirname "$0")" || exit 1

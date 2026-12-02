@@ -1149,7 +1149,7 @@ Execute na conta de trabalho. O plano pode exigir sudo para pacotes do sistema.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -1296,7 +1296,7 @@ Execute na conta de trabalho. O plano pode exigir sudo para pacotes do sistema.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -1487,7 +1487,7 @@ Usa sudo no `chsh` quando necessário. Não exige TTY.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `10`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -3026,7 +3026,7 @@ Execute na conta de trabalho. O plano pode exigir sudo para pacotes do sistema.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -3085,7 +3085,7 @@ Você pode consultar a ajuda como usuário comum.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -3155,7 +3155,7 @@ Exige terminal para digitar sem eco; sem terminal ou com
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -3225,7 +3225,7 @@ histórico de saída.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -3285,7 +3285,7 @@ Nenhuma.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -3347,7 +3347,7 @@ Nenhuma além da escrita no cofre.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -3471,7 +3471,7 @@ considera a resposta negativa.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -3536,7 +3536,7 @@ Nenhuma além da escrita no cofre.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `4`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
@@ -3792,7 +3792,7 @@ Confira o runtime, o estado, os itens e os arquivos da versão anterior.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--fix` | – | flag | `false` | não | R | Aplica as correções automáticas e lista os ajustes que exigem intervenção. |
 | `--repair-windows` | – | flag | `false` | não | R | Aceita pelo parser. Sem alterações no sistema da Remote. No Linux, a tentativa de aplicar o reparo retorna o código 11. Com `--dry-run`, o comando apenas exibe o plano de reparo do Windows. |
-| `--dry-run` | – | flag | `false` | não | R | Exibe o plano de reparo do Windows. Com `--fix`, as correções são aplicadas mesmo com esta opção. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra as etapas do reparo escolhido sem aplicá-las. |
 
 #### Saída
 
@@ -3812,7 +3812,7 @@ Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`. Consulte a [tabela de código
 
 #### Limites
 
-Para inspecionar a máquina, execute o comando sem opções. Reservado ao reparo do Windows, o modo de simulação não impede as gravações de `--fix`.
+Use `doctor --fix --dry-run` para conferir os reparos. Na saída JSON, `data.steps` lista as ações previstas.
 
 #### Exemplos
 

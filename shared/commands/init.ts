@@ -46,7 +46,7 @@ export const initCommand: Command = {
   description: "Check requirements and install the prerequisites (build dependencies and mise).",
   longDescription: "Install commands, the TUI and auto only install inventory items after init has completed. Run init again when doctor reports new prerequisites.",
   options: [DRY_RUN_OPTION, { name: "--skip-network-check", description: "Skip the network and clock check.", hidden: true }, ...NETWORK_OPTIONS],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.ROOT, ExitCode.DISK_SPACE, ExitCode.NETWORK_OR_API],
+  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.ROOT, ExitCode.SUDO_PASSWORD, ExitCode.DISK_SPACE, ExitCode.NETWORK_OR_API],
   examples: [`${manifest.bin} init --dry-run`, `${manifest.bin} init`, `${manifest.bin} init --json`],
   run: async (ctx) => {
     applyNetworkOptions(ctx.options);

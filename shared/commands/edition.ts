@@ -17,8 +17,8 @@ export function platformEdition(platform: NodeJS.Platform = process.platform): E
   return platform === "win32" || platform === "darwin" ? "desktop" : undefined;
 }
 
-export function savedEdition(): EditionId | undefined {
-  const { edition } = readState<Record<string, unknown>>("edition.json", {});
+export function savedEdition(readOnly = false): EditionId | undefined {
+  const { edition } = readState<Record<string, unknown>>("edition.json", {}, { readOnly });
   return isEdition(edition) ? edition : undefined;
 }
 

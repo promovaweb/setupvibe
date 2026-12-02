@@ -78,10 +78,11 @@ export function backupFile(path: string, label: string): string {
 /**
  * Reads a state file, migrating it to the current schema when needed.
  *
+ * A leitura de uma prévia migra os dados apenas em memória.
  * @returns the data, or `fallback` when the file does not exist.
  * @throws when the file is newer than this binary or a migration is missing.
  */
-export function readState<T extends Record<string, unknown>>(file: StateFile, fallback: T): T {
+export function readState<T extends Record<string, unknown>>(file: StateFile, fallback: T, { readOnly = false } = {}): T {
   const path = statePath(file);
   if (!existsSync(path)) return { ...fallback, schemaVersion: SCHEMA_VERSIONS[file] };
   let data = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
@@ -91,7 +92,7 @@ export function readState<T extends Record<string, unknown>>(file: StateFile, fa
     throw new Error(`${file} uses schema ${version}, newer than this SetupVibe (${target}). Run: ${manifest.bin} upgrade`);
   }
   if (version < target) {
-    backupFile(path, `${file}.schema-${version}`);
+    if (!readOnly) backupFile(path, `${file}.schema-${version}`);
     while (version < target) {
       const migrate = migrations[`${file}@${version}`];
       if (!migrate) throw new Error(`No migration for ${file} from schema ${version}.`);
@@ -99,7 +100,7 @@ export function readState<T extends Record<string, unknown>>(file: StateFile, fa
       version += 1;
       data.schemaVersion = version;
     }
-    writeJsonAtomic(path, data);
+    if (!readOnly) writeJsonAtomic(path, data);
   }
   return data as T;
 }

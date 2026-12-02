@@ -16,15 +16,15 @@ function argumentUsage(a: ArgumentDefinition): string {
   return a.required ? `<${name}>` : `[${name}]`;
 }
 
-function optionLabel(o: OptionDefinition): string {
-  const names = [...(o.aliases ?? []), o.name].join(", ");
+function optionLabel(o: OptionDefinition, includeAliases = true): string {
+  const names = includeAliases ? [...(o.aliases ?? []), o.name].join(", ") : o.name;
   if (!o.argument) return names;
   const arg = o.argument.optional ? `[${o.argument.name}]` : `<${o.argument.name}>`;
   return `${names} ${arg}`;
 }
 
 function optionDescription(o: OptionDefinition): string {
-  const parts = [o.description];
+  const parts = o.required ? ["Required.", o.description] : [o.description];
   if (o.argument?.values) parts.push(color.dim(`Values: ${o.argument.values.join(", ")}.`));
   if (o.default !== undefined) parts.push(color.dim(`Default: ${String(o.default)}.`));
   return parts.join(" ");
@@ -35,6 +35,9 @@ export function usageLine(path: string[], command: Command): string {
   const parts = path.length ? [commandPrefix(path), ...path] : [manifest.bin, "[remote|desktop|server|omarchy]"];
   if (command.subcommands?.length) parts.push("<subcommand>");
   for (const a of command.arguments ?? []) parts.push(argumentUsage(a));
+  for (const option of command.options ?? []) {
+    if (option.required && !option.hidden) parts.push(optionLabel(option, false));
+  }
   if ((command.options?.length ?? 0) > 0 || GLOBAL_OPTIONS.length > 0) parts.push("[options]");
   return parts.join(" ");
 }

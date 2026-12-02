@@ -44,6 +44,8 @@ export interface OptionDefinition {
     /** For options with an optional value (`--skill [topic]`). */
     optional?: boolean;
   };
+  /** Exige a presença da opção na execução do comando. */
+  required?: boolean;
   /** Available in every subcommand (OpenCLI `recursive`). */
   recursive?: boolean;
   /** Value assumed when the option is not given. */

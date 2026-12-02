@@ -105,6 +105,7 @@ Use `doctor` para inspecionar a máquina e `report` para salvar o diagnóstico. 
 
 ```bash
 setupvibe omarchy doctor
+setupvibe omarchy doctor --fix --dry-run
 setupvibe omarchy report --output setupvibe-report.md
 setupvibe omarchy upgrade --channel beta --check
 setupvibe omarchy self uninstall --dry-run
@@ -131,8 +132,8 @@ setupvibe omarchy self uninstall --dry-run
 | [`init`](../comandos.md#init) | Confira os requisitos e instale as dependências de compilação e o mise. |
 | [`auto`](../comandos.md#auto) | Instale os itens de um perfil e suas dependências com as respostas da linha de comando, do ambiente ou de um arquivo. |
 | [`list`](../comandos.md#list) | Consulte os itens disponíveis e o estado de cada um no sistema. |
-| [`install`](../comandos.md#install) | Instale os itens selecionados e suas dependências ou uma ferramenta externa pelo mise. |
-| [`remove`](../comandos.md#remove) | Remova itens selecionados ou uma ferramenta externa instalada pelo mise. |
+| [`install`](../comandos.md#install) | Instale os itens selecionados e suas dependências. |
+| [`remove`](../comandos.md#remove) | Remova itens selecionados. |
 | [`update`](../comandos.md#update) | Atualize os itens selecionados cuja versão fixada mudou nesta edição. |
 | [`check`](../comandos.md#check) | Confira a instalação e a versão dos itens selecionados. |
 | [`shell`](../comandos.md#shell) | Gerencie a configuração de shell criada pelo SetupVibe. |

@@ -2,6 +2,17 @@
 
 All notable changes to **SetupVibe** are documented in this file.
 
+## [v2.0.0-dev.39] - 2026-12-02
+
+- As options declaram `required`. O parser recusa com 2 a execução sem a option obrigatória, e a ajuda, `--skill reference` e `--opencli` marcam a exigência. Na Remote, `tailscale serve add` exige `--port` e `serve remove` exige `--path`.
+- Os subcomandos de `tailscale` declaram todos os exit codes que retornam, inclusive 5 quando `netcheck` falha e 6 quando falta o cliente. `init`, `remote init`, `install`, `remove`, `update`, `config import`, `shell apply`, `security`, `self uninstall`, `doctor` e `credentials` passam a declarar os códigos de sudo, permissão, sistema incompatível e cancelamento que já podiam retornar.
+- A Omarchy deixa de registrar `--external` em `install` e `remove`: o mise global pertence à distribuição, e a option sempre terminava com 2. Desktop, Server e Remote seguem com ela.
+- `doctor --fix --dry-run` só mostra o plano do reparo (em texto ou em `data.steps` com `--json`) e não grava nada, nem a migração de esquema dos arquivos de estado nem o cache de atualização.
+- Manuais `cli.md` e `exit-codes.md` das quatro edições, mapa de comandos e guias por edição atualizados em português e inglês.
+- Validação: `bun run validate` com 529 testes aprovados e cobertura de 92,41% das linhas e 91,84% das funções.
+
+---
+
 ## [v2.0.0-dev.38] - 2026-12-01
 
 - Acrescenta prints reais das telas à documentação: 63 quadros da TUI e 21 saídas do CLI das quatro edições, em `docs/images/`, com dados de exemplo fixos e as cores do terminal.

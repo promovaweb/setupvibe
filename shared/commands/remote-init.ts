@@ -177,6 +177,6 @@ async function run(ctx: Context): Promise<Result> {
 export const remoteInitCommand: Command = {
   name: "init", description: "Prepare the Remote base on headless Debian or Ubuntu.", options,
   examples: ["setupvibe init --user dev --ssh-key dev.pub --dry-run", "setupvibe init --user dev --ssh-key dev.pub --password-stdin"],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.ROOT, ExitCode.SUDO_PASSWORD, ExitCode.CONFIG, ExitCode.LOCKED, ExitCode.NETWORK_OR_API],
+  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.ROOT, ExitCode.SUDO_PASSWORD, ExitCode.CONFIG, ExitCode.PERMISSION, ExitCode.INTERRUPTED, ExitCode.LOCKED, ExitCode.NETWORK_OR_API],
   run,
 };

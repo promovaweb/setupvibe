@@ -130,6 +130,7 @@ Inspect the machine with `doctor` and save a diagnostic report with `report`. Ch
 
 ```bash
 setupvibe server doctor
+setupvibe server doctor --fix --dry-run
 setupvibe server report --output setupvibe-report.md
 setupvibe server upgrade --channel beta --check
 setupvibe server self uninstall --dry-run

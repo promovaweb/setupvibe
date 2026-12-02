@@ -4,7 +4,7 @@ import { readSettings, getPath } from "./config/settings.ts";
 import { AppError } from "./app/errors.ts";
 import { edition, isEdition, selectEdition, type EditionId } from "./app/edition.ts";
 import { ExitCode } from "./app/exit-codes.ts";
-import { commandOf, HELP_VERSION_FLAGS, metadataOnly, startup } from "../startup.ts";
+import { commandOf, doctorPreview, HELP_VERSION_FLAGS, metadataOnly, startup } from "../startup.ts";
 import { EDITION_REQUIRED, platformEdition, savedEdition } from "../commands/edition.ts";
 
 /** Bun uses an internal script path in compiled binaries; argv0 keeps the invoked name. */
@@ -34,7 +34,7 @@ export async function dispatch(argv: string[], sourceEdition?: EditionId): Promi
   const tui = command === "tui" || (argv.length === 0 && tty);
   let saved: EditionId | undefined;
   try {
-    saved = savedEdition();
+    saved = savedEdition(doctorPreview(argv));
   } catch (error) {
     if (!explicit && !legacy && !sourceEdition && !metadataOnly(argv)) {
       return fail(argv, new AppError(ExitCode.CONFIG, `Cannot read the saved edition: ${(error as Error).message}`));

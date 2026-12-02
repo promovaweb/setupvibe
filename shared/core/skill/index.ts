@@ -30,7 +30,7 @@ function optionAsMarkdown(o: OptionDefinition): string {
   const names = [...(o.aliases ?? []), o.name].map((n) => `\`${n}\``).join(", ");
   const arg = o.argument ? ` \`${o.argument.optional ? `[${o.argument.name}]` : `<${o.argument.name}>`}\`` : "";
   const values = o.argument?.values ? ` Values: ${o.argument.values.join(", ")}.` : "";
-  return `- ${names}${arg}: ${o.description}${values}`;
+  return `- ${names}${arg}: ${o.required ? "Required. " : ""}${o.description}${values}`;
 }
 
 /** Command reference in Markdown, generated from the registry. */

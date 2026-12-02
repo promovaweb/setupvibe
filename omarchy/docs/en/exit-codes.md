@@ -11,7 +11,7 @@ must handle the code before interpreting the message.
 | 3 | `CONFIG` | `settings.json` missing, invalid or with an unknown key; `install` and `update` before `init`; `security remove` without a record; `doctor` with a fail finding; `config import` when the installation cannot continue | read the named field, fix the state file or run the command the message asks for |
 | 4 | `CREDENTIALS` | `credentials` and its subcommands, when the vault is unreadable, the master key is missing or the name does not exist | store the credential with `{{bin}} credentials set <name>` or recover the key |
 | 5 | `NETWORK_OR_API` | `init` and `auto` when `github.com` does not answer; `upgrade` when `version.json`, the binary, `SHA256SUMS` or the signature do not match | check proxy, CA and DNS in [troubleshooting.md](troubleshooting.md) |
-| 6 | `NOT_FOUND` | `config` and its subcommands when a file path does not exist; `ssh copy-id` without a public key; `install --external` with an unknown tool; `remove --external` of an app not installed that way | create the file, choose another key or install the tool first |
+| 6 | `NOT_FOUND` | `config` and its subcommands when a file path does not exist; `ssh copy-id` without a public key | create the file, choose another key or install the tool first |
 | 7 | `PERMISSION` | `config`, `credentials` and `upgrade` when the file or the binary cannot be read, written or replaced | fix the owner and the mode of the named path |
 | 8 | `NO_TTY` | `tui`, when stdin or stdout is not a terminal | run it in a terminal, or use the CLI with `--json` |
 | 9 | `MCP` | `mcp`, when the server does not start or loses the stdio transport | check the MCP client configuration and the server stderr |
@@ -38,36 +38,34 @@ to every command.
 | --- | --- |
 | `tui` | 8 |
 | `system` | 11 |
-| `init` | 5, 10, 11, 12, 14 |
+| `init` | 5, 10, 11, 12, 13, 14 |
 | `auto` | 5, 10, 11, 12, 13, 14, 20, 30, 130 |
 | `list` | 11 |
-| `install` | 3, 6, 10, 11 |
-| `remove` | 6, 10, 11, 130 |
-| `update` | 3, 10, 11 |
+| `install` | 3, 10, 11, 13 |
+| `remove` | 10, 11, 13, 130 |
+| `update` | 3, 10, 11, 13 |
 | `check` | 10, 11 |
-| `shell apply` | 10, 11 |
+| `shell apply` | 10, 11, 13 |
 | `shell remove` | 10 |
 | `migrate` | 10, 11, 13 |
 | `upgrade` | 5, 7, 11 |
-| `self uninstall` | 10, 130 |
+| `self uninstall` | 10, 13, 130 |
 | `ssh copy-id` | 6 |
 | `user list` | 6, 11 |
-| `user create` | 2, 10, 11, 13, 130 |
-| `user sudo` | 2, 10, 11, 13 |
-| `user nopasswd` | 2, 10, 11, 13 |
+| `user create` | 10, 11, 13, 130 |
+| `user sudo` | 10, 11, 13 |
+| `user nopasswd` | 10, 11, 13 |
 | `security apply` | 10, 11 |
 | `security remove` | 3, 10 |
 | `config` and subcommands | 3, 6, 7 |
-| `config import` | 3, 10 |
-| `credentials` and subcommands | 4, 7, 130 |
+| `config import` | 3, 10, 11, 13 |
+| `credentials get`, `list`, `clear`, `rotate-key` | 4, 6, 7, 130 |
+| `credentials set`, `credentials remove` | 3, 4, 6, 7, 130 |
 | `mcp` | 9 |
 | `mcp install` | 10 |
-| `doctor` | 3, 10 |
+| `doctor` | 3, 10, 11 |
 
-Some paths return a code the command list does not declare: `upgrade` returns
-2 when it runs from source, `config import` returns 2 with an unreadable file,
-and `self uninstall` returns 2 without `--yes` outside a terminal. Handle the
-code you observe, not only the list.
+Code 2 covers invalid usage, including a missing confirmation or an unreadable answers file.
 
 MCP tools that refuse a real run without confirmation return `exitCode: 2` in
 the tool result, without starting a process. `doctor`, `check`, `install` and

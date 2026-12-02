@@ -288,22 +288,22 @@ None. The tool takes no argument.
 
 ### Tool `install`
 
-**Purpose.** Installs inventory items and their requirements, or a mise tool outside the inventory with `external: true`, with a plan by default.
+**Purpose.** Installs inventory items and their requirements, with a plan by default.
 
 **Input.**
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `items` | array of string | yes | none | Item ids, or one mise tool with `external: true`; at least 1 |
+| `items` | array of string | yes | none | One or more inventory item IDs |
 | `dry_run` | boolean | no | `true` | `true` returns the plan; `false` installs |
 | `force` | boolean | no | `false` | `true` reinstalls items that already pass their check |
-| `external` | boolean | no | `false` | `items` carries one mise tool outside the inventory, such as `terraform`; the version is pinned and recorded in `external.json` |
+| `external` | boolean | no | `false` | Omarchy returns 2 if you pass `true`. |
 
-**Output.** Envelope with `data.dryRun` and `data.steps` (id, description, commands, action) in the plan, or `data.results` and `data.log` in the real run. With `external`, it returns `tool` and `version`. Without `init`, it returns `data.init: false`.
+**Output.** Envelope with `data.dryRun` and `data.steps` (id, description, commands, action) in the plan, or `data.results` and `data.log` in the real run. Without `init`, it returns `data.init: false`.
 
-**Effects and permissions.** With `dry_run: true`, no file changes. With `false`, it installs in the user space, may use `sudo` and the network, writes the log and updates `selection.json`; with `external`, it records the tool and version in `external.json`.
+**Effects and permissions.** With `dry_run: true`, no file changes. With `false`, it installs in the user space, may use `sudo` and the network, writes the log and updates `selection.json`.
 
-**Refusals and limits.** Without `init` it returns exit code 3 (`CONFIG`). An unknown id returns 2 (`USAGE`) and a tool mise does not know returns 6 (`NOT_FOUND`). `sudo` without a password returns 13 (`SUDO_PASSWORD`), an unsupported item returns 11 and a partial failure returns 10. All of them mark `isError`. With `external: true`, the schema accepts only `tool` without a version; `tool@version` and dotted names are rejected by validation, so use the CLI when the exact version matters.
+**Refusals and limits.** Without `init` it returns exit code 3 (`CONFIG`). An unknown id returns 2 (`USAGE`). `sudo` without a password returns 13 (`SUDO_PASSWORD`), an unsupported item returns 11 and a partial failure returns 10. All of them mark `isError`.
 
 **Examples.**
 
@@ -311,28 +311,28 @@ None. The tool takes no argument.
 - **Install two items:** `install { "items": ["node", "uv"], "dry_run": false }` installs and returns `results`.
 - **Reinstall a broken item:** `install { "items": ["docker"], "dry_run": false, "force": true }` redoes it even with a passing check.
 - **Find the blocker:** `install { "items": ["node"], "dry_run": false }` before `init` returns exit 3 with `data.init: false`.
-- **Install an external tool:** `install { "items": ["terraform"], "external": true, "dry_run": true }` shows the mise plan for the latest version, recorded in `external.json`.
+- **Check edition support.** `install { "items": ["terraform"], "external": true, "dry_run": true }` returns code 2 on Omarchy.
 
 ### Tool `remove`
 
-**Purpose.** Removes items installed in the user space or an app installed with `install --external`, with a plan by default and mandatory confirmation in the real run.
+**Purpose.** Removes items installed in the user space, with a plan by default and mandatory confirmation in the real run.
 
 **Input.**
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `items` | array of string | yes | none | Item ids, or one app with `external: true`; at least 1 |
+| `items` | array of string | yes | none | One or more inventory item IDs |
 | `dry_run` | boolean | no | `true` | `true` returns the plan; `false` removes |
 | `confirm` | boolean | no | `false` | The person confirmed the removal; required with `dry_run: false` |
 | `include_native` | boolean | no | `false` | Also removes system package manager packages |
 | `force` | boolean | no | `false` | Removes even when another selected item requires it, or when `init` found it already installed |
-| `external` | boolean | no | `false` | `items` carries one app installed with `install --external` |
+| `external` | boolean | no | `false` | Omarchy returns 2 if you pass `true`. |
 
 **Output.** Envelope with `data.steps` in the plan or `data.results` in the real run. A local refusal returns `{ exitCode: 2, ok: false, error }`.
 
-**Effects and permissions.** With `dry_run: true`, nothing changes. With `false` and `confirm: true`, it removes what SetupVibe installed, updates `selection.json` and writes the log; with `external`, it removes the app and updates `external.json`; with `force`, it removes an adopted item or one required by another selected item.
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `false` and `confirm: true`, it removes what SetupVibe installed, updates `selection.json` and writes the log; with `force`, it removes an adopted item or one required by another selected item.
 
-**Refusals and limits.** Without `confirm` and with `dry_run: false`, the tool refuses before running the CLI, with exit code 2. An unknown id returns 2, an item required by another selected item or adopted by `init` leaves only with `force: true`, and the refusal without force returns 10 (`PARTIAL`). An app not installed with `external` returns 6 (`NOT_FOUND`).
+**Refusals and limits.** Without `confirm` and with `dry_run: false`, the tool refuses before running the CLI, with exit code 2. An unknown id returns 2, an item required by another selected item or adopted by `init` leaves only with `force: true`, and the refusal without force returns 10 (`PARTIAL`).
 
 **Examples.**
 
@@ -340,7 +340,7 @@ None. The tool takes no argument.
 - **Remove after confirmation:** `remove { "items": ["node"], "dry_run": false, "confirm": true }` removes and returns `results`.
 - **Test the refusal:** `remove { "items": ["node"], "dry_run": false }` returns exit 2 and the message to ask for confirmation first.
 - **Include the system package:** `remove { "items": ["docker"], "dry_run": true, "include_native": true }` shows the plan with the native package.
-- **Remove an external app:** `remove { "items": ["terraform"], "external": true, "dry_run": false, "confirm": true }` removes the app and updates `external.json`.
+- **Check edition support.** `remove { "items": ["terraform"], "external": true, "dry_run": false, "confirm": true }` returns code 2 on Omarchy.
 
 ### Tool `update`
 

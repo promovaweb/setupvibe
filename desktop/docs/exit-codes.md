@@ -38,36 +38,34 @@ para todos.
 | --- | --- |
 | `tui` | 8 |
 | `system` | 11 |
-| `init` | 5, 10, 11, 12, 14 |
+| `init` | 5, 10, 11, 12, 13, 14 |
 | `auto` | 5, 10, 11, 12, 13, 14, 20, 30, 130 |
 | `list` | 11 |
-| `install` | 3, 6, 10, 11 |
-| `remove` | 6, 10, 11, 130 |
-| `update` | 3, 10, 11 |
+| `install` | 3, 6, 10, 11, 13 |
+| `remove` | 6, 10, 11, 13, 130 |
+| `update` | 3, 10, 11, 13 |
 | `check` | 10, 11 |
-| `shell apply` | 10, 11 |
+| `shell apply` | 10, 11, 13 |
 | `shell remove` | 10 |
 | `migrate` | 10, 11, 13 |
 | `upgrade` | 5, 7, 11 |
-| `self uninstall` | 10, 130 |
+| `self uninstall` | 10, 13, 130 |
 | `ssh copy-id` | 6 |
 | `user list` | 6, 11 |
-| `user create` | 2, 10, 11, 13, 130 |
-| `user sudo` | 2, 10, 11, 13 |
-| `user nopasswd` | 2, 10, 11, 13 |
-| `security apply` | 10, 11 |
-| `security remove` | 3, 10 |
+| `user create` | 10, 11, 13, 130 |
+| `user sudo` | 10, 11, 13 |
+| `user nopasswd` | 10, 11, 13 |
+| `security apply` | 10, 11, 13, 130 |
+| `security remove` | 3, 10, 13 |
 | `config` e subcommands | 3, 6, 7 |
-| `config import` | 3, 10 |
-| `credentials` e subcommands | 4, 7, 130 |
+| `config import` | 3, 10, 11, 13 |
+| `credentials get`, `list`, `clear`, `rotate-key` | 4, 6, 7, 130 |
+| `credentials set`, `credentials remove` | 3, 4, 6, 7, 130 |
 | `mcp` | 9 |
 | `mcp install` | 10 |
-| `doctor` | 3, 10 |
+| `doctor` | 3, 10, 11 |
 
-Alguns caminhos devolvem um code que a lista do command não declara:
-`upgrade` devolve 2 quando roda a partir do código-fonte, `config import`
-devolve 2 com arquivo ilegível e `self uninstall` devolve 2 sem `--yes` fora de
-um terminal. Trate o code observado, não só a lista.
+O código 2 indica uso inválido, como a falta de confirmação ou um arquivo de respostas ilegível.
 
 As tools MCP que recusam uma execução real sem confirmação devolvem
 `exitCode: 2` no resultado da tool, sem iniciar processo. `doctor`, `check`,

@@ -1150,7 +1150,7 @@ Run as the working account. The plan may require sudo for system packages.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -1297,7 +1297,7 @@ Run as the working account. The plan may require sudo for system packages.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -1488,7 +1488,7 @@ Uses sudo for `chsh` when needed. Does not require a TTY.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `10`, `11`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -3029,7 +3029,7 @@ Run as the working account. The plan may require sudo for system packages.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -3088,7 +3088,7 @@ You can display help as a regular user.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -3158,7 +3158,7 @@ or with `--stdin`, it reads the first stdin line.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -3229,7 +3229,7 @@ output history.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -3289,7 +3289,7 @@ None.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -3351,7 +3351,7 @@ None beyond writing to the vault.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -3475,7 +3475,7 @@ and without `--yes`, it treats the answer as negative.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -3539,7 +3539,7 @@ None beyond writing to the vault.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
 #### Limits
 
@@ -3795,7 +3795,7 @@ Inspect the runtime, state, selected items and files left by the previous versio
 | --- | --- | --- | --- | --- | --- | --- |
 | `--fix` | – | flag | `false` | no | R | Apply the safe fixes (folders, shell block) and list the ones that need a decision. |
 | `--repair-windows` | – | flag | `false` | no | R | Accepted by the parser. No system changes on Remote. Applying the repair on Linux exits with code 11. With `--dry-run`, the command only prints the Windows repair plan. |
-| `--dry-run` | – | flag | `false` | no | R | Preview the Windows repair plan. With `--fix`, repairs still run when this flag is present. |
+| `--dry-run` | – | flag | `false` | no | R | Preview the selected repair without applying it. |
 
 #### Output
 
@@ -3815,7 +3815,7 @@ Exit codes `0`, `1`, `2`, `3`, `10`, `11`. See the [exit code table](exit-codes.
 
 #### Limits
 
-Use the command alone to inspect the machine. Preview mode applies to Windows repair. Combining it with `--fix` still writes changes.
+Use `doctor --fix --dry-run` to review the repair steps. In JSON, `data.steps` lists the planned actions.
 
 #### Examples
 

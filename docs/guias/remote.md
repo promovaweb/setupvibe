@@ -96,6 +96,8 @@ setupvibe remote user create dev --dry-run
 
 Confira a conexão e faça o pareamento em um terminal SSH com TTY. Para acessar uma aplicação que escuta em `127.0.0.1:3000`, publique uma rota privada. Confira a URL antes de usá-la.
 
+Informe `--port` ao adicionar a rota e `--path` ao removê-la. A falta da opção retorna o código 2.
+
 ```bash
 setupvibe remote tailscale status
 setupvibe remote tailscale netcheck
@@ -122,6 +124,7 @@ Use `doctor` para inspecionar a máquina e `report` para salvar o diagnóstico. 
 
 ```bash
 setupvibe remote doctor
+setupvibe remote doctor --fix --dry-run
 setupvibe remote report --output setupvibe-report.md
 setupvibe remote upgrade --channel beta --check
 setupvibe remote self uninstall --dry-run

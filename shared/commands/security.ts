@@ -52,7 +52,7 @@ const applyCommand: Command = {
     DRY_RUN_OPTION,
     CONFIRM_SECURITY_OPTION,
   ],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.INTERRUPTED],
+  exitCodes: [ExitCode.PARTIAL, ExitCode.SUDO_PASSWORD, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.INTERRUPTED],
   examples: [`${manifest.bin} security apply --dry-run`, `${manifest.bin} security apply --timezone America/Sao_Paulo`],
   run: async (ctx) => {
     const inventory = edition().inventory as Inventory;
@@ -81,7 +81,7 @@ const removeCommand: Command = {
   description: "Undo the security module from the state recorded before it was applied; packages stay installed.",
   longDescription: "Deletes the files SetupVibe created (SSH drop-in, fail2ban jail, automatic updates), and turns UFW and fail2ban off when they were off before. Files that existed before SetupVibe are kept.",
   options: [DRY_RUN_OPTION],
-  exitCodes: [ExitCode.PARTIAL, ExitCode.CONFIG],
+  exitCodes: [ExitCode.PARTIAL, ExitCode.SUDO_PASSWORD, ExitCode.CONFIG],
   examples: [`${manifest.bin} security remove --dry-run`, `${manifest.bin} security remove`],
   run: (ctx) => {
     const record = readSecurityRecord();

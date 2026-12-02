@@ -289,22 +289,22 @@ Nenhum. A tool não recebe argumento.
 
 ### Tool `install`
 
-**Finalidade.** Instala itens do inventário e as dependências deles, ou uma ferramenta do mise fora do inventário com `external: true`, com plano por padrão.
+**Finalidade.** Instala itens do inventário e as dependências deles, com plano por padrão.
 
 **Entrada.**
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `items` | array de string | sim | nenhum | Ids de itens, ou uma ferramenta do mise com `external: true`; mínimo de 1 |
+| `items` | array de string | sim | nenhum | Um ou mais IDs do inventário |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano; `false` instala |
 | `force` | boolean | não | `false` | `true` reinstala itens que já passam no check |
-| `external` | boolean | não | `false` | `items` leva uma ferramenta do mise fora do inventário, como `terraform`; a versão é fixada e gravada em `external.json` |
+| `external` | boolean | não | `false` | Na Omarchy, o valor `true` retorna 2. |
 
-**Saída.** Envelope com `data.dryRun` e `data.steps` (id, description, commands, action) no plano, ou `data.results` e `data.log` na execução real. Com `external`, devolve `tool` e `version`. Sem `init`, devolve `data.init: false`.
+**Saída.** Envelope com `data.dryRun` e `data.steps` (id, description, commands, action) no plano, ou `data.results` e `data.log` na execução real. Sem `init`, devolve `data.init: false`.
 
-**Efeitos e permissões.** Com `dry_run: true`, nenhum arquivo muda. Com `false`, instala no espaço do usuário, pode usar `sudo` e rede, grava o log e atualiza `selection.json`; com `external`, grava a ferramenta e a versão em `external.json`.
+**Efeitos e permissões.** Com `dry_run: true`, nenhum arquivo muda. Com `false`, instala no espaço do usuário, pode usar `sudo` e rede, grava o log e atualiza `selection.json`.
 
-**Recusas e limites.** Sem `init` devolve exit code 3 (`CONFIG`). Id desconhecido devolve 2 (`USAGE`) e ferramenta que o mise não conhece devolve 6 (`NOT_FOUND`). `sudo` sem senha devolve 13 (`SUDO_PASSWORD`), item sem suporte devolve 11 e falha parcial devolve 10. Todos marcam `isError`. Com `external: true`, o schema aceita só `tool` sem versão; `tool@version` e nome com ponto são recusados pela validação, então use o CLI quando a versão exata importa.
+**Recusas e limites.** Sem `init` devolve exit code 3 (`CONFIG`). Id desconhecido devolve 2 (`USAGE`). `sudo` sem senha devolve 13 (`SUDO_PASSWORD`), item sem suporte devolve 11 e falha parcial devolve 10. Todos marcam `isError`.
 
 **Exemplos.**
 
@@ -312,28 +312,28 @@ Nenhum. A tool não recebe argumento.
 - **Instalar dois itens:** `install { "items": ["node", "uv"], "dry_run": false }` instala e devolve `results`.
 - **Reinstalar um item quebrado:** `install { "items": ["docker"], "dry_run": false, "force": true }` refaz mesmo com o check passando.
 - **Descobrir o bloqueio:** `install { "items": ["node"], "dry_run": false }` antes do `init` devolve exit 3 com `data.init: false`.
-- **Instalar uma ferramenta externa:** `install { "items": ["terraform"], "external": true, "dry_run": true }` mostra o plano do mise para a versão mais recente, que fica em `external.json`.
+- **Conferir o suporte da edição.** `install { "items": ["terraform"], "external": true, "dry_run": true }` retorna o código 2 na Omarchy.
 
 ### Tool `remove`
 
-**Finalidade.** Remove itens instalados no espaço do usuário ou um app instalado com `install --external`, com plano por padrão e confirmação obrigatória na execução real.
+**Finalidade.** Remove itens instalados no espaço do usuário, com plano por padrão e confirmação obrigatória na execução real.
 
 **Entrada.**
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `items` | array de string | sim | nenhum | Ids de itens, ou um app com `external: true`; mínimo de 1 |
+| `items` | array de string | sim | nenhum | Um ou mais IDs do inventário |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano; `false` remove |
 | `confirm` | boolean | não | `false` | A pessoa confirmou a remoção; obrigatório com `dry_run: false` |
 | `include_native` | boolean | não | `false` | Também remove pacotes do gerenciador do sistema |
 | `force` | boolean | não | `false` | Remove mesmo quando outro item selecionado exige o item, ou quando o `init` encontrou o item já instalado |
-| `external` | boolean | não | `false` | `items` leva um app instalado com `install --external` |
+| `external` | boolean | não | `false` | Na Omarchy, o valor `true` retorna 2. |
 
 **Saída.** Envelope com `data.steps` no plano ou `data.results` na execução real. A recusa local devolve `{ exitCode: 2, ok: false, error }`.
 
-**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `false` e `confirm: true`, remove o que foi instalado pelo SetupVibe, atualiza `selection.json` e grava o log; com `external`, remove o app e atualiza `external.json`; com `force`, remove item adotado ou exigido por outro selecionado.
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `false` e `confirm: true`, remove o que foi instalado pelo SetupVibe, atualiza `selection.json` e grava o log; com `force`, remove item adotado ou exigido por outro selecionado.
 
-**Recusas e limites.** Sem `confirm` e com `dry_run: false`, a tool recusa antes de rodar o CLI, com exit code 2. Id desconhecido devolve 2, item exigido por outro selecionado ou adotado pelo `init` só sai com `force: true`, e a recusa sem força devolve 10 (`PARTIAL`). App que não foi instalado com `external` devolve 6 (`NOT_FOUND`).
+**Recusas e limites.** Sem `confirm` e com `dry_run: false`, a tool recusa antes de rodar o CLI, com exit code 2. Id desconhecido devolve 2, item exigido por outro selecionado ou adotado pelo `init` só sai com `force: true`, e a recusa sem força devolve 10 (`PARTIAL`).
 
 **Exemplos.**
 
@@ -341,7 +341,7 @@ Nenhum. A tool não recebe argumento.
 - **Remover depois da confirmação:** `remove { "items": ["node"], "dry_run": false, "confirm": true }` remove e devolve `results`.
 - **Testar a recusa:** `remove { "items": ["node"], "dry_run": false }` devolve exit 2 e a mensagem para pedir confirmação primeiro.
 - **Incluir pacote do sistema:** `remove { "items": ["docker"], "dry_run": true, "include_native": true }` mostra o plano com o pacote nativo.
-- **Remover app externo:** `remove { "items": ["terraform"], "external": true, "dry_run": false, "confirm": true }` remove o app e atualiza `external.json`.
+- **Conferir o suporte da edição.** `remove { "items": ["terraform"], "external": true, "dry_run": false, "confirm": true }` retorna o código 2 na Omarchy.
 
 ### Tool `update`
 

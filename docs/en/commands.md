@@ -97,7 +97,7 @@ Remote provides its own `init` and the `tailscale` namespace. Server adds `swarm
 
 ## Exit codes
 
-Each section lists registry codes and additional returns found in the implementation. Before running the command, the binary can reject the edition state (3), platform (11), root (12) or a missing edition (15). Ctrl+C exits with 130.
+Each section lists the exit codes for the command. Before running the command, the binary can reject the edition state (3), platform (11), root (12) or a missing edition (15). Ctrl+C exits with 130.
 
 | Code | Meaning |
 | --- | --- |
@@ -359,7 +359,7 @@ setupvibe <edition> install <items>... [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | no | D, S, O, R (Omarchy returns 2) | Install a mise tool that is not in the inventory; the version is pinned and recorded in `external.json`. |
+| `--external` | – | flag | `false` | no | D, S, R | Install a mise tool that is not in the inventory; the version is pinned and recorded in `external.json`. |
 | `--force` | – | flag | `false` | no | D, S, O, R | Reinstall items that already pass their check. |
 | `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
 | `--confirm-security` | – | flag | `false` | no | D, S, O, R (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
@@ -393,7 +393,7 @@ setupvibe <edition> remove <items>... [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | no | D, S, O, R (Omarchy returns 2) | Remove an app installed outside the inventory. |
+| `--external` | – | flag | `false` | no | D, S, R | Remove an app installed outside the inventory. |
 | `--include-native` | – | flag | `false` | no | D, S, O, R | Also remove packages installed by the system package manager. |
 | `--force` | – | flag | `false` | no | D, S, O, R | Remove even when other selected items require it, or when init found the item on the machine before SetupVibe. |
 | `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | D, S, O, R | Do not ask for confirmation. |
@@ -488,7 +488,7 @@ setupvibe <edition> shell apply [options]
 | `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
 | `--preset` `<name>` | – | text | existing settings or edition default | no | D, S, O, R | Apply a preset from starship preset `--list`. |
 
-Exit codes `0`, `1`, `2`, `10`, `11`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `13`.
 
 #### Example
 
@@ -1096,7 +1096,7 @@ setupvibe <edition> config import <file> [options]
 | `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
 | `--confirm-security` | – | flag | `false` | no | D, S, O, R (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
 
 #### Example
 
@@ -1114,7 +1114,7 @@ setupvibe <edition> credentials <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Example
 
@@ -1142,7 +1142,7 @@ setupvibe <edition> credentials set <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--stdin` | – | flag | `false` | no | D, S, O, R | Force reading the value from the first `stdin` line, even on an interactive terminal. |
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
 
 #### Example
 
@@ -1170,7 +1170,7 @@ setupvibe <edition> credentials get <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--reveal` | – | flag | `false` | no | D, S, O, R | Print the value in clear. In `--json` the field becomes `value`. |
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Example
 
@@ -1188,7 +1188,7 @@ setupvibe <edition> credentials list [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Example
 
@@ -1210,7 +1210,7 @@ setupvibe <edition> credentials remove <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | text | – | yes | D, S, O, R | Credential identifier. |
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
 
 #### Example
 
@@ -1250,7 +1250,7 @@ setupvibe <edition> credentials clear [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--yes` | `-y` | flag | `false` | without interactive confirmation | D, S, O, R | Skip the confirmation. |
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Example
 
@@ -1272,7 +1272,7 @@ setupvibe <edition> credentials rotate-key [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--from-env` | – | flag | `false` | no | D, S, O, R | Use `SETUPVIBE_MASTER_KEY` (64 hex characters) as the new key; read the current key from `master.key`. |
 
-Exit codes `0`, `1`, `2`, `4`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Example
 
@@ -1368,7 +1368,7 @@ setupvibe <edition> doctor [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--fix` | – | flag | `false` | no | D, S, O, R | Apply the safe fixes (folders, shell block) and list the ones that need a decision. |
 | `--repair-windows` | – | flag | `false` | no | D, S, O, R (runs on Windows) | Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes. |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Preview the `--repair-windows` plan. With `--fix`, repairs still run when this flag is present. |
+| `--dry-run` | – | flag | `false` | no | D, S, O, R | Preview the steps for `--fix` or `--repair-windows` without applying them. |
 
 Exit codes `0`, `1`, `2`, `3`, `10`, `11`.
 

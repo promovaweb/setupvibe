@@ -754,6 +754,8 @@ terminal; without one, it requires `--yes`.
 
 #### Refusals and exit codes
 
+If sudo requires a password and cannot obtain it, the command returns 13.
+
 Without `--yes` and without a terminal: `USAGE`
 (2). Negative answer or Ctrl+C: `INTERRUPTED` (130). Unknown item or a
 selected dependent without `--force`: `USAGE` (2). Unknown external tool:
@@ -2829,6 +2831,8 @@ it.
 
 #### Refusals and exit codes
 
+An unsupported system returns 11.
+
 Invalid JSON or a file with a secret: `USAGE`
 (2). Without init: `CONFIG` (3). A step failed: `PARTIAL` (10). sudo asks for a
 password: `SUDO_PASSWORD` (13).
@@ -2964,6 +2968,8 @@ or with `--stdin`, it reads the first stdin line.
 
 #### Refusals and exit codes
 
+If a file disappears during access, the command can return 6. Failure to prepare the vault directory can return 3.
+
 Invalid name: `USAGE` (2). Empty value on stdin: `USAGE` (2). Ctrl+C:
 `INTERRUPTED` (130). Key or vault failure: `CREDENTIALS` (4). Write failure:
 `PERMISSION` (7).
@@ -3030,6 +3036,8 @@ output history.
 
 #### Refusals and exit codes
 
+If a file disappears during access, the command can return 6.
+
 Invalid name: `USAGE` (2). Missing credential:
 `CREDENTIALS` (4). Unreadable vault: `CREDENTIALS` (4).
 
@@ -3094,6 +3102,8 @@ None.
 
 #### Refusals and exit codes
 
+If a file disappears during access, the command can return 6.
+
 Unreadable vault: `CREDENTIALS` (4).
 
 #### Limits
@@ -3155,6 +3165,8 @@ Rewrites `credentials.json` without the credential.
 None beyond writing to the vault.
 
 #### Refusals and exit codes
+
+If a file disappears during access, the command can return 6. Failure to prepare the vault directory can return 3.
 
 Invalid name: `USAGE` (2). Vault failure:
 `CREDENTIALS` (4). Write failure: `PERMISSION` (7).
@@ -3282,6 +3294,8 @@ and without `--yes`, it treats the answer as negative.
 
 #### Refusals and exit codes
 
+If a file disappears during access, the command can return 6.
+
 Negative answer or no `--yes` outside a terminal:
 `INTERRUPTED` (130). Write failure: `PERMISSION` (7).
 
@@ -3345,6 +3359,8 @@ Replaces `master.key` and re-encrypts
 None beyond writing to the vault.
 
 #### Refusals and exit codes
+
+If a file disappears during access, the command can return 6.
 
 Missing vault: `CREDENTIALS` (4). Missing or
 malformed variable: `CREDENTIALS` (4). Write failure: `PERMISSION` (7).
@@ -3594,7 +3610,7 @@ the SetupVibe 1 leftovers. With `--fix`, it applies the safe fixes.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--fix` | – | flag | `false` | no | D | Apply the safe fixes (folders, shell block) and list the ones that need a decision. |
 | `--repair-windows` | – | flag | `false` | no | D (runs on Windows) | Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes. |
-| `--dry-run` | – | flag | `false` | no | D | Preview the `--repair-windows` plan. With `--fix`, repairs still run when this flag is present. |
+| `--dry-run` | – | flag | `false` | no | D | Preview the steps for `--fix` or `--repair-windows` without applying them. |
 
 #### Output
 
@@ -3630,7 +3646,7 @@ out containers publishing a port on every interface, an item resolved by
 another manager and a pending restart. It does not fix a failing item; that is
 `install --force`.
 
-Run `doctor` alone to inspect state. `--dry-run` previews Windows repair only. Combining it with `--fix` still applies fixes.
+Use `doctor --fix --dry-run` to review the repair steps. In JSON, `data.steps` lists the planned actions.
 
 #### Examples
 

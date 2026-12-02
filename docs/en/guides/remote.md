@@ -96,6 +96,8 @@ setupvibe remote user create dev --dry-run
 
 Inspect connectivity and pair the device in an SSH session with a TTY. Publish a private route for an application listening on `127.0.0.1:3000`. Check the returned URL before using it.
 
+Supply `--port` when adding a route and `--path` when removing one. A missing option returns code 2.
+
 ```bash
 setupvibe remote tailscale status
 setupvibe remote tailscale netcheck
@@ -122,6 +124,7 @@ Inspect the machine with `doctor` and save a diagnostic report with `report`. Ch
 
 ```bash
 setupvibe remote doctor
+setupvibe remote doctor --fix --dry-run
 setupvibe remote report --output setupvibe-report.md
 setupvibe remote upgrade --channel beta --check
 setupvibe remote self uninstall --dry-run

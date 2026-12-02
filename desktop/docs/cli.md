@@ -748,6 +748,8 @@ terminal; sem terminal, exige `--yes`.
 
 #### Recusas e exit codes
 
+Se o sudo exigir senha e não conseguir obtê-la, o comando retorna 13.
+
 Sem `--yes` e sem terminal: `USAGE` (2). Resposta
 negativa ou Ctrl+C: `INTERRUPTED` (130). Item desconhecido ou dependente
 selecionado sem `--force`: `USAGE` (2). Ferramenta externa desconhecida:
@@ -2830,6 +2832,8 @@ Exige init concluído. Usa sudo quando o método exige.
 
 #### Recusas e exit codes
 
+Um sistema sem suporte retorna 11.
+
 JSON inválido ou arquivo com segredo: `USAGE` (2).
 Sem init: `CONFIG` (3). Etapa com falha: `PARTIAL` (10). Sudo com senha:
 `SUDO_PASSWORD` (13).
@@ -2964,6 +2968,8 @@ Exige terminal para digitar sem eco; sem terminal ou com
 
 #### Recusas e exit codes
 
+Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.Uma falha ao preparar a pasta do cofre pode retornar 3.
+
 Nome inválido: `USAGE` (2). Valor vazio no stdin: `USAGE` (2). Ctrl+C:
 `INTERRUPTED` (130). Falha de chave ou de cofre: `CREDENTIALS` (4). Falha de
 escrita: `PERMISSION` (7).
@@ -3029,6 +3035,8 @@ histórico de saída.
 
 #### Recusas e exit codes
 
+Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.
+
 Nome inválido: `USAGE` (2). Credencial ausente:
 `CREDENTIALS` (4). Cofre ilegível: `CREDENTIALS` (4).
 
@@ -3093,6 +3101,8 @@ Nenhuma.
 
 #### Recusas e exit codes
 
+Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.
+
 Cofre ilegível: `CREDENTIALS` (4).
 
 #### Limites
@@ -3154,6 +3164,8 @@ Reescreve `credentials.json` sem a credencial.
 Nenhuma além da escrita no cofre.
 
 #### Recusas e exit codes
+
+Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.Uma falha ao preparar a pasta do cofre pode retornar 3.
 
 Nome inválido: `USAGE` (2). Falha de cofre:
 `CREDENTIALS` (4). Falha de escrita: `PERMISSION` (7).
@@ -3281,6 +3293,8 @@ considera a resposta negativa.
 
 #### Recusas e exit codes
 
+Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.
+
 Resposta negativa ou sem `--yes` fora de terminal:
 `INTERRUPTED` (130). Falha de escrita: `PERMISSION` (7).
 
@@ -3344,6 +3358,8 @@ nova vem da variável.
 Nenhuma além da escrita no cofre.
 
 #### Recusas e exit codes
+
+Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.
 
 Cofre inexistente: `CREDENTIALS` (4). Variável
 ausente ou fora do formato: `CREDENTIALS` (4). Falha de escrita:
@@ -3594,7 +3610,7 @@ itens e os restos do SetupVibe 1. Com `--fix`, aplica as correções seguras.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--fix` | – | flag | `false` | não | D | Aplica as correções automáticas e lista os ajustes que exigem intervenção. |
 | `--repair-windows` | – | flag | `false` | não | D (executa no Windows) | Executa o reparo do Windows em PowerShell elevado. |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano de `--repair-windows`. Com `--fix`, as correções são aplicadas mesmo com esta opção. |
+| `--dry-run` | – | flag | `false` | não | D | Mostra as etapas de `--fix` ou `--repair-windows` sem aplicá-las. |
 
 #### Saída
 
@@ -3630,7 +3646,7 @@ containers que publicam porta em todas as interfaces, item resolvido por outro
 gerenciador e reinício pendente. Não corrige item com falha; isso é
 `install --force`.
 
-Execute `doctor` sem opções para consultar o estado. `--dry-run` só simula o reparo do Windows. `--fix` aplica correções mesmo quando as duas opções são combinadas.
+Use `doctor --fix --dry-run` para conferir os reparos. Na saída JSON, `data.steps` lista as ações previstas.
 
 #### Exemplos
 

@@ -121,6 +121,7 @@ Inspect the machine with `doctor` and save a diagnostic report with `report`. Ch
 
 ```bash
 setupvibe desktop doctor
+setupvibe desktop doctor --fix --dry-run
 setupvibe desktop report --output setupvibe-report.md
 setupvibe desktop upgrade --channel beta --check
 setupvibe desktop self uninstall --dry-run

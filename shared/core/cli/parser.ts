@@ -106,7 +106,14 @@ export function parse(root: Command, argv: readonly string[]): Parsed {
 
   const command = chain[chain.length - 1] as Command;
   const asksMeta = options.help === true || options.version === true || options.skill !== undefined || options.opencli === true;
-  if (!asksMeta) validateArguments(command, args, path.join(" ") || root.name);
+  if (!asksMeta) {
+    validateArguments(command, args, path.join(" ") || root.name);
+    for (const option of visibleOptions(chain)) {
+      if (option.required && options[optionKey(option.name)] === undefined) {
+        throw error.usage(`Missing required option: ${option.name}.`, { option: option.name });
+      }
+    }
+  }
 
   return { command, path, args, options };
 }
