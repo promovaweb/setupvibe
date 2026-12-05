@@ -4,6 +4,8 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.40] - 2026-12-05
+
 - As 10 skills do projeto passam a ter uma fonte única em `.agents/skills/`, lida pelo Codex e pelo Antigravity, com links relativos em `.claude/skills/` e `.codex/skills/`. As cópias divergentes do Claude e do Codex foram juntadas num texto único, sem ferramenta exclusiva de um agente, e as skills chamam umas às outras pelo nome.
 - `CLAUDE.md` vira link para `AGENTS.md`, que recebe a única regra que só existia no Claude (usar a skill `markdown-format`) e a regra de paridade entre os três agentes.
 - Plugin do Antigravity em `.agents/plugins/setupvibe/` com o MCP `setupvibe` do ClickUpfy, espelho do `.mcp.json`, do `.codex/config.toml` e do `opencode.json`.
