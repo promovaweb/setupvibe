@@ -1321,7 +1321,7 @@ SetupVibe fica em `docs` e `--skill`.
 ```
 
 ```bash
-{{bin}} skill -- add promovaweb/herdrfy -g -a claude-code   # instala a skill para Claude Code
+{{bin}} skill -- add promovaweb/herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode   # instala a skill nos quatro agentes
 ```
 
 ```bash

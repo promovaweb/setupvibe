@@ -1322,7 +1322,7 @@ documentation lives in `docs` and `--skill`.
 ```
 
 ```bash
-{{bin}} skill -- add promovaweb/herdrfy -g -a claude-code   # installs the skill for Claude Code
+{{bin}} skill -- add promovaweb/herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode   # installs the skill for the four agents
 ```
 
 ```bash

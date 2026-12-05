@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "setupvibe": {
+      "command": "/home/luizeof/.npm-global/bin/clickupfy",
+      "args": [
+        "mcp",
+        "serve",
+        "--account",
+        "luiz-eduardo",
+        "--workspace",
+        "9007154145",
+        "--space",
+        "90070363783",
+        "--list",
+        "1400510000002240"
+      ],
+      "env": {
+        "PATH": "/home/luizeof/.local/bin:/home/luizeof/.npm-global/bin:/home/luizeof/.bun/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    }
+  }
+}

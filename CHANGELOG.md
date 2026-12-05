@@ -2,6 +2,15 @@
 
 All notable changes to **SetupVibe** are documented in this file.
 
+## [Unreleased]
+
+- As 10 skills do projeto passam a ter uma fonte única em `.agents/skills/`, lida pelo Codex e pelo Antigravity, com links relativos em `.claude/skills/` e `.codex/skills/`. As cópias divergentes do Claude e do Codex foram juntadas num texto único, sem ferramenta exclusiva de um agente, e as skills chamam umas às outras pelo nome.
+- `CLAUDE.md` vira link para `AGENTS.md`, que recebe a única regra que só existia no Claude (usar a skill `markdown-format`) e a regra de paridade entre os três agentes.
+- Plugin do Antigravity em `.agents/plugins/setupvibe/` com o MCP `setupvibe` do ClickUpfy, espelho do `.mcp.json`, do `.codex/config.toml` e do `opencode.json`.
+- O exemplo de `skill -- add` na ajuda, nos manuais `cli.md` e no guia de manutenção instala nos quatro agentes (`-a claude-code -a codex -a antigravity-cli -a opencode`).
+
+---
+
 ## [v2.0.0-dev.39] - 2026-12-02
 
 - As options declaram `required`. O parser recusa com 2 a execução sem a option obrigatória, e a ajuda, `--skill reference` e `--opencli` marcam a exigência. Na Remote, `tailscale serve add` exige `--port` e `serve remove` exige `--path`.

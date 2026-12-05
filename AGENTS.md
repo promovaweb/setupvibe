@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file provides instructions and context for OpenAI Codex when working with the **SetupVibe** repository.
+This file provides instructions and context for AI coding agents (Claude Code, Codex, Antigravity and OpenCode) when working with the **SetupVibe** repository. `CLAUDE.md` is a relative symlink to this file, so both always carry the same rules.
 
 ## Branch v2
 
@@ -202,8 +202,7 @@ The version number is defined at the top of `desktop.sh`, `desktop.ps1`, `server
 - `omarchy.sh` (version variable)
 - `CHANGELOG.md` (new entry)
 - `README.md` (root project overview)
-- `AGENTS.md` (project overview)
-- `CLAUDE.md` (project overview)
+- `AGENTS.md` (project overview; `CLAUDE.md` follows through the symlink)
 - All `README.md` files in the `docs/` directory and its subfolders.
 - Any other documentation referring to the current version.
 
@@ -213,40 +212,33 @@ All `.md` files in this project must conform to the rules defined in [`MARKDOWN.
 
 The linting configuration is in [`.markdownlint.json`](.markdownlint.json) at the project root.
 
+Use the `markdown-format` skill to verify and apply these rules across all Markdown files.
+
 ## AI Context and Skill Synchronization
 
-**`AGENTS.md` and `CLAUDE.md` are the two primary AI context files for this project.** They must always be kept in sync with each other for shared project rules.
+**`AGENTS.md` is the single AI context file for this project.** `CLAUDE.md` is a relative symlink to it. Keep `AGENTS.md` below 24,000 bytes, because Antigravity (`agy`) truncates each rules file at that size.
 
 ### Context Rule
 
-Whenever either file is modified — to add a new convention, update architecture information, change a rule, or correct an error — the **same shared change must be applied to the other file** before the task is considered complete.
+Edit only `AGENTS.md`. Never replace the `CLAUDE.md` symlink with a regular file. Claude Code, Codex and Antigravity all read the same rules.
 
 ### Skill Rule
 
-Codex and Claude maintain separate skill folders:
+Skills have one source and one text for every agent:
 
-- `.codex/skills` — Codex-specific skills using Codex terminology, tools, and workflows.
-- `.claude/skills` — Claude-specific skills using Claude Code terminology, tools, and workflows.
+- `.agents/skills/<name>/` — canonical source, read by Codex and Antigravity.
+- `.claude/skills/<name>` — relative symlink to `../../.agents/skills/<name>` for Claude Code.
+- `.codex/skills/<name>` — relative symlink kept for paths cited in older docs and scripts.
 
-Whenever a skill is added, removed, renamed, or materially changed in one folder, the equivalent skill must be updated in the other folder. The workflows should stay functionally aligned, but platform-specific instructions must remain native to each agent.
+Write skill text that works in every agent: no tool exclusive to one agent (`apply_patch`, `exec_command`, `AskUserQuestion`, `TodoWrite`) without the alternative for the others, and call another skill as "use the `<name>` skill" instead of `/name` or `@name`. After adding, renaming or removing a skill, create or update both symlinks and confirm that `find . -xtype l` prints nothing.
+
+### MCP and Hooks
+
+`.mcp.json` is the source of the project MCP servers. Mirror every change in `.codex/config.toml`, `opencode.json` and the Antigravity plugin `.agents/plugins/setupvibe/mcp_config.json` (manifest in `plugin.json`, absolute command path because `agy` does not load the interactive shell `PATH`). Project hooks, when added, carry the same behavior in `.claude/settings.json`, `.codex/hooks.json` and `.agents/hooks.json`.
 
 ### Scope
 
-This synchronization rule covers:
-
-- Project overview and version references
-- Architecture descriptions and step counts
-- Key scripting patterns and conventions
-- Versioning policy (the list of files to update)
-- Markdown standards reference
-- Skill inventory and cross-agent skill compatibility rules
-- Any new global rule or policy added to one file
-
-### What is NOT synchronized
-
-Each file may contain sections specific to its target agent (tool-specific invocation syntax, skill references, etc.). Those sections are intentionally different and must not be overwritten.
-
-No third AI agent context is maintained for this repository. Do not add extra agent context files, skill folders, or synchronization requirements unless the project explicitly adopts that agent.
+The single context covers the project overview and version references, architecture and step counts, scripting conventions, the versioning file list, Markdown standards, the skill inventory and every global rule. Agent-specific notes, when unavoidable, go inside `AGENTS.md` under a heading that names the agent. Do not add other agent context files or skill folders beyond the three listed above.
 
 ---
 
@@ -273,7 +265,7 @@ Horas pendentes de confirmação ficam vinculadas ao executor até o lançamento
 
 Todo trabalho no SetupVibe v2 deve ser registrado pelo ClickUpfy na lista
 `SetupVibe v2` (ID `1400510000002240`) do espaço Promovaweb. Antes de começar,
-use o MCP `setupvibe` no Claude Code, Codex ou OpenCode para localizar a
+use o MCP `setupvibe` no Claude Code, Codex, Antigravity ou OpenCode para localizar a
 tarefa correspondente ou criar uma para o pedido. Registre o plano,
 os avanços, os resultados, as validações e as pendências na tarefa. A regra
 também cobre consultas técnicas, comparações entre versões e mudanças de

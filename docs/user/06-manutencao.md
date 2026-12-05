@@ -155,7 +155,7 @@ vão depois de `--`, para que as options cheguem ao CLI:
 
 ```bash
 setupvibe desktop skill -- list
-setupvibe desktop skill -- add promovaweb/herdrfy -g -a claude-code
+setupvibe desktop skill -- add promovaweb/herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode
 setupvibe desktop skill -- add https://github.com/promovaweb/setupvibe/tree/v2/desktop/skills/setupvibe
 ```
 

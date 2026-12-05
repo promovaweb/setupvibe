@@ -210,7 +210,7 @@ export const skillCommand: Command = {
   description: "Run the Vercel skills CLI pinned in the inventory. Pass its arguments after --.",
   longDescription: "Uses the skills CLI installed by SetupVibe (the skills item); without it, runs the pinned version through npx. The embedded documentation moved to the docs command and the --skill flag.",
   arguments: [{ name: "args", description: "Arguments for skills, after --, such as: -- add owner/repo -g", variadic: true }],
-  examples: [`${manifest.bin} skill -- list`, `${manifest.bin} skill -- add promovaweb/herdrfy -g -a claude-code`],
+  examples: [`${manifest.bin} skill -- list`, `${manifest.bin} skill -- add promovaweb/herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode`],
   run: async (ctx) => {
     const item = (edition().inventory as Inventory).items.find((i) => i.id === "skills");
     const installed = findAgent("skills");
