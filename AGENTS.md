@@ -8,6 +8,34 @@ Start with [V2.md](V2.md) for the four editions, the unified binary and
 `bun run validate`. The following shell-script instructions describe the
 [v1 sources](legacy/README.md).
 
+Every evolution of SetupVibe 2 starts from a spec. Read [CLISPEC.md](CLISPEC.md)
+and the open files in `specs/` before changing a command, a screen, an MCP
+tool, a setting, the inventory behavior or an installer. When no open spec
+covers the request, write one with the `termfy-spec` skill before editing
+code; use `termfy-clispec` when the purpose, the audiences or the limits of
+the binary change. Mark each task and test as you finish it and close the spec
+in the same commit that delivers the last item. The rules and the path map are
+in the Specs section of [V2.md](V2.md).
+
+### Subagents: Claude Opus 5.5 through Herdrfy
+
+By Luiz's instruction on 2026-12-05, SetupVibe is always developed with
+subagents, and every subagent is Claude Opus 5.5 orchestrated with the
+`herdrfy` skill. Load `herdrfy` before opening, following or closing a
+subagent, run its locator and open one new tab per subagent in the current
+space, never a split pane. Start each one with the full command:
+
+```bash
+claude --permission-mode=auto --dangerously-skip-permissions --model claude-opus-5-5 --effort medium "<request>"
+```
+
+The agent that receives the request is the orchestrator: it writes the spec,
+splits the work into batches with disjoint files, gives each batch a brief
+file (sources to read, the closed list of files, checks to run and the final
+notice with `hc send`), reviews every diff, runs `bun run validate` and
+keeps Git, releases and ClickUp for itself. Subagents run in the background
+and do not commit, push, tag or change ClickUp.
+
 ## SetupVibe 1 (legacy)
 
 **SetupVibe** is a cross-platform automated development environment setup script (v0.41.20). It installs and configures a complete developer toolkit in one command, supporting Windows 11 22H2+, macOS 12+, Linux (Ubuntu 24.04+, Debian 12+, Zorin OS 18+) and Omarchy 4 on Arch Linux x86_64.

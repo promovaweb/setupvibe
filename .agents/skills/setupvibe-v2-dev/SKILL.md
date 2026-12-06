@@ -14,11 +14,19 @@ or the `v2*.yml` workflows on the `v2` branch.
 1. Confirm the branch with `git branch --show-current`; SetupVibe 2 lives on
    `v2` only.
 2. Read `V2.md` and the matching file in `shared/docs/`.
-3. Code, identifiers, comments and CLI text are in English. The embedded docs
+3. Read `CLISPEC.md` and the open specs in `specs/`. When no open spec
+   covers the change, write one with `termfy-spec` first; the Specs section
+   of `V2.md` says what needs a spec and maps the starter kit paths.
+4. Code, identifiers, comments and CLI text are in English. The embedded docs
    in `desktop/docs`, `server/docs` and `omarchy/docs` have a Portuguese file and an `en/`
    copy; change both.
 
 ## Rules
+
+- Develop with subagents: every batch of code goes to a Claude Opus 5.5
+  subagent opened with the `herdrfy` skill, one new tab each, as described in
+  the Subagents section of `AGENTS.md`. Keep the spec, the review of each
+  diff, Git, releases and ClickUp for yourself.
 
 - Every command that changes the machine is a list of `Step`s with argv
   arrays, run by `shared/exec/runner.ts`. Never build shell strings from
@@ -29,6 +37,9 @@ or the `v2*.yml` workflows on the `v2` branch.
   `bun run state:schemas`.
 - A new command needs examples, exit codes, a test and a line in
   `shared/docs/`.
+- Mark each task and test of the spec as you finish it. Closing a spec
+  applies its Surface to the tables of `CLISPEC.md`, sets `Status: done` in
+  the spec and in the index, and adds the dated line to the Notes.
 
 ## Validation
 

@@ -15,6 +15,24 @@ The following guides cover the legacy v1 scripts:
 
 ---
 
+## Specs
+
+Toda evolução do SetupVibe 2 começa por uma spec. O [CLISPEC.md](CLISPEC.md)
+descreve o binário inteiro e a pasta `specs/` guarda uma spec por evolução,
+no formato do [Termfy](https://github.com/promovaweb/termfy). Antes de abrir
+um pull request que muda um comando, uma tela, uma tool MCP, uma setting, o
+comportamento do inventário ou um instalador, procure a spec aberta que cobre
+a mudança ou escreva uma com a skill `termfy-spec`. As regras e o mapa de
+caminhos estão na seção Specs do [V2.md](V2.md).
+
+Every evolution of SetupVibe 2 starts from a spec. [CLISPEC.md](CLISPEC.md)
+describes the whole binary and `specs/` keeps one spec per evolution, in the
+[Termfy](https://github.com/promovaweb/termfy) format. Before opening a pull
+request that changes a command, a screen, an MCP tool, a setting, the
+inventory behavior or an installer, find the open spec that covers the change
+or write one with the `termfy-spec` skill. The rules and the path map are in
+the Specs section of [V2.md](V2.md).
+
 ## Desenvolvimento do CLI
 
 Esta seção reúne o conteúdo de desenvolvimento que antes ficava em

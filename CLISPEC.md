@@ -1,0 +1,254 @@
+# SetupVibe
+
+`setupvibe`: SetupVibe 2: pinned development and server environments in one command, with TUI, CLI and MCP.
+
+## Purpose
+
+Preparar uma máquina de desenvolvimento ou um servidor pede dezenas de
+instalações feitas à mão, cada uma com a sua versão, o seu gerenciador e a sua
+configuração de shell. Quem repete isso em várias máquinas perde horas e
+termina com ambientes diferentes entre si. O SetupVibe 2 resolve com um único
+executável: cada edição (Desktop, Remote, Server e Omarchy) traz um inventário
+com versões fixadas, e o binário mostra o plano, instala, confere, atualiza e
+remove os itens, cria usuários, aplica o módulo de segurança e configura o
+shell.
+
+O binário conversa com os gerenciadores da própria máquina (APT, pacman,
+Homebrew, mise e instaladores oficiais), com o GitHub para baixar as releases
+e conferir `SHA256SUMS` e a assinatura Sigstore, e com o cliente local do
+Tailscale. Ele guarda em `~/.setupvibe/` a edição escolhida, a seleção de
+itens, os apps externos, as preferências, o cofre de credenciais e os logs de
+cada execução, em arquivos JSON. Não há banco de dados.
+
+A descrição técnica da branch (layout, testes e CI) fica em [V2.md](V2.md).
+
+## Audiences
+
+| Público | Modo | Necessidade |
+| --- | --- | --- |
+| quem programa e prepara a própria máquina | TUI e CLI texto | escolher os itens do inventário, instalar, conferir e manter as versões |
+| quem administra servidores e VPS | CLI texto e `--json` | provisionar Debian ou Ubuntu sem interação, com usuário, segurança, Docker e Swarm |
+| scripts, CI e provisionamento | CLI `--json` | rodar `auto` com respostas em arquivo, ler o plano e o resultado de cada passo |
+| agentes de código (Claude Code, Codex, OpenCode) | MCP e CLI `--json` | ler o estado da máquina, instalar e conferir itens com simulação por padrão |
+| quem veio do SetupVibe 1 | CLI texto | migrar a máquina com `migrate`, mantendo as configurações |
+
+## Out of scope
+
+- Arch Linux sem Omarchy e distribuições fora da lista de cada edição: o
+  binário sai com 11 (`UNSUPPORTED_SYSTEM`).
+- Os scripts do SetupVibe 1, que ficam em `legacy/` e na branch `main` até o
+  lançamento. Nenhuma spec desta pasta altera esses scripts.
+- Linguagens e frameworks nativos no Windows: o PHP e os demais itens marcados
+  como `unsupported` rodam dentro do WSL.
+- A API do Tailscale: o binário lê e opera só o cliente local.
+- Telemetria: o binário não envia dados de uso.
+- Banco de dados local: o estado fica em arquivos JSON de `~/.setupvibe/`.
+
+## Surface
+
+Surface entregue até a `v2.0.0-dev.40`. Os nomes são os do código. A coluna
+Edições usa D (Desktop), S (Server), R (Remote) e O (Omarchy); todo command
+aceita o prefixo da edição (`setupvibe desktop install`). As options globais
+`--help`, `--version`, `--json`, `--skill [topic]`, `--opencli` e `--no-color`
+valem em todos. A referência completa de cada command sai de
+`setupvibe <edição> --skill cli`.
+
+### Commands
+
+| Command | Função | Options | `data` no `--json` | Exit codes | Credenciais | Edições |
+| --- | --- | --- | --- | --- | --- | --- |
+| `edition` | Show the edition saved for this user. | - | `{ edition }` | 2 | - | todas |
+| `edition set` | Show what changes and save the default edition for this user. | `<edition>` | `{ previous, edition }` | 2, 11, 12 | - | todas |
+| `tui` | Open the terminal interface: the Home with one card per module (Inventory, User, Doctor, Logs, Tailscale, Machine, About). Requires a TTY. | `--tab <tab>` | `{ closed }` | 2, 8 | - | todas |
+| `system` | Show the detected system, machine variant and update status. | `--no-update-check` | `{ edition, system, id, name, version, arch, wsl, headless, publicIp, variant, update, setupvibe1 }` | 2, 11 | - | todas |
+| `init` | Check requirements and install the prerequisites (build dependencies and mise). | `--dry-run`, `--verbose`, `--cache-dir <dir>`, `--ca-file <file>` | `{ system, checks }`; plano `{ dryRun, steps }`; execução `{ log, results[] }` | 2, 5, 10, 11, 12, 13, 14 | - | todas |
+| `auto` | Install the inventory, with unattended operation on headless machines. | `--user <name>`, `--password-stdin`, `--ssh-key <key-or-file>`, `--git-name <name>`, `--git-email <email>`, `--profile <name>`, `--only <ids>`, `--exclude <ids>`, `--tailscale-authkey <key>`, `--manager`, `--join <token>`, `--advertise-addr <address>`, `--timezone <zone>`, `--reboot`, `--keep-nopasswd`, `--encrypted-network`, `--pm2-autostart`, `--tailscale-ssh`, `--config <file>`, `--plan <file>`, `--dry-run`, `--confirm-security`, `--verbose`, `--cache-dir <dir>`, `--ca-file <file>` | plano `{ dryRun, system, items, skipped, security, steps }`; execução `{ version, finishedAt, log, system, items, skipped, security, results, checks }` | 2, 5, 10, 11, 12, 13, 14, 20, 30, 130 | - | todas |
+| `list` | Show the inventory with the status of each item on this system. | `--category <id>`, `--check` | `{ system, items[] }` | 2, 11 | - | todas |
+| `install` | Install inventory items, or an app outside the inventory with --external. | `<items>...`, `--external`, `--force`, `--dry-run`, `--confirm-security`, `--verbose`, `--cache-dir <dir>`, `--ca-file <file>` | plano `{ dryRun, items, skipped }`; execução `{ log, results, checks }`; com `--external`, `{ tool, version }` | 2, 3, 6, 10, 11, 13 | - | todas |
+| `remove` | Remove inventory items, or an app installed with install --external. | `<items>...`, `--external`, `--include-native`, `--force`, `--yes`, `--dry-run` | plano `{ dryRun, refused }`; execução `{ log, results }` | 2, 6, 10, 11, 13, 130 | - | todas |
+| `update` | Update the selected items whose pinned version changed in this SetupVibe's inventory. | `--dry-run`, `--confirm-security`, `--verbose`, `--cache-dir <dir>`, `--ca-file <file>` | `{ outdated[] }`; execução `{ log, results, checks }` | 2, 3, 10, 11, 13 | - | todas |
+| `check` | Verify that the selected inventory items are installed with the pinned versions. | `<items>...` | `{ system, results[] }` | 2, 10, 11 | - | todas |
+| `shell apply` | Write the SetupVibe shell block, aliases, Starship preset and tmux settings. | `--dry-run`, `--preset <name>` | plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10, 11, 13 | - | todas |
+| `shell remove` | Remove the SetupVibe blocks from ~/.zshrc, ~/.bashrc and ~/.tmux.conf, keeping everything else. | `--dry-run` | plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10 | - | todas |
+| `migrate` | Move a machine set up by SetupVibe 1 to SetupVibe 2, keeping your settings. | `--dry-run`, `--remove-legacy <items>` | `{ v1, moved, removeLegacy, keptLegacy }`; plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10, 11, 13 | - | D S R |
+| `upgrade` | Replace this binary with the newest release of its channel, verified against SHA256SUMS and, when cosign is installed, its Sigstore signature. | `--check`, `--channel <channel>` | `{ current, latest, minimum, changelog, updateAvailable, updateRequired, checkedAt, source, upgraded, path, signature }` | 2, 5, 7, 11 | - | todas |
+| `skill` | Run the Vercel skills CLI pinned in the inventory. Pass its arguments after --. | `<args>...` | `{ command, exitCode, output }` | 2 | - | todas |
+| `report` | Print a Markdown report of this machine for a GitHub issue, without secrets. | `--output <file>` | `{ markdown }` | 2 | - | todas |
+| `self uninstall` | Remove SetupVibe: shell blocks, its sudo rule, the binary and its state; backups and Portainer data stay. --items also removes the user-space items. | `--items`, `--keep-data`, `--yes`, `--dry-run` | plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10, 13, 130 | - | todas |
+| `ssh copy-id` | Install your SSH public key on a remote server, once, with safe file modes. | `<target>`, `--port <port>`, `--key <file>`, `--password-stdin` | `{ target, key, exitCode }` | 2, 6 | - | todas |
+| `user list` | List Linux accounts from NSS or inspect one account by name. | `<name>` | `{ users[] }`; com um nome, `{ account }` | 2, 6, 11 | - | todas |
+| `user create` | Create a Linux account, optionally with sudo or an SSH public key. | `<name>`, `--ssh-key <key-or-file>`, `--sudo`, `--nopasswd`, `--password-stdin`, `--dry-run` | plano `{ dryRun, steps }`; execução `{ log, results, next }` | 2, 10, 11, 13, 130 | - | todas |
+| `user sudo` | Grant an existing Linux account sudo, with or without a password. | `<name>`, `--nopasswd`, `--dry-run` | plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10, 11, 13 | - | todas |
+| `user nopasswd` | Add or remove the SetupVibe passwordless sudo rule. | `<name>`, `--remove`, `--dry-run` | `{ user }`; plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10, 11, 13 | - | todas |
+| `security apply` | Apply the firewall, fail2ban, automatic updates, SSH key-only login and time sync. | `--timezone <zone>`, `--swarm`, `--dry-run`, `--confirm-security` | plano `{ dryRun, skipped, steps }`; execução `{ log, results }` | 2, 10, 11, 13, 130 | - | D S |
+| `security remove` | Undo the security module from the state recorded before it was applied; packages stay installed. | `--dry-run` | `{ record }`; plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 3, 10, 13 | - | D S |
+| `about` | Show version, executable, runtime, platform and credits. | - | `{ bin, title, version, description, author, site, repository, license, executable, runtime, platform, system, pid, dataDir, credits }` | 2 | - | todas |
+| `config list` | List every key with its effective value (file merged with defaults). | - | `{ file, exists, values }` | 2, 3, 6, 7 | - | todas |
+| `config get` | Show the value of a key. | `<key>` | `{ key, value }` | 2, 3, 6, 7 | - | todas |
+| `config set` | Write a value to settings.json, converting the type according to the schema. | `<key>`, `<value>` | `{ key, value, file, unknownKey }` | 2, 3, 6, 7 | - | todas |
+| `config unset` | Remove a key from the file. The key falls back to its default, if any. | `<key>` | `{ key, removed }` | 2, 3, 6, 7 | - | todas |
+| `config path` | Print the data directory and file paths. | - | `{ base, settings, credentials, masterKey }` | 2 | - | todas |
+| `config schema` | List the known keys with type, default and description. | - | `{ keys[] }` | 2 | - | todas |
+| `config export` | Write the selection and identity as an answers file for config import and auto --config. | `<file>` | `{ schemaVersion, edition, user, git, profile, only, timezone }` | 2 | - | todas |
+| `config import` | Install the items and Git identity of an answers file exported from another machine. | `<file>`, `--dry-run`, `--confirm-security` | `{ dryRun, items, skipped, log, results, checks }` | 2, 3, 10, 11, 13 | - | todas |
+| `credentials set` | Save or replace a credential. The value is read without echo or from stdin. | `<name>`, `--stdin` | `{ name, file, saved }` | 2, 3, 4, 6, 7, 130 | - | todas |
+| `credentials get` | Show a masked credential. Use --reveal for the full value. | `<name>`, `--reveal` | `{ name, masked, length }`; com `--reveal`, `{ name, value }` | 2, 4, 6, 7, 130 | - | todas |
+| `credentials list` | List saved names. Never shows values. | - | `{ count, names }` | 2, 4, 6, 7, 130 | - | todas |
+| `credentials remove` | Remove a credential from the vault. | `<name>` | `{ name, removed }` | 2, 3, 4, 6, 7, 130 | - | todas |
+| `credentials status` | Show file, master key source and number of credentials. | - | `{ file, exists, masterKeySource, count, names, masterKeyVariable, algorithm }` | 2 | - | todas |
+| `credentials clear` | Delete credentials.json entirely. Keeps master.key. Asks for confirmation on a terminal. | `--yes` | `{ file, deleted }` | 2, 4, 6, 7, 130 | - | todas |
+| `credentials rotate-key` | Re-encrypt the existing vault with a new master key and write master.key with mode 0600. | `--from-env` | `{ rotated, source }` | 2, 4, 6, 7, 130 | - | todas |
+| `mcp` | Start the MCP server (stdio) with tools, resources and prompts for agents. | `--list` | com `--list`, `{ name, version, tools, resources, prompts }`; ao fechar, `{ closed }` | 2, 9 | - | todas |
+| `mcp install` | Configure the SetupVibe MCP server in Claude Code, Codex and OpenCode. | `--dry-run` | plano `{ dryRun, skipped, steps }`; execução `{ log, results }` | 2, 10 | - | todas |
+| `docs` | Print the embedded documentation, whole or by topic. Same effect as --skill. | `<topic>`, `--lang <language>` | `{ topic, markdown }` | 2 | - | todas |
+| `doctor` | Check the runtime, SetupVibe state, pending prerequisites, items and SetupVibe 1 leftovers; --fix applies the safe fixes. | `--fix`, `--repair-windows`, `--dry-run` | `{ ok, runtime, findings, applied }` | 2, 3, 10, 11 | - | todas |
+| `completion` | Print a registry-generated completion script for bash, zsh or fish. | `<shell>` | `{ shell, script }` | 2 | - | todas |
+| `swarm token` | Print the join token of this Swarm manager for workers or managers. | `<role>`, `--rotate` | `{ role, token }` | 2, 3 | - | S |
+| `tailscale status` | Consulta o estado do dispositivo. | - | `{ installed, state, health, serve }` | 2, 3, 6 | - | R |
+| `tailscale netcheck` | Verifica a conectividade com a tailnet. | - | relatório do `tailscale netcheck` | 2, 5 | - | R |
+| `tailscale login` | Abre o pareamento com URL e QR no terminal. | - | `{ state, next }` | 2, 3, 6 | - | R |
+| `tailscale serve list` | Lista as rotas publicadas. | - | `{ routes }` | 2, 3 | - | R |
+| `tailscale serve add` | Encaminha uma rota privada a uma porta local. | `--path <rota>`, `--http`, `--port <porta>`, `--dry-run` | `{ url, path, proxy, enabled }`; com `--dry-run`, `{ argv }` | 2, 3, 7 | - | R |
+| `tailscale serve remove` | Remove a rota indicada. | `--path <rota>`, `--http`, `--dry-run` | `{ url, path, enabled }`; com `--dry-run`, `{ argv }` | 2, 3, 7 | - | R |
+
+Os grupos `shell`, `self`, `ssh`, `user`, `security`, `config`, `credentials`,
+`swarm` e `tailscale` imprimem a ajuda e saem com 2 quando chamados sem
+subcommand.
+
+### Screens
+
+| Screen | Função | Teclas |
+| --- | --- | --- |
+| `overview` (Home) | grade de cartões com o resumo de cada módulo e a faixa de próximo passo | setas ou `h` `j` `k` `l`, `Enter`, `1` a `7`, `u` |
+| `inventory` | itens da edição por categoria, com status, marcação, filtro, plano e execução | `c`, `f`, `Tab`, `j` `k`, `h` `l`, `g`, `End`, `space`, `a`, `s`, `i`, `r` |
+| `user` | contas Linux, pendências do checklist e estado do sudo | `↑` `↓`, `n`, `s`, `u` |
+| `doctor` | verificações do runtime e achados do SetupVibe, com a correção de cada um | `f`, `u` |
+| `logs` | execuções recentes e os eventos da selecionada | `j` `k` |
+| `tailscale` | estado do cliente local, tailnet, máquinas, serve e saúde | `j` `k`, `n`, `u` |
+| `machine` | CPU, memória, discos, rede e processos | `u` |
+| `about` | versão, edição, atualização, sistema e idioma | nenhuma |
+
+Teclas globais: `Esc` ou `Backspace` voltam à Home, `L` troca o idioma, `T`
+troca a paleta (`night`, `day`, `terminal`), `?` abre a ajuda e `q` ou
+`Ctrl+C` encerram. O mouse espelha o teclado quando `tui.mouse` está ligado.
+
+### MCP
+
+As tools são as mesmas nas quatro edições e aceitam `edition`; sem ele, usam a
+edição salva.
+
+| Tipo | Nome | Função | Efeito |
+| --- | --- | --- | --- |
+| tool | `about` | versão, executável, runtime, plataforma e créditos | `read` |
+| tool | `exit_codes` | tabela de exit codes | `read` |
+| tool | `skill` | documentação embutida, inteira ou por tópico | `read` |
+| tool | `config_list` | todas as keys de `settings.json` com o valor efetivo | `read` |
+| tool | `config_get` | valor de uma key | `read` |
+| tool | `credentials_status` | nomes salvos e origem da chave mestra, sem valores | `read` |
+| tool | `system` | sistema detectado, versão, arquitetura, WSL, headless, IP público e variante | `read` |
+| tool | `list` | itens do inventário com o status nesta máquina | `read` |
+| tool | `check` | confere os itens instalados contra as versões fixadas | `read` |
+| tool | `install` | instala itens; simulação enquanto `dry_run` não for `false` | `write` |
+| tool | `remove` | remove itens; pede `confirm: true` fora da simulação | `write` |
+| tool | `update` | atualiza os itens cuja versão fixada mudou; simulação por padrão | `write` |
+| tool | `health` | só os achados do SetupVibe no doctor | `read` |
+| tool | `doctor` | verificações do runtime e achados, com o comando que corrige cada um | `read` |
+| tool | `report` | relatório em Markdown da máquina para uma issue, sem segredos | `read` |
+| tool | `init` | confere os requisitos e instala os pré-requisitos; simulação por padrão | `write` |
+| tool | `migrate` | leva uma máquina do SetupVibe 1 ao 2; pede `dry_run: false` e `confirm: true` | `write` |
+| tool | `logs` | execuções recentes e os eventos de uma delas | `read` |
+| tool | `tailscale` | cliente local do Tailscale: máquina, tailnet, peers, serve e saúde | `read` |
+| tool | `machine` | sistema, CPU, memória, swap, discos, rede e processos | `read` |
+| resource | `setupvibe://inventory` | inventário da edição em JSON | `read` |
+| resource | `setupvibe://selection` | itens selecionados, com versão instalada e status | `read` |
+| resource | `setupvibe://about` | identidade e runtime do binário | `read` |
+| resource | `setupvibe://exit-codes` | tabela de exit codes | `read` |
+| resource | `setupvibe://skill` | documentação completa em Markdown | `read` |
+| resource | `setupvibe://skill/{topic}` | uma seção da documentação | `read` |
+| prompt | `operate` | orienta o agente a ler a documentação e executar uma tarefa pelo CLI | `read` |
+
+### Settings
+
+| Key | Tipo | Padrão | Função |
+| --- | --- | --- | --- |
+| `output.format` | `enum` (`text`, `json`) | `text` | Default CLI output format when --json is not given. |
+| `output.colors` | `boolean` | `true` | Use ANSI colors in text output. NO_COLOR=1 always disables them. |
+| `tui.initialTab` | `enum` (`overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`) | `overview` | Tab opened when the TUI starts; overview is the Home tab. |
+| `tui.language` | `enum` (`pt-BR`, `en`) | `pt-BR` | TUI language; the L key or the PT · EN switch in the header changes it. |
+| `tui.icons` | `boolean` | `true` | Nerd Font icons in the TUI; false switches to plain symbols for terminals without a Nerd Font. |
+| `tui.mouse` | `boolean` | `true` | Mouse in the TUI: click tabs, items, buttons and keys, scroll lists. Shift+drag still selects text. |
+| `shell.agentAliases` | `boolean` | `true` | Write the agent aliases (cco, cxo, oco, cx, oc) that skip the permission prompts. Run shell apply after changing it. |
+| `tui.theme` | `enum` (`night`, `day`, `terminal`) | `night` | TUI palette. `night` is the default modern unix palette. |
+| `telemetry.enabled` | `boolean` | `false` | Reserved for derived projects. The skeleton sends nothing. |
+
+## Specs
+
+| ID | Título | Status |
+| --- | --- | --- |
+| [0001](specs/0001-binary-core-state.md) | Binário único sobre o Termfy, estado e detecção do sistema | done |
+| [0002](specs/0002-inventory.md) | Inventário com versões fixadas | done |
+| [0003](specs/0003-init-users-security.md) | Preparo da máquina: init, usuário de trabalho e módulo de segurança | done |
+| [0004](specs/0004-auto.md) | Modo automático (auto) para máquinas headless e automação | done |
+| [0005](specs/0005-inventory-commands.md) | Commands do inventário: install, remove, update e check | done |
+| [0006](specs/0006-tests-ci-release.md) | Testes, CI e release assinada | done |
+| [0007](specs/0007-tui.md) | TUI: Home em bento, Inventário, Usuários, Doctor, Logs e Sobre | done |
+| [0008](specs/0008-mcp.md) | Servidor MCP e registro nos agentes | done |
+| [0009](specs/0009-shell-environment.md) | Configuração do ambiente: shell, aliases, Starship e tmux | done |
+| [0010](specs/0010-maintenance-commands.md) | Commands de manutenção: doctor, upgrade, report, config export e import, self uninstall, ssh copy-id e skill | done |
+| [0011](specs/0011-windows-macos.md) | Windows nativo e macOS | done |
+| [0012](specs/0012-setupvibe1-migration.md) | Compatibilidade e migração a partir do SetupVibe 1 | done |
+| [0013](specs/0013-tailscale-machine-modules.md) | Módulos Tailscale e Máquina na TUI e no MCP | done |
+| [0014](specs/0014-documentation-guide-ebook.md) | Documentação embutida, guia do usuário, ebook e prints | done |
+| [0015](specs/0015-php-mise.md) | PHP compilado pelo mise | done |
+| [0016](specs/0016-unified-binary-editions.md) | Binário único com edições e inventário próprio da Omarchy | done |
+| [0017](specs/0017-remote-edition.md) | Edição Remote para Debian e Ubuntu | done |
+| [0018](specs/0018-linux-accounts.md) | Gestão de contas Linux no CLI e na TUI | done |
+| [0019](specs/0019-cli-contract.md) | Contrato do CLI: options obrigatórias, exit codes declarados e doctor --dry-run sem gravar | done |
+| [0020](specs/0020-agents-parity.md) | Paridade entre Claude Code, Codex, Antigravity e OpenCode | done |
+| [0021](specs/0021-clispec-adoption.md) | Adoção do CLISPEC.md e das specs do Termfy | done |
+| [0022](specs/0022-php-gd-linux.md) | PHP no Linux com GD completo e memory_limit de desenvolvimento | draft |
+| [0023](specs/0023-native-editions-wsl-qemu-catalog.md) | Edições nativas, gestão de WSL e QEMU, packs e catálogo Promovaweb | in_progress |
+| [0024](specs/0024-mise-install-ci.md) | Instalação do mise estável na CI da v2 | in_progress |
+
+## Notes
+
+- 2026-12-05: o SetupVibe adota o mecanismo de `CLISPEC.md` e `specs/` do
+  Termfy por pedido do Luiz. Purpose, Audiences e Out of scope foram escritos
+  a partir do `README.md`, do `V2.md` e do documento "SetupVibe 2" do ClickUp,
+  sem entrevista; o Luiz ainda precisa conferir as três seções.
+- 2026-12-05: as specs 0001 a 0020 foram escritas de forma retroativa, uma por
+  capacidade entregue entre a `v2.0.0-dev.2` e a `v2.0.0-dev.40`, para servir
+  de documentação e de registro do progresso. As linhas de fechamento abaixo
+  levam a data da última versão de cada entrega.
+- 2026-12-05: a tabela de Commands ganhou a coluna Edições, que o contrato do
+  Termfy não tem, porque o binário reúne quatro edições com commands próprios.
+- 2026-12-05: nenhum command lê o cofre com `getCredential()`, então a
+  subseção Credentials fica omitida. O cofre e os commands `credentials`
+  vêm do núcleo do Termfy.
+- 2026-12-05: as skills `termfy-clispec` e `termfy-spec` citam os caminhos do
+  starter kit. O mapa para os caminhos do SetupVibe está na seção Specs do
+  [V2.md](V2.md).
+- 2026-12-05: divergência a tratar em spec própria: as descrições dos commands
+  `tailscale` da edição Remote estão em português no registry, e a regra do
+  repositório pede texto de CLI em inglês.
+- 2026-11-12: spec 0001 (Binário único sobre o Termfy, estado e detecção do sistema) closed.
+- 2026-11-22: spec 0002 (Inventário com versões fixadas) closed.
+- 2026-11-12: spec 0003 (Preparo da máquina: init, usuário de trabalho e módulo de segurança) closed.
+- 2026-11-12: spec 0004 (Modo automático (auto) para máquinas headless e automação) closed.
+- 2026-11-13: spec 0005 (Commands do inventário: install, remove, update e check) closed.
+- 2026-11-23: spec 0006 (Testes, CI e release assinada) closed.
+- 2026-11-13: spec 0007 (TUI: Home em bento, Inventário, Usuários, Doctor, Logs e Sobre) closed.
+- 2026-11-13: spec 0008 (Servidor MCP e registro nos agentes) closed.
+- 2026-11-23: spec 0009 (Configuração do ambiente: shell, aliases, Starship e tmux) closed.
+- 2026-11-13: spec 0010 (Commands de manutenção: doctor, upgrade, report, config export e import, self uninstall, ssh copy-id e skill) closed.
+- 2026-11-23: spec 0011 (Windows nativo e macOS) closed.
+- 2026-11-21: spec 0012 (Compatibilidade e migração a partir do SetupVibe 1) closed.
+- 2026-11-13: spec 0013 (Módulos Tailscale e Máquina na TUI e no MCP) closed.
+- 2026-12-01: spec 0014 (Documentação embutida, guia do usuário, ebook e prints) closed.
+- 2026-11-21: spec 0015 (PHP compilado pelo mise) closed.
+- 2026-11-23: spec 0016 (Binário único com edições e inventário próprio da Omarchy) closed.
+- 2026-11-30: spec 0017 (Edição Remote para Debian e Ubuntu) closed.
+- 2026-12-01: spec 0018 (Gestão de contas Linux no CLI e na TUI) closed.
+- 2026-12-02: spec 0019 (Contrato do CLI: options obrigatórias, exit codes declarados e doctor --dry-run sem gravar) closed.
+- 2026-12-05: spec 0020 (Paridade entre Claude Code, Codex, Antigravity e OpenCode) closed.
+- 2026-12-05: spec 0021 (Adoção do CLISPEC.md e das specs do Termfy) closed.

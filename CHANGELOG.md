@@ -4,6 +4,15 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.41] - 2026-12-05
+
+- O repositório adota o mecanismo de especificação do Termfy: `CLISPEC.md` na raiz, com os públicos, os limites e a superfície entregue (53 commands, 8 screens, 20 tools, 6 resources, 1 prompt e 9 settings das quatro edições), e uma spec por evolução em `specs/`. As skills `termfy-clispec` e `termfy-spec` entram em `.agents/skills/`, com os links do Claude e do Codex.
+- Specs 0001 a 0021 escritas de forma retroativa, uma por capacidade entregue entre a `v2.0.0-dev.2` e a `v2.0.0-dev.40`, com as versões, os testes e a tarefa do ClickUp de cada entrega. As specs 0022 (PHP com GD completo, issue #68), 0023 (edições nativas, pull request #65) e 0024 (mise na CI, pull request #67) registram o trabalho aberto.
+- `AGENTS.md`, `V2.md`, `CONTRIBUTING.md` e a skill `setupvibe-v2-dev` passam a exigir a spec antes do código. O `AGENTS.md` registra que o desenvolvimento usa subagentes Claude Opus 5.5 abertos pela skill `herdrfy`.
+- Sem mudança no binário. Validação: `bun run validate` com 527 testes aprovados.
+
+---
+
 ## [v2.0.0-dev.40] - 2026-12-05
 
 - As 10 skills do projeto passam a ter uma fonte única em `.agents/skills/`, lida pelo Codex e pelo Antigravity, com links relativos em `.claude/skills/` e `.codex/skills/`. As cópias divergentes do Claude e do Codex foram juntadas num texto único, sem ferramenta exclusiva de um agente, e as skills chamam umas às outras pelo nome.
