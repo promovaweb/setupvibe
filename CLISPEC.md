@@ -208,7 +208,7 @@ edição salva.
 | [0021](specs/0021-clispec-adoption.md) | Adoção do CLISPEC.md e das specs do Termfy | done |
 | [0022](specs/0022-php-gd-linux.md) | PHP no Linux com GD completo e memory_limit de desenvolvimento | done |
 | [0023](specs/0023-native-editions-wsl-qemu-catalog.md) | Edições nativas, gestão de WSL e QEMU, packs e catálogo Promovaweb | in_progress |
-| [0024](specs/0024-mise-install-ci.md) | Instalação do mise estável na CI da v2 | in_progress |
+| [0024](specs/0024-mise-install-ci.md) | Instalação do mise estável na CI da v2 | done |
 
 ## Notes
 
@@ -253,3 +253,4 @@ edição salva.
 - 2026-12-05: spec 0020 (Paridade entre Claude Code, Codex, Antigravity e OpenCode) closed.
 - 2026-12-05: spec 0021 (Adoção do CLISPEC.md e das specs do Termfy) closed.
 - 2026-12-05: spec 0022 (PHP no Linux com GD completo e memory_limit de desenvolvimento) closed.
+- 2026-12-05: spec 0024 (Instalação do mise estável na CI da v2) closed.

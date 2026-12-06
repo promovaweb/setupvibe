@@ -4,6 +4,15 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.43] - 2026-12-05
+
+- O `init` confere o binário do mise 2026.11.6 contra os seis hashes oficiais embutidos em `shared/install/mise-sha256.json`, um por alvo. Quando o catálogo não traz o hash de uma versão, a conferência usa a lista de checksums da própria release. A lista e o digest são baixados com repetição.
+- O teste em contêiner imprime as últimas linhas de stdout e de stderr do passo que falha.
+- Entra na `v2` pelo merge do pull request #67.
+- Validação: `bun run validate` com 544 testes aprovados e `scripts/container-test.ts --system debian:13` aprovado.
+
+---
+
 ## [v2.0.0-dev.42] - 2026-12-05
 
 - O PHP do Linux passa a ser compilado com JPEG, WebP e FreeType no GD ([issue #68](https://github.com/promovaweb/setupvibe/issues/68)). Antes, `imagejpeg()` e `imagewebp()` não existiam e o item aparecia como instalado. A entrada `install` do inventário ganha o campo `env`, repassado ao mise, e o item `php` usa `PHP_EXTRA_CONFIGURE_OPTIONS` no Debian, Ubuntu, Mint, Zorin, WSL e Omarchy. A edição Remote usa o mesmo item.

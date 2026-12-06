@@ -46,13 +46,13 @@ const binary = join("dist", bin);
 const tag = `setupvibe-test:${system.replace(/[^a-z0-9_.-]/g, "-")}-${edition}-${process.pid}`;
 const name = `setupvibe-test-${system.replace(/[:/.]/g, "-")}-${edition}-${process.pid}`;
 
-async function sh(cmd: string[], opts: { quiet?: boolean; allowFail?: boolean; input?: string } = {}): Promise<{ code: number; out: string }> {
+async function sh(cmd: string[], opts: { quiet?: boolean; allowFail?: boolean; input?: string } = {}): Promise<{ code: number; out: string; err: string }> {
   const proc = Bun.spawn(cmd, { stdin: opts.input ? new Response(opts.input) : "ignore", stdout: "pipe", stderr: "pipe" });
   const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
   const code = await proc.exited;
   if (!opts.quiet || (code !== 0 && !opts.allowFail)) process.stderr.write(out + err);
   if (code !== 0 && !opts.allowFail) throw new Error(`${cmd.join(" ")} exited with ${code}`);
-  return { code, out };
+  return { code, out, err };
 }
 
 function phase(title: string) {
@@ -158,7 +158,7 @@ try {
       console.error(`${r.code === 0 ? "✓" : "✗"} ${label} (exit ${r.code})`);
       if (r.code !== 0) {
         failed = true;
-        console.error(r.out.split("\n").slice(-5).join("\n"));
+        console.error([r.out, r.err].map((stream) => stream.trimEnd().split("\n").slice(-5).join("\n")).join("\n"));
       }
     }
   }
