@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** Exit codes: uniqueness and coverage of the description table. */
 import { describe, expect, test } from "bun:test";
 import { ExitCode, exitCodeDescriptions, exitCodeName } from "../../core/app/exit-codes.ts";

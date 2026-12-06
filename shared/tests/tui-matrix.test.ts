@@ -1,4 +1,4 @@
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 /**
  * Layout, language and color rules for every TUI screen, at several sizes.
  *

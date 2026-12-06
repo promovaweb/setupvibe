@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** Mounts the TUI on the OpenTUI test renderer and checks tabs by frame. */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -32,7 +32,9 @@ afterAll(async () => {
 describe("tui", () => {
   test("opens on the Home bento with header, cards and key bar", async () => {
     let frame = setup.captureCharFrame();
-    expect(frame).toContain(manifest.title);
+    // The header shows the brand and the edition tag, such as "SetupVibe … [linux]".
+    expect(frame).toContain("SetupVibe");
+    expect(frame).toContain(`[${manifest.edition}]`);
     expect(frame).toContain(`v${manifest.version}`);
     for (const card of ["1 Inventory", "2 User", "3 Doctor", "4 Logs", "5 Tailscale", "6 Machine", "7 About"]) expect(frame).toContain(card);
     expect(frame).toContain("quit");

@@ -11,7 +11,7 @@ default; `remove`, `migrate` and the writes of the edition tools also need
 `confirm: true`.
 
 Every tool accepts the optional `edition` field, with `remote`, `macos`,
-`windows`, `wsl`, `omarchy`, `desktop` or `server`; the edition tools accept
+`windows`, `wsl`, `omarchy`, `linux` or `server`; the edition tools accept
 only the editions that register them. Without the field, the server uses the
 edition chosen when MCP started, then the saved edition and, last, the native
 edition of the system, which on Windows is `windows`.

@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** settings.json and credentials.json in a temporary directory. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, readFileSync, statSync } from "node:fs";

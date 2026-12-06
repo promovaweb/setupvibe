@@ -1,5 +1,5 @@
 /** SetupVibe 1 detection and migration (task 15, spec section 16). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

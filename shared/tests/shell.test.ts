@@ -1,10 +1,10 @@
 /** Environment configuration: managed blocks, files, backups and the auto plan (spec section 7). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import desktopJson from "../../desktop/inventory.json";
+import developmentJson from "../../linux/inventory.json";
 import type { Inventory } from "../inventory";
 import { dryRunner, runSteps } from "../exec/runner";
 import { applyBlock, bashBlock, BLOCK_END, BLOCK_START, dropBlock, managedFiles, removeBlock, shellSteps, tmuxSettings, upsertBlock, zshBlock } from "../shell/config";
@@ -12,7 +12,7 @@ import { autoPlan } from "../auto/plan";
 import { resolveAnswers } from "../auto/answers";
 import { selectItems } from "../auto/selection";
 
-const desktop = desktopJson as Inventory;
+const development = developmentJson as Inventory;
 
 describe("managed blocks", () => {
   test("append, replace in place and remove, keeping the user's lines", () => {
@@ -65,15 +65,15 @@ describe("contents", () => {
   });
 
   test("plugins de linguagem e de plataforma seguem a edição", () => {
-    expect(zshBlock("/h", "setupvibe", "desktop", false)).toContain("nmap tmux brew laravel");
-    expect(zshBlock("/h", "setupvibe", "desktop", true)).toContain("macos tmux brew laravel");
+    expect(zshBlock("/h", "setupvibe", "linux", false)).toContain("nmap tmux brew laravel");
+    expect(zshBlock("/h", "setupvibe", "linux", true)).toContain("macos tmux brew laravel");
     const server = zshBlock("/h", "setupvibe", "server", false);
     expect(server).toContain("nmap tmux zsh-syntax-highlighting; do");
     expect(server).not.toContain("laravel");
   });
 
   test("tmux settings load .local before TPM", () => {
-    for (const edition of ["desktop", "server"] as const) {
+    for (const edition of ["linux", "server"] as const) {
       const lines = tmuxSettings(edition).split("\n");
       const local = lines.findIndex((l) => l.startsWith("if-shell") && l.includes("tmux.conf.local"));
       const tpm = lines.findIndex((l) => l.startsWith("run '~/.tmux/plugins/tpm/tpm'"));
@@ -83,9 +83,9 @@ describe("contents", () => {
   });
 
   test("agent aliases are optional", () => {
-    expect(Object.keys(managedFiles("/h", "desktop", true))).toContain(join("/h", ".setupvibe", "shell", "aliases-agents.sh"));
-    expect(Object.keys(managedFiles("/h", "desktop", false))).not.toContain(join("/h", ".setupvibe", "shell", "aliases-agents.sh"));
-    expect(managedFiles("/h", "desktop", true)[join("/h", ".setupvibe", "shell", "aliases.sh")]).not.toContain("--dangerously-skip-permissions");
+    expect(Object.keys(managedFiles("/h", "linux", true))).toContain(join("/h", ".setupvibe", "shell", "aliases-agents.sh"));
+    expect(Object.keys(managedFiles("/h", "linux", false))).not.toContain(join("/h", ".setupvibe", "shell", "aliases-agents.sh"));
+    expect(managedFiles("/h", "linux", true)[join("/h", ".setupvibe", "shell", "aliases.sh")]).not.toContain("--dangerously-skip-permissions");
   });
 
   test("the aliases file is valid in Bash and ZSH", () => {
@@ -98,7 +98,7 @@ describe("contents", () => {
 describe("steps", () => {
   test("a troca explícita de preset preserva o TOML pessoal e o último tema válido", async () => {
     const home = mkdtempSync(join(tmpdir(), "sv-preset-"));
-    const options = { system: "debian", edition: "desktop", user: "u", home, zsh: true, tmux: false, starship: true } as const;
+    const options = { system: "debian", edition: "linux", user: "u", home, zsh: true, tmux: false, starship: true } as const;
     const step = (preset?: string) => shellSteps({ ...options, preset }).find((s) => s.id === "starship-preset")!;
     const render = { dryRun: false, exec: async () => ({ code: 0, stdout: "╭╰", stderr: "" }) };
     try {
@@ -118,7 +118,7 @@ describe("steps", () => {
 
   test("a real apply writes the files, the blocks and the .local files", async () => {
     const home = mkdtempSync(join(tmpdir(), "sv-shell-apply-"));
-    const steps = shellSteps({ system: "debian", edition: "desktop", user: "u", home, zsh: true, tmux: true, starship: false });
+    const steps = shellSteps({ system: "debian", edition: "linux", user: "u", home, zsh: true, tmux: true, starship: false });
     await runSteps(steps.filter((s) => s.action), { dryRun: false, exec: async () => ({ code: 0, stdout: "", stderr: "" }) });
     expect(readFileSync(join(home, ".zshrc"), "utf8")).toContain(BLOCK_START);
     expect(readFileSync(join(home, ".tmux.conf"), "utf8")).toContain(join(".setupvibe", "shell", "tmux.conf"));
@@ -134,8 +134,8 @@ describe("steps", () => {
 
   test("auto configures the shell; a plain install does not", async () => {
     const base = {
-      inventory: desktop,
-      edition: "desktop" as const,
+      inventory: development,
+      edition: "linux" as const,
       system: "debian" as const,
       arch: "x64",
       variant: "local" as const,
@@ -148,9 +148,9 @@ describe("steps", () => {
       createdNopasswd: false,
       home: "/h",
     };
-    const full = autoPlan({ ...base, selection: selectItems({ inventory: desktop, system: "debian", headless: false, profile: "essencial" }) });
+    const full = autoPlan({ ...base, selection: selectItems({ inventory: development, system: "debian", headless: false, profile: "essencial" }) });
     expect(full.steps.map((s) => s.id)).toContain("shell-block");
-    const one = autoPlan({ ...base, shell: false, selection: selectItems({ inventory: desktop, system: "debian", headless: false, ids: ["go"] }) });
+    const one = autoPlan({ ...base, shell: false, selection: selectItems({ inventory: development, system: "debian", headless: false, ids: ["go"] }) });
     expect(one.steps.map((s) => s.id)).not.toContain("shell-block");
     const runner = dryRunner();
     await runSteps(full.steps, runner);

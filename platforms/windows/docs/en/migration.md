@@ -67,15 +67,15 @@ Linux (`go`, `rbenv`, `npm-global`, `nodesource`) and removes nothing from
 
 ## Saved edition
 
-Whoever saved the `desktop` edition on this Windows sees the `windows`
-suggestion in `setupvibe edition --json`, in the `successor` field. To switch:
+An earlier SetupVibe 2 build had the `desktop` edition. It no longer exists:
+an `edition.json` with `desktop` counts as no saved edition, and on Windows
+commands without a prefix use the `windows` edition. To save the choice:
 
 ```powershell
 setupvibe edition set windows
 ```
 
-The `desktop` edition stays available on Windows for compatibility. The WSL
-distributions stay with the `wsl` edition, used by the WSL module.
+The WSL distributions stay with the `wsl` edition, used by the WSL module.
 
 ## Limits
 

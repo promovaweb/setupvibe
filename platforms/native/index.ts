@@ -1,15 +1,15 @@
 /**
  * Native commands of the macOS and Windows editions (spec 0023, batch 5).
  *
- * The registry replaces the Desktop commands of the same name with these:
+ * The registry replaces the base development commands of the same name with these:
  *
  * | Command | macOS | Windows |
  * | --- | --- | --- |
  * | `init` | prepares the session account and checks the kit | the same |
  * | `doctor` | inspects the kit; `--fix` repairs it | the same, plus `--repair-windows` (DISM and SFC) |
  * | `ssh key list`, `ssh key create`, `ssh copy-id`, `ssh test` | outgoing SSH | the same |
- * | `install`, `list`, `auto`, `check` | Desktop catalog commands | Windows catalog |
- * | `update`, `remove` | Desktop catalog commands | refused with 11 |
+ * | `install`, `list`, `auto`, `check` | development catalog commands | Windows catalog |
+ * | `update`, `remove` | development catalog commands | refused with 11 |
  * | `skill` | catalog skills through mise | catalog skills through the native npx |
  *
  * Every write starts from the same reconciliation: `--dry-run` and plain
@@ -145,7 +145,7 @@ export async function runNativeHost(host: Host, ctx: Context, command: NativeCom
 }
 
 /**
- * Commands that replace the Desktop ones of the same name. macOS keeps the
+ * Commands that replace the base development ones of the same name. macOS keeps the
  * shared catalog commands; Windows gets its own catalog.
  */
 export function nativeHostCommands(id: NativeEdition, get = (ctx: Context) => session(id, ctx)): Command[] {

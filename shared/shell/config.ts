@@ -14,7 +14,7 @@
  * ~/.zshrc.local, ~/.bashrc.local and ~/.tmux.conf.local, which SetupVibe
  * creates empty and never overwrites.
  *
- * - ZSH (desktop and server, except Omarchy): PATH, mise, Oh My Zsh with
+ * - ZSH (Linux, Remote, macOS and Server, except Omarchy): PATH, mise, Oh My Zsh with
  *   plugins, zoxide, Starship, aliases, ~/.zshrc.local;
  * - Bash (Omarchy): PATH and aliases, with Starship pointed at SetupVibe's own
  *   file so Omarchy's configuration stays untouched;
@@ -37,7 +37,7 @@ export const BLOCK_END = "# <<< setupvibe <<<";
 
 /** Oh My Zsh plugins loaded by the SetupVibe block. */
 export const ZSH_PLUGINS = ["git", "rsync", "cp", "extract", "zoxide", "fzf", "zsh-autosuggestions", "gh", "ansible", "docker", "docker-compose"];
-const desktopPlugins = ["brew", "laravel", "composer", "rails", "ruby", "python", "pip", "node", "npm", "bun", "golang", "rust"];
+const developmentPlugins = ["brew", "laravel", "composer", "rails", "ruby", "python", "pip", "node", "npm", "bun", "golang", "rust"];
 const presetEnv = 'if [ -z "${STARSHIP_CONFIG:-}" ] && [ -s "$HOME/.setupvibe/shell/starship.toml" ]; then export STARSHIP_CONFIG="$HOME/.setupvibe/shell/starship.toml"; fi';
 
 /** Replaces the SetupVibe block in `text`, or appends it. */
@@ -60,8 +60,8 @@ export function removeBlock(text: string): string {
 }
 
 /** Body of the ZSH block. */
-export function zshBlock(home: string, bin = "setupvibe", edition: EditionId = "desktop", macos = process.platform === "darwin"): string {
-  const plugins = [...ZSH_PLUGINS, ...(macos ? ["macos", "tmux"] : ["nmap", "tmux"]), ...((edition === "desktop" || edition === "remote") ? desktopPlugins : [])];
+export function zshBlock(home: string, bin = "setupvibe", edition: EditionId = "linux", macos = process.platform === "darwin"): string {
+  const plugins = [...ZSH_PLUGINS, ...(macos ? ["macos", "tmux"] : ["nmap", "tmux"]), ...((edition === "linux" || edition === "remote") ? developmentPlugins : [])];
   return [
     "# Managed by SetupVibe. Personal settings go in ~/.zshrc.local.",
     'export PATH="$HOME/.local/bin:$PATH"',

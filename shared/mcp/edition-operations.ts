@@ -6,7 +6,7 @@
  * and returns its plan. Applying needs `dry_run: false` and `confirm: true`;
  * removing a WSL distribution or a QEMU VM also needs `confirm_name` equal to
  * the name. None of these tools is registered when the server starts with
- * `desktop` or `server`.
+ * `linux` or `server`.
  *
  * | Tool | Editions | CLI |
  * | --- | --- | --- |
@@ -256,8 +256,8 @@ export function registerEditionOperations(
   resolveEdition: ResolveEdition,
   check: EditionCheck = hostRefusal,
 ): void {
-  // Desktop and Server keep their own skill command and have neither WSL, QEMU nor the pack.
-  if (defaultEdition === "desktop" || defaultEdition === "server") return;
+  // Linux and Server keep their own skill command and have neither WSL, QEMU nor the pack.
+  if (defaultEdition === "linux" || defaultEdition === "server") return;
 
   function register<T extends z.ZodType>(spec: ToolSpec<T>) {
     if (defaultEdition && !spec.editions.includes(defaultEdition)) return;

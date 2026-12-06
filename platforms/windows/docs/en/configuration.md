@@ -17,7 +17,7 @@ effective paths.
 | `selection.json` | chosen items, with `adopted` for what already existed | `init`, `auto`, `install`, `doctor --fix` |
 | `run.lock` | PID of the run repairing the kit | `init`, `auto`, `install`, `doctor --fix` |
 | `logs/` | one file per run, with secrets masked | every command that runs a plan |
-| `backups/` | copies taken before a change, such as the saved edition before leaving `desktop` | `edition set`, `migrate` |
+| `backups/` | copies of the files taken before a change | `migrate` |
 | `ecosystem/skills/` | receipts of the installed skills | `skill install`, `skill update`, `skill remove` |
 | `state/update-check.json` | six-hour cache of the version check | every run that announces a new version |
 
@@ -134,7 +134,7 @@ ignores.
 | `SETUPVIBE_EXCLUDE` | IDs removed by `auto`, comma-separated |
 | `SETUPVIBE_CA_FILE` | PEM file with extra authorities for the binary downloads |
 | `SETUPVIBE_CACHE_DIR` | cache folder for the binary downloads |
-| `SETUPVIBE_EDITION` | read by `install.ps1`: edition saved at install time (`windows`, `wsl` or `desktop`) |
+| `SETUPVIBE_EDITION` | read by `install.ps1`: edition saved at install time (`windows` or `wsl`) |
 | `SETUPVIBE_CHANNEL` | read by `install.ps1`: channel (`stable` or `beta`) |
 | `SETUPVIBE_VERSION` | read by `install.ps1`: exact version to install |
 | `SETUPVIBE_INSTALL_DRY_RUN` | read by `install.ps1`: `1` shows what would be downloaded, without installing |

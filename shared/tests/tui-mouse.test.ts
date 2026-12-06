@@ -1,5 +1,5 @@
 /** Mouse and the language switch of the TUI (tasks 14 and the PT · EN request). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

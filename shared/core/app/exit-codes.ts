@@ -70,7 +70,7 @@ export const exitCodeDescriptions: ReadonlyArray<{ code: ExitCode; name: string;
     { code: ExitCode.ROOT, name: "ROOT", description: "Running as root without --user." },
     { code: ExitCode.SUDO_PASSWORD, name: "SUDO_PASSWORD", description: "sudo asks for a password in a non-interactive run." },
     { code: ExitCode.DISK_SPACE, name: "DISK_SPACE", description: "Not enough free disk space." },
-    { code: ExitCode.EDITION_REQUIRED, name: "EDITION_REQUIRED", description: "Pass the edition as the first argument (remote, macos, windows, wsl, omarchy, desktop or server), or save one with setupvibe edition set." },
+    { code: ExitCode.EDITION_REQUIRED, name: "EDITION_REQUIRED", description: "Pass the edition as the first argument (remote, macos, windows, wsl, omarchy, linux or server), or save one with setupvibe edition set." },
     { code: ExitCode.REBOOT_PENDING, name: "REBOOT_PENDING", description: "A restart is needed before the remaining steps." },
     { code: ExitCode.LOCKED, name: "LOCKED", description: "Another SetupVibe run holds the lock." },
     { code: ExitCode.INTERRUPTED, name: "INTERRUPTED", description: "Input cancelled or process interrupted." },

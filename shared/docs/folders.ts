@@ -16,7 +16,7 @@ export const DOC_FOLDERS: Readonly<Record<EditionId, string>> = Object.freeze({
   windows: "platforms/windows/docs",
   wsl: "platforms/wsl/docs",
   omarchy: "omarchy/docs",
-  desktop: "desktop/docs",
+  linux: "linux/docs",
   server: "server/docs",
 });
 

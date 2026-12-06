@@ -24,7 +24,7 @@
  *
  * The native editions add six tools from edition-operations.ts
  * (`remote_tailscale`, `wsl_distro`, `omarchy_qemu`, `omarchy_pack`,
- * `edition_skills`, `edition_ecosystem`); none of them with Desktop or Server.
+ * `edition_skills`, `edition_ecosystem`); none of them with Linux or Server.
  *
  * Resources: `setupvibe://inventory` (the edition inventory) and
  * `setupvibe://selection` (what this machine selected and installed, read

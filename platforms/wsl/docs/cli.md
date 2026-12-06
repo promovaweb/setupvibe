@@ -48,7 +48,7 @@ O exit code do processo é sempre o mesmo de `error.code`. Os commands de WSL (`
 
 ## Como ler as seções de command
 
-Cada command segue a mesma ordem: finalidade, sintaxe, tabela de argumentos e options, saída em texto e o `data` do envelope `--json`, efeitos persistentes, permissões, recusas com exit codes, limites e cinco exemplos. Nas tabelas, `–` marca célula sem valor e `flag` marca option sem valor. A coluna Edições usa as letras R (Remote), M (macOS), W (Windows), L (WSL), O (Omarchy), D (Desktop) e S (Server) das edições que têm o parâmetro naquele command.
+Cada command segue a mesma ordem: finalidade, sintaxe, tabela de argumentos e options, saída em texto e o `data` do envelope `--json`, efeitos persistentes, permissões, recusas com exit codes, limites e cinco exemplos. Nas tabelas, `–` marca célula sem valor e `flag` marca option sem valor. A coluna Edições usa as letras R (Remote), M (macOS), W (Windows), WS (WSL), O (Omarchy), L (Linux) e S (Server) das edições que têm o parâmetro naquele command.
 
 Os grupos (`edition`, `config`, `credentials`, `mcp` e `distro`) imprimem a ajuda e saem com 2 quando chamados sem subcommand, salvo `edition` e `mcp`, que têm ação própria.
 
@@ -76,7 +76,7 @@ Nenhuma.
 
 #### Saída
 
-Texto: `Saved edition: <edição>` ou o aviso de que nenhuma edição foi salva. `data.edition` traz a edição ou `null`. Com `desktop` salvo, `data.successor` traz a edição sugerida no lugar dela (`windows` no Windows).
+Texto: `Saved edition: <edição>` ou o aviso de que nenhuma edição foi salva. `data.edition` traz a edição ou `null`. Um `edition.json` com um valor fora das sete edições, como o `desktop` de uma versão anterior do SetupVibe 2, conta como nenhuma edição salva.
 
 #### Efeitos persistentes
 
@@ -132,7 +132,7 @@ setupvibe edition set <edition>
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop`, `server` | – | sim | R, M, W, L, O, D, S | Edição usada pela TUI e pelos commands que omitem a edição. |
+| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux`, `server` | – | sim | R, M, W, WS, O, L, S | Edição usada pela TUI e pelos commands que omitem a edição. |
 
 ##### Opções
 
@@ -144,7 +144,7 @@ A mudança prevista sai em stderr (`Default edition: <antes> → <depois>`). `da
 
 #### Efeitos persistentes
 
-Grava `~/.setupvibe/edition.json`. Ao sair de `desktop`, guarda uma cópia da escolha anterior em `~/.setupvibe/backups/`.
+Grava `~/.setupvibe/edition.json`.
 
 #### Permissões
 
@@ -200,7 +200,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` | `tui.initialTab`, ou `overview` | não | R, M, W, L, O, D, S | Módulo aberto ao iniciar. `wsl` abre o módulo das distros; `overview` é o Início. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` | `tui.initialTab`, ou `overview` | não | R, M, W, WS, O, L, S | Módulo aberto ao iniciar. `wsl` abre o módulo das distros; `overview` é o Início. |
 
 #### Saída
 
@@ -264,7 +264,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--no-update-check` | – | flag | `false` | não | R, M, W, L, O, D, S | Não consulta a versão mais nova na rede. |
+| `--no-update-check` | – | flag | `false` | não | R, M, W, WS, O, L, S | Não consulta a versão mais nova na rede. |
 
 #### Saída
 
@@ -328,8 +328,8 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--check` | – | flag | `false` | não | R, M, W, L, O, D, S | Informa se há versão nova e encerra sem trocar o binário. |
-| `--channel` `<channel>` | – | `stable`, `beta` | `channel` de `config.json`, ou `stable` | não | R, M, W, L, O, D, S | Canal de releases consultado. |
+| `--check` | – | flag | `false` | não | R, M, W, WS, O, L, S | Informa se há versão nova e encerra sem trocar o binário. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `channel` de `config.json`, ou `stable` | não | R, M, W, WS, O, L, S | Canal de releases consultado. |
 
 #### Saída
 
@@ -393,7 +393,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--output` `<file>` | – | caminho de arquivo | stdout | não | R, M, W, L, O, D, S | Grava o relatório no arquivo, no lugar de imprimir. |
+| `--output` `<file>` | – | caminho de arquivo | stdout | não | R, M, W, WS, O, L, S | Grava o relatório no arquivo, no lugar de imprimir. |
 
 #### Saída
 
@@ -641,7 +641,7 @@ Mostra o valor de uma chave.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | texto em notação de ponto | – | sim | R, M, W, L, O, D, S | Chave a ler, como `output.format`. |
+| `key` | – | texto em notação de ponto | – | sim | R, M, W, WS, O, L, S | Chave a ler, como `output.format`. |
 
 ##### Opções
 
@@ -705,8 +705,8 @@ Grava um valor em `settings.json`, convertendo o tipo pelo schema.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | texto em notação de ponto | – | sim | R, M, W, L, O, D, S | Chave a gravar. Fora do schema, o valor é gravado como texto. |
-| `value` | – | texto convertido pelo tipo da chave | – | sim | R, M, W, L, O, D, S | Valor. Para boolean, `true`/`false`, `yes`/`no`, `1`/`0` ou `on`/`off`. |
+| `key` | – | texto em notação de ponto | – | sim | R, M, W, WS, O, L, S | Chave a gravar. Fora do schema, o valor é gravado como texto. |
+| `value` | – | texto convertido pelo tipo da chave | – | sim | R, M, W, WS, O, L, S | Valor. Para boolean, `true`/`false`, `yes`/`no`, `1`/`0` ou `on`/`off`. |
 
 ##### Opções
 
@@ -770,7 +770,7 @@ Remove uma chave do arquivo; ela volta ao padrão, quando existe. O alias `rm` t
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | texto em notação de ponto | – | sim | R, M, W, L, O, D, S | Chave a remover do arquivo. |
+| `key` | – | texto em notação de ponto | – | sim | R, M, W, WS, O, L, S | Chave a remover do arquivo. |
 
 ##### Opções
 
@@ -1022,13 +1022,13 @@ Grava ou substitui uma credencial. O valor é lido sem eco ou pelo stdin.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | minúsculas, dígitos, `.`, `-` e `_` | – | sim | R, M, W, L, O, D, S | Nome da credencial, como `openai.api_key`. |
+| `name` | – | minúsculas, dígitos, `.`, `-` e `_` | – | sim | R, M, W, WS, O, L, S | Nome da credencial, como `openai.api_key`. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--stdin` | – | flag | `false` | não | R, M, W, L, O, D, S | Lê o valor da primeira linha do stdin, mesmo num terminal interativo. |
+| `--stdin` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lê o valor da primeira linha do stdin, mesmo num terminal interativo. |
 
 #### Saída
 
@@ -1088,13 +1088,13 @@ Mostra uma credencial mascarada. `--reveal` mostra o valor completo.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | minúsculas, dígitos, `.`, `-` e `_` | – | sim | R, M, W, L, O, D, S | Nome da credencial. |
+| `name` | – | minúsculas, dígitos, `.`, `-` e `_` | – | sim | R, M, W, WS, O, L, S | Nome da credencial. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--reveal` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o valor completo; em JSON, o campo passa a ser `value`. |
+| `--reveal` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o valor completo; em JSON, o campo passa a ser `value`. |
 
 #### Saída
 
@@ -1216,7 +1216,7 @@ Remove uma credencial do cofre. O alias `rm` tem o mesmo efeito.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | minúsculas, dígitos, `.`, `-` e `_` | – | sim | R, M, W, L, O, D, S | Nome da credencial a apagar. |
+| `name` | – | minúsculas, dígitos, `.`, `-` e `_` | – | sim | R, M, W, WS, O, L, S | Nome da credencial a apagar. |
 
 ##### Opções
 
@@ -1346,7 +1346,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--yes` | `-y` | flag | `false` | não | R, M, W, L, O, D, S | Apaga sem perguntar. |
+| `--yes` | `-y` | flag | `false` | não | R, M, W, WS, O, L, S | Apaga sem perguntar. |
 
 #### Saída
 
@@ -1410,7 +1410,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--from-env` | – | flag | `false` | não | R, M, W, L, O, D, S | Usa os 64 hexadecimais de `SETUPVIBE_MASTER_KEY` como chave nova e lê a atual de `master.key`. |
+| `--from-env` | – | flag | `false` | não | R, M, W, WS, O, L, S | Usa os 64 hexadecimais de `SETUPVIBE_MASTER_KEY` como chave nova e lê a atual de `master.key`. |
 
 #### Saída
 
@@ -1474,7 +1474,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--list` | – | flag | `false` | não | R, M, W, L, O, D, S | Lista tools, resources e prompts e encerra, sem iniciar o servidor. |
+| `--list` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lista tools, resources e prompts e encerra, sem iniciar o servidor. |
 
 #### Saída
 
@@ -1538,7 +1538,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra os comandos e o arquivo que mudariam, sem alterar nada. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra os comandos e o arquivo que mudariam, sem alterar nada. |
 
 #### Saída
 
@@ -1660,13 +1660,13 @@ Liga o WSL 2 e cria ou adota a distro Debian com o nome indicado.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | `Debian` | não | L | Nome da distro Debian a criar ou adotar. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | `Debian` | não | WS | Nome da distro Debian a criar ou adotar. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o plano sem tomar a trava, sem gravar recibo e sem acordar distros. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o plano sem tomar a trava, sem gravar recibo e sem acordar distros. |
 
 #### Saída
 
@@ -1794,7 +1794,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--available` | – | flag | `false` | não | L | Lista as imagens do catálogo online da Microsoft, no lugar das distros registradas. |
+| `--available` | – | flag | `false` | não | WS | Lista as imagens do catálogo online da Microsoft, no lugar das distros registradas. |
 
 #### Saída
 
@@ -1854,13 +1854,13 @@ Instala o Debian com esse nome, ou adota a distro Debian já registrada com ele.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro Debian a instalar ou adotar. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | WS | Nome da distro Debian a instalar ou adotar. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | L | Mostra se a distro será adotada ou instalada, sem gravar nada. |
+| `--dry-run` | – | flag | `false` | não | WS | Mostra se a distro será adotada ou instalada, sem gravar nada. |
 
 #### Saída
 
@@ -1920,7 +1920,7 @@ Mostra o registro da distro e, quando ela está em execução, o estado do convi
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | WS | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
 
 ##### Opções
 
@@ -1984,7 +1984,7 @@ Inicia a distro e a mantém ativa em segundo plano.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | WS | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
 
 ##### Opções
 
@@ -2048,7 +2048,7 @@ Desliga a distro.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | WS | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
 
 ##### Opções
 
@@ -2112,7 +2112,7 @@ Abre um terminal interativo na distro, com o usuário padrão dela.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | WS | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
 
 ##### Opções
 
@@ -2176,16 +2176,16 @@ Instala no Debian convidado o binário Linux da mesma versão e roda a edição 
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Distro Debian em WSL 2 onde a Remote será preparada. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | WS | Distro Debian em WSL 2 onde a Remote será preparada. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<login>` | – | login Linux: `[a-z_][a-z0-9_-]{0,31}` | – | sim | L | Login pessoal no convidado. `root` e contas de serviço são recusados. |
-| `--ssh-key` `<key-or-file>` | – | chave pública (`ssh-`, `sk-` ou `ecdsa-`) ou caminho do arquivo | – | não | L | Chave pública autorizada para o login no convidado. |
-| `--nopasswd` | – | flag | `false` | não | L | Concede sudo sem senha ao login durante o preparo da Remote. |
-| `--dry-run` | – | flag | `false` | não | L | Mostra os passos do host e do convidado sem tocar no convidado. |
+| `--user` `<login>` | – | login Linux: `[a-z_][a-z0-9_-]{0,31}` | – | sim | WS | Login pessoal no convidado. `root` e contas de serviço são recusados. |
+| `--ssh-key` `<key-or-file>` | – | chave pública (`ssh-`, `sk-` ou `ecdsa-`) ou caminho do arquivo | – | não | WS | Chave pública autorizada para o login no convidado. |
+| `--nopasswd` | – | flag | `false` | não | WS | Concede sudo sem senha ao login durante o preparo da Remote. |
+| `--dry-run` | – | flag | `false` | não | WS | Mostra os passos do host e do convidado sem tocar no convidado. |
 
 #### Saída
 
@@ -2245,8 +2245,8 @@ Exporta a distro para um arquivo novo numa unidade do Windows.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
-| `file` | – | caminho absoluto numa unidade do Windows, como `D:\backup\debian.tar` | – | sim | L | Arquivo novo que recebe a exportação. Não pode existir. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | WS | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+| `file` | – | caminho absoluto numa unidade do Windows, como `D:\backup\debian.tar` | – | sim | WS | Arquivo novo que recebe a exportação. Não pode existir. |
 
 ##### Opções
 
@@ -2310,15 +2310,15 @@ Importa um arquivo de exportação como uma distro WSL 2 nova.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome novo da distro importada. Não pode estar registrado. |
-| `file` | – | caminho absoluto numa unidade do Windows, como `D:\backup\debian.tar` | – | sim | L | Arquivo de exportação existente. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | WS | Nome novo da distro importada. Não pode estar registrado. |
+| `file` | – | caminho absoluto numa unidade do Windows, como `D:\backup\debian.tar` | – | sim | WS | Arquivo de exportação existente. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dir` `<folder>` | – | caminho absoluto numa unidade do Windows | – | sim | L | Pasta vazia, ou ainda inexistente, que recebe o disco virtual da distro. |
-| `--dry-run` | – | flag | `false` | não | L | Confere o arquivo e a pasta e mostra o argv do `wsl.exe --import`. |
+| `--dir` `<folder>` | – | caminho absoluto numa unidade do Windows | – | sim | WS | Pasta vazia, ou ainda inexistente, que recebe o disco virtual da distro. |
+| `--dry-run` | – | flag | `false` | não | WS | Confere o arquivo e a pasta e mostra o argv do `wsl.exe --import`. |
 
 #### Saída
 
@@ -2378,14 +2378,14 @@ Cancela o registro da distro e apaga os dados dela, depois da confirmação pelo
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | WS | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--confirm` `<name>` | – | texto igual ao nome registrado | – | sim | L | Repete o nome exato da distro, com as mesmas maiúsculas do registro, para confirmar que os dados serão apagados. |
-| `--dry-run` | – | flag | `false` | não | L | Mostra os dois passos da remoção sem apagar nada. |
+| `--confirm` `<name>` | – | texto igual ao nome registrado | – | sim | WS | Repete o nome exato da distro, com as mesmas maiúsculas do registro, para confirmar que os dados serão apagados. |
+| `--dry-run` | – | flag | `false` | não | WS | Mostra os dois passos da remoção sem apagar nada. |
 
 #### Saída
 
@@ -2449,7 +2449,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--available` | – | flag | `false` | não | L | Lista as imagens oferecidas para instalação no catálogo online. |
+| `--available` | – | flag | `false` | não | WS | Lista as imagens oferecidas para instalação no catálogo online. |
 
 #### Saída
 
@@ -2571,13 +2571,13 @@ Imprime a documentação embutida desta edição, inteira ou por tópico. Tem o 
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos | não | R, M, W, L, O, D, S | Tópico da documentação embutida. Sem ele, imprime tudo. |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos | não | R, M, W, WS, O, L, S | Tópico da documentação embutida. Sem ele, imprime tudo. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG`, depois `LANG` | não | R, M, W, L, O, D, S | Idioma dos manuais. |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG`, depois `LANG` | não | R, M, W, WS, O, L, S | Idioma dos manuais. |
 
 #### Saída
 
@@ -2637,7 +2637,7 @@ Imprime o script de autocomplete gerado do registro para bash, zsh, fish ou Powe
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R, M, W, L, O, D, S | Shell que recebe o script de autocomplete. |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R, M, W, WS, O, L, S | Shell que recebe o script de autocomplete. |
 
 ##### Opções
 

@@ -1,7 +1,7 @@
 # Agentes de IA e MCP
 
 As ferramentas recebem `edition` com um dos sete valores: `remote`, `macos`,
-`windows`, `wsl`, `omarchy`, `desktop` ou `server`. Se omitir, vale a
+`windows`, `wsl`, `omarchy`, `linux` ou `server`. Se omitir, vale a
 edição indicada ao iniciar o MCP, como em `setupvibe remote mcp`, depois a
 preferência salva pelo usuário e por fim a edição nativa do sistema (`windows`
 no Windows, `macos` no Mac).
@@ -11,7 +11,7 @@ no Windows, `macos` no Mac).
 ```
 
 Um agente de código consegue ler um terminal, mas não consegue adivinhar o
-estado de uma máquina. Se ele chama `setupvibe desktop doctor` e interpreta texto, cada
+estado de uma máquina. Se ele chama `setupvibe linux doctor` e interpreta texto, cada
 versão do binário pode quebrar a leitura. O servidor MCP existe para isso: o
 agente pergunta em protocolo, recebe um objeto com o mesmo envelope do `--json` e
 decide pelo exit code.
@@ -62,7 +62,7 @@ A gravação de `settings.json` continua pelo CLI, para você confirmar a altera
 ## Tools por edição
 
 Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada com
-`desktop` ou `server`.
+`linux` ou `server`.
 
 | Tool | Edições | O que faz |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada c
 | `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
 
 `setupvibe <edição> mcp --list` mostra quais a edição registra: 23 tools na
-Remote e na Windows, 22 na macOS, 21 na WSL, 24 na Omarchy e 20 na Desktop e na
+Remote e na Windows, 22 na macOS, 21 na WSL, 24 na Omarchy e 20 na Linux e na
 Server.
 
 Essas tools recebem `edition` e um objeto `operation` com o campo `action`
@@ -192,7 +192,7 @@ Além do protocolo, existe uma skill que ensina o agente a operar o SetupVibe
 pelo CLI, com dry run, envelopes e exit codes. Ela é instalada pelo skills CLI:
 
 ```bash
-setupvibe desktop skill -- add https://github.com/promovaweb/setupvibe/tree/v2/desktop/skills/setupvibe
+setupvibe linux skill -- add https://github.com/promovaweb/setupvibe/tree/v2/linux/skills/setupvibe
 ```
 
 Na edição server, o caminho termina em `server/skills/setupvibe-server`. Nas

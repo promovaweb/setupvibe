@@ -35,7 +35,7 @@ resource and the prompt.
 
 ## Session edition
 
-Every tool accepts `edition` (optional text: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; edition tools accept only the editions that register them). Without the parameter, the server uses the
+Every tool accepts `edition` (optional text: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`; edition tools accept only the editions that register them). Without the parameter, the server uses the
 edition saved by the user. Because the server was started with the `remote`
 prefix, the connection edition is Remote. An explicit call keeps the target
 visible:
@@ -567,7 +567,7 @@ same format (`{ dryRun, provider, action, target, steps[] }`) without running
 anything. An edition outside the tool, an unknown field or an invalid value
 returns `exitCode: 2` before the CLI runs; a refused host, such as Windows
 Server, returns 11. None of these tools exists when the server starts with
-`desktop` or `server`.
+`linux` or `server`.
 
 Serve routes come back with the published address only: the local target and
 any URL with credentials stay out of the reply.
@@ -621,7 +621,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Effects and permissions.** `list` only reads. Writes go to the agent's skills folder with a receipt; a copy changed outside SetupVibe is kept.
 
-**Refusals and limits.** An ID outside the catalog returns 2. The tool does not exist when the server starts with `desktop` or `server`.
+**Refusals and limits.** An ID outside the catalog returns 2. The tool does not exist when the server starts with `linux` or `server`.
 
 **Examples.**
 

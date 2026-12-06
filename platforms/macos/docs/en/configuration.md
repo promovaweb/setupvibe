@@ -1,6 +1,6 @@
 # Configuration and credentials
 
-Everything `{{bin}}` persists lives in `~/.setupvibe/`, in the macOS session account. The folder is created with mode 0700 and the data files with 0600. The editions share the folder and the `SETUPVIBE_` prefix; on a Mac that used Desktop before, the state stays valid.
+Everything `{{bin}}` persists lives in `~/.setupvibe/`, in the macOS session account. The folder is created with mode 0700 and the data files with 0600. The editions share the folder and the `SETUPVIBE_` prefix; on a Mac that used another edition before, the state stays valid.
 
 ## Files in `~/.setupvibe/`
 

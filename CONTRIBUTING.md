@@ -36,9 +36,9 @@ the Specs section of [V2.md](V2.md).
 ## Desenvolvimento do CLI
 
 Esta seção reúne o conteúdo de desenvolvimento que antes ficava em
-`desktop/docs/cli.md`, `desktop/docs/en/cli.md`, `server/docs/cli.md` e
+`linux/docs/cli.md`, `linux/docs/en/cli.md`, `server/docs/cli.md` e
 `server/docs/en/cli.md`. O manual de uso de cada comando está em
-[`desktop/docs/cli.md`](desktop/docs/cli.md) e
+[`linux/docs/cli.md`](linux/docs/cli.md) e
 [`server/docs/cli.md`](server/docs/cli.md), com a versão em inglês ao lado.
 
 ### Commands do esqueleto
@@ -60,7 +60,7 @@ instala skills. `config` ganhou `export` e `import`, `credentials` ganhou
 `rotate-key`, `mcp` ganhou `install` e `completion` também aceita
 `powershell`. A árvore completa está em `setupvibe --opencli` e
 `setupvibe-server --opencli`, e nas seções de
-[`desktop/docs/cli.md`](desktop/docs/cli.md).
+[`linux/docs/cli.md`](linux/docs/cli.md).
 
 ### Como adicionar um command
 
@@ -104,7 +104,7 @@ has the same effect as `--skill`, and the `skill` name belongs to the Vercel
 CLI that installs skills. `config` gained `export` and `import`,
 `credentials` gained `rotate-key`, `mcp` gained `install` and `completion`
 also accepts `powershell`. The full tree is in `setupvibe --opencli` and
-`setupvibe-server --opencli`, and in the sections of [`desktop/docs/en/cli.md`](desktop/docs/en/cli.md).
+`setupvibe-server --opencli`, and in the sections of [`linux/docs/en/cli.md`](linux/docs/en/cli.md).
 
 ### How to add a command
 
@@ -140,10 +140,10 @@ gravam o `~/.setupvibe/` real.
 
 | Comando | O que executa |
 | --- | --- |
-| `bun test` | todos os arquivos de `shared/tests`, `desktop/tests` e `server/tests` |
+| `bun test` | todos os arquivos de `shared/tests`, `linux/tests` e `server/tests` |
 | `bun test shared/tests` | todos os testes compartilhados, incluindo o núcleo do Termfy |
 | `bun test shared/tests/core` | o núcleo do Termfy: parser, config, credenciais, doctor, MCP, completion e componentes da TUI |
-| `bun test desktop/tests server/tests` | os dois entry points e a identidade de cada edição |
+| `bun test linux/tests server/tests` | os dois entry points e a identidade de cada edição |
 | `bun test shared/tests/auto.test.ts` | um arquivo, durante o desenvolvimento |
 | `bun run typecheck` | TypeScript sem emitir arquivos |
 | `bun run build` | `dist/setupvibe` e `dist/setupvibe-server` |
@@ -205,7 +205,7 @@ gravam o `~/.setupvibe/` real.
 
 | Arquivo | O que cobre |
 | --- | --- |
-| `desktop/tests/edition.test.ts` | entry point desktop, nome do binário, documentação e inventory |
+| `linux/tests/edition.test.ts` | entry point linux, nome do binário, documentação e inventory |
 | `server/tests/edition.test.ts` | entry point server, nome do binário, documentação e inventory |
 
 ### Cobertura
@@ -234,7 +234,7 @@ bun run scripts/tui-smoke.ts --bin dist/setupvibe-server
 
 `scripts/container-test.ts` segue a receita de container systemd do
 `DEBIAN.md`: constrói a imagem, copia `dist/<bin>`, roda `auto`, roda de novo
-para provar idempotência, exercita install, check, update e remove no desktop e
+para provar idempotência, exercita install, check, update e remove na edição `linux` e
 termina com `check`:
 
 ```bash
@@ -245,7 +245,7 @@ bun run scripts/container-test.ts --system ubuntu:24.04 --edition server --as-ro
 ```
 
 `--as-root` começa como root com `--user deploy`, o fluxo de uma VPS nova.
-`--keep` deixa o container em execução para inspeção. No desktop, o script
+`--keep` deixa o container em execução para inspeção. Na edição `linux`, o script
 também planta um `.zshrc`, um `.tmux.conf`, um `ssh_copy_id` e uma pasta do Go
 do SetupVibe 1 antes do primeiro `auto`, para testar a conversão numa máquina
 real. O Zorin não tem imagem oficial de container e é coberto pela base Ubuntu
@@ -255,7 +255,7 @@ que ele compartilha.
 
 | Workflow | Disparo | O que cobre |
 | --- | --- | --- |
-| `.github/workflows/v2.yml` | push e pull request em `v2`, tags `v2.*` e manual | `validate` (install congelado, typecheck, testes, build, cobertura e smoke da TUI nos dois binários); `containers` em Debian 12 e 13, Ubuntu 24.04, Arch e Mint 22 desktop, mais Ubuntu 24.04 e Debian 12 server como root; macOS Intel com `system`, `auto --dry-run` e `auto --profile essencial` seguido de `check`; Windows 2025 com o mesmo fluxo, completion de PowerShell para `install` e `docs inventory` e o achado `windows-health`; `release` em tags com todos os ativos, SHA256SUMS, assinatura keyless do cosign, notas do CHANGELOG e SBOM |
+| `.github/workflows/v2.yml` | push e pull request em `v2`, tags `v2.*` e manual | `validate` (install congelado, typecheck, testes, build, cobertura e smoke da TUI nos dois binários); `containers` em Debian 12 e 13, Ubuntu 24.04, Arch e Mint 22 com a edição `linux`, mais Ubuntu 24.04 e Debian 12 server como root; macOS Intel com `system`, `auto --dry-run` e `auto --profile essencial` seguido de `check`; Windows 2025 com o mesmo fluxo, completion de PowerShell para `install` e `docs inventory` e o achado `windows-health`; `release` em tags com todos os ativos, SHA256SUMS, assinatura keyless do cosign, notas do CHANGELOG e SBOM |
 | `.github/workflows/v2-full.yml` | domingo às 07:41 UTC e manual | o inventory completo no macOS Intel e no Windows Server 2025, com `auto` duas vezes e `check`, em um job de 180 minutos |
 | `.github/workflows/v2-health.yml` | diário às 06:17 UTC e manual | `inventory:health` para chaves de APT, arquivos e installers, depois `inventory:bump` como relatório de versões novas |
 | `.github/workflows/v2-macos-arm64.yml` | tags `v2.*` e manual | Apple Silicon: build, `system`, `auto --profile essencial` e `check`; fica separado porque os runners arm64 hospedados têm capacidade limitada |
@@ -277,10 +277,10 @@ Run from the repository root with Bun 1.4.5 or later. The lockfile resolves Open
 
 | Command | What it runs |
 | --- | --- |
-| `bun test` | every file in `shared/tests`, `desktop/tests` and `server/tests` |
+| `bun test` | every file in `shared/tests`, `linux/tests` and `server/tests` |
 | `bun test shared/tests` | every shared test, including the Termfy core |
 | `bun test shared/tests/core` | the Termfy core: parser, config, credentials, doctor, MCP, completion and TUI components |
-| `bun test desktop/tests server/tests` | the two entry points and each edition identity |
+| `bun test linux/tests server/tests` | the two entry points and each edition identity |
 | `bun test shared/tests/auto.test.ts` | one file, during development |
 | `bun run typecheck` | TypeScript without emitting files |
 | `bun run build` | `dist/setupvibe` and `dist/setupvibe-server` |
@@ -342,7 +342,7 @@ Run from the repository root with Bun 1.4.5 or later. The lockfile resolves Open
 
 | File | What it covers |
 | --- | --- |
-| `desktop/tests/edition.test.ts` | the desktop entry point, binary name, documentation and inventory |
+| `linux/tests/edition.test.ts` | the linux entry point, binary name, documentation and inventory |
 | `server/tests/edition.test.ts` | the server entry point, binary name, documentation and inventory |
 
 ### Coverage
@@ -371,8 +371,8 @@ bun run scripts/tui-smoke.ts --bin dist/setupvibe-server
 
 `scripts/container-test.ts` follows the systemd container recipe in
 `DEBIAN.md`: it builds the image, copies `dist/<bin>`, runs `auto`, runs it
-again to prove idempotency, exercises install, check, update and remove on the
-desktop, and ends with `check`:
+again to prove idempotency, exercises install, check, update and remove on the `linux`
+edition, and ends with `check`:
 
 ```bash
 bun run build
@@ -382,7 +382,7 @@ bun run scripts/container-test.ts --system ubuntu:24.04 --edition server --as-ro
 ```
 
 `--as-root` starts as root with `--user deploy`, the flow of a fresh VPS.
-`--keep` leaves the container running for inspection. On the desktop, the
+`--keep` leaves the container running for inspection. On the `linux` edition, the
 script also plants a SetupVibe 1 `.zshrc`, `.tmux.conf`, `ssh_copy_id` and Go
 folder before the first `auto`, so the conversion is tested in a real machine.
 Zorin has no official container image and is covered by the Ubuntu base it
@@ -392,7 +392,7 @@ shares.
 
 | Workflow | Trigger | What it covers |
 | --- | --- | --- |
-| `.github/workflows/v2.yml` | push and pull request on `v2`, tags `v2.*`, manual | `validate` (frozen install, typecheck, tests, build, coverage and TUI smoke for both binaries); `containers` on Debian 12 and 13, Ubuntu 24.04, Arch and Mint 22 desktop, plus Ubuntu 24.04 and Debian 12 server as root; macOS Intel with `system`, `auto --dry-run` and `auto --profile essencial` followed by `check`; Windows 2025 with the same flow, PowerShell completion for `install` and `docs inventory`, and the `windows-health` finding; `release` on tags with every asset, SHA256SUMS, keyless cosign signature, CHANGELOG notes and SBOM |
+| `.github/workflows/v2.yml` | push and pull request on `v2`, tags `v2.*`, manual | `validate` (frozen install, typecheck, tests, build, coverage and TUI smoke for both binaries); `containers` on Debian 12 and 13, Ubuntu 24.04, Arch and Mint 22 with the `linux` edition, plus Ubuntu 24.04 and Debian 12 server as root; macOS Intel with `system`, `auto --dry-run` and `auto --profile essencial` followed by `check`; Windows 2025 with the same flow, PowerShell completion for `install` and `docs inventory`, and the `windows-health` finding; `release` on tags with every asset, SHA256SUMS, keyless cosign signature, CHANGELOG notes and SBOM |
 | `.github/workflows/v2-full.yml` | Sunday at 07:41 UTC and manual | the whole inventory on macOS Intel and Windows Server 2025, with `auto` twice and `check`, in a 180-minute job |
 | `.github/workflows/v2-health.yml` | daily at 06:17 UTC and manual | `inventory:health` for APT keys, archives and installers, then `inventory:bump` as a report of newer versions |
 | `.github/workflows/v2-macos-arm64.yml` | tags `v2.*` and manual | Apple Silicon: build, `system`, `auto --profile essencial` and `check`; kept apart because the hosted arm64 runners are capacity constrained |

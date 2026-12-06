@@ -132,9 +132,8 @@ relógio fora da tolerância.
 
 **Sintoma.** `✗ 3.2 GB free, 10 GB needed`.
 
-**Causa.** O `init` e o `auto` exigem 10 GB livres na pasta do usuário no
-desktop e 5 GB no servidor. É o espaço para os runtimes, os caches e os
-downloads.
+**Causa.** O `init` e o `auto` exigem 10 GB livres na pasta do usuário. É o espaço para os runtimes, os
+caches e os downloads.
 
 **Comando.** Libere espaço e rode de novo. Para ver o que ocupa a pasta:
 
@@ -328,7 +327,7 @@ execução e use o CLI quando a correção exige confirmação no terminal:
 ```bash
 {{bin}} mcp --list
 {{bin}} doctor
-{{bin}} logs
+{{bin}} tui --tab logs
 ```
 
 **Exit code.** O mesmo da operação: 2 na recusa local, 3 em configuração ou

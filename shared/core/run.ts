@@ -3,7 +3,7 @@ import { output } from "./cli/output.ts";
 import { runCli, printErrorJson } from "./cli/index.ts";
 import { readSettings, getPath } from "./config/settings.ts";
 import { AppError } from "./app/errors.ts";
-import { edition, isEdition, selectEdition, type EditionId } from "./app/edition.ts";
+import { edition, FALLBACK_EDITION, isEdition, selectEdition, type EditionId } from "./app/edition.ts";
 import { ExitCode } from "./app/exit-codes.ts";
 import { commandOf, doctorPreview, HELP_VERSION_FLAGS, metadataOnly, startup } from "../startup.ts";
 import { EDITION_REQUIRED, platformEdition, savedEdition } from "../commands/edition.ts";
@@ -53,7 +53,7 @@ export async function dispatch(argv: string[], sourceEdition?: EditionId): Promi
   if (!selected && command === "tui" && !tty && !metadataOnly(argv)) {
     return fail(argv, new AppError(ExitCode.NO_TTY, "The TUI needs an interactive terminal."));
   }
-  selectEdition(selected ?? "desktop");
+  selectEdition(selected ?? FALLBACK_EDITION);
   if (saved && selected === saved && !explicit && !legacy && !sourceEdition && !tui && !metadataOnly(argv, HELP_VERSION_FLAGS) && command !== "edition" && command !== "mcp") {
     output.stderr(`Using saved edition: ${saved}.\n`);
   }

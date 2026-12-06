@@ -47,7 +47,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 
 **Saída.** `bin`, `title`, `version`, `description`, `author`, `site`, `repository`, `license`, `executable`, `runtime`, `platform`, `system`, `pid`, `dataDir` e `credits`.
 
@@ -71,7 +71,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 
 **Saída.** `codes`, com `code`, `name` e `description` de cada código.
 
@@ -95,7 +95,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `topic` | enum | não | tudo | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` ou `reference`. |
 
 **Saída.** Texto em `content[0].text`, sem `structuredContent`.
@@ -120,7 +120,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 
 **Saída.** `file`, `values` (chave em notação de ponto e valor) e `schema`.
 
@@ -144,7 +144,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `key` | string | sim | – | Chave em notação de ponto, como `output.format`. |
 
 **Saída.** `key`, `value` (ou `null`) e `exists`.
@@ -169,7 +169,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 
 **Saída.** `file`, `exists`, `masterKeySource`, `count` e `names`.
 
@@ -250,7 +250,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 
 **Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. `data` traz o Windows detectado, como no CLI.
 
@@ -274,7 +274,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `category` | string | não | – | Uma categoria do inventário. A edição WSL não aceita. |
 
 **Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. Na WSL, `data` traz `source` e `items`, como `distro list`.
@@ -299,7 +299,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `items` | string[] | não | – | Ids de itens. A edição WSL não aceita. |
 
 **Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. Na WSL, `data` é o do `doctor`, com `ready`.
@@ -324,7 +324,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `items` | string[] | sim | – | Ids de itens. |
 | `dry_run` | boolean | não | `true` | Prévia sem mudança. |
 | `force` | boolean | não | `false` | Reinstala itens que já passam no check. |
@@ -353,7 +353,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `items` | string[] | sim | – | Ids de itens. |
 | `dry_run` | boolean | não | `true` | Prévia sem mudança. |
 | `confirm` | boolean | não | `false` | A pessoa confirmou a remoção. |
@@ -383,7 +383,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `dry_run` | boolean | não | `true` | Prévia sem mudança. |
 | `confirm_security` | boolean | não | – | Confirmação do módulo de segurança da Server. |
 
@@ -409,7 +409,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 
 **Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. `data` traz os campos do `doctor`.
 
@@ -433,7 +433,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 
 **Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. Na WSL, `data` traz `client`, `firmware`, `hypervisor`, `reboot`, `installed`, `ready`, `status` e `version`.
 
@@ -457,7 +457,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 
 **Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. `data.markdown`.
 
@@ -481,7 +481,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `user` | string | não | – | Conta da Remote. A WSL não aceita. |
 | `ssh_key` | string | não | – | Chave da Remote. A WSL não aceita. |
 | `nopasswd` | boolean | não | – | Sudo sem senha da Remote. A WSL não aceita. |
@@ -509,7 +509,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `dry_run` | boolean | não | `true` | Prévia sem mudança. |
 | `confirm` | boolean | não | `false` | A pessoa confirmou a migração. |
 | `remove_legacy` | enum[] | não | – | `go`, `rbenv`, `npm-global`, `nodesource` ou `all`. |
@@ -536,7 +536,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `run` | string | não | a execução mais nova | Nome do arquivo de log, como listado em `runs`. |
 
 **Saída.** `ok`, `runs`, `run`, `events` e `failed`.
@@ -561,7 +561,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 
 **Saída.** `ok`, `installed` e o estado do cliente, pares, serve e saúde.
 
@@ -585,7 +585,7 @@ Campos de `operation`:
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Edição desta chamada. |
+| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
 | `processes` | integer | não | `8` | Quantos processos devolver, de 0 a 50. |
 
 **Saída.** `ok`, `info` e `live`.

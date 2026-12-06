@@ -26,7 +26,7 @@ O `{{bin}} doctor` é o primeiro command em qualquer falha: ele sonda cada unida
 
 **Causa.** macOS anterior ao 12, ou o binário rodando fora de um Mac.
 
-**O que fazer.** Confira a versão com `sw_vers` e atualize o macOS. Num Linux, use as edições Desktop ou Remote.
+**O que fazer.** Confira a versão com `sw_vers` e atualize o macOS. Num Linux, use as edições Linux ou Remote.
 
 ## Command Line Tools pendente
 
@@ -127,7 +127,7 @@ Esta unidade não tem reparo automático.
 
 **Sintoma.** A tela Doctor mostra achados diferentes de `{{bin}} doctor`.
 
-**Causa.** A tela e a tool `health` usam os achados compartilhados com a Desktop; o CLI usa as unidades nativas.
+**Causa.** A tela e a tool `health` usam os achados comuns, os mesmos da edição Linux; o CLI usa as unidades nativas.
 
 **O que fazer.** Para o kit do macOS, confie no CLI.
 

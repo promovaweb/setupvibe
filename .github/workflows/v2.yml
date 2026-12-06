@@ -3,8 +3,12 @@
 # - validate: typecheck, unit tests, build, the coverage thresholds and the TUI
 #   smoke test in a real terminal, on every push and pull request.
 # - containers: `setupvibe auto` for real in systemd containers, run twice to
-#   prove idempotency, then `check`.
-# - macos and windows: the binary on real runners.
+#   prove idempotency, then `check`: `linux` on Debian, Ubuntu and Mint,
+#   `server` as root.
+# - macos: the macos edition installs the essencial profile on a real runner.
+# - windows: the hosted runner is Windows Server, which the windows and wsl
+#   editions refuse (exit 11); the job checks the installer preview, the
+#   refusal and the PowerShell completion.
 # - release: on a v2.* tag, builds every binary, writes SHA256SUMS and
 #   uploads them to the GitHub Release the one-line installers read.
 name: SetupVibe 2
@@ -47,10 +51,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { system: "debian:12", edition: desktop }
-          - { system: "debian:13", edition: desktop }
-          - { system: "ubuntu:24.04", edition: desktop }
-          - { system: "linuxmintd/mint22-amd64", edition: desktop }
+          - { system: "debian:12", edition: linux }
+          - { system: "debian:13", edition: linux }
+          - { system: "ubuntu:24.04", edition: linux }
+          - { system: "linuxmintd/mint22-amd64", edition: linux }
           - { system: "ubuntu:24.04", edition: server, root: "--as-root" }
           - { system: "debian:12", edition: server, root: "--as-root" }
     steps:
@@ -82,13 +86,13 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: ./dist/setupvibe desktop system --no-update-check
-      - run: ./dist/setupvibe desktop auto --profile essencial --dry-run
+      - run: ./dist/setupvibe macos system --no-update-check
+      - run: ./dist/setupvibe macos auto --profile essencial --dry-run
       - name: auto
         env:
           # mise reads it to avoid the anonymous GitHub API limit.
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./dist/setupvibe desktop auto --profile essencial --skip-network-check && ./dist/setupvibe desktop check
+        run: ./dist/setupvibe macos auto --profile essencial --skip-network-check && ./dist/setupvibe macos check
 
   windows:
     needs: validate
@@ -102,44 +106,45 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: .\dist\setupvibe.exe desktop system --no-update-check
-      - run: .\dist\setupvibe.exe desktop auto --profile essencial --dry-run
+      - name: The windows edition refuses Windows Server
+        shell: pwsh
+        run: |
+          # The hosted runner is Windows Server; system and auto must stop with exit code 11.
+          .\dist\setupvibe.exe windows system --no-update-check
+          if ($LASTEXITCODE -ne 11) { throw "windows system returned $LASTEXITCODE on Windows Server, expected 11" }
+          .\dist\setupvibe.exe windows auto --profile essencial --dry-run --non-interactive
+          if ($LASTEXITCODE -ne 11) { throw "windows auto returned $LASTEXITCODE on Windows Server, expected 11" }
+          exit 0
       - name: Confere a prévia do instalador no Windows
         shell: pwsh
         env:
-          # The runner is Windows Server, which the Windows and WSL editions refuse.
-          SETUPVIBE_EDITION: desktop
+          SETUPVIBE_EDITION: windows
           SETUPVIBE_INSTALL_DRY_RUN: '1'
         run: |
           $env:SETUPVIBE_VERSION = (Get-Content ./package.json -Raw | ConvertFrom-Json).version
-          $preview = pwsh -NoProfile -File ./install.ps1
+          # On the real runner the installer refuses Windows Server.
+          pwsh -NoProfile -File ./install.ps1
+          if ($LASTEXITCODE -ne 11) { throw "install.ps1 must refuse Windows Server with 11, got $LASTEXITCODE" }
+          # A Windows 11 client answer from the registry lets the preview run on the Server runner.
+          function Get-ItemPropertyValue {
+            param([string]$Path, [string]$Name)
+            if ($Name -eq 'ProductType') { return 'WinNT' }
+            return '22631'
+          }
+          $preview = & ./install.ps1
           if ($LASTEXITCODE -ne 0 -or $preview -notcontains "version=$env:SETUPVIBE_VERSION") { throw "Versão divergente na prévia" }
           $env:SETUPVIBE_VERSION = '../invalida'
-          pwsh -NoProfile -File ./install.ps1
+          & ./install.ps1
           if ($LASTEXITCODE -ne 2) { throw "A versão inválida deve retornar 2" }
           exit 0
       - name: PowerShell completion
         run: |
           $env:PATH = "$PWD\dist;$env:PATH"
-          setupvibe desktop completion powershell | Out-String | Invoke-Expression
-          $words = (TabExpansion2 -inputScript "setupvibe desktop ins" -cursorColumn 21).CompletionMatches.CompletionText
+          setupvibe windows completion powershell | Out-String | Invoke-Expression
+          $words = (TabExpansion2 -inputScript "setupvibe windows ins" -cursorColumn 21).CompletionMatches.CompletionText
           if ($words -notcontains "install") { Write-Error "completion did not offer install: $words"; exit 1 }
-          $topics = (TabExpansion2 -inputScript "setupvibe desktop docs inv" -cursorColumn 26).CompletionMatches.CompletionText
+          $topics = (TabExpansion2 -inputScript "setupvibe windows docs inv" -cursorColumn 26).CompletionMatches.CompletionText
           if ($topics -notcontains "inventory") { Write-Error "completion did not offer inventory: $topics"; exit 1 }
-      - name: auto
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          .\dist\setupvibe.exe desktop auto --profile essencial --skip-network-check
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          .\dist\setupvibe.exe desktop check
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: doctor reports the Windows component store
-        run: |
-          $out = .\dist\setupvibe.exe desktop doctor --json | Out-String
-          if ($out -notmatch '"id": "windows-health"') { Write-Error "doctor did not report windows-health: $out"; exit 1 }
-          # doctor exits 3 when something else needs attention; this step only checks the finding.
-          $global:LASTEXITCODE = 0
 
   release:
     if: startsWith(github.ref, 'refs/tags/v2.')

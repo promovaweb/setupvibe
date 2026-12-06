@@ -15,7 +15,9 @@ const linux = process.platform === "linux";
 const distro = linux ? readFileSync("/etc/os-release", "utf8") : "";
 // Without a graphical session: Remote on Debian and Ubuntu, Server on other Linux systems, the native edition on macOS.
 const suggested: EditionId = process.platform === "darwin" ? "macos" :
-  linux ? (/^ID=["']?(debian|ubuntu)["']?$/m.test(distro) ? "remote" : "server") : "desktop";
+  linux ? (/^ID=["']?(debian|ubuntu)["']?$/m.test(distro) ? "remote" : "server") : "windows";
+// The edition switch goes to Linux, which runs on any supported distribution; elsewhere it keeps the native edition.
+const target: EditionId = linux ? "linux" : suggested;
 const modules = ["1", "\x1b", "2", "\x1b", "3", "\x1b", "4", "\x1b", "5", "\x1b", "6", "\x1b", "7", "\x1b", "?", "?"];
 const state = () => JSON.parse(readFileSync(join(home, "edition.json"), "utf8")).edition;
 
@@ -58,15 +60,15 @@ try {
   if (!first.includes("Choose edition") || !first.includes(suggested) || state() !== suggested) {
     throw new Error(`first launch did not suggest and save ${suggested}`);
   }
-  // The picker wraps around: take the shorter way from the suggested edition to Desktop.
+  // The picker wraps around: take the shorter way from the suggested edition to the target.
   const count = EDITIONS.length;
-  const down = (EDITIONS.indexOf("desktop") - EDITIONS.indexOf(suggested) + count) % count;
+  const down = (EDITIONS.indexOf(target) - EDITIONS.indexOf(suggested) + count) % count;
   const up = (count - down) % count;
   const arrows = Array.from({ length: Math.min(up, down) }, () => (up < down ? "\x1b[A" : "\x1b[B"));
   const second = await screen(["E", ...arrows, "\r", "q"]);
-  if (!second.includes(`[${suggested}]`) || state() !== "desktop") throw new Error("saved edition or edition switch failed");
+  if (!second.includes(`[${suggested}]`) || state() !== target) throw new Error("saved edition or edition switch failed");
   const third = await screen(["q"]);
-  if (!third.includes("[desktop]") || third.includes("Choose edition")) throw new Error("the TUI did not reopen in the saved Desktop edition");
+  if (!third.includes(`[${target}]`) || third.includes("Choose edition")) throw new Error(`the TUI did not reopen in the saved ${target} edition`);
   console.log("✓ TUI smoke test: first launch, saved edition, modules, edition switch and reopen");
 } catch (error) {
   console.error(`✗ TUI smoke test failed: ${(error as Error).message}`);

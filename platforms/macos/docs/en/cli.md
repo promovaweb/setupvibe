@@ -7,7 +7,7 @@ This page describes each command of the SetupVibe 2 macOS edition as it behaves 
 - `<value>` is required, `[value]` is optional and `...` accepts repetition.
 - Options accept `--name value` and `--name=value`. `--` ends the options.
 - Commands, options, paths and variables appear as the binary writes them, in English.
-- The macOS edition derives from Desktop: `init`, `doctor` and `ssh` are native to macOS; the other commands come from Desktop and this page records what they do on a Mac.
+- The macOS edition uses the shared development base, the same as the Linux and Remote editions: `init`, `doctor` and `ssh` are native to macOS; the other commands come from that base and this page records what they do on a Mac.
 
 ## Global options
 
@@ -30,7 +30,7 @@ Without `--json`, the result goes to stdout as text and notices go to stderr. Wi
 
 ## How to read the sections
 
-Each command has Syntax, Arguments and options, Output, Persistent effects, Permissions, Refusals and exit codes, Limits and five Examples. The Editions column of the tables uses the letters R (Remote), M (macOS), W (Windows), L (WSL), O (Omarchy), D (Desktop) and S (Server) for the editions that accept the same parameter. `{{bin}} --skill reference` prints the same tree from the registry, `{{bin}} <command> --help` shows the help of one command and `{{bin}} docs inventory` lists the macOS inventory items.
+Each command has Syntax, Arguments and options, Output, Persistent effects, Permissions, Refusals and exit codes, Limits and five Examples. The Editions column of the tables uses the letters R (Remote), M (macOS), W (Windows), WS (WSL), O (Omarchy), L (Linux) and S (Server) for the editions that accept the same parameter. `{{bin}} --skill reference` prints the same tree from the registry, `{{bin}} <command> --help` shows the help of one command and `{{bin}} docs inventory` lists the macOS inventory items.
 
 ## Commands
 
@@ -115,7 +115,7 @@ setupvibe edition set <edition>
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop`, `server` | – | yes | R, M, W, L, O, D, S | Edition saved for the current user. On a Mac, only `macos` passes the system check. |
+| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux`, `server` | – | yes | R, M, W, WS, O, L, S | Edition saved for the current user. On a Mac, only `macos` passes the system check. |
 
 ##### Options
 
@@ -127,7 +127,7 @@ On stderr, the line `Default edition: <before> → <after>` and the notice that 
 
 #### Persistent effects
 
-Writes `~/.setupvibe/edition.json`. When the previous choice was `desktop`, it keeps a copy in `~/.setupvibe/backups/`.
+Writes `~/.setupvibe/edition.json`.
 
 #### Permissions
 
@@ -154,7 +154,7 @@ setupvibe edition set macos --json   # saves and returns previous and edition
 ```
 
 ```bash
-setupvibe edition set desktop   # goes back to Desktop, which still works on a Mac
+setupvibe edition set linux   # on a Mac, exits with 11 and points to setupvibe macos
 ```
 
 ```bash
@@ -186,7 +186,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | `tui.initialTab` / `overview` | no | R, M, W, L, O, D, S | Module opened at start, for this run only. `overview` is Home. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | `tui.initialTab` / `overview` | no | R, M, W, WS, O, L, S | Module opened at start, for this run only. `overview` is Home. |
 
 #### Output
 
@@ -254,7 +254,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--no-update-check` | – | flag | `false` | no | R, M, W, L, O, D, S | Does not check the network for a newer version. |
+| `--no-update-check` | – | flag | `false` | no | R, M, W, WS, O, L, S | Does not check the network for a newer version. |
 
 #### Output
 
@@ -322,7 +322,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, W, L, O, D, S | Runs only the probe of each unit and returns the plan. Exits with 0 even with pending units. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Runs only the probe of each unit and returns the plan. Exits with 0 even with pending units. |
 | `--non-interactive` | – | flag | `false` | no | R, M, W | Opens no dialogs: without `--allow-elevation`, the Command Line Tools step does not open the `xcode-select --install` window. |
 | `--yes` | – | flag | `false` | no | R, M, W | Accepted by the parser. No effect on the macOS `init` in this version; elevation depends only on `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | no | M, W | Allows the steps that use sudo: Command Line Tools through `softwareupdate`, Homebrew and the Tailscale cask. |
@@ -394,32 +394,32 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | R, M, O, D, S | Working account created in the phase started by root. On macOS, root is refused first. Accepted by the parser. No effect on macOS. |
-| `--password-stdin` | – | flag | `false` | no | R, M, O, D, S | Reads from the pipe the password of the new account created in the root phase. Accepted by the parser. No effect on macOS. |
-| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | R, M, O, D, S | OpenSSH public key of the account created in the root phase, as text or a file. Accepted by the parser. No effect on macOS. |
-| `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | R, M, O, D, S | Writes `user.name` in the global Git settings. |
-| `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | R, M, O, D, S | Writes `user.email` in the global Git settings. |
-| `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / whole inventory | no | R, M, W, O, D, S | Inventory profile: `essencial` or `remoto`. `none` starts from an empty base. |
-| `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` | no | R, M, W, O, D, S | IDs added to the selection, comma-separated. |
-| `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` | no | R, M, W, O, D, S | IDs removed from the selection, comma-separated. |
-| `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, D, S | Key to join the tailnet after installing Tailscale. Prefer the variable, which the log masks. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, M, O, D, S | Starts Docker Swarm as a manager on the Server edition. Accepted by the parser. No effect on macOS. |
-| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, M, O, D, S | Swarm join token of the Server edition. Accepted by the parser. No effect on macOS. |
-| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | no | R, M, O, D, S | Address advertised by the Server edition Swarm. Accepted by the parser. No effect on macOS. |
-| `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, D, S | Time zone applied by the Server security module. Accepted by the parser. No effect on macOS. |
-| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | R, M, O, D, S | Restarts and resumes when the machine asks for a restart. On macOS the request is read from `/var/run/reboot-required`, which the system never creates, so the option does not restart the Mac. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, M, O, D, S | Keeps the passwordless sudo rule created in the root phase. Accepted by the parser. No effect on macOS. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, M, O, D, S | Encrypts the Server Swarm overlay network. Accepted by the parser. No effect on macOS. |
-| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | R, M, O, D, S | Registers PM2 with systemd to start at boot; the plan skips this step on macOS. Accepted by the parser. No effect on macOS. |
-| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | R, M, O, D, S | Adds `--ssh` to the `tailscale up` run with the auth key. |
-| `--config` `<file>` | – | text | – | no | R, M, W, O, D, S | Answers file in the `config export` format, without secrets. |
-| `--plan` `<file>` | – | text | – | no | R, M, W, O, D, S | Writes the plan as JSON to the file and exits without changing the machine. |
-| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Shows the plan without changing the machine. |
-| `--confirm-security` | – | flag | `false` | no | R, M, O, D, S | Confirms the firewall, fail2ban and SSH changes of the security module. Accepted by the parser. No effect on macOS, which has no such module. |
-| `--skip-network-check` | – | flag | `false` | no | R, M, O, D, S | Internal use, hidden from `--help`. Skips the network and clock check. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, D, S | Shows the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, D, S | Reuses downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, D, S | Loads an extra PEM CA bundle, for corporate networks. |
+| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | R, M, O, L, S | Working account created in the phase started by root. On macOS, root is refused first. Accepted by the parser. No effect on macOS. |
+| `--password-stdin` | – | flag | `false` | no | R, M, O, L, S | Reads from the pipe the password of the new account created in the root phase. Accepted by the parser. No effect on macOS. |
+| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | R, M, O, L, S | OpenSSH public key of the account created in the root phase, as text or a file. Accepted by the parser. No effect on macOS. |
+| `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | R, M, O, L, S | Writes `user.name` in the global Git settings. |
+| `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | R, M, O, L, S | Writes `user.email` in the global Git settings. |
+| `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / whole inventory | no | R, M, W, O, L, S | Inventory profile: `essencial` or `remoto`. `none` starts from an empty base. |
+| `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` | no | R, M, W, O, L, S | IDs added to the selection, comma-separated. |
+| `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` | no | R, M, W, O, L, S | IDs removed from the selection, comma-separated. |
+| `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, L, S | Key to join the tailnet after installing Tailscale. Prefer the variable, which the log masks. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, M, O, L, S | Starts Docker Swarm as a manager on the Server edition. Accepted by the parser. No effect on macOS. |
+| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, M, O, L, S | Swarm join token of the Server edition. Accepted by the parser. No effect on macOS. |
+| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | no | R, M, O, L, S | Address advertised by the Server edition Swarm. Accepted by the parser. No effect on macOS. |
+| `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, L, S | Time zone applied by the Server security module. Accepted by the parser. No effect on macOS. |
+| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | R, M, O, L, S | Restarts and resumes when the machine asks for a restart. On macOS the request is read from `/var/run/reboot-required`, which the system never creates, so the option does not restart the Mac. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, M, O, L, S | Keeps the passwordless sudo rule created in the root phase. Accepted by the parser. No effect on macOS. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, M, O, L, S | Encrypts the Server Swarm overlay network. Accepted by the parser. No effect on macOS. |
+| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | R, M, O, L, S | Registers PM2 with systemd to start at boot; the plan skips this step on macOS. Accepted by the parser. No effect on macOS. |
+| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | R, M, O, L, S | Adds `--ssh` to the `tailscale up` run with the auth key. |
+| `--config` `<file>` | – | text | – | no | R, M, W, O, L, S | Answers file in the `config export` format, without secrets. |
+| `--plan` `<file>` | – | text | – | no | R, M, W, O, L, S | Writes the plan as JSON to the file and exits without changing the machine. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Shows the plan without changing the machine. |
+| `--confirm-security` | – | flag | `false` | no | R, M, O, L, S | Confirms the firewall, fail2ban and SSH changes of the security module. Accepted by the parser. No effect on macOS, which has no such module. |
+| `--skip-network-check` | – | flag | `false` | no | R, M, O, L, S | Internal use, hidden from `--help`. Skips the network and clock check. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, L, S | Shows the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, L, S | Reuses downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, L, S | Loads an extra PEM CA bundle, for corporate networks. |
 
 #### Output
 
@@ -443,7 +443,7 @@ On every command, `SUCCESS` (0) means success, `GENERIC_ERROR` (1) an unexpected
 
 #### Limits
 
-The `auto` inherited from Desktop does not use the native units of the macOS `init`: for the Command Line Tools, Homebrew and the Tailscale app with dialogs and approval, run `init --allow-elevation` first. A failed step does not stop the next ones. `--only` and `--exclude` do not drop dependencies. `profile: "none"` in the file means an empty base; without `profile`, the whole inventory is selected. Graphical installs are only confirmed on a real machine.
+The `auto` of the shared base does not use the native units of the macOS `init`: for the Command Line Tools, Homebrew and the Tailscale app with dialogs and approval, run `init --allow-elevation` first. A failed step does not stop the next ones. `--only` and `--exclude` do not drop dependencies. `profile: "none"` in the file means an empty base; without `profile`, the whole inventory is selected. Graphical installs are only confirmed on a real machine.
 
 #### Examples
 
@@ -487,8 +487,8 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--category` `<id>` | – | text | all | no | R, M, W, O, D, S | Shows one category only: `system`, `languages`, `terminal`, `shell`, `devops`, `network`, `ai` or `promovaweb`. |
-| `--check` | – | flag | `false` | no | R, M, W, O, D, S | Also runs the check of each selected item. |
+| `--category` `<id>` | – | text | all | no | R, M, W, O, L, S | Shows one category only: `system`, `languages`, `terminal`, `shell`, `devops`, `network`, `ai` or `promovaweb`. |
+| `--check` | – | flag | `false` | no | R, M, W, O, L, S | Also runs the check of each selected item. |
 
 #### Output
 
@@ -553,19 +553,19 @@ Installs inventory items and their dependencies, or a mise tool outside the inve
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | – | yes | R, M, W, O, D, S | IDs from the inventory or the Promovaweb catalog. With `--external`, one mise tool, such as `terraform` or `terraform@1.13.4`. |
+| `items` | – | text (repeatable) | – | yes | R, M, W, O, L, S | IDs from the inventory or the Promovaweb catalog. With `--external`, one mise tool, such as `terraform` or `terraform@1.13.4`. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | no | R, M, D, S | Installs a mise tool outside the inventory, pins the resolved version and records it in `external.json`. |
-| `--force` | – | flag | `false` | no | R, M, O, D, S | Reinstalls items that already pass their check. |
-| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Shows the plan without changing the machine. |
-| `--confirm-security` | – | flag | `false` | no | R, M, O, D, S | Confirms the firewall, fail2ban and SSH changes of the security module. Accepted by the parser. No effect on macOS, which has no such module. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, D, S | Shows the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, D, S | Reuses downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, D, S | Loads an extra PEM CA bundle, for corporate networks. |
+| `--external` | – | flag | `false` | no | R, M, L, S | Installs a mise tool outside the inventory, pins the resolved version and records it in `external.json`. |
+| `--force` | – | flag | `false` | no | R, M, O, L, S | Reinstalls items that already pass their check. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Shows the plan without changing the machine. |
+| `--confirm-security` | – | flag | `false` | no | R, M, O, L, S | Confirms the firewall, fail2ban and SSH changes of the security module. Accepted by the parser. No effect on macOS, which has no such module. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, L, S | Shows the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, L, S | Reuses downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, L, S | Loads an extra PEM CA bundle, for corporate networks. |
 
 #### Output
 
@@ -630,17 +630,17 @@ Removes inventory items, or a tool installed with `install --external`.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | – | yes | R, M, W, O, D, S | Item IDs. With `--external`, one tool recorded in `external.json`. |
+| `items` | – | text (repeatable) | – | yes | R, M, W, O, L, S | Item IDs. With `--external`, one tool recorded in `external.json`. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | no | R, M, W, D, S | Removes a tool installed outside the inventory. |
-| `--include-native` | – | flag | `false` | no | R, M, W, O, D, S | Also removes the Homebrew packages, with `brew uninstall`. |
-| `--force` | – | flag | `false` | no | R, M, W, O, D, S | Removes an item adopted by `init` or required by another selected item. |
-| `--yes` | `-y` | flag | `false` | without a terminal, when applying | R, M, W, O, D, S | Confirms without asking. |
-| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Shows the plan without changing the machine. |
+| `--external` | – | flag | `false` | no | R, M, W, L, S | Removes a tool installed outside the inventory. |
+| `--include-native` | – | flag | `false` | no | R, M, W, O, L, S | Also removes the Homebrew packages, with `brew uninstall`. |
+| `--force` | – | flag | `false` | no | R, M, W, O, L, S | Removes an item adopted by `init` or required by another selected item. |
+| `--yes` | `-y` | flag | `false` | without a terminal, when applying | R, M, W, O, L, S | Confirms without asking. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Shows the plan without changing the machine. |
 
 #### Output
 
@@ -708,11 +708,11 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Shows the plan without changing the machine. |
-| `--confirm-security` | – | flag | `false` | no | R, M, W, O, D, S | Confirms the firewall, fail2ban and SSH changes of the security module. Accepted by the parser. No effect on macOS, which has no such module. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, W, O, D, S | Shows the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, W, O, D, S | Reuses downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, W, O, D, S | Loads an extra PEM CA bundle, for corporate networks. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Shows the plan without changing the machine. |
+| `--confirm-security` | – | flag | `false` | no | R, M, W, O, L, S | Confirms the firewall, fail2ban and SSH changes of the security module. Accepted by the parser. No effect on macOS, which has no such module. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, W, O, L, S | Shows the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, W, O, L, S | Reuses downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, W, O, L, S | Loads an extra PEM CA bundle, for corporate networks. |
 
 #### Output
 
@@ -776,7 +776,7 @@ Checks that the selected items are installed at the pinned versions.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | `selection.json` or the `essencial` profile | no | R, M, W, O, D, S | IDs to check. Without arguments, the selection; without a selection, the `essencial` profile. |
+| `items` | – | text (repeatable) | `selection.json` or the `essencial` profile | no | R, M, W, O, L, S | IDs to check. Without arguments, the selection; without a selection, the `essencial` profile. |
 
 ##### Options
 
@@ -917,8 +917,8 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, O, D, S | Shows the plan without changing the machine. |
-| `--preset` `<name>` | – | text | – | no | R, M, O, D, S | Applies a preset from `starship preset --list` to `~/.setupvibe/shell/starship.toml`. |
+| `--dry-run` | – | flag | `false` | no | R, M, O, L, S | Shows the plan without changing the machine. |
+| `--preset` `<name>` | – | text | – | no | R, M, O, L, S | Applies a preset from `starship preset --list` to `~/.setupvibe/shell/starship.toml`. |
 
 #### Output
 
@@ -986,7 +986,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, O, D, S | Shows the plan without changing the machine. |
+| `--dry-run` | – | flag | `false` | no | R, M, O, L, S | Shows the plan without changing the machine. |
 
 #### Output
 
@@ -1054,8 +1054,8 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, W, D, S | Shows the plan without changing the machine. |
-| `--remove-legacy` `<items>` | – | text | – | no | R, M, W, D, S | Without a terminal, SetupVibe 1 duplicates to remove: `go`, `rbenv`, `npm-global`, `nodesource` or `all`, comma-separated. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, L, S | Shows the plan without changing the machine. |
+| `--remove-legacy` `<items>` | – | text | – | no | R, M, W, L, S | Without a terminal, SetupVibe 1 duplicates to remove: `go`, `rbenv`, `npm-global`, `nodesource` or `all`, comma-separated. |
 
 #### Output
 
@@ -1123,8 +1123,8 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--check` | – | flag | `false` | no | R, M, W, L, O, D, S | Only reports whether a new version exists. |
-| `--channel` `<channel>` | – | `stable`, `beta` | `channel` in `config.json` / `stable` | no | R, M, W, L, O, D, S | Release channel to check. |
+| `--check` | – | flag | `false` | no | R, M, W, WS, O, L, S | Only reports whether a new version exists. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `channel` in `config.json` / `stable` | no | R, M, W, WS, O, L, S | Release channel to check. |
 
 #### Output
 
@@ -1616,7 +1616,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--output` `<file>` | – | text | stdout | no | R, M, W, L, O, D, S | Writes the report to the file. |
+| `--output` `<file>` | – | text | stdout | no | R, M, W, WS, O, L, S | Writes the report to the file. |
 
 #### Output
 
@@ -1752,10 +1752,10 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--items` | – | flag | `false` | no | R, M, W, O, D, S | Also removes the selected items installed in the user's space. |
-| `--keep-data` | – | flag | `false` | no | R, M, W, O, D, S | Keeps `~/.setupvibe/` (state, logs and backups). |
-| `--yes` | `-y` | flag | `false` | without a terminal, when applying | R, M, W, O, D, S | Confirms without asking. |
-| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Shows the plan without changing the machine. |
+| `--items` | – | flag | `false` | no | R, M, W, O, L, S | Also removes the selected items installed in the user's space. |
+| `--keep-data` | – | flag | `false` | no | R, M, W, O, L, S | Keeps `~/.setupvibe/` (state, logs and backups). |
+| `--yes` | `-y` | flag | `false` | without a terminal, when applying | R, M, W, O, L, S | Confirms without asking. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Shows the plan without changing the machine. |
 
 #### Output
 
@@ -2094,14 +2094,14 @@ Sends the public key to an already known Unix server and tests a new key-only se
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `target` | – | text | – | yes | R, M, W, O, D, S | Account and address of the server, such as `dev@vps`, `vps` or `dev@[2001:db8::1]`. |
+| `target` | – | text | – | yes | R, M, W, O, L, S | Account and address of the server, such as `dev@vps`, `vps` or `dev@[2001:db8::1]`. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--key` `<file.pub>` | – | text | `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub`, `id_rsa.pub` | no | R, M, W, O, D, S | Public key to send. Without the option, the first default key found. |
-| `--port` `<port>` | – | integer from 1 to 65535 | `22` | no | R, M, W, O, D, S | SSH server port. |
+| `--key` `<file.pub>` | – | text | `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub`, `id_rsa.pub` | no | R, M, W, O, L, S | Public key to send. Without the option, the first default key found. |
+| `--port` `<port>` | – | integer from 1 to 65535 | `22` | no | R, M, W, O, L, S | SSH server port. |
 
 #### Output
 
@@ -2436,7 +2436,7 @@ Shows the effective value of a key.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | text | – | yes | R, M, W, L, O, D, S | Key in dot notation, such as `output.format`. |
+| `key` | – | text | – | yes | R, M, W, WS, O, L, S | Key in dot notation, such as `output.format`. |
 
 ##### Options
 
@@ -2504,8 +2504,8 @@ Writes a value to `settings.json`, converted by the schema type.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | text | – | yes | R, M, W, L, O, D, S | Key in dot notation. |
-| `value` | – | text | – | yes | R, M, W, L, O, D, S | Value as text. Booleans accept true/false, yes/no, 1/0 and on/off. |
+| `key` | – | text | – | yes | R, M, W, WS, O, L, S | Key in dot notation. |
+| `value` | – | text | – | yes | R, M, W, WS, O, L, S | Value as text. Booleans accept true/false, yes/no, 1/0 and on/off. |
 
 ##### Options
 
@@ -2573,7 +2573,7 @@ Removes a key from the file; it falls back to its default, when there is one.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | text | – | yes | R, M, W, L, O, D, S | Key in dot notation. |
+| `key` | – | text | – | yes | R, M, W, WS, O, L, S | Key in dot notation. |
 
 ##### Options
 
@@ -2773,7 +2773,7 @@ Writes the selection and identity to an answers file for `config import` and `au
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | text | stdout | no | R, M, W, O, D, S | Output file. Without it, the JSON goes to stdout. |
+| `file` | – | text | stdout | no | R, M, W, O, L, S | Output file. Without it, the JSON goes to stdout. |
 
 ##### Options
 
@@ -2841,14 +2841,14 @@ Installs the items and the Git identity of a file exported on another machine.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | text | – | yes | R, M, W, O, D, S | Answers file from `config export`. |
+| `file` | – | text | – | yes | R, M, W, O, L, S | Answers file from `config export`. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Shows the plan without changing the machine. |
-| `--confirm-security` | – | flag | `false` | no | R, M, W, O, D, S | Confirms the firewall, fail2ban and SSH changes of the security module. Accepted by the parser. No effect on macOS, which has no such module. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Shows the plan without changing the machine. |
+| `--confirm-security` | – | flag | `false` | no | R, M, W, O, L, S | Confirms the firewall, fail2ban and SSH changes of the security module. Accepted by the parser. No effect on macOS, which has no such module. |
 
 #### Output
 
@@ -2980,13 +2980,13 @@ Saves or replaces a credential; the value is read without echo or from stdin.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | R, M, W, L, O, D, S | Credential name: lower-case letters, digits, dot, hyphen and underscore, such as `tailscale.authkey`. |
+| `name` | – | text | – | yes | R, M, W, WS, O, L, S | Credential name: lower-case letters, digits, dot, hyphen and underscore, such as `tailscale.authkey`. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--stdin` | – | flag | `false` | no | R, M, W, L, O, D, S | Reads the value from the first stdin line, even on a terminal. |
+| `--stdin` | – | flag | `false` | no | R, M, W, WS, O, L, S | Reads the value from the first stdin line, even on a terminal. |
 
 #### Output
 
@@ -3050,13 +3050,13 @@ Shows a masked credential; `--reveal` shows the full value.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | R, M, W, L, O, D, S | Credential name. |
+| `name` | – | text | – | yes | R, M, W, WS, O, L, S | Credential name. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--reveal` | – | flag | `false` | no | R, M, W, L, O, D, S | Prints the full value. In `--json`, the field becomes `value`. |
+| `--reveal` | – | flag | `false` | no | R, M, W, WS, O, L, S | Prints the full value. In `--json`, the field becomes `value`. |
 
 #### Output
 
@@ -3186,7 +3186,7 @@ Removes a credential from the vault.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | R, M, W, L, O, D, S | Credential name. |
+| `name` | – | text | – | yes | R, M, W, WS, O, L, S | Credential name. |
 
 ##### Options
 
@@ -3324,7 +3324,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--yes` | `-y` | flag | `false` | without interactive confirmation | R, M, W, L, O, D, S | Skips the confirmation. |
+| `--yes` | `-y` | flag | `false` | without interactive confirmation | R, M, W, WS, O, L, S | Skips the confirmation. |
 
 #### Output
 
@@ -3392,7 +3392,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--from-env` | – | flag | `false` | no | R, M, W, L, O, D, S | Uses `SETUPVIBE_MASTER_KEY` (64 hex characters) as the new key and reads the current one from `master.key`. |
+| `--from-env` | – | flag | `false` | no | R, M, W, WS, O, L, S | Uses `SETUPVIBE_MASTER_KEY` (64 hex characters) as the new key and reads the current one from `master.key`. |
 
 #### Output
 
@@ -3461,7 +3461,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--list` | – | flag | `false` | no | R, M, W, L, O, D, S | Lists tools, resources and prompts and exits, without starting the server. |
+| `--list` | – | flag | `false` | no | R, M, W, WS, O, L, S | Lists tools, resources and prompts and exits, without starting the server. |
 
 #### Output
 
@@ -3527,7 +3527,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, W, L, O, D, S | Shows the plan without changing the machine. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Shows the plan without changing the machine. |
 
 #### Output
 
@@ -3591,13 +3591,13 @@ Prints the embedded documentation, whole or by topic. It has the same effect as 
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all | no | R, M, W, L, O, D, S | Desired topic. |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all | no | R, M, W, WS, O, L, S | Desired topic. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG` / locale | no | R, M, W, L, O, D, S | Documentation language; follows `SETUPVIBE_LANG`, then `LANG`. |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG` / locale | no | R, M, W, WS, O, L, S | Documentation language; follows `SETUPVIBE_LANG`, then `LANG`. |
 
 #### Output
 
@@ -3663,11 +3663,11 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | With `--fix`, only shows the repair plan. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | With `--fix`, only shows the repair plan. |
 | `--non-interactive` | – | flag | `false` | no | M, W | Opens no dialogs, such as the `xcode-select --install` window. |
 | `--yes` | – | flag | `false` | no | M, W | Accepted by the parser. No effect on the macOS `doctor` in this version. |
 | `--allow-elevation` | – | flag | `false` | no | M, W | With `--fix`, allows the repairs that use sudo: Command Line Tools, Homebrew and Tailscale. |
-| `--fix` | – | flag | `false` | no | R, M, W, O, D, S | Applies the supported repairs and checks again. |
+| `--fix` | – | flag | `false` | no | R, M, W, O, L, S | Applies the supported repairs and checks again. |
 
 #### Output
 
@@ -3691,7 +3691,7 @@ On every command, `SUCCESS` (0) means success, `GENERIC_ERROR` (1) an unexpected
 
 #### Limits
 
-The CLI `doctor` and the MCP `doctor` tool use the native units. The TUI Doctor screen and the `health` tool show the shared Desktop findings. The Tailscale session has no automatic repair.
+The CLI `doctor` and the MCP `doctor` tool use the native units. The TUI Doctor screen and the `health` tool show the shared findings, the same as the Linux edition. The Tailscale session has no automatic repair.
 
 #### Examples
 
@@ -3731,7 +3731,7 @@ Prints the completion script generated from the registry for bash, zsh, fish or 
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | yes | R, M, W, L, O, D, S | Target shell. On macOS, the default is `zsh`. |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | yes | R, M, W, WS, O, L, S | Target shell. On macOS, the default is `zsh`. |
 
 ##### Options
 

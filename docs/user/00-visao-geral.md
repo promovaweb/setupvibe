@@ -15,7 +15,7 @@ histórico de alterações.
 | Peça | Onde vive | O que faz |
 | --- | --- | --- |
 | binário | `~/.local/bin/setupvibe` ou `/usr/local/bin/setupvibe`; no Windows, `%LOCALAPPDATA%\Programs\SetupVibe` | executa os commands, abre a TUI e serve o MCP |
-| listas de itens | `desktop/inventory.json`, `server/inventory.json`, `omarchy/inventory.json` e o kit nativo do Windows, embutidos no binário | definem cada item, a versão fixada, as dependências, o método de instalação e a verificação |
+| listas de itens | `linux/inventory.json`, `server/inventory.json`, `omarchy/inventory.json` e o kit nativo do Windows, embutidos no binário | definem cada item, a versão fixada, as dependências, o método de instalação e a verificação |
 | installers | `install.sh`, `install-server.sh` e `install.ps1` | baixam o binário do release e conferem o checksum |
 | estado | `~/.setupvibe/` | guarda a seleção, o resultado das execuções, as preferências e o cofre |
 | documentação embutida | dentro do binário | responde `--skill` e `docs` sem o repositório, por edição |
@@ -40,15 +40,15 @@ coisas diferentes em cada edição, e alguns commands só existem em uma delas.
 
 | Edição | Comando | Onde roda | Lista de itens |
 | --- | --- | --- | --- |
-| Remote | `setupvibe remote` | Debian 12 ou 13 e Ubuntu 24.04, x64 e arm64, inclusive o Debian convidado do WSL 2 e do QEMU | a lista da Desktop para Debian, Ubuntu e WSL, sem itens gráficos e sem o módulo de segurança |
-| macOS | `setupvibe macos` | macOS 12 ou mais recente, Intel e Apple Silicon | a lista da Desktop filtrada para o macOS |
+| Remote | `setupvibe remote` | Debian 12 ou 13 e Ubuntu 24.04, x64 e arm64, inclusive o Debian convidado do WSL 2 e do QEMU | a lista de desenvolvimento para Debian, Ubuntu e WSL, sem itens gráficos e sem o módulo de segurança |
+| macOS | `setupvibe macos` | macOS 12 ou mais recente, Intel e Apple Silicon | a lista de desenvolvimento filtrada para o macOS |
 | Windows | `setupvibe windows` | Windows cliente x64, build 22621 ou mais recente | o kit nativo: PowerShell, cliente OpenSSH, Git, Node.js LTS, TypeScript e Tailscale, mais os CLIs da Promovaweb com versão para Windows |
 | WSL | `setupvibe wsl` | o mesmo Windows cliente | nenhum item instalável: administra o WSL 2 e as distros do usuário |
 | Omarchy | `setupvibe omarchy` | Omarchy x64 (`/usr/share/omarchy`) | a lista própria, que preserva o que a distribuição já entrega |
-| Desktop | `setupvibe desktop` | Ubuntu, Debian, Mint, Zorin, macOS, Windows e WSL | a lista completa, mantida para instalações anteriores |
+| Linux | `setupvibe linux` | Linux com interface gráfica: Ubuntu, Debian, Mint e Zorin | a lista de desenvolvimento completa, com os itens gráficos e o módulo de segurança |
 | Server | `setupvibe server` | Ubuntu e Debian | a lista de operação, com Docker Swarm e módulo de segurança |
 
-![Escolha de edição aberta com a tecla E, com a edição Desktop sugerida](../images/tui/desktop-edicao.png)
+![Escolha de edição aberta com a tecla E, com a edição Linux sugerida](../images/tui/linux-edicao.png)
 
 A edição recusa um sistema fora do suporte com 11, `UNSUPPORTED_SYSTEM`, antes
 de qualquer alteração. As edições `windows` e `wsl` também recusam o Windows
@@ -66,14 +66,14 @@ setupvibe edition set remote   # salva a Remote para esta conta
 
 O `edition set` mostra em stderr o que muda, recusa com 11 a edição que não
 roda no sistema e com 12 uma edição diferente da Server executada como root
-fora do Windows. Ao trocar a Desktop por outra, o arquivo anterior fica em
-`~/.setupvibe/backups/`. Com a Desktop salva, `setupvibe edition` sugere a
-sucessora para o sistema (`remote` no Debian e no Ubuntu, `macos` no Mac,
-`windows` no Windows, `omarchy` no Omarchy) e não troca nada sozinho.
+fora do Windows. A troca não mexe nos itens instalados nem nas configurações
+do sistema.
 
 Sem edição no comando e sem preferência salva, o Windows usa `windows` e o
 macOS usa `macos`. No Linux, o comando sai com 15, `EDITION_REQUIRED`. A TUI,
-nesse caso, abre a escolha da edição.
+nesse caso, abre a escolha da edição e sugere `omarchy` no Omarchy, `linux`
+numa sessão gráfica, `remote` em Debian ou Ubuntu sem sessão gráfica e
+`server` nos outros Linux sem sessão gráfica.
 
 ## O ciclo de uso
 
@@ -96,7 +96,7 @@ commands.
    upgrade` atualiza o binário e `setupvibe remote remove` tira o que você não
    quer manter.
 
-![Início da TUI da edição Desktop: cartões dos módulos com o resumo de cada um e o próximo passo](../images/tui/desktop-inicio.png)
+![Início da TUI da edição Linux: cartões dos módulos com o resumo de cada um e o próximo passo](../images/tui/linux-inicio.png)
 
 No Windows, o ciclo usa os commands do kit nativo (`init`, `list`, `install`,
 `auto`, `check` e `doctor`), e o WSL usa `doctor`, `init` e `distro`. O
@@ -152,7 +152,7 @@ A edição WSL guarda o próprio estado em `~/.setupvibe/editions/wsl/`, e as
 operações de WSL e QEMU guardam travas e recibos em
 `~/.setupvibe/virtualization/`.
 
-O [apêndice de configuração](../../desktop/docs/configuration.md) lista todos os
+O [apêndice de configuração](../../linux/docs/configuration.md) lista todos os
 arquivos, os comandos que escrevem neles e o tratamento das mudanças de formato.
 
 ## Conhecimentos necessários

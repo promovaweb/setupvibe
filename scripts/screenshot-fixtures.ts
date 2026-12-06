@@ -29,7 +29,7 @@ const HOSTS: Record<EditionId, { system: "debian" | "omarchy" | "macos" | "windo
   windows: { system: "windows", name: "Windows build 26100", version: "26100", platform: "win32", headless: false },
   wsl: { system: "windows", name: "Windows build 26100", version: "26100", platform: "win32", headless: false },
   omarchy: { system: "omarchy", name: "Omarchy 4", version: "4", platform: "linux", headless: false },
-  desktop: { system: "debian", name: "Debian 13", version: "13", platform: "linux", headless: false },
+  linux: { system: "debian", name: "Debian 13", version: "13", platform: "linux", headless: false },
   server: { system: "debian", name: "Debian 13", version: "13", platform: "linux", headless: true },
 };
 
@@ -91,7 +91,7 @@ export async function prepareMachine(id: EditionId, dir: string) {
   mock.module("../shared/core/app/manifest.ts", () => ({ ...manifestModule, manifest: fixed }));
 
   const { edition, selectEdition } = await import("../shared/core/app/edition.ts");
-  await import("../desktop/src/edition.ts");
+  await import("../linux/src/edition.ts");
   await import("../server/src/edition.ts");
   await import("../omarchy/src/edition.ts");
   await import("../platforms/editions.ts");

@@ -55,7 +55,7 @@ const { tr } = await import("../shared/tui/i18n.ts");
 const { createTestRenderer } = await import("@opentui/core/testing");
 
 const inventory = edition().inventory as Inventory;
-const EDITION_NAMES: Record<EditionId, string> = { remote: "Remote", macos: "macOS", windows: "Windows", wsl: "WSL", omarchy: "Omarchy", desktop: "Desktop", server: "Server" };
+const EDITION_NAMES: Record<EditionId, string> = { remote: "Remote", macos: "macOS", windows: "Windows", wsl: "WSL", omarchy: "Omarchy", linux: "Linux", server: "Server" };
 const capabilities = edition().capabilities;
 const prefix = lang === "en" ? "en/" : "";
 const entries: FrameEntry[] = [];
@@ -335,8 +335,8 @@ await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
   if (availableScreens().some(screen => screen.id === "wsl")) await virtualFlow(ui, "wsl");
   if (availableScreens().some(screen => screen.id === "qemu")) await virtualFlow(ui, "qemu");
 });
-// The narrowest reference size, kept for the Desktop guide.
-if (id === "desktop") await capture(80, 24, async ui => {
+// The narrowest reference size, kept for the Linux guide.
+if (id === "linux") await capture(80, 24, async ui => {
   await open(ui, "logs");
   ui.save("80x24", "logs", "narrow", "09:00");
 });
@@ -349,7 +349,7 @@ if (lang === "pt-BR") {
   const commands: [string, string][] = native ? [["help", "--help"]] : [["help", "--help"], ["list", "list"], ["doctor", "doctor"]];
   if (id === "macos") commands.push(["list", "list"]);
   if (capabilities.includes("user")) commands.push(["user-list", "user list"]);
-  if (id === "desktop") commands.push(["shell", "shell --help"], ["config", "config get tui.theme"]);
+  if (id === "linux") commands.push(["shell", "shell --help"], ["config", "config get tui.theme"]);
   if (capabilities.includes("security")) commands.push(["security", "security apply --help"]);
   if (capabilities.includes("swarm")) commands.push(["swarm", "swarm token --help"]);
   if (capabilities.includes("wsl")) commands.push(["wsl", "wsl --help"]);

@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import "../../server/src/edition.ts";
 import "../../omarchy/src/edition.ts";
 import "../../platforms/editions.ts";

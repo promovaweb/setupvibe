@@ -1,9 +1,9 @@
 import omarchyJson from "../../omarchy/inventory.json";
 /** list, install, remove and update operations (spec sections 5, 6 and 8). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import desktopJson from "../../desktop/inventory.json";
+import developmentJson from "../../linux/inventory.json";
 import type { Inventory, Item } from "../inventory";
 import { describeCmd } from "../exec/runner";
 import { selectItems } from "../auto/selection";
@@ -20,8 +20,8 @@ import {
 } from "../ops/inventory-ops";
 import { ExitCode } from "../core/app/exit-codes";
 
-const desktop = desktopJson as Inventory;
-const item = (id: string) => desktop.items.find((i) => i.id === id) as Item;
+const development = developmentJson as Inventory;
+const item = (id: string) => development.items.find((i) => i.id === id) as Item;
 const HOME = "/home/test";
 
 describe("selection.json helpers", () => {
@@ -32,19 +32,19 @@ describe("selection.json helpers", () => {
   });
 
   test("outdated items are those whose inventory version changed", () => {
-    const out = outdatedItems([{ id: "node", version: "24.0.0" }, { id: "go", version: item("go").version }], desktop);
+    const out = outdatedItems([{ id: "node", version: "24.0.0" }, { id: "go", version: item("go").version }], development);
     expect(out.map((o) => [o.item.id, o.from, o.to])).toEqual([["node", "24.0.0", item("node").version]]);
   });
 
   test("dependents block removal", () => {
-    expect(dependentsOf("php", ["php", "composer", "laravel-installer"], desktop)).toEqual(["composer"]);
-    expect(dependentsOf("go", ["go", "node"], desktop)).toEqual([]);
+    expect(dependentsOf("php", ["php", "composer", "laravel-installer"], development)).toEqual(["composer"]);
+    expect(dependentsOf("go", ["go", "node"], development)).toEqual([]);
   });
 });
 
 describe("explicit selection", () => {
   test("install <items> pulls requirements in order", () => {
-    const s = selectItems({ inventory: desktop, system: "ubuntu", headless: false, ids: ["laravel-installer"] });
+    const s = selectItems({ inventory: development, system: "ubuntu", headless: false, ids: ["laravel-installer"] });
     expect(s.items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer"]);
   });
 });
@@ -111,7 +111,7 @@ describe("status", () => {
 describe("commands", () => {
   const root = join(import.meta.dir, "../..");
   const run = (args: string[]) => {
-    const p = Bun.spawnSync(["bun", "run", "desktop/src/main.ts", ...args], { cwd: root, env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: join(root, "node_modules", ".tmp-setupvibe-ops") }, stdin: "ignore" });
+    const p = Bun.spawnSync(["bun", "run", "linux/src/main.ts", ...args], { cwd: root, env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: join(root, "node_modules", ".tmp-setupvibe-ops") }, stdin: "ignore" });
     return { code: p.exitCode, stdout: p.stdout.toString() };
   };
 
@@ -119,7 +119,7 @@ describe("commands", () => {
     const r = run(["list", "--json"]);
     expect(r.code).toBe(0);
     const items = JSON.parse(r.stdout).data.items as { id: string; status: string }[];
-    expect(items.length).toBe(desktop.items.length);
+    expect(items.length).toBe(development.items.length);
     expect(items.every((i) => i.status)).toBe(true);
   });
 

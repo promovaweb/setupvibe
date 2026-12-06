@@ -24,11 +24,11 @@ test("Windows e macOS usam a edição nativa quando nenhuma edição foi salva",
 
 test("suggestions and platform and root guards", () => {
   expect(suggestedEdition(fixture, "linux")).toBe("remote");
-  expect(suggestedEdition({ ...fixture, headless: false }, "linux")).toBe("desktop");
+  expect(suggestedEdition({ ...fixture, headless: false }, "linux")).toBe("linux");
   expect(suggestedEdition({ ...fixture, system: "omarchy" }, "linux")).toBe("omarchy");
   expect(editionRefusal("server", fixture, "darwin")).toContain("Linux only");
   expect(editionRefusal("omarchy", fixture, "linux")).toContain("/usr/share/omarchy");
-  expect(rootRefusal(["install", "php"], true, "linux", "desktop")).toContain("root");
+  expect(rootRefusal(["install", "php"], true, "linux", "linux")).toContain("root");
   expect(rootRefusal(["check"], true, "linux", "omarchy")).toContain("root");
   expect(rootRefusal(["auto"], true, "linux", "server")).toBeUndefined();
   expect(legacyServerInvocation("/usr/local/bin/setupvibe-server")).toBe(true);
@@ -38,7 +38,7 @@ test("suggestions and platform and root guards", () => {
 let state: string;
 beforeEach(() => { state = mkdtempSync(join(tmpdir(), "sv-edition-")); });
 afterEach(() => {
-  selectEdition("desktop");
+  selectEdition("linux");
   rmSync(state, { force: true, recursive: true });
 });
 
@@ -65,7 +65,7 @@ async function cli(...args: string[]) {
 test("uses the saved edition without changing it during explicit runs", async () => {
   // The old field describes what ran init, and must not become the saved default.
   mkdirSync(state, { recursive: true });
-  writeFileSync(join(state, "config.json"), '{"schemaVersion":1,"edition":"desktop"}\n');
+  writeFileSync(join(state, "config.json"), '{"schemaVersion":1,"edition":"linux"}\n');
   const implicit = await cli("system", "--no-update-check");
   if (process.platform === "win32" && detectSystem(["windows"]).windowsProduct !== "WinNT") {
     expect(implicit).toMatchObject({ code: 11, stdout: { error: { message: expect.stringContaining("Windows client") } } });
@@ -76,12 +76,37 @@ test("uses the saved edition without changing it during explicit runs", async ()
     expect(await cli("skill", "--", "--help")).toMatchObject({ code: 15 });
   }
   expect((await cli("edition")).stdout.data.edition).toBeNull();
-  expect(await cli("edition", "set", "desktop")).toMatchObject({ code: 0, stdout: { data: { previous: null, edition: "desktop" } } });
-  if (process.platform === "linux") expect((await cli("server", "system", "--no-update-check")).stdout.data.edition).toBe("server");
+  // The Linux edition refuses macOS and Windows, so saving it is checked on Linux.
+  if (process.platform !== "linux") return;
+  expect(await cli("edition", "set", "linux")).toMatchObject({ code: 0, stdout: { data: { previous: null, edition: "linux" } } });
+  expect((await cli("server", "system", "--no-update-check")).stdout.data.edition).toBe("server");
   expect(await cli("system", "--no-update-check")).toMatchObject({
-    code: 0, stdout: { data: { edition: "desktop" } }, stderr: "Using saved edition: desktop.\n",
+    code: 0, stdout: { data: { edition: "linux" } }, stderr: "Using saved edition: linux.\n",
   });
-  expect((await cli("edition")).stdout.data.edition).toBe("desktop");
+  expect((await cli("edition")).stdout.data.edition).toBe("linux");
+});
+
+test("desktop is not an edition: edition set refuses it and a saved desktop counts as no edition", async () => {
+  const seven = "remote|macos|windows|wsl|omarchy|linux|server";
+  expect(await cli("edition", "set", "desktop")).toMatchObject({ code: 2, stdout: { ok: false, error: { name: "USAGE", details: { value: "desktop", accepted: seven.split("|") } } } });
+  expect(existsSync(join(state, "edition.json"))).toBe(false);
+  mkdirSync(state, { recursive: true });
+  writeFileSync(join(state, "edition.json"), '{"schemaVersion":1,"edition":"desktop"}\n');
+  expect((await cli("edition")).stdout.data).toEqual({ edition: null });
+  if (process.platform === "linux") {
+    // No edition is saved, so the first word is not an edition and the run asks for one.
+    expect(await cli("desktop", "system", "--no-update-check")).toMatchObject({ code: 15, stdout: { error: { name: "EDITION_REQUIRED", message: expect.stringContaining(seven) } } });
+    expect(await cli("system", "--no-update-check")).toMatchObject({ code: 15 });
+  }
+});
+
+test("a saved edition does not turn desktop into a command", async () => {
+  if (process.platform !== "linux") return;
+  mkdirSync(state, { recursive: true });
+  writeFileSync(join(state, "edition.json"), '{"schemaVersion":1,"edition":"server"}\n');
+  const run = await cli("desktop", "system");
+  expect(run.code).toBe(2);
+  expect(run.stdout.ok).toBe(false);
 });
 
 test("Omarchy refuses a non-Omarchy system and a graphical Server run seeks confirmation before changes", async () => {

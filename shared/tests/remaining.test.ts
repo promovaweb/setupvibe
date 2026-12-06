@@ -1,8 +1,8 @@
 /** Network settings, cache, Docker daemon, encrypted overlay, PM2 autostart, mise lock, inventory bump and SBOM (spec sections 6, 7, 11 and 17). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import desktopJson from "../../desktop/inventory.json";
+import developmentJson from "../../linux/inventory.json";
 import serverJson from "../../server/inventory.json";
 import type { Inventory, Item } from "../inventory";
 import { commandEnv, describeCmd, finalArgv } from "../exec/runner";
@@ -14,7 +14,7 @@ import { applyVersion, bumpTool } from "../../scripts/inventory-bump";
 import { sbom } from "../../scripts/sbom";
 import { fillRepoUrl } from "../../scripts/inventory-health";
 
-const desktop = desktopJson as Inventory;
+const development = developmentJson as Inventory;
 const server = serverJson as Inventory;
 const item = (inv: Inventory, id: string) => inv.items.find((i) => i.id === id) as Item;
 
@@ -48,11 +48,11 @@ describe("network settings", () => {
 });
 
 function ctx(overrides: Partial<AutoContext> = {}): AutoContext {
-  const inventory = overrides.inventory ?? desktop;
+  const inventory = overrides.inventory ?? development;
   const system = overrides.system ?? "debian";
   return {
     inventory,
-    edition: "desktop",
+    edition: "linux",
     system,
     arch: "x64",
     distro: { distro: "debian", codename: "trixie" },
@@ -71,8 +71,8 @@ function ctx(overrides: Partial<AutoContext> = {}): AutoContext {
 }
 
 describe("docker daemon", () => {
-  test("log rotation everywhere, live-restore only on the desktop, existing keys kept", () => {
-    expect(daemonSettings("desktop")).toEqual({ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" }, "live-restore": true });
+  test("log rotation everywhere, live-restore only on the Linux edition, existing keys kept", () => {
+    expect(daemonSettings("linux")).toEqual({ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" }, "live-restore": true });
     expect(daemonSettings("server")["live-restore"]).toBeUndefined();
     const merged = daemonSettings("server", { "data-root": "/srv/docker", "log-opts": { "max-size": "50m" } });
     expect(merged["data-root"]).toBe("/srv/docker");
@@ -94,7 +94,7 @@ describe("swarm and pm2 options", () => {
   });
 
   test("--pm2-autostart adds the systemd startup step", () => {
-    const selection = selectItems({ inventory: desktop, system: "debian", headless: false, ids: ["pm2"] });
+    const selection = selectItems({ inventory: development, system: "debian", headless: false, ids: ["pm2"] });
     const on = autoPlan(ctx({ selection, answers: resolveAnswers({ "pm2-autostart": true }, {}) }));
     expect(on.steps.find((s) => s.id === "pm2-autostart")!.commands[1]!.argv.join(" ")).toContain("startup systemd");
     expect(autoPlan(ctx({ selection })).steps.some((s) => s.id === "pm2-autostart")).toBe(false);
@@ -113,15 +113,15 @@ describe("swarm and pm2 options", () => {
 
 describe("inventory bump", () => {
   test("queries exact mise items, keeping series lines", () => {
-    expect(bumpTool(item(desktop, "node"))).toBe("node@24");
-    expect(bumpTool(item(desktop, "go"))).toBe("go");
-    expect(bumpTool(item(desktop, "codex"))).toBe("npm:@openai/codex");
-    expect(bumpTool(item(desktop, "php"))).toBe("php");
-    expect(bumpTool(item(desktop, "spec-kit"))).toBeUndefined();
+    expect(bumpTool(item(development, "node"))).toBe("node@24");
+    expect(bumpTool(item(development, "go"))).toBe("go");
+    expect(bumpTool(item(development, "codex"))).toBe("npm:@openai/codex");
+    expect(bumpTool(item(development, "php"))).toBe("php");
+    expect(bumpTool(item(development, "spec-kit"))).toBeUndefined();
   });
 
   test("a new version updates the check expectation", () => {
-    const next = applyVersion(item(desktop, "go"), "1.28.0");
+    const next = applyVersion(item(development, "go"), "1.28.0");
     expect(next.version).toBe("1.28.0");
     expect(next.verify.expect).toBe("go1.28.0");
   });
@@ -129,10 +129,10 @@ describe("inventory bump", () => {
 
 describe("sbom and health helpers", () => {
   test("CycloneDX components for both editions", () => {
-    const doc = sbom("2.0.0", [desktop, server], new Date("2026-11-12T00:00:00Z"));
+    const doc = sbom("2.0.0", [development, server], new Date("2026-11-12T00:00:00Z"));
     expect(doc.bomFormat).toBe("CycloneDX");
-    expect(doc.components).toHaveLength(desktop.items.length + server.items.length);
-    expect(doc.components.find((c) => c["bom-ref"] === "desktop:node")!.version).toBe(item(desktop, "node").version);
+    expect(doc.components).toHaveLength(development.items.length + server.items.length);
+    expect(doc.components.find((c) => c["bom-ref"] === "linux:node")!.version).toBe(item(development, "node").version);
   });
 
   test("repository URLs are filled per distribution", () => {
@@ -179,7 +179,7 @@ describe("windows restart and saved network settings", () => {
 
 describe("inventory bump for release archives", () => {
   const bump = require("../../scripts/inventory-bump") as typeof import("../../scripts/inventory-bump");
-  const inv = require("../../desktop/inventory.json") as import("../inventory").Inventory;
+  const inv = require("../../linux/inventory.json") as import("../inventory").Inventory;
   const fonts = inv.items.find((i) => i.id === "nerd-fonts")!;
 
   test("the repository and URL templates come from the archive entries", () => {

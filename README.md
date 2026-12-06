@@ -25,12 +25,15 @@ servidor MCP. O perfil `essencial` reúne os itens padrão de cada edição.
 
 | Edição | Sistemas |
 | --- | --- |
-| Desktop | macOS, Windows, WSL, Ubuntu, Debian, Mint e Zorin |
 | Remote | desenvolvimento por SSH em Debian ou Ubuntu |
-| Server | Debian e Ubuntu |
+| macOS | macOS |
+| Windows | Windows 11 |
+| WSL | base do WSL 2 no Windows 11 |
 | Omarchy | Omarchy em Arch Linux x64 |
+| Linux | Debian, Ubuntu, Linux Mint e Zorin com interface gráfica |
+| Server | Debian e Ubuntu |
 
-![Tela Início da edição Desktop com os sete módulos e o próximo passo](docs/images/tui/desktop-inicio.png)
+![Tela Início da edição Linux com os sete módulos e o próximo passo](docs/images/tui/linux-inicio.png)
 
 ## Instalação
 
@@ -59,16 +62,34 @@ curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/promovaw
 ## Primeiro uso
 
 Confira o plano antes de alterar a máquina e depois aplique o perfil
-`essencial`:
+`essencial` com a edição do seu sistema. No Mac:
 
 ```bash
-setupvibe desktop auto --profile essencial --dry-run
-setupvibe desktop auto --profile essencial
-setupvibe desktop check
+setupvibe macos auto --profile essencial --dry-run
+setupvibe macos auto --profile essencial
+setupvibe macos check
 ```
 
-Use `remote`, `server` ou `omarchy` no lugar de `desktop` para outra edição. No Windows e
-no macOS, um comando sem edição usa a Desktop. Abra `setupvibe` em um terminal
+No Windows 11, em um PowerShell:
+
+```powershell
+setupvibe windows auto --profile essencial --dry-run
+setupvibe windows auto --profile essencial
+setupvibe windows check
+```
+
+No Linux com interface gráfica (Debian, Ubuntu, Linux Mint e Zorin):
+
+```bash
+setupvibe linux auto --profile essencial --dry-run
+setupvibe linux auto --profile essencial
+setupvibe linux check
+```
+
+Use `remote`, `wsl`, `omarchy` ou `server` para as outras edições. Um comando
+sem edição usa a preferência salva por `setupvibe edition set <edição>`; sem
+ela, o macOS usa a edição `macos`, o Windows usa a `windows` e os outros
+sistemas pedem a edição. Abra `setupvibe` em um terminal
 interativo para usar a TUI. O [guia de instalação](docs/user/01-instalacao-e-primeiro-uso.md)
 detalha os requisitos de cada sistema.
 
@@ -82,18 +103,18 @@ detalha os requisitos de cada sistema.
   Pandoc, WeasyPrint, Playwright com Chromium, Calibre, Poppler e ImageMagick 7.
 - Agentes de código: Claude Code, Codex e OpenCode.
 
-A lista completa por sistema sai de `setupvibe desktop list`.
+A lista completa por sistema sai de `setupvibe <edição> list`, como `setupvibe linux list`.
 
 ## Documentação
 
 - [Referência de comandos](docs/comandos.md) · [Command map](docs/en/commands.md)
 - [Documentação do SetupVibe 2](docs/README.md): a linha de comando, as sete edições e onde está cada parte · [Documentation](docs/en/README.md)
-- Guias por edição: [Remote](docs/guias/remote.md), [macOS](docs/guias/macos.md), [Windows](docs/guias/windows.md), [WSL](docs/guias/wsl.md), [Omarchy](docs/guias/omarchy.md), [Desktop](docs/guias/desktop.md), [Server](docs/guias/server.md)
-- Edition guides: [Remote](docs/en/guides/remote.md), [macOS](docs/en/guides/macos.md), [Windows](docs/en/guides/windows.md), [WSL](docs/en/guides/wsl.md), [Omarchy](docs/en/guides/omarchy.md), [Desktop](docs/en/guides/desktop.md), [Server](docs/en/guides/server.md)
+- Guias por edição: [Remote](docs/guias/remote.md), [macOS](docs/guias/macos.md), [Windows](docs/guias/windows.md), [WSL](docs/guias/wsl.md), [Omarchy](docs/guias/omarchy.md), [Linux](docs/guias/linux.md), [Server](docs/guias/server.md)
+- Edition guides: [Remote](docs/en/guides/remote.md), [macOS](docs/en/guides/macos.md), [Windows](docs/en/guides/windows.md), [WSL](docs/en/guides/wsl.md), [Omarchy](docs/en/guides/omarchy.md), [Linux](docs/en/guides/linux.md), [Server](docs/en/guides/server.md)
 
 - [Guia do usuário](docs/user/README.md) e [edições do guia em PDF e EPUB](ebook/)
 - [Shell, presets do Starship e plugins](docs/user/05-shell-e-terminal.md)
-- Referência por edição: [Remote](remote/docs/README.md), [macOS](platforms/macos/docs/README.md), [Windows](platforms/windows/docs/README.md), [WSL](platforms/wsl/docs/README.md), [Omarchy](omarchy/docs/README.md), [Desktop](desktop/docs/README.md) e [Server](server/docs/README.md)
+- Referência por edição: [Remote](remote/docs/README.md), [macOS](platforms/macos/docs/README.md), [Windows](platforms/windows/docs/README.md), [WSL](platforms/wsl/docs/README.md), [Omarchy](omarchy/docs/README.md), [Linux](linux/docs/README.md) e [Server](server/docs/README.md)
 - [Arquitetura da v2](V2.md), construída com [Termfy](https://github.com/promovaweb/termfy)
 - [Instaladores e documentação histórica da v1](legacy/README.md)
 

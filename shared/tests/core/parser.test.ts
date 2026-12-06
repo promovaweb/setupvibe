@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** argv parser and registry tests. */
 import { describe, expect, test } from "bun:test";
 import { parse } from "../../core/cli/parser.ts";

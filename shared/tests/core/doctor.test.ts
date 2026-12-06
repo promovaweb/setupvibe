@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** Verifies diagnostic health, redaction and MCP parity. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -69,7 +69,7 @@ test("corrupt settings and undecryptable vault fail without exposing content", a
   expect(result.text).toContain("✗ settings");
 });
 test("CLI doctor reports TTY warnings and fails while init or settings are broken", () => {
-  const run = () => Bun.spawnSync([process.execPath, "run", "desktop/src/main.ts", "doctor", "--json"], {
+  const run = () => Bun.spawnSync([process.execPath, "run", "linux/src/main.ts", "doctor", "--json"], {
     env: { ...process.env }, stdin: "ignore",
   });
   const pending = run();

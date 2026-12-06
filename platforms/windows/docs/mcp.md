@@ -11,7 +11,7 @@ padrão; `remove`, `migrate` e as escritas das tools da edição também exigem
 `confirm: true`.
 
 Toda tool aceita o campo opcional `edition`, com `remote`, `macos`, `windows`,
-`wsl`, `omarchy`, `desktop` ou `server`; as tools da edição aceitam só as
+`wsl`, `omarchy`, `linux` ou `server`; as tools da edição aceitam só as
 edições que as registram. Sem o campo, o servidor usa a edição escolhida ao
 iniciar o MCP, depois a edição salva e, por fim, a edição nativa do sistema,
 que no Windows é `windows`.

@@ -96,8 +96,8 @@ Os grupos (`edition`, `skill`, `self`, `ssh`, `ssh key`, `config`,
 `credentials` e `mcp` com subcommands) imprimem a ajuda e saem com 2 quando
 chamados sem subcommand, salvo `edition` e `mcp`, que têm ação própria.
 
-Na coluna Edições, R é Remote, M é macOS, W é Windows, L é WSL, O é Omarchy,
-D é Desktop e S é Server. Ela diz em quais edições o mesmo parâmetro existe no
+Na coluna Edições, R é Remote, M é macOS, W é Windows, WS é WSL, O é Omarchy,
+L é Linux e S é Server. Ela diz em quais edições o mesmo parâmetro existe no
 mesmo command. A coluna Padrão mostra o valor ou a fonte consultada.
 
 ## Commands
@@ -126,7 +126,7 @@ Sem subcommand, o grupo imprime a ajuda e sai com `USAGE` (2).
 
 #### Saída
 
-Em texto, `Saved edition: <edição>` ou `No edition saved.` com a forma de escolher. Em `--json`, `data.edition` traz a edição ou `null`. Com `desktop` salva, `data.successor` sugere `windows` neste host.
+Em texto, `Saved edition: <edição>` ou `No edition saved.` com a forma de escolher. Em `--json`, `data.edition` traz a edição ou `null`. Um `edition.json` com um valor fora das sete edições, como o `desktop` de uma versão anterior do SetupVibe 2, conta como nenhuma edição salva.
 
 #### Efeitos persistentes
 
@@ -154,7 +154,7 @@ setupvibe edition   # edição salva, em texto
 ```
 
 ```powershell
-setupvibe edition --json   # edição e sucessora em JSON
+setupvibe edition --json   # edição salva em JSON, ou null
 ```
 
 ```powershell
@@ -185,7 +185,7 @@ setupvibe edition set <edition...> [options]
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop`, `server` | – | sim | R, M, W, L, O, D, S | Edição usada pela TUI e pelos commands sem prefixo. No Windows, só `windows`, `wsl` e `desktop` passam na conferência do host. |
+| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux`, `server` | – | sim | R, M, W, WS, O, L, S | Edição usada pela TUI e pelos commands sem prefixo. No Windows, só `windows` e `wsl` passam na conferência do host. |
 
 ##### Opções
 
@@ -197,7 +197,7 @@ A mudança prevista sai em stderr (`Default edition: <antes> → <depois>`). Em 
 
 #### Efeitos persistentes
 
-Grava `~/.setupvibe/edition.json`. Ao sair da `desktop`, guarda a escolha anterior em `~/.setupvibe/backups/`.
+Grava `~/.setupvibe/edition.json`.
 
 #### Permissões
 
@@ -208,7 +208,7 @@ Escrita na pasta de dados do usuário. No Windows, um PowerShell elevado também
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): edição fora da lista.
-- `UNSUPPORTED_SYSTEM` (11): a edição escolhida não roda neste host: `remote`, `macos`, `omarchy` e `server` no Windows, ou `windows` e `wsl` no Windows Server.
+- `UNSUPPORTED_SYSTEM` (11): a edição escolhida não roda neste host: `remote`, `macos`, `omarchy`, `linux` e `server` no Windows, ou `windows` e `wsl` no Windows Server.
 - `ROOT` (12): declarado para Linux e macOS como root; no Windows não ocorre.
 
 #### Limites
@@ -226,7 +226,7 @@ setupvibe edition set wsl   # distros do WSL como padrão
 ```
 
 ```powershell
-setupvibe edition set desktop   # volta à edição de compatibilidade
+setupvibe edition set linux   # recusa com 11 e indica setupvibe windows
 ```
 
 ```powershell
@@ -257,7 +257,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` | `tui.initialTab`, depois `overview` | não | R, M, W, L, O, D, S | Módulo aberto ao iniciar. `overview` é o Início; `wsl` abre as distros do host. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` | `tui.initialTab`, depois `overview` | não | R, M, W, WS, O, L, S | Módulo aberto ao iniciar. `overview` é o Início; `wsl` abre as distros do host. |
 
 #### Saída
 
@@ -325,7 +325,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--no-update-check` | – | flag | `false` | não | R, M, W, L, O, D, S | Pula a consulta de versão nova em `version.json`. |
+| `--no-update-check` | – | flag | `false` | não | R, M, W, WS, O, L, S | Pula a consulta de versão nova em `version.json`. |
 
 #### Saída
 
@@ -392,7 +392,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Só inspeciona as unidades e mostra o plano; não grava nada nem toma a trava. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Só inspeciona as unidades e mostra o plano; não grava nada nem toma a trava. |
 | `--non-interactive` | – | flag | `false` | não | R, M, W | Roda sem diálogos. Sem ela, numa sessão interativa, o WinGet pode abrir o próprio pedido de UAC. |
 | `--yes` | – | flag | `false` | não | R, M, W | Aceita pela compatibilidade com as outras edições. Nesta versão, o kit nativo não lê esta option. |
 | `--allow-elevation` | – | flag | `false` | não | M, W | Autoriza as operações de administrador: WinGet, Chocolatey e a capability `OpenSSH.Client`. Sem ela, essas unidades ficam pendentes com `SUDO_PASSWORD` (13). |
@@ -470,15 +470,15 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Só inspeciona as unidades e mostra o plano; não grava nada nem toma a trava. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Só inspeciona as unidades e mostra o plano; não grava nada nem toma a trava. |
 | `--non-interactive` | – | flag | `false` | não | W | Aceita pela simetria com o `init`; o `auto` já roda sem diálogos. |
 | `--yes` | – | flag | `false` | não | W | Aceita pela compatibilidade com as outras edições. Nesta versão, o kit nativo não lê esta option. |
 | `--allow-elevation` | – | flag | `false` | não | W | Autoriza as operações de administrador: WinGet, Chocolatey e a capability `OpenSSH.Client`. Sem ela, essas unidades ficam pendentes com `SUDO_PASSWORD` (13). |
-| `--config` `<file>` | – | caminho de arquivo JSON | – | não | R, M, W, O, D, S | Respostas de `config export`: `profile`, `only`, `exclude` e `git`. Um arquivo com credenciais é recusado. |
-| `--plan` `<file>` | – | caminho de arquivo | – | não | R, M, W, O, D, S | Grava a prévia da seleção em JSON e roda como `--dry-run`. |
-| `--profile` `<profile>` | – | `essencial`, `none` | `SETUPVIBE_PROFILE`, depois `essencial` | não | R, M, W, O, D, S | `essencial` é o kit de seis itens; `none` começa vazio e usa só `--only`. |
-| `--only` `<ids>` | – | IDs separados por vírgula | `SETUPVIBE_ONLY` | não | R, M, W, O, D, S | Acrescenta itens do catálogo, como os CLIs Promovaweb, com as dependências. |
-| `--exclude` `<ids>` | – | IDs separados por vírgula | `SETUPVIBE_EXCLUDE` | não | R, M, W, O, D, S | Tira itens da seleção. Tirar uma dependência de outro item escolhido é recusado. |
+| `--config` `<file>` | – | caminho de arquivo JSON | – | não | R, M, W, O, L, S | Respostas de `config export`: `profile`, `only`, `exclude` e `git`. Um arquivo com credenciais é recusado. |
+| `--plan` `<file>` | – | caminho de arquivo | – | não | R, M, W, O, L, S | Grava a prévia da seleção em JSON e roda como `--dry-run`. |
+| `--profile` `<profile>` | – | `essencial`, `none` | `SETUPVIBE_PROFILE`, depois `essencial` | não | R, M, W, O, L, S | `essencial` é o kit de seis itens; `none` começa vazio e usa só `--only`. |
+| `--only` `<ids>` | – | IDs separados por vírgula | `SETUPVIBE_ONLY` | não | R, M, W, O, L, S | Acrescenta itens do catálogo, como os CLIs Promovaweb, com as dependências. |
+| `--exclude` `<ids>` | – | IDs separados por vírgula | `SETUPVIBE_EXCLUDE` | não | R, M, W, O, L, S | Tira itens da seleção. Tirar uma dependência de outro item escolhido é recusado. |
 
 #### Saída
 
@@ -552,8 +552,8 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--category` `<category>` | – | `system`, `languages`, `network`, `promovaweb` | – | não | R, M, W, O, D, S | Mostra só uma categoria. Com `promovaweb`, acrescenta os projetos que ficam fora do Windows. |
-| `--check` | – | flag | `false` | não | R, M, W, O, D, S | Aceita pela compatibilidade. A lista do Windows sempre inclui o diagnóstico local. |
+| `--category` `<category>` | – | `system`, `languages`, `network`, `promovaweb` | – | não | R, M, W, O, L, S | Mostra só uma categoria. Com `promovaweb`, acrescenta os projetos que ficam fora do Windows. |
+| `--check` | – | flag | `false` | não | R, M, W, O, L, S | Aceita pela compatibilidade. A lista do Windows sempre inclui o diagnóstico local. |
 
 #### Saída
 
@@ -616,13 +616,13 @@ Instala ou adota itens do catálogo do Windows, com as dependências de cada um.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | IDs do catálogo, um ou mais | – | sim | R, M, W, O, D, S | `powershell`, `openssh-client`, `git`, `node`, `typescript`, `tailscale` ou um CLI Promovaweb (`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`). |
+| `items` | – | IDs do catálogo, um ou mais | – | sim | R, M, W, O, L, S | `powershell`, `openssh-client`, `git`, `node`, `typescript`, `tailscale` ou um CLI Promovaweb (`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`). |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Só inspeciona as unidades e mostra o plano; não grava nada nem toma a trava. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Só inspeciona as unidades e mostra o plano; não grava nada nem toma a trava. |
 | `--non-interactive` | – | flag | `false` | não | W | Roda sem diálogos. Sem ela, numa sessão interativa, o WinGet pode abrir o próprio pedido de UAC. |
 | `--yes` | – | flag | `false` | não | W | Aceita pela compatibilidade com as outras edições. Nesta versão, o kit nativo não lê esta option. |
 | `--allow-elevation` | – | flag | `false` | não | W | Autoriza as operações de administrador: WinGet, Chocolatey e a capability `OpenSSH.Client`. Sem ela, essas unidades ficam pendentes com `SUDO_PASSWORD` (13). |
@@ -695,17 +695,17 @@ Recusa a remoção no catálogo do Windows e indica o provedor de origem de cada
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | IDs do catálogo, zero ou mais | – | não | R, M, W, O, D, S | IDs que você queria remover; voltam em `details.items`. |
+| `items` | – | IDs do catálogo, zero ou mais | – | não | R, M, W, O, L, S | IDs que você queria remover; voltam em `details.items`. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | não | R, M, W, D, S | Herdada da Desktop; não tem efeito no Windows. |
-| `--include-native` | – | flag | `false` | não | R, M, W, O, D, S | Herdada da Desktop; não tem efeito no Windows. |
-| `--force` | – | flag | `false` | não | R, M, W, O, D, S | Herdada da Desktop; não tem efeito no Windows. |
-| `--yes` | `-y` | flag | `false` | não | R, M, W, O, D, S | Herdada da Desktop; não tem efeito no Windows. |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Herdada da Desktop; a recusa acontece mesmo na prévia. |
+| `--external` | – | flag | `false` | não | R, M, W, L, S | Aceita pelo parser; não tem efeito no Windows. |
+| `--include-native` | – | flag | `false` | não | R, M, W, O, L, S | Aceita pelo parser; não tem efeito no Windows. |
+| `--force` | – | flag | `false` | não | R, M, W, O, L, S | Aceita pelo parser; não tem efeito no Windows. |
+| `--yes` | `-y` | flag | `false` | não | R, M, W, O, L, S | Aceita pelo parser; não tem efeito no Windows. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Aceita pelo parser; a recusa acontece mesmo na prévia. |
 
 #### Saída
 
@@ -728,7 +728,7 @@ Nenhuma.
 
 #### Limites
 
-As options vêm do `remove` da Desktop e são aceitas pelo parser, mas não mudam a recusa.
+As options vêm do `remove` da base comum e são aceitas pelo parser, mas não mudam a recusa.
 
 #### Exemplos
 
@@ -774,11 +774,11 @@ Recusa a atualização no catálogo do Windows e indica o provedor de origem de 
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Herdada da Desktop; a recusa acontece mesmo na prévia. |
-| `--confirm-security` | – | flag | `false` | não | R, M, W, O, D, S | Herdada da Server; não tem efeito no Windows. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE`, depois `false` | não | R, M, W, O, D, S | Herdada da Desktop; não tem efeito no Windows. |
-| `--cache-dir` `<dir>` | – | pasta | `SETUPVIBE_CACHE_DIR` | não | R, M, W, O, D, S | Herdada da Desktop; não tem efeito no Windows. |
-| `--ca-file` `<file>` | – | arquivo PEM | `SETUPVIBE_CA_FILE` | não | R, M, W, O, D, S | Herdada da Desktop; não tem efeito no Windows. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Aceita pelo parser; a recusa acontece mesmo na prévia. |
+| `--confirm-security` | – | flag | `false` | não | R, M, W, O, L, S | Herdada da Server; não tem efeito no Windows. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE`, depois `false` | não | R, M, W, O, L, S | Aceita pelo parser; não tem efeito no Windows. |
+| `--cache-dir` `<dir>` | – | pasta | `SETUPVIBE_CACHE_DIR` | não | R, M, W, O, L, S | Aceita pelo parser; não tem efeito no Windows. |
+| `--ca-file` `<file>` | – | arquivo PEM | `SETUPVIBE_CA_FILE` | não | R, M, W, O, L, S | Aceita pelo parser; não tem efeito no Windows. |
 
 #### Saída
 
@@ -841,7 +841,7 @@ Confere o executável e a versão de cada item escolhido no Windows, sem reparar
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | IDs do catálogo, zero ou mais | seleção salva, depois o kit `essencial` | não | R, M, W, O, D, S | Itens a conferir, com as dependências. |
+| `items` | – | IDs do catálogo, zero ou mais | seleção salva, depois o kit `essencial` | não | R, M, W, O, L, S | Itens a conferir, com as dependências. |
 
 ##### Opções
 
@@ -914,8 +914,8 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, D, S | Mostra o plano sem gravar nada. |
-| `--remove-legacy` `<items>` | – | `go`, `rbenv`, `npm-global`, `nodesource` ou `all`, separados por vírgula | – | não | R, M, W, D, S | Duplicatas do SetupVibe 1 a remover sem terminal. São caminhos do Linux; no Windows, normalmente não há o que remover. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, L, S | Mostra o plano sem gravar nada. |
+| `--remove-legacy` `<items>` | – | `go`, `rbenv`, `npm-global`, `nodesource` ou `all`, separados por vírgula | – | não | R, M, W, L, S | Duplicatas do SetupVibe 1 a remover sem terminal. São caminhos do Linux; no Windows, normalmente não há o que remover. |
 
 #### Saída
 
@@ -984,8 +984,8 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--check` | – | flag | `false` | não | R, M, W, L, O, D, S | Só informa se existe versão nova. |
-| `--channel` `<channel>` | – | `stable`, `beta` | `channel` de `config.json`, depois `stable` | não | R, M, W, L, O, D, S | Canal de release consultado. |
+| `--check` | – | flag | `false` | não | R, M, W, WS, O, L, S | Só informa se existe versão nova. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `channel` de `config.json`, depois `stable` | não | R, M, W, WS, O, L, S | Canal de release consultado. |
 
 #### Saída
 
@@ -1433,7 +1433,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--output` `<file>` | – | caminho de arquivo | stdout | não | R, M, W, L, O, D, S | Grava o relatório no arquivo em vez de imprimir. |
+| `--output` `<file>` | – | caminho de arquivo | stdout | não | R, M, W, WS, O, L, S | Grava o relatório no arquivo em vez de imprimir. |
 
 #### Saída
 
@@ -1567,10 +1567,10 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--items` | – | flag | `false` | não | R, M, W, O, D, S | Remove também os itens escolhidos, pelo plano de remoção comum. |
-| `--keep-data` | – | flag | `false` | não | R, M, W, O, D, S | Mantém `~/.setupvibe` (estado, logs e backups); remove só `~/.setupvibe/shell`. |
-| `--yes` | `-y` | flag | `false` | não | R, M, W, O, D, S | Não pede confirmação. Obrigatória sem terminal. |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra os passos sem apagar nada. |
+| `--items` | – | flag | `false` | não | R, M, W, O, L, S | Remove também os itens escolhidos, pelo plano de remoção comum. |
+| `--keep-data` | – | flag | `false` | não | R, M, W, O, L, S | Mantém `~/.setupvibe` (estado, logs e backups); remove só `~/.setupvibe/shell`. |
+| `--yes` | `-y` | flag | `false` | não | R, M, W, O, L, S | Não pede confirmação. Obrigatória sem terminal. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra os passos sem apagar nada. |
 
 #### Saída
 
@@ -1907,14 +1907,14 @@ Envia a chave pública a um servidor Unix já conhecido e testa uma sessão nova
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `target` | – | `usuário@host` | – | sim | R, M, W, O, D, S | Conta e endereço do servidor SSH, sem espaço e sem começar por `-`. |
+| `target` | – | `usuário@host` | – | sim | R, M, W, O, L, S | Conta e endereço do servidor SSH, sem espaço e sem começar por `-`. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--key` `<file.pub>` | – | arquivo `.pub` | a primeira de `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub`, `id_rsa.pub` | não | R, M, W, O, D, S | Chave pública a enviar e testar. |
-| `--port` `<port>` | – | inteiro de 1 a 65535 | `22` | não | R, M, W, O, D, S | Porta do servidor SSH. |
+| `--key` `<file.pub>` | – | arquivo `.pub` | a primeira de `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub`, `id_rsa.pub` | não | R, M, W, O, L, S | Chave pública a enviar e testar. |
+| `--port` `<port>` | – | inteiro de 1 a 65535 | `22` | não | R, M, W, O, L, S | Porta do servidor SSH. |
 
 #### Saída
 
@@ -2256,7 +2256,7 @@ Lê o valor efetivo de uma chave.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | chave do schema | – | sim | R, M, W, L, O, D, S | Chave com ponto, como `tui.language`. Lista em `{{bin}} config schema`. |
+| `key` | – | chave do schema | – | sim | R, M, W, WS, O, L, S | Chave com ponto, como `tui.language`. Lista em `{{bin}} config schema`. |
 
 ##### Opções
 
@@ -2326,8 +2326,8 @@ Grava uma preferência em `settings.json`, convertida para o tipo do schema.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | chave do schema | – | sim | R, M, W, L, O, D, S | Chave com ponto, como `tui.language`. Lista em `{{bin}} config schema`. |
-| `value` | – | texto, `true`/`false` ou valor da lista | – | sim | R, M, W, L, O, D, S | Valor novo, conferido pelo tipo da chave. |
+| `key` | – | chave do schema | – | sim | R, M, W, WS, O, L, S | Chave com ponto, como `tui.language`. Lista em `{{bin}} config schema`. |
+| `value` | – | texto, `true`/`false` ou valor da lista | – | sim | R, M, W, WS, O, L, S | Valor novo, conferido pelo tipo da chave. |
 
 ##### Opções
 
@@ -2399,7 +2399,7 @@ Alias do command: `rm`.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | chave do schema | – | sim | R, M, W, L, O, D, S | Chave com ponto, como `tui.language`. Lista em `{{bin}} config schema`. |
+| `key` | – | chave do schema | – | sim | R, M, W, WS, O, L, S | Chave com ponto, como `tui.language`. Lista em `{{bin}} config schema`. |
 
 ##### Opções
 
@@ -2599,7 +2599,7 @@ Grava a seleção e a identidade do Git como arquivo de respostas para `config i
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | caminho de arquivo, opcional | stdout | não | R, M, W, O, D, S | Destino do arquivo de respostas. |
+| `file` | – | caminho de arquivo, opcional | stdout | não | R, M, W, O, L, S | Destino do arquivo de respostas. |
 
 ##### Opções
 
@@ -2666,14 +2666,14 @@ Instala os itens e a identidade do Git de um arquivo exportado em outra máquina
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | caminho de arquivo | – | sim | R, M, W, O, D, S | Arquivo de `config export`. |
+| `file` | – | caminho de arquivo | – | sim | R, M, W, O, L, S | Arquivo de `config export`. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano sem instalar. |
-| `--confirm-security` | – | flag | `false` | não | R, M, W, O, D, S | Herdada da Server; não tem efeito no Windows. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano sem instalar. |
+| `--confirm-security` | – | flag | `false` | não | R, M, W, O, L, S | Herdada da Server; não tem efeito no Windows. |
 
 #### Saída
 
@@ -2812,13 +2812,13 @@ Grava ou substitui uma credencial. O valor é lido sem eco ou pelo stdin.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | nome com letras, dígitos, `.`, `_` ou `-` | – | sim | R, M, W, L, O, D, S | Nome da credencial no cofre. |
+| `name` | – | nome com letras, dígitos, `.`, `_` ou `-` | – | sim | R, M, W, WS, O, L, S | Nome da credencial no cofre. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--stdin` | – | flag | `false` | não | R, M, W, L, O, D, S | Lê a primeira linha do stdin em vez do terminal. |
+| `--stdin` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lê a primeira linha do stdin em vez do terminal. |
 
 #### Saída
 
@@ -2886,13 +2886,13 @@ Mostra uma credencial mascarada ou, com `--reveal`, o valor.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | nome com letras, dígitos, `.`, `_` ou `-` | – | sim | R, M, W, L, O, D, S | Nome da credencial no cofre. |
+| `name` | – | nome com letras, dígitos, `.`, `_` ou `-` | – | sim | R, M, W, WS, O, L, S | Nome da credencial no cofre. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--reveal` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o valor completo. |
+| `--reveal` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o valor completo. |
 
 #### Saída
 
@@ -3032,7 +3032,7 @@ Alias do command: `rm`.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | nome com letras, dígitos, `.`, `_` ou `-` | – | sim | R, M, W, L, O, D, S | Nome da credencial no cofre. |
+| `name` | – | nome com letras, dígitos, `.`, `_` ou `-` | – | sim | R, M, W, WS, O, L, S | Nome da credencial no cofre. |
 
 ##### Opções
 
@@ -3173,7 +3173,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--yes` | `-y` | flag | `false` | não | R, M, W, L, O, D, S | Não pede confirmação. |
+| `--yes` | `-y` | flag | `false` | não | R, M, W, WS, O, L, S | Não pede confirmação. |
 
 #### Saída
 
@@ -3244,7 +3244,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--from-env` | – | flag | `false` | não | R, M, W, L, O, D, S | Usa `SETUPVIBE_MASTER_KEY` como chave nova; a atual vem de `master.key`. |
+| `--from-env` | – | flag | `false` | não | R, M, W, WS, O, L, S | Usa `SETUPVIBE_MASTER_KEY` como chave nova; a atual vem de `master.key`. |
 
 #### Saída
 
@@ -3315,7 +3315,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--list` | – | flag | `false` | não | R, M, W, L, O, D, S | Lista o catálogo e sai. |
+| `--list` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lista o catálogo e sai. |
 
 Sem subcommand, o grupo imprime a ajuda e sai com `USAGE` (2).
 
@@ -3384,7 +3384,7 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra os passos sem configurar. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra os passos sem configurar. |
 
 #### Saída
 
@@ -3448,13 +3448,13 @@ Imprime a documentação embutida da edição, inteira ou por tópico.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos | não | R, M, W, L, O, D, S | Tópico a imprimir. |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos | não | R, M, W, WS, O, L, S | Tópico a imprimir. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG`, depois `tui.language` | não | R, M, W, L, O, D, S | Idioma do texto. |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG`, depois `tui.language` | não | R, M, W, WS, O, L, S | Idioma do texto. |
 
 #### Saída
 
@@ -3520,12 +3520,12 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Só inspeciona; com `--repair-windows`, mostra o plano do DISM e do `sfc`. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Só inspeciona; com `--repair-windows`, mostra o plano do DISM e do `sfc`. |
 | `--non-interactive` | – | flag | `false` | não | M, W | Roda o reparo sem diálogos. |
 | `--yes` | – | flag | `false` | não | M, W | Aceita pela compatibilidade com as outras edições. Nesta versão, o kit nativo não lê esta option. |
 | `--allow-elevation` | – | flag | `false` | não | M, W | Autoriza as operações de administrador no `--fix`. O `--repair-windows` não confere esta option. |
-| `--fix` | – | flag | `false` | não | R, M, W, O, D, S | Repara as unidades pendentes, como o `init`. |
-| `--repair-windows` | – | flag | `false` | não | R, W, O, D, S | Roda `DISM /Online /Cleanup-Image /RestoreHealth` e depois `sfc /scannow`, cada um com limite de duas horas. |
+| `--fix` | – | flag | `false` | não | R, M, W, O, L, S | Repara as unidades pendentes, como o `init`. |
+| `--repair-windows` | – | flag | `false` | não | R, W, O, L, S | Roda `DISM /Online /Cleanup-Image /RestoreHealth` e depois `sfc /scannow`, cada um com limite de duas horas. |
 
 #### Saída
 
@@ -3595,7 +3595,7 @@ Imprime o script de autocompletar para bash, zsh, fish ou PowerShell.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R, M, W, L, O, D, S | Shell de destino. |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R, M, W, WS, O, L, S | Shell de destino. |
 
 ##### Opções
 

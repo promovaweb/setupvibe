@@ -28,7 +28,7 @@ Tools that change the machine run the CLI in another process and return its enve
 
 - `{}`: binary identity
 - `{"edition":"macos"}`: explicit edition
-- `{"edition":"desktop"}`: same answer through Desktop
+- `{"edition":"linux"}`: same answer through the Linux edition
 - `{"edition":"omarchy"}`: the identity does not depend on the edition
 - `{"edition":"remote"}`: works on any system, without checking the machine
 
@@ -42,14 +42,14 @@ Tools that change the machine run the CLI in another process and return its enve
 
 **Effects and permissions.** Read-only. Needs no sudo.
 
-**Refusals and limits.** No refusal of its own. The `EDITION_REQUIRED` description names only four editions.
+**Refusals and limits.** No refusal of its own. The `EDITION_REQUIRED` description lists the seven editions.
 
 **Examples.**
 
 - `{}`: full table
 - `{"edition":"macos"}`: explicit edition
 - `{"edition":"remote"}`: the same table on Remote
-- `{"edition":"desktop"}`: the table is the same in every edition
+- `{"edition":"linux"}`: the table is the same in every edition
 - `{"edition":"windows"}`: also answers outside Windows
 
 ### Tool `skill`
@@ -89,7 +89,7 @@ Tools that change the machine run the CLI in another process and return its enve
 - `{}`: every key
 - `{"edition":"macos"}`: explicit edition
 - `{"edition":"omarchy"}`: the file is the same on Omarchy
-- `{"edition":"desktop"}`: the file is the same in every edition
+- `{"edition":"linux"}`: the file is the same in every edition
 - `{"edition":"remote"}`: answers outside Linux
 
 ### Tool `config_get`
@@ -129,7 +129,7 @@ Tools that change the machine run the CLI in another process and return its enve
 - `{}`: vault status
 - `{"edition":"macos"}`: explicit edition
 - `{"edition":"omarchy"}`: the vault is the same on Omarchy
-- `{"edition":"desktop"}`: the vault is the same in every edition
+- `{"edition":"linux"}`: the vault is the same in every edition
 - `{"edition":"remote"}`: answers outside Linux
 
 ### Tool `edition_skills`
@@ -189,7 +189,7 @@ Tools that change the machine run the CLI in another process and return its enve
 - `{}`: detected system
 - `{"edition":"macos"}`: explicit edition
 - `{"edition":"windows"}`: on a Mac, exits with exitCode 11
-- `{"edition":"desktop"}`: reading through Desktop
+- `{"edition":"linux"}`: on a Mac, exits with exitCode 11 and points to `setupvibe macos`
 - `{"edition":"remote"}`: on a Mac, exits with exitCode 11
 
 ### Tool `list`
@@ -302,14 +302,14 @@ Tools that change the machine run the CLI in another process and return its enve
 
 **Effects and permissions.** Read-only. Needs no sudo.
 
-**Refusals and limits.** Outside a Mac with the macOS edition: `UNSUPPORTED_SYSTEM` (11). Server running as root: `ROOT` (12). On macOS the findings are the ones shared with Desktop, not the native `doctor` units. A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+**Refusals and limits.** Outside a Mac with the macOS edition: `UNSUPPORTED_SYSTEM` (11). Server running as root: `ROOT` (12). On macOS the findings are the shared ones, the same as the Linux edition, not the native `doctor` units. A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
 
 **Examples.**
 
 - `{}`: findings
 - `{"edition":"macos"}`: explicit edition
 - `{"edition":"windows"}`: on a Mac, exits with exitCode 11
-- `{"edition":"desktop"}`: same findings through Desktop
+- `{"edition":"linux"}`: on a Mac, exits with exitCode 11 and points to `setupvibe macos`
 - `{"edition":"server"}`: on a Mac, exits with exitCode 11
 
 ### Tool `doctor`
@@ -329,7 +329,7 @@ Tools that change the machine run the CLI in another process and return its enve
 - `{}`: native units
 - `{"edition":"macos"}`: explicit edition
 - `{"edition":"windows"}`: on a Mac, exits with exitCode 11
-- `{"edition":"desktop"}`: Desktop doctor on a Mac
+- `{"edition":"linux"}`: on a Mac, exits with exitCode 11 and points to `setupvibe macos`
 - `{"edition":"remote"}`: on a Mac, exits with exitCode 11
 
 ### Tool `report`
@@ -349,7 +349,7 @@ Tools that change the machine run the CLI in another process and return its enve
 - `{}`: report
 - `{"edition":"macos"}`: explicit edition
 - `{"edition":"windows"}`: on a Mac, exits with exitCode 11
-- `{"edition":"desktop"}`: report through Desktop
+- `{"edition":"linux"}`: on a Mac, exits with exitCode 11 and points to `setupvibe macos`
 - `{"edition":"remote"}`: on a Mac, exits with exitCode 11
 
 ### Tool `init`
@@ -429,7 +429,7 @@ Tools that change the machine run the CLI in another process and return its enve
 - `{}`: tailnet state
 - `{"edition":"macos"}`: explicit edition
 - `{"edition":"windows"}`: on a Mac, exits with exitCode 11
-- `{"edition":"desktop"}`: reading through Desktop
+- `{"edition":"linux"}`: on a Mac, exits with exitCode 11 and points to `setupvibe macos`
 - `{"edition":"server"}`: on a Mac, exits with exitCode 11
 
 ### Tool `machine`
@@ -599,6 +599,6 @@ Tools that change the machine run the CLI in another process and return its enve
 ## Limits
 
 - The `init` tool does not pass `--allow-elevation`: Command Line Tools, Homebrew and the Tailscale app stay for the terminal.
-- The `health` tool shows the findings shared with Desktop; the `doctor` tool shows the native units.
+- The `health` tool shows the shared findings, the same as the Linux edition; the `doctor` tool shows the native units.
 - The `user`, `ssh_key` and `nopasswd` fields of the `init` tool and `confirm_security` of `install` and `update` come from other editions.
 - macOS permission approval and Tailscale sign-in do not go through MCP and are only confirmed on the Mac.

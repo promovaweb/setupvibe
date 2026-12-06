@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** Tests list selection, activation, boundaries and scrolling by rendered frames. */
 import { expect, test } from "bun:test";
 import { createTestRenderer } from "@opentui/core/testing";

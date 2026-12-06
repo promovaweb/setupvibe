@@ -24,7 +24,7 @@ export interface RequirementCheck {
 }
 
 /** Free disk space required in the home folder, in GB (spec section 17). */
-export const MIN_DISK_GB = { desktop: 10, remote: 10, macos: 10, windows: 10, wsl: 10, server: 5, omarchy: 10 } as const;
+export const MIN_DISK_GB = { linux: 10, remote: 10, macos: 10, windows: 10, wsl: 10, server: 5, omarchy: 10 } as const;
 
 /** Memory below which the remoto profile adds swap, in GB. */
 export const LOW_MEMORY_GB = 2;

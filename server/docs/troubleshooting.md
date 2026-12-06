@@ -320,7 +320,7 @@ execução e use o CLI quando a correção exige confirmação no terminal:
 ```bash
 {{bin}} mcp --list
 {{bin}} doctor
-{{bin}} logs
+{{bin}} tui --tab logs
 ```
 
 **Exit code.** O mesmo da operação: 2 na recusa local, 3 em configuração ou

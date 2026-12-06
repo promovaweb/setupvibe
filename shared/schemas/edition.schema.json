@@ -16,7 +16,7 @@
         "windows",
         "wsl",
         "omarchy",
-        "desktop",
+        "linux",
         "server"
       ],
       "description": "Edition selected explicitly for commands and the TUI."

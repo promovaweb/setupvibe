@@ -7,12 +7,12 @@ do executável:
 
 | Edição | Lista |
 | --- | --- |
-| `remote` | `desktop/inventory.json` filtrado para Debian, Ubuntu e WSL, sem itens gráficos e sem o módulo de segurança |
-| `macos` | `desktop/inventory.json` filtrado para o macOS |
+| `remote` | `linux/inventory.json` filtrado para Debian, Ubuntu e WSL, sem itens gráficos e sem o módulo de segurança |
+| `macos` | `linux/inventory.json` filtrado para o macOS |
 | `windows` | o kit nativo do Windows, descrito no capítulo [Windows e WSL](09-windows-e-wsl.md) |
 | `wsl` | nenhuma: a edição administra distros, e os itens entram com `setupvibe remote` dentro delas |
 | `omarchy` | `omarchy/inventory.json` |
-| `desktop` | `desktop/inventory.json` inteiro |
+| `linux` | `linux/inventory.json` filtrado para Debian, Ubuntu, Mint e Zorin, com os itens gráficos e o módulo de segurança |
 | `server` | `server/inventory.json` |
 
 Os exemplos deste capítulo usam a Remote. No macOS e no Omarchy, troque o
@@ -48,7 +48,7 @@ com a máquina, use `check`.
 ordem que a lista define. Um item que já passa na verificação é pulado e o
 motivo aparece na saída.
 
-![Inventário da edição Desktop com um item marcado para instalar](../images/tui/desktop-inventario.png)
+![Inventário da edição Linux com um item marcado para instalar](../images/tui/linux-inventario.png)
 
 ```bash
 setupvibe remote install docker
@@ -148,7 +148,7 @@ setupvibe remote check node || echo "rode: setupvibe remote install node"
 verificação ao lado de cada item selecionado. É útil para ver o que está fora da
 versão sem rodar `check` duas vezes.
 
-![Inventário da edição Desktop com o filtro de status em para instalar](../images/tui/desktop-inventario-filtro.png)
+![Inventário da edição Linux com o filtro de status em para instalar](../images/tui/linux-inventario-filtro.png)
 
 ## Ferramenta fora da lista
 
@@ -170,7 +170,7 @@ setupvibe remote remove --external terraform
 
 ## Ebooks, PDFs e imagens
 
-O perfil `essencial` das edições Remote, macOS, Omarchy e Desktop instala as
+O perfil `essencial` das edições Remote, macOS, Omarchy e Linux instala as
 ferramentas que geram e conferem ebooks e recortam fotos. Com elas, você gera PDF, EPUB e MOBI a
 partir de Markdown e prepara capas sem instalar nada à parte.
 
@@ -190,9 +190,7 @@ O método muda por sistema. Debian, Ubuntu, Mint e Zorin usam pacotes do APT, e
 o ImageMagick 7 vem pelo mise, porque o Ubuntu 24.04 e o Debian 12 ainda
 entregam o 6, sem o comando `magick`. No macOS, as ferramentas vêm pelo Homebrew, e o `xmllint` e o
 `unzip` já fazem parte do sistema. No Omarchy, tudo passa pelo gerenciador de
-pacotes da distribuição. Na edição Desktop no Windows, o WinGet instala Pandoc,
-Poppler, Calibre, ImageMagick e UnZip, e o mise instala WeasyPrint, Fontconfig
-e `xmllint`. O kit nativo da edição `windows` não traz esse grupo: para ele,
+pacotes da distribuição. O kit nativo da edição `windows` não traz esse grupo: para ele,
 use a Remote numa distro do WSL.
 
 O Playwright fica fixado na versão 1.63.0, numa pasta própria em
@@ -211,13 +209,6 @@ Para recortar uma foto nos dois formatos de capa do blog:
 magick foto.jpg -resize 1200x800^ -gravity center -extent 1200x800 capa.jpg
 magick foto.jpg -resize 1200x500^ -gravity center -extent 1200x500 miniatura.jpg
 ```
-
-Na edição Desktop no Windows, o Git for Windows traz um `pdftotext` do Xpdf em
-`C:\Program Files\Git\mingw64\bin`. Quando essa pasta está no `PATH` antes do
-Poppler, o `pdftotext` que responde é o do Xpdf. O `check` confere o Poppler
-pelo `pdftocairo` e pelo `pdfunite`, que o Xpdf não tem. Se um script precisar
-do `pdftotext` do Poppler, rode `where pdftotext` e deixe a pasta do Poppler
-primeiro no `PATH`.
 
 Para conferir só esse grupo:
 

@@ -37,7 +37,7 @@ and today only changes by editing the file.
 | --- | --- |
 | `schemaVersion` | format version; an older binary refuses a newer file and asks for `upgrade` |
 | `user` | working user created or adopted |
-| `edition` | edition that ran `init`: `desktop` or `server` |
+| `edition` | edition that ran `init`: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server` |
 | `system` | detected system (`ubuntu`, `debian`, `mint`, `zorin`, `arch`, `omarchy`, `macos`, `windows` or `wsl`) |
 | `init` | `done`, `at` and the version that completed `init` |
 | `git` | `name` and `email` used when the global Git identity was empty |
@@ -270,7 +270,7 @@ response.
 
 | Variable | Effect |
 | --- | --- |
-| `SETUPVIBE_EDITION` | edition handed to the installed binary: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; an edition in the first argument wins |
+| `SETUPVIBE_EDITION` | edition handed to the installed binary: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`; an edition in the first argument wins |
 | `SETUPVIBE_CHANNEL` | channel read from `version.json`: `stable` (default) or `beta` |
 | `SETUPVIBE_VERSION` | exact version to download, instead of the channel version |
 | `SETUPVIBE_INSTALL_DIR` | binary folder; the default is `~/.local/bin`, or `/usr/local/bin` as root |

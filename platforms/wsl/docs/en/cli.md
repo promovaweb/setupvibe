@@ -48,7 +48,7 @@ The process exit code always equals `error.code`. The WSL commands (`doctor`, `i
 
 ## How to read the command sections
 
-Every command follows the same order: purpose, syntax, the table of arguments and options, text output and the `data` of the `--json` envelope, persistent effects, permissions, refusals with exit codes, limits and five examples. In the tables, `–` marks an empty cell and `flag` marks an option without a value. The Editions column uses the letters R (Remote), M (macOS), W (Windows), L (WSL), O (Omarchy), D (Desktop) and S (Server) of the editions that have the parameter in that command.
+Every command follows the same order: purpose, syntax, the table of arguments and options, text output and the `data` of the `--json` envelope, persistent effects, permissions, refusals with exit codes, limits and five examples. In the tables, `–` marks an empty cell and `flag` marks an option without a value. The Editions column uses the letters R (Remote), M (macOS), W (Windows), WS (WSL), O (Omarchy), L (Linux) and S (Server) of the editions that have the parameter in that command.
 
 Groups (`edition`, `config`, `credentials`, `mcp` and `distro`) print the help and exit with 2 when called without a subcommand, except `edition` and `mcp`, which have an action of their own.
 
@@ -76,7 +76,7 @@ None.
 
 #### Output
 
-Text: `Saved edition: <edition>` or a notice that no edition is saved. `data.edition` holds the edition or `null`. With `desktop` saved, `data.successor` holds the suggested replacement (`windows` on Windows).
+Text: `Saved edition: <edition>` or a notice that no edition is saved. `data.edition` holds the edition or `null`. An `edition.json` with a value outside the seven editions, such as the `desktop` of an earlier SetupVibe 2 build, counts as no saved edition.
 
 #### Persistent effects
 
@@ -132,7 +132,7 @@ setupvibe edition set <edition>
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop`, `server` | – | yes | R, M, W, L, O, D, S | Edition used by the TUI and by commands that omit the edition. |
+| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux`, `server` | – | yes | R, M, W, WS, O, L, S | Edition used by the TUI and by commands that omit the edition. |
 
 ##### Options
 
@@ -144,7 +144,7 @@ The expected change goes to stderr (`Default edition: <before> → <after>`). `d
 
 #### Persistent effects
 
-Writes `~/.setupvibe/edition.json`. When leaving `desktop`, it keeps a copy of the previous choice in `~/.setupvibe/backups/`.
+Writes `~/.setupvibe/edition.json`.
 
 #### Permissions
 
@@ -200,7 +200,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` | `tui.initialTab`, or `overview` | no | R, M, W, L, O, D, S | Module opened at start. `wsl` opens the distributions module; `overview` is the Home. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` | `tui.initialTab`, or `overview` | no | R, M, W, WS, O, L, S | Module opened at start. `wsl` opens the distributions module; `overview` is the Home. |
 
 #### Output
 
@@ -264,7 +264,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--no-update-check` | – | flag | `false` | no | R, M, W, L, O, D, S | Skips the network query for the newest version. |
+| `--no-update-check` | – | flag | `false` | no | R, M, W, WS, O, L, S | Skips the network query for the newest version. |
 
 #### Output
 
@@ -328,8 +328,8 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--check` | – | flag | `false` | no | R, M, W, L, O, D, S | Reports whether a new version exists and stops without replacing the binary. |
-| `--channel` `<channel>` | – | `stable`, `beta` | `channel` from `config.json`, or `stable` | no | R, M, W, L, O, D, S | Release channel to query. |
+| `--check` | – | flag | `false` | no | R, M, W, WS, O, L, S | Reports whether a new version exists and stops without replacing the binary. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `channel` from `config.json`, or `stable` | no | R, M, W, WS, O, L, S | Release channel to query. |
 
 #### Output
 
@@ -393,7 +393,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--output` `<file>` | – | file path | stdout | no | R, M, W, L, O, D, S | Writes the report to the file instead of printing it. |
+| `--output` `<file>` | – | file path | stdout | no | R, M, W, WS, O, L, S | Writes the report to the file instead of printing it. |
 
 #### Output
 
@@ -641,7 +641,7 @@ Show the value of a key.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | dot-notation text | – | yes | R, M, W, L, O, D, S | Key to read, such as `output.format`. |
+| `key` | – | dot-notation text | – | yes | R, M, W, WS, O, L, S | Key to read, such as `output.format`. |
 
 ##### Options
 
@@ -705,8 +705,8 @@ Write a value to `settings.json`, converting the type according to the schema.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | dot-notation text | – | yes | R, M, W, L, O, D, S | Key to write. Outside the schema, the value is stored as text. |
-| `value` | – | text converted by the key type | – | yes | R, M, W, L, O, D, S | Value. For booleans, `true`/`false`, `yes`/`no`, `1`/`0` or `on`/`off`. |
+| `key` | – | dot-notation text | – | yes | R, M, W, WS, O, L, S | Key to write. Outside the schema, the value is stored as text. |
+| `value` | – | text converted by the key type | – | yes | R, M, W, WS, O, L, S | Value. For booleans, `true`/`false`, `yes`/`no`, `1`/`0` or `on`/`off`. |
 
 ##### Options
 
@@ -770,7 +770,7 @@ Remove a key from the file; it falls back to its default, if any. The `rm` alias
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | dot-notation text | – | yes | R, M, W, L, O, D, S | Key to remove from the file. |
+| `key` | – | dot-notation text | – | yes | R, M, W, WS, O, L, S | Key to remove from the file. |
 
 ##### Options
 
@@ -1022,13 +1022,13 @@ Save or replace a credential. The value is read without echo or from stdin.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | lower-case letters, digits, `.`, `-` and `_` | – | yes | R, M, W, L, O, D, S | Credential name, such as `openai.api_key`. |
+| `name` | – | lower-case letters, digits, `.`, `-` and `_` | – | yes | R, M, W, WS, O, L, S | Credential name, such as `openai.api_key`. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--stdin` | – | flag | `false` | no | R, M, W, L, O, D, S | Reads the value from the first stdin line, even on an interactive terminal. |
+| `--stdin` | – | flag | `false` | no | R, M, W, WS, O, L, S | Reads the value from the first stdin line, even on an interactive terminal. |
 
 #### Output
 
@@ -1088,13 +1088,13 @@ Show a masked credential. `--reveal` shows the full value.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | lower-case letters, digits, `.`, `-` and `_` | – | yes | R, M, W, L, O, D, S | Credential name. |
+| `name` | – | lower-case letters, digits, `.`, `-` and `_` | – | yes | R, M, W, WS, O, L, S | Credential name. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--reveal` | – | flag | `false` | no | R, M, W, L, O, D, S | Shows the full value; in JSON, the field becomes `value`. |
+| `--reveal` | – | flag | `false` | no | R, M, W, WS, O, L, S | Shows the full value; in JSON, the field becomes `value`. |
 
 #### Output
 
@@ -1216,7 +1216,7 @@ Remove a credential from the vault. The `rm` alias does the same.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | lower-case letters, digits, `.`, `-` and `_` | – | yes | R, M, W, L, O, D, S | Name of the credential to delete. |
+| `name` | – | lower-case letters, digits, `.`, `-` and `_` | – | yes | R, M, W, WS, O, L, S | Name of the credential to delete. |
 
 ##### Options
 
@@ -1346,7 +1346,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--yes` | `-y` | flag | `false` | no | R, M, W, L, O, D, S | Deletes without asking. |
+| `--yes` | `-y` | flag | `false` | no | R, M, W, WS, O, L, S | Deletes without asking. |
 
 #### Output
 
@@ -1410,7 +1410,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--from-env` | – | flag | `false` | no | R, M, W, L, O, D, S | Uses the 64 hex characters of `SETUPVIBE_MASTER_KEY` as the new key and reads the current one from `master.key`. |
+| `--from-env` | – | flag | `false` | no | R, M, W, WS, O, L, S | Uses the 64 hex characters of `SETUPVIBE_MASTER_KEY` as the new key and reads the current one from `master.key`. |
 
 #### Output
 
@@ -1474,7 +1474,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--list` | – | flag | `false` | no | R, M, W, L, O, D, S | Lists tools, resources and prompts and exits, without starting the server. |
+| `--list` | – | flag | `false` | no | R, M, W, WS, O, L, S | Lists tools, resources and prompts and exits, without starting the server. |
 
 #### Output
 
@@ -1538,7 +1538,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, W, L, O, D, S | Shows the commands and the file that would change, without changing anything. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Shows the commands and the file that would change, without changing anything. |
 
 #### Output
 
@@ -1660,13 +1660,13 @@ Enable WSL 2 and create or adopt the Debian distribution with the given name.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | `Debian` | no | L | Name of the Debian distribution to create or adopt. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | `Debian` | no | WS | Name of the Debian distribution to create or adopt. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | R, M, W, L, O, D, S | Shows the plan without taking the lock, writing a receipt or waking a distribution. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Shows the plan without taking the lock, writing a receipt or waking a distribution. |
 
 #### Output
 
@@ -1794,7 +1794,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--available` | – | flag | `false` | no | L | Lists the images of the Microsoft online catalog instead of the registered distributions. |
+| `--available` | – | flag | `false` | no | WS | Lists the images of the Microsoft online catalog instead of the registered distributions. |
 
 #### Output
 
@@ -1854,13 +1854,13 @@ Install Debian under this name, or adopt the Debian distribution already registe
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | L | Name of the Debian distribution to install or adopt. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | WS | Name of the Debian distribution to install or adopt. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | L | Shows whether the distribution will be adopted or installed, without writing anything. |
+| `--dry-run` | – | flag | `false` | no | WS | Shows whether the distribution will be adopted or installed, without writing anything. |
 
 #### Output
 
@@ -1920,7 +1920,7 @@ Show the distribution record and, when it is running, the guest state.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | L | Name of the distribution registered in WSL. The lookup ignores case. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | WS | Name of the distribution registered in WSL. The lookup ignores case. |
 
 ##### Options
 
@@ -1984,7 +1984,7 @@ Start the distribution and keep it running in the background.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | L | Name of the distribution registered in WSL. The lookup ignores case. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | WS | Name of the distribution registered in WSL. The lookup ignores case. |
 
 ##### Options
 
@@ -2048,7 +2048,7 @@ Shut the distribution down.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | L | Name of the distribution registered in WSL. The lookup ignores case. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | WS | Name of the distribution registered in WSL. The lookup ignores case. |
 
 ##### Options
 
@@ -2112,7 +2112,7 @@ Open an interactive terminal in the distribution, with its default user.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | L | Name of the distribution registered in WSL. The lookup ignores case. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | WS | Name of the distribution registered in WSL. The lookup ignores case. |
 
 ##### Options
 
@@ -2176,16 +2176,16 @@ Install the Linux binary of the same version in the Debian guest and run the Rem
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | L | Debian distribution on WSL 2 where Remote is prepared. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | WS | Debian distribution on WSL 2 where Remote is prepared. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<login>` | – | Linux login: `[a-z_][a-z0-9_-]{0,31}` | – | yes | L | Personal login in the guest. `root` and service accounts are refused. |
-| `--ssh-key` `<key-or-file>` | – | public key (`ssh-`, `sk-` or `ecdsa-`) or the file path | – | no | L | Public key authorized for the login in the guest. |
-| `--nopasswd` | – | flag | `false` | no | L | Grants passwordless sudo to the login while Remote is prepared. |
-| `--dry-run` | – | flag | `false` | no | L | Shows the host and guest steps without touching the guest. |
+| `--user` `<login>` | – | Linux login: `[a-z_][a-z0-9_-]{0,31}` | – | yes | WS | Personal login in the guest. `root` and service accounts are refused. |
+| `--ssh-key` `<key-or-file>` | – | public key (`ssh-`, `sk-` or `ecdsa-`) or the file path | – | no | WS | Public key authorized for the login in the guest. |
+| `--nopasswd` | – | flag | `false` | no | WS | Grants passwordless sudo to the login while Remote is prepared. |
+| `--dry-run` | – | flag | `false` | no | WS | Shows the host and guest steps without touching the guest. |
 
 #### Output
 
@@ -2245,8 +2245,8 @@ Export the distribution to a new file on a Windows drive.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | L | Name of the distribution registered in WSL. The lookup ignores case. |
-| `file` | – | absolute path on a Windows drive, such as `D:\backup\debian.tar` | – | yes | L | New file that receives the export. It must not exist. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | WS | Name of the distribution registered in WSL. The lookup ignores case. |
+| `file` | – | absolute path on a Windows drive, such as `D:\backup\debian.tar` | – | yes | WS | New file that receives the export. It must not exist. |
 
 ##### Options
 
@@ -2310,15 +2310,15 @@ Import an export file as a new WSL 2 distribution.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | L | New name of the imported distribution. It must not be registered. |
-| `file` | – | absolute path on a Windows drive, such as `D:\backup\debian.tar` | – | yes | L | Existing export file. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | WS | New name of the imported distribution. It must not be registered. |
+| `file` | – | absolute path on a Windows drive, such as `D:\backup\debian.tar` | – | yes | WS | Existing export file. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dir` `<folder>` | – | absolute path on a Windows drive | – | yes | L | Empty folder, or one that does not exist yet, that receives the distribution virtual disk. |
-| `--dry-run` | – | flag | `false` | no | L | Checks the file and the folder and shows the `wsl.exe --import` argv. |
+| `--dir` `<folder>` | – | absolute path on a Windows drive | – | yes | WS | Empty folder, or one that does not exist yet, that receives the distribution virtual disk. |
+| `--dry-run` | – | flag | `false` | no | WS | Checks the file and the folder and shows the `wsl.exe --import` argv. |
 
 #### Output
 
@@ -2378,14 +2378,14 @@ Unregister the distribution and erase its data, after confirmation by name.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | L | Name of the distribution registered in WSL. The lookup ignores case. |
+| `name` | – | text: a letter or digit, then letters, digits, `_`, `.`, `-` or spaces; up to 128 characters | – | yes | WS | Name of the distribution registered in WSL. The lookup ignores case. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--confirm` `<name>` | – | text equal to the registered name | – | yes | L | Repeats the exact distribution name, with the same case as the registry, to confirm that the data will be erased. |
-| `--dry-run` | – | flag | `false` | no | L | Shows the two removal steps without deleting anything. |
+| `--confirm` `<name>` | – | text equal to the registered name | – | yes | WS | Repeats the exact distribution name, with the same case as the registry, to confirm that the data will be erased. |
+| `--dry-run` | – | flag | `false` | no | WS | Shows the two removal steps without deleting anything. |
 
 #### Output
 
@@ -2449,7 +2449,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--available` | – | flag | `false` | no | L | Lists the images offered for installation in the online catalog. |
+| `--available` | – | flag | `false` | no | WS | Lists the images offered for installation in the online catalog. |
 
 #### Output
 
@@ -2571,13 +2571,13 @@ Print the embedded documentation of this edition, whole or by topic. Same effect
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all | no | R, M, W, L, O, D, S | Topic of the embedded documentation. Without it, prints everything. |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all | no | R, M, W, WS, O, L, S | Topic of the embedded documentation. Without it, prints everything. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG`, then `LANG` | no | R, M, W, L, O, D, S | Language of the manuals. |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG`, then `LANG` | no | R, M, W, WS, O, L, S | Language of the manuals. |
 
 #### Output
 
@@ -2637,7 +2637,7 @@ Print the completion script generated from the registry for bash, zsh, fish or P
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | yes | R, M, W, L, O, D, S | Shell that receives the completion script. |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | yes | R, M, W, WS, O, L, S | Shell that receives the completion script. |
 
 ##### Options
 

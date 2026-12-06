@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** Exercises pure shell generation and contextual Bash completion behavior. */
 import { expect, test } from "bun:test";
 import { generateCompletion, COMPLETION_SHELLS } from "../../core/cli/completion.ts";

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import "./desktop/src/edition.ts";
+import "./linux/src/edition.ts";
 import "./server/src/edition.ts";
 import "./omarchy/src/edition.ts";
 import "./platforms/editions.ts";

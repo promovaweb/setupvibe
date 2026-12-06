@@ -1,6 +1,6 @@
 # Migração para a edição macOS
 
-Há dois caminhos até a edição macOS: um Mac preparado pelo SetupVibe 1 (`desktop.sh`) ou um Mac que já usa a edição Desktop do SetupVibe 2. Nos dois, os itens instalados ficam e as suas linhas de shell são preservadas.
+Há dois caminhos até a edição macOS: um Mac preparado pelo SetupVibe 1 (`desktop.sh`) ou um Mac que usou a edição `desktop` de uma versão anterior do SetupVibe 2. Nos dois, os itens instalados ficam e as suas linhas de shell são preservadas.
 
 ## Do SetupVibe 1
 
@@ -21,12 +21,12 @@ O `migrate` faz backup em `~/.setupvibe/backups/`, move as linhas pessoais para 
 
 `nodesource` só existe em Linux; no Mac a duplicidade nunca é encontrada.
 
-## Da edição Desktop
+## De uma versão anterior do SetupVibe 2
 
-A Desktop segue funcionando no Mac. Para passar à edição macOS:
+Uma versão anterior do SetupVibe 2 tinha a edição `desktop`, que também rodava no Mac. Ela não existe mais: um `edition.json` com `desktop` vale como nenhuma edição salva, e no Mac os commands sem prefixo usam a edição macOS. Para gravar a escolha e conferir o Mac:
 
 ```bash
-setupvibe edition set macos               # grava a edição; guarda cópia da escolha anterior
+setupvibe edition set macos               # grava a edição macOS
 {{bin}} init --dry-run                    # sonda as unidades nativas
 {{bin}} init --allow-elevation            # repara o que falta
 {{bin}} check                             # confere os itens da seleção
@@ -40,13 +40,13 @@ O estado em `~/.setupvibe/` é o mesmo: `selection.json`, `external.json`, o cof
 - `~/.zshrc.local`, `~/.tmux.conf.local` e a configuração do Starship que você já tinha.
 - As skills instaladas por `skill install`.
 
-## Voltar
+## Desfazer
 
 ```bash
-setupvibe edition set desktop
+{{bin}} self uninstall --dry-run
 ```
 
-A troca não remove nada. Para tirar tudo, use `{{bin}} self uninstall --dry-run` e depois `--yes`.
+Trocar de edição não remove nada. Para tirar tudo, use `{{bin}} self uninstall --dry-run` e depois `--yes`.
 
 ## Limites
 

@@ -25,7 +25,7 @@ with 0700, and the data files are written with 0600. All editions share the data
 
 SetupVibe 1 leftovers also show up in this folder and are not deleted without
 confirmation: `bin/ssh_copy_id`, `portainer-compose.yml` and, on Windows,
-`windows-utilities.json`. `setupvibe desktop migrate` handles the first two; `{{bin}}
+`windows-utilities.json`. `setupvibe linux migrate` handles the first two; `{{bin}}
 doctor` lists all of them.
 
 ### `config.json`
@@ -37,7 +37,7 @@ and today only changes by editing the file.
 | --- | --- |
 | `schemaVersion` | format version; an older binary refuses a newer file and asks for `upgrade` |
 | `user` | working user created or adopted |
-| `edition` | edition that ran `init`: `desktop` or `server` |
+| `edition` | edition that ran `init`: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server` |
 | `system` | detected system (`ubuntu`, `debian`, `mint`, `zorin`, `arch`, `omarchy`, `macos`, `windows` or `wsl`) |
 | `init` | `done`, `at` and the version that completed `init` |
 | `git` | `name` and `email` used when the global Git identity was empty |
@@ -292,7 +292,7 @@ The `install.sh` script reads these variables before downloading the binary:
 
 | Variable | Effect |
 | --- | --- |
-| `SETUPVIBE_EDITION` | edition the installer saves: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; an edition given as argument wins |
+| `SETUPVIBE_EDITION` | edition the installer saves: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`; an edition given as argument wins |
 | `SETUPVIBE_CHANNEL` | installer channel, `stable` (default) or `beta` |
 | `SETUPVIBE_VERSION` | exact version to install, instead of the latest of the channel |
 | `SETUPVIBE_INSTALL_DIR` | binary folder; default `~/.local/bin`, or `/usr/local/bin` as root |

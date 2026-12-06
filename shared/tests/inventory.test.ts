@@ -1,5 +1,5 @@
 /**
- * Consistency tests for desktop/inventory.json and server/inventory.json.
+ * Consistency tests for linux/inventory.json and server/inventory.json.
  *
  * They check what the JSON Schema cannot express: references between items,
  * profiles and repositories, an install entry for every supported system,
@@ -9,13 +9,13 @@
  */
 import { describe, expect, test } from "bun:test";
 import schema from "../inventory.schema.json";
-import desktop from "../../desktop/inventory.json";
+import development from "../../linux/inventory.json";
 import omarchy from "../../omarchy/inventory.json";
 import server from "../../server/inventory.json";
 import { ENV_NAME, envProblems, flagsFor, installKeysFor, profileItems, resolveInstall, type InstallEntry, type Inventory, type Item } from "../inventory";
 
 const inventories: [string, Inventory][] = [
-  ["desktop", desktop as Inventory],
+  ["linux", development as Inventory],
   ["server", server as Inventory],
   ["omarchy", omarchy as Inventory],
 ];
@@ -169,7 +169,7 @@ for (const [name, inv] of inventories) {
 }
 
 describe("edition rules", () => {
-  const d = desktop as Inventory;
+  const d = development as Inventory;
   const s = server as Inventory;
 
   test("server runs only on Debian and Ubuntu", () => {
@@ -186,22 +186,22 @@ describe("edition rules", () => {
     for (const item of s.items.filter((i) => i.securityModule)) expect(item.default, item.id).toBe(true);
   });
 
-  test("desktop has the remoto profile built on essencial", () => {
+  test("the development base has the remoto profile built on essencial", () => {
     expect(d.profiles.remoto!.extends).toBe("essencial");
     const remoto = profileItems(d, "remoto");
     for (const id of ["linger", "ufw", "fail2ban", "openssh-server"]) expect(remoto).toContain(id);
   });
 
-  test("desktop defaults include Node, PHP and Python", () => {
+  test("the development base defaults include Node, PHP and Python", () => {
     const defaults = d.items.filter((i) => i.default).map((i) => i.id);
     for (const id of ["node", "php", "python"]) expect(defaults).toContain(id);
     for (const id of ["ruby", "go", "rust", "bun"]) expect(defaults).not.toContain(id);
   });
 
   test("items shared by both editions pin the same version", () => {
-    const desktopById = new Map(d.items.map((i) => [i.id, i]));
+    const baseById = new Map(d.items.map((i) => [i.id, i]));
     for (const item of s.items) {
-      const twin = desktopById.get(item.id);
+      const twin = baseById.get(item.id);
       if (twin) expect(item.version, item.id).toBe(twin.version);
     }
   });
@@ -211,8 +211,8 @@ describe("inventory topic", () => {
   const { inventoryMarkdown } = require("../inventory") as typeof import("../inventory");
   test("every item appears once, in both languages", () => {
     for (const lang of ["pt-BR", "en"] as const) {
-      const md = inventoryMarkdown(desktop as unknown as import("../inventory").Inventory, lang);
-      for (const i of desktop.items) expect(md).toContain(`| \`${i.id}\``);
+      const md = inventoryMarkdown(development as unknown as import("../inventory").Inventory, lang);
+      for (const i of development.items) expect(md).toContain(`| \`${i.id}\``);
       expect(md).toContain(lang === "pt-BR" ? "## Perfis" : "## Profiles");
     }
   });

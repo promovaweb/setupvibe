@@ -6,7 +6,7 @@
  * and the data directory in a temporary folder, so they count for coverage
  * and never change the machine.
  */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -65,7 +65,7 @@ afterAll(() => {
 describe("read-only commands", () => {
   test("system describes the machine and SetupVibe 1", async () => {
     const r = await run(["system"], { "no-update-check": true });
-    expect(r.data.edition).toBe("desktop");
+    expect(r.data.edition).toBe("linux");
     expect((r.data.setupvibe1 as { found: boolean }).found).toBe(false);
     expect(r.text).toContain("SetupVibe 1");
   });
@@ -179,7 +179,7 @@ describe("plans in dry-run", () => {
     fake("sudo", 'case "$2" in -l) echo "User svc is not allowed to run sudo on host." >&2; exit 1;; esac\necho probe >> "$QA_TRACE"; exit "$QA_SUDO_CODE"');
     const trace = join(dir, "trace");
     const host = detectSystem((edition().inventory as Inventory).systems);
-    const id = host.system === "omarchy" ? "omarchy" : "desktop";
+    const id = host.system === "omarchy" ? "omarchy" : "linux";
     const invoke = (edition: string, args: string[], input = "", sudoCode = 1) => {
       const p = Bun.spawnSync([process.execPath, join(import.meta.dir, "../../main.ts"), edition, "user", ...args, "--json"], {
         env: { ...process.env, SETUPVIBE_HOME: dir, PATH: dir + ":" + process.env.PATH, QA_TRACE: trace, QA_SUDO_CODE: String(sudoCode) },
@@ -232,7 +232,7 @@ describe("plans in dry-run", () => {
   test("config export writes the answers file and import reads it", async () => {
     const file = join(home, "answers.json");
     await run(["config", "export"], {}, [file]);
-    expect(JSON.parse(readFileSync(file, "utf8")).edition).toBe("desktop");
+    expect(JSON.parse(readFileSync(file, "utf8")).edition).toBe("linux");
     const imported = await run(["config", "import"], { "dry-run": true }, [file]);
     expect([ExitCode.SUCCESS, ExitCode.PARTIAL] as number[]).toContain(imported.code);
   });

@@ -11,11 +11,11 @@ import {
   unsupportedReason,
   variantOf,
 } from "../system/detect";
-import desktop from "../../desktop/inventory.json";
+import development from "../../linux/inventory.json";
 import server from "../../server/inventory.json";
 import type { System } from "../inventory";
 
-const desktopSystems = desktop.systems as System[];
+const linuxSystems = development.systems as System[];
 const serverSystems = server.systems as System[];
 
 const osRelease = (id: string, version = "", extra = "") => parseOsRelease(`NAME="X"\nID=${id}\nVERSION_ID="${version}"\n${extra}`);
@@ -90,18 +90,18 @@ describe("support rules", () => {
     expect(compareVersions("13", "12")).toBeGreaterThan(0);
   });
 
-  test("desktop accepts its systems at the minimum versions", () => {
-    expect(unsupportedReason("ubuntu", "24.04", "x64", desktopSystems)).toBeUndefined();
-    expect(unsupportedReason("debian", "13", "arm64", desktopSystems)).toBeUndefined();
-    expect(unsupportedReason("omarchy", "", "x64", desktopSystems)).toBe("omarchy is not supported by this edition.");
-    expect(unsupportedReason("windows", "26100", "x64", desktopSystems)).toBeUndefined();
+  test("the development base accepts its systems at the minimum versions", () => {
+    expect(unsupportedReason("ubuntu", "24.04", "x64", linuxSystems)).toBeUndefined();
+    expect(unsupportedReason("debian", "13", "arm64", linuxSystems)).toBeUndefined();
+    expect(unsupportedReason("omarchy", "", "x64", linuxSystems)).toBe("omarchy is not supported by this edition.");
+    expect(unsupportedReason("windows", "26100", "x64", linuxSystems)).toBeUndefined();
   });
 
-  test("desktop rejects old versions, unknown systems and unsupported architectures", () => {
-    expect(unsupportedReason("ubuntu", "22.04", "x64", desktopSystems)).toContain("older than");
-    expect(unsupportedReason(undefined, "", "x64", desktopSystems)).toContain("not supported");
-    expect(unsupportedReason("windows", "26100", "arm64", desktopSystems)).toContain("arm64");
-    expect(unsupportedReason("mint", "22", "arm64", desktopSystems)).toContain("arm64");
+  test("the development base rejects old versions, unknown systems and unsupported architectures", () => {
+    expect(unsupportedReason("ubuntu", "22.04", "x64", linuxSystems)).toContain("older than");
+    expect(unsupportedReason(undefined, "", "x64", linuxSystems)).toContain("not supported");
+    expect(unsupportedReason("windows", "26100", "arm64", linuxSystems)).toContain("arm64");
+    expect(unsupportedReason("mint", "22", "arm64", linuxSystems)).toContain("arm64");
   });
 
   test("server accepts only Ubuntu and Debian", () => {

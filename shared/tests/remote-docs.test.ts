@@ -7,7 +7,7 @@
  * contra o parser da edição.
  *
  * O parser é executado em um subprocesso porque só uma edição pode ficar ativa
- * por processo e as demais suítes registram a Desktop.
+ * por processo e as demais suítes registram a Linux.
  */
 import { STANDARD_TABS } from "../core/config/settings.ts";
 import { afterAll, expect, test } from "bun:test";
@@ -156,8 +156,7 @@ function parseFailures(all: Example[]): Array<{ file: string; line: number; text
     const parser = await import(${JSON.stringify(pathToFileURL(join(repo, "shared/core/cli/parser.ts")).href)});
     const registry = await import(${JSON.stringify(pathToFileURL(join(repo, "shared/core/cli/commands.ts")).href)});
     const { ecosystemArgv } = await import(${JSON.stringify(pathToFileURL(join(repo, "shared/commands/ecosystem.ts")).href)});
-    try { await import(${JSON.stringify(pathToFileURL(join(repo, "remote/src/edition.ts")).href)}); } catch {}
-    try { await import(${JSON.stringify(pathToFileURL(join(repo, "desktop/src/edition.ts")).href)}); } catch {}
+    await import(${JSON.stringify(pathToFileURL(join(repo, "main.ts")).href)});
     const { selectEdition } = await import(${JSON.stringify(pathToFileURL(join(repo, "shared/core/app/edition.ts")).href)});
     selectEdition("remote");
     const failures = [];
@@ -256,7 +255,7 @@ test("o guia cobre root, senha, SSH, plano, QR, doutor, rede e diagnóstico", ()
 
 test("os sete tópicos de orientação não trazem comandos nem trechos de outras edições", () => {
   const forbidden = [
-    "setupvibe macos", "setupvibe windows", "setupvibe wsl", "setupvibe omarchy", "setupvibe desktop", "setupvibe server",
+    "setupvibe macos", "setupvibe windows", "setupvibe wsl", "setupvibe omarchy", "setupvibe linux", "setupvibe server",
     "swarm", "security apply", "security remove", ...otherEditionOptions,
     "powershell", "PowerShell", "Homebrew", "homebrew", "winget", "WinGet", "DISM", "UFW", "fail2ban", "systemctl enable --now ssh",
   ];
@@ -288,7 +287,7 @@ test("o CLI identifica cada ocorrência das opções exclusivas de outra ediçã
 });
 
 test("o guia não cita artefato interno, laboratório ou versão de trabalho", () => {
-  const forbidden = ["laborat", "homologa", "fixture", "branch", "ClickUp", "c63a321", "dev.34", "shared/", "desktop/docs", "main.ts"];
+  const forbidden = ["laborat", "homologa", "fixture", "branch", "ClickUp", "c63a321", "dev.34", "shared/", "linux/docs", "main.ts"];
   for (const folder of folders) {
     const markdown = topics.map((file) => read(folder, file)).join("\n");
     const found = forbidden.filter((term) => markdown.includes(term));

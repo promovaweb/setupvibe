@@ -1,11 +1,11 @@
 # Vindo do SetupVibe 1
 
-O command `migrate` existe nas edições Remote, macOS, Windows, Desktop e
+O command `migrate` existe nas edições Remote, macOS, Windows, Linux e
 Server. No Omarchy, que não tem `migrate`, use `setupvibe omarchy list` para
 conferir os itens e `setupvibe omarchy shell apply` para aplicar a integração
 do Bash. A edição `wsl` não migra nada: dentro da distro, use
 `setupvibe remote migrate`. Os exemplos deste capítulo vêm da máquina de
-exemplo, preparada com a Desktop; troque o prefixo pela sua edição.
+exemplo, preparada com a Linux; troque o prefixo pela sua edição.
 
 Numa máquina preparada pelo SetupVibe 1, o shell e as ferramentas já funcionam
 com as suas chaves e configurações. Aquele preparo, porém, foi
@@ -18,25 +18,25 @@ sai.
 O SetupVibe 1 não grava a versão em arquivo, então a detecção procura assinaturas
 conhecidas:
 
-| Rastro | Edição |
+| Rastro | Script do SetupVibe 1 |
 | --- | --- |
-| `~/.zshrc` gerado por `conf/zshrc-*.zsh`, sem os marcadores do SetupVibe 2 | desktop ou server |
-| `~/.tmux.conf` gerado por `conf/tmux-*.conf`, sem marcadores | desktop ou server |
-| bloco `# >>> SetupVibe Omarchy 4 >>>` em `~/.bashrc` | Omarchy |
-| `~/.setupvibe/bin/ssh_copy_id` e `~/.setupvibe/portainer-compose.yml` | qualquer |
-| `%ProgramData%\SetupVibe\*.json` e `~/.setupvibe/windows-utilities.json` | Windows |
+| `~/.zshrc` gerado por `conf/zshrc-*.zsh`, sem os marcadores do SetupVibe 2 | `desktop.sh` ou `server.sh` |
+| `~/.tmux.conf` gerado por `conf/tmux-*.conf`, sem marcadores | `desktop.sh` ou `server.sh` |
+| bloco `# >>> SetupVibe Omarchy 4 >>>` em `~/.bashrc` | `omarchy.sh` |
+| `~/.setupvibe/bin/ssh_copy_id` e `~/.setupvibe/portainer-compose.yml` | qualquer um |
+| `%ProgramData%\SetupVibe\*.json` e `~/.setupvibe/windows-utilities.json` | `desktop.ps1` |
 
 Um arquivo é identificado como SetupVibe 1 quando carrega a assinatura da versão 0.41.x ou
 quando pelo menos 60% das linhas estão nos originais embutidos no binário. Isso
 cobre releases anteriores da mesma série.
 
-`setupvibe desktop system` mostra o achado, `setupvibe desktop doctor` repete com o comando que
+`setupvibe linux system` mostra o achado, `setupvibe linux doctor` repete com o comando que
 resolve e o Início da TUI sugere a migração até o `config.json` registrar
 `migratedFromV1`.
 
 ```bash
-setupvibe desktop system
-setupvibe desktop doctor
+setupvibe linux system
+setupvibe linux doctor
 ```
 
 ## O que acontece sem migrar
@@ -58,7 +58,7 @@ passa na verificação e marca cada item como `adopted`. Item adotado não sai n
 `--dry-run`, que mostra o plano e as linhas que vão mudar, com segredo mascarado:
 
 ```bash
-setupvibe desktop migrate --dry-run
+setupvibe linux migrate --dry-run
 ```
 
 Trecho do plano desta máquina, com a pasta pessoal reduzida a `~`:
@@ -68,7 +68,7 @@ migrate (dry run)
 
 1. Move ~/.zshrc from SetupVibe 1 to the SetupVibe 2 block, keeping your lines in ~/.zshrc.local
 2. Move ~/.tmux.conf from SetupVibe 1 to the SetupVibe 2 block, keeping your lines in ~/.tmux.conf.local
-3. Keep ssh_copy_id as a shortcut to setupvibe desktop ssh copy-id, with the same options
+3. Keep ssh_copy_id as a shortcut to setupvibe linux ssh copy-id, with the same options
 4. Write the SetupVibe aliases and tmux settings to ~/.setupvibe/shell/
 5. Starship gruvbox-rainbow preset in ~/.config/starship.toml
    skipped when: test -s ~/.config/starship.toml
@@ -87,15 +87,15 @@ duplicidades que o comando encontrou. Leia antes de executar.
 ## Executar
 
 ```bash
-setupvibe desktop migrate
+setupvibe linux migrate
 ```
 
 Num terminal, o comando pergunta uma vez por duplicidade. Sem terminal, informe o
 que pode sair:
 
 ```bash
-setupvibe desktop migrate --remove-legacy go,rbenv
-setupvibe desktop migrate --remove-legacy all
+setupvibe linux migrate --remove-legacy go,rbenv
+setupvibe linux migrate --remove-legacy all
 ```
 
 As duplicidades são o Go em `~/.local/go`, o `rbenv`, o `~/.npm-global` e o
@@ -105,8 +105,8 @@ que a versão antiga acrescentou.
 O SetupVibe preserva o Linuxbrew, pois outras fórmulas podem depender dele.
 O comando imprime o desinstalador para você rodar
 quando quiser. O `ssh_copy_id` antigo continua funcionando como atalho de
-`setupvibe desktop ssh copy-id`, com as mesmas options `--host`, `--user`, `--pass`,
-`--key` e `--port`.
+`setupvibe linux ssh copy-id`, com as mesmas options `--host`, `--user`, `--pass`,
+`--key` e `--port`. Num Mac, o atalho chama `setupvibe macos ssh copy-id`.
 
 No fim, o `config.json` registra `migratedFromV1` com a data e a edição de
 origem. Os itens encontrados entram como adotados.
@@ -114,7 +114,7 @@ origem. Os itens encontrados entram como adotados.
 ## O que conferir depois
 
 1. **Abra um shell novo.** O bloco novo carrega o mise, o Starship e os aliases.
-2. **Rode `setupvibe desktop check`.** O comando confere os itens adotados contra a
+2. **Rode `setupvibe linux check`.** O comando confere os itens adotados contra a
    versão fixada e marca as divergências com `✗`.
 3. **Leia o `doctor`.** Os avisos de restos do SetupVibe 1 devem desaparecer
    depois da migração. Confira os comandos indicados ao lado dos avisos restantes.
@@ -130,7 +130,7 @@ origem. Os itens encontrados entram como adotados.
 | sudo pede senha sem terminal | 13 `SUDO_PASSWORD` | rode no terminal ou crie a regra com `user nopasswd` |
 | id desconhecido em `--remove-legacy` | 2 `USAGE` | use `go`, `rbenv`, `npm-global`, `nodesource` ou `all` |
 | parte dos passos falhou | 10 `PARTIAL` | leia o log; o que ficou está no plano |
-| sistema sem suporte | 11 `UNSUPPORTED_SYSTEM` | confira `setupvibe desktop system` |
+| sistema sem suporte | 11 `UNSUPPORTED_SYSTEM` | confira `setupvibe linux system` |
 
 Se a conversão não resolver, o arquivo original está em
 `~/.setupvibe/backups/` e pode ser copiado de volta. Nada do SetupVibe 1 é

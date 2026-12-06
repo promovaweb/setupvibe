@@ -67,15 +67,15 @@ O `--remove-legacy` do `migrate` trata duplicatas do SetupVibe 1 no Linux
 
 ## Edição salva
 
-Quem salvou a edição `desktop` neste Windows vê a sugestão `windows` em
-`setupvibe edition --json`, no campo `successor`. Para trocar:
+Uma versão anterior do SetupVibe 2 tinha a edição `desktop`. Ela não existe
+mais: um `edition.json` com `desktop` vale como nenhuma edição salva, e no
+Windows os commands sem prefixo usam a edição `windows`. Para gravar a escolha:
 
 ```powershell
 setupvibe edition set windows
 ```
 
-A edição `desktop` continua disponível no Windows para compatibilidade. As
-distros do WSL ficam com a edição `wsl`, usada pelo módulo WSL.
+As distros do WSL ficam com a edição `wsl`, usada pelo módulo WSL.
 
 ## Limites
 

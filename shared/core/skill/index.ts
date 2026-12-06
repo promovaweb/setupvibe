@@ -1,7 +1,7 @@
 /**
  * Documentation embedded in the binary (`--skill`).
  *
- * The files in `desktop/docs/` or `server/docs/` enter the executable as text
+ * The files in `linux/docs/` or `server/docs/` enter the executable as text
  * at build time, registered by the edition entry point. An AI
  * agent can run `<bin> --skill` and receive the whole documentation without
  * access to the repository: overview, CLI, TUI, MCP, configuration, exit

@@ -21,8 +21,9 @@
   },
   "include": [
     "shared",
-    "desktop/src",
-    "desktop/tests",
+    "linux/src",
+    "linux/tests",
+    "platforms",
     "server/src",
     "server/tests",
     "scripts",

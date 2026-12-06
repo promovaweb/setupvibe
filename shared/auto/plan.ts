@@ -314,18 +314,18 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
 
 /**
  * Docker daemon settings (spec section 11): log rotation everywhere, and
- * live-restore on the desktop only, because dockerd refuses live-restore in
+ * live-restore on the Linux edition only, because dockerd refuses live-restore in
  * Swarm mode. An existing daemon.json is merged, not replaced.
  */
 export function daemonSettings(edition: EditionId, current: Record<string, unknown> = {}, variant: AutoContext["variant"] = "local"): Record<string, unknown> {
   return {
     ...current,
-    // A desktop reachable from outside publishes container ports on 127.0.0.1
+    // A Linux edition machine reachable from outside publishes container ports on 127.0.0.1
     // by default; Docker writes its own iptables rules and skips UFW.
-    ...(edition === "desktop" && variant !== "local" && current.ip === undefined ? { ip: "127.0.0.1" } : {}),
+    ...(edition === "linux" && variant !== "local" && current.ip === undefined ? { ip: "127.0.0.1" } : {}),
     "log-driver": current["log-driver"] ?? "json-file",
     "log-opts": { "max-size": "10m", "max-file": "3", ...(current["log-opts"] as Record<string, string> | undefined) },
-    ...(edition === "desktop" ? { "live-restore": true } : {}),
+    ...(edition === "linux" ? { "live-restore": true } : {}),
   };
 }
 
@@ -333,7 +333,7 @@ function dockerDaemonStep(edition: EditionId, variant: AutoContext["variant"]): 
   const file = "/etc/docker/daemon.json";
   return {
     id: "docker-daemon",
-    description: `Docker daemon: log rotation${edition === "desktop" ? " and live-restore" : ""} in ${file}`,
+    description: `Docker daemon: log rotation${edition === "linux" ? " and live-restore" : ""} in ${file}`,
     commands: [],
     actionDescription: `merge the SetupVibe settings into ${file} and restart Docker`,
     actionSudo: true,

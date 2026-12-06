@@ -9,7 +9,7 @@ import { pairRemote, tailscalePackages } from "../init/remote-network.ts";
 import { remotePackages, checkSshServer } from "../init/remote-packages.ts";
 import { applyRemote, remoteSshPathStep } from "../init/remote-environment.ts";
 import { realRunner, type Cmd, type CmdResult, type Runner } from "../exec/runner.ts";
-import inventory from "../../desktop/inventory.json";
+import inventory from "../../linux/inventory.json";
 import { AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Inventory, Repository } from "../inventory.ts";

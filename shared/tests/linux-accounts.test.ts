@@ -1,5 +1,5 @@
 /** Exercita o fluxo de criação e de sudo até a confirmação sem alterar o usuário do host. */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { expect, spyOn, test } from "bun:test";
 import { createTestRenderer } from "@opentui/core/testing";
 import { themes } from "../core/tui/theme";

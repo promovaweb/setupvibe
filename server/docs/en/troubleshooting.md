@@ -321,7 +321,7 @@ use the CLI when the fix requires a confirmation in the terminal:
 ```bash
 {{bin}} mcp --list
 {{bin}} doctor
-{{bin}} logs
+{{bin}} tui --tab logs
 ```
 
 **Exit code.** The same as the operation: 2 for the local refusal, 3 for

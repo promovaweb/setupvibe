@@ -1,4 +1,4 @@
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 /**
  * Less covered states of the SetupVibe screens: the row of each inventory
  * item (installed, outdated, failed, marked), the empty filter, the blocked
@@ -6,7 +6,7 @@ import "../../desktop/src/edition.ts";
  * the failure by sudo and by exit code, the user checklist, the Doctor fixes
  * and the empty or failed logs.
  *
- * The Desktop inventory depends on a Linux system. For the scenario to be the
+ * The Linux inventory depends on a Linux system. For the scenario to be the
  * same on any host, only the inventory tests replace `detectSystem` with a
  * fixed Debian and restore the original after each test. The other screens
  * run without simulation, with assertions that hold on Linux, macOS and
@@ -22,7 +22,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { tmpdir } from "node:os";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
-import desktopJson from "../../desktop/inventory.json";
+import developmentJson from "../../linux/inventory.json";
 import type { Inventory } from "../inventory.ts";
 import * as detection from "../system/detect.ts";
 import type { DetectedSystem } from "../system/detect.ts";
@@ -36,10 +36,10 @@ import { HOME_VARIABLE } from "../core/config/paths.ts";
 import { mountTui } from "../core/tui/index.ts";
 import { checklistText } from "../tui/screens.ts";
 
-const inventory = desktopJson as Inventory;
+const inventory = developmentJson as Inventory;
 const version = (id: string) => inventory.items.find((i) => i.id === id)!.version;
 
-/** Fixed Debian for the Desktop inventory: the same scenario on any host. */
+/** Fixed Debian for the Linux inventory: the same scenario on any host. */
 const DEBIAN: DetectedSystem = {
   system: "debian",
   id: "debian",

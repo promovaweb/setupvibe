@@ -4,6 +4,29 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.48] - 2026-12-06
+
+A edição `desktop` sai e dá lugar à `linux`: uma edição por tipo de máquina (spec 0026).
+
+### Alterado
+
+- Edição `linux` no lugar da `desktop`, para Linux com interface gráfica: Debian, Ubuntu, Linux Mint e Zorin. A árvore de commands, o catálogo, as telas e as tools são os que a `desktop` tinha no Linux.
+- A `linux` recusa macOS, Windows e Omarchy com o exit code 11 e indica `macos`, `windows` ou `omarchy`.
+- Ordem das edições: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux`, `server`.
+- Remote, macOS, Windows e WSL deixam de ser montadas a partir da Desktop: a base comum de desenvolvimento fica em `platforms/base.ts` e a pasta `desktop/` vira `linux/`.
+- `install.ps1` aceita só `windows` e `wsl` e confere o Windows cliente em toda instalação.
+- CI: instalação real com `linux` nos contêineres Debian, Ubuntu e Mint e com `macos` nos runners de macOS. No runner de Windows, que é Windows Server, o trabalho confere a recusa 11, o instalador e a completion.
+
+### Removido
+
+- Edição `desktop`, sem alias e sem migração: `setupvibe desktop`, `edition set desktop`, `SETUPVIBE_EDITION=desktop` e `--edition desktop` nos instaladores são recusados como edição desconhecida. Um `edition.json` salvo com `desktop` vale como sem edição salva.
+- Campo `successor` de `setupvibe edition`.
+
+### Documentação
+
+- Manual da edição em `linux/docs/`, guias `docs/guias/linux.md` e `docs/en/guides/linux.md`, mapa de commands, guia do usuário e prints `linux-*` regenerados.
+- Letras das edições nas tabelas: `R`, `M`, `W`, `WS`, `O`, `L`, `S`. A WSL passa de `L` para `WS` e a `linux` fica com `L`.
+
 ## [v2.0.0-dev.47] - 2026-12-06
 
 Documentação oficial das sete edições, com cobertura de 100% (spec 0025).

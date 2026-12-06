@@ -3,26 +3,26 @@
 Depois de uma atualização do sistema ou de uma falha num item, você pode
 conferir o estado da máquina antes de reinstalar ferramentas. Os comandos
 deste capítulo ajudam a localizar a falha e a aplicar a correção indicada. Os
-exemplos usam `desktop`, a edição da máquina de exemplo. Quando o command muda
+exemplos usam `linux`, a edição da máquina de exemplo. Quando o command muda
 de uma edição para outra, a seção diz o que muda.
 
 ## Diagnóstico
 
-`setupvibe desktop doctor` confere o runtime e o estado da instalação para identificar
+`setupvibe linux doctor` confere o runtime e o estado da instalação para identificar
 pré-requisitos pendentes e falhas nos itens selecionados. Ele também examina o
 bloco do shell, o `PATH` e os restos do SetupVibe 1. O `doctor` muda por
 edição:
 
 | Edição | O que o `doctor` confere | Correção |
 | --- | --- | --- |
-| `remote`, `omarchy`, `desktop`, `server` | runtime, estado, pré-requisitos, itens, shell e restos do SetupVibe 1 | `--fix` aplica as correções seguras |
+| `remote`, `omarchy`, `linux`, `server` | runtime, estado, pré-requisitos, itens, shell e restos do SetupVibe 1 | `--fix` aplica as correções seguras |
 | `macos`, `windows` | os executáveis do kit nativo, o ambiente e a conexão do Tailscale | `--fix` repara o kit; o que pede administrador exige `--allow-elevation` |
 | `windows` | o mesmo, mais o reparo dos componentes do Windows | `--repair-windows` roda DISM e SFC |
 | `wsl` | Windows, virtualização, o backend do WSL e reinício pendente | só lê; o preparo é do `setupvibe wsl init` |
 
 ```bash
-setupvibe desktop doctor
-setupvibe desktop doctor --fix
+setupvibe linux doctor
+setupvibe linux doctor --fix
 ```
 
 `--fix` aplica as correções seguras: cria `~/.local/bin`, corrige o modo da
@@ -31,7 +31,7 @@ os arquivos do SetupVibe 1, igual ao `auto` e ao `shell apply`. O que exige
 uma escolha sua, como remover uma duplicidade ou trocar de edição, fica listado com o
 comando que resolve.
 
-![Doctor na edição Desktop: problemas, avisos e o comando que corrige cada um](../images/tui/desktop-doctor.png)
+![Doctor na edição Linux: problemas, avisos e o comando que corrige cada um](../images/tui/linux-doctor.png)
 
 Um achado de nível `fail` faz o comando sair com 3, `CONFIG`, mesmo que os
 outros estejam aprovados. Leia o texto antes de tratar como falha de configuração
@@ -48,7 +48,7 @@ Ela roda `DISM /RestoreHealth` e depois `sfc /scannow` e exige PowerShell
 elevado. O capítulo [Windows e WSL](09-windows-e-wsl.md) mostra o `doctor` do
 kit nativo e o do WSL.
 
-![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](../images/cli/desktop-doctor.png)
+![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](../images/cli/linux-doctor.png)
 
 ## Atualizar o binário
 
@@ -58,8 +58,8 @@ a mesma do installer: confere o `SHA256SUMS` e, quando o `cosign` está no
 troca.
 
 ```bash
-setupvibe desktop upgrade --check
-setupvibe desktop upgrade
+setupvibe linux upgrade --check
+setupvibe linux upgrade
 ```
 
 Use `--check` para consultar a disponibilidade de uma versão sem instalá-la.
@@ -67,13 +67,13 @@ O canal vem de `config.json` ou de `--channel beta` para acompanhar os testes.
 Quando o binário está em
 `/usr/local/bin`, a troca precisa de permissão de escrita nesse diretório.
 
-![Sobre na edição Desktop: versão, executável e créditos](../images/tui/desktop-sobre.png)
+![Sobre na edição Linux: versão, executável e créditos](../images/tui/linux-sobre.png)
 
 Depois de atualizar o binário, rode o `update` para aplicar as versões que a
 lista nova fixa:
 
 ```bash
-setupvibe desktop upgrade && setupvibe desktop update
+setupvibe linux upgrade && setupvibe linux update
 ```
 
 O `upgrade` troca o binário e o `update` aplica as versões dos itens. As etapas
@@ -81,20 +81,20 @@ são separadas para você conferir as alterações antes de aplicá-las à máqu
 
 ## Relatório para uma issue
 
-`setupvibe desktop report` monta um Markdown com sistema, achados do doctor, itens, apps
+`setupvibe linux report` monta um Markdown com sistema, achados do doctor, itens, apps
 externos, último run e as últimas linhas do log. Valores de variáveis sensíveis
 saem mascarados.
 
 ```bash
-setupvibe desktop report
-setupvibe desktop report --output report.md
+setupvibe linux report
+setupvibe linux report --output report.md
 ```
 
 O relatório não substitui o log completo quando o problema depende de detalhe.
 Para anexar numa issue do GitHub sem abrir o editor:
 
 ```bash
-setupvibe desktop report --output report.md && gh issue create --body-file report.md
+setupvibe linux report --output report.md && gh issue create --body-file report.md
 ```
 
 ## Logs e o último resultado
@@ -106,7 +106,7 @@ resultado passo a passo.
 Três formas de ler:
 
 ```bash
-setupvibe desktop tui --tab logs
+setupvibe linux tui --tab logs
 tail -n 40 ~/.setupvibe/logs/*.log
 jq '.steps[] | select(.status=="fail")' ~/.setupvibe/last-run.json
 ```
@@ -115,7 +115,7 @@ A TUI mostra a execução e os eventos dentro do módulo Logs, com a mensagem de
 erro abaixo de cada falha. No terminal, o `tail` resolve o caso de uma execução
 recente. Use o `jq` para filtrar os passos do `last-run.json`.
 
-![Eventos da instalação selecionada no módulo Logs](../images/tui/desktop-logs.png)
+![Eventos da instalação selecionada no módulo Logs](../images/tui/linux-logs.png)
 
 ## Repetir uma seleção em outra máquina
 
@@ -124,9 +124,9 @@ recente. Use o `jq` para filtrar os passos do `last-run.json`.
 `install` e aplica a identidade do Git.
 
 ```bash
-setupvibe desktop config export selecao.json
-setupvibe desktop config import selecao.json --dry-run
-setupvibe desktop config import selecao.json
+setupvibe linux config export selecao.json
+setupvibe linux config import selecao.json --dry-run
+setupvibe linux config import selecao.json
 ```
 
 O arquivo exportado não carrega credencial. Numa máquina nova, instale o
@@ -140,8 +140,8 @@ encontrados e, sem `--keep-data`, a pasta `~/.setupvibe/`. Backups dos seus
 arquivos, volumes do Portainer e restos do SetupVibe 1 ficam.
 
 ```bash
-setupvibe desktop self uninstall --dry-run
-setupvibe desktop self uninstall --yes
+setupvibe linux self uninstall --dry-run
+setupvibe linux self uninstall --yes
 ```
 
 `--keep-data` mantém estado, logs e backups. `--items` remove também os itens
@@ -153,15 +153,15 @@ edições, menos na `wsl`.
 
 O command `ssh` tem duas formas, conforme a edição.
 
-Na Remote, no Omarchy, na Desktop e na Server, `ssh copy-id` acrescenta a sua
+Na Remote, no Omarchy, na Linux e na Server, `ssh copy-id` acrescenta a sua
 chave pública ao `authorized_keys` do servidor remoto uma única vez, com os
 modos corretos. O comando envia a chave pela entrada padrão, fora dos
 argumentos do processo. Sem `--key`, ele usa a primeira entre
 `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub` e `id_rsa.pub`.
 
 ```bash
-setupvibe desktop ssh copy-id deploy@203.0.113.10
-setupvibe desktop ssh copy-id deploy@host --port 2222
+setupvibe linux ssh copy-id deploy@203.0.113.10
+setupvibe linux ssh copy-id deploy@host --port 2222
 ```
 
 Com `--password-stdin`, a senha do servidor é lida da entrada e respondida pelo
@@ -217,16 +217,16 @@ setupvibe remote skill update --agent codex --scope user
 ```
 
 O skills CLI da Vercel continua disponível: os argumentos vão depois de `--`.
-Na Desktop e na Server, essa é a única forma do `skill`:
+Na Linux e na Server, essa é a única forma do `skill`:
 
 ```bash
-setupvibe desktop skill -- list
-setupvibe desktop skill -- add promovaweb/herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode
-setupvibe desktop skill -- add https://github.com/promovaweb/setupvibe/tree/v2/desktop/skills/setupvibe
+setupvibe linux skill -- list
+setupvibe linux skill -- add promovaweb/herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode
+setupvibe linux skill -- add https://github.com/promovaweb/setupvibe/tree/v2/linux/skills/setupvibe
 ```
 
 A última linha instala a skill que ensina um agente a operar o próprio binário.
-Ela está em `desktop/skills/setupvibe` e em `server/skills/setupvibe-server`.
+Ela está em `linux/skills/setupvibe` e em `server/skills/setupvibe-server`.
 Na edição `wsl`, `skill` sai com 2 e indica `setupvibe remote skill` dentro
 da distro.
 
@@ -235,7 +235,7 @@ da distro.
 O binário carrega a documentação que um agente lê sem o repositório:
 
 ```bash
-setupvibe desktop --skill
+setupvibe linux --skill
 setupvibe windows docs inventory
 setupvibe wsl docs cli --lang en
 ```
@@ -252,10 +252,10 @@ Uma sequência curta cobre a maior parte da manutenção:
 
 | Frequência | Comando | Para que |
 | --- | --- | --- |
-| depois de uma atualização do sistema | `setupvibe desktop doctor` | ver o que mudou de estado |
-| antes de abrir uma issue | `setupvibe desktop report` | anexar o estado sem segredo |
-| quando o binário avisa de versão nova | `setupvibe desktop upgrade && setupvibe desktop update` | trocar binário e versões fixadas |
-| antes de formatar a máquina | `setupvibe desktop config export` | levar a seleção para a próxima |
+| depois de uma atualização do sistema | `setupvibe linux doctor` | ver o que mudou de estado |
+| antes de abrir uma issue | `setupvibe linux report` | anexar o estado sem segredo |
+| quando o binário avisa de versão nova | `setupvibe linux upgrade && setupvibe linux update` | trocar binário e versões fixadas |
+| antes de formatar a máquina | `setupvibe linux config export` | levar a seleção para a próxima |
 
 ## Próximo passo
 

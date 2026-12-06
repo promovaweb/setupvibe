@@ -153,7 +153,7 @@ a credential value.
 | `SSHPASS` | password used by `ssh copy-id` when `--password-stdin` is not passed |
 | `SETUPVIBE_AUTO_CREATED_NOPASSWD` | internal: the second `auto` process knows the sudo rule is temporary |
 | `SETUPVIBE_SWARM_MANAGER`, `SETUPVIBE_SWARM_TOKEN`, `SETUPVIBE_SWARM_ADVERTISE_ADDR`, `SETUPVIBE_SWARM_ENCRYPTED` | read by the `auto` of every edition, no effect on Remote |
-| `SETUPVIBE_EDITION` | edition the installer saves: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; an edition given as argument wins |
+| `SETUPVIBE_EDITION` | edition the installer saves: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`; an edition given as argument wins |
 | `SETUPVIBE_CHANNEL` | installer channel, `stable` (default) or `beta` |
 | `SETUPVIBE_VERSION` | exact version to install, instead of the latest of the channel |
 | `SETUPVIBE_INSTALL_DIR` | binary folder; default `~/.local/bin`, or `/usr/local/bin` as root |

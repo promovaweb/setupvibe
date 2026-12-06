@@ -1,7 +1,7 @@
 # TUI
 
 Abra `setupvibe` em um terminal interativo. No primeiro uso, o menu
-sugere Omarchy quando encontra `/usr/share/omarchy`, Desktop quando há uma
+sugere Omarchy quando encontra `/usr/share/omarchy`, Linux quando há uma
 sessão gráfica e Remote no Debian ou Ubuntu sem interface gráfica. Nos demais
 sistemas Linux compatíveis sem interface gráfica, sugere Server. No Windows e
 no macOS, sugere a edição nativa (`windows` ou `macos`). Escolha com as setas

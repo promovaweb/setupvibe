@@ -1,6 +1,6 @@
 # Configuração e credenciais
 
-Tudo que o `{{bin}}` persiste fica em `~/.setupvibe/`, na conta da sessão do macOS. A pasta é criada com modo 0700 e os arquivos de dados com 0600. As edições compartilham a pasta e o prefixo `SETUPVIBE_`; num Mac que já usou a Desktop, o estado continua válido.
+Tudo que o `{{bin}}` persiste fica em `~/.setupvibe/`, na conta da sessão do macOS. A pasta é criada com modo 0700 e os arquivos de dados com 0600. As edições compartilham a pasta e o prefixo `SETUPVIBE_`; num Mac que já usou outra edição, o estado continua válido.
 
 ## Arquivos em `~/.setupvibe/`
 

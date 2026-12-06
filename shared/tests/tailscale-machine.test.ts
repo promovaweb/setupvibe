@@ -1,5 +1,5 @@
 /** Tailscale and Machine modules and the Home bento (task 18). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { describe, expect, test } from "bun:test";
 import { tailscaleState } from "../tui/i18n.ts";
 import { daysUntil, formatBytes, parseDerpMap, parseNetcheck, parseServe, parseStatus, since } from "../tailscale/status";

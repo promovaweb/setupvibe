@@ -203,6 +203,16 @@ function convertStep(id: string, description: string, file: string, local: strin
   };
 }
 
+/**
+ * SetupVibe 2 edition that takes over a SetupVibe 1 install: Server, Omarchy
+ * and Windows keep their names, and the SetupVibe 1 desktop.sh becomes macOS
+ * on a Mac and Linux elsewhere.
+ */
+export function v2EditionOf(v1: V1Edition | undefined, platform: NodeJS.Platform = process.platform): import("../core/app/edition.ts").EditionId {
+  if (v1 === "server" || v1 === "omarchy" || v1 === "windows") return v1;
+  return platform === "darwin" ? "macos" : "linux";
+}
+
 export interface MigrateOptions {
   edition?: import("../core/app/edition.ts").EditionId;
   home: string;
@@ -221,7 +231,7 @@ export function migrateSteps(o: MigrateOptions): Step[] {
   const zshrc = join(o.home, ".zshrc");
   const tmux = join(o.home, ".tmux.conf");
   if (o.detection.zshrc) {
-    const edition = (o.edition ?? o.detection.edition) === "server" ? "server" : "desktop";
+    const edition = (o.edition ?? o.detection.edition) === "server" ? "server" : "linux";
     steps.push(convertStep("migrate-zshrc", "Move ~/.zshrc from SetupVibe 1 to the SetupVibe 2 block, keeping your lines in ~/.zshrc.local", zshrc, join(o.home, ".zshrc.local"), V1_ZSHRC, o.home, now, zshBlock(o.home, "setupvibe", edition)));
   }
   if (o.detection.tmux) steps.push(convertStep("migrate-tmux", "Move ~/.tmux.conf from SetupVibe 1 to the SetupVibe 2 block, keeping your lines in ~/.tmux.conf.local", tmux, join(o.home, ".tmux.conf.local"), V1_TMUX, o.home, now, tmuxBlock(o.home)));
@@ -248,7 +258,7 @@ export function migrateSteps(o: MigrateOptions): Step[] {
       action: async () => {
         backupOnce(file, o.home);
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, sshCopyIdShortcut.replace("@EDITION@", o.edition ?? "desktop"));
+        writeFileSync(file, sshCopyIdShortcut.replace("@EDITION@", o.edition ?? v2EditionOf(o.detection.edition)));
         chmodSync(file, 0o755);
       },
     });

@@ -34,7 +34,7 @@ depois do script vão para o executável instalado:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.ps1))) --edition wsl doctor
 ```
 
-A variável `SETUPVIBE_EDITION` aceita `windows`, `wsl` e `desktop`, e
+A variável `SETUPVIBE_EDITION` aceita `windows` e `wsl`, e
 `SETUPVIBE_CHANNEL` escolhe `stable` ou `beta`. O endereço público
 `windows.setupvibe.dev` continua servindo o SetupVibe 1; o endereço acima é o
 publicado no branch `v2`.
@@ -315,21 +315,6 @@ O capítulo [A TUI](04-a-tui.md) mostra a tela e as teclas. Para agentes, a tool
 `wsl_distro` do MCP executa as mesmas operações, com dry run por padrão e
 `confirm_name` para remover, como o capítulo
 [Agentes de IA e MCP](08-agentes-e-mcp.md) mostra.
-
-## A Desktop no Windows
-
-Instalações anteriores continuam com a edição Desktop no Windows, por
-compatibilidade. Ela instala os utilitários pelo WinGet e os runtimes pelo mise
-e grava um bloco em `%USERPROFILE%\.wslconfig`, com rede espelhada e firewall do
-Hyper-V ligado. Com esse firewall, um serviço que responde dentro do WSL não
-responde a partir do Windows até você abrir a porta, num PowerShell elevado:
-
-```powershell
-New-NetFirewallHyperVRule -Name setupvibe-3000 -DisplayName setupvibe-3000 -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 3000
-```
-
-Com a Desktop salva, `setupvibe edition` sugere a edição `windows`. A troca não
-remove nada da máquina.
 
 ## Se algo der errado
 

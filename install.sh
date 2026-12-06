@@ -10,7 +10,7 @@
 # release SHA256SUMS and installs it to ~/.local/bin (or /usr/local/bin as
 # root). Any remaining arguments are passed to the installed binary.
 #
-# Environment: SETUPVIBE_EDITION (remote|macos|windows|wsl|omarchy|desktop|server), SETUPVIBE_CHANNEL
+# Environment: SETUPVIBE_EDITION (remote|macos|windows|wsl|omarchy|linux|server), SETUPVIBE_CHANNEL
 # (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DIR, SETUPVIBE_INSTALL_DRY_RUN=1 (print the
 # URLs and exit).
 set -eu
@@ -24,7 +24,7 @@ SIGNED_MIN_VERSION="2.0.0-dev.13"
 edition="${SETUPVIBE_EDITION:-}"
 channel="${SETUPVIBE_CHANNEL:-stable}"
 
-EDITIONS="remote, macos, windows, wsl, omarchy, desktop or server"
+EDITIONS="remote, macos, windows, wsl, omarchy, linux or server"
 if [ "${1:-}" = "--edition" ]; then
   [ -n "${2:-}" ] || { echo "setupvibe: --edition needs $EDITIONS" >&2; exit 2; }
   edition="$2"
@@ -32,12 +32,12 @@ if [ "${1:-}" = "--edition" ]; then
 fi
 # An edition given as the first argument wins over SETUPVIBE_EDITION.
 case "${1:-}" in
-  remote | macos | windows | wsl | omarchy | desktop | server) edition="$1" ;;
+  remote | macos | windows | wsl | omarchy | linux | server) edition="$1" ;;
 esac
 
 bin="setupvibe"
 case "$edition" in
-  "" | remote | macos | windows | wsl | omarchy | desktop | server) ;;
+  "" | remote | macos | windows | wsl | omarchy | linux | server) ;;
   *) echo "setupvibe: unknown edition '$edition' (use $EDITIONS)" >&2; exit 2 ;;
 esac
 
@@ -49,6 +49,7 @@ esac
 case "$edition:$os" in
   windows:* | wsl:*) echo "setupvibe: the $edition edition runs on Windows; use install.ps1" >&2; exit 11 ;;
   macos:linux) echo "setupvibe: the macos edition runs on macOS only" >&2; exit 11 ;;
+  linux:darwin) echo "setupvibe: the linux edition runs on Linux only; on macOS use the macos edition" >&2; exit 11 ;;
   remote:darwin | server:darwin | omarchy:darwin) echo "setupvibe: the $edition edition runs on Linux only" >&2; exit 11 ;;
 esac
 
@@ -207,7 +208,7 @@ esac
 
 if [ "$#" -gt 0 ]; then
   case "$1" in
-    remote | macos | windows | wsl | omarchy | desktop | server) ;;
+    remote | macos | windows | wsl | omarchy | linux | server) ;;
     *) if [ -n "$edition" ]; then set -- "$edition" "$@"; fi ;;
   esac
   exec "$install_dir/$bin" "$@"

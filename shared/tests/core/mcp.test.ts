@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** Real conversation with the MCP server over stdio using the SDK Client. */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -17,7 +17,7 @@ beforeAll(async () => {
   client = new Client({ name: "test", version: "0.0.0" });
   const transport = new StdioClientTransport({
     command: "bun",
-    args: ["run", "desktop/src/main.ts", "mcp"],
+    args: ["run", "linux/src/main.ts", "mcp"],
     cwd: join(import.meta.dir, "../../.."),
     env: { ...(process.env as Record<string, string>), [HOME_VARIABLE]: dir },
     // Piped, not ignored: a failing start leaves its message on transport.stderr.

@@ -1,12 +1,12 @@
 ---
 name: setupvibe-v2-dev
-description: Develop SetupVibe 2 on the v2 branch (one Bun binary with Desktop, Server and Omarchy, built on Termfy), with tests, container runs, docs and pre-releases.
+description: Develop SetupVibe 2 on the v2 branch (one Bun binary with seven editions: Remote, macOS, Windows, WSL, Omarchy, Linux and Server, built on Termfy), with tests, container runs, docs and pre-releases.
 ---
 
 # Develop SetupVibe 2
 
-Use this skill for any change under `shared/`, `desktop/`, `server/`, `omarchy/`,
-`scripts/`, `tests/containers/`, `install.sh`, `install.ps1`, `version.json`
+Use this skill for any change under `shared/`, `linux/`, `server/`, `omarchy/`,
+`remote/`, `platforms/`, `scripts/`, `tests/containers/`, `install.sh`, `install.ps1`, `version.json`
 or the `v2*.yml` workflows on the `v2` branch.
 
 ## Before editing
@@ -18,7 +18,8 @@ or the `v2*.yml` workflows on the `v2` branch.
    covers the change, write one with `termfy-spec` first; the Specs section
    of `V2.md` says what needs a spec and maps the starter kit paths.
 4. Code, identifiers, comments and CLI text are in English. The embedded docs
-   in `desktop/docs`, `server/docs` and `omarchy/docs` have a Portuguese file and an `en/`
+   in `linux/docs`, `server/docs`, `omarchy/docs`, `remote/docs` and
+   `platforms/{macos,windows,wsl}/docs` have a Portuguese file and an `en/`
    copy; change both.
 
 ## Rules

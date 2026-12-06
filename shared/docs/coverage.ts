@@ -16,7 +16,7 @@
  * Used by `scripts/docs-coverage.ts` (`bun run docs:coverage`) and by
  * `shared/tests/docs-coverage.test.ts`.
  */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import "../../server/src/edition.ts";
 import "../../omarchy/src/edition.ts";
 import "../../platforms/editions.ts";
@@ -278,7 +278,7 @@ function codeFiles(): string[] {
       return /\.(ts|sh|ps1)$/.test(name) ? [path] : [];
     });
   };
-  return [...files, ...["shared", "desktop", "server", "omarchy", "remote", "platforms"].flatMap(walk)];
+  return [...files, ...["shared", "linux", "server", "omarchy", "remote", "platforms"].flatMap(walk)];
 }
 
 /**

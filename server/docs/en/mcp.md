@@ -1,7 +1,7 @@
 # MCP
 
 Every tool accepts the `edition` field, with `remote`, `macos`, `windows`,
-`wsl`, `omarchy`, `desktop` or `server`. Without the field, the server uses the
+`wsl`, `omarchy`, `linux` or `server`. Without the field, the server uses the
 edition chosen when starting `mcp` (`{{bin}} mcp` sets this edition), then the
 edition saved by the user, then the native edition of the system: `windows` on
 Windows and `macos` on macOS. Tools that need an inventory return exit code 15
@@ -12,7 +12,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 `confirm_security: true` only after the user approves the security plan.
 
 ```json
-{ "name": "check", "arguments": { "edition": "desktop", "items": ["php"] } }
+{ "name": "check", "arguments": { "edition": "linux", "items": ["php"] } }
 ```
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
@@ -89,7 +89,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 
 **Output.** `bin`, `title`, `version`, `description`, `author`, `site`, `repository`, `license`, `executable`, `runtime`, `platform`, `system`, `pid`, `dataDir` and `credits`, a list with `name`, `role` and `url`.
 
@@ -113,7 +113,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 
 **Output.** `codes`, a list with `code`, `name` and `description` of each code, in order.
 
@@ -137,7 +137,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `topic` | string | no | everything | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` or `reference` |
 
 **Output.** Markdown in `content[0].text`. The tool does not return `structuredContent`.
@@ -162,7 +162,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 
 **Output.** `file` (path), `values` (flattened key to effective value) and `schema`, a list with `key`, `type`, `default`, `values` for an enum and `description`.
 
@@ -186,7 +186,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `key` | string | yes | none | Key in dot notation, such as `output.format`; at least 1 character |
 
 **Output.** `key`, `value` and `exists`. When the key does not exist, `value` is `null` and `exists` is `false`.
@@ -211,7 +211,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 
 **Output.** `file`, `exists`, `masterKeySource` (`env`, `file` or `none`), `count` and `names`, a list of names.
 
@@ -235,7 +235,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 
 **Output.** CLI envelope with `data.edition`, `system`, `id`, `name`, `version`, `arch`, `wsl`, `headless`, `publicIp`, `variant`, `distro` when present and `setupvibe1`, with `found`, `edition` and `traces`.
 
@@ -259,7 +259,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `category` | string | no | all | Category id, such as `ai`, `languages` or `security` |
 
 **Output.** Envelope with `data.system` and `data.items`, each item with `id`, `name`, `category`, `version`, `default`, `status` and `elsewhere` when the command comes from another manager.
@@ -284,7 +284,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `items` | array of string | no | the selection | Item ids, each in the `[a-z0-9][a-z0-9-]*` format |
 
 **Output.** Envelope with `data.system` and `data.results`, each result with `id`, `status` (`ok` or `fail`), `output` and `expected` when the item declares the expected version.
@@ -309,7 +309,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `items` | array of string | yes | none | Item ids, or one mise tool with `external: true`; at least 1 |
 | `dry_run` | boolean | no | `true` | `true` returns the plan; `false` installs |
 | `force` | boolean | no | `false` | `true` reinstalls items that already pass their check |
@@ -338,7 +338,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `items` | array of string | yes | none | Item ids, or one app with `external: true`; at least 1 |
 | `dry_run` | boolean | no | `true` | `true` returns the plan; `false` removes |
 | `confirm` | boolean | no | `false` | The person confirmed the removal; required with `dry_run: false` |
@@ -368,7 +368,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `dry_run` | boolean | no | `true` | `true` returns the plan; `false` updates |
 | `confirm_security` | boolean | no | none | The user approved the Server firewall, fail2ban and SSH changes on a system with a graphical session; forwards `--confirm-security` to the CLI |
 
@@ -394,7 +394,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 
 **Output.** `ok` and `findings`, each finding with `id`, `level` (`ok`, `warn` or `fail`), `text`, `fix` when present, `safe` when `doctor --fix` applies it and `params` with the values used in the text.
 
@@ -418,7 +418,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 
 **Output.** Envelope with `data.ok`, `data.runtime` (each check with `name`, `status` and `detail`) and `data.findings`, as in the `health` tool.
 
@@ -442,7 +442,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 
 **Output.** Envelope with `data.markdown`, the same text as `{{bin}} report`: binary, system, init, doctor, selected items, external apps, last run and the final log events.
 
@@ -466,7 +466,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `user` | string | no | none | Working account forwarded as `--user`. Only the Remote edition accepts it; here the CLI refuses with 2 (`USAGE`) |
 | `ssh_key` | string | no | none | Public key forwarded as `--ssh-key`. Only the Remote edition accepts it; here the CLI refuses with 2 (`USAGE`) |
 | `nopasswd` | boolean | no | none | Forwards `--nopasswd` to create the key-only account with passwordless sudo. Only the Remote edition accepts it; here the CLI refuses with 2 (`USAGE`) |
@@ -494,7 +494,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `dry_run` | boolean | no | `true` | `true` returns the plan, the moved lines and the kept duplicates |
 | `confirm` | boolean | no | `false` | The person confirmed the migration; required with `dry_run: false` |
 | `remove_legacy` | array of enum | no | none | `go`, `rbenv`, `npm-global`, `nodesource` or `all`, for the real run |
@@ -521,7 +521,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `run` | string | no | the newest run | Log file name returned in `runs` |
 
 **Output.** `ok`, `runs` (newest first), `run` (the chosen one or `null`), `events` with `time`, `item`, `action`, `status` and `message`, and `failed`, the count of failed events.
@@ -546,7 +546,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 
 **Output.** `ok: true`, `installed`, `state`, `version`, `authUrl` when login is needed, `tailnet`, `self`, `health`, `peers`, `exitNodeInUse`, `serve` and `error` when the read fails.
 
@@ -570,7 +570,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
 | `processes` | integer | no | `8` | How many processes to return, from 0 to 50 |
 
 **Output.** `ok: true`, `info` (hostname, kernel, architecture, CPU model and cores, load, memory, swap, uptime, disks and interfaces) and `live` (cpu, perCore, memUsed, memTotal, swapUsed, swapTotal, load, net, disks, temps, processes, processCount and uptimeSec).
@@ -652,7 +652,7 @@ No parameter beyond the URI.
 **Examples.**
 
 - **Check the version:** read `setupvibe://about` before quoting a new behavior.
-- **Check the edition:** `bin` and `title` show whether the session is desktop or server.
+- **Check the edition:** `bin` and `title` show the edition of the session.
 - **Check the folder:** `dataDir` shows the effective data folder.
 - **Collect credits:** `credits` brings the name, role and URL of each project.
 - **Check the platform:** `platform` shows the system and architecture of the process.

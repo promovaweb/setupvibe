@@ -8,7 +8,7 @@ identificados por essas verificações e os termos usados no guia.
 ## Comece pelo `doctor`
 
 ```bash
-setupvibe desktop doctor
+setupvibe linux doctor
 ```
 
 Um `✗` é problema e um `!` é aviso. Cada linha que exige ação traz o comando
@@ -19,20 +19,20 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 
 | Sintoma | Causa provável | Comando |
 | --- | --- | --- |
-| `sudo asks for a password` | o passo privilegiado usa `sudo -n` e não há senha em cache | `setupvibe desktop user nopasswd <user>` ou `sudo -v` antes |
+| `sudo asks for a password` | o passo privilegiado usa `sudo -n` e não há senha em cache | `setupvibe linux user nopasswd <user>` ou `sudo -v` antes |
 | `Another SetupVibe run is in progress` | outra execução segura `run.lock` | `cat ~/.setupvibe/run.lock` e esperar |
 | erro de TLS ou certificado em download | proxy ou CA corporativa | `--ca-file` e `HTTPS_PROXY`, se necessário |
-| `github.com unreachable` | rede ou DNS | `setupvibe desktop system` e `--cache-dir` |
+| `github.com unreachable` | rede ou DNS | `setupvibe linux system` e `--cache-dir` |
 | relógio mais de cinco minutos fora | NTP desligado | `sudo timedatectl set-ntp true` |
 | `3.2 GB free, 10 GB needed` | pouco espaço na pasta pessoal | liberar espaço ou mover o cache |
-| item com status `other` | outra cópia instalada por APT, Homebrew ou npm | `setupvibe desktop install <item>` e conferir o `PATH` |
+| item com status `other` | outra cópia instalada por APT, Homebrew ou npm | `setupvibe linux install <item>` e conferir o `PATH` |
 | `3 of 42 steps failed` | falha parcial; o resto ficou aplicado | ler o log e repetir só o que faltou |
-| `SetupVibe 1 found` | máquina preparada pela versão 1 | `setupvibe desktop migrate --dry-run` |
+| `SetupVibe 1 found` | máquina preparada pela versão 1 | `setupvibe linux migrate --dry-run` |
 | `! Restart needed` | `/var/run/reboot-required` existe | reiniciar ou `auto --reboot` |
 | container publicando em `0.0.0.0` | Docker não passa pelo UFW | publicar em `127.0.0.1` |
 | alias não definido | já existe comando com o mesmo nome | conferir com `type <nome>` |
-| `settings.json` inválido | valor fora do schema | `setupvibe desktop config list` e corrigir |
-| `Run: setupvibe desktop upgrade` | arquivo de estado de versão mais nova | `setupvibe desktop upgrade` |
+| `settings.json` inválido | valor fora do schema | `setupvibe linux config list` e corrigir |
+| `Run: setupvibe linux upgrade` | arquivo de estado de versão mais nova | `setupvibe linux upgrade` |
 | comando em pipe imprime a ajuda e sai com 2 | sem TTY | rodar no terminal ou usar o CLI |
 | edição ausente, código 15 | no Linux, a conta ainda não salvou uma edição | passe a edição no comando ou use `setupvibe edition set` |
 | código 11 logo no início | a edição não roda neste sistema, como `windows` no Linux ou `remote` no Mint | confira a tabela de edições e use a da máquina |
@@ -48,8 +48,8 @@ O `auto` exige `sudo` sem senha porque não abre prompt. `init`, `migrate` e
 cache. Sem terminal, os comandos param antes de alterar a máquina.
 
 ```bash
-setupvibe desktop user nopasswd deploy
-sudo -v && setupvibe desktop auto --user deploy
+setupvibe linux user nopasswd deploy
+sudo -v && setupvibe linux auto --user deploy
 ```
 
 O exit code é 13, `SUDO_PASSWORD`. Com `--keep-nopasswd`, o `auto` mantém a
@@ -62,9 +62,9 @@ Um passo com falha não interrompe os seguintes. O resultado fica no log e no
 Corrija a causa e repita só o que faltou:
 
 ```bash
-setupvibe desktop doctor
-setupvibe desktop install node python --force
-setupvibe desktop check
+setupvibe linux doctor
+setupvibe linux install node python --force
+setupvibe linux check
 ```
 
 Não é preciso recomeçar do zero: o que passou continua aplicado.
@@ -76,9 +76,9 @@ Não é preciso recomeçar do zero: o que passou continua aplicado.
 dele ao lado. Para conferir qual responde primeiro:
 
 ```bash
-setupvibe desktop list --check
+setupvibe linux list --check
 command -v node
-setupvibe desktop install node
+setupvibe linux install node
 ```
 
 Se a versão ativa continuar sendo a outra, ajuste o `PATH` ou remova a cópia
@@ -86,12 +86,12 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 
 ## Onde ler mais
 
-- `setupvibe desktop --skill troubleshooting` imprime a mesma matéria com o detalhe de
+- `setupvibe linux --skill troubleshooting` imprime a mesma matéria com o detalhe de
   cada caso, dentro do binário.
 - O apêndice de códigos de saída, no fim do livro, lista a classe de cada
   número.
 - O apêndice de configuração explica cada arquivo de `~/.setupvibe/`.
-- `setupvibe desktop report` gera o Markdown para anexar numa issue e encaminhar a
+- `setupvibe linux report` gera o Markdown para anexar numa issue e encaminhar a
   investigação ao suporte.
 
 ## Glossário
@@ -108,7 +108,7 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 | run log | arquivo em `~/.setupvibe/logs/`, com um evento NDJSON por linha |
 | cofre | `credentials.json`, cifrado com AES-256-GCM |
 | master key | chave de 32 bytes que abre o cofre; fica em `master.key` ou em variável |
-| edição | o primeiro argumento do binário: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server` |
+| edição | o primeiro argumento do binário: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server` |
 | kit nativo | os itens que as edições `macos` e `windows` conferem e instalam com o `init` e o `doctor --fix` |
 | catálogo | os CLIs e as skills da Promovaweb fixados no binário, por versão e por commit |
 | distro | distribuição Linux registrada no WSL 2 do Windows |

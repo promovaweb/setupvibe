@@ -1,6 +1,6 @@
 {
   "name": "setupvibe",
-  "version": "2.0.0-dev.47",
+  "version": "2.0.0-dev.48",
   "description": "SetupVibe 2: pinned development and server environments in one command, with TUI, CLI and MCP.",
   "type": "module",
   "private": true,
@@ -12,7 +12,7 @@
     "branch": "v2"
   },
   "scripts": {
-    "desktop": "bun run desktop/src/main.ts",
+    "linux": "bun run linux/src/main.ts",
     "server": "bun run server/src/main.ts",
     "build": "bun run scripts/build.ts",
     "build:all": "bun run scripts/build.ts --all",

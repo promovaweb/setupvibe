@@ -28,7 +28,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 
 - `{}`: identidade do binário
 - `{"edition":"macos"}`: edição explícita
-- `{"edition":"desktop"}`: mesma resposta pela Desktop
+- `{"edition":"linux"}`: mesma resposta pela edição Linux
 - `{"edition":"omarchy"}`: a identidade não depende da edição
 - `{"edition":"remote"}`: funciona em qualquer sistema, sem conferir a máquina
 
@@ -42,14 +42,14 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 
 **Efeitos e permissões.** Só leitura. Não exige sudo.
 
-**Recusas e limites.** Nenhuma recusa própria. A descrição de `EDITION_REQUIRED` cita só quatro edições.
+**Recusas e limites.** Nenhuma recusa própria. A descrição de `EDITION_REQUIRED` lista as sete edições.
 
 **Exemplos.**
 
 - `{}`: tabela completa
 - `{"edition":"macos"}`: edição explícita
 - `{"edition":"remote"}`: a mesma tabela na Remote
-- `{"edition":"desktop"}`: a tabela é a mesma em todas as edições
+- `{"edition":"linux"}`: a tabela é a mesma em todas as edições
 - `{"edition":"windows"}`: também responde fora do Windows
 
 ### Tool `skill`
@@ -89,7 +89,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 - `{}`: todas as chaves
 - `{"edition":"macos"}`: edição explícita
 - `{"edition":"omarchy"}`: o arquivo é o mesmo na Omarchy
-- `{"edition":"desktop"}`: o arquivo é o mesmo em todas as edições
+- `{"edition":"linux"}`: o arquivo é o mesmo em todas as edições
 - `{"edition":"remote"}`: responde fora do Linux
 
 ### Tool `config_get`
@@ -129,7 +129,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 - `{}`: estado do cofre
 - `{"edition":"macos"}`: edição explícita
 - `{"edition":"omarchy"}`: o cofre é o mesmo na Omarchy
-- `{"edition":"desktop"}`: o cofre é o mesmo em todas as edições
+- `{"edition":"linux"}`: o cofre é o mesmo em todas as edições
 - `{"edition":"remote"}`: responde fora do Linux
 
 ### Tool `edition_skills`
@@ -189,7 +189,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 - `{}`: sistema detectado
 - `{"edition":"macos"}`: edição explícita
 - `{"edition":"windows"}`: num Mac, sai com exitCode 11
-- `{"edition":"desktop"}`: leitura pela Desktop
+- `{"edition":"linux"}`: num Mac, sai com exitCode 11 e indica `setupvibe macos`
 - `{"edition":"remote"}`: num Mac, sai com exitCode 11
 
 ### Tool `list`
@@ -302,14 +302,14 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 
 **Efeitos e permissões.** Só leitura. Não exige sudo.
 
-**Recusas e limites.** Fora de um Mac com a edição macOS: `UNSUPPORTED_SYSTEM` (11). Servidor rodando como root: `ROOT` (12). No macOS, os achados são os compartilhados com a Desktop, não as unidades nativas do `doctor`. Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+**Recusas e limites.** Fora de um Mac com a edição macOS: `UNSUPPORTED_SYSTEM` (11). Servidor rodando como root: `ROOT` (12). No macOS, os achados são os comuns, os mesmos da edição Linux, não as unidades nativas do `doctor`. Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
 
 **Exemplos.**
 
 - `{}`: achados
 - `{"edition":"macos"}`: edição explícita
 - `{"edition":"windows"}`: num Mac, sai com exitCode 11
-- `{"edition":"desktop"}`: mesmos achados pela Desktop
+- `{"edition":"linux"}`: num Mac, sai com exitCode 11 e indica `setupvibe macos`
 - `{"edition":"server"}`: num Mac, sai com exitCode 11
 
 ### Tool `doctor`
@@ -329,7 +329,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 - `{}`: unidades nativas
 - `{"edition":"macos"}`: edição explícita
 - `{"edition":"windows"}`: num Mac, sai com exitCode 11
-- `{"edition":"desktop"}`: doctor da Desktop no Mac
+- `{"edition":"linux"}`: num Mac, sai com exitCode 11 e indica `setupvibe macos`
 - `{"edition":"remote"}`: num Mac, sai com exitCode 11
 
 ### Tool `report`
@@ -349,7 +349,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 - `{}`: relatório
 - `{"edition":"macos"}`: edição explícita
 - `{"edition":"windows"}`: num Mac, sai com exitCode 11
-- `{"edition":"desktop"}`: relatório pela Desktop
+- `{"edition":"linux"}`: num Mac, sai com exitCode 11 e indica `setupvibe macos`
 - `{"edition":"remote"}`: num Mac, sai com exitCode 11
 
 ### Tool `init`
@@ -429,7 +429,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 - `{}`: estado da tailnet
 - `{"edition":"macos"}`: edição explícita
 - `{"edition":"windows"}`: num Mac, sai com exitCode 11
-- `{"edition":"desktop"}`: leitura pela Desktop
+- `{"edition":"linux"}`: num Mac, sai com exitCode 11 e indica `setupvibe macos`
 - `{"edition":"server"}`: num Mac, sai com exitCode 11
 
 ### Tool `machine`
@@ -599,6 +599,6 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 ## Limites
 
 - A tool `init` não passa `--allow-elevation`: Command Line Tools, Homebrew e o app Tailscale ficam para o terminal.
-- A tool `health` mostra os achados compartilhados com a Desktop; a tool `doctor` mostra as unidades nativas.
+- A tool `health` mostra os achados comuns, os mesmos da edição Linux; a tool `doctor` mostra as unidades nativas.
 - Os campos `user`, `ssh_key` e `nopasswd` da tool `init` e `confirm_security` de `install` e `update` vêm de outras edições.
 - Aprovação de permissões do macOS e login no Tailscale não passam pelo MCP e só se confirmam no Mac.

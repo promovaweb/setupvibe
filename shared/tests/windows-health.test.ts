@@ -1,5 +1,5 @@
 /** Windows component store health in doctor and init (spec section 14.6). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { describe, expect, test } from "bun:test";
 import { parseDismHealth, windowsHealth, windowsHealthFinding, windowsRepairSteps, DISM_CHECK } from "../ops/windows-health";
 import { windowsHealthChecks } from "../commands/init";

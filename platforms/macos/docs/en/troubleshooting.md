@@ -26,7 +26,7 @@
 
 **Cause.** macOS older than 12, or the binary running outside a Mac.
 
-**What to do.** Check the version with `sw_vers` and update macOS. On Linux, use the Desktop or Remote editions.
+**What to do.** Check the version with `sw_vers` and update macOS. On Linux, use the Linux or Remote editions.
 
 ## Command Line Tools pending
 
@@ -127,7 +127,7 @@ This unit has no automatic repair.
 
 **Symptom.** The Doctor screen shows findings different from `{{bin}} doctor`.
 
-**Cause.** The screen and the `health` tool use the findings shared with Desktop; the CLI uses the native units.
+**Cause.** The screen and the `health` tool use the shared findings, the same as the Linux edition; the CLI uses the native units.
 
 **What to do.** For the macOS kit, trust the CLI.
 

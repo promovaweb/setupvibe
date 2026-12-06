@@ -1,6 +1,6 @@
 # MCP
 
-Every tool accepts the optional `edition` field, with `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; edition tools accept only the editions that register them.
+Every tool accepts the optional `edition` field, with `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`; edition tools accept only the editions that register them.
 Tools default to the edition saved by the user. To set a default for one
 connection, launch `setupvibe omarchy mcp` or use the desired edition prefix.
 Tools that require an inventory return exit code 15 when no edition is
@@ -593,7 +593,7 @@ same format (`{ dryRun, provider, action, target, steps[] }`) without running
 anything. An edition outside the tool, an unknown field or an invalid value
 returns `exitCode: 2` before the CLI runs; a refused host, such as Windows
 Server, returns 11. None of these tools exists when the server starts with
-`desktop` or `server`.
+`linux` or `server`.
 
 ### Tool `omarchy_qemu`
 
@@ -692,7 +692,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Effects and permissions.** `list` only reads. Writes go to the agent's skills folder with a receipt; a copy changed outside SetupVibe is kept.
 
-**Refusals and limits.** An ID outside the catalog returns 2. The Desktop and Server editions do not have this tool.
+**Refusals and limits.** An ID outside the catalog returns 2. The Linux and Server editions do not have this tool.
 
 **Examples.**
 
@@ -795,7 +795,7 @@ No parameter beyond the URI.
 **Examples.**
 
 - **Check the version:** read `setupvibe://about` before quoting a new behavior.
-- **Check the edition:** `bin` and `title` show whether the session is desktop or server.
+- **Check the edition:** `bin` and `title` show the edition of the session.
 - **Check the folder:** `dataDir` shows the effective data folder.
 - **Collect credits:** `credits` brings the name, role and URL of each project.
 - **Check the platform:** `platform` shows the system and architecture of the process.

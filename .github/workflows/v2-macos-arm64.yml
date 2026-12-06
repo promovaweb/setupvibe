@@ -28,8 +28,8 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: ./dist/setupvibe desktop system --no-update-check
+      - run: ./dist/setupvibe macos system --no-update-check
       - name: auto
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./dist/setupvibe desktop auto --profile essencial --skip-network-check && ./dist/setupvibe desktop check
+        run: ./dist/setupvibe macos auto --profile essencial --skip-network-check && ./dist/setupvibe macos check

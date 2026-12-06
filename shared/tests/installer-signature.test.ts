@@ -233,8 +233,9 @@ function runPowerShell(fixture: Fixture, options: { version?: string } = {}) {
     "$ErrorActionPreference = 'Stop'",
     "$env:PROCESSOR_ARCHITECTURE = 'AMD64'",
     "$env:PROCESSOR_ARCHITEW6432 = ''",
-    // Desktop skips the Windows client check, which a Linux or macOS pwsh cannot answer.
-    "$env:SETUPVIBE_EDITION = 'desktop'",
+    // A Linux or macOS pwsh has no registry: answer the Windows client check as Windows 11.
+    "function Get-ItemPropertyValue { param([string]$Path, [string]$Name) if ($Name -eq 'ProductType') { 'WinNT' } else { '22631' } }",
+    "$env:SETUPVIBE_EDITION = 'windows'",
     "$env:SETUPVIBE_CHANNEL = 'stable'",
     "$env:SETUPVIBE_INSTALL_DRY_RUN = ''",
     `$env:SETUPVIBE_VERSION = '${version}'`,

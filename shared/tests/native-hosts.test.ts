@@ -219,7 +219,7 @@ test("skill uses the native npx with a pin and keeps the literal passthrough arg
   expect(args).toEqual(["--yes", expect.stringMatching(/^--package=skills@\d+\.\d+\.\d+$/), "--", "skills", "list", "two words", "&echo"]);
 });
 
-test("the Windows registry replaces the Desktop verbs and update/remove refuse before calling providers", async () => {
+test("the Windows registry replaces the base development verbs and update/remove refuse before calling providers", async () => {
   const { host, calls } = windows([]);
   const native = nativeHostCommands("windows", () => host);
   const registered = withEdition("windows", () => root.subcommands!);

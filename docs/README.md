@@ -1,7 +1,7 @@
 # Documentação do SetupVibe 2
 
-O SetupVibe 2 é um executável único, `setupvibe`, com sete edições. Cada
-edição atende a um sistema e a um tipo de máquina. Esta página mostra como a
+O SetupVibe 2 é um executável único, `setupvibe`, com sete edições, uma por
+tipo de máquina. Esta página mostra como a
 linha de comando funciona, qual edição usar e onde está cada parte da
 documentação.
 
@@ -13,7 +13,7 @@ setupvibe [edição] <command> [subcommand] [argumentos] [options]
 
 | Parte | O que é | Exemplo |
 | --- | --- | --- |
-| `edição` | Primeiro argumento: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server` | `setupvibe remote ...` |
+| `edição` | Primeiro argumento: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server` | `setupvibe remote ...` |
 | `command` | A ação ou o grupo de ações | `install`, `doctor`, `qemu` |
 | `subcommand` | A ação dentro de um grupo, em um ou mais níveis | `config set`, `qemu vm create`, `ssh key create` |
 | `argumentos` | Valores posicionais, como nomes de itens ou de distros | `install node php` |
@@ -51,6 +51,12 @@ Quando a omite, o binário resolve a edição nesta ordem:
 5. Nos outros sistemas, sem edição salva, a TUI abre a escolha de edição e
    os commands saem com o código 15 (`EDITION_REQUIRED`).
 
+Na escolha de edição da TUI, a primeira execução sugere `macos` no macOS,
+`windows` no Windows, `omarchy` na Omarchy, `linux` no Linux com sessão
+gráfica, `remote` em Debian ou Ubuntu sem sessão gráfica e `server` nos
+outros Linux sem sessão gráfica. A sugestão só marca a opção; a edição vale
+depois que você confirma.
+
 Alguns commands funcionam sem edição: `edition`, `edition set`, `mcp` (o
 servidor, não o `mcp install`), `completion`, `--help` e `--version`. O
 `setupvibe` sem argumentos abre a TUI em um terminal interativo; fora de um
@@ -79,11 +85,11 @@ qualquer edição que não seja a Server, com 12 (`ROOT`).
 | `windows` | Windows 11 cliente x64, build 22621+ | quem usa o Windows para acessar servidores e precisa de um kit nativo pequeno | `setupvibe windows init --dry-run` | [Windows](guias/windows.md) | [platforms/windows/docs](../platforms/windows/docs/README.md) |
 | `wsl` | o mesmo host Windows da edição `windows` | quem quer um Debian no WSL 2 com o ambiente da Remote | `setupvibe wsl init --dry-run` | [WSL](guias/wsl.md) | [platforms/wsl/docs](../platforms/wsl/docs/README.md) |
 | `omarchy` | Omarchy sobre Arch Linux x64 | quem usa o Omarchy e quer as ferramentas do SetupVibe, o pack da Promovaweb e VMs Debian no QEMU | `setupvibe omarchy init --dry-run` | [Omarchy](guias/omarchy.md) | [omarchy/docs](../omarchy/docs/README.md) |
-| `desktop` | macOS, Ubuntu, Debian, Mint, Zorin, Windows 11 e WSL | quem já usa a Desktop; edição de compatibilidade | `setupvibe desktop init --dry-run` | [Desktop](guias/desktop.md) | [desktop/docs](../desktop/docs/README.md) |
+| `linux` | Linux com interface gráfica: Ubuntu 24.04+ e Debian 12+, x64 e arm64; Mint 22+ e Zorin 18+, x64 | quem desenvolve no próprio PC com Linux e área de trabalho | `setupvibe linux init --dry-run` | [Linux](guias/linux.md) | [linux/docs](../linux/docs/README.md) |
 | `server` | Ubuntu 24.04+ e Debian 12+, x64 e arm64 | quem prepara um servidor de aplicações ou um nó do Docker Swarm | `setupvibe server init --dry-run` | [Server](guias/server.md) | [server/docs](../server/docs/README.md) |
 
-Para comparar as edições, saber o que cada uma recusa e qual usar no lugar da
-Desktop, leia [Edições](edicoes.md).
+Para comparar as edições e saber o que cada uma recusa, leia
+[Edições](edicoes.md).
 
 ## Onde está cada informação
 
@@ -106,7 +112,7 @@ As pastas da referência:
 | Windows | [platforms/windows/docs/](../platforms/windows/docs/README.md) |
 | WSL | [platforms/wsl/docs/](../platforms/wsl/docs/README.md) |
 | Omarchy | [omarchy/docs/](../omarchy/docs/README.md) |
-| Desktop | [desktop/docs/](../desktop/docs/README.md) |
+| Linux | [linux/docs/](../linux/docs/README.md) |
 | Server | [server/docs/](../server/docs/README.md) |
 
 Cada pasta tem oito tópicos: `README.md` (visão geral), `cli.md`, `tui.md`,

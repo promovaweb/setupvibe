@@ -34,7 +34,7 @@ export const TYPESCRIPT_ITEM: Item = {
   verify: { command: "tsc --version", expect: "7.0.2" },
 };
 
-/** Builds the Windows kit from the Desktop catalog already filtered for Windows. */
+/** Builds the Windows kit from the development catalog already filtered for Windows. */
 export function windowsNativeCatalog(base: Inventory): Inventory {
   const definition = (id: string) => {
     const item = base.items.find((candidate) => candidate.id === id);

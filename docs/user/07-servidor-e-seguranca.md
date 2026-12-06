@@ -17,11 +17,11 @@ Um VPS novo começa como root, sem usuário de trabalho, sem firewall e com SSH
 aceitando senha. Antes de clonar o primeiro projeto, essa máquina precisa de
 quatro coisas na ordem certa: um usuário que não seja root, a chave dele no
 lugar, o firewall fechado e o SSH só por chave. O SetupVibe faz as quatro com a
-edição server, que é separada da desktop de propósito.
+edição server, que é separada da linux de propósito.
 
 A edição server instala só o que uma máquina de operação usa: Docker, Portainer,
 Ansible, GitHub CLI, Tailscale, servidor SSH, as CLIs de agente, shell e tmux. Ela
-não traz PHP, Ruby, Go nem os aplicativos gráficos da desktop. O que as duas
+não traz PHP, Ruby, Go nem os aplicativos gráficos da linux. O que as duas
 compartilham é a pasta `~/.setupvibe/`, o prefixo `SETUPVIBE_` e a tabela de exit
 codes.
 
@@ -41,12 +41,12 @@ Também existe o endereço que já chega com a edição escolhida:
 curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install-server.sh | sh
 ```
 
-A verificação é a mesma da desktop: versão lida de `version.json`, binário do
+A verificação é a mesma da linux: versão lida de `version.json`, binário do
 release, `SHA256SUMS` e assinatura Sigstore quando o `cosign` existe. A edição
 server roda em Ubuntu e Debian. Em macOS, o installer recusa com
 11, `UNSUPPORTED_SYSTEM`.
 
-Para preparar o Server e manter o Desktop como edição padrão, use o
+Para preparar o Server e manter a Linux como edição padrão, use o
 prefixo `setupvibe server` nos comandos. Para mudar o padrão da conta, use
 `setupvibe edition set server`.
 
@@ -125,7 +125,7 @@ curl -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install-ser
 
 O endereço anunciado precisa ser o que os outros nós alcançam. O `auto` remove a
 regra temporária de sudo no fim, salvo `--keep-nopasswd`. O módulo de segurança
-entra automaticamente na edição server e na desktop exposta.
+entra automaticamente na edição server e na linux exposta.
 
 Para juntar um worker, peça o token no manager e passe para a máquina nova:
 
@@ -175,7 +175,7 @@ setupvibe server ssh copy-id deploy@203.0.113.10
 
 ## Conferir o servidor
 
-Depois da instalação, a conferência é a mesma da desktop, com o binário da
+Depois da instalação, a conferência é a mesma da linux, com o binário da
 edição server:
 
 ```bash
@@ -195,7 +195,7 @@ investigação pelo suporte.
 | sudo pede senha sem terminal | 13 `SUDO_PASSWORD` | crie a regra com `user nopasswd` ou rode no terminal |
 | `security remove` sem registro | 3 `CONFIG` | o módulo não foi aplicado por este binário; confira o estado à mão |
 | parte dos passos falhou | 10 `PARTIAL` | leia o log e rode `doctor` |
-| edição desktop já preparada | 2 `USAGE` | rode `self uninstall` antes de instalar a server |
+| edição linux já preparada | 2 `USAGE` | rode `self uninstall` antes de instalar a server |
 
 ## Próximo passo
 

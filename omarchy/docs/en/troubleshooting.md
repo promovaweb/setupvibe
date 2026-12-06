@@ -132,9 +132,8 @@ clock outside the tolerance.
 
 **Symptom.** `✗ 3.2 GB free, 10 GB needed`.
 
-**Cause.** `init` and `auto` require 10 GB free in the user folder on the
-desktop and 5 GB on the server. That is the room for the runtimes, the caches
-and the downloads.
+**Cause.** `init` and `auto` require 10 GB free in the user folder. That is the room for the runtimes,
+the caches and the downloads.
 
 **Command.** Free space and run again. To see what takes the folder:
 
@@ -329,7 +328,7 @@ use the CLI when the fix requires a confirmation in the terminal:
 ```bash
 {{bin}} mcp --list
 {{bin}} doctor
-{{bin}} logs
+{{bin}} tui --tab logs
 ```
 
 **Exit code.** The same as the operation: 2 for the local refusal, 3 for

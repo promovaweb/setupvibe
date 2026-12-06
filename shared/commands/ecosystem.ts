@@ -12,7 +12,7 @@ import { otherProjects, privateDistributionNotice, toolCatalog } from "../ecosys
 import { AGENTS, SCOPES, operateSkills, requireCompatible, type Agent, type Scope, type SkillAction } from "../ecosystem/skills.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 import { skillCommand as passthrough } from "./maintenance.ts";
-import desktopInventory from "../../desktop/inventory.json" with { type: "json" };
+import { DEVELOPMENT_INVENTORY } from "../../platforms/base.ts";
 
 export { withEcosystemInventory } from "../ecosystem/catalog.ts";
 
@@ -42,7 +42,7 @@ function skillAction(action: SkillAction): Command {
       requireCompatible(current.id, system);
       if (isRoot() && action !== "list" && !ctx.options["dry-run"]) throw new AppError(ExitCode.ROOT, "Run this operation in the working user's session.");
       const node = inventory.items.find(i => i.id === "node");
-      const cli = inventory.items.find(i => i.id === "skills") ?? desktopInventory.items.find(i => i.id === "skills");
+      const cli = inventory.items.find(i => i.id === "skills") ?? DEVELOPMENT_INVENTORY.items.find(i => i.id === "skills");
       if (!node || !cli) throw error.config("Check the node and skills items in the edition inventory.");
       const home = homedir();
 

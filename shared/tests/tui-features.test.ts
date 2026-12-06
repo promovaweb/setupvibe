@@ -1,4 +1,4 @@
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 /**
  * Inventory filter and mark-all, the theme switch and the help with the keys
  * of the open module.

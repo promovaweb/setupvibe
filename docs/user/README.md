@@ -38,8 +38,8 @@ itens, os módulos da TUI e as tools do MCP daquela execução.
 | Windows | `setupvibe windows` | Windows cliente x64, build 22621 ou mais recente |
 | WSL | `setupvibe wsl` | o mesmo Windows, administrando o WSL 2 e as distros |
 | Omarchy | `setupvibe omarchy` | Omarchy x64, como camada complementar |
-| Desktop | `setupvibe desktop` | compatibilidade: Ubuntu, Debian, Mint, Zorin, macOS, Windows e WSL |
-| Server | `setupvibe server` | compatibilidade: Ubuntu e Debian, com Docker Swarm |
+| Linux | `setupvibe linux` | Linux com interface gráfica: Ubuntu, Debian, Mint e Zorin |
+| Server | `setupvibe server` | servidor de aplicações em Ubuntu e Debian, com Docker Swarm |
 
 A TUI sugere uma edição no primeiro uso e grava a escolha em
 `~/.setupvibe/edition.json` para a conta atual. Para ver ou trocar a
@@ -100,10 +100,10 @@ fonte.
 
 | Apêndice | Conteúdo | Fonte |
 | --- | --- | --- |
-| CLI | convenções, opções globais, saída em texto e JSON, referência de cada command | [desktop/docs/cli.md](../../desktop/docs/cli.md) |
-| Configuração e estado | `settings.json`, arquivos de estado, cofre, master key e variáveis | [desktop/docs/configuration.md](../../desktop/docs/configuration.md) |
-| Códigos de saída | a tabela completa e como tratar cada classe de falha | [desktop/docs/exit-codes.md](../../desktop/docs/exit-codes.md) |
-| MCP | tools, resources, prompts e configuração nos clientes | [desktop/docs/mcp.md](../../desktop/docs/mcp.md) |
+| CLI | convenções, opções globais, saída em texto e JSON, referência de cada command | [linux/docs/cli.md](../../linux/docs/cli.md) |
+| Configuração e estado | `settings.json`, arquivos de estado, cofre, master key e variáveis | [linux/docs/configuration.md](../../linux/docs/configuration.md) |
+| Códigos de saída | a tabela completa e como tratar cada classe de falha | [linux/docs/exit-codes.md](../../linux/docs/exit-codes.md) |
+| MCP | tools, resources, prompts e configuração nos clientes | [linux/docs/mcp.md](../../linux/docs/mcp.md) |
 
 ## A máquina de exemplo
 
@@ -112,8 +112,8 @@ livres, que já tinha passado pelo SetupVibe 1. Isso permite mostrar o mesmo
 comando em dois estados: com o item ausente e com o item já instalado na
 máquina por outro gerenciador.
 
-Essa máquina foi preparada com a edição Desktop, e as saídas copiadas dela
-mostram `setupvibe desktop`. Numa máquina nova, use o prefixo da sua edição:
+Essa máquina foi preparada com a edição Linux, e as saídas copiadas dela
+mostram `setupvibe linux`. Numa máquina nova, use o prefixo da sua edição:
 `list`, `install`, `remove`, `update`, `check`, `auto`, `init` e
 `doctor` têm o mesmo nome em `remote`, `macos` e `omarchy`. O Windows e o
 WSL têm commands próprios, no capítulo [Windows e WSL](09-windows-e-wsl.md).
@@ -137,11 +137,11 @@ especificação ficam no repositório e orientam a manutenção do SetupVibe.
 ## Documentação relacionada
 
 - [Referência de comandos](../comandos.md) · [Command map](../en/commands.md)
-- Guias por edição: [Remote](../guias/remote.md), [macOS](../guias/macos.md), [Windows](../guias/windows.md), [WSL](../guias/wsl.md), [Omarchy](../guias/omarchy.md), [Desktop](../guias/desktop.md), [Server](../guias/server.md)
-- Edition guides: [Remote](../en/guides/remote.md), [macOS](../en/guides/macos.md), [Windows](../en/guides/windows.md), [WSL](../en/guides/wsl.md), [Omarchy](../en/guides/omarchy.md), [Desktop](../en/guides/desktop.md), [Server](../en/guides/server.md)
+- Guias por edição: [Remote](../guias/remote.md), [macOS](../guias/macos.md), [Windows](../guias/windows.md), [WSL](../guias/wsl.md), [Omarchy](../guias/omarchy.md), [Linux](../guias/linux.md), [Server](../guias/server.md)
+- Edition guides: [Remote](../en/guides/remote.md), [macOS](../en/guides/macos.md), [Windows](../en/guides/windows.md), [WSL](../en/guides/wsl.md), [Omarchy](../en/guides/omarchy.md), [Linux](../en/guides/linux.md), [Server](../en/guides/server.md)
 - Referência completa de cada edição, command por command, nas pastas
   `remote/docs/`, `platforms/macos/docs/`, `platforms/windows/docs/`,
-  `platforms/wsl/docs/`, `omarchy/docs/`, `desktop/docs/` e `server/docs/`,
+  `platforms/wsl/docs/`, `omarchy/docs/`, `linux/docs/` e `server/docs/`,
   com a cópia em inglês em `en/`.
 
 - `setupvibe <edição> --skill` imprime a documentação embutida no binário,

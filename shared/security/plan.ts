@@ -1,7 +1,7 @@
 /**
  * Shared security module (spec sections 12 and 18).
  *
- * Applied by Server and by Desktop on exposed machines.
+ * Applied by Server and by Linux on exposed machines.
  *
  * - UFW: deny incoming, allow SSH; on the server also the Swarm ports;
  * - fail2ban: the sshd jail;

@@ -1,9 +1,11 @@
 # SetupVibe 2 · full inventory (spec section 17).
 #
-# The main CI installs only the `essencial` profile on macOS and Windows, to
-# keep every push fast. Once a week, and on demand, this workflow installs the
-# whole inventory on both, runs it a second time to prove idempotency, then
-# check. A failure here points at an item that breaks on a real runner.
+# The main CI installs only the `essencial` profile on macOS, to keep every
+# push fast. Once a week, and on demand, this workflow installs the whole
+# inventory with the macos edition, runs it a second time to prove
+# idempotency, then check. A failure here points at an item that breaks on a
+# real runner. The hosted Windows runner is Windows Server, which the windows
+# edition refuses, so it has no full run here.
 name: SetupVibe 2 · full inventory
 
 on:
@@ -19,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15-intel, windows-2025]
+        runner: [macos-15-intel]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     steps:
@@ -37,8 +39,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          bin=./dist/setupvibe
-          [ -f ./dist/setupvibe.exe ] && bin=./dist/setupvibe.exe
-          "$bin" desktop auto --skip-network-check
-          "$bin" desktop auto --skip-network-check
-          "$bin" desktop check
+          ./dist/setupvibe macos auto --skip-network-check
+          ./dist/setupvibe macos auto --skip-network-check
+          ./dist/setupvibe macos check

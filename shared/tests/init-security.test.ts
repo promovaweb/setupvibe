@@ -1,11 +1,11 @@
 import omarchyJson from "../../omarchy/inventory.json";
 /** init, install methods, user create and the security module (spec sections 3, 6, 12, 17 and 18). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import desktopJson from "../../desktop/inventory.json";
+import developmentJson from "../../linux/inventory.json";
 import serverJson from "../../server/inventory.json";
 import type { Inventory, Item } from "../inventory";
 import { describeCmd, dryRunner, failureOutput, finalArgv, runSteps, type Step } from "../exec/runner";
@@ -19,7 +19,7 @@ import { ExitCode } from "../core/app/exit-codes";
 import { autoPlan } from "../auto/plan";
 import { resolveAnswers } from "../auto/answers";
 
-const desktop = desktopJson as Inventory;
+const development = developmentJson as Inventory;
 const omarchy = omarchyJson as Inventory;
 const server = serverJson as Inventory;
 const item = (inv: Inventory, id: string) => inv.items.find((i) => i.id === id) as Item;
@@ -76,23 +76,23 @@ describe("install methods", () => {
   });
 
   test("mise items pin the inventory version", () => {
-    const ctx = { arch: "x64", inventory: desktop, home: HOME };
-    expect(itemSteps(item(desktop, "node"), "ubuntu", ctx).flatMap((s) => s.commands.map((c) => c.argv))).toEqual([
+    const ctx = { arch: "x64", inventory: development, home: HOME };
+    expect(itemSteps(item(development, "node"), "ubuntu", ctx).flatMap((s) => s.commands.map((c) => c.argv))).toEqual([
       [join(HOME, ".local", "bin", "mise"), "use", "--global", "--yes", "node@24.22.3"],
     ]);
-    expect(commands(itemSteps(item(desktop, "codex"), "macos", ctx))[0]).toEndWith("npm:@openai/codex@0.167.1");
-    expect(commands(itemSteps(item(desktop, "spec-kit"), "debian", ctx))[0]).toEndWith("pipx:git+https://github.com/github/spec-kit.git@v1.4.0");
-    expect(commands(itemSteps(item(desktop, "bandwhich"), "debian", ctx))[0]).toEndWith("github:imsnif/bandwhich@0.23.1");
+    expect(commands(itemSteps(item(development, "codex"), "macos", ctx))[0]).toEndWith("npm:@openai/codex@0.167.1");
+    expect(commands(itemSteps(item(development, "spec-kit"), "debian", ctx))[0]).toEndWith("pipx:git+https://github.com/github/spec-kit.git@v1.4.0");
+    expect(commands(itemSteps(item(development, "bandwhich"), "debian", ctx))[0]).toEndWith("github:imsnif/bandwhich@0.23.1");
   });
 
   test("preinstalled and unsupported items have no steps", () => {
-    const ctx = { arch: "x64", inventory: desktop, home: HOME };
+    const ctx = { arch: "x64", inventory: development, home: HOME };
     expect(itemSteps(item(omarchy, "herdr"), "omarchy", { ...ctx, inventory: omarchy })).toEqual([]);
-    expect(itemSteps(item(desktop, "php"), "windows", ctx)).toEqual([]);
+    expect(itemSteps(item(development, "php"), "windows", ctx)).toEqual([]);
   });
 
   test("native items with a repository add it first, pinned to the key", () => {
-    const steps = itemSteps(item(desktop, "docker"), "debian", { arch: "x64", inventory: desktop, distro: debianDistro, home: HOME });
+    const steps = itemSteps(item(development, "docker"), "debian", { arch: "x64", inventory: development, distro: debianDistro, home: HOME });
     expect(steps[0]!.id).toBe("repository:docker");
     expect(steps[0]!.description).toContain("9DC858229FC7DD38854AE2D88D81803C0EBFCD88");
     expect(steps[0]!.commands.map(describeCmd)[0]).toContain("https://download.docker.com/linux/debian/gpg");
@@ -100,15 +100,15 @@ describe("install methods", () => {
   });
 
   test("Mint uses its Ubuntu base for the Docker repository", () => {
-    const steps = itemSteps(item(desktop, "docker"), "mint", { arch: "x64", inventory: desktop, distro: { distro: "ubuntu", codename: "noble", ubuntuCodename: "noble" }, home: HOME });
+    const steps = itemSteps(item(development, "docker"), "mint", { arch: "x64", inventory: development, distro: { distro: "ubuntu", codename: "noble", ubuntuCodename: "noble" }, home: HOME });
     expect(steps[0]!.id).toBe("repository:docker");
     expect(steps[0]!.commands.map(describeCmd)[0]).toContain("https://download.docker.com/linux/ubuntu/gpg");
   });
 
   test("PHP comes from mise, with its build libraries as a separate item", () => {
-    const php = item(desktop, "php");
+    const php = item(development, "php");
     expect(php.requires).toEqual(["build-deps", "php-build-deps"]);
-    const steps = itemSteps(php, "debian", { arch: "x64", inventory: desktop, distro: debianDistro, home: HOME });
+    const steps = itemSteps(php, "debian", { arch: "x64", inventory: development, distro: debianDistro, home: HOME });
     expect(steps.map((s) => s.id)).toEqual(["php", "php:ini"]);
     expect(steps[0]!.commands[0]!.argv.slice(-1)).toEqual([`php@${php.version}`]);
     // An older lockfile listing other platforms must not break the build; GD gets JPEG, WebP and FreeType.
@@ -117,27 +117,27 @@ describe("install methods", () => {
     expect(misePlatform("omarchy", "x64")).toBe("linux-x64");
     expect(misePlatform("macos", "arm64")).toBe("macos-arm64");
     expect(misePlatform("windows", "x64")).toBe("windows-x64");
-    expect(Object.keys(desktop.repositories)).not.toContain("sury");
-    expect(Object.keys(desktop.repositories)).not.toContain("ondrej");
+    expect(Object.keys(development.repositories)).not.toContain("sury");
+    expect(Object.keys(development.repositories)).not.toContain("ondrej");
   });
 
   test("Git items check out the pinned commit, including tmux plugins", () => {
-    const steps = itemSteps(item(desktop, "tpm"), "ubuntu", { arch: "x64", inventory: desktop, home: HOME });
-    expect(steps.length).toBe(1 + Object.keys(item(desktop, "tpm").plugins!).length);
-    expect(commands(steps).join("\n")).toContain(`checkout --quiet --detach ${item(desktop, "tpm").version}`);
+    const steps = itemSteps(item(development, "tpm"), "ubuntu", { arch: "x64", inventory: development, home: HOME });
+    expect(steps.length).toBe(1 + Object.keys(item(development, "tpm").plugins!).length);
+    expect(commands(steps).join("\n")).toContain(`checkout --quiet --detach ${item(development, "tpm").version}`);
     expect(commands(steps).join("\n")).toContain(join(HOME, ".tmux", "plugins", "tmux-resurrect"));
   });
 
   test("archives and installers are verified downloads, previewed in dry runs", () => {
-    const fonts = itemSteps(item(desktop, "nerd-fonts"), "ubuntu", { arch: "x64", inventory: desktop, home: HOME });
+    const fonts = itemSteps(item(development, "nerd-fonts"), "ubuntu", { arch: "x64", inventory: development, home: HOME });
     expect(fonts).toHaveLength(2);
     expect(fonts[0]!.actionDescription).toContain("FiraCode.zip");
-    const claude = itemSteps(item(desktop, "claude-code"), "debian", { arch: "x64", inventory: desktop, home: HOME });
+    const claude = itemSteps(item(development, "claude-code"), "debian", { arch: "x64", inventory: development, home: HOME });
     expect(claude[0]!.actionDescription).toContain("https://claude.ai/install.sh");
   });
 
   test("WinGet items skip what is already installed", () => {
-    const steps = itemSteps(item(desktop, "windows-essentials"), "windows", { arch: "x64", inventory: desktop, home: HOME });
+    const steps = itemSteps(item(development, "windows-essentials"), "windows", { arch: "x64", inventory: development, home: HOME });
     expect(steps.map((s) => s.skipIf && describeCmd(s.skipIf))).toEqual([
       "winget list --exact --id 7zip.7zip",
       "winget list --exact --id Microsoft.PowerShell",
@@ -146,15 +146,15 @@ describe("install methods", () => {
   });
 
   test("verify expectations: substring, regex and minimum", () => {
-    expect(verifyOutputMatches(item(desktop, "node"), "v24.22.3\n")).toBe(true);
-    expect(verifyOutputMatches(item(desktop, "node"), "v24.22.2\n")).toBe(false);
-    expect(verifyOutputMatches(item(desktop, "php"), `PHP ${item(desktop, "php").version} (cli)`)).toBe(true);
-    expect(verifyOutputMatches(item(desktop, "php"), "PHP 8.5.13 (cli)")).toBe(false);
-    const regex = { ...item(desktop, "node"), verify: { command: "php --version", expect: "^PHP 8\\.6\\." } };
+    expect(verifyOutputMatches(item(development, "node"), "v24.22.3\n")).toBe(true);
+    expect(verifyOutputMatches(item(development, "node"), "v24.22.2\n")).toBe(false);
+    expect(verifyOutputMatches(item(development, "php"), `PHP ${item(development, "php").version} (cli)`)).toBe(true);
+    expect(verifyOutputMatches(item(development, "php"), "PHP 8.5.13 (cli)")).toBe(false);
+    const regex = { ...item(development, "node"), verify: { command: "php --version", expect: "^PHP 8\\.6\\." } };
     expect(verifyOutputMatches(regex, "PHP 8.6.2 (cli)")).toBe(true);
     expect(verifyOutputMatches(regex, "PHP 8.5.13 (cli)")).toBe(false);
-    expect(verifyOutputMatches(item(desktop, "claude-code"), "2.1.400 (Claude Code)")).toBe(true);
-    expect(verifyOutputMatches(item(desktop, "claude-code"), "2.0.9 (Claude Code)")).toBe(false);
+    expect(verifyOutputMatches(item(development, "claude-code"), "2.1.400 (Claude Code)")).toBe(true);
+    expect(verifyOutputMatches(item(development, "claude-code"), "2.0.9 (Claude Code)")).toBe(false);
   });
 
   test("mise asset names match the release", () => {
@@ -165,7 +165,7 @@ describe("install methods", () => {
 
 describe("init", () => {
   test("Debian: package index, build dependencies, mise", () => {
-    const steps = initPlan({ inventory: desktop, system: "debian", arch: "x64", home: HOME });
+    const steps = initPlan({ inventory: development, system: "debian", arch: "x64", home: HOME });
     expect(steps.map((s) => s.id)).toEqual(["package-index", "build-deps", "mise"]);
   });
 
@@ -176,13 +176,13 @@ describe("init", () => {
   });
 
   test("macOS installs the Command Line Tools without the dialog", () => {
-    const steps = initPlan({ inventory: desktop, system: "macos", arch: "arm64", home: HOME });
+    const steps = initPlan({ inventory: development, system: "macos", arch: "arm64", home: HOME });
     expect(steps[0]!.description).toContain("without the GUI dialog");
     expect(commands(steps).join("\n")).toContain("softwareupdate");
   });
 
   test("Windows installs Git and mise with WinGet", () => {
-    const steps = initPlan({ inventory: desktop, system: "windows", arch: "x64", home: HOME });
+    const steps = initPlan({ inventory: development, system: "windows", arch: "x64", home: HOME });
     expect(commands(steps).every((c) => c.startsWith("winget install"))).toBe(true);
   });
 
@@ -191,15 +191,15 @@ describe("init", () => {
   });
 
   test("new prerequisites are reported after an old init", () => {
-    expect(missingPrerequisites(desktop, undefined)).toEqual(["build-deps", "mise"]);
-    expect(missingPrerequisites(desktop, { done: true, at: "", version: "2.0.0-dev.1", system: "debian", prerequisites: ["build-deps"] })).toEqual(["mise"]);
+    expect(missingPrerequisites(development, undefined)).toEqual(["build-deps", "mise"]);
+    expect(missingPrerequisites(development, { done: true, at: "", version: "2.0.0-dev.1", system: "debian", prerequisites: ["build-deps"] })).toEqual(["mise"]);
   });
 });
 
 describe("requirements", () => {
   test("disk, memory, locale, clock, root and edition", () => {
-    expect(checkDisk(12, "desktop").status).toBe("ok");
-    expect(checkDisk(8, "desktop")).toMatchObject({ status: "fail", code: ExitCode.DISK_SPACE });
+    expect(checkDisk(12, "linux").status).toBe("ok");
+    expect(checkDisk(8, "linux")).toMatchObject({ status: "fail", code: ExitCode.DISK_SPACE });
     expect(checkDisk(6, "server").status).toBe("ok");
     expect(checkMemory(1).status).toBe("warn");
     expect(checkLocale({ LANG: "C.UTF-8" }).status).toBe("ok");
@@ -297,11 +297,11 @@ describe("user create", () => {
 describe("security module", () => {
   const base = { user: "deploy", userHasKey: true } as const;
 
-  test("server opens the Swarm ports; desktop does not", () => {
+  test("server opens the Swarm ports; linux does not", () => {
     const serverPlan = commands(securityPlan({ ...base, system: "ubuntu", edition: "server", swarm: true }).steps).join("\n");
     for (const p of SWARM_PORTS) expect(serverPlan).toContain(`ufw allow ${p}`);
-    const desktopPlan = commands(securityPlan({ ...base, system: "ubuntu", edition: "desktop", swarm: true }).steps).join("\n");
-    expect(desktopPlan).not.toContain("2377/tcp");
+    const linuxPlan = commands(securityPlan({ ...base, system: "ubuntu", edition: "linux", swarm: true }).steps).join("\n");
+    expect(linuxPlan).not.toContain("2377/tcp");
   });
 
   test("SSH hardening only with an authorized key, validated with sshd -t", () => {
@@ -317,15 +317,15 @@ describe("security module", () => {
 
   test("never turns password authentication on", () => {
     for (const userHasKey of [true, false]) {
-      const plan = securityPlan({ ...base, userHasKey, system: "ubuntu", edition: "desktop" });
+      const plan = securityPlan({ ...base, userHasKey, system: "ubuntu", edition: "linux" });
       for (const s of plan.steps) for (const c of s.commands) expect(c.input ?? "").not.toContain("PasswordAuthentication yes");
     }
   });
 
   test("Omarchy preserves its security settings, like macOS and Windows", () => {
-    const omarchyPlan = securityPlan({ ...base, system: "omarchy", edition: "desktop" });
+    const omarchyPlan = securityPlan({ ...base, system: "omarchy", edition: "linux" });
     expect(omarchyPlan.steps).toEqual([]);
-    expect(securityPlan({ ...base, system: "macos", edition: "desktop" }).steps).toEqual([]);
+    expect(securityPlan({ ...base, system: "macos", edition: "linux" }).steps).toEqual([]);
   });
 
   test("time zone is set when given", () => {
@@ -337,7 +337,7 @@ describe("security module", () => {
 describe("commands", () => {
   const root = join(import.meta.dir, "../..");
   const run = (args: string[]) => {
-    const p = Bun.spawnSync([process.execPath, "--preload", join(import.meta.dir, "fixtures", "free-disk.ts"), "desktop/src/main.ts", ...args], { cwd: root, env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: join(root, "node_modules", ".tmp-setupvibe-home") }, stdin: "ignore" });
+    const p = Bun.spawnSync([process.execPath, "--preload", join(import.meta.dir, "fixtures", "free-disk.ts"), "linux/src/main.ts", ...args], { cwd: root, env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: join(root, "node_modules", ".tmp-setupvibe-home") }, stdin: "ignore" });
     return { code: p.exitCode, stdout: p.stdout.toString(), stderr: p.stderr.toString() };
   };
 
@@ -389,16 +389,16 @@ describe("network retries", () => {
   });
 
   test("network install commands carry retries", () => {
-    const ctx = { arch: "x64", inventory: desktop, home: HOME };
-    expect(itemSteps(item(desktop, "node"), "ubuntu", ctx)[0]!.commands[0]!.retries).toBe(3);
-    expect(itemSteps(item(desktop, "tpm"), "macos", ctx)[1]!.commands[0]!.retries).toBe(3);
+    const ctx = { arch: "x64", inventory: development, home: HOME };
+    expect(itemSteps(item(development, "node"), "ubuntu", ctx)[0]!.commands[0]!.retries).toBe(3);
+    expect(itemSteps(item(development, "tpm"), "macos", ctx)[1]!.commands[0]!.retries).toBe(3);
     expect(nativeInstallCmd("debian", ["zsh"])[0]!.retries).toBe(3);
   });
 });
 
 describe("mise release checksums", () => {
   test("a versão do inventário tem SHA-256 local nos seis alvos", () => {
-    const mise = item(desktop, "mise");
+    const mise = item(development, "mise");
     for (const system of ["debian", "macos", "windows"] as const) {
       for (const arch of ["x64", "arm64"]) {
         const step = miseSteps(mise, system, arch, HOME)[0];
@@ -408,7 +408,7 @@ describe("mise release checksums", () => {
   });
 
   test("uma versão sem hash local usa a lista da própria release", () => {
-    const mise = { ...item(desktop, "mise"), version: "2000.1.0" };
+    const mise = { ...item(development, "mise"), version: "2000.1.0" };
     const step = miseSteps(mise, "debian", "x64", HOME)[0];
     expect(step?.actionDescription).toContain("/v2000.1.0/SHASUMS256.txt");
   });
@@ -419,22 +419,22 @@ describe("windows paths", () => {
     const { miseCmd, miseSteps, miseAsset } = await import("../install/methods");
     expect(miseAsset("2026.11.6", "windows", "x64")).toBe("mise-v2026.11.6-windows-x64.exe");
     expect(miseCmd("C:\\Users\\u", "windows")).toEndWith("mise.exe");
-    const steps = miseSteps(item(desktop, "mise"), "windows", "x64", "/home/u");
+    const steps = miseSteps(item(development, "mise"), "windows", "x64", "/home/u");
     expect(steps[0]!.skipIf).toBeUndefined();
     expect(steps[0]!.actionDescription).toContain("mise-v2026.11.6-windows-x64.exe");
   });
 
   test("checks run through cmd with a ; separated PATH on Windows", async () => {
     const { verifyCmd } = await import("../install/methods");
-    const cmd = verifyCmd(item(desktop, "node"), "C:/Users/u", true);
+    const cmd = verifyCmd(item(development, "node"), "C:/Users/u", true);
     expect(cmd.argv.slice(0, 4)).toEqual(["cmd", "/d", "/s", "/c"]);
     expect(cmd.env!.PATH!.split(";").length).toBeGreaterThan(2);
-    expect(verifyCmd(item(desktop, "node"), "/home/u", false).argv[0]).toBe("sh");
+    expect(verifyCmd(item(development, "node"), "/home/u", false).argv[0]).toBe("sh");
   });
 
   test("no Windows, a conferência com aspas internas segue literal para o cmd", async () => {
     const { verifyCmd } = await import("../install/methods");
-    const playwright = item(desktop, "playwright-chromium");
+    const playwright = item(development, "playwright-chromium");
     const cmd = verifyCmd(playwright, "C:/Users/u", true);
     expect(cmd.verbatim).toBe(true);
     expect(cmd.argv[4]).toBe(`"${playwright.verify.command}"`);
@@ -442,8 +442,8 @@ describe("windows paths", () => {
   });
 
   test("the wsl item installs the WSL base", () => {
-    const sel = { items: [item(desktop, "wsl")], skipped: [] };
-    const plan = autoPlan({ inventory: desktop, edition: "desktop", system: "windows", arch: "x64", variant: "local", user: "u", userHasKey: false, initDone: true, memoryGb: 8, answers: resolveAnswers({}, {}), selection: sel, createdNopasswd: false, home: "C:/Users/u" });
+    const sel = { items: [item(development, "wsl")], skipped: [] };
+    const plan = autoPlan({ inventory: development, edition: "linux", system: "windows", arch: "x64", variant: "local", user: "u", userHasKey: false, initDone: true, memoryGb: 8, answers: resolveAnswers({}, {}), selection: sel, createdNopasswd: false, home: "C:/Users/u" });
     expect(plan.steps.find((s) => s.id === "wsl")!.commands.map((c) => describeCmd(c))[0]).toBe("wsl.exe --install --no-distribution --web-download");
   });
 });
@@ -457,14 +457,14 @@ describe("windows fixes from the first real run", () => {
   });
 
   test("Windows installers run a downloaded .ps1 with -File", () => {
-    const steps = itemSteps(item(desktop, "claude-code"), "windows", { arch: "x64", inventory: desktop, home: "C:/Users/u" });
+    const steps = itemSteps(item(development, "claude-code"), "windows", { arch: "x64", inventory: development, home: "C:/Users/u" });
     expect(steps[0]!.commands).toEqual([]);
     expect(steps[0]!.actionDescription).toContain("-File");
     expect(steps[0]!.actionDescription).toContain("https://claude.ai/install.ps1");
   });
 
   test("single-package WinGet items skip when their check passes", () => {
-    const steps = itemSteps(item(desktop, "build-deps"), "windows", { arch: "x64", inventory: desktop, home: "C:/Users/u" });
+    const steps = itemSteps(item(development, "build-deps"), "windows", { arch: "x64", inventory: development, home: "C:/Users/u" });
     expect(steps[0]!.skipIf!.argv.slice(0, 4)).toEqual(["cmd", "/d", "/s", "/c"]);
     expect(steps[0]!.skipIf!.argv.at(-1)).toBe("\"git --version\"");
   });
@@ -534,10 +534,10 @@ describe("sudo check before a plan", () => {
 
 describe("PHP with complete GD and memory_limit (spec 0022)", () => {
   const GD = "--with-jpeg --with-webp --with-freetype";
-  const ctx = { arch: "x64", inventory: desktop, distro: debianDistro, home: HOME };
+  const ctx = { arch: "x64", inventory: development, distro: debianDistro, home: HOME };
 
   test("Linux and WSL pass the GD options to mise; macOS keeps the plugin defaults", () => {
-    const php = item(desktop, "php");
+    const php = item(development, "php");
     for (const system of ["debian", "ubuntu", "mint", "zorin", "wsl"] as const) {
       expect(itemSteps(php, system, ctx)[0]!.commands[0]!.env?.PHP_EXTRA_CONFIGURE_OPTIONS, system).toBe(GD);
     }
@@ -552,17 +552,17 @@ describe("PHP with complete GD and memory_limit (spec 0022)", () => {
   });
 
   test("other mise items get no php.ini step, and an entry cannot drop MISE_LOCKFILE", () => {
-    expect(itemSteps(item(desktop, "node"), "debian", ctx).map((s) => s.id)).toEqual(["node"]);
+    expect(itemSteps(item(development, "node"), "debian", ctx).map((s) => s.id)).toEqual(["node"]);
     expect(miseEnv({ method: "mise", env: { MISE_LOCKFILE: "true", FOO: "1" } }, "debian", HOME)).toEqual({ MISE_LOCKFILE: "false", FOO: "1" });
     expect(miseEnv({ method: "mise" }, "macos", HOME)).toEqual({ MISE_LOCKFILE: "false" });
   });
 
   test("the php check runs the GD probe after the version", () => {
-    const desk = item(desktop, "php").verify.command;
+    const desk = item(development, "php").verify.command;
     expect(desk.startsWith("php --version && php -r ")).toBe(true);
     expect(desk).toContain(`'${PHP_GD_PROBE}'`);
     expect(item(omarchy, "php").verify.command).toContain(`'${PHP_GD_PROBE}'`);
-    expect(item(desktop, "php").verify.expect).toBe(item(desktop, "php").version);
+    expect(item(development, "php").verify.expect).toBe(item(development, "php").version);
   });
 
   test("the GD probe result lists the missing features", () => {
@@ -610,12 +610,12 @@ describe("PHP with complete GD and memory_limit (spec 0022)", () => {
   });
 
   test("the rebuild forces mise to compile the installed version again, then writes php.ini", () => {
-    const steps = phpRebuildSteps(item(desktop, "php"), "debian", "8.6.0", HOME);
+    const steps = phpRebuildSteps(item(development, "php"), "debian", "8.6.0", HOME);
     expect(steps.map((s) => s.id)).toEqual(["php:rebuild", "php:ini"]);
     expect(steps[0]!.commands[0]!.argv).toEqual([join(HOME, ".local", "bin", "mise"), "install", "--force", "--yes", "php@8.6.0"]);
     expect(steps[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false", PHP_EXTRA_CONFIGURE_OPTIONS: GD });
     const arch = phpRebuildSteps(item(omarchy, "php"), "omarchy", "8.6.0", HOME);
     expect(arch[0]!.commands[0]!.argv).toEqual(["mise", "install", "--force", "--yes", "php@8.6.0"]);
-    expect(phpRebuildSteps(item(desktop, "php"), "windows", "8.6.0", HOME)).toEqual([]);
+    expect(phpRebuildSteps(item(development, "php"), "windows", "8.6.0", HOME)).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 # Comandos do SetupVibe 2
 
-Escolha a edição na primeira posição: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Use `setupvibe edition set <edição>` para salvar a preferência da sua conta. Depois, você pode omitir a edição.
+Escolha a edição na primeira posição: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Use `setupvibe edition set <edição>` para salvar a preferência da sua conta. Depois, você pode omitir a edição.
 
 ```bash
 setupvibe [edição] <comando> [subcomando] [argumentos] [options]
@@ -8,7 +8,7 @@ setupvibe [edição] <comando> [subcomando] [argumentos] [options]
 
 A linha de comando segue esta ordem:
 
-1. **edição**: a edição que registra o comando. Sem ela, o binário usa a edição salva com `edition set`. Sem edição salva, o comando recusa com código 15.
+1. **edição**: a edição que registra o comando. Sem ela, o binário usa a edição salva com `edition set`. Sem edição salva, o macOS usa a edição `macos`, o Windows usa a `windows` e os outros sistemas recusam o comando com código 15.
 2. **comando**: a ação de primeiro nível, como `tui`, `install` ou `distro`.
 3. **subcomando**: a ação dentro de um grupo, como `distro list` ou `config get`. Um grupo chamado sem subcomando mostra a ajuda e sai com 2.
 4. **argumentos**: valores posicionais, na ordem da sintaxe do comando. Use `--` antes de um argumento que começa com hífen.
@@ -26,18 +26,18 @@ As seis opções abaixo valem em todos os comandos, antes ou depois do nome. `--
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--help` | `-h` | flag | `false` | não | R, M, W, L, O, D, S | Exibe a ajuda do comando atual. |
-| `--version` | `-V` | flag | `false` | não | R, M, W, L, O, D, S | Exibe a versão do binário. |
-| `--json` | – | flag | `output.format` / `text` | não | R, M, W, L, O, D, S | Emite o resultado ou erro em JSON. |
-| `--skill` `[topic]` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos os tópicos se usada sozinha | não | R, M, W, L, O, D, S | Imprime os manuais embutidos. Com um tópico, imprime a seção correspondente. |
-| `--opencli` | – | flag | `false` | não | R, M, W, L, O, D, S | Emite a descrição OpenCLI da árvore em JSON. |
-| `--no-color` | – | flag | `NO_COLOR` | não | R, M, W, L, O, D, S | Desativa cores ANSI na saída. |
+| `--help` | `-h` | flag | `false` | não | R, M, W, WS, O, L, S | Exibe a ajuda do comando atual. |
+| `--version` | `-V` | flag | `false` | não | R, M, W, WS, O, L, S | Exibe a versão do binário. |
+| `--json` | – | flag | `output.format` / `text` | não | R, M, W, WS, O, L, S | Emite o resultado ou erro em JSON. |
+| `--skill` `[topic]` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos os tópicos se usada sozinha | não | R, M, W, WS, O, L, S | Imprime os manuais embutidos. Com um tópico, imprime a seção correspondente. |
+| `--opencli` | – | flag | `false` | não | R, M, W, WS, O, L, S | Emite a descrição OpenCLI da árvore em JSON. |
+| `--no-color` | – | flag | `NO_COLOR` | não | R, M, W, WS, O, L, S | Desativa cores ANSI na saída. |
 
 ## Disponibilidade por edição
 
-R = Remote, M = macOS, W = Windows, L = WSL, O = Omarchy, D = Desktop, S = Server. ✓ indica que a edição registra o caminho. As colunas seguem a ordem R, M, W, L, O, D e S.
+R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server. ✓ indica que a edição registra o caminho. As colunas seguem a ordem R, M, W, WS, O, L e S.
 
-| Comando | R | M | W | L | O | D | S |
+| Comando | R | M | W | WS | O | L | S |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`edition`](#edition) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [`edition set`](#edition-set) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -145,7 +145,7 @@ R = Remote, M = macOS, W = Windows, L = WSL, O = Omarchy, D = Desktop, S = Serve
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
 
-A Remote tem seu próprio `init` e a árvore `tailscale`. O Server acrescenta `swarm`. Desktop e Server oferecem `security`. macOS e Windows registram `ssh key` e `ssh test`. A WSL registra a árvore `distro`, e `init`, `list`, `check` e `doctor` têm sentido próprio nela. No Omarchy, `shell apply` usa Bash e mantém a configuração do tmux da distribuição. Com `--preset`, o Starship usa um arquivo do SetupVibe.
+A Remote tem seu próprio `init` e a árvore `tailscale`. O Server acrescenta `swarm`. Linux e Server oferecem `security`. macOS e Windows registram `ssh key` e `ssh test`. A WSL registra a árvore `distro`, e `init`, `list`, `check` e `doctor` têm sentido próprio nela. No Omarchy, `shell apply` usa Bash e mantém a configuração do tmux da distribuição. Com `--preset`, o Starship usa um arquivo do SetupVibe.
 
 ## Códigos de saída
 
@@ -207,14 +207,14 @@ setupvibe edition set <edition> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `edition` | – | `desktop`, `server`, `omarchy`, `remote` | – | sim | R, M, W, L, O, D, S | Edição usada pela TUI e pelos comandos sem prefixo. |
+| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux`, `server` | – | sim | R, M, W, WS, O, L, S | Edição usada pela TUI e pelos comandos sem prefixo. |
 
 Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
 ```bash
-setupvibe edition set desktop
+setupvibe edition set linux
 ```
 
 ### `tui`
@@ -225,20 +225,20 @@ Abra a interface de terminal no módulo desejado.
 setupvibe <edição> tui [options]
 ```
 
-![Tela Início da edição Desktop com os sete módulos e o próximo passo](images/tui/desktop-inicio.png)
+![Tela Início da edição Linux com os sete módulos e o próximo passo](images/tui/linux-inicio.png)
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy) | `tui.initialTab` / `overview` | não | R, M, W, L, O, D, S | Abre a TUI no módulo escolhido. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy) | `tui.initialTab` / `overview` | não | R, M, W, WS, O, L, S | Abre a TUI no módulo escolhido. |
 
 Códigos de saída `0`, `1`, `2`, `8`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop tui --tab inventory
+setupvibe linux tui --tab inventory
 ```
 
 ### `system`
@@ -253,19 +253,19 @@ setupvibe <edição> system [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--no-update-check` | – | flag | `false` | não | R, M, W, L, O, D, S | Pula a consulta de atualização. |
+| `--no-update-check` | – | flag | `false` | não | R, M, W, WS, O, L, S | Pula a consulta de atualização. |
 
 Códigos de saída `0`, `1`, `2`, `11`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop system
+setupvibe linux system
 ```
 
 ### `init`
 
-#### Desktop, Server, Omarchy
+#### Linux, Server, Omarchy
 
 Confira os requisitos e instale as dependências de compilação e o mise.
 
@@ -277,18 +277,18 @@ setupvibe <edição> init [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | D, S, O | Mostra o plano antes da execução. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | D, S, O | Exibe a saída completa das etapas. |
-| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | D, S, O | Reutiliza downloads do diretório indicado. |
-| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | D, S, O | Carrega o arquivo PEM de certificados adicionais. |
-| `--skip-network-check` | – | flag | `false` | não | D, S, O | Uso interno. Pula a verificação de rede e relógio. |
+| `--dry-run` | – | flag | `false` | não | L, S, O | Mostra o plano antes da execução. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | L, S, O | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | L, S, O | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | L, S, O | Carrega o arquivo PEM de certificados adicionais. |
+| `--skip-network-check` | – | flag | `false` | não | L, S, O | Uso interno. Pula a verificação de rede e relógio. |
 
 Códigos de saída `0`, `1`, `2`, `5`, `10`, `11`, `12`, `13`, `14`.
 
 ##### Exemplo
 
 ```bash
-setupvibe desktop init --dry-run
+setupvibe linux init --dry-run
 ```
 
 #### Remote
@@ -361,13 +361,13 @@ setupvibe wsl init [name] [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | `Debian` | não | L | Nome da distribuição. Padrão: `Debian`. |
+| `name` | – | texto | `Debian` | não | WS | Nome da distribuição. Padrão: `Debian`. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | L | Mostra o plano antes da execução. |
+| `--dry-run` | – | flag | `false` | não | WS | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`, `20`, `30`.
 
@@ -391,32 +391,32 @@ setupvibe <edição> auto [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R, M, O, D, S (efeito em S) | Escolhe a conta de trabalho para a fase iniciada por root. |
-| `--password-stdin` | – | flag | `false` | não | R, M, O, D, S (efeito em S) | Lê do pipe uma linha com a senha local da nova conta. |
-| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R, M, O, D, S (efeito em S) | Lê a chave pública OpenSSH como texto ou de um arquivo. |
-| `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R, M, O, D, S | Define o nome na identidade Git. |
-| `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R, M, O, D, S | Define o e-mail na identidade Git. |
-| `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / lista completa | não | R, M, W, O, D, S | Seleciona um perfil da lista de itens. |
-| `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | R, M, W, O, D, S | Adiciona os IDs indicados, separados por vírgulas. |
-| `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | R, M, W, O, D, S | Retira os IDs indicados, separados por vírgulas. |
-| `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R, M, O, D, S | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, M, O, D, S (efeito em S) | Inicia o Swarm como manager na edição Server. |
-| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, M, O, D, S (efeito em S) | Usa o token de ingresso no Swarm na edição Server. |
-| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | com `--join` no Server | R, M, O, D, S (efeito em S) | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. |
-| `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R, M, O, D, S | Define o fuso horário, como `America/Sao_Paulo`. |
-| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | R, M, O, D, S | Reinicia quando necessário e agenda a retomada. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, M, O, D, S (efeito em S) | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, M, O, D, S (efeito em S) | Ativa a cifragem de tráfego da rede overlay do Swarm. |
-| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | R, M, O, D, S | Inicia o PM2 e as aplicações salvas durante o boot. |
-| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | R, M, O, D, S | Ativa o Tailscale SSH após conectar à tailnet. |
-| `--config` `<file>` | – | texto | – | não | R, M, W, O, D, S | Lê as respostas do arquivo JSON sem segredos. |
-| `--plan` `<file>` | – | texto | – | não | R, M, W, O, D, S | Grava o plano em JSON no arquivo indicado e encerra antes da instalação. |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | R, M, O, D, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, D, S | Exibe a saída completa das etapas. |
-| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, D, S | Reutiliza downloads do diretório indicado. |
-| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, D, S | Carrega o arquivo PEM de certificados adicionais. |
-| `--skip-network-check` | – | flag | `false` | não | D, S, O, R | Uso interno. Pula a verificação de rede e relógio. |
+| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R, M, O, L, S (efeito em S) | Escolhe a conta de trabalho para a fase iniciada por root. |
+| `--password-stdin` | – | flag | `false` | não | R, M, O, L, S (efeito em S) | Lê do pipe uma linha com a senha local da nova conta. |
+| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R, M, O, L, S (efeito em S) | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R, M, O, L, S | Define o nome na identidade Git. |
+| `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R, M, O, L, S | Define o e-mail na identidade Git. |
+| `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / lista completa | não | R, M, W, O, L, S | Seleciona um perfil da lista de itens. |
+| `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | R, M, W, O, L, S | Adiciona os IDs indicados, separados por vírgulas. |
+| `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | R, M, W, O, L, S | Retira os IDs indicados, separados por vírgulas. |
+| `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R, M, O, L, S | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, M, O, L, S (efeito em S) | Inicia o Swarm como manager na edição Server. |
+| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, M, O, L, S (efeito em S) | Usa o token de ingresso no Swarm na edição Server. |
+| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | com `--join` no Server | R, M, O, L, S (efeito em S) | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. |
+| `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R, M, O, L, S | Define o fuso horário, como `America/Sao_Paulo`. |
+| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | R, M, O, L, S | Reinicia quando necessário e agenda a retomada. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, M, O, L, S (efeito em S) | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, M, O, L, S (efeito em S) | Ativa a cifragem de tráfego da rede overlay do Swarm. |
+| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | R, M, O, L, S | Inicia o PM2 e as aplicações salvas durante o boot. |
+| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | R, M, O, L, S | Ativa o Tailscale SSH após conectar à tailnet. |
+| `--config` `<file>` | – | texto | – | não | R, M, W, O, L, S | Lê as respostas do arquivo JSON sem segredos. |
+| `--plan` `<file>` | – | texto | – | não | R, M, W, O, L, S | Grava o plano em JSON no arquivo indicado e encerra antes da instalação. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, O, L, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, L, S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, L, S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, L, S | Carrega o arquivo PEM de certificados adicionais. |
+| `--skip-network-check` | – | flag | `false` | não | L, S, O, R | Uso interno. Pula a verificação de rede e relógio. |
 | `--non-interactive` | – | flag | `false` | não | W | Executa sem caixas de diálogo. |
 | `--yes` | – | flag | `false` | não | W | Confirma a configuração. A elevação também exige `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | não | W | Permite operações do sistema que pedem sudo ou UAC. |
@@ -426,7 +426,7 @@ Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `14`, `
 #### Exemplo
 
 ```bash
-setupvibe desktop auto --profile essencial --dry-run
+setupvibe linux auto --profile essencial --dry-run
 ```
 
 ### `list`
@@ -443,16 +443,16 @@ setupvibe <edição> list [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--category` `<id>` | – | texto | todas | não | R, M, W, O, D, S | Filtra a lista por categoria. |
-| `--check` | – | flag | `false` | não | R, M, W, O, D, S | Executa as verificações dos itens selecionados. |
-| `--available` | – | flag | `false` | não | L | Lista as imagens oferecidas para instalação. |
+| `--category` `<id>` | – | texto | todas | não | R, M, W, O, L, S | Filtra a lista por categoria. |
+| `--check` | – | flag | `false` | não | R, M, W, O, L, S | Executa as verificações dos itens selecionados. |
+| `--available` | – | flag | `false` | não | WS | Lista as imagens oferecidas para instalação. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop list
+setupvibe linux list
 ```
 
 ### `install`
@@ -469,19 +469,19 @@ setupvibe <edição> install <items>... [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | texto (repetível) | – | sim | R, M, W, O, D, S | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
+| `items` | – | texto (repetível) | – | sim | R, M, W, O, L, S | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | não | R, M, D, S | Usa um item externo gerenciado pelo mise. |
-| `--force` | – | flag | `false` | não | R, M, O, D, S | Reinstala itens que já passaram na verificação. |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | R, M, O, D, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, D, S | Exibe a saída completa das etapas. |
-| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, D, S | Reutiliza downloads do diretório indicado. |
-| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, D, S | Carrega o arquivo PEM de certificados adicionais. |
+| `--external` | – | flag | `false` | não | R, M, L, S | Usa um item externo gerenciado pelo mise. |
+| `--force` | – | flag | `false` | não | R, M, O, L, S | Reinstala itens que já passaram na verificação. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, O, L, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, L, S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, L, S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, L, S | Carrega o arquivo PEM de certificados adicionais. |
 | `--non-interactive` | – | flag | `false` | não | W | Executa sem caixas de diálogo. |
 | `--yes` | – | flag | `false` | não | W | Confirma a configuração. A elevação também exige `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | não | W | Permite operações do sistema que pedem sudo ou UAC. |
@@ -491,7 +491,7 @@ Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `13`, `20`, `30`, `
 #### Exemplo
 
 ```bash
-setupvibe desktop install node --dry-run
+setupvibe linux install node --dry-run
 ```
 
 ### `remove`
@@ -508,24 +508,24 @@ setupvibe <edição> remove <items>... [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | texto (repetível) | – | sim | R, M, W, O, D, S | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
+| `items` | – | texto (repetível) | – | sim | R, M, W, O, L, S | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | não | R, M, W, D, S | Usa um item externo gerenciado pelo mise. |
-| `--include-native` | – | flag | `false` | não | R, M, W, O, D, S | Inclui os pacotes instalados pelo gerenciador do sistema na remoção. |
-| `--force` | – | flag | `false` | não | R, M, W, O, D, S | Permite remover um item adotado ou exigido por outro item selecionado. |
-| `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | R, M, W, O, D, S | Confirma a operação sem perguntar. |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
+| `--external` | – | flag | `false` | não | R, M, W, L, S | Usa um item externo gerenciado pelo mise. |
+| `--include-native` | – | flag | `false` | não | R, M, W, O, L, S | Inclui os pacotes instalados pelo gerenciador do sistema na remoção. |
+| `--force` | – | flag | `false` | não | R, M, W, O, L, S | Permite remover um item adotado ou exigido por outro item selecionado. |
+| `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | R, M, W, O, L, S | Confirma a operação sem perguntar. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `6`, `10`, `11`, `13`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop remove node --dry-run
+setupvibe linux remove node --dry-run
 ```
 
 ### `update`
@@ -548,18 +548,18 @@ setupvibe <edição> update [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | R, M, W, O, D, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, W, O, D, S | Exibe a saída completa das etapas. |
-| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, W, O, D, S | Reutiliza downloads do diretório indicado. |
-| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, W, O, D, S | Carrega o arquivo PEM de certificados adicionais. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, W, O, L, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, W, O, L, S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, W, O, L, S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, W, O, L, S | Carrega o arquivo PEM de certificados adicionais. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop update --dry-run
+setupvibe linux update --dry-run
 ```
 
 ### `check`
@@ -576,14 +576,14 @@ setupvibe <edição> check [items]... [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | texto (repetível) | seleção / `essencial` | não | R, M, W, O, D, S | IDs dos itens cujas versões você quer conferir. |
+| `items` | – | texto (repetível) | seleção / `essencial` | não | R, M, W, O, L, S | IDs dos itens cujas versões você quer conferir. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop check
+setupvibe linux check
 ```
 
 ### `shell`
@@ -601,7 +601,7 @@ Códigos de saída `0`, `1`, `2`.
 #### Exemplo
 
 ```bash
-setupvibe desktop shell --help
+setupvibe linux shell --help
 ```
 
 ### `shell apply`
@@ -616,15 +616,15 @@ setupvibe <edição> shell apply [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, O, D, S | Mostra o plano antes da execução. |
-| `--preset` `<name>` | – | texto | configuração existente ou padrão da edição | não | R, M, O, D, S | Aplica um preset disponível em `starship preset --list`. |
+| `--dry-run` | – | flag | `false` | não | R, M, O, L, S | Mostra o plano antes da execução. |
+| `--preset` `<name>` | – | texto | configuração existente ou padrão da edição | não | R, M, O, L, S | Aplica um preset disponível em `starship preset --list`. |
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop shell apply --dry-run
+setupvibe linux shell apply --dry-run
 ```
 
 ### `shell remove`
@@ -639,14 +639,14 @@ setupvibe <edição> shell remove [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, O, D, S | Mostra o plano antes da execução. |
+| `--dry-run` | – | flag | `false` | não | R, M, O, L, S | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `10`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop shell remove --dry-run
+setupvibe linux shell remove --dry-run
 ```
 
 ### `migrate`
@@ -661,15 +661,15 @@ setupvibe <edição> migrate [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, D, S | Mostra o plano antes da execução. |
-| `--remove-legacy` `<items>` | – | texto | – | não | R, M, W, D, S | Seleciona duplicatas da versão 1 para remoção sem terminal. `go`, `rbenv`, `npm-global`, `nodesource`, `all`. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, L, S | Mostra o plano antes da execução. |
+| `--remove-legacy` `<items>` | – | texto | – | não | R, M, W, L, S | Seleciona duplicatas da versão 1 para remoção sem terminal. `go`, `rbenv`, `npm-global`, `nodesource`, `all`. |
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop migrate --dry-run
+setupvibe linux migrate --dry-run
 ```
 
 ### `upgrade`
@@ -684,15 +684,15 @@ setupvibe <edição> upgrade [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--check` | – | flag | `false` | não | R, M, W, L, O, D, S | Consulta a versão disponível e encerra antes de substituir o binário. |
-| `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | não | R, M, W, L, O, D, S | Seleciona o canal de releases consultado. |
+| `--check` | – | flag | `false` | não | R, M, W, WS, O, L, S | Consulta a versão disponível e encerra antes de substituir o binário. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | não | R, M, W, WS, O, L, S | Seleciona o canal de releases consultado. |
 
 Códigos de saída `0`, `1`, `2`, `5`, `7`, `11`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop upgrade --check
+setupvibe linux upgrade --check
 ```
 
 ### `skill`
@@ -709,14 +709,14 @@ setupvibe <edição> skill -- [args]... [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `args` | – | texto (repetível) | – | não | D, S | Argumentos posicionais do CLI de skills após `--`. |
+| `args` | – | texto (repetível) | – | não | L, S | Argumentos posicionais do CLI de skills após `--`. |
 
 Códigos de saída `0`, `1`, `2`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop skill -- list
+setupvibe linux skill -- list
 ```
 
 ### `skill list`
@@ -872,14 +872,14 @@ setupvibe <edição> report [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--output` `<file>` | – | texto | stdout | não | R, M, W, L, O, D, S | Grava o relatório no arquivo indicado. |
+| `--output` `<file>` | – | texto | stdout | não | R, M, W, WS, O, L, S | Grava o relatório no arquivo indicado. |
 
 Códigos de saída `0`, `1`, `2`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop report --output setupvibe-report.md
+setupvibe linux report --output setupvibe-report.md
 ```
 
 ### `self`
@@ -897,7 +897,7 @@ Códigos de saída `0`, `1`, `2`.
 #### Exemplo
 
 ```bash
-setupvibe desktop self --help
+setupvibe linux self --help
 ```
 
 ### `self uninstall`
@@ -912,17 +912,17 @@ setupvibe <edição> self uninstall [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--items` | – | flag | `false` | não | R, M, W, O, D, S | Inclui os itens selecionados do espaço do usuário na remoção. |
-| `--keep-data` | – | flag | `false` | não | R, M, W, O, D, S | Preserva o diretório de estado, os logs e os backups. |
-| `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | R, M, W, O, D, S | Confirma a operação sem perguntar. |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
+| `--items` | – | flag | `false` | não | R, M, W, O, L, S | Inclui os itens selecionados do espaço do usuário na remoção. |
+| `--keep-data` | – | flag | `false` | não | R, M, W, O, L, S | Preserva o diretório de estado, os logs e os backups. |
+| `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | R, M, W, O, L, S | Confirma a operação sem perguntar. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `10`, `13`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop self uninstall --dry-run
+setupvibe linux self uninstall --dry-run
 ```
 
 ### `ssh`
@@ -942,7 +942,7 @@ Códigos de saída `0`, `1`, `2`.
 #### Exemplo
 
 ```bash
-setupvibe desktop ssh --help
+setupvibe linux ssh --help
 ```
 
 ### `ssh copy-id`
@@ -957,22 +957,22 @@ setupvibe <edição> ssh copy-id <target> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `target` | – | texto | – | sim | R, M, W, O, D, S | Conta e host no formato `user@host` ou apenas o host. |
+| `target` | – | texto | – | sim | R, M, W, O, L, S | Conta e host no formato `user@host` ou apenas o host. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--port` `<port>` | – | texto | `22` | não | R, M, W, O, D, S | Define a porta SSH no destino. |
-| `--key` `<file>` | – | texto | `~/.ssh/id_ed25519.pub` / `~/.ssh/id_ecdsa.pub` / `~/.ssh/id_rsa.pub` | não | R, M, W, O, D, S | Seleciona o arquivo da chave pública SSH. |
-| `--password-stdin` | – | flag | `false` | não | R, O, D, S | Lê a senha remota de stdin para usar com o sshpass. |
+| `--port` `<port>` | – | texto | `22` | não | R, M, W, O, L, S | Define a porta SSH no destino. |
+| `--key` `<file>` | – | texto | `~/.ssh/id_ed25519.pub` / `~/.ssh/id_ecdsa.pub` / `~/.ssh/id_rsa.pub` | não | R, M, W, O, L, S | Seleciona o arquivo da chave pública SSH. |
+| `--password-stdin` | – | flag | `false` | não | R, O, L, S | Lê a senha remota de stdin para usar com o sshpass. |
 
 Códigos de saída `0`, `1`, `2`, `6`, `10`, `11`, `12`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop ssh copy-id deploy@203.0.113.10
+setupvibe linux ssh copy-id deploy@203.0.113.10
 ```
 
 ### `ssh key`
@@ -1093,7 +1093,7 @@ setupvibe wsl distro list [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--available` | – | flag | `false` | não | L | Consulta o catálogo online. |
+| `--available` | – | flag | `false` | não | WS | Consulta o catálogo online. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`.
 
@@ -1115,13 +1115,13 @@ setupvibe wsl distro install <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | L | Nome da distribuição WSL. |
+| `name` | – | texto | – | sim | WS | Nome da distribuição WSL. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | L | Mostra o plano antes da execução. |
+| `--dry-run` | – | flag | `false` | não | WS | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `20`, `30`.
 
@@ -1143,7 +1143,7 @@ setupvibe wsl distro status <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | L | Nome da distribuição WSL. |
+| `name` | – | texto | – | sim | WS | Nome da distribuição WSL. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`.
 
@@ -1165,7 +1165,7 @@ setupvibe wsl distro start <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | L | Nome da distribuição WSL. |
+| `name` | – | texto | – | sim | WS | Nome da distribuição WSL. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`.
 
@@ -1187,7 +1187,7 @@ setupvibe wsl distro stop <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | L | Nome da distribuição WSL. |
+| `name` | – | texto | – | sim | WS | Nome da distribuição WSL. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`.
 
@@ -1209,7 +1209,7 @@ setupvibe wsl distro shell <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | L | Nome da distribuição WSL. |
+| `name` | – | texto | – | sim | WS | Nome da distribuição WSL. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `8`, `11`.
 
@@ -1231,16 +1231,16 @@ setupvibe wsl distro provision <name> --user <login> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | L | Nome da distribuição WSL. |
+| `name` | – | texto | – | sim | WS | Nome da distribuição WSL. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<login>` | – | texto | – | sim | L | Login Linux pessoal no convidado. |
-| `--ssh-key` `<key-or-file>` | – | texto | – | não | L | Chave pública do usuário, ou o caminho do arquivo dela. |
-| `--nopasswd` | – | flag | `false` | não | L | Concede sudo sem senha durante a preparação da edição Remote. |
-| `--dry-run` | – | flag | `false` | não | L | Mostra o plano antes da execução. |
+| `--user` `<login>` | – | texto | – | sim | WS | Login Linux pessoal no convidado. |
+| `--ssh-key` `<key-or-file>` | – | texto | – | não | WS | Chave pública do usuário, ou o caminho do arquivo dela. |
+| `--nopasswd` | – | flag | `false` | não | WS | Concede sudo sem senha durante a preparação da edição Remote. |
+| `--dry-run` | – | flag | `false` | não | WS | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `13`, `30`, `130`.
 
@@ -1262,8 +1262,8 @@ setupvibe wsl distro export <name> <file> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | L | Nome da distribuição WSL. |
-| `file` | – | texto | – | sim | L | Caminho absoluto do arquivo de exportação em uma unidade do Windows. |
+| `name` | – | texto | – | sim | WS | Nome da distribuição WSL. |
+| `file` | – | texto | – | sim | WS | Caminho absoluto do arquivo de exportação em uma unidade do Windows. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`.
 
@@ -1285,15 +1285,15 @@ setupvibe wsl distro import <name> <file> --dir <folder> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | L | Nome da distribuição WSL. |
-| `file` | – | texto | – | sim | L | Caminho absoluto do arquivo de exportação em uma unidade do Windows. |
+| `name` | – | texto | – | sim | WS | Nome da distribuição WSL. |
+| `file` | – | texto | – | sim | WS | Caminho absoluto do arquivo de exportação em uma unidade do Windows. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dir` `<folder>` | – | texto | – | sim | L | Pasta vazia no Windows para o disco importado. |
-| `--dry-run` | – | flag | `false` | não | L | Mostra o plano antes da execução. |
+| `--dir` `<folder>` | – | texto | – | sim | WS | Pasta vazia no Windows para o disco importado. |
+| `--dry-run` | – | flag | `false` | não | WS | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`.
 
@@ -1315,14 +1315,14 @@ setupvibe wsl distro remove <name> --confirm <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | L | Nome da distribuição WSL. |
+| `name` | – | texto | – | sim | WS | Nome da distribuição WSL. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--confirm` `<name>` | – | texto | – | sim | L | Nome exato da distribuição a remover. |
-| `--dry-run` | – | flag | `false` | não | L | Mostra o plano antes da execução. |
+| `--confirm` `<name>` | – | texto | – | sim | WS | Nome exato da distribuição a remover. |
+| `--dry-run` | – | flag | `false` | não | WS | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`.
 
@@ -1850,7 +1850,7 @@ Consulte contas Linux e gerencie suas permissões.
 setupvibe <edição> user <subcomando> [options]
 ```
 
-![Saída de user list com UID, GID, diretório e shell de cada conta](images/cli/desktop-user-list.png)
+![Saída de user list com UID, GID, diretório e shell de cada conta](images/cli/linux-user-list.png)
 
 Aceita somente as opções globais.
 
@@ -1859,7 +1859,7 @@ Códigos de saída `0`, `1`, `2`.
 #### Exemplo
 
 ```bash
-setupvibe desktop user --help
+setupvibe linux user --help
 ```
 
 ### `user list`
@@ -1874,14 +1874,14 @@ setupvibe <edição> user list [name] [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | todas as contas | não | R, O, D, S | Nome da conta Linux. |
+| `name` | – | texto | todas as contas | não | R, O, L, S | Nome da conta Linux. |
 
 Códigos de saída `0`, `1`, `2`, `6`, `11`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop user list --json
+setupvibe linux user list --json
 ```
 
 ### `user create`
@@ -1896,24 +1896,24 @@ setupvibe <edição> user create [name] [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | prompt em TTY | fora do prompt | R, O, D, S | Nome da conta Linux. |
+| `name` | – | texto | prompt em TTY | fora do prompt | R, O, L, S | Nome da conta Linux. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--ssh-key` `<key-or-file>` | – | texto | – | não | R, O, D, S | Lê a chave pública OpenSSH como texto ou de um arquivo. |
-| `--sudo` | – | flag | `false` | não | R, O, D, S | Concede sudo com senha. |
-| `--nopasswd` | – | flag | `false` | não | R, O, D, S | Concede sudo sem senha. |
-| `--password-stdin` | – | flag | `false` | não | R, O, D, S | Lê do pipe uma linha com a senha local da nova conta. |
-| `--dry-run` | – | flag | `false` | não | R, O, D, S | Mostra o plano antes da execução. |
+| `--ssh-key` `<key-or-file>` | – | texto | – | não | R, O, L, S | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--sudo` | – | flag | `false` | não | R, O, L, S | Concede sudo com senha. |
+| `--nopasswd` | – | flag | `false` | não | R, O, L, S | Concede sudo sem senha. |
+| `--password-stdin` | – | flag | `false` | não | R, O, L, S | Lê do pipe uma linha com a senha local da nova conta. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop user create dev --dry-run
+setupvibe linux user create dev --dry-run
 ```
 
 ### `user sudo`
@@ -1928,21 +1928,21 @@ setupvibe <edição> user sudo <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | R, O, D, S | Nome da conta Linux. |
+| `name` | – | texto | – | sim | R, O, L, S | Nome da conta Linux. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--nopasswd` | – | flag | `false` | não | R, O, D, S | Concede sudo sem senha. |
-| `--dry-run` | – | flag | `false` | não | R, O, D, S | Mostra o plano antes da execução. |
+| `--nopasswd` | – | flag | `false` | não | R, O, L, S | Concede sudo sem senha. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop user sudo dev --dry-run
+setupvibe linux user sudo dev --dry-run
 ```
 
 ### `user nopasswd`
@@ -1957,21 +1957,21 @@ setupvibe <edição> user nopasswd <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | R, O, D, S | Nome da conta Linux. |
+| `name` | – | texto | – | sim | R, O, L, S | Nome da conta Linux. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--remove` | – | flag | `false` | não | R, O, D, S | Retira a regra de sudo sem senha criada pelo SetupVibe. |
-| `--dry-run` | – | flag | `false` | não | R, O, D, S | Mostra o plano antes da execução. |
+| `--remove` | – | flag | `false` | não | R, O, L, S | Retira a regra de sudo sem senha criada pelo SetupVibe. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop user nopasswd dev --remove --dry-run
+setupvibe linux user nopasswd dev --remove --dry-run
 ```
 
 ### `security`
@@ -1989,7 +1989,7 @@ Códigos de saída `0`, `1`, `2`.
 #### Exemplo
 
 ```bash
-setupvibe desktop security --help
+setupvibe linux security --help
 ```
 
 ### `security apply`
@@ -2004,17 +2004,17 @@ setupvibe <edição> security apply [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--timezone` `<zone>` | – | texto | – | não | D, S | Define o fuso horário, como `America/Sao_Paulo`. |
-| `--swarm` | – | flag | `false` | não | D, S (efeito em S) | Abre no firewall as portas usadas pelo Docker Swarm no Server. |
-| `--dry-run` | – | flag | `false` | não | D, S | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | D, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--timezone` `<zone>` | – | texto | – | não | L, S | Define o fuso horário, como `America/Sao_Paulo`. |
+| `--swarm` | – | flag | `false` | não | L, S (efeito em S) | Abre no firewall as portas usadas pelo Docker Swarm no Server. |
+| `--dry-run` | – | flag | `false` | não | L, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | L, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop security apply --dry-run
+setupvibe linux security apply --dry-run
 ```
 
 ### `security remove`
@@ -2029,14 +2029,14 @@ setupvibe <edição> security remove [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | D, S | Mostra o plano antes da execução. |
+| `--dry-run` | – | flag | `false` | não | L, S | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `10`, `13`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop security remove --dry-run
+setupvibe linux security remove --dry-run
 ```
 
 ### `about`
@@ -2054,7 +2054,7 @@ Códigos de saída `0`, `1`, `2`.
 #### Exemplo
 
 ```bash
-setupvibe desktop about
+setupvibe linux about
 ```
 
 ### `config`
@@ -2072,7 +2072,7 @@ Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
 #### Exemplo
 
 ```bash
-setupvibe desktop config --help
+setupvibe linux config --help
 ```
 
 ### `config list`
@@ -2090,7 +2090,7 @@ Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
 #### Exemplo
 
 ```bash
-setupvibe desktop config list
+setupvibe linux config list
 ```
 
 ### `config get`
@@ -2105,14 +2105,14 @@ setupvibe <edição> config get <key> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | texto | – | sim | R, M, W, L, O, D, S | Chave de preferência em notação de ponto, como `output.format`. |
+| `key` | – | texto | – | sim | R, M, W, WS, O, L, S | Chave de preferência em notação de ponto, como `output.format`. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop config get tui.initialTab
+setupvibe linux config get tui.initialTab
 ```
 
 ### `config set`
@@ -2127,15 +2127,15 @@ setupvibe <edição> config set <key> <value> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | texto | – | sim | R, M, W, L, O, D, S | Chave de preferência em notação de ponto, como `output.format`. |
-| `value` | – | texto | – | sim | R, M, W, L, O, D, S | Valor como texto. Para booleanos, use `true/false`, `yes/no`, `1/0` ou `on/off`. |
+| `key` | – | texto | – | sim | R, M, W, WS, O, L, S | Chave de preferência em notação de ponto, como `output.format`. |
+| `value` | – | texto | – | sim | R, M, W, WS, O, L, S | Valor como texto. Para booleanos, use `true/false`, `yes/no`, `1/0` ou `on/off`. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop config set output.format json
+setupvibe linux config set output.format json
 ```
 
 ### `config unset`
@@ -2150,14 +2150,14 @@ setupvibe <edição> config unset <key> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | texto | – | sim | R, M, W, L, O, D, S | Chave de preferência em notação de ponto, como `output.format`. |
+| `key` | – | texto | – | sim | R, M, W, WS, O, L, S | Chave de preferência em notação de ponto, como `output.format`. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop config unset telemetry.enabled
+setupvibe linux config unset telemetry.enabled
 ```
 
 ### `config path`
@@ -2175,7 +2175,7 @@ Códigos de saída `0`, `1`, `2`.
 #### Exemplo
 
 ```bash
-setupvibe desktop config path
+setupvibe linux config path
 ```
 
 ### `config schema`
@@ -2193,7 +2193,7 @@ Códigos de saída `0`, `1`, `2`.
 #### Exemplo
 
 ```bash
-setupvibe desktop config schema --json
+setupvibe linux config schema --json
 ```
 
 ### `config export`
@@ -2208,14 +2208,14 @@ setupvibe <edição> config export [file] [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | texto | stdout | não | R, M, W, O, D, S | Caminho do arquivo de respostas exportado. |
+| `file` | – | texto | stdout | não | R, M, W, O, L, S | Caminho do arquivo de respostas exportado. |
 
 Códigos de saída `0`, `1`, `2`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop config export setupvibe.json
+setupvibe linux config export setupvibe.json
 ```
 
 ### `config import`
@@ -2230,21 +2230,21 @@ setupvibe <edição> config import <file> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | texto | – | sim | R, M, W, O, D, S | Caminho do arquivo de respostas exportado. |
+| `file` | – | texto | – | sim | R, M, W, O, L, S | Caminho do arquivo de respostas exportado. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | R, M, W, O, D, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, W, O, L, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop config import setupvibe.json --dry-run
+setupvibe linux config import setupvibe.json --dry-run
 ```
 
 ### `credentials`
@@ -2262,7 +2262,7 @@ Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 #### Exemplo
 
 ```bash
-setupvibe desktop credentials --help
+setupvibe linux credentials --help
 ```
 
 ### `credentials set`
@@ -2277,20 +2277,20 @@ setupvibe <edição> credentials set <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | R, M, W, L, O, D, S | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
+| `name` | – | texto | – | sim | R, M, W, WS, O, L, S | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--stdin` | – | flag | `false` | não | R, M, W, L, O, D, S | Lê o valor da primeira linha de stdin, inclusive em um terminal interativo. |
+| `--stdin` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lê o valor da primeira linha de stdin, inclusive em um terminal interativo. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop credentials set openai.api_key
+setupvibe linux credentials set openai.api_key
 ```
 
 ### `credentials get`
@@ -2305,20 +2305,20 @@ setupvibe <edição> credentials get <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | R, M, W, L, O, D, S | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
+| `name` | – | texto | – | sim | R, M, W, WS, O, L, S | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--reveal` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o valor completo. O JSON usa o campo `value`. |
+| `--reveal` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o valor completo. O JSON usa o campo `value`. |
 
 Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop credentials get openai.api_key
+setupvibe linux credentials get openai.api_key
 ```
 
 ### `credentials list`
@@ -2336,7 +2336,7 @@ Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 #### Exemplo
 
 ```bash
-setupvibe desktop credentials list --json
+setupvibe linux credentials list --json
 ```
 
 ### `credentials remove`
@@ -2351,14 +2351,14 @@ setupvibe <edição> credentials remove <name> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | R, M, W, L, O, D, S | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
+| `name` | – | texto | – | sim | R, M, W, WS, O, L, S | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop credentials remove github.token
+setupvibe linux credentials remove github.token
 ```
 
 ### `credentials status`
@@ -2376,7 +2376,7 @@ Códigos de saída `0`, `1`, `2`.
 #### Exemplo
 
 ```bash
-setupvibe desktop credentials status
+setupvibe linux credentials status
 ```
 
 ### `credentials clear`
@@ -2391,14 +2391,14 @@ setupvibe <edição> credentials clear [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--yes` | `-y` | flag | `false` | sem confirmação interativa | R, M, W, L, O, D, S | Confirma a operação sem perguntar. |
+| `--yes` | `-y` | flag | `false` | sem confirmação interativa | R, M, W, WS, O, L, S | Confirma a operação sem perguntar. |
 
 Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop credentials clear --help
+setupvibe linux credentials clear --help
 ```
 
 ### `credentials rotate-key`
@@ -2413,14 +2413,14 @@ setupvibe <edição> credentials rotate-key [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--from-env` | – | flag | `false` | não | R, M, W, L, O, D, S | Usa os 64 dígitos hexadecimais de `SETUPVIBE_MASTER_KEY` como nova chave e lê a atual de `master.key`. |
+| `--from-env` | – | flag | `false` | não | R, M, W, WS, O, L, S | Usa os 64 dígitos hexadecimais de `SETUPVIBE_MASTER_KEY` como nova chave e lê a atual de `master.key`. |
 
 Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop credentials rotate-key --help
+setupvibe linux credentials rotate-key --help
 ```
 
 ### `mcp`
@@ -2435,14 +2435,14 @@ setupvibe <edição> mcp [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--list` | – | flag | `false` | não | R, M, W, L, O, D, S | Lista as ferramentas, os recursos e os prompts e encerra. |
+| `--list` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lista as ferramentas, os recursos e os prompts e encerra. |
 
 Códigos de saída `0`, `1`, `2`, `9`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop mcp --list --json
+setupvibe linux mcp --list --json
 ```
 
 ### `mcp install`
@@ -2457,14 +2457,14 @@ setupvibe <edição> mcp install [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o plano antes da execução. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o plano antes da execução. |
 
 Códigos de saída `0`, `1`, `2`, `10`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop mcp install --dry-run
+setupvibe linux mcp install --dry-run
 ```
 
 ### `docs`
@@ -2479,20 +2479,20 @@ setupvibe <edição> docs [topic] [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos | não | R, M, W, L, O, D, S | Tópico da documentação embutida. |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos | não | R, M, W, WS, O, L, S | Tópico da documentação embutida. |
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG` / locale | não | R, M, W, L, O, D, S | Seleciona o idioma dos manuais. |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG` / locale | não | R, M, W, WS, O, L, S | Seleciona o idioma dos manuais. |
 
 Códigos de saída `0`, `1`, `2`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop docs
+setupvibe linux docs
 ```
 
 ### `doctor`
@@ -2505,15 +2505,15 @@ No macOS e no Windows, `--fix` aplica os reparos suportados. Na WSL, `doctor` ve
 setupvibe <edição> doctor [options]
 ```
 
-![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](images/cli/desktop-doctor.png)
+![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](images/cli/linux-doctor.png)
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--fix` | – | flag | `false` | não | R, M, W, O, D, S | Aplica as correções automáticas e lista os ajustes que exigem intervenção. |
-| `--repair-windows` | – | flag | `false` | não | R, W, O, D, S (executa no Windows) | Executa o reparo do Windows em PowerShell elevado. |
-| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra as etapas de `--fix` ou `--repair-windows` sem aplicá-las. |
+| `--fix` | – | flag | `false` | não | R, M, W, O, L, S | Aplica as correções automáticas e lista os ajustes que exigem intervenção. |
+| `--repair-windows` | – | flag | `false` | não | R, W, O, L, S (executa no Windows) | Executa o reparo do Windows em PowerShell elevado. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra as etapas de `--fix` ou `--repair-windows` sem aplicá-las. |
 | `--non-interactive` | – | flag | `false` | não | M, W | Executa sem caixas de diálogo. |
 | `--yes` | – | flag | `false` | não | M, W | Confirma a configuração. A elevação também exige `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | não | M, W | Permite operações do sistema que pedem sudo ou UAC. |
@@ -2523,7 +2523,7 @@ Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `20`, `
 #### Exemplo
 
 ```bash
-setupvibe desktop doctor --json
+setupvibe linux doctor --json
 ```
 
 ### `completion`
@@ -2538,14 +2538,14 @@ setupvibe <edição> completion <shell> [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R, M, W, L, O, D, S | Shell que vai carregar o script. |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R, M, W, WS, O, L, S | Shell que vai carregar o script. |
 
 Códigos de saída `0`, `1`, `2`.
 
 #### Exemplo
 
 ```bash
-setupvibe desktop completion bash
+setupvibe linux completion bash
 ```
 
 ### `swarm`

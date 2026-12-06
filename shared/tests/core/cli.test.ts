@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** End-to-end CLI runs in a subprocess with an isolated data directory. */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -16,7 +16,7 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 async function run(args: string[], stdin?: string) {
-  const proc = Bun.spawn(["bun", "run", "desktop/src/main.ts", ...args], {
+  const proc = Bun.spawn(["bun", "run", "linux/src/main.ts", ...args], {
     cwd: join(import.meta.dir, "../../.."),
     env: { ...process.env, [HOME_VARIABLE]: dir, NO_COLOR: "1" },
     stdin: stdin === undefined ? "ignore" : new Response(stdin),
@@ -102,7 +102,7 @@ describe("cli", () => {
     expect(r.code).toBe(0);
     expect(r.stdout).toContain("# CLI");
     expect(r.stdout).toContain("# MCP");
-    expect(r.stdout).toContain(`\`${manifest.bin} desktop credentials set\``);
+    expect(r.stdout).toContain(`\`${manifest.bin} linux credentials set\``);
     const topic = await run(["--skill", "exit-codes", "--json"]);
     expect(JSON.parse(topic.stdout).data.topic).toBe("exit-codes");
   });

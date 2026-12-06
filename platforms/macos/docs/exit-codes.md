@@ -74,4 +74,4 @@ Cada command declara seus códigos no `--opencli` e no `--help`, além de 0, 1 e
 
 ## Limites
 
-A tabela vale para esta versão do binário. Não há um command próprio para a tabela: a lista vem do `--help`, de `{{bin}} --skill exit-codes`, da tool `exit_codes` e da resource `setupvibe://exit-codes` do MCP. A descrição de `EDITION_REQUIRED` no binário cita só quatro edições; no Mac, ela não aparece.
+A tabela vale para esta versão do binário. Não há um command próprio para a tabela: a lista vem do `--help`, de `{{bin}} --skill exit-codes`, da tool `exit_codes` e da resource `setupvibe://exit-codes` do MCP. A descrição de `EDITION_REQUIRED` no binário lista as sete edições; no Mac, ela não aparece.

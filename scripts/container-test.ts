@@ -8,14 +8,14 @@
  *    `--user` when `--as-root` is given;
  * 2. runs the same `auto` again to prove idempotency (every step ok or
  *    skipped); as root, the second run repeats the root command;
- * 3. on the desktop, exercises install, check, update and remove;
+ * 3. on the Linux edition, exercises install, check, update and remove;
  * 4. runs `check` on the selection.
  *
  * Exit code 0 means every phase passed. The container is removed at the end
  * unless `--keep` is given.
  *
  * Usage:
- *   bun run scripts/container-test.ts --system debian:13 [--edition desktop|server]
+ *   bun run scripts/container-test.ts --system debian:13 [--edition linux|server]
  *     [--profile essencial] [--as-root] [--keep] [-- <extra auto args>]
  */
 import { existsSync } from "node:fs";
@@ -31,12 +31,12 @@ const value = (name: string, fallback: string) => {
 };
 
 const system = value("--system", "debian:13");
-const edition = value("--edition", "desktop");
+const edition = value("--edition", "linux");
 const profile = value("--profile", "essencial");
 const asRoot = own.includes("--as-root");
 const keep = own.includes("--keep");
-if (!["desktop", "server"].includes(edition) || (asRoot && edition !== "server") || system.startsWith("archlinux")) {
-  console.error("Use a Debian-family test image with desktop or server (only server allows --as-root).");
+if (!["linux", "server"].includes(edition) || (asRoot && edition !== "server") || system.startsWith("archlinux")) {
+  console.error("Use a Debian-family test image with linux or server (only server allows --as-root).");
   process.exit(2);
 }
 const bin = "setupvibe";
@@ -79,15 +79,15 @@ try {
     await sh(["docker", "exec", name, "ln", "-s", bin, "/usr/local/bin/setupvibe-server"]);
     const legacy = await sh(["docker", "exec", name, "setupvibe-server", "system", "--no-update-check", "--json"], { quiet: true });
     if (JSON.parse(legacy.out).data?.edition !== "server") throw new Error("setupvibe-server did not select Server");
-    const guarded = await sh(["docker", "exec", name, bin, "desktop", "check", "--json"], { quiet: true, allowFail: true });
-    if (guarded.code !== 12) throw new Error(`Desktop root guard returned ${guarded.code} instead of 12`);
+    const guarded = await sh(["docker", "exec", name, bin, "linux", "check", "--json"], { quiet: true, allowFail: true });
+    if (guarded.code !== 12) throw new Error(`Linux root guard returned ${guarded.code} instead of 12`);
   }
 
   const autoArgs = ["auto", "--profile", profile, "--skip-network-check", ...extra];
   const user = asRoot ? [] : ["--user", "tester"];
   const first = asRoot ? [...cli, ...autoArgs, "--user", "deploy", "--password-stdin", "--git-name", "Test", "--git-email", "test@example.com"] : [...cli, ...autoArgs];
 
-  if (edition === "desktop" && !asRoot) {
+  if (edition === "linux" && !asRoot) {
     // A machine set up by SetupVibe 1: its .zshrc and .tmux.conf with a personal line,
     // the old ssh_copy_id and a Go in ~/.local/go. auto must convert the files first.
     phase("SetupVibe 1 footprint");
@@ -121,7 +121,7 @@ try {
   console.error(`exit code ${r2.code}, ${events.length} events, ${bad.length} failures`);
   if (r2.code !== 0 || bad.length) failed = true;
 
-  if (edition === "desktop" && !asRoot) {
+  if (edition === "linux" && !asRoot) {
     phase("inventory commands");
     const steps: [string, string[]][] = [
       ["SetupVibe 1 .zshrc converted, personal line kept", ["sh", "-c", "grep -q '>>> setupvibe >>>' ~/.zshrc && ! grep -q 'PATH CONFIGURATION (Must come first' ~/.zshrc && grep -q 'alias mine=' ~/.zshrc.local && ls ~/.setupvibe/backups/.zshrc.first"]],
@@ -208,7 +208,7 @@ try {
   const r3 =await sh(["docker", "exec", ...runAs, name, ...cli, "check", ...(asRoot ? [] : [])], { allowFail: true });
   if (r3.code !== 0) failed = true;
 
-  if (edition === "desktop" && !asRoot) {
+  if (edition === "linux" && !asRoot) {
     phase("self uninstall");
     const steps: [string, string[]][] = [
       ["a personal line in .zshrc", ["sh", "-c", "echo 'export MINE=1' >> ~/.zshrc"]],

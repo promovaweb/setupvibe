@@ -28,15 +28,15 @@ setupvibe                               # opens the TUI
 | [configuration.md](configuration.md) | state files, `settings.json` keys, vault and `SETUPVIBE_*` variables |
 | [exit-codes.md](exit-codes.md) | what each exit code means on a Mac and what to do |
 | [troubleshooting.md](troubleshooting.md) | common macOS problems and how to solve them |
-| [migration.md](migration.md) | how to move from SetupVibe 1 or the Desktop edition to the macOS edition |
+| [migration.md](migration.md) | how to move from SetupVibe 1 or an earlier SetupVibe 2 build to the macOS edition |
 
 The binary carries the same content: `setupvibe macos --skill` or `setupvibe macos docs <topic>`.
 
-## What changes from Desktop
+## What changes from the shared base
 
 - `init`, `doctor` and `ssh` are native to macOS: units with a probe and a repair, without creating accounts or sudo rules.
 - There is no `user`, `security` or `qemu`. The account is the session one; accounts and firewall stay in System Settings.
-- The other commands come from Desktop. [cli.md](cli.md) records the options that have no effect on a Mac.
+- The other commands come from the shared development base, the same as the Linux and Remote editions. [cli.md](cli.md) records the options that have no effect on a Mac.
 
 ## Limits
 

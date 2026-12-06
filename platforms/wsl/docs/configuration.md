@@ -13,7 +13,6 @@ A edição WSL guarda o que persiste em `~/.setupvibe/`, que no Windows é `%USE
 | `virtualization/wsl/<GUID>.json` | recibo de cada distro administrada: `distro`, `distroVersion`, `user`, `version`, `arch`, `sha256`, `signature`, `binary`, `provisionedAt` e `imported` | `init`, `distro install`, `distro provision` e `distro import`; `distro remove` apaga |
 | `virtualization/wsl/lock.sqlite` | trava exclusiva das operações que mudam o WSL | `init` e os subcommands de `distro` que escrevem |
 | `logs/<data>-<command>.log` | um evento NDJSON por linha, com segredos mascarados | `mcp install` |
-| `backups/` | cópia da escolha anterior ao sair da edição `desktop` | `setupvibe edition set` |
 | `state/update-check.json` | cache de seis horas da consulta de versão | `system` e `upgrade` |
 
 O `<GUID>` do recibo é o identificador do registro da distro em `HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss`. Os arquivos da distro (o disco virtual) ficam com o WSL, não nesta pasta.
@@ -110,7 +109,7 @@ Na WSL, os downloads do host são o `SHA256SUMS` do `distro provision` e o biná
 
 | Variável | Efeito |
 | --- | --- |
-| `SETUPVIBE_EDITION` | edição passada ao `install.ps1`: `windows`, `wsl` ou `desktop`; o primeiro argumento vale mais |
+| `SETUPVIBE_EDITION` | edição passada ao `install.ps1`: `windows` ou `wsl`; o primeiro argumento vale mais |
 | `SETUPVIBE_CHANNEL` | canal do `install.ps1`: `stable` (padrão) ou `beta` |
 | `SETUPVIBE_VERSION` | versão exata a instalar, no lugar da mais nova do canal |
 | `SETUPVIBE_INSTALL_DRY_RUN` | `1` mostra o que o `install.ps1` faria e sai sem baixar |

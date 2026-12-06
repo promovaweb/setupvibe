@@ -14,7 +14,7 @@ const pngs = (kind: "tui" | "cli") => [...new Bun.Glob("**/*.png").scanSync({ cw
 
 test("local images of the Markdown files exist, including the English guides and the embedded manuals", async () => {
   const files = ["README.md", ...new Bun.Glob("docs/**/*.md").scanSync({ cwd: root }),
-    ...new Bun.Glob("{remote,omarchy,desktop,server}/docs/**/*.md").scanSync({ cwd: root }),
+    ...new Bun.Glob("{remote,omarchy,linux,server}/docs/**/*.md").scanSync({ cwd: root }),
     ...new Bun.Glob("platforms/*/docs/**/*.md").scanSync({ cwd: root })];
   const missing: string[] = [];
   for (const file of files) {

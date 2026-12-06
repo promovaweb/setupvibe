@@ -2,7 +2,7 @@
  * Icons of the TUI and the bottom key bar: Nerd Font glyphs or plain
  * symbols, and the keys that fit the width (help and quit always stay).
  */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { fitKeys } from "../core/tui/index.ts";
 import { icon, iconsEnabled, resetIcons } from "../tui/icons.ts";

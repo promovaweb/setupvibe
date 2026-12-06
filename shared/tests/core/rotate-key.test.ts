@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** Tests key rotation, environment replacement and unchanged files on rejection. */
 import { afterEach, beforeEach, expect, test, spyOn } from "bun:test";
 import * as fs from "node:fs";

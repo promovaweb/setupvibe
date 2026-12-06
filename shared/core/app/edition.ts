@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export const EDITIONS = ["remote", "macos", "windows", "wsl", "omarchy", "desktop", "server"] as const;
+export const EDITIONS = ["remote", "macos", "windows", "wsl", "omarchy", "linux", "server"] as const;
 export type EditionId = (typeof EDITIONS)[number];
 
 export function isEdition(value: unknown): value is EditionId {
@@ -45,7 +45,7 @@ export const EDITION_CAPABILITIES: Record<EditionId, readonly Capability[]> = {
   windows: ["inventory", "migrate", "wsl"],
   wsl: ["wsl"],
   omarchy: ["inventory", "shell", "user", "qemu"],
-  desktop: ["inventory", "shell", "user", "migrate", "security"],
+  linux: ["inventory", "shell", "user", "migrate", "security"],
   server: ["inventory", "shell", "user", "migrate", "security", "swarm"],
 };
 
@@ -66,7 +66,17 @@ export interface EditionDefinition {
 
 const definitions = new Map<EditionId, EditionDefinition>();
 const requestEdition = new AsyncLocalStorage<EditionId>();
-let active: EditionId = "desktop";
+/**
+ * Edition used before one is chosen: help, completion, `edition`, the MCP
+ * server without an edition and the TUI edition chooser. Linux carries the
+ * widest command tree (inventory, shell, user, migrate and security), so
+ * these paths list every command a development machine offers. Commands that
+ * act on the host never run under it without an explicit, saved or native
+ * edition.
+ */
+export const FALLBACK_EDITION: EditionId = "linux";
+
+let active: EditionId = FALLBACK_EDITION;
 
 /** Registers an embedded edition without changing the active one. */
 export function registerEdition(definition: Omit<EditionDefinition, "capabilities"> & { capabilities?: unknown }): void {

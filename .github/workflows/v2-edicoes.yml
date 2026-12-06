@@ -38,10 +38,15 @@ jobs:
         run: |
           exe=./dist/setupvibe
           if [ "$RUNNER_OS" = Windows ]; then exe=./dist/setupvibe.exe; fi
-          for edition in remote macos windows wsl omarchy desktop server; do
+          for edition in remote macos windows wsl omarchy linux server; do
             "$exe" "$edition" --help > /dev/null
             "$exe" "$edition" --opencli > /dev/null
           done
+          # desktop is no longer an edition: edition set must refuse it.
+          if "$exe" edition set desktop > /dev/null 2>&1; then
+            echo "edition set desktop must fail" >&2
+            exit 1
+          fi
       - name: Native macOS and Windows contracts
         run: bun test shared/tests/native-hosts.test.ts shared/tests/edition-install-methods.test.ts shared/tests/windows-health.test.ts
       - name: Edição macOS no runner macOS
@@ -93,4 +98,13 @@ jobs:
             pwsh -NoProfile -File ./install.ps1
             if ($LASTEXITCODE -ne 11) { throw "install.ps1 must refuse $edition on Windows Server" }
           }
+          # Editions of other systems stop with 11; desktop is an unknown edition (2).
+          foreach ($edition in @('linux', 'macos', 'server')) {
+            $env:SETUPVIBE_EDITION = $edition
+            pwsh -NoProfile -File ./install.ps1
+            if ($LASTEXITCODE -ne 11) { throw "install.ps1 must refuse $edition on Windows with 11" }
+          }
+          $env:SETUPVIBE_EDITION = 'desktop'
+          pwsh -NoProfile -File ./install.ps1
+          if ($LASTEXITCODE -ne 2) { throw "install.ps1 must refuse desktop as an unknown edition with 2" }
           exit 0

@@ -12,7 +12,7 @@ ninguém para responder.
 
 | Edição | `auto` |
 | --- | --- |
-| `remote`, `macos`, `omarchy`, `desktop`, `server` | o percurso completo descrito neste capítulo, com as options da edição |
+| `remote`, `macos`, `omarchy`, `linux`, `server` | o percurso completo descrito neste capítulo, com as options da edição |
 | `windows` | prepara a seleção do kit nativo, com `--profile`, `--only`, `--exclude`, `--config` e `--plan`; o capítulo [Windows e WSL](09-windows-e-wsl.md) mostra as options |
 | `wsl` | não existe: sai com 2 e indica `setupvibe remote auto` dentro da distro |
 
@@ -57,7 +57,7 @@ muda por edição:
 | `remote` | `essencial`, `remoto` | `linger`, `mosh`, `tailscale`, `openssh-server` e `swap` |
 | `macos` | `essencial`, `remoto` | `mosh` e `tailscale` |
 | `omarchy` | `essencial`, `remoto` | `mosh`, `tailscale` e `openssh-server` |
-| `desktop` | `essencial`, `remoto` | `linger`, `mosh`, `tailscale`, `openssh-server`, `swap`, `ufw`, `fail2ban`, `unattended-upgrades` e `time-sync` |
+| `linux` | `essencial`, `remoto` | `linger`, `mosh`, `tailscale`, `openssh-server`, `swap`, `ufw`, `fail2ban`, `unattended-upgrades` e `time-sync` |
 | `server` | `essencial` | – |
 | `windows` | `essencial` (o kit nativo) e `none` (vazio) | – |
 
@@ -133,9 +133,7 @@ status e a mensagem de cada falha. O log da execução fica em
 | sudo pede senha sem terminal | 13 `SUDO_PASSWORD` | criar a regra com `user nopasswd` ou rodar no terminal |
 
 Com `--reboot`, o Linux instala uma unit systemd de execução única que roda o
-`auto` de novo depois do reinício. A edição Desktop no Windows cria a tarefa
-`SetupVibeAutoResume`, que roda com privilégio máximo e se apaga no fim. O
-`auto` da edição `windows` não tem `--reboot`: com reinício pendente, ele
+`auto` de novo depois do reinício. O `auto` da edição `windows` não tem `--reboot`: com reinício pendente, ele
 sai com 20 e você repete o comando depois de reiniciar.
 
 ## Repita a seleção em outra máquina

@@ -26,7 +26,7 @@ As edições compartilham a pasta de dados e o prefixo `SETUPVIBE_`.
 
 Restos do SetupVibe 1 também aparecem nessa pasta e não são apagados sem
 confirmação: `bin/ssh_copy_id`, `portainer-compose.yml` e, no Windows,
-`windows-utilities.json`. O `setupvibe desktop migrate` trata os dois primeiros; o
+`windows-utilities.json`. O `setupvibe linux migrate` trata os dois primeiros; o
 `{{bin}} doctor` lista todos.
 
 ### `config.json`
@@ -38,7 +38,7 @@ exceção e hoje só muda editando o arquivo.
 | --- | --- |
 | `schemaVersion` | versão do formato; um binário antigo recusa um arquivo mais novo e pede `upgrade` |
 | `user` | usuário de trabalho criado ou adotado |
-| `edition` | edição que rodou o `init`: `desktop` ou `server` |
+| `edition` | edição que rodou o `init`: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server` |
 | `system` | sistema detectado (`ubuntu`, `debian`, `mint`, `zorin`, `arch`, `omarchy`, `macos`, `windows` ou `wsl`) |
 | `init` | `done`, `at` e a versão que concluiu o `init` |
 | `git` | `name` e `email` usados quando o Git global estava vazio |
@@ -292,7 +292,7 @@ O script `install.sh` lê estas variáveis antes de baixar o binário:
 
 | Variável | Efeito |
 | --- | --- |
-| `SETUPVIBE_EDITION` | edição que o instalador grava: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`; a edição passada como argumento vence |
+| `SETUPVIBE_EDITION` | edição que o instalador grava: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`; a edição passada como argumento vence |
 | `SETUPVIBE_CHANNEL` | canal do instalador, `stable` (padrão) ou `beta` |
 | `SETUPVIBE_VERSION` | versão exata a instalar, no lugar da última do canal |
 | `SETUPVIBE_INSTALL_DIR` | pasta do binário; padrão `~/.local/bin`, ou `/usr/local/bin` como root |

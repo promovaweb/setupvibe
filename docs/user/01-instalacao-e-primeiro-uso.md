@@ -13,8 +13,8 @@ ou pelo `auto`.
 Neste capítulo você percorre as duas etapas num host Linux, olha a lista de
 itens antes e depois, instala o primeiro conjunto e confere o resultado. A
 primeira seção mostra o caminho curto da edição Remote numa VPS. As seções
-numeradas seguem a máquina de exemplo do guia, preparada com a edição Desktop:
-troque `desktop` pelo prefixo da sua edição, porque os commands são os mesmos
+numeradas seguem a máquina de exemplo do guia, preparada com a edição Linux:
+troque `linux` pelo prefixo da sua edição, porque os commands são os mesmos
 em `remote`, `macos` e `omarchy`. O Windows, o WSL e o servidor têm
 capítulos próprios.
 
@@ -36,32 +36,33 @@ Quando o programa pedir, defina a senha usada pelo sudo. Mantenha a sessão admi
 
 O binário recusa um sistema fora da lista e avisa quando a versão é anterior à
 mínima. A checagem acontece antes de qualquer alteração, em todo comando que
-mexe na máquina.
+mexe na máquina. A edição `linux` pede uma sessão gráfica; sem ela, Debian e
+Ubuntu usam a `remote` e os outros Linux usam a `server`.
 
 | Sistema | Versão mínima | Arquiteturas | Edições |
 | --- | --- | --- | --- |
-| Ubuntu | 24.04 | x64, arm64 | `remote`, `desktop`, `server` |
-| Debian | 12 | x64, arm64 | `remote`, `desktop`, `server` |
-| Mint | 22 | x64 | `desktop` |
-| Zorin | 18 | x64 | `desktop` |
+| Ubuntu | 24.04 | x64, arm64 | `remote`, `linux`, `server` |
+| Debian | 12 | x64, arm64 | `remote`, `linux`, `server` |
+| Mint | 22 | x64 | `linux` |
+| Zorin | 18 | x64 | `linux` |
 | Omarchy | 4 | x64 | `omarchy` |
-| macOS | 12 | x64, arm64 | `macos`, `desktop` |
-| Windows cliente | build 22621 | x64 | `windows`, `wsl`, `desktop` |
-| Debian ou Ubuntu no WSL 2 | as do Debian e do Ubuntu | x64, arm64 | `remote`, `desktop` |
+| macOS | 12 | x64, arm64 | `macos` |
+| Windows cliente | build 22621 | x64 | `windows`, `wsl` |
+| Debian ou Ubuntu no WSL 2 | as do Debian e do Ubuntu | x64, arm64 | `remote` |
 
 Além do sistema, o `init` confere cinco coisas e explica cada uma quando falha:
 
-- **disco**: 10 GB livres na pasta pessoal na edição desktop, 5 GB na server.
+- **disco**: 10 GB livres na pasta pessoal na edição linux, 5 GB na server.
   O número cobre as cadeias de ferramentas que o mise mantém e os caches de
   download.
 - **memória**: abaixo de 2 GB o `init` avisa que a compilação pode ficar sem
-  memória e sugere `setupvibe desktop install swap`.
+  memória e sugere `setupvibe linux install swap`.
 - **locale UTF-8**: sem ele, ferramentas que tratam nomes de arquivo com acento,
   como `git` e `mise`, podem gravar o nome errado.
 - **rede e relógio**: o `init` compara o relógio com o de um servidor HTTPS.
   Mais de cinco minutos de diferença derrubam a validação de TLS e de
   checksum.
-- **usuário**: o `init` do Desktop, do macOS e do Omarchy recusa root. A
+- **usuário**: o `init` da Linux, da macOS e da Omarchy recusa root. A
   Remote aceita root só para criar ou adotar a conta de trabalho com
   `--user`, como na seção da VPS acima.
 
@@ -75,7 +76,8 @@ Escolha pela máquina, não pelo gosto: a edição é a que roda no sistema.
 | Mac | `macos` |
 | PC com Windows | `windows` para o kit nativo, `wsl` para as distros |
 | Omarchy | `omarchy` |
-| Máquina já preparada com Desktop ou Server | a mesma, por compatibilidade |
+| PC com Debian, Ubuntu, Mint ou Zorin e interface gráfica | `linux` |
+| Servidor de aplicações ou nó do Docker Swarm | `server` |
 
 Abra `setupvibe` num terminal para escolher no menu. Para registrar a edição
 pelo CLI, rode `setupvibe edition set remote` (ou a sua). Para uma execução
@@ -83,7 +85,7 @@ específica, passe a edição no comando, como `setupvibe remote init`. A ediç�
 Omarchy exige a pasta `/usr/share/omarchy`. Arch sem Omarchy saiu da lista de
 sistemas compatíveis.
 
-![Escolha de edição aberta com a tecla E, com a edição Desktop sugerida](../images/tui/desktop-edicao.png)
+![Escolha de edição aberta com a tecla E, com a edição Linux sugerida](../images/tui/linux-edicao.png)
 
 ## 1. Instale o binário
 
@@ -123,8 +125,9 @@ setupvibe 2.0.0-dev.25
 
 O instalador aceita a edição como primeiro argumento, em `--edition` ou na
 variável `SETUPVIBE_EDITION`, com os valores `remote`, `macos`, `omarchy`,
-`desktop` e `server`. Com a edição informada, ele confere o sistema antes
-de baixar: `windows` e `wsl` saem com 11 e apontam o `install.ps1`; a
+`linux` e `server`. Com a edição informada, ele confere o sistema antes
+de baixar: `windows` e `wsl` saem com 11 e apontam o `install.ps1`; a Linux
+sai com 11 no macOS e aponta a `macos`; a
 Remote exige Debian 12 ou Ubuntu 24.04 em diante; a Omarchy exige
 `/usr/share/omarchy` e x64; a macOS exige macOS 12. Os argumentos depois da
 edição vão para o binário instalado.
@@ -156,7 +159,7 @@ Omarchy acrescenta o cartão 8, QEMU. Acima deles, o próprio produto indica o
 passo que resolve o estado atual da máquina. Numa instalação nova, o passo é
 concluir o `init`.
 
-![Início da TUI da edição Desktop: cartões dos módulos com o resumo de cada um e o próximo passo](../images/tui/desktop-inicio.png)
+![Início da TUI da edição Linux: cartões dos módulos com o resumo de cada um e o próximo passo](../images/tui/linux-inicio.png)
 
 As teclas que bastam na primeira sessão:
 
@@ -179,7 +182,7 @@ processo.
 
 ## 3. Veja o que a lista mostra
 
-`setupvibe desktop list` imprime os itens por categoria, com a versão fixada e o estado
+`setupvibe linux list` imprime os itens por categoria, com a versão fixada e o estado
 na máquina. Este é o começo da saída desta máquina, que já tinha ferramentas
 instaladas por Homebrew, `rbenv` e `npm` global:
 
@@ -217,7 +220,7 @@ O estado explica o que fazer a seguir:
 | `init` | ○ | ◇ | entra pelo `init`, não pela seleção |
 | `gui` | ○ | ◌ | item gráfico, deixado de fora numa máquina sem interface |
 
-![Inventário da edição Desktop: categorias à esquerda, ferramentas e detalhes do item](../images/tui/desktop-inventario-categorias.png)
+![Inventário da edição Linux: categorias à esquerda, ferramentas e detalhes do item](../images/tui/linux-inventario-categorias.png)
 
 O `list` usa ● para os três estados de item selecionado e ○ para todo o resto,
 o que basta quando você só quer saber se o item entrou. A TUI separa os casos
@@ -234,8 +237,8 @@ Para ver só uma categoria, filtre pelo id. Para rodar a verificação de cada
 item selecionado junto com a lista, use `--check`:
 
 ```bash
-setupvibe desktop list --category languages
-setupvibe desktop list --check
+setupvibe linux list --category languages
+setupvibe linux list --check
 ```
 
 ## 4. Prepare a máquina
@@ -244,7 +247,7 @@ O `init` altera pacotes do sistema e grava o primeiro estado. Rode com
 `--dry-run` e leia o plano antes:
 
 ```bash
-setupvibe desktop init --dry-run
+setupvibe linux init --dry-run
 ```
 
 As primeiras linhas desta máquina, com a lista de pacotes do passo 2 abreviada:
@@ -253,7 +256,7 @@ As primeiras linhas desta máquina, com a lista de pacotes do passo 2 abreviada:
 Requirements
 
 ✓ user: not root
-✓ edition: desktop
+✓ edition: linux
 ✓ disk: 74.0 GB free (minimum 10 GB)
 ✓ memory: 20.5 GB
 ✓ locale: en_US.UTF-8
@@ -288,7 +291,7 @@ devolve o exit code da classe:
 Com o plano conferido, execute sem `--dry-run`:
 
 ```bash
-setupvibe desktop init
+setupvibe linux init
 ```
 
 O `init` instala as dependências de compilação e o mise, grava o registro em
@@ -310,7 +313,7 @@ Comece pelo ambiente do terminal, que é onde o resto do trabalho acontece:
 e a ordem:
 
 ```bash
-setupvibe desktop install zsh starship tmux --dry-run
+setupvibe linux install zsh starship tmux --dry-run
 ```
 
 O plano inclui os requisitos de cada item e a configuração do shell quando a
@@ -318,12 +321,12 @@ seleção tem `zsh`, `tmux`, `tpm`, `starship` ou `oh-my-zsh`. Passos que já es
 prontos aparecem como pulados. Sem `--dry-run`, a execução instala e confere
 cada item antes de gravar a seleção:
 
-![Inventário da edição Desktop com um item marcado para instalar](../images/tui/desktop-inventario.png)
+![Inventário da edição Linux com um item marcado para instalar](../images/tui/linux-inventario.png)
 
-![Plano de instalação na edição Desktop: passos do --dry-run antes de confirmar](../images/tui/desktop-plano.png)
+![Plano de instalação na edição Linux: passos do --dry-run antes de confirmar](../images/tui/linux-plano.png)
 
 ```bash
-setupvibe desktop install zsh starship tmux
+setupvibe linux install zsh starship tmux
 ```
 
 O `install` grava em `~/.setupvibe/selection.json` o item e a versão instalada.
@@ -332,12 +335,12 @@ aparece na saída. Use `--force` para reinstalar. Quando existe outra cópia da 
 na máquina, o comando avisa o caminho antes de instalar a cópia do SetupVibe,
 que fica em pasta própria e não substitui a outra.
 
-![Instalação em andamento na edição Desktop, com o medidor e os passos do log](../images/tui/desktop-progresso.png)
+![Instalação em andamento na edição Linux, com o medidor e os passos do log](../images/tui/linux-progresso.png)
 
 Sem o `init` concluído, o comando recusa a instalação e aponta o que falta:
 
 ```text
-✗ init has not been completed. Run: setupvibe desktop init
+✗ init has not been completed. Run: setupvibe linux init
 ```
 
 Essa recusa sai com exit code 3, `CONFIG`. É o mesmo código que um
@@ -347,7 +350,7 @@ Para instalar uma ferramenta que não está na lista, use `--external`. A versã
 fica fixada no registro em `~/.setupvibe/external.json`:
 
 ```bash
-setupvibe desktop install --external terraform@1.13.4
+setupvibe linux install --external terraform@1.13.4
 ```
 
 ## 6. Ou deixe o `auto` fazer tudo
@@ -358,7 +361,7 @@ respostas de opções, variáveis `SETUPVIBE_*` ou de um arquivo `--config`,
 instala os itens, configura o shell e aplica o módulo de segurança quando cabe.
 
 ```bash
-setupvibe desktop auto --dry-run
+setupvibe linux auto --dry-run
 ```
 
 Para revisar o plano completo, use `--dry-run` para imprimi-lo ou
@@ -374,20 +377,20 @@ de respostas, a retomada depois de uma falha e o uso em provisionamento.
 
 ## 7. Confira o resultado
 
-`setupvibe desktop check` roda a verificação de cada item selecionado e compara com a
+`setupvibe linux check` roda a verificação de cada item selecionado e compara com a
 versão fixada. Sem itens na seleção, ele confere o perfil `essencial`. O comando
 não altera nada e responde com exit code 0 quando tudo confere e 10 quando
 algum item falha. Com `--json`, a mesma informação chega no envelope que um
 script lê.
 
-![Resultado da instalação na edição Desktop, concluída](../images/tui/desktop-resultado.png)
+![Resultado da instalação na edição Linux, concluída](../images/tui/linux-resultado.png)
 
 ```bash
-setupvibe desktop check
-setupvibe desktop check zsh tmux --json
+setupvibe linux check
+setupvibe linux check zsh tmux --json
 ```
 
-`setupvibe desktop doctor` olha a máquina inteira: runtime, estado do SetupVibe,
+`setupvibe linux doctor` olha a máquina inteira: runtime, estado do SetupVibe,
 pré-requisitos pendentes, itens e restos do SetupVibe 1. Trecho da saída desta
 máquina, que veio do SetupVibe 1 com a pasta de estado em modo 775:
 
@@ -434,11 +437,11 @@ original em `~/.setupvibe/backups/` antes da primeira alteração.
 | Sintoma | Causa provável | O que fazer |
 | --- | --- | --- |
 | `setupvibe: command not found` | `~/.local/bin` fora do `PATH` | abra um terminal novo ou acrescente a pasta ao `PATH` |
-| exit code 3 com `init has not been completed` | comando de item antes do `init` | rode `setupvibe desktop init` |
+| exit code 3 com `init has not been completed` | comando de item antes do `init` | rode `setupvibe linux init` |
 | exit code 12 `ROOT` | execução como root | rode como o seu usuário; a edição Server aceita root |
-| exit code 14 `DISK_SPACE` | menos de 10 GB livres na desktop | libere espaço e repita |
+| exit code 14 `DISK_SPACE` | menos de 10 GB livres na linux | libere espaço e repita |
 | exit code 20 `REBOOT_PENDING` | o sistema pede reinício | reinicie ou use `auto --reboot` |
-| exit code 10 `PARTIAL` | um passo falhou e os outros seguiram | leia `~/.setupvibe/logs/` e rode `setupvibe desktop doctor` |
+| exit code 10 `PARTIAL` | um passo falhou e os outros seguiram | leia `~/.setupvibe/logs/` e rode `setupvibe linux doctor` |
 | installer recusa a assinatura | `SHA256SUMS` não corresponde ao workflow | não use o arquivo baixado; baixe de novo e confira o release |
 
 ## Próximo passo

@@ -2,7 +2,7 @@ import type { EditionId } from "./core/app/edition.ts";
 /**
  * SetupVibe 2 inventory model.
  *
- * Types for desktop/inventory.json and server/inventory.json, plus the rules
+ * Types for linux/inventory.json (the development base of platforms/base.ts), server/inventory.json and omarchy/inventory.json, plus the rules
  * that turn an item into the install entry for one system. The JSON Schema in
  * shared/inventory.schema.json describes the same shape for editors; this
  * module is what the binaries and the tests use.

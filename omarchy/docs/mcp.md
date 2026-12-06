@@ -1,6 +1,6 @@
 # MCP
 
-Toda tool aceita o campo opcional `edition`, com `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`; as tools da edição aceitam só as edições que as registram. Sem o parâmetro, o servidor usa a edição salva pelo
+Toda tool aceita o campo opcional `edition`, com `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`; as tools da edição aceitam só as edições que as registram. Sem o parâmetro, o servidor usa a edição salva pelo
 usuário. Para fixar a edição padrão da conexão, inicie com
 `setupvibe omarchy mcp` ou com o prefixo da edição desejada. Ferramentas que
 precisam de um inventário retornam código 15 quando nenhuma edição foi
@@ -592,7 +592,7 @@ no CLI devolve, na prévia, um plano no mesmo formato
 (`{ dryRun, provider, action, target, steps[] }`) sem executar nada. Edição
 fora da tool, campo desconhecido ou valor inválido saem com `exitCode: 2`
 antes de o CLI rodar; um host recusado, como o Windows Server, sai com 11.
-Nenhuma dessas tools existe quando o servidor sobe com `desktop` ou `server`.
+Nenhuma dessas tools existe quando o servidor sobe com `linux` ou `server`.
 
 ### Tool `omarchy_qemu`
 
@@ -691,7 +691,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Efeitos e permissões.** `list` só lê. As escritas gravam na pasta de skills do agente, com recibo; uma cópia alterada fora do SetupVibe é preservada.
 
-**Recusas e limites.** ID fora do catálogo sai com 2. Edições Desktop e Server não têm esta tool.
+**Recusas e limites.** ID fora do catálogo sai com 2. Edições Linux e Server não têm esta tool.
 
 **Exemplos.**
 
@@ -794,7 +794,7 @@ Nenhum parâmetro além do URI.
 **Exemplos.**
 
 - **Conferir a versão:** leia `setupvibe://about` antes de citar um comportamento novo.
-- **Conferir a edição:** `bin` e `title` mostram se a sessão é desktop ou servidor.
+- **Conferir a edição:** `bin` e `title` mostram a edição da sessão.
 - **Conferir a pasta:** `dataDir` mostra a pasta de dados efetiva.
 - **Coletar créditos:** `credits` traz nome, papel e URL de cada projeto.
 - **Conferir a plataforma:** `platform` mostra sistema e arquitetura do processo.

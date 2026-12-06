@@ -2,7 +2,7 @@
 
 Na primeira abertura, sem edição salva, o menu sugere uma edição pelo sistema:
 `windows` no Windows, `macos` no Mac, `omarchy` quando encontra
-`/usr/share/omarchy`, `desktop` numa sessão gráfica Linux, `remote` num
+`/usr/share/omarchy`, `linux` numa sessão gráfica Linux, `remote` num
 Debian ou Ubuntu sem interface gráfica e `server` nos outros Linux sem
 interface. Use as setas e pressione Enter para salvar. Nas próximas aberturas,
 a TUI entra na edição salva e mostra o nome no cabeçalho. Para trocar,
@@ -43,7 +43,7 @@ instalar o que falta. Um clique no passo abre o módulo onde ele se resolve.
 | WSL (cartão 8, edições `windows` e `wsl`) | distros do host, com contagem de ativas e paradas e até cinco nomes |
 | QEMU (cartão 8, edição `omarchy`) | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes |
 
-![Tela Início da edição Desktop com os sete módulos e o próximo passo](../images/tui/desktop-inicio.png)
+![Tela Início da edição Linux com os sete módulos e o próximo passo](../images/tui/linux-inicio.png)
 
 Depois de uma mudança feita no CLI, use `u` para reler o estado. As teclas `1`
 a `7`, e `8` quando a edição tem o cartão WSL ou QEMU, abrem o módulo
@@ -57,7 +57,7 @@ No rodapé, as teclas do módulo aparecem separadas das globais. Use `?` para
 consultar a lista completa ou `q` para sair. Esses dois controles permanecem
 visíveis quando o terminal fica estreito e as últimas teclas deixam de caber.
 
-![Escolha de edição aberta com a tecla E, com a edição Desktop sugerida](../images/tui/desktop-edicao.png)
+![Escolha de edição aberta com a tecla E, com a edição Linux sugerida](../images/tui/linux-edicao.png)
 
 `L` alterna o idioma e grava em `tui.language`. `T` alterna entre as paletas
 `night`, `day` e `terminal`, grava em `tui.theme` e pode ser acionado pelo ícone
@@ -79,12 +79,12 @@ próximas execuções.
 | `?` | mostra ou esconde a ajuda |
 | `q` ou `Ctrl+C` | sai |
 
-![Ajuda aberta no Início da edição Desktop, com as teclas globais](../images/tui/desktop-inicio-ajuda.png)
+![Ajuda aberta no Início da edição Linux, com as teclas globais](../images/tui/linux-inicio-ajuda.png)
 
 Dentro de um módulo, `Esc` e o botão **← Voltar** retornam ao Início. O rodapé é
 clicável: cada tecla exibida também funciona como botão.
 
-![Ajuda do Inventário com as teclas de seleção, filtro e navegação](../images/tui/desktop-ajuda.png)
+![Ajuda do Inventário com as teclas de seleção, filtro e navegação](../images/tui/linux-ajuda.png)
 
 ## Inventário
 
@@ -109,13 +109,13 @@ desatualizado ou falhou.
 O filtro aparece no título do painel, com a contagem de itens visíveis sobre o
 total. `s` percorre os quatro estados e volta ao primeiro.
 
-![Inventário Desktop filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/desktop-inventario.png)
+![Inventário Linux filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/linux-inventario.png)
 
 Instalar e remover usam duas etapas. A primeira monta o plano com `--dry-run` e
 mostra os passos na tela. A segunda confirma a execução ou cancela com outra tecla. Essa
 divisão evita que um clique instale algo que você não leu.
 
-![Plano de instalação com os passos previstos e a tecla de confirmação](../images/tui/desktop-plano.png)
+![Plano de instalação com os passos previstos e a tecla de confirmação](../images/tui/linux-plano.png)
 
 Durante a execução, o painel de detalhes mostra uma barra com os passos
 concluídos e o tempo decorrido em segundos. Os últimos passos aparecem com
@@ -123,13 +123,13 @@ concluídos e o tempo decorrido em segundos. Os últimos passos aparecem com
 usam o log da execução. Ao terminar, a borda fica verde ou vermelha e você pode
 pressionar qualquer tecla para voltar aos detalhes.
 
-![Instalação em andamento com barra de progresso e o primeiro passo registrado](../images/tui/desktop-progresso.png)
+![Instalação em andamento com barra de progresso e o primeiro passo registrado](../images/tui/linux-progresso.png)
 
-![Instalação concluída com a contagem de passos e os últimos eventos](../images/tui/desktop-resultado.png)
+![Instalação concluída com a contagem de passos e os últimos eventos](../images/tui/linux-resultado.png)
 
 ## Consultar e criar usuários no Linux
 
-![Contas Linux ana e deploy com os UIDs e o checklist de permissões](../images/tui/desktop-usuarios.png)
+![Contas Linux ana e deploy com os UIDs e o checklist de permissões](../images/tui/linux-usuarios.png)
 
 Em **Usuários**, dê um duplo clique no nome ou selecione a conta e pressione
 Enter. O modal mostra os identificadores, os grupos, o diretório pessoal,
@@ -137,14 +137,14 @@ o shell, as regras sudo e a situação da senha e da conta. Dados protegidos
 aparecem como indisponíveis quando o Linux restringe a consulta. Esc fecha
 os detalhes e mantém a seleção e o filtro.
 
-![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/desktop-ficha.png)
+![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/linux-ficha.png)
 
 Em **Usuários**, tecle `n` para abrir **Criar usuário**. Preencha o nome,
 a permissão, a senha local e a confirmação. A senha também é obrigatória para
 quem recebe sudo sem senha. Para autorizar o login por SSH, cole a chave pública no campo opcional. Use Tab para navegar e Enter no botão de criação.
 Esc fecha o modal.
 
-![Formulário Criar usuário com nome, permissão, confirmação da senha e chave pública SSH](../images/tui/desktop-criar-usuario.png)
+![Formulário Criar usuário com nome, permissão, confirmação da senha e chave pública SSH](../images/tui/linux-criar-usuario.png)
 
 ## Doctor e Logs
 
@@ -154,14 +154,14 @@ correções seguras (pastas, modo da pasta de estado e bloco do shell) e deixa a
 demais para você decidir. Um `[f]` ao lado do comando indica que a correção é
 segura. `u` refaz a checagem.
 
-![Doctor com o aviso sobre o bloco de shell e o comando para aplicá-lo](../images/tui/desktop-doctor.png)
+![Doctor com o aviso sobre o bloco de shell e o comando para aplicá-lo](../images/tui/linux-doctor.png)
 
 O módulo Logs lista as execuções de `~/.setupvibe/logs`, da mais nova para a mais
 antiga, com os eventos de cada uma: tempo, status, item e ação. A mensagem de
 erro aparece abaixo de cada falha. Sem execução, o painel explica o que vai
 aparecer ali.
 
-![Eventos da instalação selecionada no módulo Logs](../images/tui/desktop-logs.png)
+![Eventos da instalação selecionada no módulo Logs](../images/tui/linux-logs.png)
 
 ## Tailscale e Máquina
 
@@ -182,7 +182,7 @@ barra por núcleo. As demais seções mostram memória e swap, rede por interfac
 atividade dos discos e processos com maior uso de CPU. Use `u` para forçar uma
 leitura nova.
 
-![Máquina Desktop com os medidores de CPU, memória e disco](../images/tui/desktop-maquina.png)
+![Máquina Linux com os medidores de CPU, memória e disco](../images/tui/linux-maquina.png)
 
 ## WSL e QEMU
 
@@ -245,7 +245,7 @@ Os ícones vêm da Nerd Font, instalada pelo SetupVibe. Num terminal sem a fonte
 desligue com `setupvibe remote config set tui.icons false` ou `SETUPVIBE_ICONS=0`: a
 interface usa símbolos que dispensam a Nerd Font.
 
-![Consulta de tui.theme com o valor terminal](../images/cli/desktop-config.png)
+![Consulta de tui.theme com o valor terminal](../images/cli/linux-config.png)
 
 Com `tui.mouse` ligado, que é o padrão, você pode clicar nos controles para
 navegar pelos módulos, selecionar itens e consultar detalhes de execuções ou
@@ -274,7 +274,7 @@ Em terminal com menos de 110 colunas ou 32 linhas, o Inventário estreita as
 colunas, encurta o painel de detalhes e reduz os espaços. As listas rolam
 quando não cabem.
 
-![Módulo Logs com a lista de execuções e as teclas disponíveis em 80×24](../images/tui/desktop-80x24.png)
+![Módulo Logs com a lista de execuções e as teclas disponíveis em 80×24](../images/tui/linux-80x24.png)
 
 ## Próximo passo
 

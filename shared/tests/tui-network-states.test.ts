@@ -1,7 +1,7 @@
 /** Drives the Tailscale screen with the OpenTUI test renderer and synthetic local answers. */
 import { expect, spyOn, test } from "bun:test";
 import { createTestRenderer } from "@opentui/core/testing";
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import "../../omarchy/src/edition.ts";
 import "../../platforms/editions.ts";
 import * as editionChoice from "../commands/edition.ts";

@@ -6,7 +6,7 @@
 setupvibe [edição] <command> [subcommand] [argumentos] [options]
 ```
 
-O primeiro argumento é a edição: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Ela define a árvore de commands, o catálogo de itens, as telas da TUI e as tools do MCP. Quando a edição é omitida, o binário usa a preferência salva por `setupvibe edition set <edição>`; sem preferência, macOS e Windows usam a edição nativa e os outros sistemas pedem a escolha. Confira a ordem exata em `shared/core/run.ts` antes de escrever sobre ela.
+O primeiro argumento é a edição: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Ela define a árvore de commands, o catálogo de itens, as telas da TUI e as tools do MCP. Quando a edição é omitida, o binário usa a preferência salva por `setupvibe edition set <edição>`; sem preferência, macOS e Windows usam a edição nativa e os outros sistemas pedem a escolha. Confira a ordem exata em `shared/core/run.ts` antes de escrever sobre ela.
 
 Depois da edição vem o command, que pode ser um grupo com subcommands (`config set`, `qemu vm create`, `ssh key create`). Depois vêm os argumentos posicionais e as options. As options globais valem em qualquer posição.
 
@@ -29,9 +29,9 @@ Por isso a documentação é organizada primeiro por edição e, dentro dela, pe
 | Remote | R | `remote/docs/` | `setupvibe remote` |
 | macOS | M | `platforms/macos/docs/` | `setupvibe macos` |
 | Windows | W | `platforms/windows/docs/` | `setupvibe windows` |
-| WSL | L | `platforms/wsl/docs/` | `setupvibe wsl` |
+| WSL | WS | `platforms/wsl/docs/` | `setupvibe wsl` |
 | Omarchy | O | `omarchy/docs/` | `setupvibe omarchy` |
-| Desktop | D | `desktop/docs/` | `setupvibe desktop` |
+| Linux | L | `linux/docs/` | `setupvibe linux` |
 | Server | S | `server/docs/` | `setupvibe server` |
 
 Cada pasta tem `README.md`, `cli.md`, `tui.md`, `mcp.md`, `configuration.md`, `exit-codes.md`, `troubleshooting.md` e `migration.md`, e a cópia em `en/`. Os arquivos são embutidos no binário; `{{bin}}` é trocado pelo comando da edição na hora de imprimir. Os tópicos `inventory` e `reference` de `--skill` são gerados do código e não têm arquivo.

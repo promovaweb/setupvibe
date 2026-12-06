@@ -9,11 +9,11 @@
 # release SHA256SUMS and installs it to %LOCALAPPDATA%\Programs\SetupVibe,
 # added to the user PATH. Remaining arguments go to the installed binary.
 #
-# The Windows and WSL editions (the default) need a Windows client, build 22621
-# or later; Windows Server is refused with exit code 11. Desktop keeps running
-# for earlier installs.
+# The Windows and WSL editions need a Windows client, build 22621 or later;
+# Windows Server is refused with exit code 11. Every other edition runs on its
+# own system through install.sh.
 #
-# Environment: SETUPVIBE_EDITION (windows|wsl|desktop), SETUPVIBE_CHANNEL (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DRY_RUN=1.
+# Environment: SETUPVIBE_EDITION (windows|wsl), SETUPVIBE_CHANNEL (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DRY_RUN=1.
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -30,12 +30,12 @@ function Test-LegacyVersion([string]$Version) {
   return $Version -cmatch '^2\.0\.0-dev\.(?:[1-9]|1[0-2])$'
 }
 
-$editions = @('remote', 'macos', 'windows', 'wsl', 'omarchy', 'desktop', 'server')
+$editions = @('remote', 'macos', 'windows', 'wsl', 'omarchy', 'linux', 'server')
 $edition = $env:SETUPVIBE_EDITION
 $forward = @($args)
 if ($forward.Count -gt 0 -and $forward[0] -eq '--edition') {
   if ($forward.Count -lt 2 -or -not $forward[1]) {
-    [Console]::Error.WriteLine('setupvibe: --edition needs windows, wsl or desktop.')
+    [Console]::Error.WriteLine('setupvibe: --edition needs windows or wsl.')
     exit 2
   }
   $edition = $forward[1]
@@ -45,25 +45,24 @@ if ($forward.Count -gt 0 -and $forward[0] -eq '--edition') {
 $explicit = $forward.Count -gt 0 -and $editions -ccontains $forward[0]
 if ($explicit) { $edition = $forward[0] }
 if ($edition -and $editions -cnotcontains $edition) {
-  [Console]::Error.WriteLine("setupvibe: unknown edition '$edition' (use windows, wsl or desktop).")
+  [Console]::Error.WriteLine("setupvibe: unknown edition '$edition' (use windows or wsl).")
   exit 2
 }
-if ($edition -and $edition -cnotin @('desktop', 'windows', 'wsl')) {
+if ($edition -and $edition -cnotin @('windows', 'wsl')) {
   [Console]::Error.WriteLine("setupvibe: the $edition edition does not run on Windows; use install.sh on its system.")
   exit 11
 }
-if ($edition -ne 'desktop') {
-  try {
-    $product = Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions' ProductType
-    $build = Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' CurrentBuildNumber
-  } catch {
-    $product = 'unknown'
-    $build = '0'
-  }
-  if ($product -ne 'WinNT' -or [int]$build -lt 22621) {
-    [Console]::Error.WriteLine("setupvibe: the Windows and WSL editions need a Windows client, build 22621 or later (found $product $build).")
-    exit 11
-  }
+# Both Windows editions need a client build; the check runs with or without an edition.
+try {
+  $product = Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions' ProductType
+  $build = Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' CurrentBuildNumber
+} catch {
+  $product = 'unknown'
+  $build = '0'
+}
+if ($product -ne 'WinNT' -or [int]$build -lt 22621) {
+  [Console]::Error.WriteLine("setupvibe: the Windows and WSL editions need a Windows client, build 22621 or later (found $product $build).")
+  exit 11
 }
 # Without an explicit edition, the chosen one goes in front of the forwarded command.
 if ($edition -and -not $explicit -and $forward.Count -gt 0) { $forward = @($edition) + $forward }

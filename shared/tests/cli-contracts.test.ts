@@ -48,7 +48,7 @@ test("install e remove oferecem --external apenas nas edições com ferramentas 
     for (const verb of ["install", "remove"]) {
       const argv = [verb, "--external", "terraform"];
       const help = renderHelp(root, [verb], parse(root, [verb, "--help"]).command);
-      // The Windows native install only takes catalog IDs (spec 0023, batch 5); its refused remove keeps the Desktop options.
+      // The Windows native install only takes catalog IDs (spec 0023, batch 5); its refused remove keeps the base development options.
       if (id === "omarchy" || (id === "windows" && verb === "install")) {
         expect(help).not.toContain("--external");
         expect(() => parse(root, argv)).toThrow(expect.objectContaining({ code: 2 }));

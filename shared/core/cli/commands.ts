@@ -15,7 +15,7 @@
  * `install`. Those three and Windows manage skills by agent and scope with
  * the catalog `skill` command. Omarchy also gets `pack`.
  *
- * macOS and Windows replace the Desktop commands of the same name with the
+ * macOS and Windows replace the base development commands of the same name with the
  * native ones of `platforms/native/` (spec 0023, batch 5): `init`,
  * `doctor` and `ssh` on both; on Windows also `install`, `list`,
  * `auto`, `check`, `update` and `remove` (the last two refuse with 11)

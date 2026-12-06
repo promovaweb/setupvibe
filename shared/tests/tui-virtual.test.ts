@@ -1,5 +1,5 @@
 /** `wsl` and `qemu` screens: list, actions, plan from --dry-run, confirmation, progress and result, without a real host. */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import "../../omarchy/src/edition.ts";
 import "../../platforms/editions.ts";
 import "../../server/src/edition.ts";
@@ -48,7 +48,7 @@ function environment(en: boolean) {
 async function fixture(provider: Provider, run: VirtualExecute, width = 100, height = 30, en = false, theme?: Theme) {
   environment(en);
   const screen = createVirtualScreen(provider, run);
-  // The test screen joins the shared modules, so it opens in the Desktop edition too.
+  // The test screen joins the shared modules, so it opens in the Linux edition too.
   const registry = screens as Screen[];
   registry.push(screen);
   const ui = await createTestRenderer({ width, height });
@@ -259,7 +259,7 @@ test("the registry offers the screen per edition and shares the WSL manager", ()
   expect(windows[7]?.id).toBe("wsl");
   expect(withEdition("wsl", availableScreens)[7]).toBe(windows[7]);
   expect(withEdition("omarchy", availableScreens)[7]?.id).toBe("qemu");
-  for (const id of ["macos", "remote", "desktop", "server"] as const) expect(withEdition(id, availableScreens)).toHaveLength(7);
+  for (const id of ["macos", "remote", "linux", "server"] as const) expect(withEdition(id, availableScreens)).toHaveLength(7);
 });
 
 test("tui --tab and tui.initialTab accept wsl and qemu only where the screen exists", () => {
@@ -268,7 +268,7 @@ test("tui --tab and tui.initialTab accept wsl and qemu only where the screen exi
   expect(tabs("omarchy")).not.toContain("wsl");
   expect(tabs("windows")).toContain("wsl");
   expect(tabs("wsl")).toContain("wsl");
-  expect(tabs("desktop")).not.toContain("wsl");
+  expect(tabs("linux")).not.toContain("wsl");
   expect(tabs("remote")).not.toContain("qemu");
   expect(createTuiCommand("omarchy").exitCodes).toEqual([ExitCode.NO_TTY]);
   expect(SETTINGS_SCHEMA.find((def) => def.key === "tui.initialTab")?.values).toEqual(expect.arrayContaining(["wsl", "qemu", "overview"]));
@@ -281,7 +281,7 @@ test("the Home grid puts the edition card in the first row and keeps the arrows 
   expect(moveInBento(0, 2, "right", grid)).toEqual([0, 3]);
   expect(moveInBento(0, 3, "right", grid)).toEqual([0, 3]);
   expect(moveInBento(0, 3, "down", grid)[0]).toBe(1);
-  expect(withEdition("desktop", () => bentoFor(availableScreens()))[0]).toHaveLength(3);
+  expect(withEdition("linux", () => bentoFor(availableScreens()))[0]).toHaveLength(3);
 });
 
 test("the Home of Omarchy shows the QEMU card as module 8 and opens it with Enter", async () => {
@@ -292,7 +292,7 @@ test("the Home of Omarchy shows the QEMU card as module 8 and opens it with Ente
   cleanup.push(async () => {
     ui.renderer.destroy();
     await closed;
-    selectEdition("desktop");
+    selectEdition("linux");
   });
   await Bun.sleep(5);
   await ui.renderOnce();

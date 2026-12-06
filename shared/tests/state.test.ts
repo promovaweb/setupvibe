@@ -1,5 +1,5 @@
 /** State files, run log, checksums and update check (spec sections 4, 9 and 11). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -140,7 +140,7 @@ describe("state file schemas", () => {
 
   test("valid files pass and broken ones name the field", () => {
     expect(stateProblems("selection.json", { items: [{ id: "go", version: "1.0", status: "ok" }] })).toEqual([]);
-    expect(stateProblems("config.json", { edition: "desktop", network: { caFile: "/ca.pem" }, future: 1 })).toEqual([]);
+    expect(stateProblems("config.json", { edition: "linux", network: { caFile: "/ca.pem" }, future: 1 })).toEqual([]);
     expect(stateProblems("selection.json", { items: [{ id: "go" }] })[0]).toStartWith("items.0.version");
     expect(stateProblems("config.json", { channel: "nightly" })[0]).toStartWith("channel");
   });

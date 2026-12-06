@@ -6,7 +6,7 @@ import { INSTALL_PS1_URL, INSTALL_SH_URL, RAW_BASE, VERSION_MANIFEST_URL, rawUrl
 
 const root = join(import.meta.dir, "../..");
 
-/** Source files of the v2 code (shared, desktop, server, scripts). */
+/** Source files of the v2 code (shared, linux, platforms, server, scripts). */
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -31,7 +31,7 @@ describe("repository URLs", () => {
   });
 
   test("no v2 source file points at main or a v1 tag of the repository", () => {
-    const files = [...["shared", "desktop", "server", "scripts"].flatMap((d) => sources(join(root, d))), ...["install.sh", "install.ps1", "version.json"].map((f) => join(root, f))];
+    const files = [...["shared", "linux", "platforms", "server", "scripts"].flatMap((d) => sources(join(root, d))), ...["install.sh", "install.ps1", "version.json"].map((f) => join(root, f))];
     for (const file of files) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toMatch(/promovaweb\/setupvibe\/(main|v0\.\d+\.\d+)\//);

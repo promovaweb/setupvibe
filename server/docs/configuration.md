@@ -38,7 +38,7 @@ exceção e hoje só muda editando o arquivo.
 | --- | --- |
 | `schemaVersion` | versão do formato; um binário antigo recusa um arquivo mais novo e pede `upgrade` |
 | `user` | usuário de trabalho criado ou adotado |
-| `edition` | edição que rodou o `init`: `desktop` ou `server` |
+| `edition` | edição que rodou o `init`: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server` |
 | `system` | sistema detectado (`ubuntu`, `debian`, `mint`, `zorin`, `arch`, `omarchy`, `macos`, `windows` ou `wsl`) |
 | `init` | `done`, `at` e a versão que concluiu o `init` |
 | `git` | `name` e `email` usados quando o Git global estava vazio |
@@ -270,7 +270,7 @@ O `install.sh` lê estas variáveis antes de baixar o binário.
 
 | Variável | Efeito |
 | --- | --- |
-| `SETUPVIBE_EDITION` | edição repassada ao binário instalado: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`; uma edição no primeiro argumento vale mais |
+| `SETUPVIBE_EDITION` | edição repassada ao binário instalado: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`; uma edição no primeiro argumento vale mais |
 | `SETUPVIBE_CHANNEL` | canal lido em `version.json`: `stable` (padrão) ou `beta` |
 | `SETUPVIBE_VERSION` | versão exata a baixar, no lugar da versão do canal |
 | `SETUPVIBE_INSTALL_DIR` | pasta do binário; o padrão é `~/.local/bin`, ou `/usr/local/bin` como root |

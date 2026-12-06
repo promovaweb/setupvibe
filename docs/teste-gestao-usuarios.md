@@ -37,8 +37,7 @@ setupvibe edition set server
 
 O `setupvibe --version` precisa mostrar `2.0.0-dev.36`. O `edition set` grava
 a edição padrão, e por isso os comandos abaixo dispensam o nome da edição.
-Para testar a Desktop ou a Remote, troque `server` nas duas linhas por
-`desktop` ou `remote`.
+Para testar a Remote, troque `server` nas duas linhas por `remote`.
 
 Se preferir o canal beta em vez da versão fixa:
 

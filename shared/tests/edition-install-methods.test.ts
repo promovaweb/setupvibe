@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import desktopJson from "../../desktop/inventory.json";
+import developmentJson from "../../linux/inventory.json";
 import omarchyJson from "../../omarchy/inventory.json";
 import serverJson from "../../server/inventory.json";
 import type { Cmd, CmdResult, Runner } from "../exec/runner";
@@ -16,11 +16,11 @@ import type { Inventory, Item, System } from "../inventory";
 import { homedir } from "../system/home";
 import { removePlan } from "../ops/inventory-ops";
 
-const desktop = desktopJson as Inventory;
+const development = developmentJson as Inventory;
 const omarchy = omarchyJson as Inventory;
 const server = serverJson as Inventory;
 
-function item(id: string, inventory = desktop): Item {
+function item(id: string, inventory = development): Item {
   const found = inventory.items.find(i => i.id === id);
   if (!found) throw Error(`Item missing from the catalog: ${id}`);
   return found;
@@ -60,7 +60,7 @@ function transport(respond: (url: string) => Response) {
   return spyOn(globalThis, "fetch").mockImplementation(Object.assign(lookup, { preconnect() {} }));
 }
 
-function steps(target: Item, system: System, home: string, inventory = desktop) {
+function steps(target: Item, system: System, home: string, inventory = development) {
   return itemSteps(target, system, { home, inventory: inventory, arch: "x64" });
 }
 
@@ -137,7 +137,7 @@ describe("plans per edition", () => {
     const entry = docker.install["debian-family"]!;
     const withOptional: Item = { ...docker, install: { "debian-family": { ...entry, optional: ["docker-ce-rootless-extras"] } } };
     const plan = itemSteps(withOptional, "zorin", {
-      home: dir.home, arch: "arm64", inventory: desktop, distro: { distro: "ubuntu", codename: "noble" },
+      home: dir.home, arch: "arm64", inventory: development, distro: { distro: "ubuntu", codename: "noble" },
     });
     const [conflicts, required, optional] = plan[1]!.commands;
     expect(conflicts).toEqual({ argv: ["apt-get", "remove", "-y", ...entry.conflicts!], sudo: true, optional: true });
@@ -150,7 +150,7 @@ describe("plans per edition", () => {
     using dir = profile();
     const docker = item("docker");
     expect(() => steps(item("php", omarchy), "wsl", dir.home, omarchy)).toThrow("php has no install entry for wsl");
-    expect(() => steps(docker, "debian", dir.home, { ...desktop, repositories: {} })).toThrow("docker uses the unknown repository docker");
+    expect(() => steps(docker, "debian", dir.home, { ...development, repositories: {} })).toThrow("docker uses the unknown repository docker");
     expect(() => steps(docker, "debian", dir.home)).toThrow("docker needs distribution information");
   });
 
@@ -165,7 +165,7 @@ describe("plans per edition", () => {
 });
 
 describe("APT repository signature", () => {
-  const repo = desktop.repositories.docker!;
+  const repo = development.repositories.docker!;
   const step = aptRepositorySteps("docker", repo, { distro: "debian", codename: "trixie" });
   const fpr = (value: string) => `fpr:::::::::${value}:`;
   const key = "/etc/apt/keyrings/setupvibe-docker.gpg";
@@ -393,7 +393,7 @@ test("the plan uses the session profile for default targets and keeps absolute p
   const plan = miseSteps(mise, "windows", "x64");
   expect(plan[0]!.description).toContain(join(home, ".local", "bin", "mise.exe"));
   const go: Item = { ...item("go"), install: { all: { method: "mise" } } };
-  expect(itemSteps(go, "windows", { arch: "x64", inventory: desktop })[0]!.commands[0]!.argv).toEqual([
+  expect(itemSteps(go, "windows", { arch: "x64", inventory: development })[0]!.commands[0]!.argv).toEqual([
     join(home, ".local", "bin", "mise.exe"), "use", "--global", "--yes", `go@${go.version}`,
   ]);
 });

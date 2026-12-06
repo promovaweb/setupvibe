@@ -46,7 +46,7 @@ export const otherProjects = [
 export const privateDistributionNotice = "Private distributions are excluded from the public catalog.";
 
 export function withEcosystemInventory(inventory: Inventory): Inventory {
-  if (!["remote", "desktop", "macos", "windows", "omarchy"].includes(inventory.edition)) return inventory;
+  if (!["remote", "linux", "macos", "windows", "omarchy"].includes(inventory.edition)) return inventory;
   const target = inventory.edition;
   const items = toolCatalog.filter(t => !inventory.items.some(i => i.id === t.id)).map((tool): Item => {
     const spec = `npm:${tool.package}@${tool.version}`;

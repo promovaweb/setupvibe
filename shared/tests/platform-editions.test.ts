@@ -1,4 +1,4 @@
-/** Exercises the seven editions: capabilities, host limits, Desktop successor, WSL state and the command tree. */
+/** Exercises the seven editions: capabilities, host limits, suggestions, WSL state and the command tree. */
 import { output } from "../core/cli/output.ts";
 import "../../main.ts";
 import { expect, test } from "bun:test";
@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EDITION_CAPABILITIES, EDITIONS, edition, selectEdition, withEdition, type EditionId } from "../core/app/edition.ts";
-import { desktopSuccessor, editionRefusal, platformEdition, suggestedEdition } from "../commands/edition.ts";
+import { editionRefusal, platformEdition, suggestedEdition } from "../commands/edition.ts";
 import { detectSystem, type DetectedSystem } from "../system/detect.ts";
 import { ALL_SYSTEMS, flagsFor, resolveInstall, type Inventory } from "../inventory.ts";
 import { root } from "../core/cli/commands.ts";
@@ -26,7 +26,7 @@ const commands = (id: EditionId) => withEdition(id, () => root.subcommands!.map(
 const main = join(import.meta.dir, "../../main.ts");
 
 test("the seven editions are registered in order, with the core capabilities", () => {
-  expect([...EDITIONS]).toEqual(["remote", "macos", "windows", "wsl", "omarchy", "desktop", "server"]);
+  expect([...EDITIONS]).toEqual(["remote", "macos", "windows", "wsl", "omarchy", "linux", "server"]);
   for (const id of EDITIONS) {
     expect(edition(id).capabilities).toEqual(EDITION_CAPABILITIES[id]);
     expect(MIN_DISK_GB[id]).toBeGreaterThan(0);
@@ -49,23 +49,31 @@ test("Windows and WSL require a Windows x64 client even when the guest is Debian
   expect(editionRefusal("macos", debian, "linux")).toContain("Debian");
 });
 
-test("the native edition is the default on Windows and macOS, with Desktop when the host is refused", () => {
+test("the suggested edition: native on Windows and macOS, Omarchy, Linux with a graphical session, Remote or Server headless", () => {
   expect(platformEdition("win32")).toBe("windows");
   expect(platformEdition("darwin")).toBe("macos");
   expect(suggestedEdition(windows, "win32")).toBe("windows");
-  expect(suggestedEdition({ ...windows, windowsProduct: "ServerNT" }, "win32")).toBe("desktop");
+  // A refused host still gets the closest edition, whose refusal explains the limit.
+  expect(suggestedEdition({ ...windows, windowsProduct: "ServerNT" }, "win32")).toBe("windows");
   expect(suggestedEdition(mac, "darwin")).toBe("macos");
+  expect(suggestedEdition({ ...debian, id: "arch", system: "omarchy", headless: false }, "linux")).toBe("omarchy");
+  for (const system of ["debian", "ubuntu", "mint", "zorin"] as const) {
+    expect(suggestedEdition({ ...debian, system, id: system === "mint" ? "linuxmint" : system, headless: false, variant: "local" }, "linux")).toBe("linux");
+  }
+  expect(suggestedEdition(debian, "linux")).toBe("remote");
+  expect(suggestedEdition({ ...debian, system: "ubuntu", id: "ubuntu" }, "linux")).toBe("remote");
+  expect(suggestedEdition({ ...debian, system: "mint", id: "linuxmint" }, "linux")).toBe("server");
 });
 
-test("the Desktop successor names the platform edition and leaves other distributions on Desktop", () => {
-  expect(desktopSuccessor(windows, "win32")).toBe("windows");
-  expect(desktopSuccessor({ ...windows, windowsProduct: "ServerNT" }, "win32")).toBeUndefined();
-  expect(desktopSuccessor(mac, "darwin")).toBe("macos");
-  expect(desktopSuccessor(debian, "linux")).toBe("remote");
-  expect(desktopSuccessor({ ...debian, system: "wsl", wsl: true }, "linux")).toBe("remote");
-  expect(desktopSuccessor({ ...debian, id: "arch", system: "omarchy" }, "linux")).toBe("omarchy");
-  for (const id of ["linuxmint", "zorin", "arch"]) expect(desktopSuccessor({ ...debian, id }, "linux")).toBeUndefined();
-  expect(desktopSuccessor({ ...debian, unsupportedReason: "old" }, "linux")).toBeUndefined();
+test("the Linux edition runs on Linux and points macOS, Windows, Omarchy and WSL to their editions", () => {
+  const graphical: DetectedSystem = { ...debian, headless: false, variant: "local" };
+  expect(editionRefusal("linux", graphical, "linux")).toBeUndefined();
+  expect(editionRefusal("linux", mac, "darwin")).toContain("setupvibe macos");
+  expect(editionRefusal("linux", windows, "win32")).toContain("setupvibe windows");
+  expect(editionRefusal("linux", { ...debian, id: "arch", system: "omarchy", unsupportedReason: "omarchy is not supported by this edition." }, "linux")).toContain("setupvibe omarchy");
+  expect(editionRefusal("linux", { ...debian, system: "wsl", wsl: true }, "linux")).toContain("setupvibe remote");
+  expect(editionRefusal("linux", { ...debian, unsupportedReason: "debian 11 is older than the minimum 12." }, "linux")).toContain("older");
+  expect((edition("linux").inventory as Inventory).systems).toEqual(["ubuntu", "debian", "mint", "zorin"]);
 });
 
 test("filtered inventories only reference available items", () => {
@@ -83,7 +91,7 @@ test("filtered inventories only reference available items", () => {
     }
   }
   const ids = (id: EditionId) => (edition(id).inventory as Inventory).items.map((item) => item.id);
-  // Batch 5 replaced the provisional Desktop items with the native kit.
+  // Batch 5 replaced the provisional base items with the native kit.
   expect(ids("windows")).toEqual(expect.arrayContaining(["powershell", "openssh-client", "git", "node", "typescript", "tailscale"]));
   expect(ids("windows")).not.toContain("windows-essentials");
   expect(ids("windows")).not.toContain("wsl");
@@ -95,13 +103,13 @@ test("filtered inventories only reference available items", () => {
   }
   // The Promovaweb catalog adds items to Remote, so the filter is proven by
   // what Remote leaves out: graphical items and the security module.
-  const desktop = edition("desktop").inventory as Inventory;
-  const guiOnly = desktop.items.filter((item) => remote.systems.some((system) => resolveInstall(item, system))
+  const linux = edition("linux").inventory as Inventory;
+  const guiOnly = linux.items.filter((item) => remote.systems.some((system) => resolveInstall(item, system))
     && remote.systems.every((system) => !resolveInstall(item, system) || flagsFor(item, system).includes("gui")));
   expect(guiOnly.length).toBeGreaterThan(0);
   for (const item of guiOnly) expect(ids("remote")).not.toContain(item.id);
-  for (const item of desktop.items.filter((item) => item.securityModule)) expect(ids("remote")).not.toContain(item.id);
-  const extra = ids("remote").filter((id) => !ids("desktop").includes(id));
+  for (const item of linux.items.filter((item) => item.securityModule)) expect(ids("remote")).not.toContain(item.id);
+  const extra = ids("remote").filter((id) => !ids("linux").includes(id));
   for (const id of extra) expect(remote.items.find((item) => item.id === id)!.category).toBe("promovaweb");
 });
 
@@ -118,7 +126,7 @@ test("the Promovaweb catalog enters Remote, macOS, Omarchy and the Windows kit o
     expect(catalog.category).toBe(true);
     expect(catalog.items).toEqual(expect.arrayContaining(["clickupfy", "specsfy", "stacksfy"]));
   }
-  for (const id of ["desktop", "server", "wsl"] as const) expect(promovaweb(id)).toEqual({ category: false, items: [] });
+  for (const id of ["linux", "server", "wsl"] as const) expect(promovaweb(id)).toEqual({ category: false, items: [] });
   // On Windows only the CLIs with a Windows asset are installable, by the npm of the session.
   const windows = (edition("windows").inventory as Inventory).items.filter((item) => item.category === "promovaweb");
   expect(windows.filter((item) => item.install.windows?.method === "config").map((item) => item.id)).toEqual(expect.arrayContaining(["clickupfy", "specsfy"]));
@@ -139,7 +147,7 @@ test("the command tree follows the capabilities of each edition", () => {
   expect(tree.windows).toEqual(expect.arrayContaining(["init", "install", "list", "doctor", "migrate"]));
   expect(tree.macos).toEqual(expect.arrayContaining(["init", "install", "shell", "migrate"]));
   expect(tree.macos).not.toContain("user");
-  expect(tree.desktop).toEqual(expect.arrayContaining(["user", "security", "shell", "migrate"]));
+  expect(tree.linux).toEqual(expect.arrayContaining(["user", "security", "shell", "migrate"]));
   expect(tree.omarchy).not.toContain("migrate");
   for (const id of EDITIONS) {
     expect(tree[id]!.includes("qemu")).toBe(id === "omarchy");
@@ -147,7 +155,7 @@ test("the command tree follows the capabilities of each edition", () => {
   }
   const skill = (id: EditionId) => withEdition(id, () => root.subcommands!.find((c) => c.name === "skill")?.subcommands?.map((c) => c.name) ?? []);
   for (const id of ["remote", "macos", "windows", "omarchy"] as const) expect(skill(id)).toEqual(["list", "install", "update", "remove", "vercel"]);
-  for (const id of ["desktop", "server"] as const) expect(skill(id)).toEqual([]);
+  for (const id of ["linux", "server"] as const) expect(skill(id)).toEqual([]);
   expect(tree.wsl).not.toContain("skill");
 });
 
@@ -167,6 +175,9 @@ test("MCP, schemas and commands share the edition of each concurrent request, wi
   expect(native.commands).toContain("install");
   expect(native.commands).not.toContain("swarm");
   for (const id of EDITIONS) expect(schema).toContain(JSON.stringify(id));
+  // desktop is not an edition anywhere: the MCP edition field and edition.json refuse it.
+  expect(schema).not.toContain('"desktop"');
+  expect(editionInput.safeParse("desktop").success).toBe(false);
 });
 
 test("the CLI refuses an incompatible edition before touching the saved choice and reports the host", () => {
@@ -193,20 +204,18 @@ test("the CLI refuses an incompatible edition before touching the saved choice a
   }
 });
 
-test.skipIf(process.platform !== "linux")("Desktop shows its successor, and leaving it keeps a backup of the choice", () => {
-  const home = mkdtempSync(join(tmpdir(), "sv-successor-"));
+test.skipIf(process.platform !== "linux")("edition shows only the saved edition, and changing it keeps no backup", () => {
+  const home = mkdtempSync(join(tmpdir(), "sv-edition-"));
   try {
-    writeFileSync(join(home, "edition.json"), '{"schemaVersion":1,"edition":"desktop"}\n');
+    writeFileSync(join(home, "edition.json"), '{"schemaVersion":1,"edition":"linux"}\n');
     const run = (args: string[]) => Bun.spawnSync([process.execPath, main, ...args, "--json"], {
       env: { ...process.env, SETUPVIBE_HOME: home }, stdin: "ignore",
     });
     const shown = JSON.parse(run(["edition"]).stdout.toString());
-    expect(shown.data).toEqual({ edition: "desktop", successor: desktopSuccessor(detectSystem(ALL_SYSTEMS)) ?? null });
+    expect(shown.data).toEqual({ edition: "linux" });
     expect(run(["edition", "set", "server"]).exitCode).toBe(0);
     expect(JSON.parse(readFileSync(join(home, "edition.json"), "utf8")).edition).toBe("server");
-    const backups = readdirSync(join(home, "backups")).filter((name) => name.startsWith("edition.desktop.json"));
-    expect(backups).toHaveLength(1);
-    expect(JSON.parse(readFileSync(join(home, "backups", backups[0]!), "utf8")).edition).toBe("desktop");
+    expect(readdirSync(home)).not.toContain("backups");
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -237,7 +246,7 @@ test("the WSL edition sends the Linux stack commands to setupvibe remote inside 
   } finally {
     stdout.mockRestore();
     stderr.mockRestore();
-    selectEdition("desktop");
+    selectEdition("linux");
     if (previous === undefined) delete process.env.SETUPVIBE_HOME;
     else process.env.SETUPVIBE_HOME = previous;
     rmSync(home, { recursive: true, force: true });

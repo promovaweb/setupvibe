@@ -1,11 +1,11 @@
 import omarchyJson from "../../omarchy/inventory.json";
 /** Testa respostas, seleção, plano, trava e execução de setupvibe auto (seção 9). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import desktopJson from "../../desktop/inventory.json";
+import developmentJson from "../../linux/inventory.json";
 import serverJson from "../../server/inventory.json";
 import type { Inventory } from "../inventory";
 import { describeCmd } from "../exec/runner";
@@ -17,7 +17,7 @@ import { acquireLock, processAlive } from "../state/lock";
 import { HOME_VARIABLE } from "../core/config/paths";
 import { ExitCode } from "../core/app/exit-codes";
 
-const desktop = desktopJson as Inventory;
+const development = developmentJson as Inventory;
 const server = serverJson as Inventory;
 const ids = (items: { id: string }[]) => items.map((i) => i.id);
 
@@ -52,7 +52,7 @@ describe("answers", () => {
 
 describe("selection", () => {
   test("without a profile, everything installable on the system", () => {
-    const s = selectItems({ inventory: desktop, system: "debian", headless: false });
+    const s = selectItems({ inventory: development, system: "debian", headless: false });
     expect(ids(s.items)).toContain("docker");
     expect(ids(s.items)).toContain("nerd-fonts");
     expect(ids(s.items)).not.toContain("mise");
@@ -60,14 +60,14 @@ describe("selection", () => {
   });
 
   test("profile none (config export) keeps only the items in only, plus their requirements", () => {
-    const s = selectItems({ inventory: desktop, system: "debian", headless: false, profile: "none", only: ["node"] });
+    const s = selectItems({ inventory: development, system: "debian", headless: false, profile: "none", only: ["node"] });
     expect(ids(s.items)).toContain("node");
     expect(ids(s.items)).not.toContain("docker");
     expect(ids(s.items).length).toBeLessThan(5);
   });
 
   test("headless machines drop GUI items", () => {
-    const s = selectItems({ inventory: desktop, system: "debian", headless: true });
+    const s = selectItems({ inventory: development, system: "debian", headless: true });
     expect(ids(s.items)).not.toContain("nerd-fonts");
     expect(s.skipped.find((x) => x.id === "nerd-fonts")?.reason).toContain("headless");
   });
@@ -79,16 +79,16 @@ describe("selection", () => {
   });
 
   test("profiles, --only, --exclude and requirements", () => {
-    const s = selectItems({ inventory: desktop, system: "ubuntu", headless: false, profile: "essencial", only: ["laravel-installer"], exclude: ["nerd-fonts"] });
+    const s = selectItems({ inventory: development, system: "ubuntu", headless: false, profile: "essencial", only: ["laravel-installer"], exclude: ["nerd-fonts"] });
     expect(ids(s.items)).toContain("laravel-installer");
     expect(ids(s.items)).toContain("composer");
     expect(ids(s.items)).not.toContain("nerd-fonts");
     expect(ids(s.items)).not.toContain("docker");
-    expect(() => selectItems({ inventory: desktop, system: "ubuntu", headless: false, only: ["nope"] })).toThrow("Unknown inventory item");
+    expect(() => selectItems({ inventory: development, system: "ubuntu", headless: false, only: ["nope"] })).toThrow("Unknown inventory item");
   });
 
   test("requirements come first", () => {
-    const s = selectItems({ inventory: desktop, system: "ubuntu", headless: false, profile: "essencial", only: ["rails"] });
+    const s = selectItems({ inventory: development, system: "ubuntu", headless: false, profile: "essencial", only: ["rails"] });
     const order = ids(s.items);
     expect(order.indexOf("ruby")).toBeLessThan(order.indexOf("bundler"));
     expect(order.indexOf("bundler")).toBeLessThan(order.indexOf("rails"));
@@ -103,11 +103,11 @@ describe("selection", () => {
 });
 
 function ctx(overrides: Partial<AutoContext> = {}): AutoContext {
-  const inventory = overrides.inventory ?? desktop;
+  const inventory = overrides.inventory ?? development;
   const system = overrides.system ?? "debian";
   return {
     inventory,
-    edition: "desktop",
+    edition: "linux",
     system,
     arch: "x64",
     distro: { distro: "debian", codename: "trixie" },
@@ -126,7 +126,7 @@ function ctx(overrides: Partial<AutoContext> = {}): AutoContext {
 
 describe("plan", () => {
   test("o perfil essencial prepara o Chromium compatível com o Playwright em cada sistema", () => {
-    for (const inventory of [desktop, server, omarchyJson as Inventory]) {
+    for (const inventory of [development, server, omarchyJson as Inventory]) {
       const browser = inventory.items.find((item) => item.id === "playwright-chromium")!;
       for (const system of inventory.systems) {
         const plan = autoPlan(ctx({ inventory, edition: inventory.edition, system, initDone: true }));
@@ -144,19 +144,19 @@ describe("plan", () => {
     expect(autoPlan(ctx({ initDone: true })).steps.map((s) => s.id).slice(0, 2)).toEqual(["package-index", "sshpass"]);
   });
 
-  test("security module: always on the server, on exposed desktops, or when selected", () => {
-    const sel = selectItems({ inventory: desktop, system: "debian", headless: true, profile: "essencial" });
+  test("security module: always on the server, on exposed Linux machines, or when selected", () => {
+    const sel = selectItems({ inventory: development, system: "debian", headless: true, profile: "essencial" });
     expect(securityApplies("server", "local", sel)).toBe(true);
-    expect(securityApplies("desktop", "remote-exposed", sel)).toBe(true);
-    expect(securityApplies("desktop", "remote-headless", sel)).toBe(false);
-    const remoto = selectItems({ inventory: desktop, system: "debian", headless: true, profile: "remoto" });
-    expect(securityApplies("desktop", "remote-headless", remoto)).toBe(true);
+    expect(securityApplies("linux", "remote-exposed", sel)).toBe(true);
+    expect(securityApplies("linux", "remote-headless", sel)).toBe(false);
+    const remoto = selectItems({ inventory: development, system: "debian", headless: true, profile: "remoto" });
+    expect(securityApplies("linux", "remote-headless", remoto)).toBe(true);
     expect(autoPlan(ctx({ variant: "remote-exposed" })).steps.some((s) => s.id === "ufw")).toBe(true);
     expect(autoPlan(ctx()).steps.some((s) => s.id === "ufw")).toBe(false);
   });
 
   test("remoto adds lingering and a swap file on small machines", () => {
-    const selection = selectItems({ inventory: desktop, system: "debian", headless: true, profile: "remoto" });
+    const selection = selectItems({ inventory: development, system: "debian", headless: true, profile: "remoto" });
     const small = autoPlan(ctx({ selection, memoryGb: 1, variant: "remote-headless" }));
     expect(small.steps.find((s) => s.id === "linger")?.commands.map(describeCmd)).toEqual(["sudo loginctl enable-linger deploy"]);
     expect(small.steps.find((s) => s.id === "swap")?.description).toBe("Create a 2 GB swap file");
@@ -165,7 +165,7 @@ describe("plan", () => {
   });
 
   test("Git identity, Tailscale login and the temporary sudo rule", () => {
-    const selection = selectItems({ inventory: desktop, system: "debian", headless: false, profile: "essencial", only: ["tailscale"] });
+    const selection = selectItems({ inventory: development, system: "debian", headless: false, profile: "essencial", only: ["tailscale"] });
     const plan = autoPlan(ctx({ selection, answers: resolveAnswers({ "git-name": "Ana", "git-email": "ana@example.com" }, { TAILSCALE_AUTHKEY: "tskey-1" }), createdNopasswd: true }));
     const stepIds = plan.steps.map((s) => s.id);
     expect(stepIds).toContain("git-identity");
@@ -177,7 +177,7 @@ describe("plan", () => {
   });
 
   test("Portainer listens on 127.0.0.1 on remote machines", () => {
-    const selection = selectItems({ inventory: desktop, system: "debian", headless: true, profile: "essencial", only: ["portainer"] });
+    const selection = selectItems({ inventory: development, system: "debian", headless: true, profile: "essencial", only: ["portainer"] });
     const remote = autoPlan(ctx({ selection, variant: "remote-exposed" })).steps.find((s) => s.id === "portainer")!;
     expect(remote.commands[1]!.input).toContain('"127.0.0.1:9443:9443"');
     const local = autoPlan(ctx({ selection })).steps.find((s) => s.id === "portainer")!;
@@ -273,7 +273,7 @@ describe("re-run helpers", () => {
   });
 
   test("self argv from source and compiled", () => {
-    expect(selfArgv(["bun", "/repo/desktop/src/main.ts", "auto"], "/usr/bin/bun")).toEqual(["/usr/bin/bun", "/repo/desktop/src/main.ts"]);
+    expect(selfArgv(["bun", "/repo/linux/src/main.ts", "auto"], "/usr/bin/bun")).toEqual(["/usr/bin/bun", "/repo/linux/src/main.ts"]);
     expect(selfArgv(["bun", "/$bunfs/root/setupvibe", "auto"], "/usr/local/bin/setupvibe")).toEqual(["/usr/local/bin/setupvibe"]);
   });
 });
@@ -312,7 +312,7 @@ describe("command", () => {
   };
 
   test("auto --dry-run lists the whole plan", () => {
-    const r = run("desktop/src/main.ts", ["auto", "--dry-run", "--json"]);
+    const r = run("linux/src/main.ts", ["auto", "--dry-run", "--json"]);
     expect(r.code).toBe(0);
     const data = JSON.parse(r.stdout).data;
     expect(data.dryRun).toBe(true);
@@ -326,7 +326,7 @@ describe("command", () => {
   });
 
   test("unknown items are a usage error", () => {
-    expect(run("desktop/src/main.ts", ["auto", "--dry-run", "--only", "nope"]).code).toBe(ExitCode.USAGE);
+    expect(run("linux/src/main.ts", ["auto", "--dry-run", "--only", "nope"]).code).toBe(ExitCode.USAGE);
   });
 });
 
@@ -349,15 +349,15 @@ describe("docker and time sync fixes from the container tests", () => {
   });
 });
 
-describe("remote access and docker on exposed desktops", () => {
+describe("remote access and docker on exposed Linux machines", () => {
   const { daemonSettings } = require("../auto/plan") as typeof import("../auto/plan");
   const { finalText } = require("../commands/auto") as typeof import("../commands/auto");
   const { resolveAnswers } = require("../auto/answers") as typeof import("../auto/answers");
 
-  test("a reachable desktop publishes container ports on 127.0.0.1", () => {
-    expect(daemonSettings("desktop", {}, "remote-exposed").ip).toBe("127.0.0.1");
-    expect(daemonSettings("desktop", {}, "local").ip).toBeUndefined();
-    expect(daemonSettings("desktop", { ip: "0.0.0.0" }, "remote-headless").ip).toBe("0.0.0.0");
+  test("a reachable Linux machine publishes container ports on 127.0.0.1", () => {
+    expect(daemonSettings("linux", {}, "remote-exposed").ip).toBe("127.0.0.1");
+    expect(daemonSettings("linux", {}, "local").ip).toBeUndefined();
+    expect(daemonSettings("linux", { ip: "0.0.0.0" }, "remote-headless").ip).toBe("0.0.0.0");
     expect(daemonSettings("server", {}, "remote-exposed").ip).toBeUndefined();
   });
 
@@ -376,7 +376,7 @@ describe("remote access and docker on exposed desktops", () => {
 });
 
 test("auto excludes Promovaweb tools unless explicitly requested", () => {
-  const inventory: Inventory = { ...desktop, items: [...desktop.items, {
+  const inventory: Inventory = { ...development, items: [...development.items, {
     homepage: "https://example.test/catalog-test", versionPolicy: "exact", default: false,
     id: "catalog-test", name: "Catalog test", category: "promovaweb", version: "1.0.0",
     description: { en: "Optional catalog CLI", "pt-BR": "Optional catalog CLI" },
@@ -384,7 +384,7 @@ test("auto excludes Promovaweb tools unless explicitly requested", () => {
     verify: { command: "catalog-test --version", expect: "1.0.0" },
   }] };
   const input = { inventory, system: "debian" as const, headless: true };
-  expect(selectItems(input)).toEqual(selectItems({ ...input, inventory: desktop }));
+  expect(selectItems(input)).toEqual(selectItems({ ...input, inventory: development }));
   expect(ids(selectItems({ ...input, only: ["catalog-test"] }).items)).toContain("catalog-test");
   expect(ids(selectItems({ ...input, ids: ["catalog-test"] }).items)).toEqual(["catalog-test"]);
 });

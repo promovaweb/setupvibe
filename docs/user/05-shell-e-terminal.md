@@ -10,15 +10,15 @@ O `auto` aplica esse bloco ao fim da instalação e `shell apply` permite
 reaplicá-lo depois. Ambos convertem arquivos do SetupVibe 1 antes de escrever
 o bloco novo, preservando as suas personalizações num arquivo separado.
 
-O command `shell` existe nas edições Remote, macOS, Omarchy, Desktop e Server.
-Os exemplos usam `desktop`, a edição da máquina de exemplo; troque pelo
+O command `shell` existe nas edições Remote, macOS, Omarchy, Linux e Server.
+Os exemplos usam `linux`, a edição da máquina de exemplo; troque pelo
 prefixo da sua. A edição `windows` não tem `shell`: ela preserva o perfil do
 PowerShell e não instala ZSH, Starship nem tmux. Na edição `wsl`, o `shell`
 sai com 2 e indica `setupvibe remote shell` dentro da distro.
 
-![Ajuda de shell com os subcomandos apply e remove](../images/cli/desktop-shell.png)
+![Ajuda de shell com os subcomandos apply e remove](../images/cli/linux-shell.png)
 
-![Categoria Shell do Inventário da edição Desktop](../images/tui/desktop-shell.png)
+![Categoria Shell do Inventário da edição Linux](../images/tui/linux-shell.png)
 
 ## O que o `shell apply` escreve
 
@@ -38,8 +38,8 @@ Antes da primeira alteração, o arquivo original vai para
 precisa.
 
 ```bash
-setupvibe desktop shell apply --dry-run
-setupvibe desktop shell apply
+setupvibe linux shell apply --dry-run
+setupvibe linux shell apply
 ```
 
 Use o primeiro comando para consultar os arquivos e os blocos previstos e o
@@ -76,18 +76,18 @@ Para consultar os presets da sua versão do Starship e experimentar outro tema:
 
 ```bash
 starship preset --list
-setupvibe desktop shell apply --preset tokyo-night
+setupvibe linux shell apply --preset tokyo-night
 ```
 
-Nas outras edições, troque `desktop` pelo nome da edição. Abra um novo
+Nas outras edições, troque `linux` pelo nome da edição. Abra um novo
 terminal para carregar o tema. O comando grava a escolha em
 `~/.setupvibe/shell/starship.toml`. Seu arquivo pessoal permanece no lugar.
 Uma variável `STARSHIP_CONFIG` definida por você tem prioridade. Para voltar
 ao tema anterior, remova o arquivo do preset em `~/.setupvibe/shell/` e abra
 um terminal novo.
 
-No Zsh, o bloco carrega os plugins instalados do Oh My Zsh. O Desktop inclui
-plugins de linguagens e ferramentas como Git, Docker e Composer. O Server
+No Zsh, o bloco carrega os plugins instalados do Oh My Zsh. A Linux e a
+Remote incluem plugins de linguagens e ferramentas como Git, Docker e Composer. O Server
 usa a seleção de administração, com Ansible, nmap e tmux. Plugins pessoais
 declarados antes do bloco entram na mesma lista, sem duplicatas. O plugin
 `zsh-syntax-highlighting` carrega por último. No Omarchy, o Bash continua
@@ -104,7 +104,7 @@ Nomes que escondiam programas comuns foram renomeados: `gs` virou `gstat`
 (Ghostscript), `ci` virou `cin` (RCS), `ts` virou `tsv` (moreutils), `dc` virou
 `dco` (a calculadora `dc`) e `gofmt` virou `gofmtw`. `pn` e `pnx` são pulados em
 silêncio quando o pnpm já instala comandos com esses nomes, porque fazem a mesma
-coisa. O `setupvibe desktop doctor` lista os aliases pulados na máquina.
+coisa. O `setupvibe linux doctor` lista os aliases pulados na máquina.
 
 Os aliases de agente ficam em arquivo separado e desativam as confirmações
 da ferramenta: `cco` para Claude Code, `cxo` para `codex --yolo` e `oco` para
@@ -112,8 +112,8 @@ da ferramenta: `cco` para Claude Code, `cxo` para `codex --yolo` e `oco` para
 Para deixar os três de fora e voltar a abrir os agentes pelo comando completo:
 
 ```bash
-setupvibe desktop config set shell.agentAliases false
-setupvibe desktop shell apply
+setupvibe linux config set shell.agentAliases false
+setupvibe linux shell apply
 ```
 
 A troca vale na próxima aplicação do shell. O `doctor` mostra o estado dos
@@ -125,8 +125,8 @@ O comando `shell` sem subcommand imprime a ajuda. Para conferir o estado, use o
 `doctor`, que aponta o bloco ausente, o `PATH` incompleto e cada alias pulado:
 
 ```bash
-setupvibe desktop doctor
-setupvibe desktop config get shell.agentAliases
+setupvibe linux doctor
+setupvibe linux config get shell.agentAliases
 ```
 
 ## Remover sem perder o resto
@@ -135,7 +135,7 @@ setupvibe desktop config get shell.agentAliases
 os backups, os itens instalados e a pasta `~/.setupvibe/` ficam.
 
 ```bash
-setupvibe desktop shell remove
+setupvibe linux shell remove
 ```
 
 O comando não desinstala pacote, não apaga o estado e não desfaz a troca do
@@ -145,7 +145,7 @@ manutenção.
 Para restaurar o ambiente depois de remover o bloco, aplique outra vez:
 
 ```bash
-setupvibe desktop shell apply
+setupvibe linux shell apply
 ```
 
 ## macOS

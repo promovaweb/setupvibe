@@ -2,8 +2,8 @@
  * Gera e confere o guia do usuário do SetupVibe em PDF e EPUB.
  *
  * Fonte: `docs/user/`, na ordem de `docs/user/reading-order.txt`. Os quatro
- * apêndices são gerados da documentação embutida em `desktop/docs/`, com
- * `{{bin}}` trocado por `setupvibe desktop`.
+ * apêndices são gerados da documentação embutida em `linux/docs/`, com
+ * `{{bin}}` trocado por `setupvibe linux`.
  * Saída: `ebook/SetupVibe-Guia-v<versão>.{pdf,epub}` e o manifesto
  * `ebook/build.json`.
  * A versão vem de `package.json` e `ebook/VERSION` repete o mesmo valor; o
@@ -113,7 +113,7 @@ function appendixPage(name, body) { return `# ${name}\n\n${body.trim()}\n`; }
  */
 function prepare(text) {
   return text
-    .replace(/\{\{bin\}\}/g, "setupvibe desktop")
+    .replace(/\{\{bin\}\}/g, "setupvibe linux")
     .replace(/\{\{BIN\}\}/g, "SETUPVIBE")
     .replace(/(?<!!)\[([^\]]+)\]\((?!https?:|mailto:|tel:|#)[^)]+\)/g, "$1")
     .replace(/em exit-codes\.md/g, "no Apêndice C")
@@ -160,7 +160,7 @@ async function preparedPages(paths) {
     "# Referência",
     "",
     "Os quatro apêndices a seguir vêm da documentação embutida no binário, mantida",
-    "no repositório em `desktop/docs/`. Eles completam os capítulos com a lista",
+    "no repositório em `linux/docs/`. Eles completam os capítulos com a lista",
     "exata de options, arquivos de estado, exit codes e tools do servidor MCP.",
     "",
     "| Apêndice | Assunto |",
@@ -173,7 +173,7 @@ async function preparedPages(paths) {
   ].join("\n");
   let index = 0;
   for (const appendix of APPENDIX_SOURCES) {
-    const source = join(ROOT, "desktop", "docs", appendix.file);
+    const source = join(ROOT, "linux", "docs", appendix.file);
     const text = prepare(await readFile(source, "utf8"));
     const body = text.replace(/^#\s+.*\n/, "");
     const name = `${String(90 + index).padStart(2, "0")}-${appendix.file}`;
@@ -245,7 +245,7 @@ async function check(value, sources) {
   }
   const fonts = run("pdffonts", [paths.pdf]);
   for (const font of ["Inter", "Manrope"]) if (!fonts.includes(font)) fail(`PDF não incorporou a fonte ${font}.`);
-  console.log(`OK: ebook v${value} sincronizado com docs/user/ e desktop/docs/.`);
+  console.log(`OK: ebook v${value} sincronizado com docs/user/ e linux/docs/.`);
 }
 async function build(value, sources, pagePaths) {
   await mkdir(BUILD_ROOT, { recursive: true });
@@ -286,7 +286,7 @@ async function main() {
   if (process.argv.length > (onlyCheck ? 3 : 2)) fail("uso: bun run .ebook/build-ebook.mjs [--check]");
   const value = await version();
   const pagePaths = await pages();
-  const appendixFiles = APPENDIX_SOURCES.map((appendix) => join(ROOT, "desktop", "docs", appendix.file));
+  const appendixFiles = APPENDIX_SOURCES.map((appendix) => join(ROOT, "linux", "docs", appendix.file));
   const sources = [...await filesIn(DOCS_ROOT), ...await chapterImages(pagePaths), ...appendixFiles, VERSION_FILE, PACKAGE_FILE, PDF_STYLE, EPUB_STYLE, TEMPLATE, METADATA, LOGO, COVER_HTML, COVER_CSS, SCRIPT].sort();
   if (onlyCheck) await check(value, sources);
   else await build(value, sources, pagePaths);

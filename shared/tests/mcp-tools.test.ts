@@ -1,5 +1,5 @@
 /** SetupVibe MCP tools and mcp install (spec section 13). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,7 +22,7 @@ describe("helpers", () => {
 
   test("server command for compiled and source runs", () => {
     expect(serverCommand(["/usr/local/bin/setupvibe"])).toEqual(["/usr/local/bin/setupvibe", "mcp"]);
-    expect(serverCommand(["/usr/bin/bun", "/repo/desktop/src/main.ts"], "setupvibe")).toEqual(["setupvibe", "mcp"]);
+    expect(serverCommand(["/usr/bin/bun", "/repo/linux/src/main.ts"], "setupvibe")).toEqual(["setupvibe", "mcp"]);
   });
 
   test("OpenCode config keeps other servers and settings", () => {
@@ -60,7 +60,7 @@ describe("tools over stdio", () => {
     await client.connect(
       new StdioClientTransport({
         command: "bun",
-        args: ["run", "desktop/src/main.ts", "mcp"],
+        args: ["run", "linux/src/main.ts", "mcp"],
         cwd: root,
         env: { ...(process.env as Record<string, string>), [HOME_VARIABLE]: dir },
         stderr: "pipe",
@@ -125,12 +125,12 @@ test("unified MCP reads the saved edition and keeps per-request overrides indepe
       const about = await client.callTool({ name: "about", arguments: {} });
       expect(about.structuredContent).toMatchObject({ edition: process.platform === "darwin" ? "macos" : "windows" });
     } else expect(initial).toMatchObject({ isError: true, structuredContent: { exitCode: 15 } });
-    writeFileSync(join(home, "edition.json"), '{"schemaVersion":1,"edition":"desktop"}\n');
+    writeFileSync(join(home, "edition.json"), '{"schemaVersion":1,"edition":"linux"}\n');
     const [saved, explicit] = await Promise.all([
       client.callTool({ name: "about", arguments: {} }),
       client.callTool({ name: "about", arguments: { edition: "omarchy" } }),
     ]);
-    expect(saved.structuredContent).toMatchObject({ edition: "desktop" });
+    expect(saved.structuredContent).toMatchObject({ edition: "linux" });
     expect(explicit.structuredContent).toMatchObject({ edition: "omarchy" });
     const invalid = await client.callTool({ name: "check", arguments: { edition: "omarchy" } });
     if (process.platform !== "linux" || !existsSync("/usr/share/omarchy")) {
@@ -153,7 +153,7 @@ describe("tool handlers (task 16)", () => {
     registerResource: (name: string, _uri: string, _meta: unknown, read: (uri: URL) => Promise<{ contents: Array<{ text: string }> }>) => void (resources[name] = read),
   };
   const catalog = { tools: [] as Array<{ name: string; description: string }>, resources: [] as Array<{ uri: string; name: string; description: string }> };
-  registerSetupVibeTools({ server, catalog, defaultEdition: "desktop" } as never, async (args) => {
+  registerSetupVibeTools({ server, catalog, defaultEdition: "linux" } as never, async (args) => {
     calls.push(args);
     return { exitCode: 0, envelope: { ok: true, data: { args } } };
   });
@@ -166,7 +166,7 @@ describe("tool handlers (task 16)", () => {
 
   test("install with external passes the tool and its version", async () => {
     await handlers.install!({ items: ["terraform@1.13.4"], dry_run: true, force: false, external: true });
-    expect(calls.at(-1)).toEqual(["desktop", "install", "--external", "terraform@1.13.4", "--dry-run"]);
+    expect(calls.at(-1)).toEqual(["linux", "install", "--external", "terraform@1.13.4", "--dry-run"]);
   });
 
   test("doctor, report and init run the CLI; init and migrate default to a dry run", async () => {
@@ -174,14 +174,14 @@ describe("tool handlers (task 16)", () => {
     await handlers.report!({});
     await handlers.init!({ dry_run: true });
     await handlers.migrate!({ dry_run: true, confirm: false });
-    expect(calls.slice(-4)).toEqual([["desktop", "doctor"], ["desktop", "report"], ["desktop", "init", "--dry-run"], ["desktop", "migrate", "--dry-run"]]);
+    expect(calls.slice(-4)).toEqual([["linux", "doctor"], ["linux", "report"], ["linux", "init", "--dry-run"], ["linux", "migrate", "--dry-run"]]);
   });
 
   test("a real migrate needs confirm: true and passes the leftovers to remove", async () => {
     const refused = await handlers.migrate!({ dry_run: false, confirm: false });
     expect(refused.isError).toBe(true);
     await handlers.migrate!({ dry_run: false, confirm: true, remove_legacy: ["go", "rbenv"] });
-    expect(calls.at(-1)).toEqual(["desktop", "migrate", "--remove-legacy", "go,rbenv"]);
+    expect(calls.at(-1)).toEqual(["linux", "migrate", "--remove-legacy", "go,rbenv"]);
   });
 
   test("logs lists the runs and refuses an unknown one; the resources return JSON", async () => {
@@ -199,21 +199,21 @@ describe("tool handlers (task 16)", () => {
     await handlers.system!({});
     await handlers.list!({ category: "ai" });
     await handlers.check!({ items: ["node"] });
-    expect(calls.slice(-3)).toEqual([["desktop", "system", "--no-update-check"], ["desktop", "list", "--category", "ai"], ["desktop", "check", "node"]]);
+    expect(calls.slice(-3)).toEqual([["linux", "system", "--no-update-check"], ["linux", "list", "--category", "ai"], ["linux", "check", "node"]]);
   });
 
   test("install and update default to a dry run; force and dry_run false are passed", async () => {
     await handlers.install!({ items: ["go"], dry_run: true, force: false });
     await handlers.install!({ items: ["go"], dry_run: false, force: true });
     await handlers.update!({ dry_run: true });
-    expect(calls.slice(-3)).toEqual([["desktop", "install", "go", "--dry-run"], ["desktop", "install", "go", "--force"], ["desktop", "update", "--dry-run"]]);
+    expect(calls.slice(-3)).toEqual([["linux", "install", "go", "--dry-run"], ["linux", "install", "go", "--force"], ["linux", "update", "--dry-run"]]);
   });
 
   test("a real removal needs confirm; the dry run does not", async () => {
     const refused = await handlers.remove!({ items: ["go"], dry_run: false, confirm: false, include_native: false });
     expect(refused.isError).toBe(true);
     await handlers.remove!({ items: ["go"], dry_run: true, confirm: false, include_native: true });
-    expect(calls.at(-1)).toEqual(["desktop", "remove", "go", "--yes", "--dry-run", "--include-native"]);
+    expect(calls.at(-1)).toEqual(["linux", "remove", "go", "--yes", "--dry-run", "--include-native"]);
   });
 
   test("health returns the doctor findings without running the CLI", async () => {

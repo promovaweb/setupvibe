@@ -1,4 +1,4 @@
-import "../../../desktop/src/edition.ts";
+import "../../../linux/src/edition.ts";
 /** Verifies reference-only documentation across command and global option parsing. */
 import { expect, test } from "bun:test";
 import { root } from "../../core/cli/commands.ts";

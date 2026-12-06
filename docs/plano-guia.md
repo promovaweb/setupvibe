@@ -54,7 +54,7 @@ Ficam de fora:
 - a especificação interna do produto e o código de `shared/`;
 - o funcionamento interno do mise, do Docker Swarm e do MCP além do que o
   binário usa para operar;
-- conteúdo de `desktop/docs/` e `server/docs/`, que é a documentação embutida
+- conteúdo de `linux/docs/` e `server/docs/`, que é a documentação embutida
   no binário, escrita para agentes lerem sem o repositório.
 
 ## Convenção dos exemplos
@@ -108,7 +108,7 @@ inglês, como o binário escreve. A explicação em volta é em português do Br
 | MCP | tools, resources, prompts, configuração nos clientes e limites de escrita |
 
 Os quatro apêndices não são escritos à mão: o build lê
-`desktop/docs/cli.md`, `configuration.md`, `exit-codes.md` e `mcp.md`, troca
+`linux/docs/cli.md`, `configuration.md`, `exit-codes.md` e `mcp.md`, troca
 `{{bin}}` por `setupvibe` e inclui o resultado depois dos capítulos. Assim o
 ebook acompanha a documentação mantida para o binário, sem uma segunda cópia.
 
@@ -132,7 +132,7 @@ relida antes de qualquer capítulo da Parte 2.
 | `user/09-windows-e-wsl.md` | installer do Windows, PowerShell, WSL 2, `.wslconfig`, o que o binário preserva | Windows preparado com o shell original |
 | `user/10-vindo-do-setupvibe-1.md` | detecção, `migrate --dry-run`, backups, duplicidades, o que fica | migração conferida, sem carregar configuração duas vezes |
 | `user/11-problemas-e-glossario.md` | sintoma, causa, comando e exit code; termos do guia | resposta rápida e leitura sem ambiguidade |
-| apêndices gerados | CLI, configuração, exit codes e MCP, lidos de `desktop/docs/` no build | consulta exata do que o binário implementa |
+| apêndices gerados | CLI, configuração, exit codes e MCP, lidos de `linux/docs/` no build | consulta exata do que o binário implementa |
 
 ## Escolhas de escrita
 
@@ -151,7 +151,7 @@ relida antes de qualquer capítulo da Parte 2.
 
 O guia é a fonte canônica. `docs/user/reading-order.txt` define a ordem dos
 capítulos; o pipeline em `.ebook/` lê esses arquivos, gera os quatro apêndices a
-partir de `desktop/docs/`, e produz PDF e EPUB. `ebook/build.json` registra
+partir de `linux/docs/`, e produz PDF e EPUB. `ebook/build.json` registra
 versão, hashes, fontes e a versão do design system.
 
 A identidade visual vem do SetupVibe:
@@ -181,8 +181,8 @@ build falha quando os dois divergem.
 
 ## Pendências
 
-- Confirmar com o docs-ref se `desktop/docs/troubleshooting.md` pode ser lido
+- Confirmar com o docs-ref se `linux/docs/troubleshooting.md` pode ser lido
   pelo build como quinto apêndice. Hoje ele fica fora e o capítulo 11 usa o
   conteúdo como apoio.
 - Recompilar o ebook quando a documentação embutida mudar de forma relevante,
-  porque os apêndices acompanham `desktop/docs/`.
+  porque os apêndices acompanham `linux/docs/`.

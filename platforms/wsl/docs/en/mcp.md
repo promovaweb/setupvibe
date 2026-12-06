@@ -47,7 +47,7 @@ The list shows each tool's name and description, each resource URI and the promp
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 
 **Output.** `bin`, `title`, `version`, `description`, `author`, `site`, `repository`, `license`, `executable`, `runtime`, `platform`, `system`, `pid`, `dataDir` and `credits`.
 
@@ -71,7 +71,7 @@ The list shows each tool's name and description, each resource URI and the promp
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 
 **Output.** `codes`, with the `code`, `name` and `description` of each code.
 
@@ -95,7 +95,7 @@ The list shows each tool's name and description, each resource URI and the promp
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `topic` | enum | no | everything | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` or `reference`. |
 
 **Output.** Text in `content[0].text`, without `structuredContent`.
@@ -120,7 +120,7 @@ The list shows each tool's name and description, each resource URI and the promp
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 
 **Output.** `file`, `values` (dot-notation key and value) and `schema`.
 
@@ -144,7 +144,7 @@ The list shows each tool's name and description, each resource URI and the promp
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `key` | string | yes | – | Dot-notation key, such as `output.format`. |
 
 **Output.** `key`, `value` (or `null`) and `exists`.
@@ -169,7 +169,7 @@ The list shows each tool's name and description, each resource URI and the promp
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 
 **Output.** `file`, `exists`, `masterKeySource`, `count` and `names`.
 
@@ -250,7 +250,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 
 **Output.** The CLI envelope with `exitCode`: `{ exitCode, ok, command, data }` or `{ exitCode, ok: false, error }`. `data` holds the detected Windows, as in the CLI.
 
@@ -274,7 +274,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `category` | string | no | – | One inventory category. The WSL edition does not accept it. |
 
 **Output.** The CLI envelope with `exitCode`: `{ exitCode, ok, command, data }` or `{ exitCode, ok: false, error }`. In WSL, `data` holds `source` and `items`, like `distro list`.
@@ -299,7 +299,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `items` | string[] | no | – | Item ids. The WSL edition does not accept them. |
 
 **Output.** The CLI envelope with `exitCode`: `{ exitCode, ok, command, data }` or `{ exitCode, ok: false, error }`. In WSL, `data` is the `doctor` one, with `ready`.
@@ -324,7 +324,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `items` | string[] | yes | – | Item ids. |
 | `dry_run` | boolean | no | `true` | Preview without changes. |
 | `force` | boolean | no | `false` | Reinstalls items that already pass their check. |
@@ -353,7 +353,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `items` | string[] | yes | – | Item ids. |
 | `dry_run` | boolean | no | `true` | Preview without changes. |
 | `confirm` | boolean | no | `false` | The person confirmed the removal. |
@@ -383,7 +383,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `dry_run` | boolean | no | `true` | Preview without changes. |
 | `confirm_security` | boolean | no | – | Confirmation for the Server security module. |
 
@@ -409,7 +409,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 
 **Output.** The CLI envelope with `exitCode`: `{ exitCode, ok, command, data }` or `{ exitCode, ok: false, error }`. `data` holds the `doctor` fields.
 
@@ -433,7 +433,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 
 **Output.** The CLI envelope with `exitCode`: `{ exitCode, ok, command, data }` or `{ exitCode, ok: false, error }`. In WSL, `data` holds `client`, `firmware`, `hypervisor`, `reboot`, `installed`, `ready`, `status` and `version`.
 
@@ -457,7 +457,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 
 **Output.** The CLI envelope with `exitCode`: `{ exitCode, ok, command, data }` or `{ exitCode, ok: false, error }`. `data.markdown`.
 
@@ -481,7 +481,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `user` | string | no | – | Remote account. WSL does not accept it. |
 | `ssh_key` | string | no | – | Remote key. WSL does not accept it. |
 | `nopasswd` | boolean | no | – | Remote passwordless sudo. WSL does not accept it. |
@@ -509,7 +509,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `dry_run` | boolean | no | `true` | Preview without changes. |
 | `confirm` | boolean | no | `false` | The person confirmed the migration. |
 | `remove_legacy` | enum[] | no | – | `go`, `rbenv`, `npm-global`, `nodesource` or `all`. |
@@ -536,7 +536,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `run` | string | no | the newest run | Log file name, as listed in `runs`. |
 
 **Output.** `ok`, `runs`, `run`, `events` and `failed`.
@@ -561,7 +561,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 
 **Output.** `ok`, `installed` and the client state, peers, serve and health.
 
@@ -585,7 +585,7 @@ Fields of `operation`:
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Edition of this call. |
+| `edition` | enum | no | edition the `mcp` was started with, then the saved one, then `windows` on Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Edition of this call. |
 | `processes` | integer | no | `8` | How many processes to return, from 0 to 50. |
 
 **Output.** `ok`, `info` and `live`.

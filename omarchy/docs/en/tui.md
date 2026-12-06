@@ -1,7 +1,7 @@
 # TUI
 
 Open `setupvibe` in an interactive terminal. On first launch, the
-menu suggests Omarchy when it finds `/usr/share/omarchy`, Desktop with a
+menu suggests Omarchy when it finds `/usr/share/omarchy`, Linux with a
 graphical session, Remote on headless Debian or Ubuntu, and Server on other
 supported headless Linux systems. Use the arrows and press
 Enter to save. On later launches, the saved edition appears in the header.

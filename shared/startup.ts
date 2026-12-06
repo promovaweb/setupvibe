@@ -50,10 +50,7 @@ export async function startup(argv: string[], id: EditionId, options: { chooseEd
   const common = ["edition", "completion", "docs"].includes(command ?? "") || (command === "mcp" && !argv.includes("install"));
   if (!options.chooseEdition && !options.common && !metadataOnly(argv) && !common) {
     const system = detectSystem((edition(id).inventory as Inventory).systems);
-    if (id === "desktop" && system.system === "omarchy") {
-      process.stderr.write("! Omarchy detected. Use setupvibe omarchy or setupvibe edition set omarchy.\n");
-    }
-    const unsupported = editionRefusal(id, system);
+        const unsupported = editionRefusal(id, system);
     if (unsupported) throw new AppError(ExitCode.UNSUPPORTED_SYSTEM, unsupported, { edition: id, system: system.id, version: system.version, arch: system.arch });
     const refusal = rootRefusal(argv, isRoot(), process.platform, id);
     // No arguments in a pipe print help; no-argument TUI obeys the root guard.

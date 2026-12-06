@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import "../../desktop/src/edition.ts";
-import desktopInventory from "../../desktop/inventory.json" with { type: "json" };
+import "../../linux/src/edition.ts";
+import developmentInventory from "../../linux/inventory.json" with { type: "json" };
 import { withEdition } from "../core/app/edition.ts";
 import { parse } from "../core/cli/parser.ts";
 import type { Context } from "../core/cli/registry.ts";
@@ -153,7 +153,7 @@ test("parser preserves skill -- list and validates catalog verbs and flags", () 
 });
 
 test("catalog resolves Node, mise pins, exact versions and update selection", () => {
-  const raw: Inventory = { ...(desktopInventory as Inventory), edition: "remote" };
+  const raw: Inventory = { ...(developmentInventory as Inventory), edition: "remote" };
   const inventory = withEcosystemInventory(raw);
   expect(inventory.items.length).toBeGreaterThan(raw.items.length);
   const implicit = selectItems({ inventory, system: "debian", headless: true });
@@ -180,7 +180,7 @@ test("catalog resolves Node, mise pins, exact versions and update selection", ()
 
 test("implicit selection preserves existing items in every catalog edition", () => {
   for (const [edition, system] of [["remote", "debian"], ["macos", "macos"], ["windows", "windows"], ["omarchy", "omarchy"]] as const) {
-    const base: Inventory = { ...(desktopInventory as Inventory), edition, systems: [system] };
+    const base: Inventory = { ...(developmentInventory as Inventory), edition, systems: [system] };
     const extended = withEcosystemInventory(base);
     const input = { system, headless: false };
     expect(selectItems({ ...input, inventory: extended })).toEqual(selectItems({ ...input, inventory: base }));

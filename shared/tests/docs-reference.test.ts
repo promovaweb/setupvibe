@@ -7,10 +7,10 @@
  * examples of `config set`, `config get` and `config unset`, a link to a file
  * of the folder or a relative link whose target does not exist.
  *
- * The settings schema lives behind the edition registry, so the desktop entry
+ * The settings schema lives behind the edition registry, so the Linux entry
  * point is imported first, as in the other tests.
  */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";

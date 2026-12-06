@@ -1,7 +1,7 @@
 /**
  * `security` commands: apply the shared security module.
  *
- * Server applies it during auto. Desktop applies it on exposed machines.
+ * Server applies it during auto. Linux applies it on exposed machines.
  * `security apply` runs it on demand.
  */
 import { existsSync, readFileSync } from "node:fs";

@@ -1,10 +1,10 @@
 /** doctor, config export/import, upgrade, report, self uninstall, ssh copy-id, skill and the current user (spec sections 8, 16 and 17). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import desktopJson from "../../desktop/inventory.json";
+import developmentJson from "../../linux/inventory.json";
 import type { Inventory } from "../inventory";
 import { describeCmd } from "../exec/runner";
 import {
@@ -30,11 +30,11 @@ import type { Command, Context } from "../core/cli/registry";
 import { RELEASES_BASE, VERSION_MANIFEST_URL } from "../repo";
 import { digest } from "../state/checksum";
 
-const desktop = desktopJson as Inventory;
+const development = developmentJson as Inventory;
 
 describe("doctor findings", () => {
   test("pending init fails; items, outdated and shell warn with their fix", () => {
-    const f = setupvibeFindings({ inventory: desktop, supported: undefined, init: undefined, selection: [{ id: "go", version: "1.0.0", status: "fail" }], home: "/h", path: "/usr/bin", exists: () => false, rcHasBlock: false });
+    const f = setupvibeFindings({ inventory: development, supported: undefined, init: undefined, selection: [{ id: "go", version: "1.0.0", status: "fail" }], home: "/h", path: "/usr/bin", exists: () => false, rcHasBlock: false });
     const byId = Object.fromEntries(f.map((x) => [x.id, x]));
     expect(byId.init!.level).toBe("fail");
     expect(byId.items!.fix).toBe("setupvibe install go --force");
@@ -45,13 +45,13 @@ describe("doctor findings", () => {
 
   test("after init, a missing shell block is a safe fix", () => {
     const init = { done: true, at: "", version: "2", system: "debian" as const, prerequisites: ["build-deps", "mise"] };
-    const f = setupvibeFindings({ inventory: desktop, supported: undefined, init, selection: [], home: "/h", path: "/h/.local/bin", exists: () => true, rcHasBlock: false });
+    const f = setupvibeFindings({ inventory: development, supported: undefined, init, selection: [], home: "/h", path: "/h/.local/bin", exists: () => true, rcHasBlock: false });
     expect(f.find((x) => x.id === "shell")).toMatchObject({ level: "warn", fix: "setupvibe shell apply", safe: true });
   });
 
   test("variant, both editions, exposed containers and other managers are reported", () => {
     const f = setupvibeFindings({
-      inventory: desktop, supported: undefined, init: undefined, selection: [], home: "/h", path: "", exists: () => true, rcHasBlock: true,
+      inventory: development, supported: undefined, init: undefined, selection: [], home: "/h", path: "", exists: () => true, rcHasBlock: true,
       variant: "remote-exposed", otherEdition: "/usr/local/bin/setupvibe-server", exposedContainers: ["web 0.0.0.0:80->80/tcp"], elsewhere: [{ id: "node", path: "/usr/bin/node" }],
     });
     expect(f.find((x) => x.id === "system")!.text).toContain("remote-exposed");
@@ -72,8 +72,8 @@ describe("doctor findings", () => {
 
 describe("config export", () => {
   test("produces an answers file without secrets", () => {
-    const a = exportAnswers({ edition: "desktop", user: "deploy", gitName: "Ana", gitEmail: "ana@example.com", selection: [{ id: "node", version: "1" }, { id: "go", version: "1" }] });
-    expect(a).toEqual({ schemaVersion: 1, edition: "desktop", user: "deploy", git: { name: "Ana", email: "ana@example.com" }, profile: "none", only: ["go", "node"] });
+    const a = exportAnswers({ edition: "linux", user: "deploy", gitName: "Ana", gitEmail: "ana@example.com", selection: [{ id: "node", version: "1" }, { id: "go", version: "1" }] });
+    expect(a).toEqual({ schemaVersion: 1, edition: "linux", user: "deploy", git: { name: "Ana", email: "ana@example.com" }, profile: "none", only: ["go", "node"] });
   });
 });
 
@@ -153,7 +153,7 @@ describe("commands", () => {
   const root = join(import.meta.dir, "../..");
   const home = mkdtempSync(join(tmpdir(), "sv-maint-"));
   const run = (args: string[], stdin?: string) => {
-    const p = Bun.spawnSync(["bun", "run", "desktop/src/main.ts", ...args], { cwd: root, env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: home }, stdin: stdin === undefined ? "ignore" : new Response(stdin) });
+    const p = Bun.spawnSync(["bun", "run", "linux/src/main.ts", ...args], { cwd: root, env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: home }, stdin: stdin === undefined ? "ignore" : new Response(stdin) });
     return { code: p.exitCode, stdout: p.stdout.toString() };
   };
 
@@ -202,7 +202,7 @@ describe("commands", () => {
     mkdirSync(join(fakeHome, ".local", "bin"), { recursive: true });
     writeFileSync(join(fakeHome, ".local", "bin", "skills"), '#!/bin/sh\necho "fake skills $*"\n');
     chmodSync(join(fakeHome, ".local", "bin", "skills"), 0o755);
-    const p = Bun.spawnSync([process.execPath, "run", "desktop/src/main.ts", "skill", "--json", "--", "--version"], {
+    const p = Bun.spawnSync([process.execPath, "run", "linux/src/main.ts", "skill", "--json", "--", "--version"], {
       cwd: root,
       env: { ...process.env, NO_COLOR: "1", SETUPVIBE_HOME: home, HOME: fakeHome, PATH: "/usr/bin:/bin" },
       stdin: "ignore",
@@ -253,7 +253,7 @@ describe("windows and migration details", () => {
   });
 
   test("doctor reports a pending restart and the WSL firewall", () => {
-    const f = setupvibeFindings({ inventory: desktop, supported: undefined, init: undefined, selection: [], home: "/h", path: "", exists: () => true, rcHasBlock: true, rebootPending: true, wslOnWindows: true });
+    const f = setupvibeFindings({ inventory: development, supported: undefined, init: undefined, selection: [], home: "/h", path: "", exists: () => true, rcHasBlock: true, rebootPending: true, wslOnWindows: true });
     expect(f.find((x) => x.id === "reboot")!.level).toBe("warn");
     expect(f.find((x) => x.id === "wsl-firewall")!.fix).toContain("New-NetFirewallHyperVRule");
   });
@@ -267,7 +267,7 @@ describe("doctor: PHP with incomplete GD (spec 0022)", () => {
   });
 
   test("setupvibeFindings shows php-gd and leaves php out of the reinstall list", () => {
-    const base = { inventory: desktop, supported: undefined, init: undefined, home: "/h", path: "", exists: () => true, rcHasBlock: true };
+    const base = { inventory: development, supported: undefined, init: undefined, home: "/h", path: "", exists: () => true, rcHasBlock: true };
     const selection = [{ id: "php", version: "8.6.0", status: "fail" as const }, { id: "go", version: "1.0.0", status: "fail" as const }];
     const f = setupvibeFindings({ ...base, selection, phpGd: { version: "8.6.0", missing: ["JPEG"] } });
     expect(f.find((x) => x.id === "php-gd")!.text).toContain("JPEG");
@@ -283,16 +283,16 @@ describe("doctor: PHP with incomplete GD (spec 0022)", () => {
     delete process.env.MISE_DATA_DIR;
     try {
       const selection = [{ id: "php", version: "8.6.0" }];
-      expect(phpGdState(desktop, "debian", selection, home)).toBeUndefined();
+      expect(phpGdState(development, "debian", selection, home)).toBeUndefined();
       const bin = join(home, ".local", "share", "mise", "installs", "php", "8.6.0", "bin");
       mkdirSync(bin, { recursive: true });
       writeFileSync(join(bin, "php"), "#!/bin/sh\necho 'GD without JPEG, WebP' >&2\nexit 1\n");
       chmodSync(join(bin, "php"), 0o755);
-      expect(phpGdState(desktop, "debian", selection, home)).toEqual({ version: "8.6.0", missing: ["JPEG", "WebP"] });
-      expect(phpGdState(desktop, "debian", [], home)).toBeUndefined();
-      expect(phpGdState(desktop, "windows", selection, home)).toBeUndefined();
+      expect(phpGdState(development, "debian", selection, home)).toEqual({ version: "8.6.0", missing: ["JPEG", "WebP"] });
+      expect(phpGdState(development, "debian", [], home)).toBeUndefined();
+      expect(phpGdState(development, "windows", selection, home)).toBeUndefined();
       writeFileSync(join(bin, "php"), "#!/bin/sh\necho 'GD with JPEG, WebP and FreeType'\n");
-      expect(phpGdState(desktop, "debian", selection, home)).toBeUndefined();
+      expect(phpGdState(development, "debian", selection, home)).toBeUndefined();
     } finally {
       if (saved !== undefined) process.env.MISE_DATA_DIR = saved;
       rmSync(home, { recursive: true, force: true });
@@ -366,7 +366,7 @@ describe("upgrade with a temporary profile", () => {
   });
 
   function run(command: Command, options: Context["options"] = {}) {
-    return withEdition("desktop", () => command.run!({
+    return withEdition("linux", () => command.run!({
       path: [command.name], args: [], options, interactive: false, json: false,
       stdout: () => {}, stderr: () => {},
     }));

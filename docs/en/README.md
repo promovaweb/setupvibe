@@ -1,7 +1,7 @@
 # SetupVibe 2 documentation
 
-SetupVibe 2 is a single executable, `setupvibe`, with seven editions. Each
-edition serves one system and one kind of machine. This page shows how the
+SetupVibe 2 is a single executable, `setupvibe`, with seven editions, one per
+kind of machine. This page shows how the
 command line works, which edition to use and where each part of the
 documentation lives.
 
@@ -13,7 +13,7 @@ setupvibe [edition] <command> [subcommand] [arguments] [options]
 
 | Part | What it is | Example |
 | --- | --- | --- |
-| `edition` | First argument: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server` | `setupvibe remote ...` |
+| `edition` | First argument: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server` | `setupvibe remote ...` |
 | `command` | The action or the group of actions | `install`, `doctor`, `qemu` |
 | `subcommand` | The action inside a group, at one or more levels | `config set`, `qemu vm create`, `ssh key create` |
 | `arguments` | Positional values, such as item or distribution names | `install node php` |
@@ -51,6 +51,12 @@ leave it out, the binary resolves the edition in this order:
 5. On other systems, with no saved edition, the TUI opens the edition picker
    and commands exit with code 15 (`EDITION_REQUIRED`).
 
+In the TUI edition picker, the first run suggests `macos` on macOS,
+`windows` on Windows, `omarchy` on Omarchy, `linux` on Linux with a
+graphical session, `remote` on Debian or Ubuntu without a graphical session
+and `server` on any other Linux without a graphical session. The suggestion
+only marks the option; the edition applies once you confirm it.
+
 Some commands work without an edition: `edition`, `edition set`, `mcp` (the
 server, not `mcp install`), `completion`, `--help` and `--version`. Running
 `setupvibe` with no arguments opens the TUI in an interactive terminal;
@@ -79,11 +85,11 @@ Server, with 12 (`ROOT`).
 | `windows` | Windows 11 client x64, build 22621+ | people who use Windows to reach servers and need a small native kit | `setupvibe windows init --dry-run` | [Windows](guides/windows.md) | [platforms/windows/docs](../../platforms/windows/docs/en/README.md) |
 | `wsl` | the same Windows host as the `windows` edition | people who want a Debian in WSL 2 with the Remote environment | `setupvibe wsl init --dry-run` | [WSL](guides/wsl.md) | [platforms/wsl/docs](../../platforms/wsl/docs/en/README.md) |
 | `omarchy` | Omarchy on Arch Linux x64 | Omarchy users who want the SetupVibe tools, the Promovaweb pack and Debian VMs in QEMU | `setupvibe omarchy init --dry-run` | [Omarchy](guides/omarchy.md) | [omarchy/docs](../../omarchy/docs/en/README.md) |
-| `desktop` | macOS, Ubuntu, Debian, Mint, Zorin, Windows 11 and WSL | people who already use Desktop; compatibility edition | `setupvibe desktop init --dry-run` | [Desktop](guides/desktop.md) | [desktop/docs](../../desktop/docs/en/README.md) |
+| `linux` | Linux with a graphical session: Ubuntu 24.04+ and Debian 12+, x64 and arm64; Mint 22+ and Zorin 18+, x64 | people who develop on their own Linux PC with a desktop environment | `setupvibe linux init --dry-run` | [Linux](guides/linux.md) | [linux/docs](../../linux/docs/en/README.md) |
 | `server` | Ubuntu 24.04+ and Debian 12+, x64 and arm64 | people preparing an application server or a Docker Swarm node | `setupvibe server init --dry-run` | [Server](guides/server.md) | [server/docs](../../server/docs/en/README.md) |
 
-To compare the editions, see what each one refuses and which one to use
-instead of Desktop, read [Editions](editions.md).
+To compare the editions and see what each one refuses, read
+[Editions](editions.md).
 
 ## Where each piece of information lives
 
@@ -106,7 +112,7 @@ The reference folders:
 | Windows | [platforms/windows/docs/en/](../../platforms/windows/docs/en/README.md) |
 | WSL | [platforms/wsl/docs/en/](../../platforms/wsl/docs/en/README.md) |
 | Omarchy | [omarchy/docs/en/](../../omarchy/docs/en/README.md) |
-| Desktop | [desktop/docs/en/](../../desktop/docs/en/README.md) |
+| Linux | [linux/docs/en/](../../linux/docs/en/README.md) |
 | Server | [server/docs/en/](../../server/docs/en/README.md) |
 
 Each folder has eight topics: `README.md` (overview), `cli.md`, `tui.md`,

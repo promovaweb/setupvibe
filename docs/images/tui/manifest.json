@@ -1,423 +1,213 @@
 [
   {
-    "file": "desktop-80x24.png",
-    "edition": "desktop",
-    "screen": "logs",
-    "state": "narrow",
-    "lang": "pt-BR",
-    "cols": 80,
-    "rows": 24,
-    "hash": "74235eec309a2ddf08e973a1c5ae8d2cd662b614c769f5c41e0895d9028d655e"
-  },
-  {
-    "file": "desktop-ajuda.png",
-    "edition": "desktop",
-    "screen": "inventory",
-    "state": "help",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "d5a27538f0b92c20cac3821a9d638d1a2dcefa093e94159c53036f4dce2269e5"
-  },
-  {
-    "file": "desktop-criar-usuario.png",
-    "edition": "desktop",
-    "screen": "user",
-    "state": "create",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "40d8cb2da20a814cf6c449eaeaa51c363974076421a3d20dbeecfe29dd84e224"
-  },
-  {
-    "file": "desktop-doctor.png",
-    "edition": "desktop",
-    "screen": "doctor",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "06624694154ddca059863bffb835ee72f2a2d1e415dd2e5df21bdaeb9a835064"
-  },
-  {
-    "file": "desktop-edicao.png",
-    "edition": "desktop",
-    "screen": "picker",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "5136c289fa93aa2c631eb1bacf1dc63742b7bb0bbf3cd591a72773922bf3c499"
-  },
-  {
-    "file": "desktop-ficha.png",
-    "edition": "desktop",
-    "screen": "user",
-    "state": "details",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "1fb8e9e0394fef2488425b635136f5abd911bf81725cf7114fbd305e8cb1d0e7"
-  },
-  {
-    "file": "desktop-inicio-ajuda.png",
-    "edition": "desktop",
-    "screen": "overview",
-    "state": "help",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "373afd1ea894a7410fb40eb26787620c3c97c4673eb2edfc9f05d33811b3591f"
-  },
-  {
-    "file": "desktop-inicio.png",
-    "edition": "desktop",
-    "screen": "overview",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "1c8833fd637d9e9f4f8329255f07a27bd3def6ac5e0caa35eefa933e1aa19568"
-  },
-  {
-    "file": "desktop-inventario-categorias.png",
-    "edition": "desktop",
-    "screen": "inventory",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "42a61981f99a91e26fbf79c187582512eb578f227f30f2f878a5880c59c12aa9"
-  },
-  {
-    "file": "desktop-inventario-filtro.png",
-    "edition": "desktop",
-    "screen": "inventory",
-    "state": "filter",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "47c2ba97d8bbc5e77590501b868a4ae9b01231baba5988fbfe8b2cbe21bb5024"
-  },
-  {
-    "file": "desktop-inventario.png",
-    "edition": "desktop",
-    "screen": "inventory",
-    "state": "marked",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "9f5251a5a117addc85f169d810549ac3cf3b7d2eab631f714c30425d62305b66"
-  },
-  {
-    "file": "desktop-logs.png",
-    "edition": "desktop",
-    "screen": "logs",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "ef6f71b354f2703f0f9fc00289eee17c59f4020fa6aba75c93cd9f3bffaccf68"
-  },
-  {
-    "file": "desktop-maquina.png",
-    "edition": "desktop",
-    "screen": "machine",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "cd7203ce09e8fd868637031981332ba788047055c2720466f3d29154cff20dcc"
-  },
-  {
-    "file": "desktop-plano.png",
-    "edition": "desktop",
-    "screen": "inventory",
-    "state": "plan",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "ec1bbbf3fe55b395d93fa03d86f1df191ccf2189fa2b09d2579c01e453a9d500"
-  },
-  {
-    "file": "desktop-progresso.png",
-    "edition": "desktop",
-    "screen": "inventory",
-    "state": "progress",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "37509de47961e600aeaca1c4658fceb05d4ef183c5a425e69953314193b3e0f7"
-  },
-  {
-    "file": "desktop-resultado.png",
-    "edition": "desktop",
-    "screen": "inventory",
-    "state": "result",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "cfc5fcca44fb3cf1740fe87626ae8b420d20b7c99e5f29c951ed9ec03a75192a"
-  },
-  {
-    "file": "desktop-seguranca.png",
-    "edition": "desktop",
-    "screen": "inventory",
-    "state": "security",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "bbd47702e71549f89bc5f83ad1dc5b3c6bbc3e08d035d75fd4ec7371e9f8861a"
-  },
-  {
-    "file": "desktop-shell.png",
-    "edition": "desktop",
-    "screen": "inventory",
-    "state": "shell",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "43faac41352589c10a5a114be63fee5c4a33bff06d702f8bccd5c03b952aada2"
-  },
-  {
-    "file": "desktop-sobre.png",
-    "edition": "desktop",
-    "screen": "about",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "108ceb871c1cc362fb126a8e9b0c895a376e941b3dab56751e6086d6f13a5a13"
-  },
-  {
-    "file": "desktop-tailscale.png",
-    "edition": "desktop",
-    "screen": "tailscale",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "d81859b9f1042d25df67a39679d8444ba682d120b1394e69d6a552faf29123da"
-  },
-  {
-    "file": "desktop-usuarios.png",
-    "edition": "desktop",
-    "screen": "user",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "10414cbdc2c3babc4daf8af844416ac91315b9546eed72e0fc1258943dcd1d49"
-  },
-  {
-    "file": "en/desktop-80x24.png",
-    "edition": "desktop",
+    "file": "en/linux-80x24.png",
+    "edition": "linux",
     "screen": "logs",
     "state": "narrow",
     "lang": "en",
     "cols": 80,
     "rows": 24,
-    "hash": "b51239ca123fa7292aea189d2c2a8c4d284d963f73493d2b213b3794846c6c08"
+    "hash": "47d66aa786d489c3ca6ced6618a1b6df187e360f92f60fd1089d081137db9f1f"
   },
   {
-    "file": "en/desktop-ajuda.png",
-    "edition": "desktop",
+    "file": "en/linux-ajuda.png",
+    "edition": "linux",
     "screen": "inventory",
     "state": "help",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "caf3667668c08c6227841685f3fa3f55a997d4107fab2dede5b6f9a6bd5c5257"
+    "hash": "0a909e579608687bcd11949ec30a844b17303bb814299265423776212c09c949"
   },
   {
-    "file": "en/desktop-criar-usuario.png",
-    "edition": "desktop",
+    "file": "en/linux-criar-usuario.png",
+    "edition": "linux",
     "screen": "user",
     "state": "create",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "99e0f7d7111df45a0af3f9d9bf890fbb513adcaea3972c34705a68baa67401fb"
+    "hash": "1232d4cc2633ea140ff05dafcfb234e9bd3224d7bf275fecae6ea14a27960576"
   },
   {
-    "file": "en/desktop-doctor.png",
-    "edition": "desktop",
+    "file": "en/linux-doctor.png",
+    "edition": "linux",
     "screen": "doctor",
     "state": "main",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "c0172779f2601f683339d06383470fd881a0d52a91c24418d133be486d7f7d59"
+    "hash": "30f3459857c19b4ea7a2ef0f930dc4aad259184d235e6e4cdcb3174a340cd0d2"
   },
   {
-    "file": "en/desktop-edicao.png",
-    "edition": "desktop",
+    "file": "en/linux-edicao.png",
+    "edition": "linux",
     "screen": "picker",
     "state": "main",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "68b94126111cd141899ccd099dd531db1794bfee0e29eb53e5d51873a01d3e36"
+    "hash": "cdcbe732c8547ffbdeb37e10fcecd2ff2b9bdfaf666b4f77886d616ab1d70866"
   },
   {
-    "file": "en/desktop-ficha.png",
-    "edition": "desktop",
+    "file": "en/linux-ficha.png",
+    "edition": "linux",
     "screen": "user",
     "state": "details",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "eaa6a845a2ee4aad36810faff231298beaaa4e0d15cdf4178e69c496df4158a2"
+    "hash": "ac15e1b7caff2985b7e1227b088587a590322a6186b8dba5d1cd2985e15eb8dd"
   },
   {
-    "file": "en/desktop-inicio-ajuda.png",
-    "edition": "desktop",
+    "file": "en/linux-inicio-ajuda.png",
+    "edition": "linux",
     "screen": "overview",
     "state": "help",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "4c55f17830cb8192874675a4d03c645b9960be6a03ee112d5746575b38f09d25"
+    "hash": "8faf41d2228b60fd2de8e3f0b3997868982dfa70163a1dbb933781d846b49e78"
   },
   {
-    "file": "en/desktop-inicio.png",
-    "edition": "desktop",
+    "file": "en/linux-inicio.png",
+    "edition": "linux",
     "screen": "overview",
     "state": "main",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8bf2f178174f9b15b52c867a22fc854fe286b7f38c4ddc8ab038ede36ca29dff"
+    "hash": "c5d582c69a95b92fc870a67453e8597140afe0dd810649bb91b91ad62ef5695f"
   },
   {
-    "file": "en/desktop-inventario-categorias.png",
-    "edition": "desktop",
+    "file": "en/linux-inventario-categorias.png",
+    "edition": "linux",
     "screen": "inventory",
     "state": "main",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "4c2902edd19a74edceaef15b0f86e913bec4a102b23b8d7949a320fb72b3fd67"
+    "hash": "f64a16cbb82e70057e10a0279122316b27fd6d3b0cee7670d15df6cdd035d077"
   },
   {
-    "file": "en/desktop-inventario-filtro.png",
-    "edition": "desktop",
+    "file": "en/linux-inventario-filtro.png",
+    "edition": "linux",
     "screen": "inventory",
     "state": "filter",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "49652bf79a558a110de53a6573acfb6bcb4f00e2f37d14f649e10c38614f1ec2"
+    "hash": "78eb9e11a8791a07852473e4fa144765cfae1c4bd7402c1a5d441d12e978a6e7"
   },
   {
-    "file": "en/desktop-inventario.png",
-    "edition": "desktop",
+    "file": "en/linux-inventario.png",
+    "edition": "linux",
     "screen": "inventory",
     "state": "marked",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8504b8bfa86d39023b7ab97cb79de71c421f8a69c2abcaa9ddde999cb5d5aead"
+    "hash": "560c6f88dc9e3cc0b4a8e3e2b81e1a056511a51ab9329318bd59a01ef9ddaf03"
   },
   {
-    "file": "en/desktop-logs.png",
-    "edition": "desktop",
+    "file": "en/linux-logs.png",
+    "edition": "linux",
     "screen": "logs",
     "state": "main",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "49398aae8fcb10cebeed15ddfb50f25eb9139b7c53295e7240d9de6ca05f194a"
+    "hash": "8deb20d12184f1a61bfcda1e2b7d006cd8ac5fa334644b1bec50ca030fe53f5a"
   },
   {
-    "file": "en/desktop-maquina.png",
-    "edition": "desktop",
+    "file": "en/linux-maquina.png",
+    "edition": "linux",
     "screen": "machine",
     "state": "main",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8b601c74c7ffb15a382c42bd388820aff4f0f62f2f35740d54b3869684be4baa"
+    "hash": "799d73ffaa91500c69fc1a2996decc4fd830b3f3f98dd40c4c6f1338fb6c97ee"
   },
   {
-    "file": "en/desktop-plano.png",
-    "edition": "desktop",
+    "file": "en/linux-plano.png",
+    "edition": "linux",
     "screen": "inventory",
     "state": "plan",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "01e26fdb6a078df7e7a4d0dd3584ca5e4639f8d210f1be46869f6a62370d77e9"
+    "hash": "9be48937680acf29db87f96d55181437b674c0b14141dc3b736ee61dadf48436"
   },
   {
-    "file": "en/desktop-progresso.png",
-    "edition": "desktop",
+    "file": "en/linux-progresso.png",
+    "edition": "linux",
     "screen": "inventory",
     "state": "progress",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "3e294239ad350674a1c803bd83ace8051d9ee47510a368d093571bb31aa051ab"
+    "hash": "8e800ded772b60308dca17accc61356873f6830af9d4acb7e0be806b6e0db7b9"
   },
   {
-    "file": "en/desktop-resultado.png",
-    "edition": "desktop",
+    "file": "en/linux-resultado.png",
+    "edition": "linux",
     "screen": "inventory",
     "state": "result",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "e88827804929940c93a177673c6990966992ff6cc0508b523ac8c76d1d2497e5"
+    "hash": "37f6bbbd6f107cf6da11e0f128192bf8d0367d82a7a38397d1d0120f4c560e61"
   },
   {
-    "file": "en/desktop-seguranca.png",
-    "edition": "desktop",
+    "file": "en/linux-seguranca.png",
+    "edition": "linux",
     "screen": "inventory",
     "state": "security",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2be8a1e950b97ee6eeac1f6d9212d65a5e4f44809d6c24274d5d7ab3f7b82b08"
+    "hash": "66986051185d83964ee24eb07ebbd922d467ef10b656697931e398f3c0d53ec9"
   },
   {
-    "file": "en/desktop-shell.png",
-    "edition": "desktop",
+    "file": "en/linux-shell.png",
+    "edition": "linux",
     "screen": "inventory",
     "state": "shell",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "7d50380f516587b42aa8c7654bbbb73db1e746c128306d0f2d791e4d33d6478c"
+    "hash": "a2e129f05ac16097cfafd7aa2e300ac56d04d5cd8923e6119acc7690d08a0ec5"
   },
   {
-    "file": "en/desktop-sobre.png",
-    "edition": "desktop",
+    "file": "en/linux-sobre.png",
+    "edition": "linux",
     "screen": "about",
     "state": "main",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "37db25fd76d3085390945be0dde33a3bfd13fb5b70a473d27868be14479719dc"
+    "hash": "80dbbc0d2d340b4e78a4647e24c9b2d62a2ce49d622657ecc760c8eb1c6e2fc4"
   },
   {
-    "file": "en/desktop-tailscale.png",
-    "edition": "desktop",
+    "file": "en/linux-tailscale.png",
+    "edition": "linux",
     "screen": "tailscale",
     "state": "main",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "102c4714967d13e617979a5e43c8d39a27793824a8a48b7b06f62b651c4dc6c9"
+    "hash": "bb7714ca46612ba63c80154d2915287583f21f6b4936f141b9923fc393cac8e4"
   },
   {
-    "file": "en/desktop-usuarios.png",
-    "edition": "desktop",
+    "file": "en/linux-usuarios.png",
+    "edition": "linux",
     "screen": "user",
     "state": "main",
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "31e3e93a1e6d2021a190336f2f0e79e946266f699a43dbda2255d6997cd93261"
+    "hash": "77fb3b11904b2c9d84153ef0c513b7e251c786954894ad6097ffbee15d66d107"
   },
   {
     "file": "en/macos-ajuda.png",
@@ -457,7 +247,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "763a09db8d9a0cef2b8fb12bf23f4462fb6d85d33043d7576126da0a11930247"
+    "hash": "f84bba217ef68b523662f298c9aeb5d31c4bd7b1f661d324f1c94eeb9b2be399"
   },
   {
     "file": "en/macos-ficha.png",
@@ -647,7 +437,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "688b631d053e6087337e4c7cfd2cf064244d316985aa2531815381e3a8e1e8c3"
+    "hash": "e2b01d31916f523465d0943a27d8ca502661732c66c624b4b48c3216db47e613"
   },
   {
     "file": "en/omarchy-ficha.png",
@@ -947,7 +737,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2049721be8256743606d208ec1ba4574038e2512ef796e3582111e3fdac4e8d7"
+    "hash": "c8b2290eb9f1240f24d775871c2601a9f705bed751f4aff9053201fa42d8ee9c"
   },
   {
     "file": "en/remote-ficha.png",
@@ -1137,7 +927,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8c91474427a6565cf9af8cbbf6d3532fb140d80cfa0ed4a86369c7de87f119a1"
+    "hash": "53ad820a25268ee6fc35390e624c4841ab2047180ccab58e33cf985a96f08cad"
   },
   {
     "file": "en/server-ficha.png",
@@ -1337,7 +1127,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "01f737d8614ce569ab889c6deedb35eeac5d07fc604e3956e582fa9db9db3e69"
+    "hash": "ca47cfebf8a36409717721bce0cf1e2437e785a757eb810d5765751f98c7a6c4"
   },
   {
     "file": "en/windows-ficha.png",
@@ -1617,7 +1407,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "584536b14676497e94cf93aa6a53140ac7ec5c3d81e43dea7ba8d2687d86d9f6"
+    "hash": "3b08a235c14b157f1fec21b60330256e0f64097eb5cb6a2a5643faa4686fd2b3"
   },
   {
     "file": "en/wsl-ficha.png",
@@ -1860,6 +1650,216 @@
     "hash": "d9270cb8eae05fc45811447562dc722435098e15ee375f2e846505c7ffae78ca"
   },
   {
+    "file": "linux-80x24.png",
+    "edition": "linux",
+    "screen": "logs",
+    "state": "narrow",
+    "lang": "pt-BR",
+    "cols": 80,
+    "rows": 24,
+    "hash": "f40bd4c161ea2880268e2d47032cd5bfc0b437afde968cceca2152b794493d32"
+  },
+  {
+    "file": "linux-ajuda.png",
+    "edition": "linux",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e297c1d27784e0b31a3dc701e8d028a660883dc994eb3f8249641416fd7ca15a"
+  },
+  {
+    "file": "linux-criar-usuario.png",
+    "edition": "linux",
+    "screen": "user",
+    "state": "create",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5c016ba6e601161185bd70f58ef54175fc0a094922621d5839e101b3331d161d"
+  },
+  {
+    "file": "linux-doctor.png",
+    "edition": "linux",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b2b340dc536c98785594d71ac00c28f209829ca329fb5e661b408c257e61f2eb"
+  },
+  {
+    "file": "linux-edicao.png",
+    "edition": "linux",
+    "screen": "picker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "589c0fc19c37962b04f3bf138412af1ceb76f0d839406b08d90ef7a560d4dab5"
+  },
+  {
+    "file": "linux-ficha.png",
+    "edition": "linux",
+    "screen": "user",
+    "state": "details",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1d586c8a9110ebdc0ceeb5783ca983048df884373fe4ce397e262edc01cde98f"
+  },
+  {
+    "file": "linux-inicio-ajuda.png",
+    "edition": "linux",
+    "screen": "overview",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2fe81662f29226d27fa86e3f06d38f1316763fda6f311c8be967a83591998f6a"
+  },
+  {
+    "file": "linux-inicio.png",
+    "edition": "linux",
+    "screen": "overview",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c44a20c1cbc6777713a621f7c8a00aaaaa55706193f68ce24f22b4ef595199f4"
+  },
+  {
+    "file": "linux-inventario-categorias.png",
+    "edition": "linux",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f6508a03cec9004b6f0542ca8d2688a185b0d34dad3d94daf2c6f943a00b13f1"
+  },
+  {
+    "file": "linux-inventario-filtro.png",
+    "edition": "linux",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "43f831f33b68ad8da916b2e00f3dd8ae59a90ec6ecc65325f9494ec515e8295c"
+  },
+  {
+    "file": "linux-inventario.png",
+    "edition": "linux",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7d473b9bbd988b836465d7c5c1d3861e97295b807586479d20f5bc7a45a1c351"
+  },
+  {
+    "file": "linux-logs.png",
+    "edition": "linux",
+    "screen": "logs",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0959726849d885e58c385abf4fa14da1a3b056f41a65be930e3ee06d0f9f2ea4"
+  },
+  {
+    "file": "linux-maquina.png",
+    "edition": "linux",
+    "screen": "machine",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "57ddc003fa454c828da33db67fe48cb94e22abacb591e3356fefcf906564dfb1"
+  },
+  {
+    "file": "linux-plano.png",
+    "edition": "linux",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a7bd820a5d3f3b6ef853467d70702ecb6966e090de86c22e1df06d12da4bbeea"
+  },
+  {
+    "file": "linux-progresso.png",
+    "edition": "linux",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a8bbc0158de976634ce9bea5bb615e024efe07b6e6dde703463853b1b2f7e51f"
+  },
+  {
+    "file": "linux-resultado.png",
+    "edition": "linux",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c9683eb1449e1958caa424593b5c485e7b295c388c42bff8bfa71a4642ef84dc"
+  },
+  {
+    "file": "linux-seguranca.png",
+    "edition": "linux",
+    "screen": "inventory",
+    "state": "security",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ab8943baf957db074f44400ade3991d4bdfbb3b5bf68260434f3ee49cd309110"
+  },
+  {
+    "file": "linux-shell.png",
+    "edition": "linux",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5b446d20eabbe366e214700960e6dea7faf81d782d2a2a62da16f7c5e3848dc9"
+  },
+  {
+    "file": "linux-sobre.png",
+    "edition": "linux",
+    "screen": "about",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "eb4208d124931c3bb1028b24acab2338c02620a89d1f5e0c3ab19b0fa43d1e4e"
+  },
+  {
+    "file": "linux-tailscale.png",
+    "edition": "linux",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0d62a2a71b7962fabec585df8c5316553a99761d926be5012c6067d10a9dffdb"
+  },
+  {
+    "file": "linux-usuarios.png",
+    "edition": "linux",
+    "screen": "user",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "61b122df1bc31f93db45610bfc1d64dc6fb23baf8040027520cfe9544fdab33d"
+  },
+  {
     "file": "macos-ajuda.png",
     "edition": "macos",
     "screen": "inventory",
@@ -1897,7 +1897,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a24b5c8c193acef8c93370a0af2d943694dc294fdbdde8c4ffcd4167cd295871"
+    "hash": "2aa1c15eb77473f0776ce821ab2ab7fdcc47fa5409291cfb4f147119be568636"
   },
   {
     "file": "macos-ficha.png",
@@ -2087,7 +2087,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "8b7b827ed12e62e28724dc75698a8ba17790567d6da54f422a0e14cdd0977430"
+    "hash": "b45fb74bd6d8528fc2f9fef5c095ce0e8fa1eddb0e03a5cc31f021bdebccae3d"
   },
   {
     "file": "omarchy-ficha.png",
@@ -2387,7 +2387,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ac0868f96d2989f5fd757f51e2684d7989b51b88411942f424836b787ba015ed"
+    "hash": "6247cb12ae7d5598da9ed31822c9afcfd90165aa8ef4bf91f4ac38d99c5e6eaa"
   },
   {
     "file": "remote-ficha.png",
@@ -2577,7 +2577,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "05bdc73c5042880fe0c06691cb5448471d126556ba850b0ca0855b71e2979658"
+    "hash": "71d257d844858f0c7e014627cc1c21708fb84f3b639fd3214b4bda440080e805"
   },
   {
     "file": "server-ficha.png",
@@ -2777,7 +2777,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0827631fc544f08992be8806f12828442af96560b881d0598db269be767132e4"
+    "hash": "ecee9a4b513209ec52cf8cd244c43defb7860aef42875432fe3388d236725392"
   },
   {
     "file": "windows-ficha.png",
@@ -3057,7 +3057,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b9b57795af6b9d9274b4312355f39634fe76b83e7817909bc2c26ba12cb23fd7"
+    "hash": "be50381c5e100b17fd00db3d4e28bb8092a0256b4f82cdcb98e850e3963deadc"
   },
   {
     "file": "wsl-ficha.png",

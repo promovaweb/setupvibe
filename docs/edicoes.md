@@ -1,6 +1,7 @@
 # Edições do SetupVibe 2
 
-O mesmo executável, `setupvibe`, tem sete edições. A edição é o primeiro
+O mesmo executável, `setupvibe`, tem sete edições, uma por tipo de máquina.
+A edição é o primeiro
 argumento da linha de comando e define os commands, o catálogo de itens, as
 telas da TUI e as tools do MCP. Use esta página para escolher a edição da sua
 máquina. A gramática e a ordem em que o binário resolve a edição estão na
@@ -16,8 +17,12 @@ máquina. A gramática e a ordem em que o binário resolve a edição estão na
 | PC com Windows 11, para usar o próprio Windows | `windows` | Instala o kit nativo: PowerShell, OpenSSH Client, Git, Node.js LTS, TypeScript e Tailscale, além das CLIs da Promovaweb. |
 | PC com Windows 11, para ter um Debian no WSL 2 | `wsl` | Habilita o WSL 2, cria ou adota o Debian e prepara a Remote dentro dele. |
 | Estação com Omarchy | `omarchy` | Complementa o Omarchy sem trocar shell, prompt, Tmux ou Docker, e administra o pack da Promovaweb e VMs Debian no QEMU. |
+| PC com Linux e interface gráfica: Debian, Ubuntu, Linux Mint ou Zorin | `linux` | Prepara a máquina de desenvolvimento com o catálogo completo, o shell, as contas Linux, a migração do SetupVibe 1 e o módulo de segurança. |
 | Servidor de aplicações ou nó do Docker Swarm com Ubuntu ou Debian | `server` | Inclui o módulo de segurança (firewall, fail2ban, SSH só com chave) e o Docker Swarm. |
-| Máquina já preparada com a Desktop, sem sucessora | `desktop` | Edição de compatibilidade. Continua funcionando nos sistemas que já atendia. |
+
+A Remote, a Omarchy, a Linux e a Server rodam em Linux. O que separa a
+`linux` é a interface gráfica: sem sessão gráfica, Debian e Ubuntu usam a
+`remote` e os outros Linux usam a `server`.
 
 No Windows, `windows` e `wsl` usam o mesmo executável e convivem no mesmo
 host. Use `windows` para o Windows e `wsl` para as distros. O stack Linux da
@@ -39,7 +44,7 @@ distro é preparado pela `remote`, dentro dela.
   (`UNSUPPORTED_SYSTEM`). Fora do `init`, recusa root com 12 (`ROOT`). O
   catálogo não tem itens gráficos nem o módulo de segurança da Server.
 - **Use no lugar:** `server` para servidor de produção ou Swarm, `omarchy` no
-  Omarchy, `desktop` em Mint ou Zorin.
+  Omarchy, `linux` num PC com Linux e interface gráfica.
 - [Guia](guias/remote.md) · [Referência](../remote/docs/README.md)
 
 ### macOS
@@ -100,17 +105,22 @@ distro é preparado pela `remote`, dentro dela.
 - **Use no lugar:** `remote` dentro de uma VM Debian criada com `qemu`.
 - [Guia](guias/omarchy.md) · [Referência](../omarchy/docs/README.md)
 
-### Desktop
+### Linux
 
-- **Sistema:** macOS 12+, Ubuntu 24.04+, Debian 12+, Mint 22+, Zorin 18+,
-  Windows 11 x64 (build 22621+) e WSL.
-- **O que faz:** é a edição de compatibilidade de quem já usa o SetupVibe 2
-  com um catálogo único para vários sistemas: inventário, shell, contas
-  Linux, migração do SetupVibe 1 e o módulo de segurança.
-- **O que recusa:** sistemas e versões fora da lista acima, com 11. Recusa
-  root com 12. No Omarchy, avisa em stderr para usar a edição `omarchy`.
-- **Use no lugar:** a sucessora sugerida, na tabela abaixo.
-- [Guia](guias/desktop.md) · [Referência](../desktop/docs/README.md)
+- **Sistema:** Linux com interface gráfica: Ubuntu 24.04+ e Debian 12+, x64
+  e arm64; Linux Mint 22+ e Zorin 18+, x64.
+- **O que faz:** `init` instala as dependências de compilação e o mise.
+  Depois você instala o catálogo completo de desenvolvimento, inclusive os
+  itens gráficos, com perfis como `essencial`, aplica o shell, administra
+  contas Linux, migra uma máquina do SetupVibe 1 e aplica o módulo de
+  segurança.
+- **O que recusa:** macOS e Windows, com 11, indicando `macos` ou
+  `windows`; a Omarchy, com 11, indicando `omarchy`; o WSL, com 11,
+  indicando `remote` dentro da distro; outros Linux e versões fora da lista
+  acima, com 11. Recusa root com 12.
+- **Use no lugar:** `remote` numa máquina sem tela com Debian ou Ubuntu,
+  `server` num servidor de aplicações.
+- [Guia](guias/linux.md) · [Referência](../linux/docs/README.md)
 
 ### Server
 
@@ -126,28 +136,19 @@ distro é preparado pela `remote`, dentro dela.
 - **Use no lugar:** `remote` para uma máquina de desenvolvimento por SSH.
 - [Guia](guias/server.md) · [Referência](../server/docs/README.md)
 
-## Sucessora sugerida para quem usa a Desktop
+## Trocar de edição
 
-`setupvibe edition` mostra a sucessora quando a edição salva é `desktop`. A
-sugestão não migra nada: a Desktop continua funcionando, e os itens
-instalados e as configurações do sistema ficam como estão.
-
-| Sistema detectado | Sucessora | Comando |
-| --- | --- | --- |
-| macOS | `macos` | `setupvibe edition set macos` |
-| Windows cliente | `windows` | `setupvibe edition set windows` |
-| Omarchy | `omarchy` | `setupvibe edition set omarchy` |
-| Debian ou Ubuntu | `remote` | `setupvibe edition set remote` |
-| Mint, Zorin, Windows Server ou sistema fora do suporte | nenhuma | mantenha `desktop` |
+`setupvibe edition` mostra a edição salva para a sua conta. `edition set`
+mostra em stderr o que muda antes de gravar e recusa uma edição incompatível
+com o sistema, com 11. A troca não migra nada: os itens instalados e as
+configurações do sistema ficam como estão.
 
 ```bash
-setupvibe edition          # mostra a edição salva e a sucessora sugerida
-setupvibe edition --json   # data.edition e data.successor
-setupvibe edition set remote
+setupvibe edition          # mostra a edição salva
+setupvibe edition --json   # data.edition
+setupvibe edition set linux
 ```
 
-`edition set` mostra em stderr o que muda antes de gravar. Ao sair da
-Desktop, ele guarda uma cópia da escolha anterior em `~/.setupvibe/backups/`.
 Para quem vem do SetupVibe 1, o caminho está no tópico `migration.md` da
 referência de cada edição.
 

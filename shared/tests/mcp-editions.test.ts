@@ -29,9 +29,9 @@ function setup(options: { defaultEdition?: EditionId; resolved?: EditionId; refu
 }
 
 describe("registration", () => {
-  test("none of the six with Desktop or Server; each edition gets only its own", () => {
+  test("none of the six with Linux or Server; each edition gets only its own", () => {
     const names = (id?: EditionId) => Object.keys(setup({ defaultEdition: id }).handlers).sort();
-    expect(names("desktop")).toEqual([]);
+    expect(names("linux")).toEqual([]);
     expect(names("server")).toEqual([]);
     expect(names("remote")).toEqual(["edition_ecosystem", "edition_skills", "remote_tailscale"]);
     expect(names("macos")).toEqual(["edition_ecosystem", "edition_skills"]);

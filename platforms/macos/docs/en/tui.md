@@ -111,7 +111,7 @@ In Inventory, the first `i` or `r` builds the plan with `--dry-run` and shows th
 
 ![Create user dialog on macOS](../../../../docs/images/tui/en/macos-criar-usuario.png)
 
-**Doctor.** The findings shared with the Desktop edition, grouped into problems, warnings and passed items, with the command that solves each one. The `f` key runs the native macOS `doctor --fix`, without `--allow-elevation`; so the screen list may differ from the units of `{{bin}} doctor` in the CLI, which checks the Command Line Tools, Homebrew and the Tailscale session.
+**Doctor.** The shared findings, the same as the Linux edition, grouped into problems, warnings and passed items, with the command that solves each one. The `f` key runs the native macOS `doctor --fix`, without `--allow-elevation`; so the screen list may differ from the units of `{{bin}} doctor` in the CLI, which checks the Command Line Tools, Homebrew and the Tailscale session.
 
 ![macOS Doctor: problems, warnings and the command that fixes each](../../../../docs/images/tui/en/macos-doctor.png)
 

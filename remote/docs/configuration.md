@@ -153,7 +153,7 @@ MCP devolve valor de credencial.
 | `SSHPASS` | senha usada por `ssh copy-id` quando `--password-stdin` não é passado |
 | `SETUPVIBE_AUTO_CREATED_NOPASSWD` | interna: o segundo processo do `auto` sabe que a regra de sudo é temporária |
 | `SETUPVIBE_SWARM_MANAGER`, `SETUPVIBE_SWARM_TOKEN`, `SETUPVIBE_SWARM_ADVERTISE_ADDR`, `SETUPVIBE_SWARM_ENCRYPTED` | lidas pelo `auto` de todas as edições, sem efeito na Remote |
-| `SETUPVIBE_EDITION` | edição que o instalador grava: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`; a edição passada como argumento vence |
+| `SETUPVIBE_EDITION` | edição que o instalador grava: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`; a edição passada como argumento vence |
 | `SETUPVIBE_CHANNEL` | canal do instalador, `stable` (padrão) ou `beta` |
 | `SETUPVIBE_VERSION` | versão exata a instalar, no lugar da última do canal |
 | `SETUPVIBE_INSTALL_DIR` | pasta do binário; padrão `~/.local/bin`, ou `/usr/local/bin` como root |

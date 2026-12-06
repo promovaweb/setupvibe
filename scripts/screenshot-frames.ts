@@ -28,7 +28,7 @@ export const IMAGE_DIRS = {
 
 /** One image of a manifest. */
 export interface FrameEntry {
-  /** Path under docs/images/tui/ or docs/images/cli/, such as `desktop-inicio.png` or `en/desktop-inicio.png`. */
+  /** Path under docs/images/tui/ or docs/images/cli/, such as `linux-inicio.png` or `en/linux-inicio.png`. */
   file: string;
   edition: EditionId;
   /** Screen id (`overview`, `picker`, `inventory`, `user`, `wsl`, `qemu`, ...) or `cli`. */

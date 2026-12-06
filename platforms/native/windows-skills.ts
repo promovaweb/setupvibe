@@ -7,7 +7,7 @@
  * `ecosystemSkillCommand` (batch 3); only the launcher changes.
  */
 import { delimiter, dirname } from "node:path";
-import desktop from "../../desktop/inventory.json" with { type: "json" };
+import { DEVELOPMENT_INVENTORY } from "../base.ts";
 import { error } from "../../shared/core/app/errors.ts";
 import { ExitCode } from "../../shared/core/app/exit-codes.ts";
 import { ecosystemSkillCommand } from "../../shared/commands/ecosystem.ts";
@@ -29,7 +29,7 @@ export function windowsSkillCommand(getHost: (ctx: Context) => Host): Command {
   return { ...ecosystemSkillCommand, subcommands: ecosystemSkillCommand.subcommands!.map((cmd) => ({
     ...cmd, run: async (ctx: Context) => {
       const host = getHost(ctx);
-      const version = desktop.items.find((i) => i.id === "skills")!.version;
+      const version = DEVELOPMENT_INVENTORY.items.find((i) => i.id === "skills")!.version;
       const fetchRequired = ["install", "update", "vercel"].includes(cmd.name);
       // A preview without Node.js still shows the plan with a placeholder launcher.
       let launcher: string[] = ["node", "npx-cli.js"];

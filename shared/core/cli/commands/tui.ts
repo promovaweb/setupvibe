@@ -55,4 +55,4 @@ export function createTuiCommand(id: EditionId): Command {
  * Command of the editions without an extra tab. The registry in
  * `shared/core/cli/commands.ts` should call `createTuiCommand(id)` instead.
  */
-export const tuiCommand: Command = createTuiCommand("desktop");
+export const tuiCommand: Command = createTuiCommand("linux");

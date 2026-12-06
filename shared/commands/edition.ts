@@ -2,7 +2,7 @@ import { EDITIONS, edition, isEdition, type EditionId } from "../core/app/editio
 import { AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Command } from "../core/cli/registry.ts";
-import { backupFile, readState, statePath, writeState } from "../state/store.ts";
+import { readState, writeState } from "../state/store.ts";
 import { ALL_SYSTEMS, type Inventory } from "../inventory.ts";
 import { detectSystem, hasGraphicalSession, unsupportedReason, type DetectedSystem } from "../system/detect.ts";
 import { isRoot } from "../exec/runner.ts";
@@ -22,30 +22,28 @@ export function platformEdition(platform: NodeJS.Platform = process.platform): E
 }
 
 /**
- * Edition suggested to a user who saved Desktop. Only a suggestion: nothing
- * migrates and Desktop keeps working.
+ * Edition saved in edition.json. A value that is not one of `EDITIONS`, such
+ * as the `desktop` of an early SetupVibe 2 build, counts as no saved edition.
  */
-export function desktopSuccessor(system: DetectedSystem, platform = process.platform): EditionId | undefined {
-  if (system.unsupportedReason) return undefined;
-  if (platform === "win32" && system.windowsProduct !== "WinNT") return undefined;
-  if (platform !== "linux") return platformEdition(platform);
-  if (system.system === "omarchy") return "omarchy";
-  if (["debian", "ubuntu"].includes(system.id)) return "remote";
-  return undefined;
-}
-
 export function savedEdition(readOnly = false): EditionId | undefined {
   const { edition } = readState<Record<string, unknown>>("edition.json", {}, { readOnly });
   return isEdition(edition) ? edition : undefined;
 }
 
+/**
+ * Edition offered on the first run: macOS on a Mac, Windows on Windows,
+ * Omarchy on Omarchy, Linux on a Linux machine with a graphical session,
+ * Remote on headless Debian or Ubuntu and Server on any other headless Linux.
+ * A suggestion the host refuses (Windows Server, an unsupported distribution)
+ * still names the closest edition, whose refusal then explains the limit.
+ */
 export function suggestedEdition(system?: DetectedSystem, platform = process.platform): EditionId {
-  const detected = system ?? detectSystem(ALL_SYSTEMS);
   const native = platformEdition(platform);
-  if (native) return editionRefusal(native, detected, platform) ? "desktop" : native;
+  if (native) return native;
+  const detected = system ?? detectSystem(ALL_SYSTEMS);
   if (detected.system === "omarchy") return "omarchy";
   const graphical = !detected.headless || (!system && platform === "linux" && hasGraphicalSession());
-  if (platform !== "linux" || graphical) return "desktop";
+  if (platform !== "linux" || graphical) return "linux";
   return editionRefusal("remote", detected, platform) ? "server" : "remote";
 }
 
@@ -60,6 +58,13 @@ export function editionRefusal(id: EditionId, system: DetectedSystem, platform =
   if (id === "macos" || id === "windows" || id === "wsl") {
     return system.unsupportedReason ?? unsupportedReason(system.system, system.version, system.arch, [id === "macos" ? "macos" : "windows"]);
   }
+  if (id === "linux") {
+    if (platform === "darwin") return `The Linux edition runs on Linux with a graphical session. On a Mac, use setupvibe macos. Found: ${host}.`;
+    if (platform === "win32") return `The Linux edition runs on Linux with a graphical session. On Windows, use setupvibe windows. Found: ${host}.`;
+    if (platform !== "linux") return `The Linux edition requires Debian, Ubuntu, Linux Mint or Zorin. Found: ${host}.`;
+    if (system.system === "omarchy") return "Omarchy detected. The Linux edition does not run on Omarchy: use setupvibe omarchy or setupvibe edition set omarchy.";
+    if (system.system === "wsl") return "The Linux edition does not run inside WSL. Use setupvibe remote inside the distribution.";
+  }
   if (id === "remote" && (platform !== "linux" || !["debian", "ubuntu"].includes(system.id))) return `The Remote edition requires Debian or Ubuntu. Found: ${host}.`;
   if (id === "omarchy" && system.system !== "omarchy") return "The Omarchy edition requires Omarchy (/usr/share/omarchy).";
   if (id === "server" && platform !== "linux") return "The Server edition runs on Linux only.";
@@ -71,31 +76,24 @@ export function editionChange(before: EditionId | undefined, after: EditionId): 
 }
 
 /**
- * Saves the default edition. Leaving Desktop keeps a copy of the previous
- * choice in backups/edition.desktop.*; the root refusal does not apply on
- * Windows, where an elevated shell is not root.
+ * Saves the default edition. The root refusal does not apply on Windows,
+ * where an elevated shell is not root.
  */
 export function saveEdition(id: EditionId): void {
   if (isRoot() && id !== "server" && process.platform !== "win32") throw new AppError(ExitCode.ROOT, `The ${id} edition does not run as root.`);
   const refusal = editionRefusal(id, detectSystem((edition(id).inventory as Inventory).systems));
   if (refusal) throw new AppError(ExitCode.UNSUPPORTED_SYSTEM, refusal);
   const previous = readState<Record<string, unknown>>("edition.json", {});
-  if (previous.edition === "desktop" && id !== "desktop") backupFile(statePath("edition.json"), "edition.desktop.json");
   writeState("edition.json", { ...previous, edition: id });
 }
 
 export const editionCommand: Command = {
   name: "edition",
   description: "Show the edition saved for this user.",
-  examples: ["setupvibe edition", "setupvibe edition --json", "setupvibe edition set remote", "setupvibe edition set macos", "setupvibe edition set windows", "setupvibe edition set omarchy"],
+  examples: ["setupvibe edition", "setupvibe edition --json", "setupvibe edition set remote", "setupvibe edition set macos", "setupvibe edition set windows", "setupvibe edition set omarchy", "setupvibe edition set linux"],
   exitCodes: [ExitCode.CONFIG],
   run: () => {
     const current = savedEdition();
-    if (current === "desktop") {
-      const successor = desktopSuccessor(detectSystem(ALL_SYSTEMS));
-      const hint = successor ? `To use ${successor}, run setupvibe edition set ${successor}.` : "Keep the Desktop compatibility edition on this system.";
-      return { data: { edition: current, successor: successor ?? null }, text: `Saved edition: desktop. ${hint}` };
-    }
     return { data: { edition: current ?? null }, text: current ? `Saved edition: ${current}` : `No edition saved. ${EDITION_REQUIRED}` };
   },
   subcommands: [{
@@ -103,7 +101,7 @@ export const editionCommand: Command = {
     description: "Show what changes and save the default edition for this user.",
     arguments: [{ name: "edition", required: true, values: EDITIONS, description: "Edition used by the TUI and by commands that omit the edition." }],
     exitCodes: [ExitCode.ROOT, ExitCode.UNSUPPORTED_SYSTEM],
-    examples: ["setupvibe edition set remote", "setupvibe edition set macos", "setupvibe edition set windows", "setupvibe edition set omarchy", "setupvibe edition set remote --json"],
+    examples: ["setupvibe edition set remote", "setupvibe edition set macos", "setupvibe edition set windows", "setupvibe edition set omarchy", "setupvibe edition set linux", "setupvibe edition set remote --json"],
     run: (ctx) => {
       const id = ctx.args[0];
       if (!isEdition(id)) throw new AppError(ExitCode.USAGE, EDITION_REQUIRED);

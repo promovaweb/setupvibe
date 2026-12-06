@@ -284,10 +284,11 @@ The single context covers the project overview and version references, architect
 ## SetupVibe 2 (`v2` branch)
 
 On the `v2` branch, read [V2.md](V2.md) before changing anything in
-`shared/`, `desktop/`, `server/`, `omarchy/`, `remote/` or `scripts/`. SetupVibe 2
-uses Termfy and compiles to one Bun executable, `setupvibe`, with Desktop,
-Server, Omarchy and Remote editions. Use Bun 1.4.5 or later and the OpenTUI
-version in `bun.lock` (0.9.9). Run `bun run validate` to check, test and
+`shared/`, `linux/`, `server/`, `omarchy/`, `remote/`, `platforms/` or `scripts/`.
+SetupVibe 2 uses Termfy and compiles to one Bun executable, `setupvibe`, with
+seven editions, one per kind of machine: `remote`, `macos`, `windows`, `wsl`,
+`omarchy`, `linux` and `server`. `desktop` is not a v2 edition (spec 0026).
+Use Bun 1.4.5 or later and the OpenTUI version in `bun.lock` (0.9.9). Run `bun run validate` to check, test and
 build it. Commands use `setupvibe <edition> <command>`, and the user saves
 a default with `setupvibe edition set`. Every SetupVibe file URL in the v2
 code points at the `v2` branch through `shared/repo.ts`. On this branch,

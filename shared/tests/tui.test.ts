@@ -1,12 +1,12 @@
 import omarchyJson from "../../omarchy/inventory.json";
 /** SetupVibe TUI: inventory model, checklist, doctor and the rendered screens (spec section 10). */
-import "../../desktop/src/edition.ts";
+import "../../linux/src/edition.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
-import desktopJson from "../../desktop/inventory.json";
+import developmentJson from "../../linux/inventory.json";
 import type { Inventory } from "../inventory";
 import { setupvibeFindings } from "../ops/maintenance";
 import { findingFix, findingText, tailscaleState, tr } from "../tui/i18n";
@@ -14,7 +14,7 @@ import { inventoryModel, markable, planFromEnvelope, rowLabel, userChecklist } f
 import { HOME_VARIABLE } from "../core/config/paths";
 import { mountTui } from "../core/tui/index";
 
-const desktop = desktopJson as Inventory;
+const development = developmentJson as Inventory;
 
 describe("inventory model", () => {
   test("one category per inventory category, with statuses", () => {
@@ -27,14 +27,14 @@ describe("inventory model", () => {
   });
 
   test("rows show the mark, the status and the pinned version", () => {
-    const row = inventoryModel(desktop, "debian", false, [], "pt-BR", () => undefined).find((c) => c.id === "languages")!.rows.find((r) => r.item.id === "node")!;
+    const row = inventoryModel(development, "debian", false, [], "pt-BR", () => undefined).find((c) => c.id === "languages")!.rows.find((r) => r.item.id === "node")!;
     expect(rowLabel(row, true)).toStartWith("[x] ○ node");
     expect(rowLabel(row, false)).toContain("24.22.3");
     expect(row.method).toBe("mise node");
   });
 
   test("an item found outside the mise folders shows other and its path", () => {
-    const rows = inventoryModel(desktop, "debian", false, [], "pt-BR", (i) => (i.id === "node" ? "/usr/bin/node" : undefined)).find((c) => c.id === "languages")!.rows;
+    const rows = inventoryModel(development, "debian", false, [], "pt-BR", (i) => (i.id === "node" ? "/usr/bin/node" : undefined)).find((c) => c.id === "languages")!.rows;
     const node = rows.find((r) => r.item.id === "node")!;
     expect(node.status).toBe("other");
     expect(node.elsewhere).toBe("/usr/bin/node");
@@ -42,7 +42,7 @@ describe("inventory model", () => {
   });
 
   test("the installed version comes from the selection", () => {
-    const rows = inventoryModel(desktop, "debian", false, [{ id: "node", version: "24.0.0" }], "pt-BR", () => undefined).find((c) => c.id === "languages")!.rows;
+    const rows = inventoryModel(development, "debian", false, [{ id: "node", version: "24.0.0" }], "pt-BR", () => undefined).find((c) => c.id === "languages")!.rows;
     expect(rows.find((r) => r.item.id === "node")!.installed).toBe("24.0.0");
   });
 
@@ -58,7 +58,7 @@ describe("inventory model", () => {
   });
 
   test("system, init and unavailable items cannot be marked", () => {
-    const rows = inventoryModel(desktop, "windows", false, []).flatMap((c) => c.rows);
+    const rows = inventoryModel(development, "windows", false, []).flatMap((c) => c.rows);
     expect(markable(rows.find((r) => r.item.id === "php")!)).toBe(false);
     expect(markable(rows.find((r) => r.item.id === "mise")!)).toBe(false);
     expect(markable(rows.find((r) => r.item.id === "node")!)).toBe(true);
@@ -83,7 +83,7 @@ describe("user checklist", () => {
 
 describe("doctor", () => {
   test("reports pending init, failing and outdated items with the fix", () => {
-    const findings = setupvibeFindings({ inventory: desktop, supported: undefined, init: undefined, selection: [{ id: "go", version: "1.0.0" }, { id: "node", version: "24.22.3", status: "fail" }], rcHasBlock: false, exists: () => true });
+    const findings = setupvibeFindings({ inventory: development, supported: undefined, init: undefined, selection: [{ id: "go", version: "1.0.0" }, { id: "node", version: "24.22.3", status: "fail" }], rcHasBlock: false, exists: () => true });
     const byId = (id: string) => findings.find((f) => f.id === id)!;
     expect(byId("init").level).toBe("fail");
     expect(byId("init").fix).toBe("setupvibe init");

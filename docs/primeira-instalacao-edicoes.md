@@ -63,20 +63,20 @@ O login interativo mostra o QR e a URL no terminal. Na TUI, abra Tailscale e use
 
 Depois do pareamento, publique um serviço de loopback com `setupvibe remote tailscale serve add --port 3000 --path /app`. Confira com `setupvibe remote tailscale serve list` e retire a rota com `setupvibe remote tailscale serve remove --path /app`. HTTPS exige suporte a certificados no provedor da tailnet. Para servir HTTP dentro de uma rede privada de laboratório, passe `--http` tanto ao adicionar quanto ao remover.
 
-## Primeira configuração na pré-release 2.0.0-dev.34
+## Primeira configuração no Linux com interface gráfica
 
-Nessa pré-release o registro aceita `desktop`, `server` e `omarchy`. Na VPS de desenvolvimento, no Mac, no Windows ou no Debian já instalado no WSL, o caminho atual usa `desktop`. No Omarchy use `omarchy` em cada linha. Para a VPS atual, entrar com um usuário comum com acesso a sudo. O atual `desktop init` recusa root. Se a imagem só forneceu root, criar o usuário de trabalho pela administração da VPS antes deste fluxo.
+Num PC com Debian, Ubuntu, Linux Mint ou Zorin e sessão gráfica, use a edição `linux`. No Mac use `macos`, no Windows use `windows`, no Debian do WSL ou do QEMU use `remote` dentro do convidado e no Omarchy use `omarchy` em cada linha. Entre com uma conta comum: o `linux init` recusa root.
 
 ```text
-setupvibe desktop system
-setupvibe desktop init --dry-run
-setupvibe desktop init
-setupvibe desktop doctor --json
-setupvibe desktop list
-setupvibe desktop tui
+setupvibe linux system
+setupvibe linux init --dry-run
+setupvibe linux init
+setupvibe linux doctor --json
+setupvibe linux list
+setupvibe linux tui
 ```
 
-O `desktop init` dessa pré-release instala os itens marcados `initOnly`, pergunta a identidade Git quando aplicável e registra a inicialização. A base completa, a criação do usuário durante o preparo e o percurso de rede descritos a seguir são requisitos para a próxima edição. O antigo `auto` pode selecionar todo o inventário quando executado sem perfil. O nome `server` seleciona o produto de operação com recursos de segurança e Swarm. [Implementação do init](../shared/commands/init.ts) e [guia da pré-release](user/01-instalacao-e-primeiro-uso.md).
+O `linux init` confere os requisitos e instala os pré-requisitos (dependências de compilação e mise). O nome `server` seleciona o produto de operação com recursos de segurança e Swarm. [Implementação do init](../shared/commands/init.ts) e [guia do usuário](user/01-instalacao-e-primeiro-uso.md).
 
 ## Primeira configuração especificada
 
