@@ -154,13 +154,15 @@ function parseFailures(all: Example[]): Array<{ file: string; line: number; text
     import { readFileSync } from "node:fs";
     const parser = await import(${JSON.stringify(pathToFileURL(join(repo, "shared/core/cli/parser.ts")).href)});
     const registry = await import(${JSON.stringify(pathToFileURL(join(repo, "shared/core/cli/commands.ts")).href)});
+    const { ecosystemArgv } = await import(${JSON.stringify(pathToFileURL(join(repo, "shared/commands/ecosystem.ts")).href)});
     try { await import(${JSON.stringify(pathToFileURL(join(repo, "remote/src/edition.ts")).href)}); } catch {}
     try { await import(${JSON.stringify(pathToFileURL(join(repo, "desktop/src/edition.ts")).href)}); } catch {}
     const { selectEdition } = await import(${JSON.stringify(pathToFileURL(join(repo, "shared/core/app/edition.ts")).href)});
     selectEdition("remote");
     const failures = [];
     for (const item of JSON.parse(readFileSync(${JSON.stringify(casesFile)}, "utf8"))) {
-      try { parser.parse(registry.root, item.argv); }
+      // Same order as the CLI: skill -- <args> is rewritten before parsing.
+      try { parser.parse(registry.root, ecosystemArgv(item.argv)); }
       catch (error) { failures.push({ ...item, error: error instanceof Error ? error.message : String(error) }); }
     }
     process.stdout.write(JSON.stringify(failures));

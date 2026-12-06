@@ -4,7 +4,22 @@
  * Imports each command from `commands/` and builds the tree. To add a new
  * command, import it and append it to `subcommands`. The order defines the
  * display order in `--help` and in the OpenCLI description.
+ *
+ * Each edition gets the commands of its capabilities (EDITION_CAPABILITIES):
+ * `shell`, `user`, `migrate`, `security`, `swarm` and the Remote
+ * `tailscale` only appear where the capability exists. The WSL edition keeps
+ * the common commands and adds `doctor`, `init`, `distro`, `list` and `check`
+ * for the Windows host. Omarchy adds `qemu` with its `qemu` capability.
+ *
+ * Remote, macOS and Omarchy offer the Promovaweb catalog in `list` and
+ * `install`. Those three and Windows manage skills by agent and scope with
+ * the catalog `skill` command. Omarchy also gets `pack`.
  */
+import { edition } from "../app/edition.ts";
+import { catalogCommands, ecosystemSkillCommand } from "../../commands/ecosystem.ts";
+import { omarchyPackCommand } from "../../commands/omarchy-pack.ts";
+import { qemuCommand } from "../../commands/virtualization.ts";
+import { wslHostCommands } from "../../../platforms/wsl-commands.ts";
 import { manifest } from "../app/manifest.ts";
 import { aboutCommand } from "./commands/about.ts";
 import { configCommand } from "./commands/config.ts";
@@ -32,17 +47,45 @@ import type { Command } from "./registry.ts";
 export const root: Command = {
   name: manifest.bin,
   get description() { return manifest.description; },
-  get subcommands() { return [editionCommand, tuiCommand, systemCommand, manifest.edition === "remote" ? remoteInitCommand : initCommand, autoCommand, ...(manifest.edition === "remote" ? [remoteTailscaleCommand] : []), ...inventoryCommands(), checkCommand, shellCommand, ...(manifest.edition === "omarchy" ? [] : [migrateCommand]), upgradeCommand, skillCommand, reportCommand, selfCommand, sshCommand, userCommand, ...(["desktop", "server"].includes(manifest.edition) ? [securityCommand] : []), ...(manifest.edition === "server" ? [swarmCommand] : []), aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root)]; },
-  examples: [
-    `${manifest.bin}`,
-    `${manifest.bin} system`,
-    `${manifest.bin} init --dry-run`,
-    `${manifest.bin} auto --profile essencial --dry-run`,
-    `${manifest.bin} list --category ai`,
-    `${manifest.bin} install docker node`,
-    `${manifest.bin} doctor --fix`,
-    `${manifest.bin} migrate --dry-run`,
-    `${manifest.bin} mcp`,
-    `${manifest.bin} --skill`,
-  ],
+  get subcommands() {
+    const { id, capabilities } = edition();
+    const has = (capability: (typeof capabilities)[number]) => capabilities.includes(capability);
+    if (id === "wsl") {
+      // The host keeps its settings, but the Linux stack import and export belong to the Remote edition in the distribution.
+      const settings: Command = { ...configCommand, subcommands: configCommand.subcommands?.filter((cmd) => !["import", "export"].includes(cmd.name)) };
+      return [editionCommand, tuiCommand, systemCommand, upgradeCommand, reportCommand, aboutCommand, settings, credentialsCommand, mcpCommand, ...wslHostCommands, createSkillCommand(() => root), createCompletionCommand(() => root)];
+    }
+    const catalog = id === "remote" || id === "macos" || id === "omarchy";
+    const catalogSkills = catalog || id === "windows";
+    return [
+      editionCommand, tuiCommand, systemCommand, id === "remote" ? remoteInitCommand : initCommand, autoCommand,
+      ...(has("tailscale-serve") ? [remoteTailscaleCommand] : []),
+      ...(catalog ? catalogCommands(inventoryCommands()) : inventoryCommands()), checkCommand,
+      ...(has("shell") ? [shellCommand] : []),
+      ...(has("migrate") ? [migrateCommand] : []),
+      upgradeCommand, catalogSkills ? ecosystemSkillCommand : skillCommand, reportCommand, selfCommand, sshCommand,
+      ...(has("qemu") ? [qemuCommand, omarchyPackCommand] : []),
+      ...(has("user") ? [userCommand] : []),
+      ...(has("security") ? [securityCommand] : []),
+      ...(has("swarm") ? [swarmCommand] : []),
+      aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root),
+    ];
+  },
+  get examples() {
+    if (manifest.edition === "wsl") {
+      return [`${manifest.bin} system`, `${manifest.bin} tui`, `${manifest.bin} mcp --list --json`, `${manifest.bin} --skill reference`];
+    }
+    return [
+      `${manifest.bin}`,
+      `${manifest.bin} system`,
+      `${manifest.bin} init --dry-run`,
+      `${manifest.bin} auto --profile essencial --dry-run`,
+      `${manifest.bin} list --category ai`,
+      `${manifest.bin} install docker node`,
+      `${manifest.bin} doctor --fix`,
+      ...(edition().capabilities.includes("migrate") ? [`${manifest.bin} migrate --dry-run`] : []),
+      `${manifest.bin} mcp`,
+      `${manifest.bin} --skill`,
+    ];
+  },
 };

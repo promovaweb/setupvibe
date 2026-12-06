@@ -46,11 +46,38 @@ D = Desktop, S = Server, O = Omarchy, R = Remote. A check mark means the edition
 | [`migrate`](#migrate) | ✓ | ✓ | – | ✓ |
 | [`upgrade`](#upgrade) | ✓ | ✓ | ✓ | ✓ |
 | [`skill`](#skill) | ✓ | ✓ | ✓ | ✓ |
+| [`skill list`](#skill-list) | – | – | ✓ | ✓ |
+| [`skill install`](#skill-install) | – | – | ✓ | ✓ |
+| [`skill update`](#skill-update) | – | – | ✓ | ✓ |
+| [`skill remove`](#skill-remove) | – | – | ✓ | ✓ |
+| [`skill vercel`](#skill-vercel) | – | – | ✓ | ✓ |
 | [`report`](#report) | ✓ | ✓ | ✓ | ✓ |
 | [`self`](#self) | ✓ | ✓ | ✓ | ✓ |
 | [`self uninstall`](#self-uninstall) | ✓ | ✓ | ✓ | ✓ |
 | [`ssh`](#ssh) | ✓ | ✓ | ✓ | ✓ |
 | [`ssh copy-id`](#ssh-copy-id) | ✓ | ✓ | ✓ | ✓ |
+| [`qemu`](#qemu) | – | – | ✓ | – |
+| [`qemu doctor`](#qemu-doctor) | – | – | ✓ | – |
+| [`qemu init`](#qemu-init) | – | – | ✓ | – |
+| [`qemu iso`](#qemu-iso) | – | – | ✓ | – |
+| [`qemu iso list`](#qemu-iso-list) | – | – | ✓ | – |
+| [`qemu iso fetch`](#qemu-iso-fetch) | – | – | ✓ | – |
+| [`qemu vm`](#qemu-vm) | – | – | ✓ | – |
+| [`qemu vm list`](#qemu-vm-list) | – | – | ✓ | – |
+| [`qemu vm status`](#qemu-vm-status) | – | – | ✓ | – |
+| [`qemu vm create`](#qemu-vm-create) | – | – | ✓ | – |
+| [`qemu vm start`](#qemu-vm-start) | – | – | ✓ | – |
+| [`qemu vm stop`](#qemu-vm-stop) | – | – | ✓ | – |
+| [`qemu vm eject`](#qemu-vm-eject) | – | – | ✓ | – |
+| [`qemu vm console`](#qemu-vm-console) | – | – | ✓ | – |
+| [`qemu vm provision`](#qemu-vm-provision) | – | – | ✓ | – |
+| [`qemu vm remove`](#qemu-vm-remove) | – | – | ✓ | – |
+| [`pack`](#pack) | – | – | ✓ | – |
+| [`pack list`](#pack-list) | – | – | ✓ | – |
+| [`pack show`](#pack-show) | – | – | ✓ | – |
+| [`pack install`](#pack-install) | – | – | ✓ | – |
+| [`pack update`](#pack-update) | – | – | ✓ | – |
+| [`pack remove`](#pack-remove) | – | – | ✓ | – |
 | [`user`](#user) | ✓ | ✓ | ✓ | ✓ |
 | [`user list`](#user-list) | ✓ | ✓ | ✓ | ✓ |
 | [`user create`](#user-create) | ✓ | ✓ | ✓ | ✓ |
@@ -568,6 +595,8 @@ setupvibe desktop upgrade --check
 
 Run the Vercel skills CLI. Pass its arguments after `--`.
 
+On Omarchy and Remote, the group also manages the skills catalog by agent and scope, with `skill list`, `skill install`, `skill update` and `skill remove`; forwarding to the Vercel CLI still uses `skill --`.
+
 ```bash
 setupvibe <edition> skill -- [args]... [options]
 ```
@@ -584,6 +613,147 @@ Exit codes `0`, `1`, `2`.
 
 ```bash
 setupvibe desktop skill -- list
+```
+
+### `skill list`
+
+List catalog skills with revision, state and destination for one agent and scope.
+
+```bash
+setupvibe <edition> skill list [id] [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | whole catalog | no | O, R | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O, R | Agent that reads the skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O, R | Project of the current folder or the session account. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`.
+
+#### Example
+
+```bash
+setupvibe omarchy skill list --agent claude-code
+```
+
+### `skill install`
+
+Install a catalog skill or group for one agent and scope.
+
+```bash
+setupvibe <edition> skill install <id> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | – | yes | O, R | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O, R | Agent that reads the skill after installation. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O, R | Project of the current folder or the session account. |
+| `--dry-run` | – | flag | `false` | no | O, R | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy skill install promovaweb --dry-run
+```
+
+### `skill update`
+
+Update the skills the agent keeps in the scope to the catalog revision.
+
+```bash
+setupvibe <edition> skill update [id] [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | whole catalog | no | O, R | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O, R | Agent that reads the skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O, R | Project of the current folder or the session account. |
+| `--dry-run` | – | flag | `false` | no | O, R | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy skill update --dry-run
+```
+
+### `skill remove`
+
+Remove the skill or group SetupVibe manages from the agent.
+
+```bash
+setupvibe <edition> skill remove <id> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | – | yes | O, R | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O, R | Agent that reads the skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O, R | Project of the current folder or the session account. |
+| `--dry-run` | – | flag | `false` | no | O, R | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy skill remove herdrfy --dry-run
+```
+
+### `skill vercel`
+
+Internal form of `skill -- <args>`: runs the Vercel skills CLI with the arguments after `--`. It is not shown in the help.
+
+```bash
+setupvibe <edition> skill -- <args>...
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `args` | – | text (repeatable) | – | no | O, R | Skills CLI arguments, after `--`. |
+
+Exit codes `0`, `1`, `2`, `11`.
+
+#### Example
+
+```bash
+setupvibe omarchy skill -- --help
 ```
 
 ### `report`
@@ -697,6 +867,516 @@ Exit codes `0`, `1`, `2`, `6`.
 
 ```bash
 setupvibe desktop ssh copy-id deploy@203.0.113.10
+```
+
+### `qemu`
+
+Create and run Debian virtual machines with KVM on Omarchy.
+
+```bash
+setupvibe <edition> qemu <subcommand> [options]
+```
+
+Exit codes `0`, `1`, `2`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu doctor
+```
+
+### `qemu doctor`
+
+Check KVM, the required programs, memory and disk.
+
+```bash
+setupvibe <edition> qemu doctor
+```
+
+Exit codes `0`, `1`, `2`, `3`, `11`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu doctor --json
+```
+
+### `qemu init`
+
+Install the virtualization programs and check KVM.
+
+```bash
+setupvibe <edition> qemu init [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu init
+```
+
+### `qemu iso`
+
+Query and download the Debian installation media for QEMU.
+
+```bash
+setupvibe <edition> qemu iso <subcommand>
+```
+
+Exit codes `0`, `1`, `2`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu iso list
+```
+
+### `qemu iso list`
+
+List the cached Debian media.
+
+```bash
+setupvibe <edition> qemu iso list
+```
+
+Exit codes `0`, `1`, `2`, `3`, `11`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu iso list --json
+```
+
+### `qemu iso fetch`
+
+Download the Debian netinst image and check its signature and SHA-256.
+
+```bash
+setupvibe <edition> qemu iso fetch debian [--dry-run]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `medium` | – | `debian` | – | yes | O | Medium from the catalog. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu iso fetch debian
+```
+
+### `qemu vm`
+
+Manage the Debian virtual machines with KVM.
+
+```bash
+setupvibe <edition> qemu vm <subcommand> [options]
+```
+
+Exit codes `0`, `1`, `2`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm list
+```
+
+### `qemu vm list`
+
+List the active definitions and the state of each VM.
+
+```bash
+setupvibe <edition> qemu vm list
+```
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm list --json
+```
+
+### `qemu vm status`
+
+Show the process, medium, SSH port and disk of one VM.
+
+```bash
+setupvibe <edition> qemu vm status <name>
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm status dev --json
+```
+
+### `qemu vm create`
+
+Create a VM definition with a persistent disk and the installation medium.
+
+```bash
+setupvibe <edition> qemu vm create <name> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--iso` `<iso>` | – | text | newest cached Debian | no | O | Cached medium ID. |
+| `--cpus` `<count>` | – | integer from 1 to 256 | `2` | no | O | Virtual CPUs. |
+| `--memory` `<size>` | – | `M` or `G`, from 512 MiB to 1 TiB | `4G` | no | O | Memory, such as `4G` or `2048M`. |
+| `--disk` `<size>` | – | `G`, from 2 to 65536 | `30G` | no | O | qcow2 disk size. |
+| `--ssh-port` `<port>` | – | integer from 1024 to 65535 | first free from 2222 | no | O | `127.0.0.1` port forwarded to the guest SSH. |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm create dev
+```
+
+### `qemu vm start`
+
+Start QEMU with KVM and a private network.
+
+```bash
+setupvibe <edition> qemu vm start <name> [--dry-run]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm start dev
+```
+
+### `qemu vm stop`
+
+Request an ACPI shutdown and check that the process exits.
+
+```bash
+setupvibe <edition> qemu vm stop <name> [--dry-run]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm stop dev
+```
+
+### `qemu vm eject`
+
+Remove the medium from the definition so the next boot uses the disk.
+
+```bash
+setupvibe <edition> qemu vm eject <name> [--dry-run]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm eject dev
+```
+
+### `qemu vm console`
+
+Open the VM graphical console through the private socket.
+
+```bash
+setupvibe <edition> qemu vm console <name>
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `8`, `11`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm start dev && setupvibe omarchy qemu vm console dev
+```
+
+### `qemu vm provision`
+
+Check the guest's pinned SSH identity and prepare the Remote edition in it.
+
+```bash
+setupvibe <edition> qemu vm provision <name> --user <login> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<login>` | – | text | – | yes | O | Personal Linux login in the guest. |
+| `--host-key` `<key-or-file>` | – | text | already pinned key | no | O | SSH host public key read on the console, or the path of the `.pub` file. |
+| `--identity` `<file>` | – | text | SSH agent keys | no | O | Local SSH identity file. |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `10`, `11`, `12`, `13`, `30`, `130`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm provision dev --user ana --host-key ~/dev-host.pub
+```
+
+### `qemu vm remove`
+
+Remove a VM definition; the disk stays unless `--delete-disk` is given.
+
+```bash
+setupvibe <edition> qemu vm remove <name> --confirm <name> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm` `<name>` | – | text | – | yes | O | Exact VM name. |
+| `--delete-disk` | – | flag | `false` | no | O | Also deletes the disk and the VM folder. |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm remove dev --confirm dev
+```
+
+### `pack`
+
+Inspect and manage the Promovaweb pack for Omarchy.
+
+```bash
+setupvibe <edition> pack <subcommand> [options]
+```
+
+Exit codes `0`, `1`, `2`.
+
+#### Example
+
+```bash
+setupvibe omarchy pack list
+```
+
+### `pack list`
+
+List the packs and their components.
+
+```bash
+setupvibe <edition> pack list
+```
+
+Exit codes `0`, `1`, `2`.
+
+#### Example
+
+```bash
+setupvibe omarchy pack list --json
+```
+
+### `pack show`
+
+Inspect a pack's files, dependencies, authorship and license.
+
+```bash
+setupvibe <edition> pack show <pack>
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | yes | O | Pack identifier. |
+
+Exit codes `0`, `1`, `2`, `6`.
+
+#### Example
+
+```bash
+setupvibe omarchy pack show promovaweb --json
+```
+
+### `pack install`
+
+Install the selected pack components.
+
+```bash
+setupvibe <edition> pack install <pack> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | yes | O | Pack identifier. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--component` `<ids>` | – | text | all | no | O | Comma-separated component IDs: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan and conflicts before writing. |
+| `--backup-existing` | – | flag | `false` | no | O | Back up into the receipt and replace a different file at the destination. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy pack install promovaweb
+```
+
+### `pack update`
+
+Update managed files that keep their installed contents.
+
+```bash
+setupvibe <edition> pack update <pack> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | yes | O | Pack identifier. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--component` `<ids>` | – | text | all | no | O | Comma-separated component IDs: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan and conflicts before writing. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy pack update promovaweb
+```
+
+### `pack remove`
+
+Remove the selected components and restore the backups.
+
+```bash
+setupvibe <edition> pack remove <pack> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | yes | O | Pack identifier. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--component` `<ids>` | – | text | all | no | O | Comma-separated component IDs: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan and conflicts before writing. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy pack remove promovaweb
 ```
 
 ### `user`

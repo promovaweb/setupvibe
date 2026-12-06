@@ -4,6 +4,43 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.45] - 2026-12-06
+
+Lotes 2, 3 e 4a do pull request #65 (spec 0023), trazidos para a `v2` sem merge.
+
+### Edições
+
+- O binário registra sete edições: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` e `server`. Cada uma mostra só os commands das suas capacidades.
+- Sem edição salva, o Windows usa a edição `windows` e o macOS usa a `macos`. Antes, os dois usavam a `desktop`. O `install.ps1` passa a repassar `windows auto`.
+- Uma edição chamada fora do seu sistema sai com 11 e informa edição, sistema, versão e arquitetura. As edições `windows` e `wsl` são recusadas no Windows Server.
+- `setupvibe edition` com a Desktop salva sugere a edição sucessora. Nada migra sozinho, e a Desktop e a Server continuam funcionando.
+- A Remote deixa de listar itens de interface gráfica e o módulo de segurança, que seguem na Desktop e na Server. Ela exige Debian 12 ou Ubuntu 24.04, ou mais novos.
+- Na edição `wsl`, `auto`, `install`, `update`, `remove`, `skill`, `shell` e `user` saem com 2 e indicam `setupvibe remote <comando>` dentro da distro. O estado da WSL fica em `~/.setupvibe/editions/wsl/`.
+- `install.sh` e `install.ps1` aceitam as sete edições e recusam com 11 a edição que não roda no sistema.
+
+### Catálogo, skills e pack
+
+- `list --category promovaweb` e `install` oferecem dez CLIs `@promovaweb/*` em versão fixa, na Remote, no macOS e na Omarchy. O `auto` não instala essa categoria.
+- `skill list`, `skill install`, `skill update` e `skill remove` administram treze skills fixadas por commit e SHA-256, por agente (`codex`, `claude-code`, `opencode` e `antigravity-cli`) e por escopo (`project` ou `user`). `skill -- <args>` continua repassando ao Vercel Skills.
+- Na Omarchy, `pack list`, `show`, `install`, `update` e `remove` aplicam o pack Promovaweb (tema, wallpaper, plugin de relógio, atalhos e painéis do tmux) com recibo e backup. A remoção preserva o arquivo que a pessoa alterou.
+
+### WSL e QEMU
+
+- Na edição `wsl`: `doctor`, `init`, `list`, `check` e `distro list|install|status|start|stop|shell|provision|export|import|remove` administram o WSL 2 pelo executável do Windows.
+- Na Omarchy: `qemu doctor`, `qemu init`, `qemu iso list|fetch` e `qemu vm list|status|create|start|stop|eject|console|provision|remove` administram máquinas com KVM. A mídia Debian é conferida por assinatura GPG e SHA-256, e a chave SSH do convidado é fixada por máquina.
+- Toda ação de escrita de WSL e de QEMU aceita `--dry-run`, que mostra os passos do mesmo plano da execução sem gravar nada.
+- Essas operações ainda não foram homologadas em Windows 11 com WSL 2 nem em Omarchy com KVM. As telas da TUI e as tools do MCP chegam nos próximos lotes.
+
+### Correções
+
+- A saída do CLI lida por pipe não é mais cortada em 64 KiB. O `--opencli` das edições maiores chegava incompleto em parte das leituras.
+
+### Validação
+
+- `bun run validate` com 659 testes aprovados; `--help` e `--opencli` nas sete edições; `scripts/container-test.ts --system debian:13` aprovado; `install.ps1` conferido num contêiner com PowerShell.
+
+---
+
 ## [v2.0.0-dev.44] - 2026-12-06
 
 Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.

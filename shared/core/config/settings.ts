@@ -24,6 +24,9 @@ export interface SettingDefinition {
   values?: readonly string[];
 }
 
+/** TUI tabs every edition has. The wsl and qemu tabs join with spec 0023, batch 4. */
+export const STANDARD_TABS = ["overview", "inventory", "user", "doctor", "logs", "tailscale", "machine", "about"] as const;
+
 /** Schema of the keys the skeleton recognizes. */
 export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
   {
@@ -43,7 +46,7 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     key: "tui.initialTab",
     type: "enum",
     default: "overview",
-    values: ["overview", "inventory", "user", "doctor", "logs", "tailscale", "machine", "about"],
+    values: STANDARD_TABS,
     description: "Tab opened when the TUI starts; overview is the Home tab.",
   },
   {

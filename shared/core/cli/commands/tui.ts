@@ -3,6 +3,7 @@
  * Without arguments the binary already opens the TUI; this command exists
  * for scripts and to allow `--tab` regardless of the configuration.
  */
+import { STANDARD_TABS } from "../../config/settings.ts";
 import { manifest } from "../../app/manifest.ts";
 import { ExitCode } from "../../app/exit-codes.ts";
 import { error } from "../../app/errors.ts";
@@ -14,7 +15,7 @@ export const tuiCommand: Command = {
   options: [
     {
       name: "--tab",
-      argument: { name: "tab", values: ["overview", "inventory", "user", "doctor", "logs", "tailscale", "machine", "about"] },
+      argument: { name: "tab", values: STANDARD_TABS },
       description: "Initial tab. Overrides tui.initialTab from settings.json.",
     },
   ],

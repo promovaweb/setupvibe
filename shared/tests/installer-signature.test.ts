@@ -233,6 +233,8 @@ function runPowerShell(fixture: Fixture, options: { version?: string } = {}) {
     "$ErrorActionPreference = 'Stop'",
     "$env:PROCESSOR_ARCHITECTURE = 'AMD64'",
     "$env:PROCESSOR_ARCHITEW6432 = ''",
+    // Desktop skips the Windows client check, which a Linux or macOS pwsh cannot answer.
+    "$env:SETUPVIBE_EDITION = 'desktop'",
     "$env:SETUPVIBE_CHANNEL = 'stable'",
     "$env:SETUPVIBE_INSTALL_DRY_RUN = ''",
     `$env:SETUPVIBE_VERSION = '${version}'`,

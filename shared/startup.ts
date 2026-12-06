@@ -21,7 +21,8 @@ const METADATA_FLAGS = [...HELP_VERSION_FLAGS, "--skill", "--opencli"];
 
 export function metadataOnly(argv: string[], flags = METADATA_FLAGS): boolean {
   const end = argv.indexOf("--");
-  return argv.slice(0, end < 0 ? argv.length : end).some((arg) => flags.includes(arg));
+  // --skill=<topic> is the same metadata request as --skill <topic>.
+  return argv.slice(0, end < 0 ? argv.length : end).some((arg) => flags.includes(arg) || (flags.includes("--skill") && arg.startsWith("--skill=")));
 }
 
 export function rootRefusal(argv: string[], root: boolean, platform = process.platform, id = manifest.edition): string | undefined {
@@ -53,7 +54,7 @@ export async function startup(argv: string[], id: EditionId, options: { chooseEd
       process.stderr.write("! Omarchy detected. Use setupvibe omarchy or setupvibe edition set omarchy.\n");
     }
     const unsupported = editionRefusal(id, system);
-    if (unsupported) throw new AppError(ExitCode.UNSUPPORTED_SYSTEM, unsupported);
+    if (unsupported) throw new AppError(ExitCode.UNSUPPORTED_SYSTEM, unsupported, { edition: id, system: system.id, version: system.version, arch: system.arch });
     const refusal = rootRefusal(argv, isRoot(), process.platform, id);
     // No arguments in a pipe print help; no-argument TUI obeys the root guard.
     if (refusal && (!runningTui || argv.length || process.stdin.isTTY)) throw new AppError(ExitCode.ROOT, refusal);

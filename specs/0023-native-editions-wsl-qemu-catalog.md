@@ -120,9 +120,11 @@ Toda escrita parte de `dry_run: true`. Aplicar exige `dry_run: false` e `confirm
 
 - [x] Descrever na Design e na Surface desta spec o que a branch `feat/edicoes-nativas` traz `#termfy-docs`
 - [x] Lote 1: correções transversais na `v2` `#termfy-cli`
-- [ ] Lote 2: registro das sete edições, recusa no Windows Server e estado da WSL `#termfy-cli`
-- [ ] Lote 3: catálogo de CLIs e skills e pack visual removível `#termfy-cli`
-- [ ] Lote 4: gestão do WSL 2 e do QEMU, com as telas `wsl` e `qemu` `#termfy-cli` `#termfy-tui`
+- [x] Lote 2: registro das sete edições, recusa no Windows Server e estado da WSL `#termfy-cli`
+- [x] Lote 3: catálogo de CLIs e skills e pack visual removível `#termfy-cli`
+- [x] Lote 4a: commands de WSL 2 e de QEMU, com `--dry-run` nas ações de escrita `#termfy-cli`
+- [ ] Lote 4b: telas `wsl` e `qemu`, cartão na Home e `tui.initialTab` `#termfy-tui`
+- [ ] Conferir com cosign, no host, o `SHA256SUMS` do binário enviado à distro ou à VM `#termfy-cli`
 - [ ] Lote 5: hosts nativos macOS e Windows `#termfy-cli`
 - [ ] Lote 6: conferência de edição, alvo e confirmação nas tools `#termfy-mcp`
 - [ ] Exit codes e options obrigatórias declarados em todo command novo `#termfy-cli`
@@ -132,7 +134,7 @@ Toda escrita parte de `dry_run: true`. Aplicar exige `dry_run: false` e `confirm
 ## Tests
 
 - [ ] `bun run validate` e teste em contêiner Debian 13 a cada lote
-- [ ] `setupvibe <edição> --help` e `--opencli` nas sete edições
+- [x] `setupvibe <edição> --help` e `--opencli` nas sete edições
 - [ ] Quadros de referência das telas `wsl` e `qemu` nos tamanhos da `TUI.md`
 - [ ] O workflow recusa as operações de Windows e WSL no Windows Server
 - [ ] `macos init` duas vezes no runner, com a segunda rodada sem alterações
@@ -149,3 +151,7 @@ Toda escrita parte de `dry_run: true`. Aplicar exige `dry_run: false` e `confirm
 - 2026-12-06: o subagente do lote 1 corrompeu o `install.ps1` numa substituição com `$'`. O orquestrador consertou e conferiu a sintaxe num contêiner com PowerShell. Como a máquina não tem `pwsh`, todo lote que tocar `.ps1` passa por essa conferência.
 - Aguardam o Luiz: conteúdo do pack Promovaweb, lista de CLIs e skills do catálogo e quem homologa em Windows 11 e em Omarchy.
 - A trava de virtualização usa `bun:sqlite` e só foi exercitada no runner Windows Server, que recusa as operações. Conferir no binário compilado durante a homologação.
+- 2026-12-06: lotes 2, 3 e 4a entregues em v2.0.0-dev.45. Lote 2 e lote 4a por subagentes Claude Opus 5.5, lote 3 por Codex, manuais por um terceiro Opus; o orquestrador ligou os commands no registro. `distro` ficou só na edição `wsl`.
+- 2026-12-06: Windows e macOS usam por enquanto `init` e `doctor` da Desktop, e o Windows fica com três itens no inventário até o kit nativo do lote 5. macOS, Windows e WSL ainda não têm manual próprio (`<edição>/docs/cli.md`).
+- 2026-12-06: a saída do CLI por pipe era cortada em 64 KiB. A primeira correção, por espera do stream, não resolveu no Bun; ficou a escrita síncrona completa em `shared/core/cli/index.ts`.
+- Pendências apontadas pelos subagentes: descrição em pt-BR dos itens do catálogo está em inglês; `ecosystemArgv` não reconhece option global com valor antes de `skill`; falha de rede no `qemu iso fetch` sai com 3, e não com 5; chave Debian CD expirada (`EXPKEYSIG`) é aceita; não há command para trocar a chave de host fixada de uma VM; plugins do zsh e ajustes do Docker ainda olham só para `desktop` e `remote`.

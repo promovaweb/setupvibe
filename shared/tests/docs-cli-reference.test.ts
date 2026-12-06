@@ -5,6 +5,7 @@ import { join } from "node:path";
 import "../../desktop/src/edition.ts";
 import "../../server/src/edition.ts";
 import "../../omarchy/src/edition.ts";
+import "../../platforms/editions.ts";
 import { EDITIONS, withEdition } from "../core/app/edition.ts";
 import { root } from "../core/cli/commands.ts";
 import { GLOBAL_OPTIONS, SKILL_TOPICS, type Command } from "../core/cli/registry.ts";
@@ -55,7 +56,10 @@ function examples(body: string, heading: string): string[] {
   return blocks;
 }
 
-for (const id of EDITIONS) {
+// macOS, Windows and WSL get their generated cli.md when the orchestrator regenerates the reference (spec 0023).
+const MANUALS = EDITIONS.filter((id) => !["macos", "windows", "wsl"].includes(id));
+
+for (const id of MANUALS) {
   const editionBin = "setupvibe " + id;
   const commands = withEdition(id, () => commandPaths(root));
   for (const doc of [

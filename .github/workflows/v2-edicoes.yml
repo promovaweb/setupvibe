@@ -1,0 +1,63 @@
+name: Edições do SetupVibe 2
+
+# Contracts of the seven editions (spec 0023, batch 2) on every host family,
+# and the refusal of the Windows and WSL editions on Windows Server.
+on:
+  pull_request:
+    branches: [v2]
+  push:
+    branches: [v2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contratos:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-26, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Contratos das edições
+        run: bun test shared/tests/platform-editions.test.ts shared/tests/edition-dispatch.test.ts
+      - name: Ajuda e OpenCLI das sete edições
+        shell: bash
+        run: |
+          exe=./dist/setupvibe
+          if [ "$RUNNER_OS" = Windows ]; then exe=./dist/setupvibe.exe; fi
+          for edition in remote macos windows wsl omarchy desktop server; do
+            "$exe" "$edition" --help > /dev/null
+            "$exe" "$edition" --opencli > /dev/null
+          done
+      - name: Edição macOS no runner macOS
+        if: runner.os == 'macOS'
+        run: ./dist/setupvibe macos system --json --no-update-check
+      - name: Recusa das edições Windows e WSL no Windows Server
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($edition in @('windows', 'wsl')) {
+            $out = & .\dist\setupvibe.exe $edition system --no-update-check --json | Out-String
+            if ($LASTEXITCODE -ne 11) { throw "Unexpected exit code $LASTEXITCODE for $edition on Windows Server" }
+            $details = ($out | ConvertFrom-Json).error.details
+            if ($details.edition -ne $edition -or $details.system -ne 'windows') { throw "Missing refusal context for $edition" }
+          }
+          $env:SETUPVIBE_INSTALL_DRY_RUN = '1'
+          $env:SETUPVIBE_VERSION = (Get-Content ./package.json -Raw | ConvertFrom-Json).version
+          foreach ($edition in @('windows', 'wsl')) {
+            $env:SETUPVIBE_EDITION = $edition
+            pwsh -NoProfile -File ./install.ps1
+            if ($LASTEXITCODE -ne 11) { throw "install.ps1 must refuse $edition on Windows Server" }
+          }
+          exit 0

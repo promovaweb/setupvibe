@@ -29,6 +29,8 @@ export interface DetectedSystem {
   version: string;
   /** Normalized architecture, or the raw value when unsupported. */
   arch: Arch | string;
+  /** Windows ProductType from the registry: WinNT marks a client system, ServerNT and LanmanNT a server. */
+  windowsProduct?: string;
   wsl: boolean;
   headless: boolean;
   publicIp: boolean;
@@ -192,6 +194,14 @@ export function unsupportedReason(system: System | undefined, version: string, a
   return undefined;
 }
 
+/** Reads ProductType from the Windows registry; undefined when reg.exe is missing or silent. */
+function windowsProductType(): string | undefined {
+  const reg = Bun.which("reg.exe");
+  if (!reg) return undefined;
+  const result = Bun.spawnSync([reg, "query", "HKLM\\SYSTEM\\CurrentControlSet\\Control\\ProductOptions", "/v", "ProductType"], { timeout: 3000 });
+  return result.stdout?.toString().match(/ProductType\s+REG_SZ\s+(\S+)/i)?.[1];
+}
+
 function readText(path: string): string {
   try {
     return readFileSync(path, "utf8");
@@ -222,7 +232,8 @@ function macosVersion(): string {
 export function detectSystem(allowed: readonly System[]): DetectedSystem {
   const env = process.env;
   const platform = osPlatform();
-  const arch = normalizeArch(osArch());
+  // A 32-bit process on 64-bit Windows reports the host architecture in PROCESSOR_ARCHITEW6432.
+  const arch = normalizeArch((platform === "win32" ? env.PROCESSOR_ARCHITEW6432 ?? env.PROCESSOR_ARCHITECTURE : undefined)?.toLowerCase() ?? osArch());
   const tty = Boolean(process.stdin.isTTY && process.stdout.isTTY);
   const headless = isHeadless(env, platform, tty);
   const publicIp = hasPublicIp();
@@ -232,6 +243,7 @@ export function detectSystem(allowed: readonly System[]): DetectedSystem {
   let name = platform as string;
   let version = "";
   let wsl = false;
+  let windowsProduct: string | undefined;
   let distro: DetectedSystem["distro"];
 
   if (platform === "linux") {
@@ -253,6 +265,7 @@ export function detectSystem(allowed: readonly System[]): DetectedSystem {
     id = "windows";
     version = osRelease().split(".")[2] ?? "";
     name = `Windows build ${version}`;
+    windowsProduct = windowsProductType();
   }
 
   return {
@@ -264,10 +277,12 @@ export function detectSystem(allowed: readonly System[]): DetectedSystem {
     wsl,
     headless,
     publicIp,
+    ...(windowsProduct ? { windowsProduct } : {}),
     variant: variantOf(headless, publicIp),
     unsupportedReason: !system && id.toLowerCase() === "arch"
       ? "Arch Linux without Omarchy is not supported."
-      : unsupportedReason(system, version, arch, allowed),
+      // Inside WSL the distribution itself must also meet the Debian or Ubuntu minimum.
+      : unsupportedReason(system, version, arch, allowed) ?? (system === "wsl" ? unsupportedReason(id as System, version, arch, ["debian", "ubuntu"]) : undefined),
     ...(distro ? { distro } : {}),
   };
 }

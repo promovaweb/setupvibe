@@ -43,7 +43,8 @@ test("cada subcomando Tailscale publica seus códigos de saída", () => withEdit
 }));
 
 test("install e remove oferecem --external apenas nas edições com ferramentas externas", () => {
-  for (const id of EDITIONS) withEdition(id, () => {
+  // A edição WSL não tem inventário: install e remove ficam com a Remote dentro da distro.
+  for (const id of EDITIONS.filter((id) => id !== "wsl")) withEdition(id, () => {
     for (const verb of ["install", "remove"]) {
       const argv = [verb, "--external", "terraform"];
       const help = renderHelp(root, [verb], parse(root, [verb, "--help"]).command);

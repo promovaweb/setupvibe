@@ -2,9 +2,9 @@
  * `system` command: what SetupVibe detected about this machine.
  *
  * Shows the supported system, version, architecture, WSL, headless and
- * public IP flags, the variant (local, remote-headless or remote-exposed)
- * and whether a newer SetupVibe exists. Exits with UNSUPPORTED_SYSTEM when
- * this edition cannot run here.
+ * public IP flags, the variant (local, remote-headless or remote-exposed),
+ * the modules (capabilities) of the edition and whether a newer SetupVibe
+ * exists. Exits with UNSUPPORTED_SYSTEM when this edition cannot run here.
  */
 import { manifest } from "../core/app/manifest.ts";
 import { edition } from "../core/app/edition.ts";
@@ -28,7 +28,7 @@ export const systemCommand: Command = {
     const detected = detectSystem(inventory.systems);
     const update = ctx.options["no-update-check"] ? undefined : await checkForUpdate(manifest.version, "stable");
     const v1 = detectV1Here(homedir());
-    const data = { edition: manifest.edition, ...detected, update, setupvibe1: v1 };
+    const data = { edition: manifest.edition, modules: edition().capabilities, ...detected, update, setupvibe1: v1 };
     const yes = (b: boolean) => (b ? "yes" : "no");
     return {
       data,
@@ -37,6 +37,7 @@ export const systemCommand: Command = {
         blocks(
           section("System"),
           table([
+            ["Edition", `${manifest.edition} (${edition().capabilities.join(", ")})`],
             ["System", detected.system ?? `unsupported (${detected.id})`],
             ["Name", detected.name],
             ["Version", detected.version || "-"],

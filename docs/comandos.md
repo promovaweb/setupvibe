@@ -46,11 +46,38 @@ D = Desktop, S = Server, O = Omarchy, R = Remote. ✓ indica que a edição regi
 | [`migrate`](#migrate) | ✓ | ✓ | – | ✓ |
 | [`upgrade`](#upgrade) | ✓ | ✓ | ✓ | ✓ |
 | [`skill`](#skill) | ✓ | ✓ | ✓ | ✓ |
+| [`skill list`](#skill-list) | – | – | ✓ | ✓ |
+| [`skill install`](#skill-install) | – | – | ✓ | ✓ |
+| [`skill update`](#skill-update) | – | – | ✓ | ✓ |
+| [`skill remove`](#skill-remove) | – | – | ✓ | ✓ |
+| [`skill vercel`](#skill-vercel) | – | – | ✓ | ✓ |
 | [`report`](#report) | ✓ | ✓ | ✓ | ✓ |
 | [`self`](#self) | ✓ | ✓ | ✓ | ✓ |
 | [`self uninstall`](#self-uninstall) | ✓ | ✓ | ✓ | ✓ |
 | [`ssh`](#ssh) | ✓ | ✓ | ✓ | ✓ |
 | [`ssh copy-id`](#ssh-copy-id) | ✓ | ✓ | ✓ | ✓ |
+| [`qemu`](#qemu) | – | – | ✓ | – |
+| [`qemu doctor`](#qemu-doctor) | – | – | ✓ | – |
+| [`qemu init`](#qemu-init) | – | – | ✓ | – |
+| [`qemu iso`](#qemu-iso) | – | – | ✓ | – |
+| [`qemu iso list`](#qemu-iso-list) | – | – | ✓ | – |
+| [`qemu iso fetch`](#qemu-iso-fetch) | – | – | ✓ | – |
+| [`qemu vm`](#qemu-vm) | – | – | ✓ | – |
+| [`qemu vm list`](#qemu-vm-list) | – | – | ✓ | – |
+| [`qemu vm status`](#qemu-vm-status) | – | – | ✓ | – |
+| [`qemu vm create`](#qemu-vm-create) | – | – | ✓ | – |
+| [`qemu vm start`](#qemu-vm-start) | – | – | ✓ | – |
+| [`qemu vm stop`](#qemu-vm-stop) | – | – | ✓ | – |
+| [`qemu vm eject`](#qemu-vm-eject) | – | – | ✓ | – |
+| [`qemu vm console`](#qemu-vm-console) | – | – | ✓ | – |
+| [`qemu vm provision`](#qemu-vm-provision) | – | – | ✓ | – |
+| [`qemu vm remove`](#qemu-vm-remove) | – | – | ✓ | – |
+| [`pack`](#pack) | – | – | ✓ | – |
+| [`pack list`](#pack-list) | – | – | ✓ | – |
+| [`pack show`](#pack-show) | – | – | ✓ | – |
+| [`pack install`](#pack-install) | – | – | ✓ | – |
+| [`pack update`](#pack-update) | – | – | ✓ | – |
+| [`pack remove`](#pack-remove) | – | – | ✓ | – |
 | [`user`](#user) | ✓ | ✓ | ✓ | ✓ |
 | [`user list`](#user-list) | ✓ | ✓ | ✓ | ✓ |
 | [`user create`](#user-create) | ✓ | ✓ | ✓ | ✓ |
@@ -568,6 +595,8 @@ setupvibe desktop upgrade --check
 
 Execute o CLI de skills da Vercel. Passe os argumentos dele após `--`.
 
+Na Omarchy e na Remote, o grupo também gerencia o catálogo de skills por agente e escopo, com `skill list`, `skill install`, `skill update` e `skill remove`; o repasse ao CLI da Vercel continua com `skill --`.
+
 ```bash
 setupvibe <edição> skill -- [args]... [options]
 ```
@@ -584,6 +613,147 @@ Códigos de saída `0`, `1`, `2`.
 
 ```bash
 setupvibe desktop skill -- list
+```
+
+### `skill list`
+
+Liste as skills do catálogo com revisão, estado e destino para um agente e um escopo.
+
+```bash
+setupvibe <edição> skill list [id] [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | todo o catálogo | não | O, R | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | O, R | Agente que lê a skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | O, R | Projeto da pasta atual ou conta da sessão. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy skill list --agent claude-code
+```
+
+### `skill install`
+
+Instale uma skill do catálogo ou um grupo para um agente e um escopo.
+
+```bash
+setupvibe <edição> skill install <id> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | O, R | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | O, R | Agente que lê a skill depois da instalação. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | O, R | Projeto da pasta atual ou conta da sessão. |
+| `--dry-run` | – | flag | `false` | não | O, R | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy skill install promovaweb --dry-run
+```
+
+### `skill update`
+
+Atualize para a revisão do catálogo as skills que o agente mantém no escopo.
+
+```bash
+setupvibe <edição> skill update [id] [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | todo o catálogo | não | O, R | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | O, R | Agente que lê a skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | O, R | Projeto da pasta atual ou conta da sessão. |
+| `--dry-run` | – | flag | `false` | não | O, R | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy skill update --dry-run
+```
+
+### `skill remove`
+
+Remova do agente a skill ou o grupo gerenciado pelo SetupVibe.
+
+```bash
+setupvibe <edição> skill remove <id> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | O, R | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | O, R | Agente que lê a skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | O, R | Projeto da pasta atual ou conta da sessão. |
+| `--dry-run` | – | flag | `false` | não | O, R | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy skill remove herdrfy --dry-run
+```
+
+### `skill vercel`
+
+Forma interna de `skill -- <args>`: executa o CLI de skills da Vercel com os argumentos depois de `--`. Não aparece na ajuda.
+
+```bash
+setupvibe <edição> skill -- <args>...
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `args` | – | texto (repetível) | – | não | O, R | Argumentos do CLI de skills, depois de `--`. |
+
+Códigos de saída `0`, `1`, `2`, `11`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy skill -- --help
 ```
 
 ### `report`
@@ -697,6 +867,516 @@ Códigos de saída `0`, `1`, `2`, `6`.
 
 ```bash
 setupvibe desktop ssh copy-id deploy@203.0.113.10
+```
+
+### `qemu`
+
+Crie e opere máquinas virtuais Debian com KVM na Omarchy.
+
+```bash
+setupvibe <edição> qemu <subcommand> [options]
+```
+
+Códigos de saída `0`, `1`, `2`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu doctor
+```
+
+### `qemu doctor`
+
+Confira KVM, os programas exigidos, a memória e o disco.
+
+```bash
+setupvibe <edição> qemu doctor
+```
+
+Códigos de saída `0`, `1`, `2`, `3`, `11`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu doctor --json
+```
+
+### `qemu init`
+
+Instale os programas de virtualização e confira o KVM.
+
+```bash
+setupvibe <edição> qemu init [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu init
+```
+
+### `qemu iso`
+
+Consulte e baixe as mídias de instalação Debian para o QEMU.
+
+```bash
+setupvibe <edição> qemu iso <subcommand>
+```
+
+Códigos de saída `0`, `1`, `2`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu iso list
+```
+
+### `qemu iso list`
+
+Liste as mídias Debian no cache.
+
+```bash
+setupvibe <edição> qemu iso list
+```
+
+Códigos de saída `0`, `1`, `2`, `3`, `11`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu iso list --json
+```
+
+### `qemu iso fetch`
+
+Baixe a imagem netinst do Debian e confira a assinatura e o SHA-256.
+
+```bash
+setupvibe <edição> qemu iso fetch debian [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `medium` | – | `debian` | – | sim | O | Mídia do catálogo. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu iso fetch debian
+```
+
+### `qemu vm`
+
+Gerencie as máquinas virtuais Debian com KVM.
+
+```bash
+setupvibe <edição> qemu vm <subcommand> [options]
+```
+
+Códigos de saída `0`, `1`, `2`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm list
+```
+
+### `qemu vm list`
+
+Liste as definições ativas e o estado de cada VM.
+
+```bash
+setupvibe <edição> qemu vm list
+```
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm list --json
+```
+
+### `qemu vm status`
+
+Mostre o processo, a mídia, a porta SSH e o disco de uma VM.
+
+```bash
+setupvibe <edição> qemu vm status <name>
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm status dev --json
+```
+
+### `qemu vm create`
+
+Crie a definição de uma VM com disco persistente e a mídia de instalação.
+
+```bash
+setupvibe <edição> qemu vm create <name> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--iso` `<iso>` | – | texto | Debian mais novo do cache | não | O | ID da mídia no cache. |
+| `--cpus` `<count>` | – | inteiro de 1 a 256 | `2` | não | O | CPUs virtuais. |
+| `--memory` `<size>` | – | `M` ou `G`, de 512 MiB a 1 TiB | `4G` | não | O | Memória, como `4G` ou `2048M`. |
+| `--disk` `<size>` | – | `G`, de 2 a 65536 | `30G` | não | O | Tamanho do disco qcow2. |
+| `--ssh-port` `<port>` | – | inteiro de 1024 a 65535 | primeira livre a partir de 2222 | não | O | Porta de `127.0.0.1` encaminhada ao SSH do convidado. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm create dev
+```
+
+### `qemu vm start`
+
+Ligue o QEMU com KVM e rede privada.
+
+```bash
+setupvibe <edição> qemu vm start <name> [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm start dev
+```
+
+### `qemu vm stop`
+
+Peça o desligamento ACPI e confira o fim do processo.
+
+```bash
+setupvibe <edição> qemu vm stop <name> [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm stop dev
+```
+
+### `qemu vm eject`
+
+Tire a mídia da definição para o próximo boot sair do disco.
+
+```bash
+setupvibe <edição> qemu vm eject <name> [--dry-run]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm eject dev
+```
+
+### `qemu vm console`
+
+Abra o console gráfico da VM pelo socket privado.
+
+```bash
+setupvibe <edição> qemu vm console <name>
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `8`, `11`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm start dev && setupvibe omarchy qemu vm console dev
+```
+
+### `qemu vm provision`
+
+Confira a identidade SSH fixada do convidado e prepare nele a edição Remote.
+
+```bash
+setupvibe <edição> qemu vm provision <name> --user <login> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<login>` | – | texto | – | sim | O | Login Linux pessoal no convidado. |
+| `--host-key` `<key-or-file>` | – | texto | chave já fixada | não | O | Chave pública SSH do host lida no console, ou o caminho do arquivo `.pub`. |
+| `--identity` `<file>` | – | texto | chaves do agente SSH | não | O | Arquivo de identidade SSH local. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `10`, `11`, `12`, `13`, `30`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm provision dev --user ana --host-key ~/dev-host.pub
+```
+
+### `qemu vm remove`
+
+Remova a definição de uma VM; o disco fica, salvo com `--delete-disk`.
+
+```bash
+setupvibe <edição> qemu vm remove <name> --confirm <name> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm` `<name>` | – | texto | – | sim | O | Nome exato da VM. |
+| `--delete-disk` | – | flag | `false` | não | O | Apaga também o disco e a pasta da VM. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm remove dev --confirm dev
+```
+
+### `pack`
+
+Consulte e gerencie o pack Promovaweb da Omarchy.
+
+```bash
+setupvibe <edição> pack <subcommand> [options]
+```
+
+Códigos de saída `0`, `1`, `2`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy pack list
+```
+
+### `pack list`
+
+Liste os packs e os componentes de cada um.
+
+```bash
+setupvibe <edição> pack list
+```
+
+Códigos de saída `0`, `1`, `2`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy pack list --json
+```
+
+### `pack show`
+
+Consulte arquivos, dependências, autoria e licença de um pack.
+
+```bash
+setupvibe <edição> pack show <pack>
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | sim | O | Identificador do pack. |
+
+Códigos de saída `0`, `1`, `2`, `6`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy pack show promovaweb --json
+```
+
+### `pack install`
+
+Instale os componentes escolhidos do pack.
+
+```bash
+setupvibe <edição> pack install <pack> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | sim | O | Identificador do pack. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--component` `<ids>` | – | texto | todos | não | O | IDs de componentes separados por vírgula: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano e os conflitos antes de gravar. |
+| `--backup-existing` | – | flag | `false` | não | O | Guarda no recibo e substitui um arquivo diferente no destino. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy pack install promovaweb
+```
+
+### `pack update`
+
+Atualize os arquivos gerenciados que mantêm o conteúdo instalado.
+
+```bash
+setupvibe <edição> pack update <pack> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | sim | O | Identificador do pack. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--component` `<ids>` | – | texto | todos | não | O | IDs de componentes separados por vírgula: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano e os conflitos antes de gravar. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy pack update promovaweb
+```
+
+### `pack remove`
+
+Remova os componentes escolhidos e restaure as cópias guardadas.
+
+```bash
+setupvibe <edição> pack remove <pack> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | sim | O | Identificador do pack. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--component` `<ids>` | – | texto | todos | não | O | IDs de componentes separados por vírgula: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano e os conflitos antes de gravar. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy pack remove promovaweb
 ```
 
 ### `user`

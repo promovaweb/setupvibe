@@ -6,6 +6,7 @@
  * returns the exit code. Printing follows the convention: text for people,
  * `--json` for machines, with a stable envelope on success and on error.
  */
+import { ecosystemArgv } from "../../commands/ecosystem.ts";
 import { AppError } from "../app/errors.ts";
 import { manifest } from "../app/manifest.ts";
 import { ExitCode, exitCodeName } from "../app/exit-codes.ts";
@@ -15,14 +16,15 @@ import { renderHelp } from "./help.ts";
 import { root } from "./commands.ts";
 import { color, forceColors } from "./format.ts";
 import { generateOpenCli } from "./opencli.ts";
+import { output } from "./output.ts";
 import { parse } from "./parser.ts";
 import type { Context, Result } from "./registry.ts";
 
 const write = (text: string) => {
-  if (text.length) process.stdout.write(text.endsWith("\n") ? text : `${text}\n`);
+  if (text.length) output.stdout(text.endsWith("\n") ? text : `${text}\n`);
 };
 const writeError = (text: string) => {
-  if (text.length) process.stderr.write(text.endsWith("\n") ? text : `${text}\n`);
+  if (text.length) output.stderr(text.endsWith("\n") ? text : `${text}\n`);
 };
 
 function prefersJson(): boolean {
@@ -49,7 +51,8 @@ export async function runCli(argv: readonly string[], features: Pick<Context, "c
   let commandName = manifest.bin;
 
   try {
-    const parsed = parse(root, argv);
+    // `skill -- <args>` reaches the hidden subcommand that forwards to Vercel Skills.
+    const parsed = parse(root, ["remote", "macos", "windows", "omarchy"].includes(manifest.edition) ? ecosystemArgv(argv) : argv);
     const { command, path, args, options } = parsed;
     commandName = [manifest.bin, ...path].join(" ");
     json = options.json === true || (options.json === undefined && prefersJson());

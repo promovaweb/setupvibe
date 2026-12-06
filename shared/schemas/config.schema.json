@@ -12,10 +12,13 @@
       "description": "Edition that ran init on this machine.",
       "type": "string",
       "enum": [
-        "desktop",
-        "server",
+        "remote",
+        "macos",
+        "windows",
+        "wsl",
         "omarchy",
-        "remote"
+        "desktop",
+        "server"
       ]
     },
     "system": {

@@ -57,7 +57,7 @@ valem em todos. A referência completa de cada command sai de
 
 | Command | Função | Options | `data` no `--json` | Exit codes | Credenciais | Edições |
 | --- | --- | --- | --- | --- | --- | --- |
-| `edition` | Show the edition saved for this user. | - | `{ edition }` | 2 | - | todas |
+| `edition` | Show the edition saved for this user and the successor of a saved Desktop. | - | `{ edition, successor }` | 2, 3 | - | todas |
 | `edition set` | Show what changes and save the default edition for this user. | `<edition>` | `{ previous, edition }` | 2, 11, 12 | - | todas |
 | `tui` | Open the terminal interface: the Home with one card per module (Inventory, User, Doctor, Logs, Tailscale, Machine, About). Requires a TTY. | `--tab <tab>` | `{ closed }` | 2, 8 | - | todas |
 | `system` | Show the detected system, machine variant and update status. | `--no-update-check` | `{ edition, system, id, name, version, arch, wsl, headless, publicIp, variant, update, setupvibe1 }` | 2, 11 | - | todas |
@@ -72,7 +72,13 @@ valem em todos. A referência completa de cada command sai de
 | `shell remove` | Remove the SetupVibe blocks from ~/.zshrc, ~/.bashrc and ~/.tmux.conf, keeping everything else. | `--dry-run` | plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10 | - | todas |
 | `migrate` | Move a machine set up by SetupVibe 1 to SetupVibe 2, keeping your settings. | `--dry-run`, `--remove-legacy <items>` | `{ v1, moved, removeLegacy, keptLegacy }`; plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10, 11, 13 | - | D S R |
 | `upgrade` | Replace this binary with the newest release of its channel, verified against SHA256SUMS and, when cosign is installed, its Sigstore signature. | `--check`, `--channel <channel>` | `{ current, latest, minimum, changelog, updateAvailable, updateRequired, checkedAt, source, upgraded, path, signature }` | 2, 5, 7, 11 | - | todas |
-| `skill` | Run the Vercel skills CLI pinned in the inventory. Pass its arguments after --. | `<args>...` | `{ command, exitCode, output }` | 2 | - | todas |
+| `skill` | Run the Vercel skills CLI pinned in the inventory. Pass its arguments after --. | `<args>...` | `{ command, exitCode, output }` | 2 | - | desktop, server |
+| `skill list`, `install`, `update`, `remove` | Manage catalog skills by agent and scope. `skill -- <args>` forwards to Vercel Skills. | `[id]`, `--agent <codex\|claude-code\|opencode\|antigravity-cli>`, `--scope <project\|user>`, `--dry-run` | `{ edition, scope, agent, action, dryRun, results[] }` | 2, 3, 6, 10, 11 | - | remote, macos, windows, omarchy |
+| `pack list`, `show`, `install`, `update`, `remove` | Inspect and manage the Promovaweb pack for Omarchy. | `<pack>`, `--component <ids>`, `--dry-run`, `--backup-existing` | o manifesto ou o plano do pack | 2, 3, 6, 11 | - | omarchy |
+| `doctor`, `init`, `list`, `check` (WSL) | Check the Windows host and enable WSL 2. | `[name]`, `--dry-run`, `--available` | leitura do host ou plano | 2, 3, 6, 7, 10, 11, 20, 30 | - | wsl |
+| `distro list`, `install`, `status`, `start`, `stop`, `shell`, `provision`, `export`, `import`, `remove` | Manage WSL 2 distributions and prepare Remote inside Debian. | `<name>`, `--user`, `--ssh-key`, `--nopasswd`, `--dir`, `--confirm <name>`, `--dry-run` | visão da distro ou `{ dryRun, provider, action, target, steps[] }` | 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 20, 30, 130 | - | wsl |
+| `qemu doctor`, `init`, `iso list`, `iso fetch` | Check KVM, install the programs and fetch the verified Debian media. | `debian`, `--dry-run` | recursos do host, mídias ou plano | 2, 3, 6, 10, 11, 14, 30 | - | omarchy |
+| `qemu vm list`, `status`, `create`, `start`, `stop`, `eject`, `console`, `provision`, `remove` | Manage QEMU virtual machines with KVM. | `<name>`, `--iso`, `--cpus`, `--memory`, `--disk`, `--ssh-port`, `--user`, `--host-key`, `--identity`, `--confirm <name>`, `--delete-disk`, `--dry-run` | visão da VM ou plano | 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 30, 130 | - | omarchy |
 | `report` | Print a Markdown report of this machine for a GitHub issue, without secrets. | `--output <file>` | `{ markdown }` | 2 | - | todas |
 | `self uninstall` | Remove SetupVibe: shell blocks, its sudo rule, the binary and its state; backups and Portainer data stay. --items also removes the user-space items. | `--items`, `--keep-data`, `--yes`, `--dry-run` | plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10, 13, 130 | - | todas |
 | `ssh copy-id` | Install your SSH public key on a remote server, once, with safe file modes. | `<target>`, `--port <port>`, `--key <file>`, `--password-stdin` | `{ target, key, exitCode }` | 2, 6 | - | todas |
@@ -134,7 +140,7 @@ troca a paleta (`night`, `day`, `terminal`), `?` abre a ajuda e `q` ou
 
 ### MCP
 
-As tools são as mesmas nas quatro edições e aceitam `edition`; sem ele, usam a
+As tools são as mesmas nas sete edições e aceitam `edition`; sem ele, usam a
 edição salva.
 
 | Tipo | Nome | Função | Efeito |
@@ -221,7 +227,7 @@ edição salva.
   de documentação e de registro do progresso. As linhas de fechamento abaixo
   levam a data da última versão de cada entrega.
 - 2026-12-05: a tabela de Commands ganhou a coluna Edições, que o contrato do
-  Termfy não tem, porque o binário reúne quatro edições com commands próprios.
+  Termfy não tem, porque o binário reúne sete edições com commands próprios.
 - 2026-12-05: nenhum command lê o cofre com `getCredential()`, então a
   subseção Credentials fica omitida. O cofre e os commands `credentials`
   vêm do núcleo do Termfy.
@@ -254,3 +260,4 @@ edição salva.
 - 2026-12-05: spec 0021 (Adoção do CLISPEC.md e das specs do Termfy) closed.
 - 2026-12-05: spec 0022 (PHP no Linux com GD completo e memory_limit de desenvolvimento) closed.
 - 2026-12-05: spec 0024 (Instalação do mise estável na CI da v2) closed.
+- 2026-12-06: a spec 0023 entra em lotes. As edições `macos`, `windows` e `wsl` estão no registro desde a v2.0.0-dev.45; a coluna Edições lista onde cada command novo aparece, e `todas` nas linhas antigas vale para as edições que têm a capacidade do command.

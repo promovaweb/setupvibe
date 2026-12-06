@@ -1,4 +1,5 @@
 import { basename } from "node:path";
+import { output } from "./cli/output.ts";
 import { runCli, printErrorJson } from "./cli/index.ts";
 import { readSettings, getPath } from "./config/settings.ts";
 import { AppError } from "./app/errors.ts";
@@ -23,6 +24,9 @@ function fail(argv: string[], error: AppError): number {
   else process.stderr.write(`✗ ${error.message}\n`);
   return error.code;
 }
+
+/** Linux stack commands that the WSL edition sends to the Remote edition inside the distribution. */
+export const WSL_LINUX_COMMANDS = ["auto", "install", "update", "remove", "skill", "shell", "user"];
 
 /** Dispatches before parsing the edition-specific command tree. */
 export async function dispatch(argv: string[], sourceEdition?: EditionId): Promise<number> {
@@ -51,10 +55,14 @@ export async function dispatch(argv: string[], sourceEdition?: EditionId): Promi
   }
   selectEdition(selected ?? "desktop");
   if (saved && selected === saved && !explicit && !legacy && !sourceEdition && !tui && !metadataOnly(argv, HELP_VERSION_FLAGS) && command !== "edition" && command !== "mcp") {
-    process.stderr.write(`Using saved edition: ${saved}.\n`);
+    output.stderr(`Using saved edition: ${saved}.\n`);
   }
   try {
     await startup(argv, edition().id, { chooseEdition, common: !selected && common });
+    if (selected === "wsl" && command && WSL_LINUX_COMMANDS.includes(command) && !metadataOnly(argv)) {
+      throw new AppError(ExitCode.USAGE, `The WSL edition manages distributions from the Windows host. To work on the Linux stack, run setupvibe remote ${command} inside the distribution.`,
+        { edition: "wsl", target: "windows", nextAction: `setupvibe remote ${command}` });
+    }
   } catch (error) {
     if (error instanceof AppError) return fail(argv, error);
     throw error;

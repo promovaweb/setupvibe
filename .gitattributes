@@ -1,2 +1,3 @@
 *.sh text eol=lf
+omarchy/packs/promovaweb/** text eol=lf
 *.webp binary

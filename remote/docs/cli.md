@@ -1061,6 +1061,8 @@ Texto: uma seção por categoria, com marcador, id, versão e status.
 `version`, `default`, `status`, `elsewhere` quando a cópia veio de outro
 gerenciador e `check` com `--check`.
 
+Com `--category promovaweb`, a lista mostra os CLIs oficiais da Promovaweb e o texto termina com a linha dos projetos distribuídos só como skills e o aviso `Private distributions are excluded from the public catalog.`. `data` ganha `projects` (`ids`, `kind`, `reason`), `distributions` (`id`, `version`, `package`, `source`, `license`, `owner`, `nativeWindows`) e `notice`.
+
 #### Efeitos persistentes
 
 Nenhum. `--check` executa os comandos de verificação
@@ -1072,13 +1074,17 @@ Nenhuma. Não exige init.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+`--category promovaweb` numa edição ou sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11), antes de ler o inventory.
 
 #### Limites
 
 O status `other` indica uma cópia fora das pastas do mise; o
 caminho aparece ao lado. `gui` marca item gráfico pulado em máquina sem
 interface. `--check` verifica só itens já selecionados.
+
+A categoria `promovaweb` traz `clickupfy` 1.2.0, `designfy` 0.2.5, `discordfy` 0.1.5, `inboundfy` 1.0.0, `pagespeedfy` 1.0.3, `specsfy` 0.41.4, `astrofy` 0.14.8, `ebookfy` 0.6.0, `mvpfy` 0.7.6, `stacksfy` 0.2.5, cada um pelo mise como `npm:@promovaweb/<id>@<versão>` e com o item `node` como dependência. `brandfy`, `companify`, `termfy` e `herdrfy` saem pelo `skill install`.
 
 #### Exemplos
 
@@ -1100,6 +1106,10 @@ interface. `--check` verifica só itens já selecionados.
 
 ```bash
 {{bin}} list | grep outdated
+```
+
+```bash
+{{bin}} list --category promovaweb   # CLIs oficiais da Promovaweb
 ```
 
 ### `install`
@@ -1139,6 +1149,8 @@ Texto: cada etapa e, na execução, o caminho do log. `data` traz `dryRun`, `ite
 verificação falha. Com
 `--external`, traz `tool` e `version`.
 
+Os itens da categoria `promovaweb` seguem a mesma saída dos demais itens.
+
 #### Efeitos persistentes
 
 Instala as dependências e registra a seleção. Ferramentas externas são registradas em `external.json`.
@@ -1151,12 +1163,16 @@ Execute na conta de trabalho. O plano pode exigir sudo para pacotes do sistema.
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
+Na categoria `promovaweb`: `brandfy`, `companify`, `termfy` ou `herdrfy` saem com `NOT_FOUND` (6) e a orientação de usar o catálogo de skills; edição, sistema ou método sem suporte saem com `UNSUPPORTED_SYSTEM` (11); item do catálogo ausente do inventory sai com `CONFIG` (3).
+
 #### Limites
 
 O item aprovado na verificação é pulado, salvo `--force`.
 Dependências entram mesmo quando não foram citadas. Uma cópia instalada por
 outro gerenciador é preservada e o aviso mostra o caminho. `--external` aceita
 uma ferramenta por execução.
+
+Os CLIs da categoria `promovaweb` têm versão exata e são instalados pelo mise, com o item `node` como dependência. As conferências do catálogo não valem com `--external`.
 
 #### Exemplos
 
@@ -1178,6 +1194,10 @@ uma ferramenta por execução.
 
 ```bash
 {{bin}} install docker --force
+```
+
+```bash
+{{bin}} install clickupfy specsfy --dry-run   # dois CLIs do catálogo
 ```
 
 ### `remove`
@@ -1722,12 +1742,69 @@ texto informa isso. O canal também pode vir de `config.json`.
 
 ### `skill`
 
-Execute o CLI de skills da Vercel. Passe os argumentos dele após `--`.
+Gerencie as skills do catálogo por agente e escopo, ou repasse argumentos ao CLI de skills da Vercel depois de `--`.
 
 #### Sintaxe
 
 ```bash
-{{bin}} skill -- [args]... [options]
+{{bin}} skill <subcommand> [options]
+{{bin}} skill -- <args>...
+```
+
+#### Argumentos e options
+
+Sem argumentos nem options próprios. As options globais continuam valendo.
+
+#### Saída
+
+Sem subcomando, mostra a ajuda do grupo. Os subcomandos `list`, `install`, `update` e `remove` descrevem a própria saída; `skill -- <args>` devolve a saída do CLI de skills.
+
+#### Efeitos persistentes
+
+Nenhum no grupo. Cada subcomando descreve o que grava.
+
+#### Permissões
+
+Nenhuma no grupo.
+
+#### Recusas e exit codes
+
+Sem subcomando nem `--`: `USAGE` (2). Com `--help`: 0. Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O repasse vale quando `skill` é a única palavra antes de `--`; options globais como `--json` podem vir antes. `skill list -- ...` continua no subcomando estruturado. A skill de operação do SetupVibe fica em `docs` e `--skill`.
+
+#### Exemplos
+
+```bash
+{{bin}} skill --help   # subcomandos e options
+```
+
+```bash
+{{bin}} skill list   # estado das skills do catálogo para o Codex
+```
+
+```bash
+{{bin}} skill install promovaweb --dry-run   # plano do grupo promovaweb
+```
+
+```bash
+{{bin}} skill -- list   # repasse ao CLI de skills
+```
+
+```bash
+{{bin}} skill -- find   # busca interativa do CLI de skills
+```
+
+### `skill list`
+
+Liste as skills do catálogo com revisão, estado e destino para um agente e um escopo.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill list [id] [options]
 ```
 
 #### Argumentos e options
@@ -1736,53 +1813,319 @@ Execute o CLI de skills da Vercel. Passe os argumentos dele após `--`.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `args` | – | texto (repetível) | – | não | R | Argumentos posicionais do CLI de skills após `--`. |
+| `id` | – | texto | todo o catálogo | não | R | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | R | Agente que lê a skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | R | Projeto da pasta atual ou conta da sessão. |
 
 #### Saída
 
-Texto: a saída do próprio skills CLI. `data` traz `command`,
-`exitCode` e, com `--json`, `output` com o texto capturado.
+Texto: uma linha por skill com id, estado e destino. `data` traz `edition`, `scope`, `agent`, `action`, `dryRun` e `results`, e cada resultado traz `id`, `group`, `source`, `revision`, `manifestHash`, `target`, `status` e `owners`. `status` vale `available` (ausente), `installed`, `outdated` (revisão anterior à do catálogo), `modified` (cópia alterada depois da instalação), `external` (cópia que o SetupVibe não criou) ou `failed`, com `error` e `code`.
 
 #### Efeitos persistentes
 
-Dependem do subcomando do skills. Instalação e
-remoção de skills gravam nos diretórios do agente escolhido.
+Nenhum. Lê o destino e o recibo de cada skill.
 
 #### Permissões
 
-As do skills CLI e do diretório de destino. Não exige root.
+Nenhuma. Pode rodar como root e não exige init.
 
 #### Recusas e exit codes
 
-Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+Edição ou sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo: `NOT_FOUND` (6). Pasta do destino que é arquivo ou link, ou recibo ilegível: a skill sai como `failed`, com `CONFIG` (3) quando é a única. Várias skills e alguma falha: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
-Usa o item `skills` quando ele está instalado; sem ele, roda
-`npx skills@<versão fixada>`, que exige rede. O `--` é necessário para que
-`--json` e outras options cheguem ao skills. A documentação embutida do
-SetupVibe fica em `docs` e `--skill`.
+O catálogo traz 12 skills dos projetos Promovaweb, no grupo `promovaweb`, e `better-accessibility`, no grupo `recommended`, cada uma com commit e SHA-256 fixados. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
 
 #### Exemplos
 
 ```bash
-{{bin}} skill -- list
+{{bin}} skill list   # catálogo inteiro para o Codex no projeto
 ```
 
 ```bash
-{{bin}} skill -- --help
+{{bin}} skill list --agent claude-code   # destinos do Claude Code
 ```
 
 ```bash
-{{bin}} skill -- list -g
+{{bin}} skill list promovaweb --scope user   # grupo promovaweb na conta
 ```
 
 ```bash
-{{bin}} skill -- find
+{{bin}} skill list herdrfy --agent opencode --json   # uma skill em JSON
 ```
 
 ```bash
-{{bin}} skill -- list --help
+{{bin}} skill list recommended --agent antigravity-cli   # skills recomendadas de terceiros
+```
+
+### `skill install`
+
+Instale uma skill do catálogo ou um grupo para um agente e um escopo.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill install <id> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | R | Agente que lê a skill depois da instalação. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | R | Projeto da pasta atual ou conta da sessão. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Texto: uma linha por skill com id, estado e destino; com `--dry-run`, a linha termina com `→` e o comando de busca ou o efeito planejado. `data` traz `edition`, `scope`, `agent`, `action`, `dryRun` e `results`, e cada resultado traz `id`, `group`, `source`, `revision`, `manifestHash`, `target`, `status`, `owners`, `changes`, `effect` e `argv`. `effect` vale `publish revision` ou `register agent in receipt`. `status` vale `available` (ausente), `installed`, `outdated` (revisão anterior à do catálogo), `modified` (cópia alterada depois da instalação), `external` (cópia que o SetupVibe não criou) ou `failed`, com `error` e `code`.
+
+#### Efeitos persistentes
+
+Busca a revisão fixada com o CLI de skills da Vercel na versão do item `skills`, por `mise exec node@<versão> -- npx`, numa pasta temporária e com telemetria desligada. Confere o SHA-256 do `SKILL.md`, grava a geração em `~/.setupvibe/ecosystem/skills/<hash>/rev-*/`, com `payload` e `receipt.json` (0600), e cria no destino um link para o `payload`. Se outro agente já instalou a mesma revisão no mesmo destino, só acrescenta o agente ao recibo.
+
+#### Permissões
+
+Rode na conta de trabalho: como root, sem `--dry-run`, a operação é recusada. A busca exige o mise da edição e o item `node` (`init` e `install node`), além de acesso a registry.npmjs.org e github.com.
+
+#### Recusas e exit codes
+
+Edição ou sistema sem suporte ao catálogo (WSL, Server, arquitetura recusada): `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo ou mise, Node e npx ausentes: `NOT_FOUND` (6). Cópia `modified` ou `external` no destino, SHA-256 do `SKILL.md` diferente do catálogo ou `CLAUDE_CONFIG_DIR` relativo: `CONFIG` (3), com a cópia preservada. Falha ou tempo esgotado da busca: `NETWORK_OR_API` (5). Root sem `--dry-run`: `ROOT` (12). Outra execução reservou o destino: `LOCKED` (30), com o PID no arquivo `lock`. Num grupo, uma skill com falha e as demais concluídas: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+A revisão é sempre o commit do catálogo. Uma cópia que o SetupVibe não criou nunca é sobrescrita. A busca tem limite de 120 segundos. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
+
+#### Exemplos
+
+```bash
+{{bin}} skill install herdrfy   # uma skill para o Codex no projeto
+```
+
+```bash
+{{bin}} skill install promovaweb --dry-run   # plano do grupo sem gravar
+```
+
+```bash
+{{bin}} skill install specsfy-setup --agent claude-code --scope user   # na conta, para o Claude Code
+```
+
+```bash
+{{bin}} skill install better-accessibility --agent opencode   # skill recomendada para o OpenCode
+```
+
+```bash
+{{bin}} skill install designfy --agent antigravity-cli --dry-run --json   # plano em JSON
+```
+
+### `skill update`
+
+Atualize para a revisão do catálogo as skills que o agente mantém no escopo.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill update [id] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | todo o catálogo | não | R | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | R | Agente que lê a skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | R | Projeto da pasta atual ou conta da sessão. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Texto: uma linha por skill com id, estado e destino; com `--dry-run`, a linha termina com `→` e o comando de busca ou o efeito planejado. `data` traz `edition`, `scope`, `agent`, `action`, `dryRun` e `results`, e cada resultado traz `id`, `group`, `source`, `revision`, `manifestHash`, `target`, `status`, `owners`, `changes`, `effect` e `argv`. `effect` vale `publish revision` quando a skill está `outdated`. `status` vale `available` (ausente), `installed`, `outdated` (revisão anterior à do catálogo), `modified` (cópia alterada depois da instalação), `external` (cópia que o SetupVibe não criou) ou `failed`, com `error` e `code`.
+
+#### Efeitos persistentes
+
+Para cada skill `outdated` do agente, busca e confere a nova revisão como no `install`, troca o link do destino por renomeação atômica e apaga a geração anterior. Skills já na revisão do catálogo ficam como estão.
+
+#### Permissões
+
+Rode na conta de trabalho: como root, sem `--dry-run`, a operação é recusada. A busca exige o mise da edição e o item `node` (`init` e `install node`), além de acesso a registry.npmjs.org e github.com.
+
+#### Recusas e exit codes
+
+Edição ou sistema sem suporte ao catálogo (WSL, Server, arquitetura recusada): `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo ou mise, Node e npx ausentes: `NOT_FOUND` (6). Cópia `modified` ou `external` no destino, SHA-256 do `SKILL.md` diferente do catálogo ou `CLAUDE_CONFIG_DIR` relativo: `CONFIG` (3), com a cópia preservada. Falha ou tempo esgotado da busca: `NETWORK_OR_API` (5). Root sem `--dry-run`: `ROOT` (12). Outra execução reservou o destino: `LOCKED` (30), com o PID no arquivo `lock`. Skill citada pelo ID que o agente ainda não instalou: `NOT_FOUND` (6). Num grupo, uma skill com falha e as demais concluídas: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Sem `id`, considera só as skills cujo recibo cita o agente; uma cópia `modified` no escopo aparece como falha. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
+
+#### Exemplos
+
+```bash
+{{bin}} skill update   # skills do Codex no projeto
+```
+
+```bash
+{{bin}} skill update --dry-run   # revisões que mudariam
+```
+
+```bash
+{{bin}} skill update herdrfy --agent claude-code   # uma skill do Claude Code
+```
+
+```bash
+{{bin}} skill update promovaweb --scope user   # grupo promovaweb na conta
+```
+
+```bash
+{{bin}} skill update --agent opencode --json   # resultado em JSON
+```
+
+### `skill remove`
+
+Remova do agente a skill ou o grupo gerenciado pelo SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill remove <id> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | R | Agente que lê a skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | R | Projeto da pasta atual ou conta da sessão. |
+| `--dry-run` | – | flag | `false` | não | R | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Texto: uma linha por skill com id, estado e destino; com `--dry-run`, a linha termina com `→` e o comando de busca ou o efeito planejado. `data` traz `edition`, `scope`, `agent`, `action`, `dryRun` e `results`, e cada resultado traz `id`, `group`, `source`, `revision`, `manifestHash`, `target`, `status`, `owners`, `changes`, `effect` e `argv`. `effect` vale `remove agent from receipt` ou `remove link and generation`. `status` vale `available` (ausente), `installed`, `outdated` (revisão anterior à do catálogo), `modified` (cópia alterada depois da instalação), `external` (cópia que o SetupVibe não criou) ou `failed`, com `error` e `code`.
+
+#### Efeitos persistentes
+
+Quando o agente é o único dono, apaga o link do destino e a geração em `~/.setupvibe/ecosystem/skills/`. Quando o destino é compartilhado com outro agente, só tira o agente do recibo.
+
+#### Permissões
+
+Rode na conta de trabalho: como root, sem `--dry-run`, a operação é recusada. Não usa rede.
+
+#### Recusas e exit codes
+
+Edição ou sistema sem suporte ao catálogo (WSL, Server, arquitetura recusada): `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo ou mise, Node e npx ausentes: `NOT_FOUND` (6). Cópia `modified` ou `external` no destino, SHA-256 do `SKILL.md` diferente do catálogo ou `CLAUDE_CONFIG_DIR` relativo: `CONFIG` (3), com a cópia preservada. Falha ou tempo esgotado da busca: `NETWORK_OR_API` (5). Root sem `--dry-run`: `ROOT` (12). Outra execução reservou o destino: `LOCKED` (30), com o PID no arquivo `lock`. Num grupo, uma skill com falha e as demais concluídas: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Skill que o agente não mantém não muda e sai com 0. Cópia `modified` ou `external` fica no lugar. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
+
+#### Exemplos
+
+```bash
+{{bin}} skill remove herdrfy   # tira a skill do Codex
+```
+
+```bash
+{{bin}} skill remove herdrfy --dry-run   # efeito planejado
+```
+
+```bash
+{{bin}} skill remove promovaweb --agent claude-code   # grupo do Claude Code
+```
+
+```bash
+{{bin}} skill remove better-accessibility --scope user   # na conta
+```
+
+```bash
+{{bin}} skill remove designfy --agent antigravity-cli --json   # resultado em JSON
+```
+
+### `skill vercel`
+
+Forma interna de `skill -- <args>`: executa o CLI de skills da Vercel com os argumentos depois de `--`. Não aparece na ajuda.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill -- <args>...
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `args` | – | texto (repetível) | – | não | R | Argumentos do CLI de skills, depois de `--`. |
+
+#### Saída
+
+Texto: a saída do próprio CLI de skills. `data` traz `command`, `exitCode` e, com `--json`, `output` com o texto capturado.
+
+#### Efeitos persistentes
+
+Dependem do comando repassado. Instalação e remoção gravam nos diretórios do agente escolhido, sem recibo do SetupVibe.
+
+#### Permissões
+
+As do CLI de skills e do diretório de destino. Não exige root.
+
+#### Recusas e exit codes
+
+Edição ou sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11). Falha do CLI de skills: `GENERIC_ERROR` (1). Argumento inválido para o binário: `USAGE` (2). Códigos de saída `0`, `1`, `2`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Usa o item `skills` quando ele está instalado; sem ele, roda `npx skills@<versão fixada>`, que exige rede. Skills instaladas assim não passam pela conferência de commit e SHA-256 do catálogo.
+
+#### Exemplos
+
+```bash
+{{bin}} skill -- list   # skills instaladas segundo o CLI
+```
+
+```bash
+{{bin}} skill -- --help   # ajuda do CLI de skills
+```
+
+```bash
+{{bin}} skill -- list -g   # skills globais
+```
+
+```bash
+{{bin}} skill -- find   # busca interativa
+```
+
+```bash
+{{bin}} skill -- list --help   # ajuda do subcomando list do CLI
 ```
 
 ### `report`

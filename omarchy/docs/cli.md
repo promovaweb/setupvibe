@@ -568,6 +568,8 @@ Texto: uma seção por categoria, com marcador, id, versão e status.
 `version`, `default`, `status`, `elsewhere` quando a cópia veio de outro
 gerenciador e `check` com `--check`.
 
+Com `--category promovaweb`, a lista mostra os CLIs oficiais da Promovaweb e o texto termina com a linha dos projetos distribuídos só como skills e o aviso `Private distributions are excluded from the public catalog.`. `data` ganha `projects` (`ids`, `kind`, `reason`), `distributions` (`id`, `version`, `package`, `source`, `license`, `owner`, `nativeWindows`) e `notice`.
+
 #### Efeitos persistentes
 
 Nenhum. `--check` executa os comandos de verificação
@@ -581,11 +583,15 @@ Nenhuma. Não exige init.
 
 Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
 
+`--category promovaweb` numa edição ou sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11), antes de ler o inventory.
+
 #### Limites
 
 O status `other` indica uma cópia fora das pastas do mise; o
 caminho aparece ao lado. `gui` marca item gráfico pulado em máquina sem
 interface. `--check` verifica só itens já selecionados.
+
+A categoria `promovaweb` traz `clickupfy` 1.2.0, `designfy` 0.2.5, `discordfy` 0.1.5, `inboundfy` 1.0.0, `pagespeedfy` 1.0.3, `specsfy` 0.41.4, `astrofy` 0.14.8, `ebookfy` 0.6.0, `mvpfy` 0.7.6, `stacksfy` 0.2.5, cada um pelo mise como `npm:@promovaweb/<id>@<versão>` e com o item `node` como dependência. `brandfy`, `companify`, `termfy` e `herdrfy` saem pelo `skill install`.
 
 #### Exemplos
 
@@ -607,6 +613,10 @@ interface. `--check` verifica só itens já selecionados.
 
 ```bash
 {{bin}} list | grep outdated   # itens cuja versão fixada mudou
+```
+
+```bash
+{{bin}} list --category promovaweb   # CLIs oficiais da Promovaweb
 ```
 
 ### `{{bin}} install`
@@ -644,6 +654,8 @@ Texto: cada etapa e, na execução, o caminho do log. `data` traz `dryRun`, `ite
 `skipped` no plano; `log` e `results` na execução, com `checks` quando alguma
 verificação falha.
 
+Os itens da categoria `promovaweb` seguem a mesma saída dos demais itens.
+
 #### Efeitos persistentes
 
 Instala pelo método do inventory (APT, pacman,
@@ -661,11 +673,15 @@ Sem init: `CONFIG` (3). Um ID desconhecido retorna `USAGE` (2). Sistema sem supo
 Etapa com falha ou verificação com falha: `PARTIAL` (10). Sudo com senha:
 `SUDO_PASSWORD` (13).
 
+Na categoria `promovaweb`: `brandfy`, `companify`, `termfy` ou `herdrfy` saem com `NOT_FOUND` (6) e a orientação de usar o catálogo de skills; edição, sistema ou método sem suporte saem com `UNSUPPORTED_SYSTEM` (11); item do catálogo ausente do inventory sai com `CONFIG` (3).
+
 #### Limites
 
 O item aprovado na verificação é pulado, salvo `--force`.
 Dependências entram mesmo quando não foram citadas. Uma cópia instalada por
 outro gerenciador é preservada e o aviso mostra o caminho. Para instalar ferramentas fora do inventário, use o mise da distribuição.
+
+Os CLIs da categoria `promovaweb` têm versão exata e são instalados pelo mise, com o item `node` como dependência. As conferências do catálogo não valem com `--external`.
 
 #### Exemplos
 
@@ -687,6 +703,10 @@ outro gerenciador é preservada e o aviso mostra o caminho. Para instalar ferram
 
 ```bash
 {{bin}} install node --cache-dir /var/cache/setupvibe --json   # reaproveita downloads e entrega o resultado em JSON
+```
+
+```bash
+{{bin}} install clickupfy specsfy --dry-run   # dois CLIs do catálogo
 ```
 
 ### `{{bin}} remove`
@@ -1170,67 +1190,390 @@ sudo {{bin}} upgrade   # quando o binário está em /usr/local/bin
 
 ### `{{bin}} skill`
 
-Executa o skills CLI da Vercel fixado no inventory. Os argumentos vão depois
-de `--`.
+Gerencie as skills do catálogo por agente e escopo, ou repasse argumentos ao CLI de skills da Vercel depois de `--`.
 
 #### Sintaxe
 
 ```bash
-{{bin}} skill [--] <args>...
+{{bin}} skill <subcommand> [options]
+{{bin}} skill -- <args>...
 ```
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `args` | texto, variádico | não | - | argumentos do skills CLI |
+Sem argumentos nem options próprios. As options globais continuam valendo.
 
 #### Saída
 
-Texto: a saída do próprio skills CLI. `data` traz `command`,
-`exitCode` e, com `--json`, `output` com o texto capturado.
+Sem subcomando, mostra a ajuda do grupo. Os subcomandos `list`, `install`, `update` e `remove` descrevem a própria saída; `skill -- <args>` devolve a saída do CLI de skills.
 
 #### Efeitos persistentes
 
-Dependem do subcomando do skills. Instalação e
-remoção de skills gravam nos diretórios do agente escolhido.
+Nenhum no grupo. Cada subcomando descreve o que grava.
 
 #### Permissões
 
-As do skills CLI e do diretório de destino. Não exige root.
+Nenhuma no grupo.
 
 #### Recusas e exit codes
 
-Falha do skills CLI: `GENERIC_ERROR` (1). Argumento
-inválido para o binário: `USAGE` (2).
+Sem subcomando nem `--`: `USAGE` (2). Com `--help`: 0. Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
 
 #### Limites
 
-Usa o item `skills` quando ele está instalado; sem ele, roda
-`npx skills@<versão fixada>`, que exige rede. O `--` é necessário para que
-`--json` e outras options cheguem ao skills. A documentação embutida do
-SetupVibe fica em `docs` e `--skill`.
+O repasse vale quando `skill` é a única palavra antes de `--`; options globais como `--json` podem vir antes. `skill list -- ...` continua no subcomando estruturado. A skill de operação do SetupVibe fica em `docs` e `--skill`.
 
 #### Exemplos
 
 ```bash
-{{bin}} skill -- list   # lista as skills instaladas
+{{bin}} skill --help   # subcomandos e options
 ```
 
 ```bash
-{{bin}} skill -- add promovaweb/herdrfy -g -a claude-code   # instala a skill para Claude Code
+{{bin}} skill list   # estado das skills do catálogo para o Codex
 ```
 
 ```bash
-{{bin}} skill -- add https://github.com/promovaweb/setupvibe/tree/v2/desktop/skills/setupvibe   # instala a skill que opera o binário
+{{bin}} skill install promovaweb --dry-run   # plano do grupo promovaweb
 ```
 
 ```bash
-{{bin}} skill -- update   # atualiza as skills instaladas
+{{bin}} skill -- list   # repasse ao CLI de skills
 ```
 
 ```bash
-{{bin}} skill -- list --json   # guarda a saída do skills no envelope
+{{bin}} skill -- find   # busca interativa do CLI de skills
+```
+
+### `{{bin}} skill list`
+
+Liste as skills do catálogo com revisão, estado e destino para um agente e um escopo.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill list [id] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | todo o catálogo | não | O | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | O | Agente que lê a skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | O | Projeto da pasta atual ou conta da sessão. |
+
+#### Saída
+
+Texto: uma linha por skill com id, estado e destino. `data` traz `edition`, `scope`, `agent`, `action`, `dryRun` e `results`, e cada resultado traz `id`, `group`, `source`, `revision`, `manifestHash`, `target`, `status` e `owners`. `status` vale `available` (ausente), `installed`, `outdated` (revisão anterior à do catálogo), `modified` (cópia alterada depois da instalação), `external` (cópia que o SetupVibe não criou) ou `failed`, com `error` e `code`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê o destino e o recibo de cada skill.
+
+#### Permissões
+
+Nenhuma. Pode rodar como root e não exige init.
+
+#### Recusas e exit codes
+
+Edição ou sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo: `NOT_FOUND` (6). Pasta do destino que é arquivo ou link, ou recibo ilegível: a skill sai como `failed`, com `CONFIG` (3) quando é a única. Várias skills e alguma falha: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O catálogo traz 12 skills dos projetos Promovaweb, no grupo `promovaweb`, e `better-accessibility`, no grupo `recommended`, cada uma com commit e SHA-256 fixados. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
+
+#### Exemplos
+
+```bash
+{{bin}} skill list   # catálogo inteiro para o Codex no projeto
+```
+
+```bash
+{{bin}} skill list --agent claude-code   # destinos do Claude Code
+```
+
+```bash
+{{bin}} skill list promovaweb --scope user   # grupo promovaweb na conta
+```
+
+```bash
+{{bin}} skill list herdrfy --agent opencode --json   # uma skill em JSON
+```
+
+```bash
+{{bin}} skill list recommended --agent antigravity-cli   # skills recomendadas de terceiros
+```
+
+### `{{bin}} skill install`
+
+Instale uma skill do catálogo ou um grupo para um agente e um escopo.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill install <id> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | O | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | O | Agente que lê a skill depois da instalação. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | O | Projeto da pasta atual ou conta da sessão. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Texto: uma linha por skill com id, estado e destino; com `--dry-run`, a linha termina com `→` e o comando de busca ou o efeito planejado. `data` traz `edition`, `scope`, `agent`, `action`, `dryRun` e `results`, e cada resultado traz `id`, `group`, `source`, `revision`, `manifestHash`, `target`, `status`, `owners`, `changes`, `effect` e `argv`. `effect` vale `publish revision` ou `register agent in receipt`. `status` vale `available` (ausente), `installed`, `outdated` (revisão anterior à do catálogo), `modified` (cópia alterada depois da instalação), `external` (cópia que o SetupVibe não criou) ou `failed`, com `error` e `code`.
+
+#### Efeitos persistentes
+
+Busca a revisão fixada com o CLI de skills da Vercel na versão do item `skills`, por `mise exec node@<versão> -- npx`, numa pasta temporária e com telemetria desligada. Confere o SHA-256 do `SKILL.md`, grava a geração em `~/.setupvibe/ecosystem/skills/<hash>/rev-*/`, com `payload` e `receipt.json` (0600), e cria no destino um link para o `payload`. Se outro agente já instalou a mesma revisão no mesmo destino, só acrescenta o agente ao recibo.
+
+#### Permissões
+
+Rode na conta de trabalho: como root, sem `--dry-run`, a operação é recusada. A busca exige o mise da edição e o item `node` (`init` e `install node`), além de acesso a registry.npmjs.org e github.com.
+
+#### Recusas e exit codes
+
+Edição ou sistema sem suporte ao catálogo (WSL, Server, arquitetura recusada): `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo ou mise, Node e npx ausentes: `NOT_FOUND` (6). Cópia `modified` ou `external` no destino, SHA-256 do `SKILL.md` diferente do catálogo ou `CLAUDE_CONFIG_DIR` relativo: `CONFIG` (3), com a cópia preservada. Falha ou tempo esgotado da busca: `NETWORK_OR_API` (5). Root sem `--dry-run`: `ROOT` (12). Outra execução reservou o destino: `LOCKED` (30), com o PID no arquivo `lock`. Num grupo, uma skill com falha e as demais concluídas: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+A revisão é sempre o commit do catálogo. Uma cópia que o SetupVibe não criou nunca é sobrescrita. A busca tem limite de 120 segundos. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
+
+#### Exemplos
+
+```bash
+{{bin}} skill install herdrfy   # uma skill para o Codex no projeto
+```
+
+```bash
+{{bin}} skill install promovaweb --dry-run   # plano do grupo sem gravar
+```
+
+```bash
+{{bin}} skill install specsfy-setup --agent claude-code --scope user   # na conta, para o Claude Code
+```
+
+```bash
+{{bin}} skill install better-accessibility --agent opencode   # skill recomendada para o OpenCode
+```
+
+```bash
+{{bin}} skill install designfy --agent antigravity-cli --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} skill update`
+
+Atualize para a revisão do catálogo as skills que o agente mantém no escopo.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill update [id] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | todo o catálogo | não | O | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | O | Agente que lê a skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | O | Projeto da pasta atual ou conta da sessão. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Texto: uma linha por skill com id, estado e destino; com `--dry-run`, a linha termina com `→` e o comando de busca ou o efeito planejado. `data` traz `edition`, `scope`, `agent`, `action`, `dryRun` e `results`, e cada resultado traz `id`, `group`, `source`, `revision`, `manifestHash`, `target`, `status`, `owners`, `changes`, `effect` e `argv`. `effect` vale `publish revision` quando a skill está `outdated`. `status` vale `available` (ausente), `installed`, `outdated` (revisão anterior à do catálogo), `modified` (cópia alterada depois da instalação), `external` (cópia que o SetupVibe não criou) ou `failed`, com `error` e `code`.
+
+#### Efeitos persistentes
+
+Para cada skill `outdated` do agente, busca e confere a nova revisão como no `install`, troca o link do destino por renomeação atômica e apaga a geração anterior. Skills já na revisão do catálogo ficam como estão.
+
+#### Permissões
+
+Rode na conta de trabalho: como root, sem `--dry-run`, a operação é recusada. A busca exige o mise da edição e o item `node` (`init` e `install node`), além de acesso a registry.npmjs.org e github.com.
+
+#### Recusas e exit codes
+
+Edição ou sistema sem suporte ao catálogo (WSL, Server, arquitetura recusada): `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo ou mise, Node e npx ausentes: `NOT_FOUND` (6). Cópia `modified` ou `external` no destino, SHA-256 do `SKILL.md` diferente do catálogo ou `CLAUDE_CONFIG_DIR` relativo: `CONFIG` (3), com a cópia preservada. Falha ou tempo esgotado da busca: `NETWORK_OR_API` (5). Root sem `--dry-run`: `ROOT` (12). Outra execução reservou o destino: `LOCKED` (30), com o PID no arquivo `lock`. Skill citada pelo ID que o agente ainda não instalou: `NOT_FOUND` (6). Num grupo, uma skill com falha e as demais concluídas: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Sem `id`, considera só as skills cujo recibo cita o agente; uma cópia `modified` no escopo aparece como falha. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
+
+#### Exemplos
+
+```bash
+{{bin}} skill update   # skills do Codex no projeto
+```
+
+```bash
+{{bin}} skill update --dry-run   # revisões que mudariam
+```
+
+```bash
+{{bin}} skill update herdrfy --agent claude-code   # uma skill do Claude Code
+```
+
+```bash
+{{bin}} skill update promovaweb --scope user   # grupo promovaweb na conta
+```
+
+```bash
+{{bin}} skill update --agent opencode --json   # resultado em JSON
+```
+
+### `{{bin}} skill remove`
+
+Remova do agente a skill ou o grupo gerenciado pelo SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill remove <id> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | O | ID de uma skill do catálogo ou dos grupos `promovaweb` e `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | O | Agente que lê a skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | O | Projeto da pasta atual ou conta da sessão. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Texto: uma linha por skill com id, estado e destino; com `--dry-run`, a linha termina com `→` e o comando de busca ou o efeito planejado. `data` traz `edition`, `scope`, `agent`, `action`, `dryRun` e `results`, e cada resultado traz `id`, `group`, `source`, `revision`, `manifestHash`, `target`, `status`, `owners`, `changes`, `effect` e `argv`. `effect` vale `remove agent from receipt` ou `remove link and generation`. `status` vale `available` (ausente), `installed`, `outdated` (revisão anterior à do catálogo), `modified` (cópia alterada depois da instalação), `external` (cópia que o SetupVibe não criou) ou `failed`, com `error` e `code`.
+
+#### Efeitos persistentes
+
+Quando o agente é o único dono, apaga o link do destino e a geração em `~/.setupvibe/ecosystem/skills/`. Quando o destino é compartilhado com outro agente, só tira o agente do recibo.
+
+#### Permissões
+
+Rode na conta de trabalho: como root, sem `--dry-run`, a operação é recusada. Não usa rede.
+
+#### Recusas e exit codes
+
+Edição ou sistema sem suporte ao catálogo (WSL, Server, arquitetura recusada): `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo ou mise, Node e npx ausentes: `NOT_FOUND` (6). Cópia `modified` ou `external` no destino, SHA-256 do `SKILL.md` diferente do catálogo ou `CLAUDE_CONFIG_DIR` relativo: `CONFIG` (3), com a cópia preservada. Falha ou tempo esgotado da busca: `NETWORK_OR_API` (5). Root sem `--dry-run`: `ROOT` (12). Outra execução reservou o destino: `LOCKED` (30), com o PID no arquivo `lock`. Num grupo, uma skill com falha e as demais concluídas: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Skill que o agente não mantém não muda e sai com 0. Cópia `modified` ou `external` fica no lugar. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
+
+#### Exemplos
+
+```bash
+{{bin}} skill remove herdrfy   # tira a skill do Codex
+```
+
+```bash
+{{bin}} skill remove herdrfy --dry-run   # efeito planejado
+```
+
+```bash
+{{bin}} skill remove promovaweb --agent claude-code   # grupo do Claude Code
+```
+
+```bash
+{{bin}} skill remove better-accessibility --scope user   # na conta
+```
+
+```bash
+{{bin}} skill remove designfy --agent antigravity-cli --json   # resultado em JSON
+```
+
+### `{{bin}} skill vercel`
+
+Forma interna de `skill -- <args>`: executa o CLI de skills da Vercel com os argumentos depois de `--`. Não aparece na ajuda.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill -- <args>...
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `args` | – | texto (repetível) | – | não | O | Argumentos do CLI de skills, depois de `--`. |
+
+#### Saída
+
+Texto: a saída do próprio CLI de skills. `data` traz `command`, `exitCode` e, com `--json`, `output` com o texto capturado.
+
+#### Efeitos persistentes
+
+Dependem do comando repassado. Instalação e remoção gravam nos diretórios do agente escolhido, sem recibo do SetupVibe.
+
+#### Permissões
+
+As do CLI de skills e do diretório de destino. Não exige root.
+
+#### Recusas e exit codes
+
+Edição ou sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11). Falha do CLI de skills: `GENERIC_ERROR` (1). Argumento inválido para o binário: `USAGE` (2). Códigos de saída `0`, `1`, `2`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Usa o item `skills` quando ele está instalado; sem ele, roda `npx skills@<versão fixada>`, que exige rede. Skills instaladas assim não passam pela conferência de commit e SHA-256 do catálogo.
+
+#### Exemplos
+
+```bash
+{{bin}} skill -- list   # skills instaladas segundo o CLI
+```
+
+```bash
+{{bin}} skill -- --help   # ajuda do CLI de skills
+```
+
+```bash
+{{bin}} skill -- list -g   # skills globais
+```
+
+```bash
+{{bin}} skill -- find   # busca interativa
+```
+
+```bash
+{{bin}} skill -- list --help   # ajuda do subcomando list do CLI
 ```
 
 ### `{{bin}} report`
@@ -1561,6 +1904,1377 @@ printf %s "$PASS" | {{bin}} ssh copy-id root@host --password-stdin   # usa sshpa
 
 ```bash
 {{bin}} ssh copy-id deploy@host --json   # confirmação e exit code em JSON
+```
+
+### `{{bin}} qemu`
+
+Crie e opere máquinas virtuais Debian com KVM na Omarchy.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Sem argumentos nem options próprios. As options globais continuam valendo.
+
+#### Saída
+
+Sem subcomando, mostra a ajuda do grupo.
+
+#### Efeitos persistentes
+
+Nenhum no grupo. O estado das VMs fica em `~/.setupvibe/virtualization/qemu/`.
+
+#### Permissões
+
+Nenhuma no grupo.
+
+#### Recusas e exit codes
+
+Sem subcomando: `USAGE` (2). Com `--help`: 0. Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Só existe na Omarchy x64. O fluxo é `doctor`, `init`, `iso fetch debian`, `vm create`, `vm start`, instalação pelo `vm console`, `vm eject`, novo `vm start` e `vm provision`.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu --help   # subcomandos
+```
+
+```bash
+{{bin}} qemu doctor   # KVM, programas e recursos
+```
+
+```bash
+{{bin}} qemu init --dry-run   # pacotes que faltam
+```
+
+```bash
+{{bin}} qemu iso fetch debian --dry-run   # plano do download
+```
+
+```bash
+{{bin}} qemu vm list   # VMs definidas
+```
+
+### `{{bin}} qemu doctor`
+
+Confira KVM, os programas exigidos, a memória e o disco.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu doctor
+```
+
+#### Argumentos e options
+
+Sem argumentos nem options próprios. As options globais continuam valendo.
+
+#### Saída
+
+Texto: o resultado em JSON formatado. `data` traz `system`, `arch`, `kvm`, `cpus`, `memoryMiB` (memória livre), `diskGiB` (disco livre na pasta das VMs), `missing` e `ready`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma. `kvm` é verdadeiro quando a conta lê e grava `/dev/kvm`.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Dados do host ilegíveis: `CONFIG` (3). Códigos de saída `0`, `1`, `2`, `3`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Os programas conferidos são `qemu-system-x86_64`, `qemu-img`, `gpg`, `curl`, `ssh` e `vncviewer`. `ready` exige KVM e nenhum programa ausente.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu doctor   # diagnóstico
+```
+
+```bash
+{{bin}} qemu doctor --json   # resultado no envelope
+```
+
+```bash
+{{bin}} --json qemu doctor   # option global antes do comando
+```
+
+```bash
+{{bin}} qemu doctor | grep missing   # programas ausentes
+```
+
+```bash
+{{bin}} qemu doctor --json | jq .data.ready   # só a prontidão
+```
+
+### `{{bin}} qemu init`
+
+Instale os programas de virtualização e confira o KVM.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu init [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o texto mostra o plano numerado (`Plan for ... (dry run, nothing changed)`) e `data` traz `dryRun`, `provider`, `action`, `target` e `steps`, cada passo com `id`, `description` e `argv` quando há comando. Na execução, o texto é o JSON do `doctor` repetido depois da instalação.
+
+#### Efeitos persistentes
+
+Quando falta algum programa, roda `sudo -n pacman -S --needed --noconfirm qemu-desktop qemu-img tigervnc openssh gnupg curl`. Cria `~/.setupvibe/virtualization/qemu/` com a trava `lock.sqlite`.
+
+#### Permissões
+
+sudo sem senha para o pacman quando há pacotes a instalar. O acesso a `/dev/kvm` depende do firmware e do grupo da conta.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). sudo ausente: `NOT_FOUND` (6). Falha do pacman ou sudo que pede senha: `CONFIG` (3). Programas ainda ausentes ou KVM inacessível: `PARTIAL` (10). Outra operação de virtualização em andamento: `LOCKED` (30). Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Com tudo instalado, não chama o pacman. Não muda firmware nem grupos.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu init --dry-run   # pacotes que seriam instalados
+```
+
+```bash
+{{bin}} qemu init   # instala e confere
+```
+
+```bash
+{{bin}} qemu init --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} --json qemu init   # resultado no envelope
+```
+
+```bash
+{{bin}} qemu init && {{bin}} qemu doctor   # instala e repete o diagnóstico
+```
+
+### `{{bin}} qemu iso`
+
+Consulte e baixe as mídias de instalação Debian para o QEMU.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu iso <subcommand>
+```
+
+#### Argumentos e options
+
+Sem argumentos nem options próprios. As options globais continuam valendo.
+
+#### Saída
+
+Sem subcomando, mostra a ajuda do grupo.
+
+#### Efeitos persistentes
+
+Nenhum no grupo. O cache fica em `~/.setupvibe/virtualization/qemu/iso/`.
+
+#### Permissões
+
+Nenhuma no grupo.
+
+#### Recusas e exit codes
+
+Sem subcomando: `USAGE` (2). Com `--help`: 0. Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O catálogo oferece a mídia `debian`, a imagem netinst amd64 estável (Debian 12 ou 13).
+
+#### Exemplos
+
+```bash
+{{bin}} qemu iso --help   # subcomandos
+```
+
+```bash
+{{bin}} qemu iso list   # mídias no cache
+```
+
+```bash
+{{bin}} qemu iso list --json   # cache em JSON
+```
+
+```bash
+{{bin}} qemu iso fetch debian   # baixa e confere
+```
+
+```bash
+{{bin}} qemu iso fetch debian --dry-run   # plano do download
+```
+
+### `{{bin}} qemu iso list`
+
+Liste as mídias Debian no cache.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu iso list
+```
+
+#### Argumentos e options
+
+Sem argumentos nem options próprios. As options globais continuam valendo.
+
+#### Saída
+
+Texto: o resultado em JSON formatado. `data.items` traz `name` e `bytes` de cada imagem, da mais nova para a mais antiga.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Pasta do cache ou arquivo de tipo inesperado: `CONFIG` (3). Códigos de saída `0`, `1`, `2`, `3`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Só lista imagens com o SHA-256 registrado ao lado (`<name>.sha256`). Não recalcula o hash; `vm create` e `vm start` recalculam.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu iso list   # mídias disponíveis
+```
+
+```bash
+{{bin}} qemu iso list --json   # lista no envelope
+```
+
+```bash
+{{bin}} --json qemu iso list   # option global antes
+```
+
+```bash
+{{bin}} qemu iso list | grep netinst   # nomes das imagens
+```
+
+```bash
+{{bin}} qemu iso list --json | jq '.data.items[0].name'   # mídia mais nova
+```
+
+### `{{bin}} qemu iso fetch`
+
+Baixe a imagem netinst do Debian e confira a assinatura e o SHA-256.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu iso fetch debian [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `medium` | – | `debian` | – | sim | O | Mídia do catálogo. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o texto mostra o plano numerado (`Plan for ... (dry run, nothing changed)`) e `data` traz `dryRun`, `provider`, `action`, `target` e `steps`, cada passo com `id`, `description` e `argv` quando há comando. O plano traz também `cached` e `origin`. Na execução, `data` traz `name`, `path`, `sha256` e `cached`.
+
+#### Efeitos persistentes
+
+Baixa `SHA256SUMS` e `SHA256SUMS.sign` de cdimage.debian.org e a chave do Debian CD num keyring temporário. Aceita só a assinatura da chave `DF9B9C49EAA9298432589D76DA87E80D6294BE9B`. Baixa a imagem quando o cache não tem o mesmo SHA-256 e grava `<name>.iso` e `<name>.sha256` em `~/.setupvibe/virtualization/qemu/iso/`.
+
+#### Permissões
+
+Nenhuma especial. Usa HTTPS, inclusive nos redirecionamentos.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Mídia diferente de `debian`: `USAGE` (2). `curl` ou `gpg` ausentes: `NOT_FOUND` (6). Download com falha, assinatura de outra chave, manifesto com mais de uma imagem ou SHA-256 diferente: `CONFIG` (3). Menos de 1 GiB livre: `DISK_SPACE` (14). Outra operação de virtualização em andamento: `LOCKED` (30). Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Baixa sempre a versão `current` publicada pelo Debian. A falha de rede sai como `CONFIG` (3), com o diagnóstico do `curl` em `details`.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu iso fetch debian --dry-run   # passos sem baixar
+```
+
+```bash
+{{bin}} qemu iso fetch debian   # baixa e confere
+```
+
+```bash
+{{bin}} qemu iso fetch debian --json   # resultado no envelope
+```
+
+```bash
+{{bin}} qemu iso fetch debian --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} qemu iso fetch debian && {{bin}} qemu iso list   # baixa e lista o cache
+```
+
+### `{{bin}} qemu vm`
+
+Gerencie as máquinas virtuais Debian com KVM.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Sem argumentos nem options próprios. As options globais continuam valendo.
+
+#### Saída
+
+Sem subcomando, mostra a ajuda do grupo.
+
+#### Efeitos persistentes
+
+Nenhum no grupo. Cada VM fica em `~/.setupvibe/virtualization/qemu/vms/<name>/`.
+
+#### Permissões
+
+Nenhuma no grupo.
+
+#### Recusas e exit codes
+
+Sem subcomando: `USAGE` (2). Com `--help`: 0. Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+A rede da VM é privada; só o SSH do convidado é encaminhado, em `127.0.0.1`. Console e monitor usam sockets Unix na pasta da VM.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm --help   # subcomandos
+```
+
+```bash
+{{bin}} qemu vm list   # VMs e estados
+```
+
+```bash
+{{bin}} qemu vm create dev --dry-run   # plano de uma VM nova
+```
+
+```bash
+{{bin}} qemu vm start dev   # liga a VM
+```
+
+```bash
+{{bin}} qemu vm status dev   # estado de uma VM
+```
+
+### `{{bin}} qemu vm list`
+
+Liste as definições ativas e o estado de cada VM.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm list
+```
+
+#### Argumentos e options
+
+Sem argumentos nem options próprios. As options globais continuam valendo.
+
+#### Saída
+
+Texto: o resultado em JSON formatado. `data.items` traz o estado de cada VM. O estado de uma VM traz `name`, `uuid`, `iso`, `attached`, `retired`, `cpus`, `memoryMiB`, `diskGiB`, `port`, `remote` depois do provisionamento, `pid`, `state` (`running` ou `stopped`), `phase` (`installer`, `disk-boot`, `provisioned` ou `disk-preserved`) e `disk`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Definição inválida: `CONFIG` (3). Pasta de VM sem definição: `NOT_FOUND` (6). Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Definições removidas com o disco preservado não aparecem. O processo é reconhecido pelo binário, pelo UUID e pelo pidfile, nunca só pelo pidfile.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm list   # todas as VMs
+```
+
+```bash
+{{bin}} qemu vm list --json   # lista no envelope
+```
+
+```bash
+{{bin}} --json qemu vm list   # option global antes
+```
+
+```bash
+{{bin}} qemu vm list | grep running   # VMs ligadas
+```
+
+```bash
+{{bin}} qemu vm list --json | jq '.data.items[].name'   # só os nomes
+```
+
+### `{{bin}} qemu vm status`
+
+Mostre o processo, a mídia, a porta SSH e o disco de uma VM.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm status <name>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+#### Saída
+
+Texto: o resultado em JSON formatado. O estado de uma VM traz `name`, `uuid`, `iso`, `attached`, `retired`, `cpus`, `memoryMiB`, `diskGiB`, `port`, `remote` depois do provisionamento, `pid`, `state` (`running` ou `stopped`), `phase` (`installer`, `disk-boot`, `provisioned` ou `disk-preserved`) e `disk`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Nome inválido: `USAGE` (2). VM inexistente: `NOT_FOUND` (6). Definição inválida ou nome diferente da pasta: `CONFIG` (3). Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Também mostra definições removidas, com `phase` `disk-preserved`.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm status dev   # estado da VM dev
+```
+
+```bash
+{{bin}} qemu vm status dev --json   # estado no envelope
+```
+
+```bash
+{{bin}} --json qemu vm status dev   # option global antes
+```
+
+```bash
+{{bin}} qemu vm status dev | grep port   # porta SSH
+```
+
+```bash
+{{bin}} qemu vm status dev --json | jq .data.phase   # fase da VM
+```
+
+### `{{bin}} qemu vm create`
+
+Crie a definição de uma VM com disco persistente e a mídia de instalação.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm create <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--iso` `<iso>` | – | texto | Debian mais novo do cache | não | O | ID da mídia no cache. |
+| `--cpus` `<count>` | – | inteiro de 1 a 256 | `2` | não | O | CPUs virtuais. |
+| `--memory` `<size>` | – | `M` ou `G`, de 512 MiB a 1 TiB | `4G` | não | O | Memória, como `4G` ou `2048M`. |
+| `--disk` `<size>` | – | `G`, de 2 a 65536 | `30G` | não | O | Tamanho do disco qcow2. |
+| `--ssh-port` `<port>` | – | inteiro de 1024 a 65535 | primeira livre a partir de 2222 | não | O | Porta de `127.0.0.1` encaminhada ao SSH do convidado. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o texto mostra o plano numerado (`Plan for ... (dry run, nothing changed)`) e `data` traz `dryRun`, `provider`, `action`, `target` e `steps`, cada passo com `id`, `description` e `argv` quando há comando. O plano traz também `vm`. Na execução, o texto é o estado da VM. O estado de uma VM traz `name`, `uuid`, `iso`, `attached`, `retired`, `cpus`, `memoryMiB`, `diskGiB`, `port`, `remote` depois do provisionamento, `pid`, `state` (`running` ou `stopped`), `phase` (`installer`, `disk-boot`, `provisioned` ou `disk-preserved`) e `disk`.
+
+#### Efeitos persistentes
+
+Cria `~/.setupvibe/virtualization/qemu/vms/<name>/` com `disk.qcow2` (`qemu-img create`) e `vm.json` (0600), com a mídia conectada. O mesmo nome com os mesmos recursos não muda nada; uma definição removida com os mesmos recursos é restaurada depois da conferência do disco.
+
+#### Permissões
+
+Nenhuma especial. Exige `qemu-img`.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Nome ou valor inválido, ou cache sem mídia: `USAGE` (2). Mídia citada ausente ou `qemu-img` ausente: `NOT_FOUND` (6). Nome já usado com outros recursos, CPUs ou memória acima do livre no host, porta de outra definição ou SHA-256 da mídia diferente: `CONFIG` (3). Disco livre menor que o pedido: `DISK_SPACE` (14). Outra operação de virtualização em andamento: `LOCKED` (30). Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+A memória é comparada com a memória livre no momento. A porta automática evita só as portas de outras definições.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm create dev --dry-run   # plano com os padrões
+```
+
+```bash
+{{bin}} qemu vm create dev   # cria com 2 CPUs, 4G e 30G
+```
+
+```bash
+{{bin}} qemu vm create dev --memory 4G --disk 30G --dry-run   # recursos explícitos
+```
+
+```bash
+{{bin}} qemu vm create lab --cpus 4 --memory 8G --disk 60G   # VM maior
+```
+
+```bash
+{{bin}} qemu vm create api --ssh-port 2230 --json   # porta fixa e JSON
+```
+
+### `{{bin}} qemu vm start`
+
+Ligue o QEMU com KVM e rede privada.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm start <name> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o texto mostra o plano numerado (`Plan for ... (dry run, nothing changed)`) e `data` traz `dryRun`, `provider`, `action`, `target` e `steps`, cada passo com `id`, `description` e `argv` quando há comando. O passo traz o `argv` exato do QEMU. Na execução, o texto é o estado da VM.
+
+#### Efeitos persistentes
+
+Inicia `qemu-system-x86_64` em segundo plano, com KVM, VNC em `vnc.sock`, QMP em `qmp.sock`, SSH em `127.0.0.1:<port>` e `qemu.pid` na pasta da VM. Com a mídia conectada, o primeiro boot sai do CD.
+
+#### Permissões
+
+Leitura e escrita em `/dev/kvm`.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Nome inválido: `USAGE` (2). VM ou mídia ausente: `NOT_FOUND` (6). KVM inacessível: `PERMISSION` (7). Recursos insuficientes, disco que não é qcow2 independente, definição removida, caminho de socket longo demais ou QEMU sem processo identificável: `CONFIG` (3). Outra operação de virtualização em andamento: `LOCKED` (30). Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+VM já ligada não muda. Caminho de socket com 107 bytes ou mais exige um `SETUPVIBE_HOME` mais curto.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm start dev --dry-run   # argv do QEMU
+```
+
+```bash
+{{bin}} qemu vm start dev   # liga a VM
+```
+
+```bash
+{{bin}} qemu vm start dev --json   # estado no envelope
+```
+
+```bash
+{{bin}} qemu vm start dev --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} qemu vm start dev && {{bin}} qemu vm console dev   # liga e abre o console
+```
+
+### `{{bin}} qemu vm stop`
+
+Peça o desligamento ACPI e confira o fim do processo.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm stop <name> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o texto mostra o plano numerado (`Plan for ... (dry run, nothing changed)`) e `data` traz `dryRun`, `provider`, `action`, `target` e `steps`, cada passo com `id`, `description` e `argv` quando há comando. Na execução, o texto é o estado da VM.
+
+#### Efeitos persistentes
+
+Envia o desligamento ACPI pelo QMP depois de conferir o UUID e espera até 30 segundos.
+
+#### Permissões
+
+Nenhuma especial.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Nome inválido: `USAGE` (2). VM inexistente: `NOT_FOUND` (6). Definição removida ou inválida: `CONFIG` (3). Convidado ainda desligando: `PARTIAL` (10). Outra operação de virtualização em andamento: `LOCKED` (30). Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+VM desligada não muda. Não força o fim do processo; com `PARTIAL`, confira o console e o `vm status`.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm stop dev --dry-run   # plano do desligamento
+```
+
+```bash
+{{bin}} qemu vm stop dev   # desliga a VM
+```
+
+```bash
+{{bin}} qemu vm stop dev --json   # estado no envelope
+```
+
+```bash
+{{bin}} --json qemu vm stop dev   # option global antes
+```
+
+```bash
+{{bin}} qemu vm stop dev && {{bin}} qemu vm eject dev   # desliga e tira a mídia
+```
+
+### `{{bin}} qemu vm eject`
+
+Tire a mídia da definição para o próximo boot sair do disco.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm eject <name> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o texto mostra o plano numerado (`Plan for ... (dry run, nothing changed)`) e `data` traz `dryRun`, `provider`, `action`, `target` e `steps`, cada passo com `id`, `description` e `argv` quando há comando. Na execução, o texto é o estado da VM, com `attached` falso.
+
+#### Efeitos persistentes
+
+Grava `attached: false` em `vm.json`.
+
+#### Permissões
+
+Nenhuma especial.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Nome inválido: `USAGE` (2). VM inexistente: `NOT_FOUND` (6). VM ligada ou definição removida: `CONFIG` (3). Outra operação de virtualização em andamento: `LOCKED` (30). Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Rode depois de concluir a instalação do Debian; `vm provision` recusa a VM com a mídia conectada.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm eject dev --dry-run   # plano
+```
+
+```bash
+{{bin}} qemu vm eject dev   # tira a mídia
+```
+
+```bash
+{{bin}} qemu vm eject dev --json   # estado no envelope
+```
+
+```bash
+{{bin}} --json qemu vm eject dev   # option global antes
+```
+
+```bash
+{{bin}} qemu vm eject dev && {{bin}} qemu vm start dev   # tira a mídia e liga pelo disco
+```
+
+### `{{bin}} qemu vm console`
+
+Abra o console gráfico da VM pelo socket privado.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm console <name>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+#### Saída
+
+O `vncviewer` ocupa o terminal até fechar; depois, o texto é o estado da VM.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Sessão interativa com TTY e interface gráfica.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Nome inválido: `USAGE` (2). VM ou `vncviewer` ausente: `NOT_FOUND` (6). VM desligada: `CONFIG` (3). Com `--json`, pelo MCP ou sem TTY: `NO_TTY` (8). Códigos de saída `0`, `1`, `2`, `3`, `6`, `8`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Use o console para instalar o Debian e ler a chave pública SSH do host que o `vm provision` pede.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm console dev   # abre o console
+```
+
+```bash
+{{bin}} qemu vm start dev && {{bin}} qemu vm console dev   # liga e abre
+```
+
+```bash
+{{bin}} qemu vm console lab   # console de outra VM
+```
+
+```bash
+{{bin}} qemu vm console dev --help   # ajuda do comando
+```
+
+```bash
+{{bin}} qemu vm console dev; {{bin}} qemu vm status dev   # estado depois de fechar
+```
+
+### `{{bin}} qemu vm provision`
+
+Confira a identidade SSH fixada do convidado e prepare nele a edição Remote.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm provision <name> --user <login> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<login>` | – | texto | – | sim | O | Login Linux pessoal no convidado. |
+| `--host-key` `<key-or-file>` | – | texto | chave já fixada | não | O | Chave pública SSH do host lida no console, ou o caminho do arquivo `.pub`. |
+| `--identity` `<file>` | – | texto | chaves do agente SSH | não | O | Arquivo de identidade SSH local. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o texto mostra o plano numerado (`Plan for ... (dry run, nothing changed)`) e `data` traz `dryRun`, `provider`, `action`, `target` e `steps`, cada passo com `id`, `description` e `argv` quando há comando. Na execução, o texto é o estado da VM, com `remote` (`user`, `version`, `arch`, `provisionedAt`).
+
+#### Efeitos persistentes
+
+Fixa a chave do host em `known_hosts` na pasta da VM. Pelo SSH em `127.0.0.1`, confere Debian 12 ou 13, instala `/usr/local/bin/setupvibe` da mesma versão do host, conferido por SHA-256, quando a versão difere, e roda `setupvibe remote init --user <login> --non-interactive --yes --json`. Grava `remote` em `vm.json`.
+
+#### Permissões
+
+O login precisa entrar por chave SSH e usar `sudo -n` no convidado. A chave do host nunca é aceita no primeiro uso.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Convidado fora do Debian 12 ou 13 também sai com 11. `--user` ausente ou login inválido: `USAGE` (2). VM ou `ssh` ausente: `NOT_FOUND` (6). VM desligada ou com a mídia conectada: `CONFIG` (3). Chave do host ausente ou diferente da fixada, ou login e `sudo -n` recusados: `CREDENTIALS` (4). A edição Remote no convidado pode devolver `ROOT` (12), `SUDO_PASSWORD` (13), `NETWORK_OR_API` (5), `PERMISSION` (7), `PARTIAL` (10) e `INTERRUPTED` (130). Outra operação de virtualização em andamento: `LOCKED` (30). Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `10`, `11`, `12`, `13`, `30`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Depois da primeira vez, `--host-key` é opcional e precisa repetir a chave fixada. Só argumentos literais passam pelo transporte SSH.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm provision dev --user ana --host-key ~/dev-host.pub --dry-run   # plano com a chave do host
+```
+
+```bash
+{{bin}} qemu vm provision dev --user ana --host-key ~/dev-host.pub   # primeira preparação
+```
+
+```bash
+{{bin}} qemu vm provision dev --user ana   # repete com a chave já fixada
+```
+
+```bash
+{{bin}} qemu vm provision dev --user ana --identity ~/.ssh/id_ed25519   # identidade local escolhida
+```
+
+```bash
+{{bin}} qemu vm provision dev --user ana --json   # resultado em JSON
+```
+
+### `{{bin}} qemu vm remove`
+
+Remova a definição de uma VM; o disco fica, salvo com `--delete-disk`.
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm remove <name> --confirm <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm` `<name>` | – | texto | – | sim | O | Nome exato da VM. |
+| `--delete-disk` | – | flag | `false` | não | O | Apaga também o disco e a pasta da VM. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o texto mostra o plano numerado (`Plan for ... (dry run, nothing changed)`) e `data` traz `dryRun`, `provider`, `action`, `target` e `steps`, cada passo com `id`, `description` e `argv` quando há comando. Na execução, `data` traz `name`, `removed`, `diskPreserved` e `disk`.
+
+#### Efeitos persistentes
+
+Marca a definição como removida em `vm.json` e preserva o disco. Com `--delete-disk`, apaga `disk.qcow2`, `known_hosts`, `qemu.pid`, `vnc.sock`, `qmp.sock`, `vm.json` e a pasta.
+
+#### Permissões
+
+Nenhuma especial.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). `--confirm` ausente ou diferente do nome: `USAGE` (2). VM inexistente: `NOT_FOUND` (6). VM ligada, disco que não é qcow2 independente ou outros arquivos na pasta com `--delete-disk`: `CONFIG` (3). Outra operação de virtualização em andamento: `LOCKED` (30). Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Sem `--delete-disk`, `vm create` com o mesmo nome e os mesmos recursos restaura a definição.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm remove dev --confirm dev --dry-run   # plano preservando o disco
+```
+
+```bash
+{{bin}} qemu vm remove dev --confirm dev   # remove e preserva o disco
+```
+
+```bash
+{{bin}} qemu vm remove dev --confirm dev --delete-disk --dry-run   # plano apagando o disco
+```
+
+```bash
+{{bin}} qemu vm remove dev --confirm dev --delete-disk   # apaga a VM inteira
+```
+
+```bash
+{{bin}} qemu vm remove lab --confirm lab --json   # resultado em JSON
+```
+
+### `{{bin}} pack`
+
+Consulte e gerencie o pack Promovaweb da Omarchy.
+
+#### Sintaxe
+
+```bash
+{{bin}} pack <subcommand> [options]
+```
+
+#### Argumentos e options
+
+Sem argumentos nem options próprios. As options globais continuam valendo.
+
+#### Saída
+
+Sem subcomando, mostra a ajuda do grupo.
+
+#### Efeitos persistentes
+
+Nenhum no grupo.
+
+#### Permissões
+
+Nenhuma no grupo.
+
+#### Recusas e exit codes
+
+Sem subcomando: `USAGE` (2). Com `--help`: 0. Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O único pack é `promovaweb`, versão 1.1.0, com seis componentes. O pack grava arquivos; ativar tema, papel de parede e plugin fica com você.
+
+#### Exemplos
+
+```bash
+{{bin}} pack --help   # subcomandos
+```
+
+```bash
+{{bin}} pack list   # packs e componentes
+```
+
+```bash
+{{bin}} pack show promovaweb   # arquivos, autoria e licença
+```
+
+```bash
+{{bin}} pack install promovaweb --dry-run   # plano da instalação
+```
+
+```bash
+{{bin}} pack remove promovaweb --dry-run   # plano da remoção
+```
+
+### `{{bin}} pack list`
+
+Liste os packs e os componentes de cada um.
+
+#### Sintaxe
+
+```bash
+{{bin}} pack list
+```
+
+#### Argumentos e options
+
+Sem argumentos nem options próprios. As options globais continuam valendo.
+
+#### Saída
+
+Texto: `promovaweb 1.1.0 · shortcuts, portal, theme, wallpaper, plugin, tmux`. `data` é a lista de packs, com `id`, `version`, `author`, `license` e `components`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Não tem recusa própria. Argumento a mais: `USAGE` (2). Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Lê só o manifesto embutido no binário; não confere o que está instalado. Para isso, use `pack install promovaweb --dry-run`.
+
+#### Exemplos
+
+```bash
+{{bin}} pack list   # resumo
+```
+
+```bash
+{{bin}} pack list --json   # manifesto no envelope
+```
+
+```bash
+{{bin}} --json pack list   # option global antes
+```
+
+```bash
+{{bin}} pack list | grep promovaweb   # linha do pack
+```
+
+```bash
+{{bin}} pack list --json | jq '.data[0].components[].id'   # IDs dos componentes
+```
+
+### `{{bin}} pack show`
+
+Consulte arquivos, dependências, autoria e licença de um pack.
+
+#### Sintaxe
+
+```bash
+{{bin}} pack show <pack>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | sim | O | Identificador do pack. |
+
+#### Saída
+
+Texto: o cabeçalho `promovaweb 1.1.0 · Promovaweb · GPL-3.0`, uma linha por componente com título, tipo, autoria, licença e dependência, os arquivos de origem e destino, a orientação de uso e o lembrete de ativação manual. `data` traz o manifesto, e cada componente traz `id`, `title`, `type`, `dependency`, `author`, `license`, `reference`, `usage`, `source`, `destination`, `sha256` e `files`.
+
+| Componente | Tipo | Destino em `~` | Dependência |
+| --- | --- | --- | --- |
+| `shortcuts` | atalho de menu | `.local/share/applications/com.promovaweb.Omarchy.atalhos.desktop` | `omarchy-menu-keybindings` |
+| `portal` | atalho de menu | `.local/share/applications/com.promovaweb.Omarchy.portal.desktop` | `omarchy-launch-webapp` |
+| `theme` | tema Promovaweb Marinho | `.config/omarchy/themes/promovaweb-marinho/colors.toml` | `omarchy-theme-set` |
+| `wallpaper` | papel de parede Brasil (MIT) | `.config/omarchy/backgrounds/promovaweb-marinho/brasil.webp` e `LICENSE-Brasil.txt` | `omarchy-theme-set` |
+| `plugin` | relógio UTC na barra | `.config/omarchy/plugins/promovaweb.utc/Relogio.qml` e `manifest.json` | `omarchy-shell` |
+| `tmux` | extensão do Tmux | `.local/share/setupvibe/tmux/paineis.conf` | `tmux` |
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Pack diferente de `promovaweb`: `NOT_FOUND` (6). Sem o argumento: `USAGE` (2). Códigos de saída `0`, `1`, `2`, `6`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+O papel de parede é de Massimo Della Rovere (emkcloud), sob MIT, e leva a licença junto; os demais componentes são da Promovaweb, sob GPL-3.0.
+
+#### Exemplos
+
+```bash
+{{bin}} pack show promovaweb   # detalhes do pack
+```
+
+```bash
+{{bin}} pack show promovaweb --json   # manifesto no envelope
+```
+
+```bash
+{{bin}} --json pack show promovaweb   # option global antes
+```
+
+```bash
+{{bin}} pack show promovaweb | grep requires   # dependências
+```
+
+```bash
+{{bin}} pack show promovaweb --json | jq '.data.components[].destination'   # destinos
+```
+
+### `{{bin}} pack install`
+
+Instale os componentes escolhidos do pack.
+
+#### Sintaxe
+
+```bash
+{{bin}} pack install <pack> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | sim | O | Identificador do pack. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--component` `<ids>` | – | texto | todos | não | O | IDs de componentes separados por vírgula: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano e os conflitos antes de gravar. |
+| `--backup-existing` | – | flag | `false` | não | O | Guarda no recibo e substitui um arquivo diferente no destino. |
+
+#### Saída
+
+Texto: uma linha por arquivo com componente, estágio, destino e dependência, a orientação de uso do componente em uso e, quando há bloqueio, `Selection blocked`. `data` traz `pack`, `version`, `action`, `home`, `dryRun`, `blocked` e `steps`, cada passo com `id`, `file`, `destination`, `dependency`, `available`, `stage`, `blocked`, `recover`, `local`, `installed`, `distributed` e `receipt`. `stage` vale `create`, `replace with backup`, `update`, `restore`, `delete`, `already installed`, `identical external file` ou `outside installed selection`; os estágios `collision`, `divergent`, `missing dependency` e `in use` bloqueiam a seleção inteira.
+
+#### Efeitos persistentes
+
+Grava cada arquivo com modo 0644 por arquivo temporário e renomeação atômica, cria pastas com 0700 e mantém um recibo por arquivo em `~/.setupvibe/omarchy/packs/promovaweb/<arquivo>.json` (0600), com a impressão digital do original e a cópia dele quando há `--backup-existing`.
+
+#### Permissões
+
+Só a pasta pessoal da conta, sem sudo. Exige `/usr/bin/flock` (util-linux).
+
+#### Recusas e exit codes
+
+Pack diferente de `promovaweb`: `NOT_FOUND` (6). Componente desconhecido: `USAGE` (2), com a lista dos disponíveis. Seleção bloqueada, recibo inválido, arquivo de tipo, tamanho ou permissão incompatível, componente de caminho que é link ou `flock` ausente: `CONFIG` (3). `XDG_CONFIG_HOME` ou `XDG_DATA_HOME` fora de `~/.config` e `~/.local/share`: `CONFIG` (3). Outra operação do pack nesta pasta pessoal: `LOCKED` (30). Sem permissão de escrita: `PERMISSION` (7). Disco cheio: `DISK_SPACE` (14). Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Qualquer bloqueio impede a seleção inteira, inclusive com `--dry-run`, que também sai com 3. Sem `--backup-existing`, arquivo diferente no destino é `collision`; arquivo idêntico fica como `identical external file`, sem recibo. `missing dependency` indica o programa da Omarchy fora do PATH. `in use` aparece quando o tema Promovaweb Marinho está ativo, quando o papel de parede Brasil está selecionado ou quando `~/.config/omarchy/shell.json` cita o plugin `promovaweb.utc`. Arquivos acima de 1 MiB, com mais de um hard link ou com bits especiais são recusados.
+
+#### Exemplos
+
+```bash
+{{bin}} pack install promovaweb --dry-run   # plano e conflitos
+```
+
+```bash
+{{bin}} pack install promovaweb   # instala os seis componentes
+```
+
+```bash
+{{bin}} pack install promovaweb --component theme,wallpaper   # só tema e papel de parede
+```
+
+```bash
+{{bin}} pack install promovaweb --component tmux --dry-run --json   # plano de um componente em JSON
+```
+
+```bash
+{{bin}} pack install promovaweb --backup-existing   # substitui arquivos existentes com cópia
+```
+
+### `{{bin}} pack update`
+
+Atualize os arquivos gerenciados que mantêm o conteúdo instalado.
+
+#### Sintaxe
+
+```bash
+{{bin}} pack update <pack> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | sim | O | Identificador do pack. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--component` `<ids>` | – | texto | todos | não | O | IDs de componentes separados por vírgula: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano e os conflitos antes de gravar. |
+
+#### Saída
+
+Texto: uma linha por arquivo com componente, estágio, destino e dependência, a orientação de uso do componente em uso e, quando há bloqueio, `Selection blocked`. `data` traz `pack`, `version`, `action`, `home`, `dryRun`, `blocked` e `steps`, cada passo com `id`, `file`, `destination`, `dependency`, `available`, `stage`, `blocked`, `recover`, `local`, `installed`, `distributed` e `receipt`. `stage` vale `create`, `replace with backup`, `update`, `restore`, `delete`, `already installed`, `identical external file` ou `outside installed selection`; os estágios `collision`, `divergent`, `missing dependency` e `in use` bloqueiam a seleção inteira.
+
+#### Efeitos persistentes
+
+Substitui pelo conteúdo da versão do binário os arquivos cujo conteúdo e modo ainda batem com o recibo, e atualiza o recibo em `~/.setupvibe/omarchy/packs/promovaweb/<arquivo>.json`.
+
+#### Permissões
+
+Só a pasta pessoal da conta, sem sudo. Exige `/usr/bin/flock` (util-linux).
+
+#### Recusas e exit codes
+
+Pack diferente de `promovaweb`: `NOT_FOUND` (6). Componente desconhecido: `USAGE` (2), com a lista dos disponíveis. Seleção bloqueada, recibo inválido, arquivo de tipo, tamanho ou permissão incompatível, componente de caminho que é link ou `flock` ausente: `CONFIG` (3). `XDG_CONFIG_HOME` ou `XDG_DATA_HOME` fora de `~/.config` e `~/.local/share`: `CONFIG` (3). Outra operação do pack nesta pasta pessoal: `LOCKED` (30). Sem permissão de escrita: `PERMISSION` (7). Disco cheio: `DISK_SPACE` (14). Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Arquivo editado depois da instalação fica como `divergent` e bloqueia. Arquivo sem recibo fica como `outside installed selection`, sem mudança. `in use` aparece quando o tema Promovaweb Marinho está ativo, quando o papel de parede Brasil está selecionado ou quando `~/.config/omarchy/shell.json` cita o plugin `promovaweb.utc`.
+
+#### Exemplos
+
+```bash
+{{bin}} pack update promovaweb --dry-run   # o que mudaria
+```
+
+```bash
+{{bin}} pack update promovaweb   # atualiza os arquivos instalados
+```
+
+```bash
+{{bin}} pack update promovaweb --component plugin   # só o plugin
+```
+
+```bash
+{{bin}} pack update promovaweb --component theme,tmux --dry-run   # dois componentes
+```
+
+```bash
+{{bin}} pack update promovaweb --json   # resultado em JSON
+```
+
+### `{{bin}} pack remove`
+
+Remova os componentes escolhidos e restaure as cópias guardadas.
+
+#### Sintaxe
+
+```bash
+{{bin}} pack remove <pack> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pack` | – | `promovaweb` | – | sim | O | Identificador do pack. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--component` `<ids>` | – | texto | todos | não | O | IDs de componentes separados por vírgula: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano e os conflitos antes de gravar. |
+
+#### Saída
+
+Texto: uma linha por arquivo com componente, estágio, destino e dependência, a orientação de uso do componente em uso e, quando há bloqueio, `Selection blocked`. `data` traz `pack`, `version`, `action`, `home`, `dryRun`, `blocked` e `steps`, cada passo com `id`, `file`, `destination`, `dependency`, `available`, `stage`, `blocked`, `recover`, `local`, `installed`, `distributed` e `receipt`. `stage` vale `create`, `replace with backup`, `update`, `restore`, `delete`, `already installed`, `identical external file` ou `outside installed selection`; os estágios `collision`, `divergent`, `missing dependency` e `in use` bloqueiam a seleção inteira.
+
+#### Efeitos persistentes
+
+Restaura o original guardado no recibo (`restore`) ou apaga o arquivo (`delete`), em ordem inversa, apaga o recibo e remove a pasta exclusiva que o pack criou quando ela fica vazia.
+
+#### Permissões
+
+Só a pasta pessoal da conta, sem sudo. Exige `/usr/bin/flock` (util-linux).
+
+#### Recusas e exit codes
+
+Pack diferente de `promovaweb`: `NOT_FOUND` (6). Componente desconhecido: `USAGE` (2), com a lista dos disponíveis. Seleção bloqueada, recibo inválido, arquivo de tipo, tamanho ou permissão incompatível, componente de caminho que é link ou `flock` ausente: `CONFIG` (3). Outra operação do pack nesta pasta pessoal: `LOCKED` (30). Sem permissão de escrita: `PERMISSION` (7). Disco cheio: `DISK_SPACE` (14). Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+#### Limites
+
+Antes de remover, troque de tema e de papel de parede e rode `omarchy plugin disable promovaweb.utc`. `in use` aparece quando o tema Promovaweb Marinho está ativo, quando o papel de parede Brasil está selecionado ou quando `~/.config/omarchy/shell.json` cita o plugin `promovaweb.utc`. Arquivo editado depois da instalação fica como `divergent` e bloqueia. `XDG_CONFIG_HOME` e `XDG_DATA_HOME` não são conferidos na remoção.
+
+#### Exemplos
+
+```bash
+{{bin}} pack remove promovaweb --dry-run   # plano da remoção
+```
+
+```bash
+{{bin}} pack remove promovaweb   # remove tudo e restaura cópias
+```
+
+```bash
+{{bin}} pack remove promovaweb --component tmux   # só a extensão do Tmux
+```
+
+```bash
+{{bin}} pack remove promovaweb --component theme,wallpaper --dry-run   # tema e papel de parede
+```
+
+```bash
+{{bin}} pack remove promovaweb --json   # resultado em JSON
 ```
 
 ### `{{bin}} user`

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export const EDITIONS = ["desktop", "server", "omarchy", "remote"] as const;
+export const EDITIONS = ["remote", "macos", "windows", "wsl", "omarchy", "desktop", "server"] as const;
 export type EditionId = (typeof EDITIONS)[number];
 
 export function isEdition(value: unknown): value is EditionId {
@@ -35,9 +35,25 @@ export function docsLanguage(env: Record<string, string | undefined> = process.e
   return /^pt/i.test(lang) ? "pt-BR" : "en";
 }
 
-/** Inventory, documentation and identity of an edition. */
+/** Modules an edition offers. Whether the host has the resource is checked when the module runs. */
+export type Capability = "inventory" | "shell" | "user" | "migrate" | "security" | "swarm" | "wsl" | "qemu" | "tailscale-serve";
+
+/** Capabilities fixed by the core: an edition registration cannot widen them. */
+export const EDITION_CAPABILITIES: Record<EditionId, readonly Capability[]> = {
+  remote: ["inventory", "shell", "user", "migrate", "tailscale-serve"],
+  macos: ["inventory", "shell", "migrate"],
+  windows: ["inventory", "migrate", "wsl"],
+  wsl: ["wsl"],
+  omarchy: ["inventory", "shell", "user", "qemu"],
+  desktop: ["inventory", "shell", "user", "migrate", "security"],
+  server: ["inventory", "shell", "user", "migrate", "security", "swarm"],
+};
+
+/** Identity, modules, documentation and inventory registered for an edition. */
 export interface EditionDefinition {
   readonly id: EditionId;
+  /** Modules of the edition, from EDITION_CAPABILITIES. */
+  readonly capabilities: readonly Capability[];
   /** Human-readable title. */
   readonly title: string;
   /** One-line description. */
@@ -53,8 +69,9 @@ const requestEdition = new AsyncLocalStorage<EditionId>();
 let active: EditionId = "desktop";
 
 /** Registers an embedded edition without changing the active one. */
-export function registerEdition(definition: EditionDefinition): void {
-  definitions.set(definition.id, definition);
+export function registerEdition(definition: Omit<EditionDefinition, "capabilities"> & { capabilities?: unknown }): void {
+  const { capabilities: _ignored, ...rest } = definition;
+  definitions.set(definition.id, { ...rest, capabilities: EDITION_CAPABILITIES[definition.id] });
 }
 
 export function selectEdition(id: EditionId): void {
@@ -65,7 +82,12 @@ export function withEdition<T>(id: EditionId, run: () => T): T {
   return requestEdition.run(id, run);
 }
 
-export function edition(id = requestEdition.getStore() ?? active): EditionDefinition {
+/** Edition of the current request, or the active one. */
+export function currentEditionId(): EditionId {
+  return requestEdition.getStore() ?? active;
+}
+
+export function edition(id = currentEditionId()): EditionDefinition {
   const definition = definitions.get(id);
   if (!definition) throw new Error(`SetupVibe edition "${id}" was not registered.`);
   return definition;

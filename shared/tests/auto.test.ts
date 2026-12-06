@@ -374,3 +374,17 @@ describe("remote access and docker on exposed desktops", () => {
     expect(finalText({ failed: 0, log: "/l", skipped: [], shell: false })).not.toContain("Skipped");
   });
 });
+
+test("auto excludes Promovaweb tools unless explicitly requested", () => {
+  const inventory: Inventory = { ...desktop, items: [...desktop.items, {
+    homepage: "https://example.test/catalog-test", versionPolicy: "exact", default: false,
+    id: "catalog-test", name: "Catalog test", category: "promovaweb", version: "1.0.0",
+    description: { en: "Optional catalog CLI", "pt-BR": "Optional catalog CLI" },
+    install: { unix: { method: "mise", tool: "npm:@promovaweb/catalog-test@1.0.0" } },
+    verify: { command: "catalog-test --version", expect: "1.0.0" },
+  }] };
+  const input = { inventory, system: "debian" as const, headless: true };
+  expect(selectItems(input)).toEqual(selectItems({ ...input, inventory: desktop }));
+  expect(ids(selectItems({ ...input, only: ["catalog-test"] }).items)).toContain("catalog-test");
+  expect(ids(selectItems({ ...input, ids: ["catalog-test"] }).items)).toEqual(["catalog-test"]);
+});

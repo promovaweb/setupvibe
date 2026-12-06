@@ -1,14 +1,19 @@
 # SetupVibe 2 one-line installer for Windows.
 #
 #   irm https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.ps1 | iex
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.ps1))) desktop auto
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.ps1))) windows auto
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.ps1))) --edition wsl system
 #
 # Reads the current version from version.json on the v2 branch, downloads
 # setupvibe-windows-x64.exe from the GitHub Release, verifies it against the
 # release SHA256SUMS and installs it to %LOCALAPPDATA%\Programs\SetupVibe,
 # added to the user PATH. Remaining arguments go to the installed binary.
 #
-# Environment: SETUPVIBE_CHANNEL (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DRY_RUN=1.
+# The Windows and WSL editions (the default) need a Windows client, build 22621
+# or later; Windows Server is refused with exit code 11. Desktop keeps running
+# for earlier installs.
+#
+# Environment: SETUPVIBE_EDITION (windows|wsl|desktop), SETUPVIBE_CHANNEL (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DRY_RUN=1.
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -24,6 +29,44 @@ $Channel = if ($env:SETUPVIBE_CHANNEL) { $env:SETUPVIBE_CHANNEL } else { 'stable
 function Test-LegacyVersion([string]$Version) {
   return $Version -cmatch '^2\.0\.0-dev\.(?:[1-9]|1[0-2])$'
 }
+
+$editions = @('remote', 'macos', 'windows', 'wsl', 'omarchy', 'desktop', 'server')
+$edition = $env:SETUPVIBE_EDITION
+$forward = @($args)
+if ($forward.Count -gt 0 -and $forward[0] -eq '--edition') {
+  if ($forward.Count -lt 2 -or -not $forward[1]) {
+    [Console]::Error.WriteLine('setupvibe: --edition needs windows, wsl or desktop.')
+    exit 2
+  }
+  $edition = $forward[1]
+  $forward = @($forward | Select-Object -Skip 2)
+}
+# An edition given as the first argument wins over SETUPVIBE_EDITION.
+$explicit = $forward.Count -gt 0 -and $editions -ccontains $forward[0]
+if ($explicit) { $edition = $forward[0] }
+if ($edition -and $editions -cnotcontains $edition) {
+  [Console]::Error.WriteLine("setupvibe: unknown edition '$edition' (use windows, wsl or desktop).")
+  exit 2
+}
+if ($edition -and $edition -cnotin @('desktop', 'windows', 'wsl')) {
+  [Console]::Error.WriteLine("setupvibe: the $edition edition does not run on Windows; use install.sh on its system.")
+  exit 11
+}
+if ($edition -ne 'desktop') {
+  try {
+    $product = Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions' ProductType
+    $build = Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' CurrentBuildNumber
+  } catch {
+    $product = 'unknown'
+    $build = '0'
+  }
+  if ($product -ne 'WinNT' -or [int]$build -lt 22621) {
+    [Console]::Error.WriteLine("setupvibe: the Windows and WSL editions need a Windows client, build 22621 or later (found $product $build).")
+    exit 11
+  }
+}
+# Without an explicit edition, the chosen one goes in front of the forwarded command.
+if ($edition -and -not $explicit -and $forward.Count -gt 0) { $forward = @($edition) + $forward }
 
 $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
 if ($arch -ne 'AMD64') {
@@ -112,7 +155,7 @@ try {
   Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
 
-if ($args.Count -gt 0) {
-  & $target @args
+if ($forward.Count -gt 0) {
+  & $target @forward
   exit $LASTEXITCODE
 }

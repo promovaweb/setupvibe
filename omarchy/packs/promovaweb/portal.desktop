@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Promovaweb — Portal Omarchy
+TryExec=omarchy-launch-webapp
+Exec=omarchy-launch-webapp https://promovaweb.com/omarchy/
+Terminal=false
+Categories=Utility;

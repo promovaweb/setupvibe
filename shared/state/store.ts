@@ -9,6 +9,7 @@
  * | `state/` | what existed before SetupVibe, restored on removal |
  * | `logs/` | one log per run |
  * | `backups/` | copies of user files before the first change |
+ * | `editions/wsl/` | the same files for the WSL edition; `edition.json` stays shared |
  *
  * Every JSON file carries `schemaVersion`. When a newer binary reads an older
  * file, `readState` runs the registered migrations in order and keeps the
@@ -20,6 +21,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { baseDir } from "../core/config/paths.ts";
+import { currentEditionId } from "../core/app/edition.ts";
 import { manifest } from "../core/app/manifest.ts";
 
 export const STATE_FILES = ["config.json", "selection.json", "external.json", "edition.json"] as const;
@@ -42,8 +44,15 @@ export function registerMigration(file: StateFile, fromVersion: number, migrate:
   migrations[`${file}@${fromVersion}`] = migrate;
 }
 
-/** Path of a file or folder under the data directory. */
+/**
+ * Path of a file or folder under the data directory.
+ *
+ * The WSL edition keeps its config, selection, logs and backups in
+ * `editions/wsl/`, apart from the Linux stack of the other editions;
+ * `edition.json` stays shared because the user's choice covers every edition.
+ */
 export function statePath(...parts: string[]): string {
+  if (currentEditionId() === "wsl" && parts[0] !== "edition.json") return join(baseDir(), "editions", "wsl", ...parts);
   return join(baseDir(), ...parts);
 }
 
