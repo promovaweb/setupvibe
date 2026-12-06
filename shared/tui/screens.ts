@@ -30,6 +30,7 @@ import { readState } from "../state/store.ts";
 import type { InitRecord } from "../init/plan.ts";
 import type { SelectedItem } from "../ops/inventory-ops.ts";
 import { selfArgv } from "../commands/auto.ts";
+import { declaresElevation, elevationArgs } from "../commands/elevation.ts";
 import { machineFindings } from "../commands/maintenance.ts";
 import { tr, tuiLanguage, type TextKey, findingFix, findingText } from "./i18n.ts";
 import { icon } from "./icons.ts";
@@ -280,7 +281,8 @@ export const inventoryScreen: Screen = (() => {
         busy = false;
         planLines = planFromEnvelope(out);
         pending = { verb, ids };
-        say(`${tr("inv.steps", { n: planLines.length })} · ${tr("inv.planHint", { key: verb === "install" ? "i" : "r", verb: verbText })}`);
+        const elevation = declaresElevation([verb]) ? ` · ${tr("inv.elevation")}` : "";
+        say(`${tr("inv.steps", { n: planLines.length })} · ${tr("inv.planHint", { key: verb === "install" ? "i" : "r", verb: verbText })}${elevation}`);
       });
       return;
     }
@@ -300,7 +302,8 @@ export const inventoryScreen: Screen = (() => {
     }, 500);
     progressTimer.unref?.();
     say(tr("inv.running", { verb: verbText, ids: ids.join(", ") }));
-    void runCli([...base, "--json"]).then(({ code }) => {
+    // The second press is the confirmation: on macOS and Windows it allows the steps that need administrator rights.
+    void runCli([...base, ...elevationArgs([verb], true), "--json"]).then(({ code }) => {
       busy = false;
       if (progressTimer) clearInterval(progressTimer);
       progressTimer = undefined;
@@ -714,12 +717,22 @@ export const doctorScreen: Screen = (() => {
   let refresh = () => {};
   let busy = false;
   let note: { text: string; ok: boolean } | undefined;
+  /** On macOS and Windows the first f only asks: the repairs may need administrator rights. */
+  let armed = false;
   const fix = () => {
     if (busy) return;
+    const elevated = declaresElevation(["doctor"]);
+    if (elevated && !armed) {
+      armed = true;
+      note = { text: tr("doctor.confirmElevation"), ok: true };
+      refresh();
+      return;
+    }
+    armed = false;
     busy = true;
     note = { text: tr("doctor.fixing"), ok: true };
     refresh();
-    void runCli(["doctor", "--fix", "--json"]).then(({ code }) => {
+    void runCli(["doctor", "--fix", ...elevationArgs(["doctor"], elevated), "--json"]).then(({ code }) => {
       busy = false;
       note = code === 0 || code === 10 ? { text: `✓ ${tr("doctor.fixed")}`, ok: true } : { text: `✗ ${tr("doctor.fixFailed", { code })}`, ok: false };
       refresh();
@@ -788,13 +801,19 @@ export const doctorScreen: Screen = (() => {
     },
     onEnter: () => refresh(),
     onKey: (name) => {
+      if (name === "f") {
+        fix();
+        return true;
+      }
+      // Any other key cancels a pending confirmation of f.
+      if (armed) {
+        armed = false;
+        note = undefined;
+        refresh();
+      }
       if (name === "u") {
         note = undefined;
         refresh();
-        return true;
-      }
-      if (name === "f") {
-        fix();
         return true;
       }
       return false;
@@ -838,7 +857,7 @@ export const logsScreen: Screen = (() => {
         const dim = fg(theme.textDim);
         if (!files.length) {
           const empty = line(renderer, theme, { wrap: true });
-          empty.content = t`${fg(theme.textStrong)(tr("logs.empty"))}\n\n${dim(tr("logs.emptyHint"))}`;
+          empty.content = t`${fg(theme.textStrong)(tr("logs.empty"))}\n\n${dim(tr(manifest.edition === "wsl" ? "logs.emptyHintWsl" : "logs.emptyHint"))}`;
           runList.add(empty);
           right.title = ` ${icon("events")}  ${tr("logs.events")} `;
           // The events side explains what will show up here.

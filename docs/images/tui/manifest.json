@@ -1217,7 +1217,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "5a7a99753fb20eb0d5a38a89635de422a86e80450191103dc8d3a24271c3d913"
+    "hash": "61c95a28f6560cfd3bdafe9e17c1123296d1172c08ad9b059e8ff54c4602adc3"
   },
   {
     "file": "en/windows-progresso.png",
@@ -1370,36 +1370,6 @@
     "hash": "5e185a485f49898a09819d9a99e4b51d9eb9175cbb61f909a8a0e7c08c3c0bb1"
   },
   {
-    "file": "en/wsl-ajuda.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "help",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "1d464649c1dbcf3bdbf602c0d5ed34eb89389d1ce4e1e237b55bfb03d5ee6b29"
-  },
-  {
-    "file": "en/wsl-criar-usuario.png",
-    "edition": "wsl",
-    "screen": "user",
-    "state": "create",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "c17b01c66888ba05e683c8dee8338593cb14c616607d483c4920aa419666ce5b"
-  },
-  {
-    "file": "en/wsl-doctor.png",
-    "edition": "wsl",
-    "screen": "doctor",
-    "state": "main",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "06195574f8cb73a9701b6d7ecabedd7b2889ec0326280afa8dd35374ff7e60fa"
-  },
-  {
     "file": "en/wsl-edicao.png",
     "edition": "wsl",
     "screen": "picker",
@@ -1407,17 +1377,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "3b08a235c14b157f1fec21b60330256e0f64097eb5cb6a2a5643faa4686fd2b3"
-  },
-  {
-    "file": "en/wsl-ficha.png",
-    "edition": "wsl",
-    "screen": "user",
-    "state": "details",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "bc7e1342e7953193fd21d7e109a7afc966857608e3d1c8cbe7f3543ea9311032"
+    "hash": "4be7cd16dba7af20706c8ea8bcea3f5468822ba20bacaf25923db393a46a95d8"
   },
   {
     "file": "en/wsl-inicio-ajuda.png",
@@ -1427,7 +1387,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "893e87d15b7046ff72524e0a2892e43bb4a5f9f392531fa218eec117331d6e22"
+    "hash": "f6f551b920009509801f7e04b1973e7a98bbc53a8c42f4e2551e5a2b12d5a2a2"
   },
   {
     "file": "en/wsl-inicio.png",
@@ -1437,37 +1397,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "cceef2ee7267b84403aeff120512e15fa56dd22cee1255f0e3bdc0ab8f5cb8ed"
-  },
-  {
-    "file": "en/wsl-inventario-categorias.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "main",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "f8414eb521688396e49ecd8b4c3091354e7d10c9fd47926e81a710e2268351dd"
-  },
-  {
-    "file": "en/wsl-inventario-filtro.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "filter",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "562bf92e8826c542242f838534cac42829e88354ae0bedf629eabbd951d763b2"
-  },
-  {
-    "file": "en/wsl-inventario.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "marked",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "4d2959c78639bf7995dc1c38d4508fed84138ca875d87d0d6156737a1b7c45ec"
+    "hash": "0efdbc686d7aa00a47eccd1a1a0bc8fec09bd85ddd2e5bd83e618e39b0d429d8"
   },
   {
     "file": "en/wsl-logs.png",
@@ -1477,7 +1407,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "03de69de3c94746cb0cb0feb8ea211c7431fb76218303293d1c03b1cd67035a3"
+    "hash": "858ebd71fdcca605456cd3ca317d7d0d7174c446ce7586c1b5cd59b6e735b32e"
   },
   {
     "file": "en/wsl-maquina.png",
@@ -1487,37 +1417,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0d3cb892aedadb1548a15eee8c07ae356bd3cc282eb5d1f51346feb08f260056"
-  },
-  {
-    "file": "en/wsl-plano.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "plan",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "3a674c8be3efd995447f3de0a2ce4817de7b4ac94a6599bf47dfebe4363b53c2"
-  },
-  {
-    "file": "en/wsl-progresso.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "progress",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "72bd7fb317a695b47f7db7b8225d69a95e697853f076ccf28bb015fbfb8bdf4f"
-  },
-  {
-    "file": "en/wsl-resultado.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "result",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "05597a3225056ee63282fdcd12f9bb1a2ccc09b556b0d30f43e5d8c1f688966a"
+    "hash": "04979cacc7ed5c8e202c441057fcee2ce30946715c43fadcb901546e197ad35a"
   },
   {
     "file": "en/wsl-sobre.png",
@@ -1527,7 +1427,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "5941512c73b972792ad03117a9c0ae43773f350261fb6b79209597d81fab8156"
+    "hash": "8cc31bf02d164bd599886f3feb8e9c155d91b5d1c724ef9508cc23f66cd725ae"
   },
   {
     "file": "en/wsl-tailscale.png",
@@ -1537,17 +1437,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "37c6e7bb8cacef43f703cebdaf4f32ad31bded42b89ce59159776eefd2cedad0"
-  },
-  {
-    "file": "en/wsl-usuarios.png",
-    "edition": "wsl",
-    "screen": "user",
-    "state": "main",
-    "lang": "en",
-    "cols": 100,
-    "rows": 30,
-    "hash": "9110c44eab976d40f702d374672a115c355ee6dc6fd70f54227f9db5fe94d767"
+    "hash": "7cf889ea8e6959fde3b840caf408c88b81a0a70e2941a3389ae526233e46e4b7"
   },
   {
     "file": "en/wsl-wsl-acoes.png",
@@ -1567,7 +1457,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "967c3dbfdc18b715747c35b2013979ae09141bf5055082adc5658822761dfeba"
+    "hash": "10c7717afa10cc9e49e72e7f1ca7bc5a54dc2d35321c1ac5a425d54a8bc56102"
   },
   {
     "file": "en/wsl-wsl-confirmacao.png",
@@ -1577,7 +1467,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "671455d2ff95d7168251839afe8f820f8eea10ca06484877dba4406b66bde284"
+    "hash": "aaa9c767149e1c7dd211cb8835f699cfff6f7b8eb5d9744a3820223e71c5da5e"
   },
   {
     "file": "en/wsl-wsl-erro.png",
@@ -1607,7 +1497,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "1b4f9112fa2a55bc5f09cc4a6f1678718b068b23c39368ed869752f000f8f9dc"
+    "hash": "2f043b23c150aacc44bb3f8ce86c6156cf5b9721a6e2dca081131e4422f21c49"
   },
   {
     "file": "en/wsl-wsl-progresso.png",
@@ -1617,7 +1507,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "3677454b016ffaf28f5f4e93feea067758630bc7456700ace388fa8a568c396b"
+    "hash": "92333d0535daabf633b851eea5639f125b9a2a0b965910dfbff2f2582cfdfdb5"
   },
   {
     "file": "en/wsl-wsl-resultado.png",
@@ -1627,7 +1517,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "02b84b5b13ff7a0edc0069ed429cad45a51c3a4305a13c568a3c4ca7b5979b65"
+    "hash": "f742d3c3f6d270365a2757f726c8b2dcab7e06fb962251ab1af96cea3dd95a14"
   },
   {
     "file": "en/wsl-wsl-vazio.png",
@@ -2867,7 +2757,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "95fbc1a85a928a0a20216201c85982627478f94e4db957d5b798c57092821664"
+    "hash": "4ea4832cf57bd579d3321905210abd91295fa807ae053b108d08e6c386fc832d"
   },
   {
     "file": "windows-progresso.png",
@@ -3020,36 +2910,6 @@
     "hash": "1d204821b2777c69d941bff3f54b34ac6d75d476a2fb95e4363443f94db77609"
   },
   {
-    "file": "wsl-ajuda.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "help",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "37af99f64867dd50945f0bb2aa739130cd8fbe361daf5e8c0343cdb65bad1ad9"
-  },
-  {
-    "file": "wsl-criar-usuario.png",
-    "edition": "wsl",
-    "screen": "user",
-    "state": "create",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "5667691166b2abd80e863dec11a738f806012bf856664a2560b8e70d5654c905"
-  },
-  {
-    "file": "wsl-doctor.png",
-    "edition": "wsl",
-    "screen": "doctor",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "aba61754474a7902f0ea89c1f6c7b18a9b728c0507e4c582e11b244ce25d1d22"
-  },
-  {
     "file": "wsl-edicao.png",
     "edition": "wsl",
     "screen": "picker",
@@ -3057,17 +2917,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "be50381c5e100b17fd00db3d4e28bb8092a0256b4f82cdcb98e850e3963deadc"
-  },
-  {
-    "file": "wsl-ficha.png",
-    "edition": "wsl",
-    "screen": "user",
-    "state": "details",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "6d9d148b3af4fd42e776a187e2088e2d8aff524d5c56bc4ff56e1900b2128df0"
+    "hash": "4d4d31d5128ab33bc14b1b3eacd29c79017565a9d57a9427880456fe59d7010e"
   },
   {
     "file": "wsl-inicio-ajuda.png",
@@ -3077,7 +2927,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "d95e45c9d579ad752d3700aba116149eabac68fb1613f56856120d49354ad5b4"
+    "hash": "8bcd31c1639a72f08cad6ae3e08c31079c3d4e1b212d79b58fa548b8fa065e07"
   },
   {
     "file": "wsl-inicio.png",
@@ -3087,37 +2937,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "e3ff24f64a6e25762c3ea6f1357642928ca80fec1b7fc0405290f3558ea90905"
-  },
-  {
-    "file": "wsl-inventario-categorias.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "69752e494d0f527e427ff6ae0f478fb469f76545743d701aaaa28c15c07815a1"
-  },
-  {
-    "file": "wsl-inventario-filtro.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "filter",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "523914c692071150bd6acbece7813e75a3532efb04eeadf6b5e0043225ae54b0"
-  },
-  {
-    "file": "wsl-inventario.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "marked",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "d71b1a5b87eae860539fdd5cf02b90b3fdc2cb7f940272f4288a11128c089feb"
+    "hash": "410f059b10acf98ed4a732c6822d04ce1f9a3c2cda66aeb5fc1c530dc9ae8809"
   },
   {
     "file": "wsl-logs.png",
@@ -3127,7 +2947,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c8b54e130bc3f29224b1e1976131a6d7977b8a99ad67e809e6335a3abe253d5f"
+    "hash": "ab2865dfe55364b175a3ae588f6b3c07f623d9056e880eab1098343a1602a346"
   },
   {
     "file": "wsl-maquina.png",
@@ -3137,37 +2957,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f1299cc7945c45cdbbe24686a89831bf55e8f862a2ef581b3ee28b87c05a2f68"
-  },
-  {
-    "file": "wsl-plano.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "plan",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "0cbb65b3412db4dca843247e4d6fe549bf7f2653796b0e729bd39087856b84af"
-  },
-  {
-    "file": "wsl-progresso.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "progress",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "5cdddf617e86a38d80f757321ee30c31478b27d2f9e16560ab356e7f8f84d058"
-  },
-  {
-    "file": "wsl-resultado.png",
-    "edition": "wsl",
-    "screen": "inventory",
-    "state": "result",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "c020c6a977a1d90b185dae8fa9e5f1a9efa787e1eb9d5e251e7ca7b97e3383b0"
+    "hash": "63026464fd12fe89d886b2643a9c3eeb5fb64ca20199c79d6edc379caf6baf99"
   },
   {
     "file": "wsl-sobre.png",
@@ -3177,7 +2967,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c0d65921bac2c7cf7828af06b87c9dcc0a9c137aef88cf18b9ede0865b3854bb"
+    "hash": "56fdefcf9dc88697d21add17132b668290f2a07dafdd902fe5f87552b53660bf"
   },
   {
     "file": "wsl-tailscale.png",
@@ -3187,17 +2977,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f353b8d5ca654f5e08c4718f9b0b3496db77abd13e66b01b0dd5257ee36ca253"
-  },
-  {
-    "file": "wsl-usuarios.png",
-    "edition": "wsl",
-    "screen": "user",
-    "state": "main",
-    "lang": "pt-BR",
-    "cols": 100,
-    "rows": 30,
-    "hash": "846a3684633190a2963e1220e9ccb6ba56df507fdb0d81beeb2d7717c3ccef62"
+    "hash": "1697c54b67509498f1cc3eb05b0c37e07592cce4895f792c6e012a5cef688f8f"
   },
   {
     "file": "wsl-wsl-acoes.png",
@@ -3217,7 +2997,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "af1cd3e3895e10f68cdd73937e33eb5ce202163d958c89a649b119dc00b8d28d"
+    "hash": "f2d4147adbcf56d39589d06c148887507f9e0ac76566f65b9513ddb84a48f9db"
   },
   {
     "file": "wsl-wsl-confirmacao.png",
@@ -3227,7 +3007,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ecbff2af3ff3bbeeb810cdfb66a5f2616fca0688bfacafdccafc8c071f034294"
+    "hash": "ac2306f5067184c24ea9c6979b2a5454b80077b47d3a5fd2f66312731186d46f"
   },
   {
     "file": "wsl-wsl-erro.png",
@@ -3257,7 +3037,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a0d35d8633f802fc6b80ef797efbd373343a1505765eee9c458a08bc1c2bc4f9"
+    "hash": "1074e5d24e1909439219da25dbda517fa2c0ae03588d393f54c676c1366684ef"
   },
   {
     "file": "wsl-wsl-progresso.png",
@@ -3267,7 +3047,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "073df71b654d5b5af373319b2fa6fb9b5105800c0da368e1b908b675cf255ff4"
+    "hash": "5f93585985c354c0877f83bb3065494626c723ce1d7946fd8e4aa011e543dc82"
   },
   {
     "file": "wsl-wsl-resultado.png",
@@ -3277,7 +3057,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c59f2cce7dea5e56de8302b4a1c9f70f01f6503414a41a7a94380c243a40a49c"
+    "hash": "5e4f3cd0afae0d329e01be717e1b1d4b39496f09fa5c07b4b17e9324b450de44"
   },
   {
     "file": "wsl-wsl-vazio.png",

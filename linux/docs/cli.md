@@ -280,6 +280,8 @@ Exige TTY em stdin e stdout. Não exige sudo.
 Sem TTY: `NO_TTY` (8), com a mensagem para usar
 `--help`.
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 É o mesmo modo aberto por `{{bin}}` sem argumentos. `--tab`
@@ -352,6 +354,8 @@ Rode como usuário comum.
 
 Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11), com
 o motivo no texto e em `unsupportedReason`.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -434,6 +438,8 @@ Server): `DISK_SPACE` (14). Falha de rede, locale ou relógio:
 `NETWORK_OR_API` (5). Etapa com falha: `PARTIAL` (10). Sudo com senha sem
 terminal: `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Depois do init, `install`, `update` e as ações da TUI que instalam
@@ -485,29 +491,29 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R, M, O, L, S | Escolhe a conta de trabalho para a fase iniciada por root. |
-| `--password-stdin` | – | flag | `false` | não | R, M, O, L, S | Lê do pipe uma linha com a senha local da nova conta. |
-| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R, M, O, L, S | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R, O, L, S | Escolhe a conta de trabalho para a fase iniciada por root. |
+| `--password-stdin` | – | flag | `false` | não | R, O, L, S | Lê do pipe uma linha com a senha local da nova conta. |
+| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R, O, L, S | Lê a chave pública OpenSSH como texto ou de um arquivo. |
 | `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R, M, O, L, S | Define o nome na identidade Git. |
 | `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R, M, O, L, S | Define o e-mail na identidade Git. |
 | `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / lista completa | não | R, M, W, O, L, S | Seleciona um perfil da lista de itens. |
 | `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | R, M, W, O, L, S | Adiciona os IDs indicados, separados por vírgulas. |
 | `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | R, M, W, O, L, S | Retira os IDs indicados, separados por vírgulas. |
 | `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R, M, O, L, S | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, M, O, L, S | Inicia o Swarm como manager na edição Server. |
-| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, M, O, L, S | Usa o token de ingresso no Swarm na edição Server. |
-| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | não | R, M, O, L, S | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. Obrigatório com `--join` no Server. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, O, L, S | Inicia o Swarm como manager na edição Server. |
+| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, O, L, S | Usa o token de ingresso no Swarm na edição Server. |
+| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | não | R, O, L, S | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. Obrigatório com `--join` no Server. |
 | `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R, M, O, L, S | Define o fuso horário, como `America/Sao_Paulo`. |
 | `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | R, M, O, L, S | Reinicia quando necessário e agenda a retomada. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, M, O, L, S | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, M, O, L, S | Ativa a cifragem de tráfego da rede overlay do Swarm. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, O, L, S | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, O, L, S | Ativa a cifragem de tráfego da rede overlay do Swarm. |
 | `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | R, M, O, L, S | Inicia o PM2 e as aplicações salvas durante o boot. |
 | `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | R, M, O, L, S | Ativa o Tailscale SSH após conectar à tailnet. |
 | `--config` `<file>` | – | texto | – | não | R, M, W, O, L, S | Lê as respostas do arquivo JSON sem segredos. |
 | `--plan` `<file>` | – | texto | – | não | R, M, W, O, L, S | Grava o plano em JSON no arquivo indicado e encerra antes da instalação. |
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
 | `--confirm-security` | – | flag | `false` | não | R, M, O, L, S | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
-| `--skip-network-check` | – | flag | `false` | não | R, M, O, L, S | Uso interno. Pula a verificação de rede e relógio. |
+| `--skip-network-check` | – | flag | `false` | não | R, M, O, L, S | Pula a checagem de rede e relógio, para espelhos e caches offline; os downloads ainda precisam das fontes. |
 | `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, L, S | Exibe a saída completa das etapas. |
 | `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, L, S | Reutiliza downloads do diretório indicado. |
 | `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, L, S | Carrega o arquivo PEM de certificados adicionais. |
@@ -546,6 +552,8 @@ insuficiente: `DISK_SPACE` (14). Rede ou relógio fora do esperado:
 `REBOOT_PENDING` (20). Outra execução em andamento: `LOCKED` (30). Arquivo
 `--config` inválido: `USAGE` (2). Ctrl+C durante a execução ou uma pergunta
 cancelada: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -601,7 +609,7 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<id>` | – | texto | todas | não | R, M, W, O, L, S | Mostra só a categoria indicada do inventory. |
-| `--check` | – | flag | `false` | não | R, M, W, O, L, S | Executa também a verificação de cada item selecionado. |
+| `--check` | – | flag | `false` | não | R, M, O, L, S | Executa também a verificação de cada item selecionado. |
 
 #### Saída
 
@@ -622,6 +630,8 @@ Nenhuma. Não exige init.
 #### Recusas e exit codes
 
 Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -714,6 +724,8 @@ não conhece: `NOT_FOUND` (6). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
 Etapa com falha ou verificação com falha: `PARTIAL` (10). Sudo com senha:
 `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O item aprovado na verificação é pulado, salvo `--force`.
@@ -797,6 +809,8 @@ selecionado sem `--force`: `USAGE` (2). Ferramenta externa desconhecida:
 `UNSUPPORTED_SYSTEM` (11). Sudo pede senha e não há como obtê-la:
 `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Item adotado pelo init fica na máquina salvo `--force`. Um item exigido
@@ -878,6 +892,8 @@ Sem init: `CONFIG` (3). Sistema sem suporte:
 `UNSUPPORTED_SYSTEM` (11). Etapa ou verificação com falha: `PARTIAL` (10).
 Sudo com senha: `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não consulta versões novas na internet: compara a seleção com o
@@ -946,6 +962,8 @@ Nenhuma além do que o próprio item exige.
 
 Item desconhecido: `USAGE` (2). Item fora da versão
 ou ausente: `PARTIAL` (10). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1016,6 +1034,8 @@ A troca do shell de login usa sudo quando necessário.
 
 Subcommand inválido: `USAGE` (2). Falha em etapa:
 `PARTIAL` (10).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1094,6 +1114,8 @@ Usa sudo no `chsh` quando necessário. Não exige TTY.
 Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
 Etapa com falha: `PARTIAL` (10). Sudo com senha: `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O bloco é substituído por inteiro a cada execução. Suas linhas
@@ -1164,6 +1186,8 @@ Nenhuma além da escrita nos arquivos do seu home.
 #### Recusas e exit codes
 
 Etapa com falha: `PARTIAL` (10).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1242,6 +1266,8 @@ exige.
 Valor desconhecido em `--remove-legacy`: `USAGE`
 (2). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11). Etapa com falha:
 `PARTIAL` (10). Sudo com senha: `SUDO_PASSWORD` (13).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1322,6 +1348,8 @@ Execução a partir do código-fonte: `USAGE` (2). Plataforma sem binário na
 release: `UNSUPPORTED_SYSTEM` (11). Assinatura Sigstore inválida:
 `NETWORK_OR_API` (5).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Só troca binários compilados. A release precisa listar o arquivo
@@ -1391,6 +1419,8 @@ As do skills CLI e do diretório de destino. Não exige root.
 
 Falha do skills CLI: `GENERIC_ERROR` (1). Argumento
 inválido para o binário: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1463,6 +1493,8 @@ Rode como usuário comum. Não exige TTY.
 Falha de escrita no arquivo: `PERMISSION` (7).
 Nenhuma outra recusa prevista.
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O relatório inclui sistema, achados do doctor, itens, apps
@@ -1530,6 +1562,8 @@ Usa sudo para a regra em `/etc/sudoers.d/`.
 #### Recusas e exit codes
 
 Subcommand inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1607,6 +1641,8 @@ Sem `--yes` e sem terminal: `USAGE` (2). Resposta
 negativa: `INTERRUPTED` (130). Etapa com falha: `PARTIAL` (10). Sudo com
 senha: `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Backups dos seus arquivos, volumes do Portainer e restos do
@@ -1673,6 +1709,8 @@ As da sessão SSH de destino.
 #### Recusas e exit codes
 
 Subcommand inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1750,6 +1788,8 @@ Destino inválido: `USAGE` (2). Chave pública ausente
 ou `sshpass` não instalado: `NOT_FOUND` (6). SSH recusou a conexão ou o
 comando: `GENERIC_ERROR` (1).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Instala uma chave por execução. Não cria chave nova; use
@@ -1817,6 +1857,8 @@ sudo ou, no Server, root.
 
 Um subcomando inválido retorna 2.
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 As operações se aplicam à máquina atual.
@@ -1882,6 +1924,8 @@ Qualquer usuário pode consultar.
 
 Conta indicada inexistente: `NOT_FOUND` (6). Falha na consulta das contas:
 `GENERIC_ERROR` (1). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1959,6 +2003,8 @@ com falha: `PARTIAL` (10). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
 Sudo pede senha em execução sem terminal: `SUDO_PASSWORD` (13). Ctrl+C na
 leitura da senha: `INTERRUPTED` (130).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Scripts que dependiam do sudo
@@ -2033,6 +2079,8 @@ Nome inválido ou conta inexistente: `USAGE` (2). Etapa com falha: `PARTIAL`
 (10). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11). Sudo pede senha em
 execução sem terminal: `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Abra uma nova sessão para carregar os grupos do usuário. Regras de sudo externas continuam valendo.
@@ -2105,6 +2153,8 @@ Nome inválido ou conta inexistente: `USAGE` (2). Etapa com falha: `PARTIAL`
 (10). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11). Sudo com senha:
 `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não cria usuário. Só mexe na regra do SetupVibe; outras regras em
@@ -2175,6 +2225,8 @@ terminal.
 #### Recusas e exit codes
 
 Subcommand inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2258,6 +2310,8 @@ Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
 Parte com falha: `PARTIAL` (10). Sudo com senha: `SUDO_PASSWORD` (13).
 Resposta negativa à confirmação ou Ctrl+C: `INTERRUPTED` (130).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Sem chave autorizada, a parte de SSH é pulada e o fechamento
@@ -2332,6 +2386,8 @@ Exige root ou sudo.
 Sem registro: `CONFIG` (3). Parte com falha:
 `PARTIAL` (10). Sudo com senha: `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Arquivos que já existiam antes do SetupVibe ficam. Os pacotes não
@@ -2398,6 +2454,8 @@ Rode como usuário comum.
 #### Recusas e exit codes
 
 Nenhuma recusa prevista. Retorna 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2469,6 +2527,8 @@ leitura ou escrita: `PERMISSION` (7). Chave inexistente em `get`: `CONFIG`
 (3). Caminho de `~/.setupvibe/` que some durante o acesso: `NOT_FOUND` (6).
 Subcommand inválido: `USAGE` (2).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Segredos não entram em `settings.json`; use `credentials`. Keys
@@ -2535,6 +2595,8 @@ Nenhuma.
 
 JSON inválido: `CONFIG` (3). Arquivo ilegível:
 `PERMISSION` (7). Caminho que some durante a leitura: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2603,6 +2665,8 @@ Nenhuma.
 Chave inexistente: `CONFIG` (3), com a sugestão de
 `config schema`. JSON inválido: `CONFIG` (3). Arquivo ilegível: `PERMISSION`
 (7). Caminho que some durante a leitura: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2675,6 +2739,8 @@ Valor fora do tipo ou da lista aceita: `CONFIG` (3).
 Falha de escrita: `PERMISSION` (7). Caminho que some durante a escrita:
 `NOT_FOUND` (6).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não valida o efeito da preferência em outros arquivos. Depois de
@@ -2746,6 +2812,8 @@ Nenhuma.
 JSON inválido: `CONFIG` (3). Falha de escrita:
 `PERMISSION` (7). Caminho que some durante a escrita: `NOT_FOUND` (6).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Chave ausente não é erro: retorna 0 com `removed = false`. Para
@@ -2809,6 +2877,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Nenhuma recusa prevista.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2874,6 +2944,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Nenhuma recusa prevista.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2943,6 +3015,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Falha de escrita: `PERMISSION` (7).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3024,6 +3098,8 @@ JSON inválido ou arquivo com segredo: `USAGE` (2).
 Sem init: `CONFIG` (3). Etapa com falha: `PARTIAL` (10). Sistema sem
 suporte: `UNSUPPORTED_SYSTEM` (11). Sudo com senha: `SUDO_PASSWORD` (13).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O arquivo precisa vir de `config export`; campos com
@@ -3095,6 +3171,8 @@ Cofre ilegível ou credencial ausente: `CREDENTIALS`
 (4). Falha de escrita: `PERMISSION` (7). Entrada cancelada: `INTERRUPTED`
 (130). Caminho do cofre que some durante o acesso: `NOT_FOUND` (6). Nome
 inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3171,6 +3249,8 @@ Nome inválido: `USAGE` (2). Valor vazio no stdin: `USAGE` (2). Ctrl+C:
 escrita: `PERMISSION` (7). Falha ao criar a pasta do cofre: `CONFIG` (3).
 Arquivo que some durante o acesso: `NOT_FOUND` (6).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não aceita o valor por argumento, para não deixar o segredo no
@@ -3244,6 +3324,8 @@ Nome inválido: `USAGE` (2). Credencial ausente:
 permissão de leitura: `PERMISSION` (7). Arquivo que some durante o acesso:
 `NOT_FOUND` (6). Ctrl+C: `INTERRUPTED` (130).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 A máscara mostra poucos caracteres. `--reveal` em um agente
@@ -3312,6 +3394,8 @@ Nenhuma.
 Cofre ilegível: `CREDENTIALS` (4). Arquivo do cofre sem permissão de
 leitura: `PERMISSION` (7). Arquivo que some durante o acesso: `NOT_FOUND`
 (6). Ctrl+C: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3384,6 +3468,8 @@ Nome inválido: `USAGE` (2). Falha de cofre:
 pasta do cofre: `CONFIG` (3). Arquivo que some durante o acesso: `NOT_FOUND`
 (6). Ctrl+C: `INTERRUPTED` (130).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Nome ausente não é erro: retorna 0 com `removed = false`. A
@@ -3449,6 +3535,8 @@ Nenhuma.
 
 Nenhuma recusa prevista. Cofre ilegível aparece como
 lista vazia no texto, sem apagar nada.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3521,6 +3609,8 @@ Resposta negativa ou sem `--yes` fora de terminal:
 `INTERRUPTED` (130). Falha de escrita: `PERMISSION` (7). Falha ao apagar o
 cofre: `CREDENTIALS` (4). Arquivo que some durante o acesso: `NOT_FOUND` (6).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não apaga `master.key`, então um cofre novo usará a mesma chave.
@@ -3592,6 +3682,8 @@ Cofre inexistente: `CREDENTIALS` (4). Variável
 ausente ou fora do formato: `CREDENTIALS` (4). Falha de escrita:
 `PERMISSION` (7). Arquivo que some durante o acesso: `NOT_FOUND` (6).
 Ctrl+C: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3728,6 +3820,8 @@ Codex, `codex mcp add`. No OpenCode, o bloco `mcp.setupvibe` em
 `~/.config/opencode/opencode.json`, com backup em `.setupvibe.bak` antes da
 primeira alteração. O restante do arquivo é preservado.
 
+O comando registrado é este executável seguido da edição ativa e de `mcp`, como `setupvibe linux mcp`; assim o agente usa esta edição mesmo sem edição salva.
+
 #### Permissões
 
 Nenhuma além da escrita nos arquivos dos agentes. Não exige
@@ -3736,6 +3830,8 @@ TTY.
 #### Recusas e exit codes
 
 Etapa com falha: `PARTIAL` (10).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3888,6 +3984,8 @@ PowerShell elevado.
 Verificação com `fail`: `CONFIG` (3). Reparo no
 Windows chamado em outro sistema: `UNSUPPORTED_SYSTEM` (11). Etapa do reparo
 com falha: `PARTIAL` (10).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora de um Linux com sessão gráfica aceito pelo inventário (inclusive na Omarchy e dentro do WSL) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 

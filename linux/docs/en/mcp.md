@@ -34,16 +34,16 @@ Before suggesting a command, read `skill` with the `cli` topic. Before calling a
 ## Client configuration
 
 ```json
-{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["mcp"] } } }
+{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["linux", "mcp"] } } }
 ```
 
 In OpenCode the block lives in the application configuration:
 
 ```json
-{ "mcp": { "setupvibe": { "type": "local", "command": ["setupvibe", "mcp"], "enabled": true } } }
+{ "mcp": { "setupvibe": { "type": "local", "command": ["setupvibe", "linux", "mcp"], "enabled": true } } }
 ```
 
-`{{bin}} mcp install` registers the server in Claude Code (`claude mcp add --scope user`), in Codex (`codex mcp add`) and in OpenCode (the `mcp` block of `~/.config/opencode/opencode.json`, with a backup). An agent that is not installed is left out, and running it again does not change what is already configured.
+`{{bin}} mcp install` registers the server in Claude Code (`claude mcp add --scope user`), in Codex (`codex mcp add`) and in OpenCode (the `mcp` block of `~/.config/opencode/opencode.json`, with a backup). An agent that is not installed is left out, and running it again does not change what is already configured. The recorded command carries the active edition, such as `setupvibe linux mcp`.
 
 For development without compiling, use `bun` with the `main.ts` entry point instead of the binary.
 
@@ -467,10 +467,9 @@ The list shows the name and description of each tool, the URI of each resource a
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
 | `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
-| `user` | string | no | none | Working account forwarded as `--user`. Only the Remote edition accepts it; here the CLI refuses with 2 (`USAGE`) |
-| `ssh_key` | string | no | none | Public key forwarded as `--ssh-key`. Only the Remote edition accepts it; here the CLI refuses with 2 (`USAGE`) |
-| `nopasswd` | boolean | no | none | Forwards `--nopasswd` to create the key-only account with passwordless sudo. Only the Remote edition accepts it; here the CLI refuses with 2 (`USAGE`) |
 | `dry_run` | boolean | no | `true` | `true` returns the plan and the checks; `false` installs |
+
+The `user`, `ssh_key` and `nopasswd` fields exist only in the Remote `init`. With the server started by `setupvibe linux mcp`, they are not in the schema; started without an edition, sending them in a call for this edition returns 2 (`USAGE`) before the CLI runs.
 
 **Output.** Envelope with `data.checks` and `data.steps` in the plan, or `data.results` in the real run. Success writes the `init` record to `config.json`.
 

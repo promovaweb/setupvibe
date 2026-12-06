@@ -4,6 +4,34 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.49] - 2026-12-06
+
+Cada edição só mostra o que executa: saem as sobras da época em que macOS, Windows e WSL eram montadas a partir da Desktop (spec 0027).
+
+### Corrigido
+
+- MCP: cada edição registra só as tools cujo command existe nela, com os campos que o command aceita. A WSL deixa de ter `install`, `remove`, `update` e `migrate`; a Omarchy deixa de ter `migrate`; `user`, `ssh_key` e `nopasswd` do `init` ficam só na Remote. Sem edição na partida, a chamada é conferida contra a edição resolvida e recusada com 2.
+- Elevação no Windows e no macOS: as tools `install` e `init` ganham o campo `confirm`. Sem ele devolvem o plano com o aviso de elevação; com `confirm: true` repassam `--allow-elevation`. Na TUI, a segunda tecla do Inventário e do Doctor confirma.
+- `windows self uninstall` remove `%LOCALAPPDATA%\Programs\SetupVibe` e a entrada no `Path` do usuário, e apaga o estado sem depender de `rm`.
+- `mcp install` grava o servidor com a edição ativa nos argumentos.
+- Exit codes 11 e 12 declarados em todo command que pode devolvê-los; o `list` de Remote, macOS e Omarchy deixa de declarar 3 e 6.
+- Exemplos da ajuda da raiz do Windows usam categoria e itens do catálogo da edição.
+
+### Alterado
+
+- TUI da WSL com cinco módulos: Logs, Tailscale, Máquina, Sobre e WSL. `tui --tab` e `tui.initialTab` aceitam só essas telas na edição.
+- `auto --skip-network-check` passa a ser option pública.
+
+### Removido
+
+- `macos auto`: options de Swarm e de conta, que não tinham efeito (`--manager`, `--join`, `--advertise-addr`, `--encrypted-network`, `--user`, `--password-stdin`, `--ssh-key`, `--keep-nopasswd`).
+- `--yes` em `init` e `doctor` do macOS e em `init`, `doctor`, `install` e `auto` do Windows, que nunca liam a option.
+- `windows list --check`: o `list` do Windows já confere o estado de cada item.
+
+### Documentação
+
+- Manuais das sete edições, mapa, guias, guia do usuário, `CLISPEC.md` e prints alinhados à superfície nova; os avisos que descreviam os defeitos saíram.
+
 ## [v2.0.0-dev.48] - 2026-12-06
 
 A edição `desktop` sai e dá lugar à `linux`: uma edição por tipo de máquina (spec 0026).

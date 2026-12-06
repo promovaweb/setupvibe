@@ -309,7 +309,7 @@ Prepares the session account and checks the native macOS kit: Command Line Tools
 #### Syntax
 
 ```bash
-{{bin}} init [--dry-run] [--non-interactive] [--yes] [--allow-elevation] [--config <file>]
+{{bin}} init [--dry-run] [--non-interactive] [--allow-elevation] [--config <file>]
 ```
 
 #### Arguments and options
@@ -324,7 +324,6 @@ None.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Runs only the probe of each unit and returns the plan. Exits with 0 even with pending units. |
 | `--non-interactive` | – | flag | `false` | no | R, M, W | Opens no dialogs: without `--allow-elevation`, the Command Line Tools step does not open the `xcode-select --install` window. |
-| `--yes` | – | flag | `false` | no | R, M, W | Accepted by the parser. No effect on the macOS `init` in this version; elevation depends only on `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | no | M, W | Allows the steps that use sudo: Command Line Tools through `softwareupdate`, Homebrew and the Tailscale cask. |
 | `--config` `<file>` | – | text | – | no | R, M, W | JSON answers file. Reads `git.name` and `git.email` and writes each one to the global Git settings when they are empty. |
 
@@ -394,29 +393,21 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | R, M, O, L, S | Working account created in the phase started by root. On macOS, root is refused first. Accepted by the parser. No effect on macOS. |
-| `--password-stdin` | – | flag | `false` | no | R, M, O, L, S | Reads from the pipe the password of the new account created in the root phase. Accepted by the parser. No effect on macOS. |
-| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | R, M, O, L, S | OpenSSH public key of the account created in the root phase, as text or a file. Accepted by the parser. No effect on macOS. |
 | `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | R, M, O, L, S | Writes `user.name` in the global Git settings. |
 | `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | R, M, O, L, S | Writes `user.email` in the global Git settings. |
 | `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / whole inventory | no | R, M, W, O, L, S | Inventory profile: `essencial` or `remoto`. `none` starts from an empty base. |
 | `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` | no | R, M, W, O, L, S | IDs added to the selection, comma-separated. |
 | `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` | no | R, M, W, O, L, S | IDs removed from the selection, comma-separated. |
 | `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, L, S | Key to join the tailnet after installing Tailscale. Prefer the variable, which the log masks. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, M, O, L, S | Starts Docker Swarm as a manager on the Server edition. Accepted by the parser. No effect on macOS. |
-| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, M, O, L, S | Swarm join token of the Server edition. Accepted by the parser. No effect on macOS. |
-| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | no | R, M, O, L, S | Address advertised by the Server edition Swarm. Accepted by the parser. No effect on macOS. |
 | `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, L, S | Time zone applied by the Server security module. Accepted by the parser. No effect on macOS. |
 | `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | R, M, O, L, S | Restarts and resumes when the machine asks for a restart. On macOS the request is read from `/var/run/reboot-required`, which the system never creates, so the option does not restart the Mac. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, M, O, L, S | Keeps the passwordless sudo rule created in the root phase. Accepted by the parser. No effect on macOS. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, M, O, L, S | Encrypts the Server Swarm overlay network. Accepted by the parser. No effect on macOS. |
 | `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | R, M, O, L, S | Registers PM2 with systemd to start at boot; the plan skips this step on macOS. Accepted by the parser. No effect on macOS. |
 | `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | R, M, O, L, S | Adds `--ssh` to the `tailscale up` run with the auth key. |
 | `--config` `<file>` | – | text | – | no | R, M, W, O, L, S | Answers file in the `config export` format, without secrets. |
 | `--plan` `<file>` | – | text | – | no | R, M, W, O, L, S | Writes the plan as JSON to the file and exits without changing the machine. |
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Shows the plan without changing the machine. |
 | `--confirm-security` | – | flag | `false` | no | R, M, O, L, S | Confirms the firewall, fail2ban and SSH changes of the security module. Accepted by the parser. No effect on macOS, which has no such module. |
-| `--skip-network-check` | – | flag | `false` | no | R, M, O, L, S | Internal use, hidden from `--help`. Skips the network and clock check. |
+| `--skip-network-check` | – | flag | `false` | no | R, M, O, L, S | Skips the network and clock check, for offline mirrors and caches; the downloads still need their sources. |
 | `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, L, S | Shows the full output of every command as it runs. |
 | `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, L, S | Reuses downloads from this folder across runs and machines. |
 | `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, L, S | Loads an extra PEM CA bundle, for corporate networks. |
@@ -488,7 +479,7 @@ None.
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<id>` | – | text | all | no | R, M, W, O, L, S | Shows one category only: `system`, `languages`, `terminal`, `shell`, `devops`, `network`, `ai` or `promovaweb`. |
-| `--check` | – | flag | `false` | no | R, M, W, O, L, S | Also runs the check of each selected item. |
+| `--check` | – | flag | `false` | no | R, M, O, L, S | Also runs the check of each selected item. |
 
 #### Output
 
@@ -504,7 +495,7 @@ A regular account. It does not need `init`.
 
 #### Refusals and exit codes
 
-`--category promovaweb` on a system without catalog support: `UNSUPPORTED_SYSTEM` (11). The registry also declares `CONFIG` (3) and `NOT_FOUND` (6), inherited from the Promovaweb catalog layer; `list` does not produce them in this version.
+`--category promovaweb` on a system without catalog support: `UNSUPPORTED_SYSTEM` (11).
 
 Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside macOS 12 or later on Intel or Apple Silicon, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
@@ -3537,6 +3528,8 @@ Text: each configured agent, the skipped ones and the log path. With `--json`, `
 
 Claude Code: `claude mcp add --scope user`. Codex: `codex mcp add`. OpenCode: the `mcp.setupvibe` block in `~/.config/opencode/opencode.json`, with a backup before the first change.
 
+The registered command is this executable followed by the active edition and `mcp`, such as `setupvibe macos mcp`, so the agent uses this edition even without a saved edition.
+
 #### Permissions
 
 Write access to the agent files. No TTY required.
@@ -3665,7 +3658,6 @@ None.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | With `--fix`, only shows the repair plan. |
 | `--non-interactive` | – | flag | `false` | no | M, W | Opens no dialogs, such as the `xcode-select --install` window. |
-| `--yes` | – | flag | `false` | no | M, W | Accepted by the parser. No effect on the macOS `doctor` in this version. |
 | `--allow-elevation` | – | flag | `false` | no | M, W | With `--fix`, allows the repairs that use sudo: Command Line Tools, Homebrew and Tailscale. |
 | `--fix` | – | flag | `false` | no | R, M, W, O, L, S | Applies the supported repairs and checks again. |
 
@@ -3691,7 +3683,7 @@ On every command, `SUCCESS` (0) means success, `GENERIC_ERROR` (1) an unexpected
 
 #### Limits
 
-The CLI `doctor` and the MCP `doctor` tool use the native units. The TUI Doctor screen and the `health` tool show the shared findings, the same as the Linux edition. The Tailscale session has no automatic repair.
+The CLI `doctor` and the MCP `doctor` tool use the native units. The TUI Doctor screen and the `health` tool show the shared findings, the same as the Linux edition. In the TUI, `f` asks for confirmation: the first press shows the elevation notice and the second runs `doctor --fix --allow-elevation`; any other key cancels. The Tailscale session has no automatic repair.
 
 #### Examples
 

@@ -30,6 +30,22 @@ export function rootRefusal(argv: string[], root: boolean, platform = process.pl
   if (id === "remote" && commandOf(argv) === "init") return undefined;
   return `The ${id} edition does not run as root. Run SetupVibe as a regular user.`;
 }
+/** Commands that skip the system and account check of `startup`; `mcp install` still runs it. */
+export const STARTUP_EXEMPT = ["edition", "completion", "docs"];
+
+/**
+ * Exit codes the startup check may return for the command at `path` of
+ * edition `id`: 11 on an unsupported system and 12 as root, following
+ * `editionRefusal` and `rootRefusal`. Windows and WSL run only on Windows,
+ * where root does not apply; Server runs as root; Remote `init` prepares the
+ * account as root.
+ */
+export function startupCodes(id: EditionId, path: readonly string[]): ExitCode[] {
+  if (!path.length || STARTUP_EXEMPT.includes(path[0]!) || (path[0] === "mcp" && path[1] !== "install")) return [];
+  const rootless = id === "windows" || id === "wsl" || id === "server" || (id === "remote" && path[0] === "init");
+  return rootless ? [ExitCode.UNSUPPORTED_SYSTEM] : [ExitCode.UNSUPPORTED_SYSTEM, ExitCode.ROOT];
+}
+
 /** A prévia de doctor também preserva o cache de atualização e as versões dos arquivos de estado. */
 export function doctorPreview(argv: string[]): boolean {
   return commandOf(argv) === "doctor" && metadataOnly(argv, ["--dry-run"]);
@@ -47,7 +63,7 @@ export function wantsUpdateNotice(argv: string[], stderrTty: boolean): boolean {
 export async function startup(argv: string[], id: EditionId, options: { chooseEdition?: boolean; common?: boolean } = {}): Promise<void> {
   const command = commandOf(argv);
   const runningTui = argv.length === 0 || command === "tui";
-  const common = ["edition", "completion", "docs"].includes(command ?? "") || (command === "mcp" && !argv.includes("install"));
+  const common = STARTUP_EXEMPT.includes(command ?? "") || (command === "mcp" && !argv.includes("install"));
   if (!options.chooseEdition && !options.common && !metadataOnly(argv) && !common) {
     const system = detectSystem((edition(id).inventory as Inventory).systems);
         const unsupported = editionRefusal(id, system);

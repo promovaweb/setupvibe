@@ -277,7 +277,7 @@ Precisa de stdin e stdout num terminal. As ações herdam as permissões dos com
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): valor de `--tab` fora da lista.
 - `NO_TTY` (8): stdin ou stdout não é um terminal.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -394,7 +394,6 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Só inspeciona as unidades e mostra o plano; não grava nada nem toma a trava. |
 | `--non-interactive` | – | flag | `false` | não | R, M, W | Roda sem diálogos. Sem ela, numa sessão interativa, o WinGet pode abrir o próprio pedido de UAC. |
-| `--yes` | – | flag | `false` | não | R, M, W | Aceita pela compatibilidade com as outras edições. Nesta versão, o kit nativo não lê esta option. |
 | `--allow-elevation` | – | flag | `false` | não | M, W | Autoriza as operações de administrador: WinGet, Chocolatey e a capability `OpenSSH.Client`. Sem ela, essas unidades ficam pendentes com `SUDO_PASSWORD` (13). |
 | `--config` `<file>` | – | caminho de arquivo JSON | – | não | R, M, W | Respostas com `git.name` e `git.email` opcionais. Quando o Git global não tem o valor, o `init` grava `user.name` e `user.email`. |
 
@@ -447,7 +446,7 @@ A unidade `tailscale-session` só fica pronta depois que você abre a Tailscale,
 ```
 
 ```powershell
-{{bin}} init --allow-elevation --yes   # forma aceita pelas outras edições
+{{bin}} init --non-interactive --dry-run   # prévia sem abrir diálogos
 ```
 
 ### `{{bin}} auto`
@@ -472,7 +471,6 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Só inspeciona as unidades e mostra o plano; não grava nada nem toma a trava. |
 | `--non-interactive` | – | flag | `false` | não | W | Aceita pela simetria com o `init`; o `auto` já roda sem diálogos. |
-| `--yes` | – | flag | `false` | não | W | Aceita pela compatibilidade com as outras edições. Nesta versão, o kit nativo não lê esta option. |
 | `--allow-elevation` | – | flag | `false` | não | W | Autoriza as operações de administrador: WinGet, Chocolatey e a capability `OpenSSH.Client`. Sem ela, essas unidades ficam pendentes com `SUDO_PASSWORD` (13). |
 | `--config` `<file>` | – | caminho de arquivo JSON | – | não | R, M, W, O, L, S | Respostas de `config export`: `profile`, `only`, `exclude` e `git`. Um arquivo com credenciais é recusado. |
 | `--plan` `<file>` | – | caminho de arquivo | – | não | R, M, W, O, L, S | Grava a prévia da seleção em JSON e roda como `--dry-run`. |
@@ -553,7 +551,6 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<category>` | – | `system`, `languages`, `network`, `promovaweb` | – | não | R, M, W, O, L, S | Mostra só uma categoria. Com `promovaweb`, acrescenta os projetos que ficam fora do Windows. |
-| `--check` | – | flag | `false` | não | R, M, W, O, L, S | Aceita pela compatibilidade. A lista do Windows sempre inclui o diagnóstico local. |
 
 #### Saída
 
@@ -597,7 +594,7 @@ Uma categoria inexistente devolve lista vazia, sem erro. A lista não baixa o bi
 ```
 
 ```powershell
-{{bin}} list --check --no-color   # mesma lista, sem ANSI
+{{bin}} list --no-color   # mesma lista, sem ANSI
 ```
 
 ### `{{bin}} install`
@@ -624,7 +621,6 @@ Instala ou adota itens do catálogo do Windows, com as dependências de cada um.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Só inspeciona as unidades e mostra o plano; não grava nada nem toma a trava. |
 | `--non-interactive` | – | flag | `false` | não | W | Roda sem diálogos. Sem ela, numa sessão interativa, o WinGet pode abrir o próprio pedido de UAC. |
-| `--yes` | – | flag | `false` | não | W | Aceita pela compatibilidade com as outras edições. Nesta versão, o kit nativo não lê esta option. |
 | `--allow-elevation` | – | flag | `false` | não | W | Autoriza as operações de administrador: WinGet, Chocolatey e a capability `OpenSSH.Client`. Sem ela, essas unidades ficam pendentes com `SUDO_PASSWORD` (13). |
 
 #### Saída
@@ -1073,7 +1069,7 @@ Escrita na pasta do projeto ou do usuário. Baixar uma skill usa o Node.js nativ
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): sem subcommand e sem `--`; imprime a ajuda.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 - `PARTIAL` (10): não declarado no grupo: o Vercel Skills chamado por `--` saiu com erro.
 
 #### Limites
@@ -1452,7 +1448,7 @@ Leitura da pasta de dados; escrita no destino de `--output`.
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): argumento, option ou subcommand inválido.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -1519,7 +1515,7 @@ As do subcommand.
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): sem subcommand; imprime a ajuda.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -1549,7 +1545,7 @@ O único subcommand é `uninstall`.
 
 ### `{{bin}} self uninstall`
 
-Remove o SetupVibe: blocos de shell, o bloco do SetupVibe em `~/.wslconfig`, o binário encontrado e o estado. Backups ficam.
+Remove o SetupVibe: o `setupvibe.exe` em `%LOCALAPPDATA%\Programs\SetupVibe` com a entrada no `PATH`, o bloco do SetupVibe em `~/.wslconfig` e o estado. Backups ficam.
 
 #### Sintaxe
 
@@ -1578,7 +1574,7 @@ O plano ou o resultado de cada passo. Em `--json`, `data.steps` na prévia e `da
 
 #### Efeitos persistentes
 
-Remove os blocos marcados de `~/.zshrc`, `~/.zshenv`, `~/.bashrc` e `~/.tmux.conf` quando existem, o bloco do SetupVibe em `~/.wslconfig` e o estado gerenciado em `~/.setupvibe`.
+Remove os blocos marcados de `~/.zshrc`, `~/.zshenv`, `~/.bashrc` e `~/.tmux.conf` quando existem, o bloco do SetupVibe em `~/.wslconfig` e o estado gerenciado em `~/.setupvibe`. Quando `%LOCALAPPDATA%\Programs\SetupVibe` existe, o passo `windows-install-dir` tira a pasta do `Path` do usuário e um PowerShell oculto apaga a pasta 3 segundos depois, porque o `setupvibe.exe` em execução não apaga a si mesmo. O estado é apagado pelo próprio binário, sem depender de `rm`.
 
 #### Permissões
 
@@ -1592,11 +1588,11 @@ Escrita na pasta do usuário.
 - `PARTIAL` (10): parte dos passos falhou.
 - `SUDO_PASSWORD` (13): um passo pede `sudo` sem terminal; no Windows não há regra de sudo a remover.
 - `INTERRUPTED` (130): você recusou a confirmação.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
-O command procura o binário em `~/.local/bin` e `/usr/local/bin`; o `setupvibe.exe` instalado pelo `install.ps1` em `%LOCALAPPDATA%\Programs\SetupVibe\` fica e sai à mão. A remoção da pasta de dados usa `rm -rf`, que só existe quando o Git para Windows está no `PATH`. Confira o plano com `--dry-run` antes.
+A pasta do programa sai depois que o processo termina; confira com `Test-Path "$env:LOCALAPPDATA\Programs\SetupVibe"` alguns segundos depois. Um terminal aberto antes da remoção mantém o `PATH` antigo até ser reaberto. A remoção tardia só se confirma num Windows real. Confira o plano com `--dry-run` antes.
 
 #### Exemplos
 
@@ -1659,7 +1655,7 @@ As do subcommand.
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): sem subcommand; imprime a ajuda.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -1726,7 +1722,7 @@ As do subcommand.
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): sem subcommand; imprime a ajuda.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2072,7 +2068,7 @@ Nenhuma.
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): argumento, option ou subcommand inválido.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2142,7 +2138,7 @@ Escrita na pasta de dados do usuário.
 - `CONFIG` (3): valor fora do tipo ou da lista aceita, chave fora do schema, ou `settings.json` ilegível.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2212,7 +2208,7 @@ Leitura da pasta de dados.
 - `CONFIG` (3): `settings.json` ilegível.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2282,7 +2278,7 @@ Leitura da pasta de dados.
 - `CONFIG` (3): a chave não existe no schema nem em `settings.json`.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2353,7 +2349,7 @@ Escrita na pasta de dados.
 - `CONFIG` (3): valor fora do tipo ou da lista aceita.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2425,7 +2421,7 @@ Escrita na pasta de dados.
 - `CONFIG` (3): `settings.json` ilegível.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2490,7 +2486,7 @@ Nenhuma.
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): argumento, option ou subcommand inválido.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2555,7 +2551,7 @@ Nenhuma.
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): argumento, option ou subcommand inválido.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2768,7 +2764,7 @@ Escrita na pasta de dados do usuário.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
 - `INTERRUPTED` (130): Ctrl+C ou resposta negativa.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2842,7 +2838,7 @@ Terminal para digitar sem eco; sem terminal, use `--stdin`.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
 - `INTERRUPTED` (130): Ctrl+C ou resposta negativa.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2915,7 +2911,7 @@ Nenhuma, mas com `--reveal` o valor aparece no terminal.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
 - `INTERRUPTED` (130): Ctrl+C ou resposta negativa.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -2986,7 +2982,7 @@ Leitura da pasta de dados.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
 - `INTERRUPTED` (130): Ctrl+C ou resposta negativa.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -3060,7 +3056,7 @@ Escrita na pasta de dados.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
 - `INTERRUPTED` (130): Ctrl+C ou resposta negativa.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -3125,7 +3121,7 @@ Nenhuma.
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): argumento, option ou subcommand inválido.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -3196,7 +3192,7 @@ Num terminal, pede confirmação. Sem terminal e sem `--yes`, considera a respos
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
 - `INTERRUPTED` (130): resposta negativa, ou sem `--yes` fora de um terminal.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -3267,7 +3263,7 @@ Escrita no cofre.
 - `NOT_FOUND` (6): um arquivo da pasta de dados sumiu durante o acesso.
 - `PERMISSION` (7): falha de leitura ou escrita na pasta de dados.
 - `INTERRUPTED` (130): Ctrl+C ou resposta negativa.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -3394,6 +3390,8 @@ Em texto, cada agente configurado, os pulados e o log. Em `--json`, `dryRun`, `s
 
 No Claude Code, `claude mcp add --scope user`. No Codex, `codex mcp add`. No OpenCode, o bloco `mcp.setupvibe` em `~/.config/opencode/opencode.json`, com backup antes da primeira alteração.
 
+O comando registrado é este executável seguido da edição ativa e de `mcp`, como `setupvibe windows mcp`; assim o agente usa esta edição mesmo sem edição salva.
+
 #### Permissões
 
 Escrita nos arquivos dos agentes. Não exige terminal.
@@ -3404,7 +3402,7 @@ Escrita nos arquivos dos agentes. Não exige terminal.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): argumento, option ou subcommand inválido.
 - `PARTIAL` (10): parte dos agentes falhou.
-- `UNSUPPORTED_SYSTEM` (11): não declarado por este command, mas a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
+- `UNSUPPORTED_SYSTEM` (11): a checagem de início recusa com 11 fora de um Windows cliente x64 com build 22621 ou mais nova.
 
 #### Limites
 
@@ -3522,7 +3520,6 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Só inspeciona; com `--repair-windows`, mostra o plano do DISM e do `sfc`. |
 | `--non-interactive` | – | flag | `false` | não | M, W | Roda o reparo sem diálogos. |
-| `--yes` | – | flag | `false` | não | M, W | Aceita pela compatibilidade com as outras edições. Nesta versão, o kit nativo não lê esta option. |
 | `--allow-elevation` | – | flag | `false` | não | M, W | Autoriza as operações de administrador no `--fix`. O `--repair-windows` não confere esta option. |
 | `--fix` | – | flag | `false` | não | R, M, W, O, L, S | Repara as unidades pendentes, como o `init`. |
 | `--repair-windows` | – | flag | `false` | não | R, W, O, L, S | Roda `DISM /Online /Cleanup-Image /RestoreHealth` e depois `sfc /scannow`, cada um com limite de duas horas. |

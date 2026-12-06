@@ -25,6 +25,7 @@ import { readSettings, getPath, setPath, writeSettings } from "../config/setting
 import { glyphs, currentTheme, themes, type Theme } from "./theme.ts";
 import { home, availableScreens } from "./screens/index.ts";
 import type { ScreenContext, Screen, ScreenKey } from "./screen.ts";
+import { GLOBAL_KEY_HINTS } from "./keys.ts";
 
 export interface TuiOptions {
   /** "overview" (the Home) or a module id. */
@@ -287,15 +288,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     renderer.root.add(helpBox);
   };
 
-  const globalKeys = (onHome: boolean): ScreenKey[] => [
-    ...(onHome ? [] : [{ key: "esc", action: tr("global.back"), press: "escape" }]),
-    { key: `1-${availableScreens().length}`, action: tr("global.go") },
-    { key: "E", action: tr("global.edition"), press: "E" },
-    { key: "L", action: tr("global.language"), press: "L" },
-    { key: "T", action: tr("global.theme"), press: "T" },
-    { key: "?", action: tr("global.help"), press: "?" },
-    { key: "q", action: tr("global.quit"), press: "q" },
-  ];
+  const globalKeys = (onHome: boolean): ScreenKey[] => GLOBAL_KEY_HINTS(availableScreens().length, onHome);
 
   let footerSignature = "";
   /**

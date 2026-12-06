@@ -73,10 +73,13 @@ export function cardTitle(glyph: string, number: number, title: string, width = 
   return rest >= 2 ? `${head}${title.slice(0, rest - 1)}… ` : ` ${number} `;
 }
 
-/** Grid of an edition: the `wsl` or `qemu` module joins the first row. */
+/** Grid of an edition: the `wsl` or `qemu` module joins the first row; cards of modules the edition lacks leave. */
 export function bentoFor(modules: readonly Screen[]): Array<Array<{ id: string; grow: number }>> {
   const virtual = modules.find((screen) => screen.id === "wsl" || screen.id === "qemu");
-  return virtual ? [[...BENTO[0]!, { id: virtual.id, grow: 2 }], BENTO[1]!] : BENTO;
+  const grid = virtual ? [[...BENTO[0]!, { id: virtual.id, grow: 2 }], BENTO[1]!] : BENTO;
+  const ids = new Set(modules.map((screen) => screen.id));
+  if (grid.every((cells) => cells.every((cell) => ids.has(cell.id)))) return grid;
+  return grid.map((cells) => cells.filter((cell) => ids.has(cell.id))).filter((cells) => cells.length);
 }
 
 /** Moves the selection in the grid; returns [row, column]. */
@@ -232,7 +235,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
         const strong = fg(theme.textStrong);
 
         // Next step banner, clickable.
-        const step: [TextKey, string] = v1.found && !config.migratedFromV1 ? ["overview.nextMigrate", "doctor"] : !initOk ? ["overview.nextInit", "doctor"] : counts.failed ? ["overview.nextFix", "doctor"] : counts.outdated ? ["overview.nextUpdate", "inventory"] : done === 0 ? ["overview.nextInstall", "inventory"] : ["overview.nextNone", "inventory"];
+        const step: [TextKey, string] = !numberOf("inventory") && virtual ? ["overview.nextVirtual", virtual] : v1.found && !config.migratedFromV1 ? ["overview.nextMigrate", "doctor"] : !initOk ? ["overview.nextInit", "doctor"] : counts.failed ? ["overview.nextFix", "doctor"] : counts.outdated ? ["overview.nextUpdate", "inventory"] : done === 0 ? ["overview.nextInstall", "inventory"] : ["overview.nextNone", "inventory"];
         nextTarget = step[1];
         next.content = t`${fg(theme.accent)(" → ")}${strong(tr(step[0]))}`;
 
@@ -331,7 +334,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
                 "",
                 ...files.slice(1, 6).map((x) => t`${dim(runLabel(x))}`),
               ]
-            : [t`${dim(tr("logs.empty"))}`, "", t`${dim(tr("logs.emptyHint"))}`],
+            : [t`${dim(tr("logs.empty"))}`, "", t`${dim(tr(manifest.edition === "wsl" ? "logs.emptyHintWsl" : "logs.emptyHint"))}`],
           about: [
             t`${bold(strong(`v${manifest.version}`))}  ${dim(manifest.edition)}`,
             update === undefined

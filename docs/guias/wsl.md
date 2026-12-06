@@ -171,7 +171,8 @@ Referência: [`distro list`](../../platforms/wsl/docs/cli.md#bin-distro-list),
 ## Usar a TUI
 
 Em um terminal interativo, a tela WSL lista as distros com o estado de cada
-uma. As edições `windows` e `wsl` mostram a mesma tela.
+uma. As edições `windows` e `wsl` mostram a mesma tela. Na edição `wsl`, a TUI
+tem cinco módulos: Logs, Tailscale, Máquina, Sobre e WSL.
 
 ```powershell
 setupvibe wsl tui --tab wsl
@@ -179,11 +180,11 @@ setupvibe wsl tui --tab wsl
 
 ![Início da TUI da edição WSL: cartões dos módulos com o resumo de cada um e o próximo passo](../images/tui/wsl-inicio.png)
 
-![Inventário da edição WSL com um item marcado para instalar](../images/tui/wsl-inventario.png)
+![Tela WSL da edição WSL: lista à esquerda e detalhes da instância selecionada](../images/tui/wsl-wsl.png)
 
-![Plano de instalação na edição WSL: passos do --dry-run antes de confirmar](../images/tui/wsl-plano.png)
+![Plano do --dry-run de uma ação na tela WSL da edição WSL, antes de confirmar](../images/tui/wsl-wsl-plano.png)
 
-![Resultado da instalação na edição WSL, concluída](../images/tui/wsl-resultado.png)
+![Resultado da ação na tela WSL da edição WSL](../images/tui/wsl-wsl-resultado.png)
 
 Referência: [`tui`](../../platforms/wsl/docs/cli.md#bin-tui), [telas e
 teclas](../../platforms/wsl/docs/tui.md).
@@ -198,8 +199,6 @@ setupvibe wsl mcp install --dry-run
 setupvibe wsl upgrade --check
 setupvibe wsl report --output setupvibe-report.md
 ```
-
-![Doctor na edição WSL: problemas, avisos e o comando que corrige cada um](../images/tui/wsl-doctor.png)
 
 ![Logs na edição WSL: execuções e eventos da selecionada](../images/tui/wsl-logs.png)
 

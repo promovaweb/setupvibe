@@ -257,7 +257,8 @@ test("every action of the screens exists in VIRTUAL_ACTIONS and carries its flag
 test("the registry offers the screen per edition and shares the WSL manager", () => {
   const windows = withEdition("windows", availableScreens);
   expect(windows[7]?.id).toBe("wsl");
-  expect(withEdition("wsl", availableScreens)[7]).toBe(windows[7]);
+  // The WSL edition keeps Logs, Tailscale, Machine and About before the same WSL manager (spec 0027).
+  expect(withEdition("wsl", availableScreens)[4]).toBe(windows[7]);
   expect(withEdition("omarchy", availableScreens)[7]?.id).toBe("qemu");
   for (const id of ["macos", "remote", "linux", "server"] as const) expect(withEdition(id, availableScreens)).toHaveLength(7);
 });
@@ -307,6 +308,25 @@ test("the Home of Omarchy shows the QEMU card as module 8 and opens it with Ente
   await Bun.sleep(40);
   for (const key of ["ARROW_LEFT", "ARROW_LEFT", "ARROW_LEFT"]) ui.mockInput.pressKey(key);
   await ui.renderOnce();
+});
+
+test("the Home of the WSL edition has only its five modules, with WSL as module 5 and the next step pointing at it (spec 0027)", async () => {
+  expect(withEdition("wsl", () => bentoFor(availableScreens())).map((row) => row.map((cell) => cell.id))).toEqual([["machine", "wsl"], ["tailscale", "logs", "about"]]);
+  environment(true);
+  selectEdition("wsl");
+  const ui = await createTestRenderer({ width: 130, height: 40 });
+  const closed = mountTui(ui.renderer, { initialTab: "overview" }, themes.night);
+  cleanup.push(async () => {
+    ui.renderer.destroy();
+    await closed;
+    selectEdition("linux");
+  });
+  await Bun.sleep(5);
+  await ui.renderOnce();
+  const frame = ui.captureCharFrame();
+  expect(frame).toContain("5 WSL");
+  expect(frame).toContain("Open the WSL module");
+  expect(frame).not.toMatch(/Inventory|Doctor/);
 });
 
 test("a late status answer does not replace the selected detail", async () => {

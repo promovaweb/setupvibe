@@ -81,7 +81,7 @@ plano:
 
 ```powershell
 setupvibe windows init --dry-run
-setupvibe windows init --allow-elevation --yes
+setupvibe windows init --allow-elevation
 ```
 
 As operações que pedem administrador só rodam com `--allow-elevation`. Numa
@@ -103,14 +103,14 @@ máquina entra como adotado.
 
 ```powershell
 setupvibe windows list
-setupvibe windows list --category promovaweb --check
+setupvibe windows list --category promovaweb
 setupvibe windows install node typescript --dry-run
 setupvibe windows install git --allow-elevation
 setupvibe windows check node typescript --json
 ```
 
-O `list` mostra cada item com o estado `installed`, `available`, `failed` ou
-`unsupported`. O `install` puxa as dependências de cada item, como o `node`
+O `list` sonda cada item e mostra o estado `installed`, `available`, `failed`
+ou `unsupported` que ele tem na máquina. O `install` puxa as dependências de cada item, como o `node`
 antes do `typescript`, e aceita as mesmas options do `init`. O `check` confere
 a versão e o executável de cada item selecionado; sem argumentos, usa a
 seleção salva ou o kit `essencial`. Ele sai com 10, `PARTIAL`, quando algum
@@ -119,6 +119,9 @@ item não confere.
 ![Inventário da edição Windows com um item marcado para instalar](../images/tui/windows-inventario.png)
 
 ![Plano de instalação na edição Windows: passos do --dry-run antes de confirmar](../images/tui/windows-plano.png)
+
+Na TUI, a primeira tecla `i` mostra o plano com o aviso de administrador, e a
+segunda confirma e roda o `install` com `--allow-elevation`.
 
 `update` e `remove` ainda não existem no kit do Windows e saem com 11. Para
 atualizar ou remover, use o provedor de onde o item veio (WinGet, Chocolatey,
@@ -134,7 +137,7 @@ tiram IDs separados por vírgula. `--config` lê as respostas de um
 ```powershell
 setupvibe windows auto --profile essencial --dry-run
 setupvibe windows auto --only clickupfy --plan plan.json
-setupvibe windows auto --allow-elevation --yes
+setupvibe windows auto --allow-elevation
 ```
 
 ## SSH de saída
@@ -302,7 +305,7 @@ pasta vazia indicada em `--dir`; um nome que já pertence a outra distro sai com
 
 ## A tela WSL e o MCP
 
-As edições `windows` e `wsl` têm o cartão 8, **WSL**, na TUI, com as distros e
+A edição `windows` tem o cartão 8, **WSL**, e a `wsl` tem o cartão 5, na TUI, com as distros e
 as mesmas ações do CLI. Abra direto com:
 
 ![Tela WSL da edição Windows: lista à esquerda e detalhes da instância selecionada](../images/tui/windows-wsl.png)

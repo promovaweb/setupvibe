@@ -22,6 +22,15 @@
  * | tailscale | local Tailscale client: this machine, tailnet, peers, serve |
  * | machine | system, CPU, memory, disks, network and top processes |
  *
+ * A tool that runs a command follows the command tree of the edition: with
+ * an edition at startup (`setupvibe <edition> mcp`), it is registered only
+ * where the command exists, and its schema keeps only the fields whose
+ * options the command accepts (`init` has `user`, `ssh_key` and `nopasswd`
+ * only in Remote). Without one, each call checks the edition it resolves to
+ * and refuses with 2 before running anything. `install` and `init` of macOS
+ * and Windows add `confirm`: a real run without it returns the plan with an
+ * elevation notice; with it, the CLI gets `--allow-elevation`.
+ *
  * The native editions add six tools from edition-operations.ts
  * (`remote_tailscale`, `wsl_distro`, `omarchy_qemu`, `omarchy_pack`,
  * `edition_skills`, `edition_ecosystem`); none of them with Linux or Server.
@@ -49,6 +58,8 @@ import { collect } from "../tailscale/status.ts";
 import { machineInfo } from "../system/info.ts";
 import { LiveSampler } from "../system/live.ts";
 import { registerEditionOperations } from "./edition-operations.ts";
+import { commandShape } from "../core/cli/lookup.ts";
+import { declaresElevation, elevationArgs, ELEVATION_NOTICE } from "../commands/elevation.ts";
 
 /** Result of a CLI run with `--json`. */
 export interface CliRun {
@@ -124,6 +135,42 @@ async function useMachine<T>(requested: EditionId | undefined, fallback: Edition
   }
 }
 
+/**
+ * What a field of a command tool needs from the command: an option, or the
+ * positional arguments. A field without a match in the command of the
+ * edition is left out of the schema and refused in a call.
+ */
+type FieldNeed = { option: string } | { argument: true };
+
+/** A tool that runs one CLI command of the edition. */
+interface CommandTool {
+  name: string;
+  path: readonly string[];
+  summary: string;
+  title: string;
+  description: string;
+  input: Record<string, z.ZodType>;
+  /** Fields that map to an option or to the arguments of the command. */
+  needs?: Record<string, FieldNeed>;
+  annotations?: Record<string, boolean>;
+  /**
+   * The command may need administrator rights on macOS and Windows: a real
+   * run without `confirm` returns the plan with the elevation notice, and
+   * with `confirm` it passes `--allow-elevation`.
+   */
+  elevation?: boolean;
+  args: (input: Record<string, unknown>) => string[];
+  /** Answer before the CLI runs (a missing confirmation). */
+  guard?: (input: Record<string, unknown>) => ReturnType<typeof json> | undefined;
+}
+
+/** A field counts as sent when it holds something other than a default false, an empty list or nothing. */
+const sent = (value: unknown) => value !== undefined && value !== false && !(Array.isArray(value) && !value.length);
+
+function meets(shape: { options: string[]; arguments: string[] }, need: FieldNeed) {
+  return "option" in need ? shape.options.includes(need.option) : shape.arguments.length > 0;
+}
+
 /** Registers the SetupVibe tools on the MCP server. */
 export function registerSetupVibeTools({ server, catalog, defaultEdition }: Registrar, runCli: (args: string[]) => Promise<CliRun> = runCliJson): void {
   const run = async (requested: EditionId | undefined, args: string[]) => {
@@ -136,84 +183,133 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   const read = <T>(requested: EditionId | undefined, load: (id: EditionId) => T | Promise<T>) => useMachine(requested, defaultEdition, load);
   const add = (name: string, description: string) => catalog.tools.push({ name, description });
 
+  /**
+   * Registers a tool that runs one command. With an edition at startup, the
+   * tool exists only when that edition has the command, and its schema keeps
+   * only the fields the command accepts. Without one, each call checks the
+   * edition it resolves to before running anything.
+   */
+  const command = (tool: CommandTool) => {
+    const startShape = defaultEdition ? commandShape(defaultEdition, tool.path) : undefined;
+    if (defaultEdition && !startShape) return;
+    const elevated = (id: EditionId) => tool.elevation === true && declaresElevation(tool.path, id);
+    const input: Record<string, z.ZodType> = { edition: editionInput };
+    for (const [field, schema] of Object.entries(tool.input)) {
+      const need = tool.needs?.[field];
+      if (startShape && need && !meets(startShape, need)) continue;
+      input[field] = schema;
+    }
+    if (tool.elevation && (!defaultEdition || elevated(defaultEdition))) {
+      input.confirm = z.boolean().default(false).describe("The user saw the plan and allows the steps that need administrator rights (--allow-elevation). Without it, a real run returns the plan.");
+    }
+    add(tool.name, tool.summary);
+    server.registerTool(tool.name, { title: tool.title, description: tool.description, inputSchema: input, ...(tool.annotations ? { annotations: tool.annotations } : {}) }, (async (raw: Record<string, unknown>) => {
+      try {
+        const id = mcpEdition(raw.edition as EditionId | undefined, defaultEdition);
+        const shape = commandShape(id, tool.path);
+        const label = [id, ...tool.path].join(" ");
+        if (!shape) return json({ ok: false, exitCode: ExitCode.USAGE, error: `The ${id} edition has no ${tool.path.join(" ")} command.`, edition: id }, true);
+        const refused = Object.entries(tool.needs ?? {}).filter(([field, need]) => sent(raw[field]) && !meets(shape, need)).map(([field]) => field);
+        if (refused.length) return json({ ok: false, exitCode: ExitCode.USAGE, error: `${label} does not accept ${refused.join(", ")}.`, edition: id }, true);
+        const blocked = tool.guard?.(raw);
+        if (blocked) return blocked;
+        const args = tool.args(raw);
+        if (elevated(id) && raw.dry_run === false) {
+          if (raw.confirm !== true) {
+            // The plan first: the person sees what needs administrator rights before confirming.
+            const plan = reply(await runCli([id, ...args, "--dry-run"]));
+            const data = { ...plan.structuredContent, dryRun: true, elevation: ELEVATION_NOTICE };
+            return { ...plan, structuredContent: data, content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          }
+          return reply(await runCli([id, ...args, ...elevationArgs(tool.path, true, id)]));
+        }
+        return reply(await runCli([id, ...args]));
+      } catch (error) {
+        return mcpFailure(error);
+      }
+    }) as never);
+  };
+
   registerEditionOperations({ server, catalog, defaultEdition }, runCli, mcpEdition);
 
-  add("system", "Detected system, version, architecture, WSL, headless and public IP flags, and the machine variant.");
-  server.registerTool("system", { title: "Detected system", description: "Returns what SetupVibe detected about this machine.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) =>
-    run(edition, ["system", "--no-update-check"]),
-  );
+  command({
+    name: "system", path: ["system"], title: "Detected system",
+    summary: "Detected system, version, architecture, WSL, headless and public IP flags, and the machine variant.",
+    description: "Returns what SetupVibe detected about this machine.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["system", "--no-update-check"],
+  });
 
-  add("list", "Inventory items with their status on this system.");
-  server.registerTool(
-    "list",
-    { title: "Inventory", description: "Lists inventory items with status (installed, outdated, failed, available, gui, system, init, unavailable).", inputSchema: { edition: editionInput, category: z.string().optional().describe("Only one category id.") }, annotations: { readOnlyHint: true } },
-    async ({ edition, category }) => run(edition, ["list", ...(category ? ["--category", category] : [])]),
-  );
+  command({
+    name: "list", path: ["list"], title: "Inventory",
+    summary: "Inventory items with their status on this system.",
+    description: "Lists inventory items with status (installed, outdated, failed, available, gui, system, init, unavailable).",
+    input: { category: z.string().optional().describe("Only one category id.") },
+    needs: { category: { option: "--category" } }, annotations: { readOnlyHint: true },
+    args: ({ category }) => ["list", ...(category ? ["--category", String(category)] : [])],
+  });
 
-  add("check", "Verifies installed items against their pinned versions.");
-  server.registerTool(
-    "check",
-    { title: "Check items", description: "Runs each item's check. Without items, checks the selection.", inputSchema: { edition: editionInput, items: items.optional() }, annotations: { readOnlyHint: true } },
-    async ({ edition, items: ids }) => run(edition, ["check", ...(ids ?? [])]),
-  );
+  command({
+    name: "check", path: ["check"], title: "Check items",
+    summary: "Verifies installed items against their pinned versions.",
+    description: "Runs each item's check. Without items, checks the selection.",
+    input: { items: items.optional() },
+    needs: { items: { argument: true } }, annotations: { readOnlyHint: true },
+    args: ({ items: ids }) => ["check", ...((ids as string[] | undefined) ?? [])],
+  });
 
-  add("install", "Installs inventory items; a dry run unless dry_run is false.");
-  server.registerTool(
-    "install",
-    {
-      title: "Install items",
-      description: "Installs items and their requirements. Returns the plan when dry_run is true (default). Requires a completed init.",
-      inputSchema: {
-        edition: editionInput,
-        items,
-        dry_run: z.boolean().default(true).describe("Preview without changes. Set false to install."),
-        force: z.boolean().default(false).describe("Reinstall items that already pass their check."),
-        confirm_security: z.boolean().optional().describe("The user confirmed Server firewall, fail2ban and SSH changes on a graphical system."),
-        external: z.boolean().default(false).describe("items holds one mise tool outside the inventory (tool or tool@version); the version is pinned in external.json."),
-      },
+  command({
+    name: "install", path: ["install"], title: "Install items", elevation: true,
+    summary: "Installs inventory items; a dry run unless dry_run is false.",
+    description: "Installs items and their requirements. Returns the plan when dry_run is true (default). Requires a completed init.",
+    input: {
+      items,
+      dry_run: z.boolean().default(true).describe("Preview without changes. Set false to install."),
+      force: z.boolean().default(false).describe("Reinstall items that already pass their check."),
+      confirm_security: z.boolean().optional().describe("The user confirmed Server firewall, fail2ban and SSH changes on a graphical system."),
+      external: z.boolean().default(false).describe("items holds one mise tool outside the inventory (tool or tool@version); the version is pinned in external.json."),
     },
-    async ({ edition, items: ids, dry_run, force, external, confirm_security }) => run(edition, [
-      "install", ...(external ? ["--external"] : []), ...ids, ...(dry_run ? ["--dry-run"] : []),
+    needs: { force: { option: "--force" }, confirm_security: { option: "--confirm-security" }, external: { option: "--external" } },
+    args: ({ items: ids, dry_run, force, external, confirm_security }) => [
+      "install", ...(external ? ["--external"] : []), ...(ids as string[]), ...(dry_run !== false ? ["--dry-run"] : []),
       ...(force ? ["--force"] : []), ...(confirm_security ? ["--confirm-security"] : []),
-    ]),
-  );
+    ],
+  });
 
-  add("remove", "Removes inventory items; needs confirm: true unless it is a dry run.");
-  server.registerTool(
-    "remove",
-    {
-      title: "Remove items",
-      description: "Removes items installed in the user's space. Returns the plan when dry_run is true (default). A real removal needs confirm: true, after showing the plan to the user.",
-      inputSchema: {
-        edition: editionInput,
-        items,
-        dry_run: z.boolean().default(true).describe("Preview without changes."),
-        confirm: z.boolean().default(false).describe("The user confirmed the removal."),
-        include_native: z.boolean().default(false).describe("Also remove system packages."),
-        force: z.boolean().default(false).describe("Remove even when other selected items require it, or when init found the item on the machine before SetupVibe."),
-        external: z.boolean().default(false).describe("items holds one app installed with install external."),
-      },
-      annotations: { destructiveHint: true },
+  command({
+    name: "remove", path: ["remove"], title: "Remove items",
+    summary: "Removes inventory items; needs confirm: true unless it is a dry run.",
+    description: "Removes items installed in the user's space. Returns the plan when dry_run is true (default). A real removal needs confirm: true, after showing the plan to the user.",
+    input: {
+      items,
+      dry_run: z.boolean().default(true).describe("Preview without changes."),
+      confirm: z.boolean().default(false).describe("The user confirmed the removal."),
+      include_native: z.boolean().default(false).describe("Also remove system packages."),
+      force: z.boolean().default(false).describe("Remove even when other selected items require it, or when init found the item on the machine before SetupVibe."),
+      external: z.boolean().default(false).describe("items holds one app installed with install external."),
     },
-    async ({ edition, items: ids, dry_run, confirm, include_native, force, external }) => {
-      if (!dry_run && !confirm) {
-        const data = { exitCode: 2, ok: false, error: "Removal needs confirm: true. Show the dry-run plan to the user and ask first." };
-        return { content: [{ type: "text" as const, text: JSON.stringify(data) }], structuredContent: data, isError: true };
-      }
-      return run(edition, ["remove", ...(external ? ["--external"] : []), ...ids, "--yes", ...(dry_run ? ["--dry-run"] : []), ...(include_native ? ["--include-native"] : []), ...(force ? ["--force"] : [])]);
-    },
-  );
+    needs: { include_native: { option: "--include-native" }, force: { option: "--force" }, external: { option: "--external" } },
+    annotations: { destructiveHint: true },
+    guard: ({ dry_run, confirm }) => (dry_run === false && !confirm
+      ? json({ exitCode: 2, ok: false, error: "Removal needs confirm: true. Show the dry-run plan to the user and ask first." }, true)
+      : undefined),
+    args: ({ items: ids, dry_run, include_native, force, external }) => [
+      "remove", ...(external ? ["--external"] : []), ...(ids as string[]), "--yes", ...(dry_run !== false ? ["--dry-run"] : []),
+      ...(include_native ? ["--include-native"] : []), ...(force ? ["--force"] : []),
+    ],
+  });
 
-  add("update", "Updates selected items whose pinned version changed; a dry run unless dry_run is false.");
-  server.registerTool(
-    "update",
-    { title: "Update items", description: "Reinstalls selected items whose pinned version changed in the inventory.", inputSchema: {
-      edition: editionInput,
+  command({
+    name: "update", path: ["update"], title: "Update items",
+    summary: "Updates selected items whose pinned version changed; a dry run unless dry_run is false.",
+    description: "Reinstalls selected items whose pinned version changed in the inventory.",
+    input: {
       dry_run: z.boolean().default(true).describe("Preview without changes."),
       confirm_security: z.boolean().optional().describe("The user confirmed Server firewall, fail2ban and SSH changes on a graphical system."),
-    } },
-    async ({ edition, dry_run, confirm_security }) => run(edition, ["update", ...(dry_run ? ["--dry-run"] : []), ...(confirm_security ? ["--confirm-security"] : [])]),
-  );
+    },
+    needs: { confirm_security: { option: "--confirm-security" } },
+    args: ({ dry_run, confirm_security }) => ["update", ...(dry_run !== false ? ["--dry-run"] : []), ...(confirm_security ? ["--confirm-security"] : [])],
+  });
 
   add("health", "Only the SetupVibe findings of doctor (prerequisites, items, shell, leftovers), without the runtime checks.");
   server.registerTool("health", { title: "SetupVibe health", description: "Doctor findings for the SetupVibe installation.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) => read(edition, async (id) => {
@@ -224,42 +320,58 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     return json({ ok: findings.every((f) => f.level === "ok"), findings });
   }));
 
-  add("doctor", "Runtime checks and SetupVibe findings, each with the command that fixes it; the same as setupvibe doctor.");
-  server.registerTool("doctor", { title: "Doctor", description: "Runs setupvibe doctor: runtime, terminal and configuration checks plus the SetupVibe findings (prerequisites, items, shell, SetupVibe 1 leftovers, exposed containers). Read-only.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) =>
-    run(edition, ["doctor"]),
-  );
+  command({
+    name: "doctor", path: ["doctor"], title: "Doctor",
+    summary: "Runtime checks and SetupVibe findings, each with the command that fixes it; the same as setupvibe doctor.",
+    description: "Runs setupvibe doctor: runtime, terminal and configuration checks plus the SetupVibe findings (prerequisites, items, shell, SetupVibe 1 leftovers, exposed containers). Read-only.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["doctor"],
+  });
 
-  add("report", "Markdown report of this machine for a GitHub issue, without secrets.");
-  server.registerTool("report", { title: "Machine report", description: "Returns the report that setupvibe report prints: system, versions, selection and the last run, with secrets removed.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) =>
-    run(edition, ["report"]),
-  );
+  command({
+    name: "report", path: ["report"], title: "Machine report",
+    summary: "Markdown report of this machine for a GitHub issue, without secrets.",
+    description: "Returns the report that setupvibe report prints: system, versions, selection and the last run, with secrets removed.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["report"],
+  });
 
-  add("init", "Checks requirements and installs the prerequisites; a dry run unless dry_run is false.");
-  server.registerTool(
-    "init",
-    { title: "Init", description: "Prepara a base da edição. Em Remote, user indica a conta de trabalho e ssh_key a chave pública.", inputSchema: { edition: editionInput, user: z.string().optional(), ssh_key: z.string().optional(), nopasswd: z.boolean().optional().describe("Remote: criar uma nova conta por chave com sudo sem senha."), dry_run: z.boolean().default(true).describe("Preview without changes. Set false to run.") } },
-    async ({ edition, user, ssh_key, nopasswd, dry_run }) => run(edition, ["init", ...(user ? ["--user", user] : []), ...(ssh_key ? ["--ssh-key", ssh_key] : []), ...(nopasswd ? ["--nopasswd"] : []), ...(dry_run ? ["--dry-run"] : [])]),
-  );
-
-  add("migrate", "Moves a SetupVibe 1 machine to SetupVibe 2; a dry run unless dry_run is false and confirm is true.");
-  server.registerTool(
-    "migrate",
-    {
-      title: "Migrate from SetupVibe 1",
-      description: "Converts ~/.zshrc and ~/.tmux.conf from SetupVibe 1 and adopts what is installed. Returns the plan when dry_run is true (default). A real run needs confirm: true, after showing the plan to the user.",
-      inputSchema: {
-        edition: editionInput,
-        dry_run: z.boolean().default(true).describe("Preview without changes."),
-        confirm: z.boolean().default(false).describe("The user confirmed the migration."),
-        remove_legacy: z.array(z.enum(["go", "rbenv", "npm-global", "nodesource", "all"])).optional().describe("SetupVibe 1 duplicates to remove in the real run."),
-      },
-      annotations: { destructiveHint: true },
+  command({
+    name: "init", path: ["init"], title: "Init", elevation: true,
+    summary: "Checks requirements and installs the prerequisites; a dry run unless dry_run is false.",
+    description: "Prepares the base of the edition. On Remote, user names the working account and ssh_key its public key.",
+    input: {
+      user: z.string().optional().describe("Remote: working account to create or adopt."),
+      ssh_key: z.string().optional().describe("Remote: public key of the working account, as text or a file."),
+      nopasswd: z.boolean().optional().describe("Remote: create a new key-only account with sudo without a password."),
+      dry_run: z.boolean().default(true).describe("Preview without changes. Set false to run."),
     },
-    async ({ edition, dry_run, confirm, remove_legacy }) => {
-      if (!dry_run && !confirm) return json({ exitCode: 2, ok: false, error: "Migration needs confirm: true. Show the dry-run plan to the user and ask first." }, true);
-      return run(edition, ["migrate", ...(dry_run ? ["--dry-run"] : []), ...(remove_legacy?.length ? ["--remove-legacy", remove_legacy.join(",")] : [])]);
+    needs: { user: { option: "--user" }, ssh_key: { option: "--ssh-key" }, nopasswd: { option: "--nopasswd" }, dry_run: { option: "--dry-run" } },
+    args: ({ user, ssh_key, nopasswd, dry_run }) => [
+      "init", ...(user ? ["--user", String(user)] : []), ...(ssh_key ? ["--ssh-key", String(ssh_key)] : []),
+      ...(nopasswd ? ["--nopasswd"] : []), ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
+  });
+
+  command({
+    name: "migrate", path: ["migrate"], title: "Migrate from SetupVibe 1",
+    summary: "Moves a SetupVibe 1 machine to SetupVibe 2; a dry run unless dry_run is false and confirm is true.",
+    description: "Converts ~/.zshrc and ~/.tmux.conf from SetupVibe 1 and adopts what is installed. Returns the plan when dry_run is true (default). A real run needs confirm: true, after showing the plan to the user.",
+    input: {
+      dry_run: z.boolean().default(true).describe("Preview without changes."),
+      confirm: z.boolean().default(false).describe("The user confirmed the migration."),
+      remove_legacy: z.array(z.enum(["go", "rbenv", "npm-global", "nodesource", "all"])).optional().describe("SetupVibe 1 duplicates to remove in the real run."),
     },
-  );
+    needs: { remove_legacy: { option: "--remove-legacy" } },
+    annotations: { destructiveHint: true },
+    guard: ({ dry_run, confirm }) => (dry_run === false && !confirm
+      ? json({ exitCode: 2, ok: false, error: "Migration needs confirm: true. Show the dry-run plan to the user and ask first." }, true)
+      : undefined),
+    args: ({ dry_run, remove_legacy }) => {
+      const legacy = (remove_legacy as string[] | undefined) ?? [];
+      return ["migrate", ...(dry_run !== false ? ["--dry-run"] : []), ...(legacy.length ? ["--remove-legacy", legacy.join(",")] : [])];
+    },
+  });
 
   add("logs", "Recent SetupVibe runs and the events of one of them.");
   server.registerTool(

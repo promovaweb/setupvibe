@@ -52,6 +52,7 @@ import {
   newestLog,
   reportMarkdown,
   selfUninstallSteps,
+  windowsInstallDir,
   setupvibeFindings,
   SSH_TARGET,
   upgradeAsset,
@@ -384,7 +385,11 @@ export const reportCommand: Command = {
 
 const uninstallCommand: Command = {
   name: "uninstall",
-  description: "Remove SetupVibe: shell blocks, its sudo rule, the binary and its state; backups and Portainer data stay. --items also removes the user-space items.",
+  get description() {
+    return manifest.edition === "windows"
+      ? "Remove SetupVibe: the binary in %LOCALAPPDATA%\\Programs\\SetupVibe with its PATH entry, the SetupVibe block of .wslconfig and its state; backups stay. --items also removes the user-space items."
+      : "Remove SetupVibe: shell blocks, its sudo rule, the binary and its state; backups and Portainer data stay. --items also removes the user-space items.";
+  },
   options: [
     { name: "--items", description: "Also remove the selected items installed in the user's space." },
     { name: "--keep-data", description: "Keep ~/.setupvibe (state, logs and backups)." },
@@ -408,7 +413,7 @@ const uninstallCommand: Command = {
     const steps: Step[] = [];
     if (ctx.options.items && c.detected.system) steps.push(...removePlan(c.inventory.items.filter((i) => c.selection.some((s) => s.id === i.id)), c.detected.system).steps);
     steps.push(...shellRemoveSteps());
-    steps.push(...selfUninstallSteps({ dataDir: statePath(), binaries, keepData: Boolean(ctx.options["keep-data"]), user, sudoersExists: existsSync(`/etc/sudoers.d/90-setupvibe-${user}`), ...(process.platform === "win32" ? { wslconfig: join(homedir(), ".wslconfig") } : {}) }));
+    steps.push(...selfUninstallSteps({ dataDir: statePath(), binaries, keepData: Boolean(ctx.options["keep-data"]), user, sudoersExists: existsSync(`/etc/sudoers.d/90-setupvibe-${user}`), ...(process.platform === "win32" ? { wslconfig: join(homedir(), ".wslconfig"), windows: true, windowsInstallDir: windowsInstallDir() } : {}) }));
     if (!ctx.options["dry-run"] && !ctx.options.yes) {
       if (!ctx.interactive) return { code: ExitCode.USAGE, data: {}, text: "✗ self uninstall needs confirmation. Pass --yes in non-interactive runs." };
       if (!(await confirm("Remove SetupVibe from this machine?"))) return { code: ExitCode.INTERRUPTED, data: {}, text: "Cancelled." };

@@ -182,7 +182,7 @@ setupvibe edition set wsl --no-color   # change notice without colors
 
 ### `{{bin}} tui`
 
-Open the terminal interface on the Home, with one card per module: Inventory, Users, Doctor, Logs, Tailscale, Machine, About and WSL.
+Open the terminal interface on the Home, with one card per module: Logs, Tailscale, Machine, About and WSL.
 
 #### Syntax
 
@@ -200,7 +200,7 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` | `tui.initialTab`, or `overview` | no | R, M, W, WS, O, L, S | Module opened at start. `wsl` opens the distributions module; `overview` is the Home. |
+| `--tab` `<tab>` | – | `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` | `tui.initialTab`, or `overview` | no | R, M, W, WS, O, L, S | Module opened at start. `wsl` opens the distributions module; `overview` is the Home. |
 
 #### Output
 
@@ -220,7 +220,7 @@ No TTY: `NO_TTY` (8). Outside a Windows x64 client, or on Windows Server: `UNSUP
 
 #### Limits
 
-It is the same mode that `setupvibe wsl` opens without arguments on a terminal. `--tab` overrides `tui.initialTab` for this run only. Modules and keys are in [tui.md](tui.md).
+It is the same mode that `setupvibe wsl` opens without arguments on a terminal. `--tab` overrides `tui.initialTab` for this run only. WSL has no Inventory, Users or Doctor module; `inventory`, `user` and `doctor` exit with `USAGE` (2). Modules and keys are in [tui.md](tui.md).
 
 #### Examples
 
@@ -233,7 +233,7 @@ It is the same mode that `setupvibe wsl` opens without arguments on a terminal. 
 ```
 
 ```powershell
-{{bin}} tui --tab doctor   # starts on the Doctor module
+{{bin}} tui --tab machine   # starts on the Machine module
 ```
 
 ```powershell
@@ -1546,7 +1546,7 @@ Text: each configured agent, the skipped ones (`- <agent>: not installed`) and t
 
 #### Persistent effects
 
-In Claude Code, `claude mcp add --scope user setupvibe`. In Codex, `codex mcp add setupvibe`. In OpenCode, the `mcp.setupvibe` block in `~/.config/opencode/opencode.json`, with a `.setupvibe.bak` copy before the first change. The registered command is this executable followed by `mcp`, without an edition prefix. Writes a log to `~/.setupvibe/logs/`.
+In Claude Code, `claude mcp add --scope user setupvibe`. In Codex, `codex mcp add setupvibe`. In OpenCode, the `mcp.setupvibe` block in `~/.config/opencode/opencode.json`, with a `.setupvibe.bak` copy before the first change. The registered command is this executable followed by the active edition and `mcp`, such as `setupvibe wsl mcp`, so the agent uses this edition even without a saved edition. Writes a log to `~/.setupvibe/logs/`.
 
 #### Permissions
 
@@ -1620,7 +1620,7 @@ The Windows reading through `powershell.exe` failed or returned data in an unexp
 
 #### Limits
 
-Exits with 0 even when `ready` is `false`; for a code that reflects the state, use `check`. This doctor has no `--fix`. The TUI Doctor module shows the general SetupVibe findings, not this diagnosis. SetupVibe tests simulate `wsl.exe` and PowerShell; behavior with the real WSL, the localized Windows messages and the wait times are confirmed only on a real machine.
+Exits with 0 even when `ready` is `false`; for a code that reflects the state, use `check`. This doctor has no `--fix`. In the TUI, this diagnosis is in the WSL module, through the Diagnose host action. SetupVibe tests simulate `wsl.exe` and PowerShell; behavior with the real WSL, the localized Windows messages and the wait times are confirmed only on a real machine.
 
 #### Examples
 

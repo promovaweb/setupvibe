@@ -5,9 +5,9 @@
  *
  * Spec sections 8, 10, 16 and 17.
  */
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, rmSync } from "node:fs";
 import { homedir } from "../system/home.ts";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import type { Inventory } from "../inventory.ts";
 import type { InitRecord } from "../init/plan.ts";
 import { missingPrerequisites } from "../init/plan.ts";
@@ -220,7 +220,39 @@ export const SSH_TARGET = /^([a-z_][a-z0-9_.-]*@)?[A-Za-z0-9.-]+$|^([a-z_][a-z0-
 export const MANAGED_DATA = ["config.json", "selection.json", "external.json", "last-run.json", "run.lock", "state", "logs", "shell", "tmp"];
 
 /** Steps that remove SetupVibe itself (self uninstall). */
-export function selfUninstallSteps(input: { dataDir: string; binaries: string[]; keepData: boolean; user: string; sudoersExists: boolean; wslconfig?: string }): Step[] {
+/** Folder where install.ps1 puts setupvibe.exe, when it exists. */
+export function windowsInstallDir(env: Record<string, string | undefined> = process.env, exists: (path: string) => boolean = existsSync): string | undefined {
+  if (!env.LOCALAPPDATA) return undefined;
+  const dir = win32.join(env.LOCALAPPDATA, "Programs", "SetupVibe");
+  return exists(dir) ? dir : undefined;
+}
+
+/** A PowerShell single-quoted literal. */
+const psLiteral = (text: string) => `'${text.replace(/'/g, "''")}'`;
+
+/**
+ * Removes the install.ps1 folder and its entry in the user PATH. The running
+ * setupvibe.exe cannot delete itself, so a hidden PowerShell removes the
+ * folder a few seconds after this process exits; its command goes encoded,
+ * which keeps any character of the path intact.
+ */
+export function windowsInstallDirStep(dir: string): Step {
+  const later = `Start-Sleep -Seconds 3; Remove-Item -LiteralPath ${psLiteral(dir)} -Recurse -Force -ErrorAction SilentlyContinue`;
+  const encoded = Buffer.from(later, "utf16le").toString("base64");
+  const script = [
+    `$dir = ${psLiteral(dir)}`,
+    "$path = [Environment]::GetEnvironmentVariable('Path', 'User')",
+    "if ($path) { [Environment]::SetEnvironmentVariable('Path', (($path -split ';') | Where-Object { $_ -and $_.TrimEnd('\\') -ne $dir }) -join ';', 'User') }",
+    `Start-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList @('-NoProfile','-NonInteractive','-EncodedCommand','${encoded}')`,
+  ].join("; ");
+  return {
+    id: "windows-install-dir",
+    description: `Remove ${dir} and its entry in the user PATH`,
+    commands: [{ argv: ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script] }],
+  };
+}
+
+export function selfUninstallSteps(input: { dataDir: string; binaries: string[]; keepData: boolean; user: string; sudoersExists: boolean; wslconfig?: string; windowsInstallDir?: string; windows?: boolean }): Step[] {
   const steps: Step[] = [];
   if (input.sudoersExists) {
     steps.push({ id: "sudoers", description: `Remove the SetupVibe sudo rule of ${input.user}`, commands: [{ argv: ["rm", "-f", `/etc/sudoers.d/90-setupvibe-${input.user}`], sudo: true }] });
@@ -233,12 +265,15 @@ export function selfUninstallSteps(input: { dataDir: string; binaries: string[];
     const file = input.wslconfig;
     steps.push({ id: "wslconfig", description: `Remove the SetupVibe block from ${file}`, commands: [], actionDescription: `drop the SetupVibe block in ${file}`, action: async () => void dropBlock(file) });
   }
-  const paths = input.keepData ? [join(input.dataDir, "shell")] : MANAGED_DATA.map((p) => join(input.dataDir, p));
-  steps.push({
-    id: "data",
-    description: input.keepData ? `Remove ${join(input.dataDir, "shell")}` : `Remove the SetupVibe state in ${input.dataDir}; backups and Portainer data stay`,
-    commands: [{ argv: ["rm", "-rf", ...paths] }],
-  });
+  if (input.windowsInstallDir) steps.push(windowsInstallDirStep(input.windowsInstallDir));
+  const windows = input.windows ?? input.windowsInstallDir !== undefined;
+  const pathJoin = windows ? win32.join : join;
+  const paths = input.keepData ? [pathJoin(input.dataDir, "shell")] : MANAGED_DATA.map((p) => pathJoin(input.dataDir, p));
+  const description = input.keepData ? `Remove ${paths[0]}` : windows ? `Remove the SetupVibe state in ${input.dataDir}; backups stay` : `Remove the SetupVibe state in ${input.dataDir}; backups and Portainer data stay`;
+  // Windows has no rm without Git for Windows in the PATH: the state goes through the runtime.
+  steps.push(windows
+    ? { id: "data", description, commands: [], actionDescription: `delete ${paths.join(", ")}`, action: async () => { for (const path of paths) rmSync(path, { recursive: true, force: true }); } }
+    : { id: "data", description, commands: [{ argv: ["rm", "-rf", ...paths] }] });
   return steps;
 }
 

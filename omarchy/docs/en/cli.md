@@ -269,6 +269,8 @@ Requires a TTY on stdin and stdout. No sudo is needed.
 Without a TTY: `NO_TTY` (8), with the hint to use
 `--help`.
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It is the same mode opened by `{{bin}}` with no arguments. `--tab`
@@ -337,6 +339,8 @@ Run as a regular user.
 
 Unsupported system: `UNSUPPORTED_SYSTEM` (11),
 with the reason in the text and in `unsupportedReason`.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -417,6 +421,8 @@ Root: `ROOT` (12). Unsupported system:
 step failed: `PARTIAL` (10). sudo asks for a password without a terminal:
 `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 After init, `install`, `update` and the TUI actions that install
@@ -489,7 +495,7 @@ file.
 | `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, L, S | Show the full output of every command as it runs. |
 | `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, L, S | Reuse downloads from this folder across runs and machines. |
 | `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, L, S | Extra CA bundle for corporate networks. |
-| `--skip-network-check` | – | flag | `false` | no | R, M, O, L, S | Internal. Skip the network and clock check. |
+| `--skip-network-check` | – | flag | `false` | no | R, M, O, L, S | Skips the network and clock check, for offline mirrors and caches; the downloads still need their sources. |
 
 #### Output
 
@@ -529,6 +535,8 @@ clock outside the expected range: `NETWORK_OR_API` (5). Items failed:
 lock: `LOCKED` (30). Invalid `--config` file: `USAGE` (2).
 
 Cancelled input or Ctrl+C: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -580,7 +588,7 @@ Shows the inventory with the status of each item on this machine.
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<id>` | – | text | all | no | R, M, W, O, L, S | Only one category. |
-| `--check` | – | flag | `false` | no | R, M, W, O, L, S | Also run each selected item's check. |
+| `--check` | – | flag | `false` | no | R, M, O, L, S | Also run each selected item's check. |
 
 #### Output
 
@@ -607,6 +615,8 @@ Unsupported system: `UNSUPPORTED_SYSTEM` (11).
 `--category promovaweb` on an edition or system without catalog support: `UNSUPPORTED_SYSTEM` (11), before the inventory is read.
 
 The contract also declares `CONFIG` (3) and `NOT_FOUND` (6), inherited from the catalog shared with `install`. `list` does not return these codes in the current paths.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -696,6 +706,8 @@ check failed: `PARTIAL` (10). sudo asks for a password: `SUDO_PASSWORD` (13).
 
 In the `promovaweb` category: `brandfy`, `companify`, `termfy` or `herdrfy` exit with `NOT_FOUND` (6) and the hint to use the skills catalog; an edition, system or method without support exits with `UNSUPPORTED_SYSTEM` (11); a catalog item missing from the inventory exits with `CONFIG` (3).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 An item that already passes its check is skipped unless `--force`.
@@ -781,6 +793,8 @@ Without `--yes` and without a terminal: `USAGE`
 selected dependent without `--force`: `USAGE` (2). A step failed: `PARTIAL` (10). Unsupported system:
 `UNSUPPORTED_SYSTEM` (11).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 An item adopted by init stays on the machine unless `--force`. An
@@ -859,6 +873,8 @@ Without init: `CONFIG` (3). Unsupported system:
 `UNSUPPORTED_SYSTEM` (11). A step or check failed: `PARTIAL` (10). sudo asks
 for a password: `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It does not query new versions on the internet: it compares the
@@ -924,6 +940,8 @@ None beyond what the item itself requires.
 Unknown item: `USAGE` (2). Item missing or on the
 wrong version: `PARTIAL` (10). Unsupported system: `UNSUPPORTED_SYSTEM` (11).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Without arguments it uses the selection; without a selection it
@@ -986,6 +1004,8 @@ The login shell change uses sudo when needed.
 
 Invalid subcommand: `USAGE` (2). A step failed:
 `PARTIAL` (10).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1052,6 +1072,8 @@ An unsupported system returns 11. A failed step returns 10.
 
 sudo asks for a password in a non-interactive run: `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Keep personal Bash settings in `~/.bashrc.local`.
@@ -1113,6 +1135,8 @@ None beyond writing to the files in your home.
 #### Refusals and exit codes
 
 A step failed: `PARTIAL` (10).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1187,6 +1211,8 @@ Network failure or unexpected response:
 Running from source: `USAGE` (2). Platform without a release binary:
 `UNSUPPORTED_SYSTEM` (11). Invalid Sigstore signature: `NETWORK_OR_API` (5).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It replaces compiled binaries only. The release must list the
@@ -1245,6 +1271,8 @@ None in the group.
 #### Refusals and exit codes
 
 Without a subcommand or `--`: `USAGE` (2). With `--help`: 0. Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1312,6 +1340,8 @@ None. It may run as root and does not need init.
 #### Refusals and exit codes
 
 Edition or system without catalog support: `UNSUPPORTED_SYSTEM` (11). ID outside the catalog: `NOT_FOUND` (6). A destination folder that is a file or link, or an unreadable receipt: the skill shows as `failed`, with `CONFIG` (3) when it is the only one. Several skills with a failure: `PARTIAL` (10). Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1381,6 +1411,8 @@ Run it in the working account: as root, without `--dry-run`, the operation is re
 
 Edition or system without catalog support (WSL, Server, refused architecture): `UNSUPPORTED_SYSTEM` (11). ID outside the catalog or missing mise, Node and npx: `NOT_FOUND` (6). A `modified` or `external` copy at the destination, a `SKILL.md` SHA-256 that differs from the catalog or a relative `CLAUDE_CONFIG_DIR`: `CONFIG` (3), with the copy preserved. Fetch failure or timeout: `NETWORK_OR_API` (5). Root without `--dry-run`: `ROOT` (12). Another run reserved the destination: `LOCKED` (30), with the PID in the `lock` file. In a group, one failed skill while the others finish: `PARTIAL` (10). Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The revision is always the catalog commit. A copy SetupVibe did not create is never overwritten. The fetch has a 120-second limit. Destinations: `claude-code` uses `.claude/skills/<id>` in the project and, in the `user` scope, `$CLAUDE_CONFIG_DIR/skills/<id>` when the variable is set or `~/.claude/skills/<id>`. Codex, OpenCode and Antigravity CLI share `.agents/skills/<id>` in the project or in `~`, and the state follows the physical destination.
@@ -1449,6 +1481,8 @@ Run it in the working account: as root, without `--dry-run`, the operation is re
 
 Edition or system without catalog support (WSL, Server, refused architecture): `UNSUPPORTED_SYSTEM` (11). ID outside the catalog or missing mise, Node and npx: `NOT_FOUND` (6). A `modified` or `external` copy at the destination, a `SKILL.md` SHA-256 that differs from the catalog or a relative `CLAUDE_CONFIG_DIR`: `CONFIG` (3), with the copy preserved. Fetch failure or timeout: `NETWORK_OR_API` (5). Root without `--dry-run`: `ROOT` (12). Another run reserved the destination: `LOCKED` (30), with the PID in the `lock` file. A skill named by ID that the agent has not installed: `NOT_FOUND` (6). In a group, one failed skill while the others finish: `PARTIAL` (10). Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Without `id`, it considers only skills whose receipt names the agent; a `modified` copy in the scope shows as a failure. Destinations: `claude-code` uses `.claude/skills/<id>` in the project and, in the `user` scope, `$CLAUDE_CONFIG_DIR/skills/<id>` when the variable is set or `~/.claude/skills/<id>`. Codex, OpenCode and Antigravity CLI share `.agents/skills/<id>` in the project or in `~`, and the state follows the physical destination.
@@ -1516,6 +1550,8 @@ Run it in the working account: as root, without `--dry-run`, the operation is re
 #### Refusals and exit codes
 
 Edition or system without catalog support (WSL, Server, refused architecture): `UNSUPPORTED_SYSTEM` (11). ID outside the catalog or missing mise, Node and npx: `NOT_FOUND` (6). A `modified` or `external` copy at the destination, a `SKILL.md` SHA-256 that differs from the catalog or a relative `CLAUDE_CONFIG_DIR`: `CONFIG` (3), with the copy preserved. Fetch failure or timeout: `NETWORK_OR_API` (5). Root without `--dry-run`: `ROOT` (12). Another run reserved the destination: `LOCKED` (30), with the PID in the `lock` file. In a group, one failed skill while the others finish: `PARTIAL` (10). Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1641,6 +1677,8 @@ Run as a regular user. Does not require a TTY.
 Write failure: `PERMISSION` (7). No other refusal
 is expected.
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The report includes the system, the doctor findings, the items,
@@ -1702,6 +1740,8 @@ Uses sudo for the rule in `/etc/sudoers.d/`.
 #### Refusals and exit codes
 
 Invalid subcommand: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1774,6 +1814,8 @@ Without `--yes` and without a terminal: `USAGE`
 (2). Negative answer: `INTERRUPTED` (130). A step failed: `PARTIAL` (10). sudo
 asks for a password: `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Backups of your files, Portainer data and SetupVibe 1 leftovers
@@ -1834,6 +1876,8 @@ Those of the destination SSH session.
 #### Refusals and exit codes
 
 Invalid subcommand: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1910,6 +1954,8 @@ Invalid target: `USAGE` (2). Public key missing or
 `sshpass` not installed: `NOT_FOUND` (6). SSH refused the connection or the
 command: `GENERIC_ERROR` (1).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Installs one key per run. It does not create a new key; use
@@ -1968,6 +2014,8 @@ None in the group.
 
 Without a subcommand: `USAGE` (2). With `--help`: 0. Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It exists only on Omarchy x64. The flow is `doctor`, `init`, `iso fetch debian`, `vm create`, `vm start`, installation through `vm console`, `vm eject`, another `vm start` and `vm provision`.
@@ -2023,6 +2071,8 @@ None. `kvm` is true when the account can read and write `/dev/kvm`.
 #### Refusals and exit codes
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Unreadable host data: `CONFIG` (3). Exit codes `0`, `1`, `2`, `3`, `11`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2084,6 +2134,8 @@ Passwordless sudo for pacman when there are packages to install. Access to `/dev
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Missing sudo: `NOT_FOUND` (6). pacman failure or sudo asking for a password: `CONFIG` (3). Programs still missing or KVM out of reach: `PARTIAL` (10). Another virtualization operation running: `LOCKED` (30). Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 With everything installed, it does not call pacman. It does not change firmware or groups.
@@ -2140,6 +2192,8 @@ None in the group.
 
 Without a subcommand: `USAGE` (2). With `--help`: 0. Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The catalog offers the `debian` medium, the stable amd64 netinst image (Debian 12 or 13).
@@ -2195,6 +2249,8 @@ None.
 #### Refusals and exit codes
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Cache folder or file of an unexpected type: `CONFIG` (3). Exit codes `0`, `1`, `2`, `3`, `11`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2262,6 +2318,8 @@ None in particular. It uses HTTPS, redirects included.
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Medium other than `debian`: `USAGE` (2). Missing `curl` or `gpg`: `NOT_FOUND` (6). Failed download, signature by another key, manifest with more than one image or different SHA-256: `CONFIG` (3). Less than 1 GiB free: `DISK_SPACE` (14). Another virtualization operation running: `LOCKED` (30). Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It always downloads the `current` version Debian publishes. A network failure exits as `CONFIG` (3), with the `curl` diagnostic in `details`.
@@ -2318,6 +2376,8 @@ None in the group.
 
 Without a subcommand: `USAGE` (2). With `--help`: 0. Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The VM network is private; only the guest SSH is forwarded, on `127.0.0.1`. Console and monitor use Unix sockets in the VM folder.
@@ -2373,6 +2433,8 @@ None.
 #### Refusals and exit codes
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Invalid definition: `CONFIG` (3). VM folder without a definition: `NOT_FOUND` (6). Exit codes `0`, `1`, `2`, `3`, `6`, `11`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2433,6 +2495,8 @@ None.
 #### Refusals and exit codes
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Invalid name: `USAGE` (2). Missing VM: `NOT_FOUND` (6). Invalid definition or name that differs from its folder: `CONFIG` (3). Exit codes `0`, `1`, `2`, `3`, `6`, `11`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2505,6 +2569,8 @@ None in particular. Needs `qemu-img`.
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Invalid name or value, or no cached medium: `USAGE` (2). Named medium or `qemu-img` missing: `NOT_FOUND` (6). Name already used with other resources, CPUs or memory above what the host has free, port of another definition or different medium SHA-256: `CONFIG` (3). Free disk below the request: `DISK_SPACE` (14). Another virtualization operation running: `LOCKED` (30). Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Memory is compared with the memory free at that moment. The automatic port avoids only other definitions' ports.
@@ -2570,6 +2636,8 @@ Read and write access to `/dev/kvm`.
 #### Refusals and exit codes
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Invalid name: `USAGE` (2). Missing VM or medium: `NOT_FOUND` (6). KVM out of reach: `PERMISSION` (7). Not enough resources, a disk that is not a standalone qcow2, a removed definition, a socket path that is too long or QEMU without an identifiable process: `CONFIG` (3). Another virtualization operation running: `LOCKED` (30). Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2637,6 +2705,8 @@ None in particular.
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Invalid name: `USAGE` (2). Missing VM: `NOT_FOUND` (6). Removed or invalid definition: `CONFIG` (3). Guest still shutting down: `PARTIAL` (10). Another virtualization operation running: `LOCKED` (30). Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 A stopped VM does not change. It never kills the process; with `PARTIAL`, check the console and `vm status`.
@@ -2703,6 +2773,8 @@ None in particular.
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Invalid name: `USAGE` (2). Missing VM: `NOT_FOUND` (6). Running VM or removed definition: `CONFIG` (3). Another virtualization operation running: `LOCKED` (30). Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Run it after the Debian installation finishes; `vm provision` refuses a VM with the medium attached.
@@ -2762,6 +2834,8 @@ Interactive session with a TTY and a graphical interface.
 #### Refusals and exit codes
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Invalid name: `USAGE` (2). Missing VM or `vncviewer`: `NOT_FOUND` (6). Stopped VM: `CONFIG` (3). With `--json`, through MCP or without a TTY: `NO_TTY` (8). Exit codes `0`, `1`, `2`, `3`, `6`, `8`, `11`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2832,6 +2906,8 @@ The login must sign in with an SSH key and use `sudo -n` in the guest. The host 
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). A guest outside Debian 12 or 13 also exits 11. Missing `--user` or invalid login: `USAGE` (2). Missing VM or `ssh`: `NOT_FOUND` (6). Stopped VM or medium still attached: `CONFIG` (3). Host key missing or different from the pinned one, or login and `sudo -n` refused: `CREDENTIALS` (4). The Remote edition in the guest may return `ROOT` (12), `SUDO_PASSWORD` (13), `NETWORK_OR_API` (5), `PERMISSION` (7), `PARTIAL` (10) and `INTERRUPTED` (130). Another virtualization operation running: `LOCKED` (30). Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `10`, `11`, `12`, `13`, `30`, `130`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 After the first time, `--host-key` is optional and must repeat the pinned key. Only literal arguments go through the SSH transport.
@@ -2900,6 +2976,8 @@ None in particular.
 
 Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Missing `--confirm` or different from the name: `USAGE` (2). Missing VM: `NOT_FOUND` (6). Running VM, a disk that is not a standalone qcow2 or other files in the folder with `--delete-disk`: `CONFIG` (3). Another virtualization operation running: `LOCKED` (30). Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Without `--delete-disk`, `vm create` with the same name and resources restores the definition.
@@ -2956,6 +3034,8 @@ None in the group.
 
 Without a subcommand: `USAGE` (2). With `--help`: 0. Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The only pack is `promovaweb`, version 1.1.0, with six components. The pack writes files; activating the theme, wallpaper and plugin is up to you.
@@ -3011,6 +3091,8 @@ None.
 #### Refusals and exit codes
 
 It has no refusal of its own. Extra argument: `USAGE` (2). Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3081,6 +3163,8 @@ None.
 
 Pack other than `promovaweb`: `NOT_FOUND` (6). Without the argument: `USAGE` (2). Exit codes `0`, `1`, `2`, `6`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The wallpaper is by Massimo Della Rovere (emkcloud), under MIT, and ships with its license; the other components are by Promovaweb, under GPL-3.0.
@@ -3149,6 +3233,8 @@ Only the account's home folder, no sudo. Needs `/usr/bin/flock` (util-linux).
 
 Pack other than `promovaweb`: `NOT_FOUND` (6). Unknown component: `USAGE` (2), with the available list. Blocked selection, invalid receipt, incompatible file type, size or permission, a path component that is a link or missing `flock`: `CONFIG` (3). `XDG_CONFIG_HOME` or `XDG_DATA_HOME` outside `~/.config` and `~/.local/share`: `CONFIG` (3). Another pack operation in this home folder: `LOCKED` (30). No write permission: `PERMISSION` (7). Full disk: `DISK_SPACE` (14). Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Any block stops the whole selection, `--dry-run` included, which also exits 3. Without `--backup-existing`, a different file at the destination is a `collision`; an identical file stays as `identical external file`, without a receipt. `missing dependency` means the Omarchy program is not on PATH. `in use` appears when the Promovaweb Marinho theme is active, when the Brasil wallpaper is selected or when `~/.config/omarchy/shell.json` names the `promovaweb.utc` plugin. Files above 1 MiB, with more than one hard link or with special bits are refused.
@@ -3215,6 +3301,8 @@ Only the account's home folder, no sudo. Needs `/usr/bin/flock` (util-linux).
 #### Refusals and exit codes
 
 Pack other than `promovaweb`: `NOT_FOUND` (6). Unknown component: `USAGE` (2), with the available list. Blocked selection, invalid receipt, incompatible file type, size or permission, a path component that is a link or missing `flock`: `CONFIG` (3). `XDG_CONFIG_HOME` or `XDG_DATA_HOME` outside `~/.config` and `~/.local/share`: `CONFIG` (3). Another pack operation in this home folder: `LOCKED` (30). No write permission: `PERMISSION` (7). Full disk: `DISK_SPACE` (14). Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3283,6 +3371,8 @@ Only the account's home folder, no sudo. Needs `/usr/bin/flock` (util-linux).
 
 Pack other than `promovaweb`: `NOT_FOUND` (6). Unknown component: `USAGE` (2), with the available list. Blocked selection, invalid receipt, incompatible file type, size or permission, a path component that is a link or missing `flock`: `CONFIG` (3). Another pack operation in this home folder: `LOCKED` (30). No write permission: `PERMISSION` (7). Full disk: `DISK_SPACE` (14). Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Before removing, switch theme and wallpaper and run `omarchy plugin disable promovaweb.utc`. `in use` appears when the Promovaweb Marinho theme is active, when the Brasil wallpaper is selected or when `~/.config/omarchy/shell.json` names the `promovaweb.utc` plugin. A file edited after installation shows as `divergent` and blocks. `XDG_CONFIG_HOME` and `XDG_DATA_HOME` are not checked on removal.
@@ -3338,6 +3428,8 @@ Listing accounts is unprivileged. Changes require sudo, or root in the Server ed
 #### Refusals and exit codes
 
 An invalid subcommand returns 2.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3398,6 +3490,8 @@ Any user can list accounts.
 #### Refusals and exit codes
 
 An unknown account returns 6. Enumeration failure returns 1. An unsupported platform returns 11.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3474,6 +3568,8 @@ and operator authentication failure returns 13.
 
 Cancelling the password prompt with Ctrl+C returns 130.
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Existing
@@ -3546,6 +3642,8 @@ Listing accounts is unprivileged. Changes require sudo, or root in the Server ed
 
 Invalid arguments return 2, a failed step returns 10, an unsupported platform returns 11
 and operator authentication failure returns 13.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3620,6 +3718,8 @@ password: `SUDO_PASSWORD` (13).
 
 Invalid account name: `USAGE` (2). System outside supported Linux: `UNSUPPORTED_SYSTEM` (11).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It does not create a user. It only touches the SetupVibe rule;
@@ -3679,6 +3779,8 @@ Run as a regular user.
 #### Refusals and exit codes
 
 No refusal is expected. Returns 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3745,6 +3847,8 @@ subcommand: `USAGE` (2).
 
 File removed during access: `NOT_FOUND` (6).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Secrets do not go into `settings.json`; use `credentials`. Keys
@@ -3807,6 +3911,8 @@ Invalid JSON: `CONFIG` (3). Unreadable file:
 `PERMISSION` (7).
 
 File removed during access: `NOT_FOUND` (6).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3873,6 +3979,8 @@ Missing key: `CONFIG` (3), with the hint to use
 (7).
 
 File removed during access: `NOT_FOUND` (6).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3944,6 +4052,8 @@ Value outside the type or the accepted list:
 
 File removed during access: `NOT_FOUND` (6).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It does not validate the effect of the preference on other files.
@@ -4014,6 +4124,8 @@ Invalid JSON: `CONFIG` (3). Write failure:
 
 File removed during access: `NOT_FOUND` (6).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 A missing key is not an error: it returns 0 with `removed = false`.
@@ -4073,6 +4185,8 @@ None.
 
 No refusal is expected.
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 With `SETUPVIBE_HOME`, the paths point to the alternative folder.
@@ -4131,6 +4245,8 @@ None.
 #### Refusals and exit codes
 
 No refusal is expected.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -4196,6 +4312,8 @@ None.
 #### Refusals and exit codes
 
 Write failure: `PERMISSION` (7).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -4278,6 +4396,8 @@ Invalid JSON or a file with a secret: `USAGE`
 (2). Without init: `CONFIG` (3). A step failed: `PARTIAL` (10). sudo asks for a
 password: `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The file must come from `config export`; fields with
@@ -4344,6 +4464,8 @@ Unreadable vault or missing credential:
 `INTERRUPTED` (130). Invalid name: `USAGE` (2).
 
 File removed during access: `NOT_FOUND` (6).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -4421,6 +4543,8 @@ Invalid name: `USAGE` (2). Empty value on stdin: `USAGE` (2). Ctrl+C:
 `INTERRUPTED` (130). Key or vault failure: `CREDENTIALS` (4). Write failure:
 `PERMISSION` (7).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It does not accept the value as an argument, to keep the secret out
@@ -4497,6 +4621,8 @@ Invalid name: `USAGE` (2). Missing credential:
 
 Read denied on the file system: `PERMISSION` (7). Ctrl+C during the run: `INTERRUPTED` (130).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The mask shows a few characters. `--reveal` in an agent writes the
@@ -4561,6 +4687,8 @@ If a file disappears during access, the command can return 6.
 Unreadable vault: `CREDENTIALS` (4).
 
 Read denied on the file system: `PERMISSION` (7). Ctrl+C during the run: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -4631,6 +4759,8 @@ Invalid name: `USAGE` (2). Vault failure:
 
 Ctrl+C during the run: `INTERRUPTED` (130).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 A missing name is not an error: it returns 0 with
@@ -4690,6 +4820,8 @@ None.
 
 No refusal is expected. An unreadable vault
 appears as an empty list in the text, without deleting anything.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -4761,6 +4893,8 @@ Negative answer or no `--yes` outside a terminal:
 
 Unreadable vault: `CREDENTIALS` (4).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It does not delete `master.key`, so a new vault uses the same key.
@@ -4830,6 +4964,8 @@ Missing vault: `CREDENTIALS` (4). Missing or
 malformed variable: `CREDENTIALS` (4). Write failure: `PERMISSION` (7).
 
 Ctrl+C during the run: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -4958,6 +5094,8 @@ Codex, `codex mcp add`. In OpenCode, the `mcp.setupvibe` block in
 `~/.config/opencode/opencode.json`, with a backup at `.setupvibe.bak` before
 the first change. The rest of the file is preserved.
 
+The registered command is this executable followed by the active edition and `mcp`, such as `setupvibe omarchy mcp`, so the agent uses this edition even without a saved edition.
+
 #### Permissions
 
 None beyond writing to the agent files. Does not require a
@@ -4966,6 +5104,8 @@ TTY.
 #### Refusals and exit codes
 
 A step failed: `PARTIAL` (10).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -5116,6 +5256,8 @@ requires an elevated PowerShell.
 A check with `fail`: `CONFIG` (3). Windows repair
 called on another system: `UNSUPPORTED_SYSTEM` (11). A repair step failed:
 `PARTIAL` (10).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 

@@ -26,8 +26,9 @@ TTY sai com 8, `NO_TTY`.
 ## Início
 
 A TUI não tem abas. Ela abre no **Início**, um painel com um cartão por módulo:
-sete em todas as edições e um oitavo nas edições que administram máquinas
-virtuais. Acima dos cartões fica o próximo passo recomendado: migrar uma máquina
+sete nas edições de desenvolvimento e servidor, com um oitavo nas que
+administram máquinas virtuais. A edição `wsl` tem cinco: Logs, Tailscale,
+Máquina, Sobre e WSL. Acima dos cartões fica o próximo passo recomendado: migrar uma máquina
 do SetupVibe 1, concluir o `init`, corrigir item com falha, atualizar versões ou
 instalar o que falta. Um clique no passo abre o módulo onde ele se resolve.
 
@@ -40,14 +41,15 @@ instalar o que falta. Um clique no passo abre o módulo onde ele se resolve.
 | Tailscale | estado, IP, tailnet e máquinas online, a cada 15 segundos |
 | Máquina | CPU, RAM, disco, carga, rede e histórico de CPU ao vivo |
 | Sobre | versão, edição, sistema detectado e aviso de versão nova |
-| WSL (cartão 8, edições `windows` e `wsl`) | distros do host, com contagem de ativas e paradas e até cinco nomes |
+| WSL (cartão 8 na `windows`, cartão 5 na `wsl`) | distros do host, com contagem de ativas e paradas e até cinco nomes |
 | QEMU (cartão 8, edição `omarchy`) | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes |
 
 ![Tela Início da edição Linux com os sete módulos e o próximo passo](../images/tui/linux-inicio.png)
 
 Depois de uma mudança feita no CLI, use `u` para reler o estado. As teclas `1`
 a `7`, e `8` quando a edição tem o cartão WSL ou QEMU, abrem o módulo
-correspondente a partir de qualquer tela.
+correspondente a partir de qualquer tela. Na edição `wsl`, as teclas vão de `1`
+a `5`.
 
 ## Cabeçalho, rodapé e idioma
 
@@ -68,7 +70,7 @@ próximas execuções.
 
 | Tecla | Ação |
 | --- | --- |
-| `1` a `7` (`8` com WSL ou QEMU) | abre o módulo do número |
+| `1` a `7` (`8` com WSL ou QEMU, `1` a `5` na `wsl`) | abre o módulo do número |
 | `←` `→` `↑` `↓` | move entre os cartões do Início |
 | `Enter` ou `espaço` | abre o cartão selecionado |
 | `E` | troca a edição salva |
@@ -113,7 +115,9 @@ total. `s` percorre os quatro estados e volta ao primeiro.
 
 Instalar e remover usam duas etapas. A primeira monta o plano com `--dry-run` e
 mostra os passos na tela. A segunda confirma a execução ou cancela com outra tecla. Essa
-divisão evita que um clique instale algo que você não leu.
+divisão evita que um clique instale algo que você não leu. No Windows, o plano
+avisa que a confirmação libera as etapas de administrador, e a segunda tecla
+roda o `install` com `--allow-elevation`.
 
 ![Plano de instalação com os passos previstos e a tecla de confirmação](../images/tui/linux-plano.png)
 
@@ -152,7 +156,9 @@ O módulo Doctor agrupa os mesmos achados do `setupvibe <edição> doctor`: prob
 avisos e itens aprovados, cada um com o comando que resolve. `f` aplica as
 correções seguras (pastas, modo da pasta de estado e bloco do shell) e deixa as
 demais para você decidir. Um `[f]` ao lado do comando indica que a correção é
-segura. `u` refaz a checagem.
+segura. `u` refaz a checagem. No macOS e no Windows, os reparos podem pedir
+administrador: o primeiro `f` mostra o aviso, o segundo roda
+`doctor --fix --allow-elevation` e outra tecla cancela.
 
 ![Doctor com o aviso sobre o bloco de shell e o comando para aplicá-lo](../images/tui/linux-doctor.png)
 
@@ -265,8 +271,10 @@ setupvibe omarchy config set tui.initialTab qemu
 
 Os valores são `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`,
 `machine` e `about`, mais `wsl` nas edições `windows` e `wsl` e `qemu` na
-`omarchy`. A option `--tab` aceita só os valores da edição. Em `tui.initialTab`,
-`wsl` e `qemu` gravados numa edição sem o módulo abrem o Início. O nome `tab` ficou do modelo antigo por compatibilidade:
+`omarchy`. A edição `wsl` aceita só `overview`, `logs`, `tailscale`,
+`machine`, `about` e `wsl`, em `--tab` e em `tui.initialTab`. A option `--tab`
+aceita só os valores da edição. Em `tui.initialTab`, `wsl` e `qemu` gravados
+numa edição sem o módulo abrem o Início. O nome `tab` ficou do modelo antigo por compatibilidade:
 `tui.initialTab` e `--tab` continuam com esse nome, mas a interface não tem
 abas.
 

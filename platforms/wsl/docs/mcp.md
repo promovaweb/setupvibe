@@ -2,7 +2,7 @@
 
 `{{bin}} mcp` transforma o processo num servidor Model Context Protocol sobre stdio. Nada além do protocolo vai para stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na edição WSL, o servidor expõe 21 tools, 6 resources e 1 prompt. A tool própria da edição é `wsl_distro`, que administra o WSL 2 do host com dry run por padrão e confirmação antes de aplicar. As tools genéricas que rodam o CLI chamam os commands desta edição; as que pedem commands que a WSL não tem (`install`, `remove`, `update`, `migrate`) devolvem `exitCode` 2.
+Na edição WSL, o servidor expõe 17 tools, 6 resources e 1 prompt. A tool própria da edição é `wsl_distro`, que administra o WSL 2 do host com dry run por padrão e confirmação antes de aplicar. As tools genéricas que rodam o CLI seguem os commands desta edição. Iniciado como `setupvibe wsl mcp`, o servidor não registra `install`, `remove`, `update` e `migrate`, que a WSL não tem, e `list`, `check` e `init` mostram só os campos que os commands da WSL aceitam. Iniciado sem edição, como `setupvibe mcp`, todas as tools ficam registradas; uma chamada que resolve para a WSL e pede um command que ela não tem, ou um campo que o command não aceita, volta com `exitCode` 2 antes de rodar o CLI.
 
 Toda tool aceita o campo opcional `edition`. Sem ele, vale a edição com que o `mcp` foi iniciado; `setupvibe wsl mcp` fixa a WSL. Iniciado como `setupvibe mcp`, o servidor usa a edição salva e, sem ela, a `windows` no Windows, que também registra `wsl_distro`.
 
@@ -26,7 +26,7 @@ Nenhuma tool devolve o valor de uma credencial nem grava `settings.json`. Nenhum
 { "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["wsl", "mcp"] } } }
 ```
 
-`{{bin}} mcp install` registra o servidor no Claude Code, no Codex e no OpenCode com o argumento `mcp` sem prefixo de edição. Para fixar a WSL no cliente, acrescente `wsl` antes de `mcp` nos argumentos, como acima, ou salve a edição com `setupvibe edition set wsl`.
+`{{bin}} mcp install` registra o servidor no Claude Code, no Codex e no OpenCode com os argumentos `wsl mcp`, como no bloco acima, então o cliente fica com a WSL mesmo sem edição salva.
 
 ## Listar sem iniciar
 
@@ -275,19 +275,18 @@ Campos de `operation`:
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
 | `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
-| `category` | string | não | – | Uma categoria do inventário. A edição WSL não aceita. |
 
 **Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. Na WSL, `data` traz `source` e `items`, como `distro list`.
 
 **Efeitos e permissões.** Só leitura.
 
-**Recusas e limites.** Com `category`, a WSL recusa com `exitCode` 2, porque o `list` dela não tem `--category`. Fora de um Windows cliente x64, a edição WSL recusa com `exitCode` 11.
+**Recusas e limites.** O `list` da WSL não tem `--category`, então a tool não tem o campo `category` com o servidor iniciado por `setupvibe wsl mcp`. Com o servidor iniciado sem edição, `category` numa chamada da WSL volta com `exitCode` 2. Fora de um Windows cliente x64, a edição WSL recusa com `exitCode` 11.
 
 **Exemplos.**
 
 - `list {}`: distros registradas.
 - `list { "edition": "wsl" }`: mesma lista, edição explícita.
-- `list { "category": "system" }`: `exitCode` 2 na WSL.
+- `list { "edition": "wsl", "category": "system" }` com o servidor iniciado sem edição: `exitCode` 2.
 - `list {}` e `data.items[].state`: `running` ou `stopped`.
 - `list { "edition": "windows" }`: inventário nativo da edição Windows.
 
@@ -300,106 +299,20 @@ Campos de `operation`:
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
 | `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
-| `items` | string[] | não | – | Ids de itens. A edição WSL não aceita. |
 
 **Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. Na WSL, `data` é o do `doctor`, com `ready`.
 
 **Efeitos e permissões.** Só leitura.
 
-**Recusas e limites.** Host pendente: `exitCode` 10 e `isError: true`. Com `items`, a WSL recusa com `exitCode` 2. Fora de um Windows cliente x64, a edição WSL recusa com `exitCode` 11.
+**Recusas e limites.** Host pendente: `exitCode` 10 e `isError: true`. O `check` da WSL não recebe IDs, então a tool não tem o campo `items` com o servidor iniciado por `setupvibe wsl mcp`; sem edição na partida, `items` numa chamada da WSL volta com `exitCode` 2. Fora de um Windows cliente x64, a edição WSL recusa com `exitCode` 11.
 
 **Exemplos.**
 
 - `check {}`: 0 pronto, 10 pendente.
 - `check { "edition": "wsl" }`: edição explícita.
-- `check { "items": ["wsl"] }`: `exitCode` 2 na WSL.
+- `check { "edition": "wsl", "items": ["wsl"] }` com o servidor iniciado sem edição: `exitCode` 2.
 - `check {}` e `data.reboot`: reinício pendente.
 - `check {}` e `data.installed`: `wsl.exe` presente.
-
-### Tool `install`
-
-**Finalidade.** Roda `install` da edição.
-
-**Entrada.**
-
-| Campo | Tipo | Obrigatório | Padrão | Efeito |
-| --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
-| `items` | string[] | sim | – | Ids de itens. |
-| `dry_run` | boolean | não | `true` | Prévia sem mudança. |
-| `force` | boolean | não | `false` | Reinstala itens que já passam no check. |
-| `confirm_security` | boolean | não | – | Confirmação do módulo de segurança da Server. |
-| `external` | boolean | não | `false` | Ferramenta do mise fora do inventário. |
-
-**Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`.
-
-**Efeitos e permissões.** Nenhum na WSL.
-
-**Recusas e limites.** Na edição WSL, a tool chama `setupvibe wsl install`, que esta edição não tem: a resposta sai com `exitCode` 2 e a mensagem pede `setupvibe remote install` dentro da distro. Com `edition` de outra edição, roda o command daquela edição, que recusa com 11 no Windows quando ela não roda ali.
-
-**Exemplos.**
-
-- `install { "items": ["wsl"] }`: `exitCode` 2 na WSL; use `wsl_distro` com `init`.
-- `install { "edition": "windows", "items": ["git"] }`: plano da edição Windows.
-- `install { "items": ["wsl"], "dry_run": false }`: também 2 na WSL.
-- `install { "items": ["node"], "force": true }`: 2 na WSL.
-- `install { "items": ["terraform"], "external": true }`: 2 na WSL.
-
-### Tool `remove`
-
-**Finalidade.** Roda `remove` da edição. Sem `confirm: true`, uma remoção real é recusada antes do CLI.
-
-**Entrada.**
-
-| Campo | Tipo | Obrigatório | Padrão | Efeito |
-| --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
-| `items` | string[] | sim | – | Ids de itens. |
-| `dry_run` | boolean | não | `true` | Prévia sem mudança. |
-| `confirm` | boolean | não | `false` | A pessoa confirmou a remoção. |
-| `include_native` | boolean | não | `false` | Remove também pacotes do sistema. |
-| `force` | boolean | não | `false` | Remove mesmo com dependentes. |
-| `external` | boolean | não | `false` | App instalado como externo. |
-
-**Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`.
-
-**Efeitos e permissões.** Nenhum na WSL.
-
-**Recusas e limites.** `dry_run: false` sem `confirm: true`: `exitCode` 2 antes de chamar o CLI. Na edição WSL, a tool chama `setupvibe wsl remove`, que esta edição não tem: a resposta sai com `exitCode` 2 e a mensagem pede `setupvibe remote remove` dentro da distro. Com `edition` de outra edição, roda o command daquela edição, que recusa com 11 no Windows quando ela não roda ali.
-
-**Exemplos.**
-
-- `remove { "items": ["wsl"] }`: `exitCode` 2 na WSL; use `wsl_distro` com `remove` para uma distro.
-- `remove { "items": ["wsl"], "dry_run": false }`: 2 sem `confirm`.
-- `remove { "items": ["wsl"], "dry_run": false, "confirm": true }`: 2 na WSL.
-- `remove { "items": ["git"], "include_native": true }`: 2 na WSL.
-- `remove { "items": ["node"], "force": true, "external": false }`: 2 na WSL.
-
-### Tool `update`
-
-**Finalidade.** Roda `update` da edição.
-
-**Entrada.**
-
-| Campo | Tipo | Obrigatório | Padrão | Efeito |
-| --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
-| `dry_run` | boolean | não | `true` | Prévia sem mudança. |
-| `confirm_security` | boolean | não | – | Confirmação do módulo de segurança da Server. |
-
-**Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`.
-
-**Efeitos e permissões.** Nenhum na WSL.
-
-**Recusas e limites.** Na edição WSL, a tool chama `setupvibe wsl update`, que esta edição não tem: a resposta sai com `exitCode` 2 e a mensagem pede `setupvibe remote update` dentro da distro. Com `edition` de outra edição, roda o command daquela edição, que recusa com 11 no Windows quando ela não roda ali.
-
-**Exemplos.**
-
-- `update {}`: `exitCode` 2 na WSL.
-- `update { "dry_run": false }`: 2 na WSL.
-- `update { "edition": "windows" }`: plano da edição Windows.
-- `update { "confirm_security": true }`: 2 na WSL.
-- `update { "edition": "wsl", "dry_run": true }`: 2, com a indicação da Remote.
 
 ### Tool `health`
 
@@ -482,51 +395,21 @@ Campos de `operation`:
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
 | `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
-| `user` | string | não | – | Conta da Remote. A WSL não aceita. |
-| `ssh_key` | string | não | – | Chave da Remote. A WSL não aceita. |
-| `nopasswd` | boolean | não | – | Sudo sem senha da Remote. A WSL não aceita. |
 | `dry_run` | boolean | não | `true` | Prévia sem mudança. |
 
 **Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. Com `dry_run`, o plano; na execução, o registro da distro.
 
 **Efeitos e permissões.** Com `dry_run: false`, os efeitos do `init` do CLI. Não pede `confirm`: prefira `wsl_distro`, que exige confirmação.
 
-**Recusas e limites.** Com `user`, `ssh_key` ou `nopasswd`, a WSL recusa com `exitCode` 2. Reinício pendente: 20. Sem elevação para os recursos do Windows: 7. Fora de um Windows cliente x64, a edição WSL recusa com `exitCode` 11.
+**Recusas e limites.** Os campos `user`, `ssh_key` e `nopasswd` existem só no `init` da Remote; com o servidor iniciado sem edição, enviá-los numa chamada da WSL devolve `exitCode` 2. Reinício pendente: 20. Sem elevação para os recursos do Windows: 7. Fora de um Windows cliente x64, a edição WSL recusa com `exitCode` 11.
 
 **Exemplos.**
 
 - `init {}`: plano do `init`.
 - `init { "edition": "wsl", "dry_run": true }`: plano explícito.
 - `init { "dry_run": false }`: aplica sem confirmação.
-- `init { "user": "ana" }`: `exitCode` 2 na WSL.
-- `init { "ssh_key": "C:/Users/ana/.ssh/id_ed25519.pub", "nopasswd": true }`: 2 na WSL.
-
-### Tool `migrate`
-
-**Finalidade.** Roda `migrate` da edição.
-
-**Entrada.**
-
-| Campo | Tipo | Obrigatório | Padrão | Efeito |
-| --- | --- | --- | --- | --- |
-| `edition` | enum | não | edição do `mcp` iniciado, depois a salva, depois `windows` no Windows | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Edição desta chamada. |
-| `dry_run` | boolean | não | `true` | Prévia sem mudança. |
-| `confirm` | boolean | não | `false` | A pessoa confirmou a migração. |
-| `remove_legacy` | enum[] | não | – | `go`, `rbenv`, `npm-global`, `nodesource` ou `all`. |
-
-**Saída.** O envelope do CLI com `exitCode`: `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`.
-
-**Efeitos e permissões.** Nenhum na WSL.
-
-**Recusas e limites.** `dry_run: false` sem `confirm`: `exitCode` 2 antes do CLI. Na WSL, `migrate` não existe e a resposta sai com `exitCode` 2. Para o SetupVibe 1 no Windows, use `edition: "windows"`.
-
-**Exemplos.**
-
-- `migrate {}`: `exitCode` 2 na WSL.
-- `migrate { "edition": "windows" }`: plano da edição Windows.
-- `migrate { "dry_run": false }`: 2 sem `confirm`.
-- `migrate { "dry_run": false, "confirm": true }`: 2 na WSL.
-- `migrate { "remove_legacy": ["all"] }`: 2 na WSL.
+- `init { "edition": "wsl", "user": "ana" }` com o servidor iniciado sem edição: `exitCode` 2.
+- `init {}` e `data.steps`: as etapas que o `init` rodaria.
 
 ### Tool `logs`
 

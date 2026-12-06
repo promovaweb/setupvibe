@@ -330,6 +330,8 @@ Exige TTY em stdin e stdout. Não exige sudo.
 
 Códigos de saída `0`, `1`, `2`, `8`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 É o mesmo modo aberto por `{{bin}}` sem argumentos. `--tab`
@@ -397,6 +399,8 @@ Rode como usuário comum.
 
 Códigos de saída `0`, `1`, `2`, `11`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 A consulta de rede tem timeout curto e nunca interrompe o
@@ -447,7 +451,7 @@ Prepare a conta de trabalho, o SSH, o Tailscale e o shell em Debian ou Ubuntu se
 | `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R | Preenche o nome Git se a conta ainda não o definiu. |
 | `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R | Preenche o e-mail Git se a conta ainda não o definiu. |
 | `--config` `<file>` | – | texto | – | não | R, M, W | Lê a conta de trabalho, a chave pública e a identidade Git do arquivo de respostas. |
-| `--yes` | – | flag | `false` | não | R, M, W | Confirma a adoção da conta de trabalho existente. |
+| `--yes` | – | flag | `false` | não | R | Confirma a adoção da conta de trabalho existente. |
 | `--non-interactive` | – | flag | `false` | não | R, M, W | Usa as respostas fornecidas sem abrir prompts. |
 | `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o plano antes da execução. |
 | `--work-environment` | – | flag | `false` | não | R | Uso interno. O próprio comando inicia a fase que prepara o ambiente da conta de trabalho. |
@@ -467,6 +471,8 @@ Root indica a conta com `--user`. Você pode preparar a própria conta como usu�
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `3`, `5`, `7`, `10`, `11`, `12`, `13`, `30`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -519,13 +525,13 @@ Instale os itens de um perfil e suas dependências com as respostas da linha de 
 | `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | R, M, W, O, L, S | Adiciona os IDs indicados, separados por vírgulas. |
 | `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | R, M, W, O, L, S | Retira os IDs indicados, separados por vírgulas. |
 | `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R, M, O, L, S | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, M, O, L, S | Aceita pelo parser. Sem efeito na Remote. Inicia o Swarm como manager na edição Server. |
-| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, M, O, L, S | Aceita pelo parser. Sem efeito na Remote. Usa o token de ingresso no Swarm na edição Server. |
-| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | com `--join` no Server | R, M, O, L, S | Aceita pelo parser. Sem efeito na Remote. No Server, define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, O, L, S | Aceita pelo parser. Sem efeito na Remote. Inicia o Swarm como manager na edição Server. |
+| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, O, L, S | Aceita pelo parser. Sem efeito na Remote. Usa o token de ingresso no Swarm na edição Server. |
+| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | com `--join` no Server | R, O, L, S | Aceita pelo parser. Sem efeito na Remote. No Server, define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. |
 | `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R, M, O, L, S | Define o fuso horário, como `America/Sao_Paulo`. |
 | `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | R, M, O, L, S | Reinicia quando necessário e agenda a retomada. |
 | `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, M, O, L, S (efeito em S) | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, M, O, L, S | Aceita pelo parser. Sem efeito na Remote. No Server, ativa a cifragem de tráfego da rede overlay do Swarm. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, O, L, S | Aceita pelo parser. Sem efeito na Remote. No Server, ativa a cifragem de tráfego da rede overlay do Swarm. |
 | `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | R, M, O, L, S | Inicia o PM2 e as aplicações salvas durante o boot. |
 | `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | R, M, O, L, S | Ativa o Tailscale SSH após conectar à tailnet. |
 | `--config` `<file>` | – | texto | – | não | R, M, W, O, L, S | Lê as respostas do arquivo JSON sem segredos. |
@@ -535,7 +541,7 @@ Instale os itens de um perfil e suas dependências com as respostas da linha de 
 | `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, L, S | Exibe a saída completa das etapas. |
 | `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, L, S | Reutiliza downloads do diretório indicado. |
 | `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, L, S | Carrega o arquivo PEM de certificados adicionais. |
-| `--skip-network-check` | – | flag | `false` | não | R, M, O, L, S | Uso interno. Pula a verificação de rede e relógio. |
+| `--skip-network-check` | – | flag | `false` | não | R, M, O, L, S | Pula a checagem de rede e relógio, para espelhos e caches offline; os downloads ainda precisam das fontes. |
 
 #### Saída
 
@@ -552,6 +558,8 @@ Execute na conta de trabalho depois do primeiro `init`. Algumas etapas usam sudo
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `5`, `10`, `11`, `12`, `13`, `14`, `20`, `30`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -609,6 +617,8 @@ Você pode consultar a ajuda como usuário comum.
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Escolha um subcomando (`status`, `netcheck`, `login`, `serve`).
@@ -664,6 +674,8 @@ A conta precisa conseguir consultar o cliente Tailscale.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -721,6 +733,8 @@ A conta precisa ter acesso ao cliente local e à rede.
 
 Códigos de saída `0`, `1`, `2`, `5`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O código 5 indica que o cliente não forneceu um diagnóstico.
@@ -776,6 +790,8 @@ O pareamento usa um terminal interativo e pode exigir sudo.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -833,6 +849,8 @@ Você pode consultar a ajuda como usuário comum.
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Escolha um subcomando (`list`, `add`, `remove`).
@@ -888,6 +906,8 @@ A conta precisa conseguir consultar o cliente.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `3`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -952,6 +972,8 @@ Exige um dispositivo conectado com nome DNS e permissão para alterar Serve. A e
 
 Códigos de saída `0`, `1`, `2`, `3`, `7`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O destino é HTTP no loopback. Outra aplicação na mesma rota ou Funnel ativo no endereço impedem a publicação.
@@ -1014,6 +1036,8 @@ Exige acesso ao cliente conectado e permissão para alterar Serve. A execução 
 
 Códigos de saída `0`, `1`, `2`, `3`, `7`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Informe `--http` se a rota foi criada no listener da porta 80.
@@ -1057,7 +1081,7 @@ Consulte os itens disponíveis e o estado de cada um no sistema.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<id>` | – | texto | todas | não | R, M, W, O, L, S | Filtra a lista por categoria. |
-| `--check` | – | flag | `false` | não | R, M, W, O, L, S | Executa as verificações dos itens selecionados. |
+| `--check` | – | flag | `false` | não | R, M, O, L, S | Executa as verificações dos itens selecionados. |
 
 #### Saída
 
@@ -1082,6 +1106,8 @@ Nenhuma. Não exige init.
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`. Consulte a [tabela de códigos](exit-codes.md).
 
 `--category promovaweb` numa edição ou sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11), antes de ler o inventory.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1170,6 +1196,8 @@ Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`. Consulte a [tabela
 
 Na categoria `promovaweb`: `brandfy`, `companify`, `termfy` ou `herdrfy` saem com `NOT_FOUND` (6) e a orientação de usar o catálogo de skills; edição, sistema ou método sem suporte saem com `UNSUPPORTED_SYSTEM` (11); item do catálogo ausente do inventory sai com `CONFIG` (3).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O item aprovado na verificação é pulado, salvo `--force`.
@@ -1253,6 +1281,8 @@ terminal; sem terminal, exige `--yes`.
 
 Códigos de saída `0`, `1`, `2`, `6`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Item adotado pelo init fica na máquina salvo `--force`. Um item exigido
@@ -1323,6 +1353,8 @@ Execute na conta de trabalho. O plano pode exigir sudo para pacotes do sistema.
 
 Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não consulta versões novas na internet: compara a seleção com o
@@ -1387,6 +1419,8 @@ Nenhuma além do que o próprio item exige.
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Sem argumentos, usa a seleção; sem seleção, usa o profile
@@ -1444,6 +1478,8 @@ Você pode consultar a ajuda como usuário comum.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1514,6 +1550,8 @@ Usa sudo no `chsh` quando necessário. Não exige TTY.
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Reabra o terminal para carregar os ajustes. Confira os aliases ignorados com `doctor`.
@@ -1575,6 +1613,8 @@ Nenhuma além da escrita nos arquivos do seu home.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `10`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1647,6 +1687,8 @@ exige.
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O Linuxbrew nunca é removido, porque outras fórmulas podem
@@ -1717,6 +1759,8 @@ executa sudo automaticamente.
 
 Códigos de saída `0`, `1`, `2`, `5`, `7`, `11`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Só troca binários compilados. A release precisa listar o arquivo
@@ -1775,6 +1819,8 @@ Nenhuma no grupo.
 #### Recusas e exit codes
 
 Sem subcomando nem `--`: `USAGE` (2). Com `--help`: 0. Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1842,6 +1888,8 @@ Nenhuma. Pode rodar como root e não exige init.
 #### Recusas e exit codes
 
 Edição ou sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo: `NOT_FOUND` (6). Pasta do destino que é arquivo ou link, ou recibo ilegível: a skill sai como `failed`, com `CONFIG` (3) quando é a única. Várias skills e alguma falha: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -1911,6 +1959,8 @@ Rode na conta de trabalho: como root, sem `--dry-run`, a operação é recusada.
 
 Edição ou sistema sem suporte ao catálogo (WSL, Server, arquitetura recusada): `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo ou mise, Node e npx ausentes: `NOT_FOUND` (6). Cópia `modified` ou `external` no destino, SHA-256 do `SKILL.md` diferente do catálogo ou `CLAUDE_CONFIG_DIR` relativo: `CONFIG` (3), com a cópia preservada. Falha ou tempo esgotado da busca: `NETWORK_OR_API` (5). Root sem `--dry-run`: `ROOT` (12). Outra execução reservou o destino: `LOCKED` (30), com o PID no arquivo `lock`. Num grupo, uma skill com falha e as demais concluídas: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 A revisão é sempre o commit do catálogo. Uma cópia que o SetupVibe não criou nunca é sobrescrita. A busca tem limite de 120 segundos. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
@@ -1979,6 +2029,8 @@ Rode na conta de trabalho: como root, sem `--dry-run`, a operação é recusada.
 
 Edição ou sistema sem suporte ao catálogo (WSL, Server, arquitetura recusada): `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo ou mise, Node e npx ausentes: `NOT_FOUND` (6). Cópia `modified` ou `external` no destino, SHA-256 do `SKILL.md` diferente do catálogo ou `CLAUDE_CONFIG_DIR` relativo: `CONFIG` (3), com a cópia preservada. Falha ou tempo esgotado da busca: `NETWORK_OR_API` (5). Root sem `--dry-run`: `ROOT` (12). Outra execução reservou o destino: `LOCKED` (30), com o PID no arquivo `lock`. Skill citada pelo ID que o agente ainda não instalou: `NOT_FOUND` (6). Num grupo, uma skill com falha e as demais concluídas: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Sem `id`, considera só as skills cujo recibo cita o agente; uma cópia `modified` no escopo aparece como falha. Destinos: `claude-code` usa `.claude/skills/<id>` no projeto e, no escopo `user`, `$CLAUDE_CONFIG_DIR/skills/<id>` quando a variável existe ou `~/.claude/skills/<id>`. Codex, OpenCode e Antigravity CLI compartilham `.agents/skills/<id>` no projeto ou em `~`, e o estado segue o destino físico.
@@ -2046,6 +2098,8 @@ Rode na conta de trabalho: como root, sem `--dry-run`, a operação é recusada.
 #### Recusas e exit codes
 
 Edição ou sistema sem suporte ao catálogo (WSL, Server, arquitetura recusada): `UNSUPPORTED_SYSTEM` (11). ID fora do catálogo ou mise, Node e npx ausentes: `NOT_FOUND` (6). Cópia `modified` ou `external` no destino, SHA-256 do `SKILL.md` diferente do catálogo ou `CLAUDE_CONFIG_DIR` relativo: `CONFIG` (3), com a cópia preservada. Falha ou tempo esgotado da busca: `NETWORK_OR_API` (5). Root sem `--dry-run`: `ROOT` (12). Outra execução reservou o destino: `LOCKED` (30), com o PID no arquivo `lock`. Num grupo, uma skill com falha e as demais concluídas: `PARTIAL` (10). Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2169,6 +2223,8 @@ Rode como usuário comum. Não exige TTY.
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O relatório inclui sistema, achados do doctor, itens, apps
@@ -2227,6 +2283,8 @@ Você pode consultar a ajuda como usuário comum.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2296,6 +2354,8 @@ exige `--yes`.
 
 Códigos de saída `0`, `1`, `2`, `10`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Backups dos seus arquivos, volumes do Portainer e restos do
@@ -2353,6 +2413,8 @@ Você pode consultar a ajuda como usuário comum.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2426,6 +2488,8 @@ comando.
 
 Códigos de saída `0`, `1`, `2`, `6`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Instala uma chave por execução. Não cria chave nova; use
@@ -2483,6 +2547,8 @@ Você pode consultar a ajuda como usuário comum.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2543,6 +2609,8 @@ Qualquer usuário pode consultar.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `6`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2613,6 +2681,8 @@ A conta de trabalho precisa de sudo para alterar outra conta.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2685,6 +2755,8 @@ A conta de trabalho precisa de sudo para alterar outra conta.
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Abra uma nova sessão para carregar os grupos do usuário. Regras de sudo externas continuam valendo.
@@ -2755,6 +2827,8 @@ Exige root ou sudo.
 
 Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não cria usuário. Só mexe na regra do SetupVibe; outras regras em
@@ -2815,6 +2889,8 @@ Rode como usuário comum.
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 `system` é um resumo de uma linha; para os detalhes, use
@@ -2872,6 +2948,8 @@ Você pode consultar a ajuda como usuário comum.
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Escolha um subcomando (`list`, `get`, `set`, `unset`, `path`, `schema`, `export`, `import`).
@@ -2928,6 +3006,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -2990,6 +3070,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3057,6 +3139,8 @@ Nenhuma.
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não valida o efeito da preferência em outros arquivos. Depois de
@@ -3121,6 +3205,8 @@ Nenhuma.
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Chave ausente não é erro: retorna 0 com `removed = false`. Para
@@ -3180,6 +3266,8 @@ Nenhuma.
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Com `SETUPVIBE_HOME`, os caminhos apontam para a pasta
@@ -3238,6 +3326,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3302,6 +3392,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3376,6 +3468,8 @@ Execute na conta de trabalho. O plano pode exigir sudo para pacotes do sistema.
 
 Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 O arquivo precisa vir de `config export`; campos com
@@ -3434,6 +3528,8 @@ Você pode consultar a ajuda como usuário comum.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3505,6 +3601,8 @@ Exige terminal para digitar sem eco; sem terminal ou com
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não aceita o valor por argumento, para não deixar o segredo no
@@ -3575,6 +3673,8 @@ histórico de saída.
 
 Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 A máscara mostra poucos caracteres. `--reveal` em um agente
@@ -3634,6 +3734,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3697,6 +3799,8 @@ Nenhuma além da escrita no cofre.
 
 Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Nome ausente não é erro: retorna 0 com `removed = false`. A
@@ -3756,6 +3860,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -3821,6 +3927,8 @@ considera a resposta negativa.
 
 Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
 
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
 #### Limites
 
 Não apaga `master.key`, então um cofre novo usará a mesma chave.
@@ -3885,6 +3993,8 @@ Nenhuma além da escrita no cofre.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -4012,6 +4122,8 @@ Codex, `codex mcp add`. No OpenCode, o bloco `mcp.setupvibe` em
 `~/.config/opencode/opencode.json`, com backup em `.setupvibe.bak` antes da
 primeira alteração. O restante do arquivo é preservado.
 
+O comando registrado é este executável seguido da edição ativa e de `mcp`, como `setupvibe remote mcp`; assim o agente usa esta edição mesmo sem edição salva.
+
 #### Permissões
 
 Nenhuma além da escrita nos arquivos dos agentes. Não exige
@@ -4020,6 +4132,8 @@ TTY.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `10`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 
@@ -4157,6 +4271,8 @@ Use a conta de trabalho para conferir seu próprio ambiente.
 #### Recusas e exit codes
 
 Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Debian ou do Ubuntu nas versões do inventário e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
 #### Limites
 

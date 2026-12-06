@@ -36,7 +36,9 @@ to every command.
 
 | Command | Declared codes |
 | --- | --- |
-| `tui` | 8 |
+| `edition` | 3 |
+| `edition set` | 11, 12 |
+| `tui` | 8, 11 |
 | `system` | 11 |
 | `init` | 5, 10, 11, 12, 13, 14 |
 | `auto` | 5, 10, 11, 12, 13, 14, 20, 30, 130 |
@@ -45,26 +47,50 @@ to every command.
 | `remove` | 6, 10, 11, 13, 130 |
 | `update` | 3, 10, 11, 13, 130 |
 | `check` | 10, 11 |
+| `shell` | 11 |
 | `shell apply` | 10, 11, 13 |
-| `shell remove` | 10 |
+| `shell remove` | 10, 11 |
 | `migrate` | 10, 11, 13 |
 | `upgrade` | 5, 7, 11 |
-| `self uninstall` | 10, 13, 130 |
-| `ssh copy-id` | 6 |
+| `skill` | 11 |
+| `report` | 11 |
+| `self` | 11 |
+| `self uninstall` | 10, 11, 13, 130 |
+| `ssh` | 11 |
+| `ssh copy-id` | 6, 11 |
+| `user` | 11 |
 | `user list` | 6, 11 |
 | `user create` | 10, 11, 13, 130 |
 | `user sudo` | 10, 11, 13 |
 | `user nopasswd` | 10, 11, 13 |
+| `security` | 11 |
 | `security apply` | 10, 11, 13, 130 |
-| `security remove` | 3, 10, 13 |
-| `swarm token` | 3 |
-| `config` and subcommands | 3, 6, 7 |
+| `security remove` | 3, 10, 11, 13 |
+| `swarm` | 11 |
+| `swarm token` | 3, 11 |
+| `about` | 11 |
+| `config` | 3, 6, 7, 11 |
+| `config list` | 3, 6, 7, 11 |
+| `config get` | 3, 6, 7, 11 |
+| `config set` | 3, 6, 7, 11 |
+| `config unset` | 3, 6, 7, 11 |
+| `config path` | 11 |
+| `config schema` | 11 |
+| `config export` | 11 |
 | `config import` | 3, 10, 11, 13, 130 |
-| `credentials get`, `list`, `clear`, `rotate-key` | 4, 6, 7, 130 |
-| `credentials set`, `credentials remove` | 3, 4, 6, 7, 130 |
+| `credentials` | 4, 6, 7, 11, 130 |
+| `credentials set` | 3, 4, 6, 7, 11, 130 |
+| `credentials get` | 4, 6, 7, 11, 130 |
+| `credentials list` | 4, 6, 7, 11, 130 |
+| `credentials remove` | 3, 4, 6, 7, 11, 130 |
+| `credentials status` | 11 |
+| `credentials clear` | 4, 6, 7, 11, 130 |
+| `credentials rotate-key` | 4, 6, 7, 11, 130 |
 | `mcp` | 9 |
-| `mcp install` | 10 |
+| `mcp install` | 10, 11 |
+| `docs` | – |
 | `doctor` | 3, 10, 11 |
+| `completion` | – |
 
 Code 2 covers invalid usage, including a missing confirmation or an unreadable answers file.
 

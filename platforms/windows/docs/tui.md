@@ -91,7 +91,7 @@ valores aceitos por `--tab` estão na tabela acima, além de `overview`.
 | Inventário | `i` | instala os itens marcados, ou o atual |
 | Inventário | `r` | pede a remoção, que o Windows recusa com 11 |
 | Usuários | nenhuma no Windows | o módulo é de leitura neste host |
-| Doctor | `f` | roda `doctor --fix` |
+| Doctor | `f` | pede confirmação; o segundo `f` roda `doctor --fix --allow-elevation` |
 | Doctor | `u` | refaz a checagem |
 | Logs | `j` `k` | troca a execução mostrada |
 | Tailscale | `j` `k` | escolhe a máquina da tailnet |
@@ -114,10 +114,10 @@ Na barra do módulo Usuários, as teclas `n`, `s`, `↑`, `↓` e `u` só aparec
 quando o host é Linux; no Windows a barra de Usuários fica vazia.
 
 No Inventário, a primeira tecla `i` monta o plano com `--dry-run` e mostra os
-passos; a segunda executa. A TUI roda o `install` sem
-`--allow-elevation`, então Git, Node.js, Tailscale e o OpenSSH ficam
-pendentes com 13 quando pedem administrador. Para esses, rode no PowerShell
-`{{bin}} install git --allow-elevation`.
+passos, com o aviso de que a confirmação libera as etapas de administrador. A
+segunda tecla `i` é a confirmação e roda o `install` com `--allow-elevation`,
+então Git, Node.js, Tailscale e o OpenSSH podem abrir o UAC. Qualquer outra
+tecla cancela o plano.
 
 ![Plano de instalação na edição Windows: passos do --dry-run antes de confirmar](../../../docs/images/tui/windows-plano.png)
 
@@ -155,9 +155,9 @@ conceder sudo existe só nos hosts Linux.
 **Doctor.** Os achados lidos do estado gravado (`init`, itens da seleção e
 sobras do SetupVibe 1), os mesmos da tool `health` do MCP, agrupados em
 problemas, avisos e itens aprovados. As sondagens das unidades do kit ficam com
-`{{bin}} doctor` no PowerShell. `f` roda `{{bin}} doctor --fix` sem
-`--allow-elevation`; as unidades de administrador continuam pendentes até você
-rodar o reparo num PowerShell com a option.
+`{{bin}} doctor` no PowerShell. `f` pede confirmação, porque os reparos podem
+pedir administrador: a primeira tecla mostra o aviso, a segunda roda
+`{{bin}} doctor --fix --allow-elevation` e qualquer outra tecla cancela.
 
 ![Doctor na edição Windows: problemas, avisos e o comando que corrige cada um](../../../docs/images/tui/windows-doctor.png)
 

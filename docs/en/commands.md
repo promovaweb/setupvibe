@@ -231,9 +231,9 @@ setupvibe <edition> tui [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows and WSL), `qemu` (Omarchy) | `tui.initialTab` / `overview` | no | R, M, W, WS, O, L, S | Initial tab. Overrides `tui.initialTab` from `settings.json`. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows and WSL), `qemu` (Omarchy) | `tui.initialTab` / `overview` | no | R, M, W, WS, O, L, S | Initial tab. Overrides `tui.initialTab` from `settings.json`. WSL accepts only `overview`, `logs`, `tailscale`, `machine`, `about` and `wsl`. |
 
-Exit codes `0`, `1`, `2`, `8`.
+Exit codes `0`, `1`, `2`, `8`, `11`, `12`.
 
 #### Example
 
@@ -255,7 +255,7 @@ setupvibe <edition> system [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--no-update-check` | – | flag | `false` | no | R, M, W, WS, O, L, S | Skip the update check. |
 
-Exit codes `0`, `1`, `2`, `11`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -337,7 +337,6 @@ setupvibe <edition> init [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | M, W | Show what would run without changing anything. |
 | `--non-interactive` | – | flag | `false` | no | M, W | Run without dialogs. |
-| `--yes` | – | flag | `false` | no | M, W | Confirm the setup. Elevation also needs --allow-elevation. |
 | `--allow-elevation` | – | flag | `false` | no | M, W | Allow system operations that need sudo or UAC. |
 | `--config` `<file>` | – | text | – | no | M, W | JSON answers with optional git.name and git.email. |
 
@@ -391,22 +390,22 @@ setupvibe <edition> auto [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | R, M, O, L, S (effect in S) | Optional working user for root Server runs: created with sudo, then auto continues as that user. |
-| `--password-stdin` | – | flag | `false` | no | R, M, O, L, S (effect in S) | Read the new Linux account password as one line from a pipe. |
-| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | R, M, O, L, S (effect in S) | SSH public key for the working user. |
+| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | R, O, L, S (effect in S) | Optional working user for root Server runs: created with sudo, then auto continues as that user. |
+| `--password-stdin` | – | flag | `false` | no | R, O, L, S (effect in S) | Read the new Linux account password as one line from a pipe. |
+| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | R, O, L, S (effect in S) | SSH public key for the working user. |
 | `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | R, M, O, L, S | Git `user.name`. |
 | `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | R, M, O, L, S | Git `user.email`. |
 | `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / all items | no | R, M, W, O, L, S | Inventory profile; the whole inventory when omitted. |
 | `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | R, M, W, O, L, S | Comma-separated items to add. |
 | `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | R, M, W, O, L, S | Comma-separated items to leave out. |
 | `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, L, S | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, M, O, L, S (effect in S) | initialize Docker Swarm as manager. |
-| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, M, O, L, S (effect in S) | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
-| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | R, M, O, L, S (effect in S) | Swarm advertise address, or the manager address with `--join`. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, O, L, S (effect in S) | initialize Docker Swarm as manager. |
+| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, O, L, S (effect in S) | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
+| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | R, O, L, S (effect in S) | Swarm advertise address, or the manager address with `--join`. |
 | `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, L, S | Time zone, such as America/Sao_Paulo. |
 | `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | R, M, O, L, S | Restart when needed and resume automatically. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, M, O, L, S (effect in S) | Keep the sudo rule without password created by auto. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, M, O, L, S (effect in S) | encrypt the traffic of the overlay network. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, O, L, S (effect in S) | Keep the sudo rule without password created by auto. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, O, L, S (effect in S) | encrypt the traffic of the overlay network. |
 | `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | R, M, O, L, S | Start PM2 and its saved apps at boot. |
 | `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | R, M, O, L, S | Turn on Tailscale SSH after joining the tailnet. |
 | `--config` `<file>` | – | text | – | no | R, M, W, O, L, S | Answers file in the `config export` format, without secrets. |
@@ -416,9 +415,8 @@ setupvibe <edition> auto [options]
 | `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, L, S | Show the full output of every command as it runs. |
 | `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, L, S | Reuse downloads from this folder across runs and machines. |
 | `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, L, S | Extra CA bundle for corporate networks. |
-| `--skip-network-check` | – | flag | `false` | no | L, S, O, R | Internal. Skip the network and clock check. |
+| `--skip-network-check` | – | flag | `false` | no | L, S, O, R, M | Skips the network and clock check, for offline mirrors and caches; the downloads still need their sources. |
 | `--non-interactive` | – | flag | `false` | no | W | Run without dialogs. |
-| `--yes` | – | flag | `false` | no | W | Confirm the setup. Elevation also needs --allow-elevation. |
 | `--allow-elevation` | – | flag | `false` | no | W | Allow system operations that need sudo or UAC. |
 
 Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `14`, `20`, `30`, `130`.
@@ -444,10 +442,10 @@ setupvibe <edition> list [options]
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<id>` | – | text | all | no | R, M, W, O, L, S | Only one category. |
-| `--check` | – | flag | `false` | no | R, M, W, O, L, S | Also run each selected item's check. |
+| `--check` | – | flag | `false` | no | R, M, O, L, S | Also run each selected item's check. |
 | `--available` | – | flag | `false` | no | WS | List the images offered for installation. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Example
 
@@ -483,10 +481,9 @@ setupvibe <edition> install <items>... [options]
 | `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, L, S | Reuse downloads from this folder across runs and machines. |
 | `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, L, S | Extra CA bundle for corporate networks. |
 | `--non-interactive` | – | flag | `false` | no | W | Run without dialogs. |
-| `--yes` | – | flag | `false` | no | W | Confirm the setup. Elevation also needs --allow-elevation. |
 | `--allow-elevation` | – | flag | `false` | no | W | Allow system operations that need sudo or UAC. |
 
-Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `13`, `20`, `30`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `20`, `30`, `130`.
 
 #### Example
 
@@ -520,7 +517,7 @@ setupvibe <edition> remove <items>... [options]
 | `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | R, M, W, O, L, S | Do not ask for confirmation. |
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `6`, `10`, `11`, `13`, `130`.
+Exit codes `0`, `1`, `2`, `6`, `10`, `11`, `12`, `13`, `130`.
 
 #### Example
 
@@ -554,7 +551,7 @@ setupvibe <edition> update [options]
 | `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, W, O, L, S | Reuse downloads from this folder across runs and machines. |
 | `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, W, O, L, S | Extra CA bundle for corporate networks. |
 
-Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `12`, `13`, `130`.
 
 #### Example
 
@@ -578,7 +575,7 @@ setupvibe <edition> check [items]... [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `items` | – | text (repeatable) | selection / `essencial` | no | R, M, W, O, L, S | Item ids to check; the selection when omitted. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`.
 
 #### Example
 
@@ -596,7 +593,7 @@ setupvibe <edition> shell <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -619,7 +616,7 @@ setupvibe <edition> shell apply [options]
 | `--dry-run` | – | flag | `false` | no | R, M, O, L, S | Show what would run without changing anything. |
 | `--preset` `<name>` | – | text | existing settings or edition default | no | R, M, O, L, S | Apply a preset from starship preset `--list`. |
 
-Exit codes `0`, `1`, `2`, `10`, `11`, `13`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`.
 
 #### Example
 
@@ -641,7 +638,7 @@ setupvibe <edition> shell remove [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | R, M, O, L, S | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `10`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`.
 
 #### Example
 
@@ -664,7 +661,7 @@ setupvibe <edition> migrate [options]
 | `--dry-run` | – | flag | `false` | no | R, M, W, L, S | Show what would run without changing anything. |
 | `--remove-legacy` `<items>` | – | text | – | no | R, M, W, L, S | Without a terminal, SetupVibe 1 duplicates to remove: go, rbenv, npm-global, nodesource or all. |
 
-Exit codes `0`, `1`, `2`, `10`, `11`, `13`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`.
 
 #### Example
 
@@ -687,7 +684,7 @@ setupvibe <edition> upgrade [options]
 | `--check` | – | flag | `false` | no | R, M, W, WS, O, L, S | Only report whether an upgrade exists. |
 | `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | no | R, M, W, WS, O, L, S | Release channel; stable by default. |
 
-Exit codes `0`, `1`, `2`, `5`, `7`, `11`.
+Exit codes `0`, `1`, `2`, `5`, `7`, `11`, `12`.
 
 #### Example
 
@@ -711,7 +708,7 @@ setupvibe <edition> skill -- [args]... [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `args` | – | text (repeatable) | – | no | L, S | Arguments for skills, after --, such as: -- add owner/repo -g |
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -740,7 +737,7 @@ setupvibe <edition> skill list [id] [options]
 | `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | R, M, W, O | Agent that reads the skill. |
 | `--scope` `<scope>` | – | `project`, `user` | `project` | no | R, M, W, O | Project of the current folder or the session account. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`, `12`.
 
 #### Example
 
@@ -874,7 +871,7 @@ setupvibe <edition> report [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--output` `<file>` | – | text | stdout | no | R, M, W, WS, O, L, S | Write the report to a file. |
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -892,7 +889,7 @@ setupvibe <edition> self <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -917,7 +914,7 @@ setupvibe <edition> self uninstall [options]
 | `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | R, M, W, O, L, S | Do not ask for confirmation. |
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `10`, `13`, `130`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`, `130`.
 
 #### Example
 
@@ -937,7 +934,7 @@ setupvibe <edition> ssh <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -985,7 +982,7 @@ setupvibe <edition> ssh key <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -1073,7 +1070,7 @@ setupvibe wsl distro <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`.
 
 #### Example
 
@@ -1340,7 +1337,7 @@ Create and run Debian virtual machines with KVM on Omarchy.
 setupvibe <edition> qemu <subcommand> [options]
 ```
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -1356,7 +1353,7 @@ Check KVM, the required programs, memory and disk.
 setupvibe <edition> qemu doctor
 ```
 
-Exit codes `0`, `1`, `2`, `3`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
 
 #### Example
 
@@ -1378,7 +1375,7 @@ setupvibe <edition> qemu init [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`, `30`.
 
 #### Example
 
@@ -1394,7 +1391,7 @@ Query and download the Debian installation media for QEMU.
 setupvibe <edition> qemu iso <subcommand>
 ```
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -1410,7 +1407,7 @@ List the cached Debian media.
 setupvibe <edition> qemu iso list
 ```
 
-Exit codes `0`, `1`, `2`, `3`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
 
 #### Example
 
@@ -1438,7 +1435,7 @@ setupvibe <edition> qemu iso fetch debian [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`, `14`, `30`.
 
 #### Example
 
@@ -1454,7 +1451,7 @@ Manage the Debian virtual machines with KVM.
 setupvibe <edition> qemu vm <subcommand> [options]
 ```
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -1470,7 +1467,7 @@ List the active definitions and the state of each VM.
 setupvibe <edition> qemu vm list
 ```
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Example
 
@@ -1492,7 +1489,7 @@ setupvibe <edition> qemu vm status <name>
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Example
 
@@ -1525,7 +1522,7 @@ setupvibe <edition> qemu vm create <name> [options]
 | `--ssh-port` `<port>` | – | integer from 1024 to 65535 | first free from 2222 | no | O | `127.0.0.1` port forwarded to the guest SSH. |
 | `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`, `14`, `30`.
 
 #### Example
 
@@ -1553,7 +1550,7 @@ setupvibe <edition> qemu vm start <name> [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`, `30`.
 
 #### Example
 
@@ -1581,7 +1578,7 @@ setupvibe <edition> qemu vm stop <name> [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`, `30`.
 
 #### Example
 
@@ -1609,7 +1606,7 @@ setupvibe <edition> qemu vm eject <name> [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`, `30`.
 
 #### Example
 
@@ -1631,7 +1628,7 @@ setupvibe <edition> qemu vm console <name>
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `8`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `8`, `11`, `12`.
 
 #### Example
 
@@ -1692,7 +1689,7 @@ setupvibe <edition> qemu vm remove <name> --confirm <name> [options]
 | `--delete-disk` | – | flag | `false` | no | O | Also deletes the disk and the VM folder. |
 | `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`, `30`.
 
 #### Example
 
@@ -1708,7 +1705,7 @@ Inspect and manage the Promovaweb pack for Omarchy.
 setupvibe <edition> pack <subcommand> [options]
 ```
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -1724,7 +1721,7 @@ List the packs and their components.
 setupvibe <edition> pack list
 ```
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -1746,7 +1743,7 @@ setupvibe <edition> pack show <pack>
 | --- | --- | --- | --- | --- | --- | --- |
 | `pack` | – | `promovaweb` | – | yes | O | Pack identifier. |
 
-Exit codes `0`, `1`, `2`, `6`.
+Exit codes `0`, `1`, `2`, `6`, `11`, `12`.
 
 #### Example
 
@@ -1776,7 +1773,7 @@ setupvibe <edition> pack install <pack> [options]
 | `--dry-run` | – | flag | `false` | no | O | Show the plan and conflicts before writing. |
 | `--backup-existing` | – | flag | `false` | no | O | Back up into the receipt and replace a different file at the destination. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`, `14`, `30`.
 
 #### Example
 
@@ -1805,7 +1802,7 @@ setupvibe <edition> pack update <pack> [options]
 | `--component` `<ids>` | – | text | all | no | O | Comma-separated component IDs: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
 | `--dry-run` | – | flag | `false` | no | O | Show the plan and conflicts before writing. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`, `14`, `30`.
 
 #### Example
 
@@ -1834,7 +1831,7 @@ setupvibe <edition> pack remove <pack> [options]
 | `--component` `<ids>` | – | text | all | no | O | Comma-separated component IDs: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
 | `--dry-run` | – | flag | `false` | no | O | Show the plan and conflicts before writing. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`, `14`, `30`.
 
 #### Example
 
@@ -1854,7 +1851,7 @@ setupvibe <edition> user <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -1876,7 +1873,7 @@ setupvibe <edition> user list [name] [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | text | all accounts | no | R, O, L, S | Linux account name. |
 
-Exit codes `0`, `1`, `2`, `6`, `11`.
+Exit codes `0`, `1`, `2`, `6`, `11`, `12`.
 
 #### Example
 
@@ -1908,7 +1905,7 @@ setupvibe <edition> user create [name] [options]
 | `--password-stdin` | – | flag | `false` | no | R, O, L, S | Read the new Linux account password as one line from a pipe. |
 | `--dry-run` | – | flag | `false` | no | R, O, L, S | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `10`, `11`, `13`, `130`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`, `130`.
 
 #### Example
 
@@ -1937,7 +1934,7 @@ setupvibe <edition> user sudo <name> [options]
 | `--nopasswd` | – | flag | `false` | no | R, O, L, S | Grant sudo without a password. |
 | `--dry-run` | – | flag | `false` | no | R, O, L, S | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `10`, `11`, `13`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`.
 
 #### Example
 
@@ -1966,7 +1963,7 @@ setupvibe <edition> user nopasswd <name> [options]
 | `--remove` | – | flag | `false` | no | R, O, L, S | Remove the rule. |
 | `--dry-run` | – | flag | `false` | no | R, O, L, S | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `10`, `11`, `13`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`.
 
 #### Example
 
@@ -1984,7 +1981,7 @@ setupvibe <edition> security <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -2009,7 +2006,7 @@ setupvibe <edition> security apply [options]
 | `--dry-run` | – | flag | `false` | no | L, S | Show what would run without changing anything. |
 | `--confirm-security` | – | flag | `false` | no | L, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
 
-Exit codes `0`, `1`, `2`, `10`, `11`, `13`, `130`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`, `130`.
 
 #### Example
 
@@ -2031,7 +2028,7 @@ setupvibe <edition> security remove [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | L, S | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `10`, `13`.
+Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `12`, `13`.
 
 #### Example
 
@@ -2049,7 +2046,7 @@ setupvibe <edition> about [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -2067,7 +2064,7 @@ setupvibe <edition> config <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Example
 
@@ -2085,7 +2082,7 @@ setupvibe <edition> config list [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Example
 
@@ -2107,7 +2104,7 @@ setupvibe <edition> config get <key> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `key` | – | text | – | yes | R, M, W, WS, O, L, S | Key in dot notation, e.g. `output.format`. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Example
 
@@ -2130,7 +2127,7 @@ setupvibe <edition> config set <key> <value> [options]
 | `key` | – | text | – | yes | R, M, W, WS, O, L, S | Key in dot notation. |
 | `value` | – | text | – | yes | R, M, W, WS, O, L, S | Value as text. Booleans accept true/false, yes/no, 1/0, on/off. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Example
 
@@ -2152,7 +2149,7 @@ setupvibe <edition> config unset <key> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `key` | – | text | – | yes | R, M, W, WS, O, L, S | Key in dot notation. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `7`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Example
 
@@ -2170,7 +2167,7 @@ setupvibe <edition> config path [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -2188,7 +2185,7 @@ setupvibe <edition> config schema [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -2210,7 +2207,7 @@ setupvibe <edition> config export [file] [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `file` | – | text | stdout | no | R, M, W, O, L, S | Output file; stdout when omitted. |
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -2239,7 +2236,7 @@ setupvibe <edition> config import <file> [options]
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Show what would run without changing anything. |
 | `--confirm-security` | – | flag | `false` | no | R, M, W, O, L, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
 
-Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `12`, `13`, `130`.
 
 #### Example
 
@@ -2257,7 +2254,7 @@ setupvibe <edition> credentials <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Example
 
@@ -2285,7 +2282,7 @@ setupvibe <edition> credentials set <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--stdin` | – | flag | `false` | no | R, M, W, WS, O, L, S | Force reading the value from the first `stdin` line, even on an interactive terminal. |
 
-Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Example
 
@@ -2313,7 +2310,7 @@ setupvibe <edition> credentials get <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--reveal` | – | flag | `false` | no | R, M, W, WS, O, L, S | Print the value in clear. In `--json` the field becomes `value`. |
 
-Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Example
 
@@ -2331,7 +2328,7 @@ setupvibe <edition> credentials list [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Example
 
@@ -2353,7 +2350,7 @@ setupvibe <edition> credentials remove <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | text | – | yes | R, M, W, WS, O, L, S | Credential identifier. |
 
-Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Example
 
@@ -2371,7 +2368,7 @@ setupvibe <edition> credentials status [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -2393,7 +2390,7 @@ setupvibe <edition> credentials clear [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--yes` | `-y` | flag | `false` | without interactive confirmation | R, M, W, WS, O, L, S | Skip the confirmation. |
 
-Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Example
 
@@ -2415,7 +2412,7 @@ setupvibe <edition> credentials rotate-key [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--from-env` | – | flag | `false` | no | R, M, W, WS, O, L, S | Use `SETUPVIBE_MASTER_KEY` (64 hex characters) as the new key; read the current key from `master.key`. |
 
-Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Example
 
@@ -2447,7 +2444,7 @@ setupvibe linux mcp --list --json
 
 ### `mcp install`
 
-Register the MCP server with detected Claude Code, Codex and OpenCode clients.
+Register the MCP server with detected Claude Code, Codex and OpenCode clients. The server is registered with the active edition, such as `setupvibe linux mcp`.
 
 ```bash
 setupvibe <edition> mcp install [options]
@@ -2459,7 +2456,7 @@ setupvibe <edition> mcp install [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `10`.
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`.
 
 #### Example
 
@@ -2515,7 +2512,6 @@ setupvibe <edition> doctor [options]
 | `--repair-windows` | – | flag | `false` | no | R, W, O, L, S (runs on Windows) | Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes. |
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Preview the steps for `--fix` or `--repair-windows` without applying them. |
 | `--non-interactive` | – | flag | `false` | no | M, W | Run without dialogs. |
-| `--yes` | – | flag | `false` | no | M, W | Confirm the setup. Elevation also needs --allow-elevation. |
 | `--allow-elevation` | – | flag | `false` | no | M, W | Allow system operations that need sudo or UAC. |
 
 Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `20`, `30`.
@@ -2558,7 +2554,7 @@ setupvibe server swarm <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`.
 
 #### Example
 
@@ -2586,7 +2582,7 @@ setupvibe server swarm token [role] [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--rotate` | – | flag | `false` | no | S | Rotate the token first; the old one stops working. |
 
-Exit codes `0`, `1`, `2`, `3`.
+Exit codes `0`, `1`, `2`, `3`, `11`.
 
 #### Example
 
@@ -2604,7 +2600,7 @@ setupvibe remote tailscale <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -2622,7 +2618,7 @@ setupvibe remote tailscale status [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `3`, `6`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Example
 
@@ -2640,7 +2636,7 @@ setupvibe remote tailscale netcheck [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `5`.
+Exit codes `0`, `1`, `2`, `5`, `11`, `12`.
 
 #### Example
 
@@ -2658,7 +2654,7 @@ setupvibe remote tailscale login [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `3`, `6`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Example
 
@@ -2676,7 +2672,7 @@ setupvibe remote tailscale serve <subcommand> [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
@@ -2694,7 +2690,7 @@ setupvibe remote tailscale serve list [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`, `3`.
+Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
 
 #### Example
 
@@ -2719,7 +2715,7 @@ setupvibe remote tailscale serve add --port <porta> [options]
 | `--port` `<porta>` | – | text | – | yes | R | Local HTTP service port on `127.0.0.1`, from 1 to 65535. |
 | `--dry-run` | – | flag | `false` | no | R | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `7`.
+Exit codes `0`, `1`, `2`, `3`, `7`, `11`, `12`.
 
 #### Example
 
@@ -2743,7 +2739,7 @@ setupvibe remote tailscale serve remove --path <rota> [options]
 | `--http` | – | flag | `false` | no | R | Select the route on the HTTP listener on port 80. |
 | `--dry-run` | – | flag | `false` | no | R | Show what would run without changing anything. |
 
-Exit codes `0`, `1`, `2`, `3`, `7`.
+Exit codes `0`, `1`, `2`, `3`, `7`, `11`, `12`.
 
 #### Example
 

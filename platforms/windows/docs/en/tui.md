@@ -91,7 +91,7 @@ one. The values accepted by `--tab` are in the table above, plus `overview`.
 | Inventory | `i` | installs the marked items, or the current one |
 | Inventory | `r` | asks for removal, which Windows refuses with 11 |
 | Users | none on Windows | the module is read-only on this host |
-| Doctor | `f` | runs `doctor --fix` |
+| Doctor | `f` | asks for confirmation; the second `f` runs `doctor --fix --allow-elevation` |
 | Doctor | `u` | runs the check again |
 | Logs | `j` `k` | changes the run shown |
 | Tailscale | `j` `k` | picks the tailnet machine |
@@ -114,10 +114,10 @@ On the Users bar, the `n`, `s`, `↑`, `↓` and `u` keys only show when the hos
 is Linux; on Windows the Users bar stays empty.
 
 In the Inventory, the first `i` builds the plan with `--dry-run` and shows the
-steps; the second one runs it. The TUI runs `install` without
-`--allow-elevation`, so Git, Node.js, Tailscale and OpenSSH stay pending with
-13 when they need administrator rights. For those, run in PowerShell
-`{{bin}} install git --allow-elevation`.
+steps, with the notice that confirming allows the administrator steps. The
+second `i` is the confirmation and runs `install` with `--allow-elevation`, so
+Git, Node.js, Tailscale and OpenSSH may open UAC. Any other key cancels the
+plan.
 
 ![Windows install plan: --dry-run steps before confirming](../../../../docs/images/tui/en/windows-plano.png)
 
@@ -155,7 +155,9 @@ and granting sudo only exist on Linux hosts.
 **Doctor.** The findings read from the saved state (`init`, selection items
 and SetupVibe 1 leftovers), the same as the MCP `health` tool, grouped into
 problems, warnings and passed items. The probes of the kit units stay with
-`{{bin}} doctor` in PowerShell.
+`{{bin}} doctor` in PowerShell. `f` asks for confirmation, because the repairs
+may need administrator rights: the first press shows the notice, the second
+runs `{{bin}} doctor --fix --allow-elevation` and any other key cancels.
 
 ![Windows Doctor: problems, warnings and the command that fixes each](../../../../docs/images/tui/en/windows-doctor.png)
 

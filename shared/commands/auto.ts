@@ -171,7 +171,7 @@ const OPTIONS = [
   { name: "--plan", argument: { name: "file" }, description: "Write the plan as JSON to a file and exit without changes." },
   { name: "--dry-run", description: "Print the plan without changing anything." },
   CONFIRM_SECURITY_OPTION,
-  { name: "--skip-network-check", description: "Skip the network and clock check.", hidden: true },
+  { name: "--skip-network-check", description: "Skip the network and clock check, for offline mirrors and caches; the downloads still need their sources." },
   ...NETWORK_OPTIONS,
 ] as const;
 
@@ -338,17 +338,31 @@ async function run(ctx: Context) {
   }
 }
 
+/**
+ * Options of auto that do nothing on macOS: the account options act only in
+ * the root phase, which macOS refuses before it starts, and the Swarm ones
+ * belong to Docker Swarm on Linux.
+ */
+export const MACOS_INERT_AUTO_OPTIONS: readonly string[] = ["--user", "--password-stdin", "--ssh-key", "--keep-nopasswd", "--manager", "--join", "--advertise-addr", "--encrypted-network"];
+
 export const autoCommand: Command = {
   name: "auto",
   description: "Install the inventory, with unattended operation on headless machines.",
-  longDescription:
-    "Answers come from options, environment variables or --config. As root, --user creates the working user and auto continues as it. Without a profile, the whole inventory compatible with this system is installed; GUI items are skipped on headless machines.",
-  options: OPTIONS,
+  get longDescription() {
+    return manifest.edition === "macos"
+      ? "Answers come from options, environment variables or --config. Without a profile, the whole inventory compatible with this Mac is installed."
+      : "Answers come from options, environment variables or --config. As root, --user creates the working user and auto continues as it. Without a profile, the whole inventory compatible with this system is installed; GUI items are skipped on headless machines.";
+  },
+  get options() {
+    return manifest.edition === "macos" ? OPTIONS.filter((o) => !MACOS_INERT_AUTO_OPTIONS.includes(o.name)) : OPTIONS;
+  },
   exitCodes: [ExitCode.PARTIAL, ExitCode.UNSUPPORTED_SYSTEM, ExitCode.ROOT, ExitCode.SUDO_PASSWORD, ExitCode.DISK_SPACE, ExitCode.NETWORK_OR_API, ExitCode.REBOOT_PENDING, ExitCode.LOCKED, ExitCode.INTERRUPTED],
-  examples: [
-    `${manifest.bin} auto --dry-run`,
-    `${manifest.bin} auto --user deploy --ssh-key "ssh-ed25519 AAAA..."`,
-    `${manifest.bin} auto --profile essencial --exclude docker --json`,
-  ],
+  get examples() {
+    return [
+      `${manifest.bin} auto --dry-run`,
+      manifest.edition === "macos" ? `${manifest.bin} auto --profile essencial --plan plan.json` : `${manifest.bin} auto --user deploy --ssh-key "ssh-ed25519 AAAA..."`,
+      `${manifest.bin} auto --profile essencial --exclude docker --json`,
+    ];
+  },
   run,
 };

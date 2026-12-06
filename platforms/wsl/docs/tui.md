@@ -14,14 +14,13 @@ A TUI abre no **Início** (`overview`), um bento grid com um cartão por módulo
 
 | Número e módulo | Id | O que o cartão resume |
 | --- | --- | --- |
-| 1 Inventário | `inventory` | o único item da edição, `wsl`, com o status |
-| 2 Usuários | `user` | a conta atual e o estado do sudo, lidos com ferramentas do Linux |
-| 3 Doctor | `doctor` | os achados gerais do SetupVibe |
-| 4 Logs | `logs` | a última execução e os eventos com falha |
-| 5 Tailscale | `tailscale` | estado, IP, tailnet e as máquinas online do cliente do Windows |
-| 6 Máquina | `machine` | CPU, RAM e processos do host |
-| 7 Sobre | `about` | versão, edição, atualização, sistema e idioma |
-| 8 WSL | `wsl` | distros registradas, quantas estão ativas e até cinco nomes; fica na primeira linha, com o dobro da largura |
+| 1 Logs | `logs` | a última execução e os eventos com falha |
+| 2 Tailscale | `tailscale` | estado, IP, tailnet e as máquinas online do cliente do Windows |
+| 3 Máquina | `machine` | CPU, RAM e processos do host |
+| 4 Sobre | `about` | versão, edição, atualização, sistema e idioma |
+| 5 WSL | `wsl` | distros registradas, quantas estão ativas e até cinco nomes; fica na primeira linha, ao lado da Máquina, com o dobro da largura |
+
+A WSL não tem os módulos Inventário, Usuários e Doctor das outras edições: o host não tem `install` nem `remove`, as contas ficam dentro da distro e o diagnóstico do WSL está no módulo WSL. A primeira linha do grid traz Máquina e WSL; a segunda, Tailscale, Logs e Sobre. A faixa de próximo passo aponta para o módulo WSL.
 
 Sem distro registrada, o cartão do WSL mostra `○ Nenhuma distro. Abra para instalar o Debian.`
 
@@ -40,7 +39,7 @@ Sem distro registrada, o cartão do WSL mostra `○ Nenhuma distro. Abra para in
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | no Início, move entre os cartões |
 | `enter` | no Início, abre o cartão selecionado |
 | `u` | no Início, relê o estado e atualiza os cartões |
-| `1` a `8` | abre o módulo de mesmo número, de qualquer lugar |
+| `1` a `5` | abre o módulo de mesmo número, de qualquer lugar |
 | `esc` | volta ao Início; não age no Início |
 | `E` | abre o menu de edições |
 | `L` | troca o idioma (PT · EN) |
@@ -58,20 +57,6 @@ Com a ajuda aberta, só `?`, `esc` e `q` agem. Enquanto uma ação do WSL roda, 
 
 | Módulo | Tecla | Ação |
 | --- | --- | --- |
-| Inventário | `c` | leva o foco ao painel de categorias |
-| Inventário | `f` | leva o foco ao painel de ferramentas |
-| Inventário | `j` `k` | move no painel com foco |
-| Inventário | `space` | marca ou desmarca o item |
-| Inventário | `a` | marca todos os itens visíveis |
-| Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
-| Inventário | `i` | monta o plano de instalação; na WSL, a edição recusa com 2 |
-| Inventário | `r` | monta o plano de remoção; na WSL, a edição recusa com 2 |
-| Usuários | `↑` `↓` | escolhe um usuário |
-| Usuários | `n` | abre o formulário de novo usuário |
-| Usuários | `s` | concede sudo ao usuário escolhido |
-| Usuários | `u` | relê a lista |
-| Doctor | `f` | aplica as correções seguras |
-| Doctor | `u` | refaz a checagem |
 | Logs | `j` `k` | troca a execução mostrada |
 | Tailscale | `j` `k` | escolhe a máquina da tailnet |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
@@ -88,8 +73,6 @@ Com a ajuda aberta, só `?`, `esc` e `q` agem. Enquanto uma ação do WSL roda, 
 | WSL | `s` | no plano, confirma e executa |
 | WSL | `Esc`, `n`, `Backspace` | no plano, cancela |
 | WSL | `Enter`, `u`, `Esc` | no resultado, volta à lista |
-
-![Ajuda do Inventário da edição WSL, com as teclas da tela](../../../docs/images/tui/wsl-ajuda.png)
 
 ## O módulo WSL
 
@@ -141,33 +124,7 @@ Toda ação que muda o host mostra antes o plano com a linha do CLI equivalente.
 
 ## Os outros módulos na WSL
 
-**Inventário.** Mostra o item `wsl`, da categoria `system`. As teclas `i` e `r` chamam `install` e `remove` desta edição, que não existem no host: o resultado é a recusa com 2. Para ligar o WSL, use `init` ou o módulo WSL.
-
-![Inventário da edição WSL: categorias à esquerda, ferramentas e detalhes do item](../../../docs/images/tui/wsl-inventario-categorias.png)
-
-![Inventário da edição WSL com um item marcado para instalar](../../../docs/images/tui/wsl-inventario.png)
-
-![Inventário da edição WSL com o filtro de status em para instalar](../../../docs/images/tui/wsl-inventario-filtro.png)
-
-![Plano de instalação na edição WSL: passos do --dry-run antes de confirmar](../../../docs/images/tui/wsl-plano.png)
-
-![Instalação em andamento na edição WSL, com o medidor e os passos do log](../../../docs/images/tui/wsl-progresso.png)
-
-![Resultado da instalação na edição WSL, concluída](../../../docs/images/tui/wsl-resultado.png)
-
-**Usuários.** Lê contas com `getent`, `id` e `sudo`, ferramentas do Linux que o Windows não tem; no host, a lista fica vazia ou mostra erro. As contas da distro são criadas pelo `distro provision`.
-
-![Usuários na edição WSL: contas Linux e checklist do usuário de trabalho](../../../docs/images/tui/wsl-usuarios.png)
-
-![Ficha da conta ana na edição WSL: grupos, sudo e senha](../../../docs/images/tui/wsl-ficha.png)
-
-![Diálogo Criar usuário na edição WSL](../../../docs/images/tui/wsl-criar-usuario.png)
-
-**Doctor.** Mostra os achados gerais do SetupVibe, não o diagnóstico do WSL. Para o estado do WSL, use o módulo WSL (Diagnosticar host) ou `{{bin}} doctor`.
-
-![Doctor na edição WSL: problemas, avisos e o comando que corrige cada um](../../../docs/images/tui/wsl-doctor.png)
-
-**Logs.** As execuções em `~/.setupvibe/logs`, como as do `mcp install`.
+**Logs.** As execuções em `~/.setupvibe/logs`, como as do `mcp install`. Sem execução, a tela diz que os planos do SetupVibe neste host, como o `mcp install`, gravam o registro ali.
 
 ![Logs na edição WSL: execuções e eventos da selecionada](../../../docs/images/tui/wsl-logs.png)
 

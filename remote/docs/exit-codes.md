@@ -29,38 +29,68 @@ devem tratar o code antes de interpretar a mensagem.
 
 | Comando | Codes declarados além de 0, 1 e 2 |
 | --- | --- |
-| `tui` | 8 |
-| `system` | 11 |
+| `edition` | 3 |
+| `edition set` | 11, 12 |
+| `tui` | 8, 11, 12 |
+| `system` | 11, 12 |
 | `init` | 3, 5, 7, 10, 11, 12, 13, 30, 130 |
-| `tailscale status` | 3, 6 |
-| `tailscale netcheck` | 5 |
-| `tailscale login` | 3, 6 |
-| `tailscale serve list` | 3 |
-| `tailscale serve add` | 3, 7 |
-| `tailscale serve remove` | 3, 7 |
 | `auto` | 5, 10, 11, 12, 13, 14, 20, 30, 130 |
-| `list` | 11 |
-| `install` | 3, 6, 10, 11, 13 |
-| `remove` | 6, 10, 11, 13, 130 |
-| `update` | 3, 10, 11, 13 |
-| `check` | 10, 11 |
-| `doctor` | 3, 10, 11 |
-| `upgrade` | 5, 7, 11 |
-| `self uninstall` | 10, 13, 130 |
-| `ssh copy-id` | 6 |
-| `user list` | 6, 11 |
-| `user create` | 10, 11, 13, 130 |
-| `user sudo` | 10, 11, 13 |
-| `user nopasswd` | 10, 11, 13 |
-| `migrate` | 10, 11, 13 |
-| `shell apply` | 10, 11, 13 |
-| `shell remove` | 10 |
-| `config` e subcommands | 3, 6, 7 |
-| `config import` | 3, 10, 11, 13 |
-| `credentials get`, `list`, `clear`, `rotate-key` | 4, 6, 7, 130 |
-| `credentials set`, `credentials remove` | 3, 4, 6, 7, 130 |
+| `tailscale` | 11, 12 |
+| `tailscale status` | 3, 6, 11, 12 |
+| `tailscale netcheck` | 5, 11, 12 |
+| `tailscale login` | 3, 6, 11, 12 |
+| `tailscale serve` | 11, 12 |
+| `tailscale serve list` | 3, 11, 12 |
+| `tailscale serve add` | 3, 7, 11, 12 |
+| `tailscale serve remove` | 3, 7, 11, 12 |
+| `list` | 11, 12 |
+| `install` | 3, 6, 10, 11, 12, 13 |
+| `remove` | 6, 10, 11, 12, 13, 130 |
+| `update` | 3, 10, 11, 12, 13 |
+| `check` | 10, 11, 12 |
+| `shell` | 11, 12 |
+| `shell apply` | 10, 11, 12, 13 |
+| `shell remove` | 10, 11, 12 |
+| `migrate` | 10, 11, 12, 13 |
+| `upgrade` | 5, 7, 11, 12 |
+| `skill` | 11, 12 |
+| `skill list` | 3, 6, 7, 10, 11, 12 |
+| `skill install` | 3, 5, 6, 7, 10, 11, 12, 14, 30 |
+| `skill update` | 3, 5, 6, 7, 10, 11, 12, 14, 30 |
+| `skill remove` | 3, 5, 6, 7, 10, 11, 12, 14, 30 |
+| `report` | 11, 12 |
+| `self` | 11, 12 |
+| `self uninstall` | 10, 11, 12, 13, 130 |
+| `ssh` | 11, 12 |
+| `ssh copy-id` | 6, 11, 12 |
+| `user` | 11, 12 |
+| `user list` | 6, 11, 12 |
+| `user create` | 10, 11, 12, 13, 130 |
+| `user sudo` | 10, 11, 12, 13 |
+| `user nopasswd` | 10, 11, 12, 13 |
+| `about` | 11, 12 |
+| `config` | 3, 6, 7, 11, 12 |
+| `config list` | 3, 6, 7, 11, 12 |
+| `config get` | 3, 6, 7, 11, 12 |
+| `config set` | 3, 6, 7, 11, 12 |
+| `config unset` | 3, 6, 7, 11, 12 |
+| `config path` | 11, 12 |
+| `config schema` | 11, 12 |
+| `config export` | 11, 12 |
+| `config import` | 3, 10, 11, 12, 13 |
+| `credentials` | 4, 6, 7, 11, 12, 130 |
+| `credentials set` | 3, 4, 6, 7, 11, 12, 130 |
+| `credentials get` | 4, 6, 7, 11, 12, 130 |
+| `credentials list` | 4, 6, 7, 11, 12, 130 |
+| `credentials remove` | 3, 4, 6, 7, 11, 12, 130 |
+| `credentials status` | 11, 12 |
+| `credentials clear` | 4, 6, 7, 11, 12, 130 |
+| `credentials rotate-key` | 4, 6, 7, 11, 12, 130 |
 | `mcp` | 9 |
-| `mcp install` | 10 |
+| `mcp install` | 10, 11, 12 |
+| `docs` | – |
+| `doctor` | 3, 10, 11, 12 |
+| `completion` | – |
 
 `tailscale` devolve 6 quando o cliente não está instalado, 3 quando o estado ou
 a configuração não podem ser lidos, 5 no teste de rede e 7 quando o daemon

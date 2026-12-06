@@ -35,8 +35,9 @@ test("Serve exige a opção no parser, na ajuda, na referência e no OpenCLI", (
 
 test("cada subcomando Tailscale publica seus códigos de saída", () => withEdition("remote", () => {
   for (const [path, codes] of [
-    [["status"], [3, 6]], [["netcheck"], [5]], [["login"], [3, 6]],
-    [["serve", "list"], [3]], [["serve", "add"], [3, 7]], [["serve", "remove"], [3, 7]],
+    // 11 and 12 come from the startup check of the Remote edition (spec 0027).
+    [["status"], [3, 6, 11, 12]], [["netcheck"], [5, 11, 12]], [["login"], [3, 6, 11, 12]],
+    [["serve", "list"], [3, 11, 12]], [["serve", "add"], [3, 7, 11, 12]], [["serve", "remove"], [3, 7, 11, 12]],
   ] as const) {
     expect(parse(root, ["tailscale", ...path, "--help"]).command.exitCodes).toEqual(codes);
   }

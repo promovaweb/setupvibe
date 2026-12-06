@@ -31,7 +31,7 @@ only protocol messages on stdout.
 `mcp install` registers the server in Claude Code, Codex and OpenCode when they
 are installed. Running it again does not change what is already configured. The
 `--list` output shows the name and description of each tool, the URI of each
-resource and the prompt.
+resource and the prompt. The recorded command carries the active edition, such as `setupvibe remote mcp`.
 
 ## Session edition
 

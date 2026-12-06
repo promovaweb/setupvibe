@@ -332,6 +332,8 @@ Requires a TTY on stdin and stdout. No sudo is needed.
 
 Exit codes `0`, `1`, `2`, `8`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It is the same mode opened by `{{bin}}` with no arguments. `--tab`
@@ -399,6 +401,8 @@ Run as a regular user.
 
 Exit codes `0`, `1`, `2`, `11`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The network check has a short timeout and never interrupts the
@@ -449,7 +453,7 @@ Prepare a working account, SSH, Tailscale and the development shell on a headles
 | `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | R | Default Git name when the account has none. |
 | `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | R | Default Git email when the account has none. |
 | `--config` `<file>` | – | text | – | no | R, M, W | Read the working user, SSH public key and Git identity from an answers file. |
-| `--yes` | – | flag | `false` | no | R, M, W | Confirm adoption of the selected working user. |
+| `--yes` | – | flag | `false` | no | R | Confirm adoption of the selected working user. |
 | `--non-interactive` | – | flag | `false` | no | R, M, W | Use supplied answers without prompting. |
 | `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Show what would run without changing anything. |
 | `--work-environment` | – | flag | `false` | no | R | Internal. The command starts this phase to prepare the working account’s environment. |
@@ -469,6 +473,8 @@ Root supplies the working login with `--user`. A regular user with sudo can prep
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `3`, `5`, `7`, `10`, `11`, `12`, `13`, `30`, `130`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -521,13 +527,13 @@ Install a profile and its dependencies using answers from the command line, envi
 | `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | R, M, W, O, L, S | Comma-separated items to add. |
 | `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | R, M, W, O, L, S | Comma-separated items to leave out. |
 | `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, L, S | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, M, O, L, S | Accepted by the parser. No effect on Remote. On Server, initialize Docker Swarm as a manager. |
-| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, M, O, L, S | Accepted by the parser. No effect on Remote. On Server, join a swarm with the token supplied in `SETUPVIBE_SWARM_TOKEN` or on the command line. |
-| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | R, M, O, L, S | Accepted by the parser. No effect on Remote. On Server, set the advertised address or the manager address for `--join`. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, O, L, S | Accepted by the parser. No effect on Remote. On Server, initialize Docker Swarm as a manager. |
+| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, O, L, S | Accepted by the parser. No effect on Remote. On Server, join a swarm with the token supplied in `SETUPVIBE_SWARM_TOKEN` or on the command line. |
+| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | R, O, L, S | Accepted by the parser. No effect on Remote. On Server, set the advertised address or the manager address for `--join`. |
 | `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, L, S | Time zone, such as America/Sao_Paulo. |
 | `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | R, M, O, L, S | Restart when needed and resume automatically. |
 | `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, M, O, L, S (effect in S) | Keep the sudo rule without password created by auto. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, M, O, L, S | Accepted by the parser. No effect on Remote. On Server, encrypt overlay network traffic. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, O, L, S | Accepted by the parser. No effect on Remote. On Server, encrypt overlay network traffic. |
 | `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | R, M, O, L, S | Start PM2 and its saved apps at boot. |
 | `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | R, M, O, L, S | Turn on Tailscale SSH after joining the tailnet. |
 | `--config` `<file>` | – | text | – | no | R, M, W, O, L, S | Answers file in the `config export` format, without secrets. |
@@ -537,7 +543,7 @@ Install a profile and its dependencies using answers from the command line, envi
 | `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, L, S | Show the full output of every command as it runs. |
 | `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, L, S | Reuse downloads from this folder across runs and machines. |
 | `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, L, S | Extra CA bundle for corporate networks. |
-| `--skip-network-check` | – | flag | `false` | no | R, M, O, L, S | Internal. Skip the network and clock check. |
+| `--skip-network-check` | – | flag | `false` | no | R, M, O, L, S | Skips the network and clock check, for offline mirrors and caches; the downloads still need their sources. |
 
 #### Output
 
@@ -554,6 +560,8 @@ Run as the working user after the initial `init`. Some steps use sudo.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `5`, `10`, `11`, `12`, `13`, `14`, `20`, `30`, `130`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -611,6 +619,8 @@ You can display help as a regular user.
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Choose a subcommand (`status`, `netcheck`, `login`, `serve`).
@@ -666,6 +676,8 @@ The account needs access to query the Tailscale client.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `3`, `6`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -723,6 +735,8 @@ The account needs access to the local client and the network.
 
 Exit codes `0`, `1`, `2`, `5`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Code 5 means the client did not return a diagnostic.
@@ -778,6 +792,8 @@ Pairing needs an interactive terminal and may require sudo.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `3`, `6`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -835,6 +851,8 @@ You can display help as a regular user.
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Choose a subcommand (`list`, `add`, `remove`).
@@ -890,6 +908,8 @@ The account needs access to query the client.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `3`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -954,6 +974,8 @@ Requires a connected device with a DNS name and permission to change Serve. The 
 
 Exit codes `0`, `1`, `2`, `3`, `7`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Targets an HTTP service on loopback. An existing route to another service or an active Funnel on this listener prevents publication.
@@ -1016,6 +1038,8 @@ Requires access to the connected client and permission to change Serve. The comm
 
 Exit codes `0`, `1`, `2`, `3`, `7`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Pass `--http` if the route was created on the port 80 listener.
@@ -1059,7 +1083,7 @@ List available items and their status on this machine.
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<id>` | – | text | all | no | R, M, W, O, L, S | Only one category. |
-| `--check` | – | flag | `false` | no | R, M, W, O, L, S | Also run each selected item's check. |
+| `--check` | – | flag | `false` | no | R, M, O, L, S | Also run each selected item's check. |
 
 #### Output
 
@@ -1084,6 +1108,8 @@ None. It does not require init.
 Exit codes `0`, `1`, `2`, `3`, `6`, `11`. See the [exit code table](exit-codes.md).
 
 `--category promovaweb` on an edition or system without catalog support: `UNSUPPORTED_SYSTEM` (11), before the inventory is read.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1171,6 +1197,8 @@ Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`. See the [exit code table](
 
 In the `promovaweb` category: `brandfy`, `companify`, `termfy` or `herdrfy` exit with `NOT_FOUND` (6) and the hint to use the skills catalog; an edition, system or method without support exits with `UNSUPPORTED_SYSTEM` (11); a catalog item missing from the inventory exits with `CONFIG` (3).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 An item that already passes its check is skipped unless `--force`.
@@ -1254,6 +1282,8 @@ terminal; without one, it requires `--yes`.
 
 Exit codes `0`, `1`, `2`, `6`, `10`, `11`, `13`, `130`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 An item adopted by init stays on the machine unless `--force`. An
@@ -1324,6 +1354,8 @@ Run as the working account. The plan may require sudo for system packages.
 
 Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It does not query new versions on the internet: it compares the
@@ -1388,6 +1420,8 @@ None beyond what the item itself requires.
 
 Exit codes `0`, `1`, `2`, `10`, `11`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Without arguments it uses the selection; without a selection it
@@ -1445,6 +1479,8 @@ You can display help as a regular user.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1515,6 +1551,8 @@ Uses sudo for `chsh` when needed. Does not require a TTY.
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Open a new terminal to load the changes. Check skipped aliases with `doctor`.
@@ -1575,6 +1613,8 @@ None beyond writing to the files in your home.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `10`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1647,6 +1687,8 @@ a removal requires it.
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Linuxbrew is never removed, because other formulas may depend on
@@ -1718,6 +1760,8 @@ sudo on its own.
 
 Exit codes `0`, `1`, `2`, `5`, `7`, `11`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It replaces compiled binaries only. The release must list the
@@ -1776,6 +1820,8 @@ None in the group.
 #### Refusals and exit codes
 
 Without a subcommand or `--`: `USAGE` (2). With `--help`: 0. Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1843,6 +1889,8 @@ None. It may run as root and does not need init.
 #### Refusals and exit codes
 
 Edition or system without catalog support: `UNSUPPORTED_SYSTEM` (11). ID outside the catalog: `NOT_FOUND` (6). A destination folder that is a file or link, or an unreadable receipt: the skill shows as `failed`, with `CONFIG` (3) when it is the only one. Several skills with a failure: `PARTIAL` (10). Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -1912,6 +1960,8 @@ Run it in the working account: as root, without `--dry-run`, the operation is re
 
 Edition or system without catalog support (WSL, Server, refused architecture): `UNSUPPORTED_SYSTEM` (11). ID outside the catalog or missing mise, Node and npx: `NOT_FOUND` (6). A `modified` or `external` copy at the destination, a `SKILL.md` SHA-256 that differs from the catalog or a relative `CLAUDE_CONFIG_DIR`: `CONFIG` (3), with the copy preserved. Fetch failure or timeout: `NETWORK_OR_API` (5). Root without `--dry-run`: `ROOT` (12). Another run reserved the destination: `LOCKED` (30), with the PID in the `lock` file. In a group, one failed skill while the others finish: `PARTIAL` (10). Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The revision is always the catalog commit. A copy SetupVibe did not create is never overwritten. The fetch has a 120-second limit. Destinations: `claude-code` uses `.claude/skills/<id>` in the project and, in the `user` scope, `$CLAUDE_CONFIG_DIR/skills/<id>` when the variable is set or `~/.claude/skills/<id>`. Codex, OpenCode and Antigravity CLI share `.agents/skills/<id>` in the project or in `~`, and the state follows the physical destination.
@@ -1980,6 +2030,8 @@ Run it in the working account: as root, without `--dry-run`, the operation is re
 
 Edition or system without catalog support (WSL, Server, refused architecture): `UNSUPPORTED_SYSTEM` (11). ID outside the catalog or missing mise, Node and npx: `NOT_FOUND` (6). A `modified` or `external` copy at the destination, a `SKILL.md` SHA-256 that differs from the catalog or a relative `CLAUDE_CONFIG_DIR`: `CONFIG` (3), with the copy preserved. Fetch failure or timeout: `NETWORK_OR_API` (5). Root without `--dry-run`: `ROOT` (12). Another run reserved the destination: `LOCKED` (30), with the PID in the `lock` file. A skill named by ID that the agent has not installed: `NOT_FOUND` (6). In a group, one failed skill while the others finish: `PARTIAL` (10). Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Without `id`, it considers only skills whose receipt names the agent; a `modified` copy in the scope shows as a failure. Destinations: `claude-code` uses `.claude/skills/<id>` in the project and, in the `user` scope, `$CLAUDE_CONFIG_DIR/skills/<id>` when the variable is set or `~/.claude/skills/<id>`. Codex, OpenCode and Antigravity CLI share `.agents/skills/<id>` in the project or in `~`, and the state follows the physical destination.
@@ -2047,6 +2099,8 @@ Run it in the working account: as root, without `--dry-run`, the operation is re
 #### Refusals and exit codes
 
 Edition or system without catalog support (WSL, Server, refused architecture): `UNSUPPORTED_SYSTEM` (11). ID outside the catalog or missing mise, Node and npx: `NOT_FOUND` (6). A `modified` or `external` copy at the destination, a `SKILL.md` SHA-256 that differs from the catalog or a relative `CLAUDE_CONFIG_DIR`: `CONFIG` (3), with the copy preserved. Fetch failure or timeout: `NETWORK_OR_API` (5). Root without `--dry-run`: `ROOT` (12). Another run reserved the destination: `LOCKED` (30), with the PID in the `lock` file. In a group, one failed skill while the others finish: `PARTIAL` (10). Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2170,6 +2224,8 @@ Run as a regular user. Does not require a TTY.
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The report includes the system, the doctor findings, the items,
@@ -2228,6 +2284,8 @@ You can display help as a regular user.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2296,6 +2354,8 @@ terminal, it requires `--yes`.
 
 Exit codes `0`, `1`, `2`, `10`, `13`, `130`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Backups of your files, Portainer data and SetupVibe 1 leftovers
@@ -2353,6 +2413,8 @@ You can display help as a regular user.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2426,6 +2488,8 @@ never on the command line.
 
 Exit codes `0`, `1`, `2`, `6`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Installs one key per run. It does not create a new key; use
@@ -2483,6 +2547,8 @@ You can display help as a regular user.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2543,6 +2609,8 @@ Any user can list accounts.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `6`, `11`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2613,6 +2681,8 @@ The working account needs sudo to change another account.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`, `130`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2686,6 +2756,8 @@ The working account needs sudo to change another account.
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Log in again to refresh session groups. External sudo policies still apply.
@@ -2756,6 +2828,8 @@ Requires root or sudo.
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It does not create a user. It only touches the SetupVibe rule;
@@ -2816,6 +2890,8 @@ Run as a regular user.
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 `system` is a one-line summary; for the details, use `system`. The
@@ -2873,6 +2949,8 @@ You can display help as a regular user.
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 Choose a subcommand (`list`, `get`, `set`, `unset`, `path`, `schema`, `export`, `import`).
@@ -2929,6 +3007,8 @@ None.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -2991,6 +3071,8 @@ None.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3059,6 +3141,8 @@ None.
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It does not validate the effect of the preference on other files.
@@ -3123,6 +3207,8 @@ None.
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 A missing key is not an error: it returns 0 with `removed = false`.
@@ -3183,6 +3269,8 @@ None.
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 With `SETUPVIBE_HOME`, the paths point to the alternative folder.
@@ -3241,6 +3329,8 @@ None.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3305,6 +3395,8 @@ None.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3378,6 +3470,8 @@ Run as the working account. The plan may require sudo for system packages.
 
 Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The file must come from `config export`; fields with
@@ -3436,6 +3530,8 @@ You can display help as a regular user.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3506,6 +3602,8 @@ or with `--stdin`, it reads the first stdin line.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3578,6 +3676,8 @@ output history.
 
 Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 The mask shows a few characters. `--reveal` in an agent writes the
@@ -3637,6 +3737,8 @@ None.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3700,6 +3802,8 @@ None beyond writing to the vault.
 
 Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 A missing name is not an error: it returns 0 with
@@ -3759,6 +3863,8 @@ None.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -3824,6 +3930,8 @@ and without `--yes`, it treats the answer as negative.
 
 Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
 #### Limits
 
 It does not delete `master.key`, so a new vault uses the same key.
@@ -3887,6 +3995,8 @@ None beyond writing to the vault.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -4014,6 +4124,8 @@ Codex, `codex mcp add`. In OpenCode, the `mcp.setupvibe` block in
 `~/.config/opencode/opencode.json`, with a backup at `.setupvibe.bak` before
 the first change. The rest of the file is preserved.
 
+The registered command is this executable followed by the active edition and `mcp`, such as `setupvibe remote mcp`, so the agent uses this edition even without a saved edition.
+
 #### Permissions
 
 None beyond writing to the agent files. Does not require a
@@ -4022,6 +4134,8 @@ TTY.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `10`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
@@ -4159,6 +4273,8 @@ Run as the working account to inspect its environment.
 #### Refusals and exit codes
 
 Exit codes `0`, `1`, `2`, `3`, `10`, `11`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 

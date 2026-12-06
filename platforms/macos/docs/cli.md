@@ -309,7 +309,7 @@ Prepara a conta da sessão e confere o kit nativo do macOS: Command Line Tools, 
 #### Sintaxe
 
 ```bash
-{{bin}} init [--dry-run] [--non-interactive] [--yes] [--allow-elevation] [--config <file>]
+{{bin}} init [--dry-run] [--non-interactive] [--allow-elevation] [--config <file>]
 ```
 
 #### Argumentos e options
@@ -324,7 +324,6 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Só roda as sondagens de cada unidade e devolve o plano. Sai com 0 mesmo com pendências. |
 | `--non-interactive` | – | flag | `false` | não | R, M, W | Não abre diálogos: sem `--allow-elevation`, o Command Line Tools não abre a janela do `xcode-select --install`. |
-| `--yes` | – | flag | `false` | não | R, M, W | Aceita pelo parser. Sem efeito no `init` do macOS nesta versão; a elevação depende só de `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | não | M, W | Permite as etapas que usam sudo: Command Line Tools por `softwareupdate`, Homebrew e o cask do Tailscale. |
 | `--config` `<file>` | – | texto | – | não | R, M, W | Arquivo JSON de respostas. Lê `git.name` e `git.email` e grava cada um no Git global quando ele está vazio. |
 
@@ -394,29 +393,21 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R, M, O, L, S | Conta de trabalho criada na fase iniciada por root. No macOS, root é recusado antes. Aceita pelo parser. Sem efeito no macOS. |
-| `--password-stdin` | – | flag | `false` | não | R, M, O, L, S | Lê do pipe a senha da conta nova criada na fase de root. Aceita pelo parser. Sem efeito no macOS. |
-| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R, M, O, L, S | Chave pública OpenSSH da conta criada na fase de root, em texto ou arquivo. Aceita pelo parser. Sem efeito no macOS. |
 | `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R, M, O, L, S | Grava `user.name` no Git global. |
 | `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R, M, O, L, S | Grava `user.email` no Git global. |
 | `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / inventário inteiro | não | R, M, W, O, L, S | Perfil do inventário: `essencial` ou `remoto`. `none` parte de uma base vazia. |
 | `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` | não | R, M, W, O, L, S | IDs acrescentados à seleção, separados por vírgula. |
 | `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` | não | R, M, W, O, L, S | IDs retirados da seleção, separados por vírgula. |
 | `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R, M, O, L, S | Chave para entrar na tailnet depois de instalar o Tailscale. Prefira a variável, que o log mascara. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, M, O, L, S | Inicia o Docker Swarm como manager na edição Server. Aceita pelo parser. Sem efeito no macOS. |
-| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, M, O, L, S | Token de ingresso no Swarm da edição Server. Aceita pelo parser. Sem efeito no macOS. |
-| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | não | R, M, O, L, S | Endereço anunciado pelo Swarm da edição Server. Aceita pelo parser. Sem efeito no macOS. |
 | `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R, M, O, L, S | Fuso horário aplicado pelo módulo de segurança da Server. Aceita pelo parser. Sem efeito no macOS. |
 | `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | R, M, O, L, S | Reinicia e retoma quando a máquina pede reinício. No macOS o pedido é lido de `/var/run/reboot-required`, que o sistema não cria, então a option não reinicia o Mac. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, M, O, L, S | Mantém a regra de sudo sem senha criada na fase de root. Aceita pelo parser. Sem efeito no macOS. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, M, O, L, S | Cifra a rede overlay do Swarm da Server. Aceita pelo parser. Sem efeito no macOS. |
 | `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | R, M, O, L, S | Registra o PM2 no systemd para subir no boot; o plano pula essa etapa no macOS. Aceita pelo parser. Sem efeito no macOS. |
 | `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | R, M, O, L, S | Acrescenta `--ssh` ao `tailscale up` feito com a chave de ingresso. |
 | `--config` `<file>` | – | texto | – | não | R, M, W, O, L, S | Arquivo de respostas no formato de `config export`, sem segredos. |
 | `--plan` `<file>` | – | texto | – | não | R, M, W, O, L, S | Grava o plano em JSON no arquivo e sai sem alterar a máquina. |
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano sem alterar a máquina. |
 | `--confirm-security` | – | flag | `false` | não | R, M, O, L, S | Confirma as mudanças de firewall, fail2ban e SSH do módulo de segurança. Aceita pelo parser. Sem efeito no macOS, que não tem esse módulo. |
-| `--skip-network-check` | – | flag | `false` | não | R, M, O, L, S | Uso interno, fora do `--help`. Pula a checagem de rede e relógio. |
+| `--skip-network-check` | – | flag | `false` | não | R, M, O, L, S | Pula a checagem de rede e relógio, para espelhos e caches offline; os downloads ainda precisam das fontes. |
 | `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, L, S | Mostra a saída completa de cada comando durante a execução. |
 | `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, L, S | Reaproveita downloads desta pasta entre execuções e máquinas. |
 | `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, L, S | Carrega um bundle PEM de CA adicional, para redes corporativas. |
@@ -488,7 +479,7 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<id>` | – | texto | todas | não | R, M, W, O, L, S | Mostra só uma categoria: `system`, `languages`, `terminal`, `shell`, `devops`, `network`, `ai` ou `promovaweb`. |
-| `--check` | – | flag | `false` | não | R, M, W, O, L, S | Roda também a verificação de cada item selecionado. |
+| `--check` | – | flag | `false` | não | R, M, O, L, S | Roda também a verificação de cada item selecionado. |
 
 #### Saída
 
@@ -504,7 +495,7 @@ Conta comum. Não exige `init`.
 
 #### Recusas e exit codes
 
-`--category promovaweb` em sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11). O registro também declara `CONFIG` (3) e `NOT_FOUND` (6), herdados da camada do catálogo Promovaweb; o `list` não os produz nesta versão.
+`--category promovaweb` em sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11).
 
 Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
 
@@ -3537,6 +3528,8 @@ Texto: cada agente configurado, os pulados e o caminho do log. Com `--json`, `da
 
 Claude Code: `claude mcp add --scope user`. Codex: `codex mcp add`. OpenCode: o bloco `mcp.setupvibe` em `~/.config/opencode/opencode.json`, com backup antes da primeira mudança.
 
+O comando registrado é este executável seguido da edição ativa e de `mcp`, como `setupvibe macos mcp`; assim o agente usa esta edição mesmo sem edição salva.
+
 #### Permissões
 
 Escrita nos arquivos dos agentes. Não exige TTY.
@@ -3665,7 +3658,6 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Com `--fix`, só mostra o plano de reparo. |
 | `--non-interactive` | – | flag | `false` | não | M, W | Não abre diálogos, como a janela do `xcode-select --install`. |
-| `--yes` | – | flag | `false` | não | M, W | Aceita pelo parser. Sem efeito no `doctor` do macOS nesta versão. |
 | `--allow-elevation` | – | flag | `false` | não | M, W | Com `--fix`, permite os reparos que usam sudo: Command Line Tools, Homebrew e Tailscale. |
 | `--fix` | – | flag | `false` | não | R, M, W, O, L, S | Aplica os reparos suportados e confere de novo. |
 
@@ -3691,7 +3683,7 @@ Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma fa
 
 #### Limites
 
-O `doctor` do CLI e o da tool `doctor` do MCP usam as unidades nativas. A tela Doctor da TUI e a tool `health` mostram os achados comuns, os mesmos da edição Linux. A sessão do Tailscale não tem reparo automático.
+O `doctor` do CLI e o da tool `doctor` do MCP usam as unidades nativas. A tela Doctor da TUI e a tool `health` mostram os achados comuns, os mesmos da edição Linux. Na TUI, `f` pede confirmação: a primeira tecla mostra o aviso de elevação e a segunda roda `doctor --fix --allow-elevation`; outra tecla cancela. A sessão do Tailscale não tem reparo automático.
 
 #### Exemplos
 

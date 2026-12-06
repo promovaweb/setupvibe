@@ -75,7 +75,7 @@ Confira o plano primeiro. Em um PowerShell elevado da mesma conta, aplique com
 ```powershell
 setupvibe windows system
 setupvibe windows init --dry-run
-setupvibe windows init --allow-elevation --yes
+setupvibe windows init --allow-elevation
 ```
 
 Referência: [`system`](../../platforms/windows/docs/cli.md#bin-system),
@@ -91,7 +91,7 @@ as CLIs vêm do npm da sessão.
 ```powershell
 setupvibe windows auto --dry-run
 setupvibe windows auto --only clickupfy --plan plan.json
-setupvibe windows auto --allow-elevation --yes
+setupvibe windows auto --allow-elevation
 setupvibe windows list --category promovaweb
 setupvibe windows install node typescript --dry-run
 setupvibe windows check

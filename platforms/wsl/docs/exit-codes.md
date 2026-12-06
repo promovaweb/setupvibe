@@ -33,22 +33,42 @@ Zero é sucesso. Cada família de falha tem um número fixo, o mesmo em todas as
 | `{{bin}} tui` | 8, 11 |
 | `{{bin}} system` | 11 |
 | `{{bin}} upgrade` | 5, 7, 11 |
-| `{{bin}} config` e subcommands | 3, 6, 7, 11 |
-| `{{bin}} credentials` e subcommands | 3, 4, 6, 7, 11, 130 |
+| `{{bin}} report` | 11 |
+| `{{bin}} about` | 11 |
+| `{{bin}} config` | 3, 6, 7, 11 |
+| `{{bin}} config list` | 3, 6, 7, 11 |
+| `{{bin}} config get` | 3, 6, 7, 11 |
+| `{{bin}} config set` | 3, 6, 7, 11 |
+| `{{bin}} config unset` | 3, 6, 7, 11 |
+| `{{bin}} config path` | 11 |
+| `{{bin}} config schema` | 11 |
+| `{{bin}} credentials` | 4, 6, 7, 11, 130 |
+| `{{bin}} credentials set` | 3, 4, 6, 7, 11, 130 |
+| `{{bin}} credentials get` | 4, 6, 7, 11, 130 |
+| `{{bin}} credentials list` | 4, 6, 7, 11, 130 |
+| `{{bin}} credentials remove` | 3, 4, 6, 7, 11, 130 |
+| `{{bin}} credentials status` | 11 |
+| `{{bin}} credentials clear` | 4, 6, 7, 11, 130 |
+| `{{bin}} credentials rotate-key` | 4, 6, 7, 11, 130 |
 | `{{bin}} mcp` | 9 |
 | `{{bin}} mcp install` | 10, 11 |
 | `{{bin}} doctor` | 3, 6, 11 |
-| `{{bin}} check` | 3, 6, 10, 11 |
-| `{{bin}} list` e `{{bin}} distro list` | 3, 6, 11 |
 | `{{bin}} init` | 3, 6, 7, 10, 11, 20, 30 |
+| `{{bin}} distro` | 11 |
+| `{{bin}} distro list` | 3, 6, 11 |
 | `{{bin}} distro install` | 3, 6, 10, 11, 20, 30 |
 | `{{bin}} distro status` | 3, 6, 11 |
-| `{{bin}} distro start` e `{{bin}} distro stop` | 3, 6, 11, 30 |
+| `{{bin}} distro start` | 3, 6, 11, 30 |
+| `{{bin}} distro stop` | 3, 6, 11, 30 |
 | `{{bin}} distro shell` | 3, 6, 8, 11 |
 | `{{bin}} distro provision` | 3, 5, 6, 7, 10, 11, 12, 13, 30, 130 |
-| `{{bin}} distro export` e `{{bin}} distro import` | 3, 6, 7, 11, 30 |
+| `{{bin}} distro export` | 3, 6, 7, 11, 30 |
+| `{{bin}} distro import` | 3, 6, 7, 11, 30 |
 | `{{bin}} distro remove` | 3, 6, 11, 30 |
-| `{{bin}} docs` e `{{bin}} completion` | nenhum |
+| `{{bin}} list` | 3, 6, 11 |
+| `{{bin}} check` | 3, 6, 10, 11 |
+| `{{bin}} docs` | nenhum |
+| `{{bin}} completion` | nenhum |
 
 ## No PowerShell
 

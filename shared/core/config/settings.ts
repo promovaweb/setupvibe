@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { paths, exists, ensureBaseDir } from "./paths.ts";
 import { classifyFsError, error } from "../app/errors.ts";
 import { ExitCode } from "../app/exit-codes.ts";
+import { currentEditionId, type EditionId } from "../app/edition.ts";
 
 /** Type accepted by a settings key. */
 export type SettingType = "string" | "number" | "boolean" | "enum";
@@ -30,6 +31,23 @@ export const STANDARD_TABS = ["overview", "inventory", "user", "doctor", "logs",
 /** Extra tabs: `wsl` on the Windows and WSL editions, `qemu` on Omarchy. */
 export const VIRTUAL_TABS = ["wsl", "qemu"] as const;
 
+/**
+ * Tabs the WSL edition leaves out: Inventory, User and Doctor run commands of
+ * the Linux stack (install, remove, user, doctor --fix) that the Windows host
+ * edition does not have. Its own WSL screen holds the doctor of the host.
+ */
+export const WSL_HIDDEN_TABS: readonly string[] = ["inventory", "user", "doctor"];
+
+/** Tabs of the WSL edition: the standard ones it keeps and its WSL screen. */
+export function wslTabs(): string[] {
+  return [...STANDARD_TABS.filter((tab) => !WSL_HIDDEN_TABS.includes(tab)), "wsl"];
+}
+
+/** Values of `tui.initialTab` in an edition: the WSL edition accepts only its tabs; the others keep the whole list. */
+export function initialTabValues(id: EditionId = currentEditionId()): string[] {
+  return id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...VIRTUAL_TABS];
+}
+
 /** Schema of the keys the skeleton recognizes. */
 export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
   {
@@ -49,8 +67,8 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     key: "tui.initialTab",
     type: "enum",
     default: "overview",
-    values: [...STANDARD_TABS, ...VIRTUAL_TABS],
-    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy; elsewhere they open the Home.",
+    get values() { return initialTabValues(); },
+    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy; elsewhere they open the Home. The WSL edition accepts only overview, logs, tailscale, machine, about and wsl.",
   },
   {
     key: "tui.language",

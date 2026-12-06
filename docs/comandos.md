@@ -231,9 +231,9 @@ setupvibe <edição> tui [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy) | `tui.initialTab` / `overview` | não | R, M, W, WS, O, L, S | Abre a TUI no módulo escolhido. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy) | `tui.initialTab` / `overview` | não | R, M, W, WS, O, L, S | Abre a TUI no módulo escolhido. A WSL aceita só `overview`, `logs`, `tailscale`, `machine`, `about` e `wsl`. |
 
-Códigos de saída `0`, `1`, `2`, `8`.
+Códigos de saída `0`, `1`, `2`, `8`, `11`, `12`.
 
 #### Exemplo
 
@@ -255,7 +255,7 @@ setupvibe <edição> system [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--no-update-check` | – | flag | `false` | não | R, M, W, WS, O, L, S | Pula a consulta de atualização. |
 
-Códigos de saída `0`, `1`, `2`, `11`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -337,7 +337,6 @@ setupvibe <edição> init [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | M, W | Mostra o plano antes da execução. |
 | `--non-interactive` | – | flag | `false` | não | M, W | Executa sem caixas de diálogo. |
-| `--yes` | – | flag | `false` | não | M, W | Confirma a configuração. A elevação também exige `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | não | M, W | Permite operações do sistema que pedem sudo ou UAC. |
 | `--config` `<file>` | – | texto | – | não | M, W | Respostas em JSON com `git.name` e `git.email` opcionais. |
 
@@ -391,22 +390,22 @@ setupvibe <edição> auto [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R, M, O, L, S (efeito em S) | Escolhe a conta de trabalho para a fase iniciada por root. |
-| `--password-stdin` | – | flag | `false` | não | R, M, O, L, S (efeito em S) | Lê do pipe uma linha com a senha local da nova conta. |
-| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R, M, O, L, S (efeito em S) | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R, O, L, S (efeito em S) | Escolhe a conta de trabalho para a fase iniciada por root. |
+| `--password-stdin` | – | flag | `false` | não | R, O, L, S (efeito em S) | Lê do pipe uma linha com a senha local da nova conta. |
+| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R, O, L, S (efeito em S) | Lê a chave pública OpenSSH como texto ou de um arquivo. |
 | `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R, M, O, L, S | Define o nome na identidade Git. |
 | `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R, M, O, L, S | Define o e-mail na identidade Git. |
 | `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / lista completa | não | R, M, W, O, L, S | Seleciona um perfil da lista de itens. |
 | `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | R, M, W, O, L, S | Adiciona os IDs indicados, separados por vírgulas. |
 | `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | R, M, W, O, L, S | Retira os IDs indicados, separados por vírgulas. |
 | `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R, M, O, L, S | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, M, O, L, S (efeito em S) | Inicia o Swarm como manager na edição Server. |
-| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, M, O, L, S (efeito em S) | Usa o token de ingresso no Swarm na edição Server. |
-| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | com `--join` no Server | R, M, O, L, S (efeito em S) | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, O, L, S (efeito em S) | Inicia o Swarm como manager na edição Server. |
+| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, O, L, S (efeito em S) | Usa o token de ingresso no Swarm na edição Server. |
+| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | com `--join` no Server | R, O, L, S (efeito em S) | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. |
 | `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R, M, O, L, S | Define o fuso horário, como `America/Sao_Paulo`. |
 | `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | R, M, O, L, S | Reinicia quando necessário e agenda a retomada. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, M, O, L, S (efeito em S) | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, M, O, L, S (efeito em S) | Ativa a cifragem de tráfego da rede overlay do Swarm. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, O, L, S (efeito em S) | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, O, L, S (efeito em S) | Ativa a cifragem de tráfego da rede overlay do Swarm. |
 | `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | R, M, O, L, S | Inicia o PM2 e as aplicações salvas durante o boot. |
 | `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | R, M, O, L, S | Ativa o Tailscale SSH após conectar à tailnet. |
 | `--config` `<file>` | – | texto | – | não | R, M, W, O, L, S | Lê as respostas do arquivo JSON sem segredos. |
@@ -416,9 +415,8 @@ setupvibe <edição> auto [options]
 | `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, L, S | Exibe a saída completa das etapas. |
 | `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, L, S | Reutiliza downloads do diretório indicado. |
 | `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, L, S | Carrega o arquivo PEM de certificados adicionais. |
-| `--skip-network-check` | – | flag | `false` | não | L, S, O, R | Uso interno. Pula a verificação de rede e relógio. |
+| `--skip-network-check` | – | flag | `false` | não | L, S, O, R, M | Pula a checagem de rede e relógio, para espelhos e caches offline; os downloads ainda precisam das fontes. |
 | `--non-interactive` | – | flag | `false` | não | W | Executa sem caixas de diálogo. |
-| `--yes` | – | flag | `false` | não | W | Confirma a configuração. A elevação também exige `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | não | W | Permite operações do sistema que pedem sudo ou UAC. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `14`, `20`, `30`, `130`.
@@ -444,10 +442,10 @@ setupvibe <edição> list [options]
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<id>` | – | texto | todas | não | R, M, W, O, L, S | Filtra a lista por categoria. |
-| `--check` | – | flag | `false` | não | R, M, W, O, L, S | Executa as verificações dos itens selecionados. |
+| `--check` | – | flag | `false` | não | R, M, O, L, S | Executa as verificações dos itens selecionados. |
 | `--available` | – | flag | `false` | não | WS | Lista as imagens oferecidas para instalação. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Exemplo
 
@@ -483,10 +481,9 @@ setupvibe <edição> install <items>... [options]
 | `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, L, S | Reutiliza downloads do diretório indicado. |
 | `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, L, S | Carrega o arquivo PEM de certificados adicionais. |
 | `--non-interactive` | – | flag | `false` | não | W | Executa sem caixas de diálogo. |
-| `--yes` | – | flag | `false` | não | W | Confirma a configuração. A elevação também exige `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | não | W | Permite operações do sistema que pedem sudo ou UAC. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `13`, `20`, `30`, `130`.
+Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `20`, `30`, `130`.
 
 #### Exemplo
 
@@ -520,7 +517,7 @@ setupvibe <edição> remove <items>... [options]
 | `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | R, M, W, O, L, S | Confirma a operação sem perguntar. |
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `6`, `10`, `11`, `13`, `130`.
+Códigos de saída `0`, `1`, `2`, `6`, `10`, `11`, `12`, `13`, `130`.
 
 #### Exemplo
 
@@ -554,7 +551,7 @@ setupvibe <edição> update [options]
 | `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, W, O, L, S | Reutiliza downloads do diretório indicado. |
 | `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, W, O, L, S | Carrega o arquivo PEM de certificados adicionais. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
+Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `12`, `13`, `130`.
 
 #### Exemplo
 
@@ -578,7 +575,7 @@ setupvibe <edição> check [items]... [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `items` | – | texto (repetível) | seleção / `essencial` | não | R, M, W, O, L, S | IDs dos itens cujas versões você quer conferir. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`.
 
 #### Exemplo
 
@@ -596,7 +593,7 @@ setupvibe <edição> shell <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -619,7 +616,7 @@ setupvibe <edição> shell apply [options]
 | `--dry-run` | – | flag | `false` | não | R, M, O, L, S | Mostra o plano antes da execução. |
 | `--preset` `<name>` | – | texto | configuração existente ou padrão da edição | não | R, M, O, L, S | Aplica um preset disponível em `starship preset --list`. |
 
-Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`, `13`.
 
 #### Exemplo
 
@@ -641,7 +638,7 @@ setupvibe <edição> shell remove [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | R, M, O, L, S | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `10`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`.
 
 #### Exemplo
 
@@ -664,7 +661,7 @@ setupvibe <edição> migrate [options]
 | `--dry-run` | – | flag | `false` | não | R, M, W, L, S | Mostra o plano antes da execução. |
 | `--remove-legacy` `<items>` | – | texto | – | não | R, M, W, L, S | Seleciona duplicatas da versão 1 para remoção sem terminal. `go`, `rbenv`, `npm-global`, `nodesource`, `all`. |
 
-Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`, `13`.
 
 #### Exemplo
 
@@ -687,7 +684,7 @@ setupvibe <edição> upgrade [options]
 | `--check` | – | flag | `false` | não | R, M, W, WS, O, L, S | Consulta a versão disponível e encerra antes de substituir o binário. |
 | `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | não | R, M, W, WS, O, L, S | Seleciona o canal de releases consultado. |
 
-Códigos de saída `0`, `1`, `2`, `5`, `7`, `11`.
+Códigos de saída `0`, `1`, `2`, `5`, `7`, `11`, `12`.
 
 #### Exemplo
 
@@ -711,7 +708,7 @@ setupvibe <edição> skill -- [args]... [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `args` | – | texto (repetível) | – | não | L, S | Argumentos posicionais do CLI de skills após `--`. |
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -740,7 +737,7 @@ setupvibe <edição> skill list [id] [options]
 | `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | R, M, W, O | Agente que lê a skill. |
 | `--scope` `<scope>` | – | `project`, `user` | `project` | não | R, M, W, O | Projeto da pasta atual ou conta da sessão. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`, `12`.
 
 #### Exemplo
 
@@ -874,7 +871,7 @@ setupvibe <edição> report [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--output` `<file>` | – | texto | stdout | não | R, M, W, WS, O, L, S | Grava o relatório no arquivo indicado. |
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -892,7 +889,7 @@ setupvibe <edição> self <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -917,7 +914,7 @@ setupvibe <edição> self uninstall [options]
 | `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | R, M, W, O, L, S | Confirma a operação sem perguntar. |
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `10`, `13`, `130`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`, `13`, `130`.
 
 #### Exemplo
 
@@ -937,7 +934,7 @@ setupvibe <edição> ssh <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -985,7 +982,7 @@ setupvibe <edição> ssh key <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -1073,7 +1070,7 @@ setupvibe wsl distro <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`.
 
 #### Exemplo
 
@@ -1340,7 +1337,7 @@ Crie e opere máquinas virtuais Debian com KVM na Omarchy.
 setupvibe <edição> qemu <subcommand> [options]
 ```
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -1356,7 +1353,7 @@ Confira KVM, os programas exigidos, a memória e o disco.
 setupvibe <edição> qemu doctor
 ```
 
-Códigos de saída `0`, `1`, `2`, `3`, `11`.
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`.
 
 #### Exemplo
 
@@ -1378,7 +1375,7 @@ setupvibe <edição> qemu init [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`, `30`.
 
 #### Exemplo
 
@@ -1394,7 +1391,7 @@ Consulte e baixe as mídias de instalação Debian para o QEMU.
 setupvibe <edição> qemu iso <subcommand>
 ```
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -1410,7 +1407,7 @@ Liste as mídias Debian no cache.
 setupvibe <edição> qemu iso list
 ```
 
-Códigos de saída `0`, `1`, `2`, `3`, `11`.
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`.
 
 #### Exemplo
 
@@ -1438,7 +1435,7 @@ setupvibe <edição> qemu iso fetch debian [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`, `14`, `30`.
 
 #### Exemplo
 
@@ -1454,7 +1451,7 @@ Gerencie as máquinas virtuais Debian com KVM.
 setupvibe <edição> qemu vm <subcommand> [options]
 ```
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -1470,7 +1467,7 @@ Liste as definições ativas e o estado de cada VM.
 setupvibe <edição> qemu vm list
 ```
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Exemplo
 
@@ -1492,7 +1489,7 @@ setupvibe <edição> qemu vm status <name>
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Exemplo
 
@@ -1525,7 +1522,7 @@ setupvibe <edição> qemu vm create <name> [options]
 | `--ssh-port` `<port>` | – | inteiro de 1024 a 65535 | primeira livre a partir de 2222 | não | O | Porta de `127.0.0.1` encaminhada ao SSH do convidado. |
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `14`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`, `14`, `30`.
 
 #### Exemplo
 
@@ -1553,7 +1550,7 @@ setupvibe <edição> qemu vm start <name> [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`, `30`.
 
 #### Exemplo
 
@@ -1581,7 +1578,7 @@ setupvibe <edição> qemu vm stop <name> [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`, `30`.
 
 #### Exemplo
 
@@ -1609,7 +1606,7 @@ setupvibe <edição> qemu vm eject <name> [--dry-run]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`, `30`.
 
 #### Exemplo
 
@@ -1631,7 +1628,7 @@ setupvibe <edição> qemu vm console <name>
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `8`, `11`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `8`, `11`, `12`.
 
 #### Exemplo
 
@@ -1692,7 +1689,7 @@ setupvibe <edição> qemu vm remove <name> --confirm <name> [options]
 | `--delete-disk` | – | flag | `false` | não | O | Apaga também o disco e a pasta da VM. |
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`, `30`.
 
 #### Exemplo
 
@@ -1708,7 +1705,7 @@ Consulte e gerencie o pack Promovaweb da Omarchy.
 setupvibe <edição> pack <subcommand> [options]
 ```
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -1724,7 +1721,7 @@ Liste os packs e os componentes de cada um.
 setupvibe <edição> pack list
 ```
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -1746,7 +1743,7 @@ setupvibe <edição> pack show <pack>
 | --- | --- | --- | --- | --- | --- | --- |
 | `pack` | – | `promovaweb` | – | sim | O | Identificador do pack. |
 
-Códigos de saída `0`, `1`, `2`, `6`.
+Códigos de saída `0`, `1`, `2`, `6`, `11`, `12`.
 
 #### Exemplo
 
@@ -1776,7 +1773,7 @@ setupvibe <edição> pack install <pack> [options]
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano e os conflitos antes de gravar. |
 | `--backup-existing` | – | flag | `false` | não | O | Guarda no recibo e substitui um arquivo diferente no destino. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`, `14`, `30`.
 
 #### Exemplo
 
@@ -1805,7 +1802,7 @@ setupvibe <edição> pack update <pack> [options]
 | `--component` `<ids>` | – | texto | todos | não | O | IDs de componentes separados por vírgula: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano e os conflitos antes de gravar. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`, `14`, `30`.
 
 #### Exemplo
 
@@ -1834,7 +1831,7 @@ setupvibe <edição> pack remove <pack> [options]
 | `--component` `<ids>` | – | texto | todos | não | O | IDs de componentes separados por vírgula: `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux`. |
 | `--dry-run` | – | flag | `false` | não | O | Mostra o plano e os conflitos antes de gravar. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `14`, `30`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`, `14`, `30`.
 
 #### Exemplo
 
@@ -1854,7 +1851,7 @@ setupvibe <edição> user <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -1876,7 +1873,7 @@ setupvibe <edição> user list [name] [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | texto | todas as contas | não | R, O, L, S | Nome da conta Linux. |
 
-Códigos de saída `0`, `1`, `2`, `6`, `11`.
+Códigos de saída `0`, `1`, `2`, `6`, `11`, `12`.
 
 #### Exemplo
 
@@ -1908,7 +1905,7 @@ setupvibe <edição> user create [name] [options]
 | `--password-stdin` | – | flag | `false` | não | R, O, L, S | Lê do pipe uma linha com a senha local da nova conta. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`, `130`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`, `13`, `130`.
 
 #### Exemplo
 
@@ -1937,7 +1934,7 @@ setupvibe <edição> user sudo <name> [options]
 | `--nopasswd` | – | flag | `false` | não | R, O, L, S | Concede sudo sem senha. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`, `13`.
 
 #### Exemplo
 
@@ -1966,7 +1963,7 @@ setupvibe <edição> user nopasswd <name> [options]
 | `--remove` | – | flag | `false` | não | R, O, L, S | Retira a regra de sudo sem senha criada pelo SetupVibe. |
 | `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`, `13`.
 
 #### Exemplo
 
@@ -1984,7 +1981,7 @@ setupvibe <edição> security <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -2009,7 +2006,7 @@ setupvibe <edição> security apply [options]
 | `--dry-run` | – | flag | `false` | não | L, S | Mostra o plano antes da execução. |
 | `--confirm-security` | – | flag | `false` | não | L, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
 
-Códigos de saída `0`, `1`, `2`, `10`, `11`, `13`, `130`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`, `13`, `130`.
 
 #### Exemplo
 
@@ -2031,7 +2028,7 @@ setupvibe <edição> security remove [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | L, S | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `10`, `13`.
+Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `12`, `13`.
 
 #### Exemplo
 
@@ -2049,7 +2046,7 @@ setupvibe <edição> about [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -2067,7 +2064,7 @@ setupvibe <edição> config <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Exemplo
 
@@ -2085,7 +2082,7 @@ setupvibe <edição> config list [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Exemplo
 
@@ -2107,7 +2104,7 @@ setupvibe <edição> config get <key> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `key` | – | texto | – | sim | R, M, W, WS, O, L, S | Chave de preferência em notação de ponto, como `output.format`. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Exemplo
 
@@ -2130,7 +2127,7 @@ setupvibe <edição> config set <key> <value> [options]
 | `key` | – | texto | – | sim | R, M, W, WS, O, L, S | Chave de preferência em notação de ponto, como `output.format`. |
 | `value` | – | texto | – | sim | R, M, W, WS, O, L, S | Valor como texto. Para booleanos, use `true/false`, `yes/no`, `1/0` ou `on/off`. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Exemplo
 
@@ -2152,7 +2149,7 @@ setupvibe <edição> config unset <key> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `key` | – | texto | – | sim | R, M, W, WS, O, L, S | Chave de preferência em notação de ponto, como `output.format`. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Exemplo
 
@@ -2170,7 +2167,7 @@ setupvibe <edição> config path [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -2188,7 +2185,7 @@ setupvibe <edição> config schema [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -2210,7 +2207,7 @@ setupvibe <edição> config export [file] [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `file` | – | texto | stdout | não | R, M, W, O, L, S | Caminho do arquivo de respostas exportado. |
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -2239,7 +2236,7 @@ setupvibe <edição> config import <file> [options]
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra o plano antes da execução. |
 | `--confirm-security` | – | flag | `false` | não | R, M, W, O, L, S (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
+Códigos de saída `0`, `1`, `2`, `3`, `10`, `11`, `12`, `13`, `130`.
 
 #### Exemplo
 
@@ -2257,7 +2254,7 @@ setupvibe <edição> credentials <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Exemplo
 
@@ -2285,7 +2282,7 @@ setupvibe <edição> credentials set <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--stdin` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lê o valor da primeira linha de stdin, inclusive em um terminal interativo. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Exemplo
 
@@ -2313,7 +2310,7 @@ setupvibe <edição> credentials get <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--reveal` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o valor completo. O JSON usa o campo `value`. |
 
-Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Exemplo
 
@@ -2331,7 +2328,7 @@ setupvibe <edição> credentials list [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Exemplo
 
@@ -2353,7 +2350,7 @@ setupvibe <edição> credentials remove <name> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `name` | – | texto | – | sim | R, M, W, WS, O, L, S | Nome da credencial. Use minúsculas, números, ponto, hífen e sublinhado. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `3`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Exemplo
 
@@ -2371,7 +2368,7 @@ setupvibe <edição> credentials status [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -2393,7 +2390,7 @@ setupvibe <edição> credentials clear [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--yes` | `-y` | flag | `false` | sem confirmação interativa | R, M, W, WS, O, L, S | Confirma a operação sem perguntar. |
 
-Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Exemplo
 
@@ -2415,7 +2412,7 @@ setupvibe <edição> credentials rotate-key [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--from-env` | – | flag | `false` | não | R, M, W, WS, O, L, S | Usa os 64 dígitos hexadecimais de `SETUPVIBE_MASTER_KEY` como nova chave e lê a atual de `master.key`. |
 
-Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `130`.
+Códigos de saída `0`, `1`, `2`, `4`, `6`, `7`, `11`, `12`, `130`.
 
 #### Exemplo
 
@@ -2447,7 +2444,7 @@ setupvibe linux mcp --list --json
 
 ### `mcp install`
 
-Configure o servidor MCP nos clientes Claude Code, Codex e OpenCode encontrados.
+Configure o servidor MCP nos clientes Claude Code, Codex e OpenCode encontrados. O servidor fica registrado com a edição ativa, como `setupvibe linux mcp`.
 
 ```bash
 setupvibe <edição> mcp install [options]
@@ -2459,7 +2456,7 @@ setupvibe <edição> mcp install [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `10`.
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`.
 
 #### Exemplo
 
@@ -2515,7 +2512,6 @@ setupvibe <edição> doctor [options]
 | `--repair-windows` | – | flag | `false` | não | R, W, O, L, S (executa no Windows) | Executa o reparo do Windows em PowerShell elevado. |
 | `--dry-run` | – | flag | `false` | não | R, M, W, O, L, S | Mostra as etapas de `--fix` ou `--repair-windows` sem aplicá-las. |
 | `--non-interactive` | – | flag | `false` | não | M, W | Executa sem caixas de diálogo. |
-| `--yes` | – | flag | `false` | não | M, W | Confirma a configuração. A elevação também exige `--allow-elevation`. |
 | `--allow-elevation` | – | flag | `false` | não | M, W | Permite operações do sistema que pedem sudo ou UAC. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `20`, `30`.
@@ -2558,7 +2554,7 @@ setupvibe server swarm <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`.
 
 #### Exemplo
 
@@ -2586,7 +2582,7 @@ setupvibe server swarm token [role] [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `--rotate` | – | flag | `false` | não | S | Gera outro token e invalida o anterior. |
 
-Códigos de saída `0`, `1`, `2`, `3`.
+Códigos de saída `0`, `1`, `2`, `3`, `11`.
 
 #### Exemplo
 
@@ -2604,7 +2600,7 @@ setupvibe remote tailscale <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -2622,7 +2618,7 @@ setupvibe remote tailscale status [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Exemplo
 
@@ -2640,7 +2636,7 @@ setupvibe remote tailscale netcheck [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `5`.
+Códigos de saída `0`, `1`, `2`, `5`, `11`, `12`.
 
 #### Exemplo
 
@@ -2658,7 +2654,7 @@ setupvibe remote tailscale login [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`.
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 #### Exemplo
 
@@ -2676,7 +2672,7 @@ setupvibe remote tailscale serve <subcomando> [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
@@ -2694,7 +2690,7 @@ setupvibe remote tailscale serve list [options]
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `3`.
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`.
 
 #### Exemplo
 
@@ -2719,7 +2715,7 @@ setupvibe remote tailscale serve add --port <porta> [options]
 | `--port` `<porta>` | – | texto | – | sim | R | Porta HTTP do serviço em `127.0.0.1`, de 1 a 65535. |
 | `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `7`.
+Códigos de saída `0`, `1`, `2`, `3`, `7`, `11`, `12`.
 
 #### Exemplo
 
@@ -2743,7 +2739,7 @@ setupvibe remote tailscale serve remove --path <rota> [options]
 | `--http` | – | flag | `false` | não | R | Seleciona a rota no listener HTTP da porta 80. |
 | `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `7`.
+Códigos de saída `0`, `1`, `2`, `3`, `7`, `11`, `12`.
 
 #### Exemplo
 

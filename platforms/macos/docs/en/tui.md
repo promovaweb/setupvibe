@@ -72,7 +72,7 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Inventory | `i` | installs the marked items, or the current one |
 | Inventory | `r` | removes the marked items, or the current one |
 | Users | `n`, `s`, `↑`, `↓`, `u` | Linux only: create an account, grant sudo, choose the account and refresh. On macOS the module has no keys of its own |
-| Doctor | `f` | runs `{{bin}} doctor --fix --json` |
+| Doctor | `f` | asks for confirmation; the second `f` runs `{{bin}} doctor --fix --allow-elevation --json` |
 | Doctor | `u` | runs the check again |
 | Logs | `j` `k`, `↓` `↑` | changes the run shown on the right |
 | Tailscale | `j` `k`, `↓` `↑` | chooses the tailnet machine |
@@ -111,7 +111,7 @@ In Inventory, the first `i` or `r` builds the plan with `--dry-run` and shows th
 
 ![Create user dialog on macOS](../../../../docs/images/tui/en/macos-criar-usuario.png)
 
-**Doctor.** The shared findings, the same as the Linux edition, grouped into problems, warnings and passed items, with the command that solves each one. The `f` key runs the native macOS `doctor --fix`, without `--allow-elevation`; so the screen list may differ from the units of `{{bin}} doctor` in the CLI, which checks the Command Line Tools, Homebrew and the Tailscale session.
+**Doctor.** The shared findings, the same as the Linux edition, grouped into problems, warnings and passed items, with the command that solves each one. The `f` key asks for confirmation, because the repairs may use sudo: the first press shows the notice, the second runs the native macOS `doctor --fix --allow-elevation` and any other key cancels. The screen list may differ from the units of `{{bin}} doctor` in the CLI, which checks the Command Line Tools, Homebrew and the Tailscale session.
 
 ![macOS Doctor: problems, warnings and the command that fixes each](../../../../docs/images/tui/en/macos-doctor.png)
 

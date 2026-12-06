@@ -14,14 +14,13 @@ The TUI opens on the **Home** (`overview`), a bento grid with one card per modul
 
 | Number and module | Id | What the card summarizes |
 | --- | --- | --- |
-| 1 Inventory | `inventory` | the edition's single item, `wsl`, with its status |
-| 2 Users | `user` | the current account and the sudo state, read with Linux tools |
-| 3 Doctor | `doctor` | the general SetupVibe findings |
-| 4 Logs | `logs` | the last run and the failed events |
-| 5 Tailscale | `tailscale` | state, IP, tailnet and online machines of the Windows client |
-| 6 Machine | `machine` | host CPU, RAM and processes |
-| 7 About | `about` | version, edition, update, system and language |
-| 8 WSL | `wsl` | registered distributions, how many are running and up to five names; it sits on the first row, twice as wide |
+| 1 Logs | `logs` | the last run and the failed events |
+| 2 Tailscale | `tailscale` | state, IP, tailnet and online machines of the Windows client |
+| 3 Machine | `machine` | host CPU, RAM and processes |
+| 4 About | `about` | version, edition, update, system and language |
+| 5 WSL | `wsl` | registered distributions, how many are running and up to five names; it sits on the first row, next to Machine, twice as wide |
+
+WSL does not have the Inventory, Users and Doctor modules of the other editions: the host has no `install` or `remove`, the accounts live inside the distribution and the WSL diagnosis is in the WSL module. The first grid row holds Machine and WSL; the second, Tailscale, Logs and About. The next step strip points to the WSL module.
 
 With no registered distribution, the WSL card shows `○ No distribution. Open to install Debian.`
 
@@ -40,7 +39,7 @@ With no registered distribution, the WSL card shows `○ No distribution. Open t
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | on the Home, moves between cards |
 | `enter` | on the Home, opens the selected card |
 | `u` | on the Home, rereads the state and refreshes the cards |
-| `1` to `8` | opens the module with that number, from anywhere |
+| `1` to `5` | opens the module with that number, from anywhere |
 | `esc` | back to the Home; does nothing on the Home |
 | `E` | opens the edition menu |
 | `L` | switches the language (PT · EN) |
@@ -58,20 +57,6 @@ With the help open, only `?`, `esc` and `q` act. While a WSL action runs, only t
 
 | Module | Key | Action |
 | --- | --- | --- |
-| Inventory | `c` | moves focus to the categories panel |
-| Inventory | `f` | moves focus to the tools panel |
-| Inventory | `j` `k` | moves in the focused panel |
-| Inventory | `space` | marks or unmarks the item |
-| Inventory | `a` | marks every visible item |
-| Inventory | `s` | cycles the filter between all, to install, installed and problems |
-| Inventory | `i` | builds the install plan; in WSL, the edition refuses with 2 |
-| Inventory | `r` | builds the removal plan; in WSL, the edition refuses with 2 |
-| Users | `↑` `↓` | picks a user |
-| Users | `n` | opens the new user form |
-| Users | `s` | grants sudo to the picked user |
-| Users | `u` | rereads the list |
-| Doctor | `f` | applies the safe fixes |
-| Doctor | `u` | runs the check again |
 | Logs | `j` `k` | changes the run shown |
 | Tailscale | `j` `k` | picks the tailnet machine |
 | Tailscale | `n` | runs the network test (`netcheck`) |
@@ -88,8 +73,6 @@ With the help open, only `?`, `esc` and `q` act. While a WSL action runs, only t
 | WSL | `s` | in the plan, confirms and runs |
 | WSL | `Esc`, `n`, `Backspace` | in the plan, cancels |
 | WSL | `Enter`, `u`, `Esc` | in the result, back to the list |
-
-![WSL Inventory help, with the screen keys](../../../../docs/images/tui/en/wsl-ajuda.png)
 
 ## The WSL module
 
@@ -141,33 +124,7 @@ Every action that changes the host first shows the plan with the equivalent CLI 
 
 ## The other modules in WSL
 
-**Inventory.** Shows the `wsl` item, in the `system` category. The `i` and `r` keys call this edition's `install` and `remove`, which do not exist on the host: the result is the refusal with 2. To enable WSL, use `init` or the WSL module.
-
-![WSL Inventory: categories on the left, tools and item details](../../../../docs/images/tui/en/wsl-inventario-categorias.png)
-
-![WSL Inventory with one item marked to install](../../../../docs/images/tui/en/wsl-inventario.png)
-
-![WSL Inventory with the status filter on to install](../../../../docs/images/tui/en/wsl-inventario-filtro.png)
-
-![WSL install plan: --dry-run steps before confirming](../../../../docs/images/tui/en/wsl-plano.png)
-
-![WSL install in progress, with the meter and the log steps](../../../../docs/images/tui/en/wsl-progresso.png)
-
-![WSL install result, done](../../../../docs/images/tui/en/wsl-resultado.png)
-
-**Users.** Reads accounts with `getent`, `id` and `sudo`, Linux tools that Windows lacks; on the host, the list stays empty or shows an error. Distribution accounts are created by `distro provision`.
-
-![WSL Users: Linux accounts and the working user checklist](../../../../docs/images/tui/en/wsl-usuarios.png)
-
-![Account details of ana on WSL: groups, sudo and password](../../../../docs/images/tui/en/wsl-ficha.png)
-
-![Create user dialog on WSL](../../../../docs/images/tui/en/wsl-criar-usuario.png)
-
-**Doctor.** Shows the general SetupVibe findings, not the WSL diagnosis. For the WSL state, use the WSL module (Diagnose host) or `{{bin}} doctor`.
-
-![WSL Doctor: problems, warnings and the command that fixes each](../../../../docs/images/tui/en/wsl-doctor.png)
-
-**Logs.** The runs in `~/.setupvibe/logs`, such as those of `mcp install`.
+**Logs.** The runs in `~/.setupvibe/logs`, such as those of `mcp install`. With no run, the screen says that SetupVibe plans on this host, such as `mcp install`, write their run log there.
 
 ![WSL Logs: runs and the events of the selected one](../../../../docs/images/tui/en/wsl-logs.png)
 

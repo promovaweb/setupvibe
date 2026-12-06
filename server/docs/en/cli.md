@@ -283,6 +283,8 @@ Requires a TTY on stdin and stdout. No sudo is needed.
 Without a TTY: `NO_TTY` (8), with the hint to use
 `--help`.
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 It is the same mode opened by `{{bin}}` with no arguments. `--tab`
@@ -355,6 +357,8 @@ None. It may run as root.
 
 Unsupported system: `UNSUPPORTED_SYSTEM` (11),
 with the reason in the text and in `unsupportedReason`.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -489,29 +493,29 @@ None.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | R, M, O, L, S | Optional working user for root Server runs: created with sudo, then auto continues as that user. |
-| `--password-stdin` | – | flag | `false` | no | R, M, O, L, S | Read the new Linux account password as one line from a pipe. |
-| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | R, M, O, L, S | SSH public key for the working user. |
+| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | R, O, L, S | Optional working user for root Server runs: created with sudo, then auto continues as that user. |
+| `--password-stdin` | – | flag | `false` | no | R, O, L, S | Read the new Linux account password as one line from a pipe. |
+| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | R, O, L, S | SSH public key for the working user. |
 | `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | R, M, O, L, S | Git `user.name`. |
 | `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | R, M, O, L, S | Git `user.email`. |
 | `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / all items | no | R, M, W, O, L, S | Inventory profile; the whole inventory when omitted. |
 | `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | R, M, W, O, L, S | Comma-separated items to add. |
 | `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | R, M, W, O, L, S | Comma-separated items to leave out. |
 | `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, L, S | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, M, O, L, S | initialize Docker Swarm as manager. |
-| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, M, O, L, S | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
-| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | no | R, M, O, L, S | Swarm advertise address, or the manager address with `--join`. Required with `--join` on Server. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, O, L, S | initialize Docker Swarm as manager. |
+| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, O, L, S | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
+| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | no | R, O, L, S | Swarm advertise address, or the manager address with `--join`. Required with `--join` on Server. |
 | `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, L, S | Time zone, such as America/Sao_Paulo. |
 | `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | R, M, O, L, S | Restart when needed and resume automatically. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, M, O, L, S | Keep the sudo rule without password created by auto. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, M, O, L, S | encrypt the traffic of the overlay network. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, O, L, S | Keep the sudo rule without password created by auto. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, O, L, S | encrypt the traffic of the overlay network. |
 | `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | R, M, O, L, S | Start PM2 and its saved apps at boot. |
 | `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | R, M, O, L, S | Turn on Tailscale SSH after joining the tailnet. |
 | `--config` `<file>` | – | text | – | no | R, M, W, O, L, S | Answers file in the `config export` format, without secrets. |
 | `--plan` `<file>` | – | text | – | no | R, M, W, O, L, S | Write the plan as JSON to a file and exit without changes. |
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Print the plan without changing anything. |
 | `--confirm-security` | – | flag | `false` | no | R, M, O, L, S | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
-| `--skip-network-check` | – | flag | `false` | no | R, M, O, L, S | Internal. Skip the network and clock check. |
+| `--skip-network-check` | – | flag | `false` | no | R, M, O, L, S | Skips the network and clock check, for offline mirrors and caches; the downloads still need their sources. |
 | `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, L, S | Show the full output of every command as it runs. |
 | `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, L, S | Reuse downloads from this folder across runs and machines. |
 | `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, L, S | Extra CA bundle for corporate networks. |
@@ -607,7 +611,7 @@ None.
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<id>` | – | text | all | no | R, M, W, O, L, S | Shows only the given inventory category. |
-| `--check` | – | flag | `false` | no | R, M, W, O, L, S | Also runs the check of each selected item. |
+| `--check` | – | flag | `false` | no | R, M, O, L, S | Also runs the check of each selected item. |
 
 #### Output
 
@@ -628,6 +632,8 @@ None. It does not require init.
 #### Refusals and exit codes
 
 Unsupported system: `UNSUPPORTED_SYSTEM` (11).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -720,6 +726,8 @@ check failed: `PARTIAL` (10). sudo asks for a password: `SUDO_PASSWORD` (13). Wi
 and without a terminal: `USAGE` (2); a negative answer to the confirmation:
 `INTERRUPTED` (130).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 An item that already passes its check is skipped unless `--force`.
@@ -802,6 +810,8 @@ selected dependent without `--force`: `USAGE` (2). Unknown external tool:
 `NOT_FOUND` (6). A step failed: `PARTIAL` (10). Unsupported system:
 `UNSUPPORTED_SYSTEM` (11). sudo asks for a password and none can be obtained:
 `SUDO_PASSWORD` (13).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -887,6 +897,8 @@ for a password: `SUDO_PASSWORD` (13). With a graphical session, a security chang
 and without a terminal: `USAGE` (2); a negative answer to the confirmation:
 `INTERRUPTED` (130).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 It does not query new versions on the internet: it compares the
@@ -956,6 +968,8 @@ None beyond what the item itself requires.
 Unknown item: `USAGE` (2). Item missing or on the
 wrong version: `PARTIAL` (10). Unsupported system: `UNSUPPORTED_SYSTEM` (11).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 Without arguments it uses the selection; without a selection it
@@ -1024,6 +1038,8 @@ The login shell change uses sudo when needed.
 
 Invalid subcommand: `USAGE` (2). A step failed:
 `PARTIAL` (10).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -1101,6 +1117,8 @@ Uses sudo for `chsh` when needed. Does not require a TTY.
 Unsupported system: `UNSUPPORTED_SYSTEM` (11). A
 step failed: `PARTIAL` (10). sudo asks for a password: `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 The block is replaced as a whole on every run. Your lines go to
@@ -1170,6 +1188,8 @@ None beyond writing to the files in your home.
 #### Refusals and exit codes
 
 A step failed: `PARTIAL` (10).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -1247,6 +1267,8 @@ a removal requires it.
 Unknown value in `--remove-legacy`: `USAGE` (2).
 Unsupported system: `UNSUPPORTED_SYSTEM` (11). A step failed: `PARTIAL` (10).
 sudo asks for a password: `SUDO_PASSWORD` (13).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -1327,6 +1349,8 @@ Network failure or unexpected response:
 Running from source: `USAGE` (2). Platform without a release binary:
 `UNSUPPORTED_SYSTEM` (11). Invalid Sigstore signature: `NETWORK_OR_API` (5).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 It replaces compiled binaries only. The release must list the
@@ -1396,6 +1420,8 @@ folder. No root.
 
 Skills CLI failure: `GENERIC_ERROR` (1). Invalid
 argument for the binary: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -1468,6 +1494,8 @@ None. It may run as root. Does not require a TTY.
 Write failure: `PERMISSION` (7). No other refusal
 is expected.
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 The report includes the system, the doctor findings, the items,
@@ -1535,6 +1563,8 @@ Uses sudo for the rule in `/etc/sudoers.d/`.
 #### Refusals and exit codes
 
 Invalid subcommand: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -1611,6 +1641,8 @@ Without `--yes` and without a terminal: `USAGE`
 (2). Negative answer: `INTERRUPTED` (130). A step failed: `PARTIAL` (10). sudo
 asks for a password: `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 Backups of your files, Portainer data and SetupVibe 1 leftovers
@@ -1677,6 +1709,8 @@ Those of the destination SSH session.
 #### Refusals and exit codes
 
 Invalid subcommand: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -1753,6 +1787,8 @@ Invalid target: `USAGE` (2). Public key missing or
 `sshpass` not installed: `NOT_FOUND` (6). SSH refused the connection or the
 command: `GENERIC_ERROR` (1).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 Installs one key per run. It does not create a new key; use
@@ -1819,6 +1855,8 @@ Listing accounts is unprivileged. Changes require sudo, or root in the Server ed
 
 An invalid subcommand returns 2.
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 Operations apply to the current machine.
@@ -1883,6 +1921,8 @@ Any user can list accounts.
 
 The given account does not exist: `NOT_FOUND` (6). Account enumeration
 failure: `GENERIC_ERROR` (1). Unsupported system: `UNSUPPORTED_SYSTEM` (11).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -1959,6 +1999,8 @@ failed: `PARTIAL` (10). Unsupported system: `UNSUPPORTED_SYSTEM` (11). sudo
 asks for a password in a non-interactive run: `SUDO_PASSWORD` (13). Ctrl+C
 while reading the password: `INTERRUPTED` (130).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 Existing
@@ -2033,6 +2075,8 @@ Invalid name or missing account: `USAGE` (2). A step failed: `PARTIAL` (10).
 Unsupported system: `UNSUPPORTED_SYSTEM` (11). sudo asks for a password in a
 non-interactive run: `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 Log in again to refresh session groups. External sudo policies still apply.
@@ -2105,6 +2149,8 @@ Invalid name or missing account: `USAGE` (2). A step failed: `PARTIAL` (10).
 Unsupported system: `UNSUPPORTED_SYSTEM` (11). sudo asks for a password:
 `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 It does not create a user. It only touches the SetupVibe rule;
@@ -2175,6 +2221,8 @@ without a terminal.
 #### Refusals and exit codes
 
 Invalid subcommand: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -2258,6 +2306,8 @@ Unsupported system: `UNSUPPORTED_SYSTEM` (11). A
 part failed: `PARTIAL` (10). sudo asks for a password: `SUDO_PASSWORD` (13).
 Negative answer to the confirmation or Ctrl+C: `INTERRUPTED` (130).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 Without an authorized key, the SSH part is skipped and the closing
@@ -2331,6 +2381,8 @@ Requires root or sudo.
 Without a record: `CONFIG` (3). A part failed:
 `PARTIAL` (10). sudo asks for a password: `SUDO_PASSWORD` (13).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 Files that existed before SetupVibe stay. The packages are not
@@ -2398,6 +2450,8 @@ Requires Docker and sudo on the manager.
 
 Invalid subcommand: `USAGE` (2). A machine that
 is not a manager: `CONFIG` (3).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -2470,6 +2524,8 @@ reachable and sudo.
 A machine that is not a manager: `CONFIG` (3),
 with the Docker error in the text and in `data.error`.
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 One token per run. The value is sensitive: it is not written to the
@@ -2536,6 +2592,8 @@ None. It may run as root.
 #### Refusals and exit codes
 
 No refusal is expected. Returns 0.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -2607,6 +2665,8 @@ write failure: `PERMISSION` (7). Missing key in `get`: `CONFIG` (3). A path
 under `~/.setupvibe/` that disappears during access: `NOT_FOUND` (6). Invalid
 subcommand: `USAGE` (2).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 Secrets do not go into `settings.json`; use `credentials`. Keys
@@ -2673,6 +2733,8 @@ None.
 
 Invalid JSON: `CONFIG` (3). Unreadable file:
 `PERMISSION` (7). A path that disappears during the read: `NOT_FOUND` (6).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -2741,6 +2803,8 @@ None.
 Missing key: `CONFIG` (3), with the hint to use
 `config schema`. Invalid JSON: `CONFIG` (3). Unreadable file: `PERMISSION`
 (7). A path that disappears during the read: `NOT_FOUND` (6).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -2815,6 +2879,8 @@ Value outside the type or the accepted list:
 `CONFIG` (3). Write failure: `PERMISSION` (7). A path that disappears during
 the write: `NOT_FOUND` (6).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 It does not validate the effect of the preference on other files.
@@ -2887,6 +2953,8 @@ None.
 Invalid JSON: `CONFIG` (3). Write failure:
 `PERMISSION` (7). A path that disappears during the write: `NOT_FOUND` (6).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 A missing key is not an error: it returns 0 with `removed = false`.
@@ -2952,6 +3020,8 @@ None.
 
 No refusal is expected.
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 With `SETUPVIBE_HOME`, the paths point to the alternative folder.
@@ -3016,6 +3086,8 @@ None.
 #### Refusals and exit codes
 
 No refusal is expected.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -3085,6 +3157,8 @@ None.
 #### Refusals and exit codes
 
 Write failure: `PERMISSION` (7).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -3168,6 +3242,8 @@ system: `UNSUPPORTED_SYSTEM` (11). sudo asks for a password: `SUDO_PASSWORD`
 and without a terminal: `USAGE` (2); a negative answer to the confirmation:
 `INTERRUPTED` (130).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 The file must come from `config export`; fields with
@@ -3240,6 +3316,8 @@ Unreadable vault or missing credential:
 `CREDENTIALS` (4). Write failure: `PERMISSION` (7). Cancelled input:
 `INTERRUPTED` (130). A vault path that disappears during access: `NOT_FOUND`
 (6). Invalid name: `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -3316,6 +3394,8 @@ Invalid name: `USAGE` (2). Empty value on stdin: `USAGE` (2). Ctrl+C:
 `PERMISSION` (7). Failure to create the vault folder: `CONFIG` (3). A file
 that disappears during access: `NOT_FOUND` (6).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 It does not accept the value as an argument, to keep the secret out
@@ -3390,6 +3470,8 @@ Invalid name: `USAGE` (2). Missing credential:
 read permission: `PERMISSION` (7). A file that disappears during access:
 `NOT_FOUND` (6). Ctrl+C: `INTERRUPTED` (130).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 The mask shows a few characters. `--reveal` in an agent writes the
@@ -3458,6 +3540,8 @@ None.
 Unreadable vault: `CREDENTIALS` (4). Vault file without read permission:
 `PERMISSION` (7). A file that disappears during access: `NOT_FOUND` (6).
 Ctrl+C: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -3530,6 +3614,8 @@ Invalid name: `USAGE` (2). Vault failure:
 vault folder: `CONFIG` (3). A file that disappears during access: `NOT_FOUND`
 (6). Ctrl+C: `INTERRUPTED` (130).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 A missing name is not an error: it returns 0 with
@@ -3595,6 +3681,8 @@ None.
 
 No refusal is expected. An unreadable vault
 appears as an empty list in the text, without deleting anything.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -3668,6 +3756,8 @@ Negative answer or no `--yes` outside a terminal:
 vault: `CREDENTIALS` (4). A file that disappears during access: `NOT_FOUND`
 (6).
 
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
+
 #### Limits
 
 It does not delete `master.key`, so a new vault uses the same key.
@@ -3739,6 +3829,8 @@ Missing vault: `CREDENTIALS` (4). Missing or
 malformed variable: `CREDENTIALS` (4). Write failure: `PERMISSION` (7). A
 file that disappears during access: `NOT_FOUND` (6). Ctrl+C: `INTERRUPTED`
 (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -3875,6 +3967,8 @@ Codex, `codex mcp add`. In OpenCode, the `mcp.setupvibe` block in
 `~/.config/opencode/opencode.json`, with a backup at `.setupvibe.bak` before
 the first change. The rest of the file is preserved.
 
+The registered command is this executable followed by the active edition and `mcp`, such as `setupvibe server mcp`, so the agent uses this edition even without a saved edition.
+
 #### Permissions
 
 None beyond writing to the agent files. Does not require a
@@ -3883,6 +3977,8 @@ TTY.
 #### Refusals and exit codes
 
 A step failed: `PARTIAL` (10).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 
@@ -4035,6 +4131,8 @@ requires an elevated PowerShell on Windows.
 A check with `fail`: `CONFIG` (3). Windows repair
 called on another system: `UNSUPPORTED_SYSTEM` (11). A repair step failed:
 `PARTIAL` (10).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Linux or on a system the edition inventory does not accept. Server runs as root, so there is no root refusal. `--help` skips this check.
 
 #### Limits
 

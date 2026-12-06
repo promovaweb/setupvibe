@@ -9,7 +9,7 @@
  * help, the completion and the OpenCLI document list only the tabs that exist.
  */
 import type { EditionId } from "../../app/edition.ts";
-import { STANDARD_TABS } from "../../config/settings.ts";
+import { STANDARD_TABS, wslTabs } from "../../config/settings.ts";
 import { manifest } from "../../app/manifest.ts";
 import { ExitCode } from "../../app/exit-codes.ts";
 import { error } from "../../app/errors.ts";
@@ -25,14 +25,17 @@ export function virtualTabs(id: EditionId): string[] {
 /** Builds the `tui` command with the tabs of the edition `id`. */
 export function createTuiCommand(id: EditionId): Command {
   const extra = virtualTabs(id);
-  const modules = ["Inventory", "User", "Doctor", "Logs", "Tailscale", "Machine", "About", ...(extra.includes("wsl") ? ["WSL"] : extra.includes("qemu") ? ["QEMU"] : [])];
+  const tabs = id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...extra];
+  const modules = id === "wsl"
+    ? ["Logs", "Tailscale", "Machine", "About", "WSL"]
+    : ["Inventory", "User", "Doctor", "Logs", "Tailscale", "Machine", "About", ...(extra.includes("wsl") ? ["WSL"] : extra.includes("qemu") ? ["QEMU"] : [])];
   return {
     name: "tui",
     description: `Open the terminal interface: the Home with one card per module (${modules.join(", ")}). Requires a TTY.`,
     options: [
       {
         name: "--tab",
-        argument: { name: "tab", values: [...STANDARD_TABS, ...extra] },
+        argument: { name: "tab", values: tabs },
         description: "Initial tab. Overrides tui.initialTab from settings.json.",
       },
     ],

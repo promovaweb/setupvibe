@@ -21,8 +21,8 @@ describe("helpers", () => {
   });
 
   test("server command for compiled and source runs", () => {
-    expect(serverCommand(["/usr/local/bin/setupvibe"])).toEqual(["/usr/local/bin/setupvibe", "mcp"]);
-    expect(serverCommand(["/usr/bin/bun", "/repo/linux/src/main.ts"], "setupvibe")).toEqual(["setupvibe", "mcp"]);
+    expect(serverCommand(["/usr/local/bin/setupvibe"], "setupvibe", "linux")).toEqual(["/usr/local/bin/setupvibe", "linux", "mcp"]);
+    expect(serverCommand(["/usr/bin/bun", "/repo/linux/src/main.ts"], "setupvibe", "linux")).toEqual(["setupvibe", "linux", "mcp"]);
   });
 
   test("OpenCode config keeps other servers and settings", () => {

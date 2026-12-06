@@ -90,7 +90,7 @@ for (const id of EDITIONS) {
           continue;
         }
         const params = body.split("#### " + doc.labels[1] + "\n")[1]?.split("\n#### ")[0] ?? "";
-        for (const opt of (command.options ?? []).filter((option) => !option.hidden)) {
+        for (const opt of withEdition(id, () => command.options ?? []).filter((option) => !option.hidden)) {
           expect(params, doc.file + " / " + path + " / " + opt.name).toMatch(new RegExp(opt.name + "(?![a-zA-Z0-9-])"));
         }
         const absent = doc.labels.filter((label) => !body.split("\n").some((line) => line.trim() === `#### ${label}`));

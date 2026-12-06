@@ -25,9 +25,16 @@ setupvibe remote mcp
 
 ## O que o servidor expõe
 
-Todas as edições registram as 20 tools comuns, 6 resources e 1 prompt. As
-edições Remote, macOS, Windows, WSL e Omarchy acrescentam tools próprias, na
-seção [Tools por edição](#tools-por-edição). As tools que executam o CLI
+As tools comuns seguem os commands da edição: com o servidor iniciado como
+`setupvibe <edição> mcp`, uma tool só aparece quando a edição tem o command, e o
+schema só traz os campos que o command aceita. A WSL não tem `install`,
+`remove`, `update` e `migrate`, a Omarchy não tem `migrate`, e `user`,
+`ssh_key` e `nopasswd` do `init` só existem na Remote. Iniciado sem edição,
+o servidor registra todas e recusa com 2, antes de rodar o CLI, a chamada que
+pede um command ou um campo que a edição resolvida não tem. Todas as edições
+registram 6 resources e 1 prompt. As edições Remote, macOS, Windows, WSL e
+Omarchy acrescentam tools próprias, na seção
+[Tools por edição](#tools-por-edição). As tools que executam o CLI
 devolvem `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`.
 As tools nativas, como `logs` e `machine`, devolvem o objeto próprio.
 
@@ -48,15 +55,17 @@ As tools nativas, como `logs` e `machine`, devolvem o objeto próprio.
 | `logs` | execuções e os eventos de uma delas | não |
 | `tailscale` | cliente local do Tailscale | não |
 | `machine` | CPU, memória, discos, rede e processos | não |
-| `install` | instala itens e dependências | só com `dry_run: false` |
+| `install` | instala itens e dependências | só com `dry_run: false`; no Windows, as etapas de administrador pedem `confirm: true` |
 | `remove` | remove itens do espaço do usuário | só com `dry_run: false` e `confirm: true` |
 | `update` | atualiza itens com versão fixada nova | só com `dry_run: false` |
-| `init` | pré-requisitos do SetupVibe | só com `dry_run: false` |
+| `init` | pré-requisitos do SetupVibe | só com `dry_run: false`; no macOS e no Windows, as etapas de administrador pedem `confirm: true` |
 | `migrate` | migra uma máquina do SetupVibe 1 | só com `dry_run: false` e `confirm: true` |
 
 As tools que alteram a máquina fazem dry run por padrão. Para executar a
 alteração, o agente precisa informar `dry_run: false`. Remoção e migração
-exigem também `confirm: true`. As credenciais ficam fora das respostas.
+exigem também `confirm: true`. No macOS e no Windows, `init` e `install` com
+`dry_run: false` e sem `confirm` devolvem o plano com o campo `elevation`; com
+`confirm: true`, repassam `--allow-elevation` ao CLI. As credenciais ficam fora das respostas.
 A gravação de `settings.json` continua pelo CLI, para você confirmar a alteração.
 
 ## Tools por edição
@@ -74,8 +83,8 @@ Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada c
 | `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
 
 `setupvibe <edição> mcp --list` mostra quais a edição registra: 23 tools na
-Remote e na Windows, 22 na macOS, 21 na WSL, 24 na Omarchy e 20 na Linux e na
-Server.
+Remote, na Windows e na Omarchy, 22 na macOS, 20 na Linux e na Server e 17 na
+WSL.
 
 Essas tools recebem `edition` e um objeto `operation` com o campo `action`
 e os campos daquela ação. Toda escrita começa em `dry_run: true`, que devolve
@@ -154,7 +163,8 @@ No OpenCode, o bloco fica na configuração do aplicativo:
 
 O `mcp install` registra o servidor no Claude Code (`claude mcp add --scope
 user`), no Codex (`codex mcp add`) e no OpenCode, com cópia de segurança do
-arquivo antes de mesclar o bloco.
+arquivo antes de mesclar o bloco. O comando gravado leva a edição ativa, como
+`setupvibe remote mcp`.
 
 ```bash
 setupvibe remote mcp install --dry-run

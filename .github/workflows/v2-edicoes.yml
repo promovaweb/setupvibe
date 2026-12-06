@@ -64,7 +64,7 @@ jobs:
         run: |
           for round in 1 2; do
             code=0
-            ./dist/setupvibe macos init --non-interactive --allow-elevation --yes --json > "$RUNNER_TEMP/init-macos-$round.json" || code=$?
+            ./dist/setupvibe macos init --non-interactive --allow-elevation --json > "$RUNNER_TEMP/init-macos-$round.json" || code=$?
             bun -e '
               const [file, round, code] = process.argv.slice(1);
               const { data } = await Bun.file(file).json();

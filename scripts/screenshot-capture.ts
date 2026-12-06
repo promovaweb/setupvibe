@@ -323,12 +323,15 @@ await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
   await ui.key("E");
   ui.save("edicao", "picker", "main", id);
   await ui.key("ESCAPE");
-  await inventoryFlow(ui);
-  await usersFlow(ui);
+  // The WSL edition has no Inventory, User or Doctor screen (spec 0027).
+  const has = (screen: string) => availableScreens().some(s => s.id === screen);
+  if (has("inventory")) await inventoryFlow(ui);
+  if (has("user")) await usersFlow(ui);
   for (const [screen, slug, marker] of [
     ["doctor", "doctor", "setupvibe"], ["logs", "logs", "install"], ["tailscale", "tailscale", "100.64.0."],
     ["machine", "maquina", "oficina-"], ["about", "sobre", "setupvibe"],
   ] as const) {
+    if (!has(screen)) continue;
     await open(ui, screen);
     ui.save(slug, screen, "main", marker);
   }

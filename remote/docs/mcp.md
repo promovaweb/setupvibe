@@ -31,7 +31,7 @@ apenas mensagens do protocolo em stdout.
 `mcp install` registra o servidor no Claude Code, no Codex e no OpenCode que
 estiverem instalados. Rodar de novo não muda o que já está configurado. A lista
 `--list` mostra o nome e a descrição de cada ferramenta, o URI de cada resource
-e o prompt.
+e o prompt. O comando gravado leva a edição ativa, como `setupvibe remote mcp`.
 
 ## Edição da sessão
 

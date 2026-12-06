@@ -8,6 +8,7 @@ On Windows, the server exposes 23 tools, 6 resources and 1 prompt. Tools that
 run the CLI return the same envelope as `--json`, so the agent sees what a
 person would see in PowerShell. Tools that change the machine run a dry run by
 default; `remove`, `migrate` and the writes of the edition tools also need
+`confirm: true`, and `install` and `init` pass `--allow-elevation` only with
 `confirm: true`.
 
 Every tool accepts the optional `edition` field, with `remote`, `macos`,
@@ -54,7 +55,7 @@ In OpenCode, the block goes in the application configuration:
 When the client cannot find `setupvibe` on `PATH`, use the full path, by
 default `%LOCALAPPDATA%\Programs\SetupVibe\setupvibe.exe`.
 `{{bin}} mcp install` registers the server in the Claude Code, Codex and
-OpenCode found; details are in [cli.md](cli.md).
+OpenCode found; details are in [cli.md](cli.md). The recorded command carries the active edition, such as `setupvibe windows mcp`.
 
 ## List without starting
 
@@ -441,7 +442,7 @@ Common field: `edition`.
 
 ### Tool `install`
 
-**Purpose.** Installs kit items with their dependencies. It runs the CLI
+**Purpose.** Installs kit items with their dependencies. Runs the CLI
 `install`.
 
 **Input.**
@@ -450,28 +451,33 @@ Common field: `edition`.
 | --- | --- | --- | --- | --- |
 | `items` | string array | yes | none | Catalog IDs |
 | `dry_run` | boolean | no | `true` | `true` returns the plan |
-| `force` | boolean | no | `false` | Passes `--force`, which the Windows `install` does not accept |
-| `confirm_security` | boolean | no | – | Passes `--confirm-security`, which the Windows `install` does not accept |
-| `external` | boolean | no | `false` | Passes `--external`, which the Windows `install` does not accept |
+| `confirm` | boolean | no | `false` | The person saw the plan and allows the administrator steps; the tool passes `--allow-elevation` |
 
-Common field: `edition`.
+Common field: `edition`. The `force`, `confirm_security` and `external`
+fields of the other editions do not exist here, because the Windows `install`
+has no such options; with the server started without an edition, sending them
+in a Windows call returns 2 before the CLI runs.
 
-**Output.** The native kit plan, with `steps` and `findings`.
+**Output.** The native kit plan, with `steps` and `findings`. With
+`dry_run: false` and no `confirm`, the answer is the plan, with `dryRun: true`
+and the `elevation` field, which asks to show the plan and send
+`confirm: true`.
 
-**Effects and permissions.** With `dry_run: false`, installs through WinGet,
-Chocolatey or npm. The tool does not pass `--allow-elevation`, so the
-administrator units stay pending with 13.
+**Effects and permissions.** With `dry_run: false` and no `confirm`, nothing
+changes: the tool runs `--dry-run`. With `dry_run: false` and
+`confirm: true`, it runs `install --allow-elevation` and installs through
+WinGet, Chocolatey or npm; the administrator units may open UAC.
 
-**Refusals and limits.** `force`, `confirm_security` or `external` set to
-`true` return exit code 2. An ID outside the catalog returns 6.
+**Refusals and limits.** An ID outside the catalog returns 6. Without UAC
+accepted, the administrator unit stays pending with 13.
 
 **Examples.**
 
 - **Plan:** `install { "items": ["node"] }`.
-- **CLI through npm:** `install { "items": ["specsfy"], "dry_run": false }`.
-- **TypeScript:** `install { "items": ["typescript"], "dry_run": false }`.
-- **See the administrator pending:** `install { "items": ["git"], "dry_run": false }` returns 13 without elevation.
-- **Option not accepted:** `install { "items": ["node"], "force": true }` returns 2.
+- **See the elevation notice:** `install { "items": ["git"], "dry_run": false }` returns the plan with `elevation`.
+- **Install after the user agrees:** `install { "items": ["git"], "dry_run": false, "confirm": true }`.
+- **CLI through npm:** `install { "items": ["specsfy"], "dry_run": false, "confirm": true }`.
+- **Field of another edition:** `install { "edition": "windows", "items": ["node"], "force": true }` with the server started without an edition returns 2.
 
 ### Tool `remove`
 
@@ -606,26 +612,29 @@ probes.
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `user` | string | no | – | Passes `--user`, which the Windows `init` does not accept |
-| `ssh_key` | string | no | – | Passes `--ssh-key`, which the Windows `init` does not accept |
-| `nopasswd` | boolean | no | – | Passes `--nopasswd`, which the Windows `init` does not accept |
 | `dry_run` | boolean | no | `true` | `true` only inspects |
+| `confirm` | boolean | no | `false` | The person saw the plan and allows the administrator steps; the tool passes `--allow-elevation` |
 
-Common field: `edition`.
+Common field: `edition`. The `user`, `ssh_key` and `nopasswd` fields exist only
+in the Remote `init`; with the server started without an edition, sending them
+in a Windows call returns 2 before the CLI runs.
 
-**Output.** The kit plan with `action: "init"`.
+**Output.** The kit plan with `action: "init"`. With `dry_run: false` and no
+`confirm`, the plan comes with `dryRun: true` and the `elevation` field.
 
-**Effects and permissions.** With `dry_run: false`, those of `init` without
-`--allow-elevation`: the administrator units stay pending with 13.
+**Effects and permissions.** With `dry_run: false` and no `confirm`, nothing
+changes. With `dry_run: false` and `confirm: true`, the effects of
+`init --allow-elevation`: the administrator units may open UAC.
 
-**Refusals and limits.** `user`, `ssh_key` or `nopasswd` return 2.
+**Refusals and limits.** A unit that stays pending returns its code or 10;
+declined UAC leaves the administrator unit with 13.
 
 **Examples.**
 
 - **Inspect:** `init {}`.
-- **Apply what needs no administrator:** `init { "dry_run": false }`.
-- **See the pending unit:** `init { "dry_run": false }` returns 13 when Git is missing.
-- **Field not accepted:** `init { "user": "ana" }` returns 2.
+- **See the elevation notice:** `init { "dry_run": false }` returns the plan with `elevation`.
+- **Apply after the user agrees:** `init { "dry_run": false, "confirm": true }`.
+- **Field of another edition:** `init { "edition": "windows", "user": "ana" }` with the server started without an edition returns 2.
 - **By edition:** `init { "edition": "windows" }`.
 
 ### Tool `migrate`

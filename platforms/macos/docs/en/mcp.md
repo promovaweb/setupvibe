@@ -1,6 +1,6 @@
 # MCP server
 
-`{{bin}} mcp` starts a Model Context Protocol server over stdio. In the macOS edition the catalog has 22 tools, 6 resources and 1 prompt, listed by `{{bin}} mcp --list --json`. `{{bin}} mcp install` registers the server in Claude Code, Codex and OpenCode.
+`{{bin}} mcp` starts a Model Context Protocol server over stdio. In the macOS edition the catalog has 22 tools, 6 resources and 1 prompt, listed by `{{bin}} mcp --list --json`. `{{bin}} mcp install` registers the server in Claude Code, Codex and OpenCode. The recorded command carries the active edition, such as `setupvibe macos mcp`.
 
 ## Client configuration
 
@@ -8,7 +8,7 @@
 { "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["macos", "mcp"] } } }
 ```
 
-Tools that change the machine run the CLI in another process and return its envelope. Writes start from a dry run; applying needs `dry_run: false` and, for removals and migrations, `confirm: true` after showing the plan to the user. No tool returns a credential value or asks for a password: the server has no terminal, so sudo only works with a passwordless rule.
+Tools that change the machine run the CLI in another process and return its envelope. Writes start from a dry run; applying needs `dry_run: false` and, for removals, migrations and an `init` with sudo steps, `confirm: true` after showing the plan to the user. No tool returns a credential value or asks for a password: the server has no terminal, so sudo only works with a passwordless rule.
 
 ## Tools
 
@@ -356,20 +356,20 @@ Tools that change the machine run the CLI in another process and return its enve
 
 **Purpose.** Checks and prepares the native kit; a dry run unless `dry_run: false`.
 
-**Input.** `dry_run`: default `true`. `user`, `ssh_key` and `nopasswd`: Remote fields; on macOS they become options the native `init` refuses with `USAGE` (2), so leave them out. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+**Input.** `dry_run`: default `true`. `confirm`: default `false`; the user saw the plan and allows the sudo steps, and the tool passes `--allow-elevation`. The `user`, `ssh_key` and `nopasswd` fields exist only in the Remote `init`: with the server started by `setupvibe macos mcp`, they are not in the schema; without an edition at startup, sending them in a macOS call returns `USAGE` (2) before the CLI runs. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
 
-**Output.** Envelope of `{{bin}} init`, with `findings`, `steps` and `nextAction`.
+**Output.** Envelope of `{{bin}} init`, with `findings`, `steps` and `nextAction`. With `dry_run: false` and no `confirm`, the envelope is the plan's, with `dryRun: true` and the `elevation` field, which asks to show the plan and send `confirm: true`.
 
-**Effects and permissions.** With `dry_run: false`, repairs the units that need no sudo (mise, Starship, Zsh profile). The tool does not pass `--allow-elevation`; system steps exit with `SUDO_PASSWORD` (13).
+**Effects and permissions.** With `dry_run: false` and no `confirm`, nothing changes: the tool runs `--dry-run` and returns the plan. With `dry_run: false` and `confirm: true`, it runs `init --allow-elevation`: repairs mise, Starship and the Zsh profile and installs the Command Line Tools, Homebrew and the Tailscale cask. The server has no terminal, so the sudo steps pass only with a passwordless rule.
 
-**Refusals and limits.** A pending unit: `PARTIAL` (10). Lock held: `LOCKED` (30). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+**Refusals and limits.** A pending unit: `PARTIAL` (10). sudo asking for a password: `SUDO_PASSWORD` (13). Lock held: `LOCKED` (30). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
 
 **Examples.**
 
 - `{}`: plan
-- `{"dry_run":false}`: repairs what needs no sudo
-- `{"edition":"macos"}`: plan with explicit edition
-- `{"user":"ana"}`: on macOS, exits with exitCode 2
+- `{"dry_run":false}`: without `confirm`, returns the plan with the `elevation` notice
+- `{"dry_run":false,"confirm":true}`: applies with `--allow-elevation` after the user agrees
+- `{"edition":"macos","user":"ana"}`: with the server started without an edition, exits with exitCode 2
 - `{"dry_run":true,"edition":"macos"}`: explicit plan
 
 ### Tool `migrate`
@@ -598,7 +598,7 @@ Tools that change the machine run the CLI in another process and return its enve
 
 ## Limits
 
-- The `init` tool does not pass `--allow-elevation`: Command Line Tools, Homebrew and the Tailscale app stay for the terminal.
+- The `init` tool passes `--allow-elevation` only with `confirm: true`; without a passwordless sudo, the Command Line Tools, Homebrew and the Tailscale app stay for the terminal.
 - The `health` tool shows the shared findings, the same as the Linux edition; the `doctor` tool shows the native units.
-- The `user`, `ssh_key` and `nopasswd` fields of the `init` tool and `confirm_security` of `install` and `update` come from other editions.
+- The `confirm_security` field of `install` and `update` comes from other editions and has no effect on macOS.
 - macOS permission approval and Tailscale sign-in do not go through MCP and are only confirmed on the Mac.

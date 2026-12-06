@@ -60,7 +60,9 @@ test("each TUI screenshot records edition, screen, state, language, size and has
   // Every edition has its Home and every screen of its TUI.
   for (const edition of EDITIONS) {
     const screens = new Set(entries.filter((entry) => entry.edition === edition && entry.lang === "pt-BR").map((entry) => entry.screen));
-    for (const screen of ["overview", "picker", "inventory", "user", "doctor", "logs", "tailscale", "machine", "about"]) expect([edition, screens.has(screen)]).toEqual([edition, true]);
+    // The WSL edition has no inventory, user or doctor module (spec 0027).
+    const expected = ["overview", "picker", "logs", "tailscale", "machine", "about", ...(edition === "wsl" ? [] : ["inventory", "user", "doctor"])];
+    for (const screen of expected) expect([edition, screens.has(screen)]).toEqual([edition, true]);
     if (edition === "windows" || edition === "wsl") expect(screens.has("wsl")).toBe(true);
     if (edition === "omarchy") expect(screens.has("qemu")).toBe(true);
   }

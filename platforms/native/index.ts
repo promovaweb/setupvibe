@@ -62,7 +62,6 @@ export function nativeWriteCodes(id: NativeEdition): ExitCode[] {
 
 const options: OptionDefinition[] = [DRY_RUN_OPTION,
   { name: "--non-interactive", description: "Run without dialogs." },
-  { name: "--yes", description: "Confirm the setup. Elevation also needs --allow-elevation." },
   { name: "--allow-elevation", description: "Allow system operations that need sudo or UAC." },
 ];
 
@@ -156,7 +155,7 @@ export function nativeHostCommands(id: NativeEdition, get = (ctx: Context) => se
     { name: "init", description: "Prepare the current account and check the components of the native kit.",
       options: [...options, { name: "--config", argument: { name: "file" }, description: "JSON answers with optional git.name and git.email." }],
       exitCodes: writeCodes,
-      examples: [`${bin} init --dry-run`, `${bin} init --allow-elevation --yes`],
+      examples: [`${bin} init --dry-run`, `${bin} init --allow-elevation`],
       run: (ctx) => runNativeHost(get(ctx), ctx, "init") },
     { name: "doctor", description: "Inspect the executables, the environment and the Tailscale connection; --fix repairs the kit.",
       options: [...options, { name: "--fix", description: "Apply the supported repairs and inspect the results." },
@@ -187,9 +186,9 @@ export function nativeHostCommands(id: NativeEdition, get = (ctx: Context) => se
       options, exitCodes: writeCodes,
       examples: [`${bin} install node typescript --dry-run`, `${bin} install git --allow-elevation`],
       run: (ctx) => runNativeHost(get(ctx), ctx, "install") },
-    { name: "list", description: "List the kit and the optional CLIs on Windows.",
-      options: [{ name: "--category", argument: { name: "category" }, description: "Filter by category, such as promovaweb." },
-        { name: "--check", description: "Include the local diagnosis of the items." }],
+    { name: "list", description: "List the kit and the optional CLIs on Windows, with the state each item shows on this machine.",
+      // The Windows list always inspects each item, so it has no --check.
+      options: [{ name: "--category", argument: { name: "category" }, description: "Filter by category, such as promovaweb." }],
       exitCodes: session,
       examples: [`${bin} list`, `${bin} list --category promovaweb --json`],
       run: (ctx) => windowsList(get(ctx), ctx) },

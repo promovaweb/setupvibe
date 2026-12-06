@@ -16,7 +16,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-On Omarchy, the server exposes 24 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
+On Omarchy, the server exposes 23 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
 
 ## How the server answers
 
@@ -26,23 +26,23 @@ CLI-backed tools return the envelope `{ exitCode, ok, command, data }` or `{ exi
 
 `isError: true` appears when the CLI exit code is not zero or when the tool refuses the call. The `data` may come with it: `doctor` with a fail finding returns the findings and marks `isError`, with exit code 3. Read `exitCode` before `isError`.
 
-No tool returns a credential value. No tool writes `settings.json`; configuration writes stay in the CLI, where a human confirms them. Tools that change the machine (`install`, `remove`, `update`, `init`, `migrate`) dry run by default.
+No tool returns a credential value. No tool writes `settings.json`; configuration writes stay in the CLI, where a human confirms them. Tools that change the machine (`install`, `remove`, `update`, `init`) dry run by default.
 
 Before suggesting a command, read `skill` with the `cli` topic. Before calling a tool that installs or removes, run the dry run and show the plan to the person.
 
 ## Client configuration
 
 ```json
-{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["mcp"] } } }
+{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["omarchy", "mcp"] } } }
 ```
 
 In OpenCode the block lives in the application configuration:
 
 ```json
-{ "mcp": { "setupvibe": { "type": "local", "command": ["setupvibe", "mcp"], "enabled": true } } }
+{ "mcp": { "setupvibe": { "type": "local", "command": ["setupvibe", "omarchy", "mcp"], "enabled": true } } }
 ```
 
-`{{bin}} mcp install` registers the server in Claude Code (`claude mcp add --scope user`), in Codex (`codex mcp add`) and in OpenCode (the `mcp` block of `~/.config/opencode/opencode.json`, with a backup). An agent that is not installed is left out, and running it again does not change what is already configured.
+`{{bin}} mcp install` registers the server in Claude Code (`claude mcp add --scope user`), in Codex (`codex mcp add`) and in OpenCode (the `mcp` block of `~/.config/opencode/opencode.json`, with a backup). An agent that is not installed is left out, and running it again does not change what is already configured. The recorded command carries the active edition, such as `setupvibe omarchy mcp`.
 
 For development without compiling, use `bun` with the `main.ts` entry point instead of the binary.
 
@@ -75,7 +75,6 @@ The list shows the name and description of each tool, the URI of each resource a
 | `doctor` | runtime and SetupVibe findings, with the fix | no |
 | `report` | Markdown report for an issue | no |
 | `init` | SetupVibe prerequisites | only with `dry_run: false` |
-| `migrate` | migrates a SetupVibe 1 machine | only with `dry_run: false` and `confirm: true` |
 | `logs` | runs and the events of one of them | no |
 | `tailscale` | local Tailscale client | no |
 | `machine` | system, CPU, memory, disks, network and processes | no |
@@ -244,7 +243,7 @@ Only the common `edition` field: optional text with the edition of the request; 
 - **Check WSL:** `system {}` returns `wsl: true` when the distribution runs inside WSL.
 - **See a headless machine:** `system {}` returns `headless: true` and explains why GUI items leave the selection.
 - **Choose the Portainer layout:** `system {}` returns `variant: "remote-exposed"` when the machine has a public IP.
-- **Detect SetupVibe 1:** `system {}` returns `setupvibe1.found` and the `traces` list, before suggesting `migrate`.
+- **Detect SetupVibe 1:** `system {}` returns `setupvibe1.found` and the `traces` list, before pointing to the `migration` topic.
 
 ### Tool `list`
 
@@ -309,8 +308,9 @@ Common field: `edition`, optional text with the edition of the request; without 
 | `items` | array of string | yes | none | One or more inventory item IDs |
 | `dry_run` | boolean | no | `true` | `true` returns the plan; `false` installs |
 | `force` | boolean | no | `false` | `true` reinstalls items that already pass their check |
-| `external` | boolean | no | `false` | Omarchy returns 2 if you pass `true`. |
 | `confirm_security` | boolean | no | – | Passes `--confirm-security`. Only Server uses it; Omarchy accepts and ignores it |
+
+The Omarchy `install` has no `--external`, so the tool has no `external` field when the server is started by `setupvibe omarchy mcp`; started without an edition, `external` in an Omarchy call returns 2 before the CLI runs.
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
@@ -326,7 +326,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Install two items:** `install { "items": ["node", "uv"], "dry_run": false }` installs and returns `results`.
 - **Reinstall a broken item:** `install { "items": ["docker"], "dry_run": false, "force": true }` redoes it even with a passing check.
 - **Find the blocker:** `install { "items": ["node"], "dry_run": false }` before `init` returns exit 3 with `data.init: false`.
-- **Check edition support.** `install { "items": ["terraform"], "external": true, "dry_run": true }` returns code 2 on Omarchy.
+- **Check edition support:** `install { "edition": "omarchy", "items": ["terraform"], "external": true }` with the server started without an edition returns 2.
 
 ### Tool `remove`
 
@@ -341,7 +341,8 @@ Common field: `edition`, optional text with the edition of the request; without 
 | `confirm` | boolean | no | `false` | The person confirmed the removal; required with `dry_run: false` |
 | `include_native` | boolean | no | `false` | Also removes system package manager packages |
 | `force` | boolean | no | `false` | Removes even when another selected item requires it, or when `init` found it already installed |
-| `external` | boolean | no | `false` | Omarchy returns 2 if you pass `true`. |
+
+The Omarchy `remove` has no `--external`, so the tool has no `external` field when the server is started by `setupvibe omarchy mcp`; started without an edition, `external` in an Omarchy call returns 2 before the CLI runs.
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
@@ -357,7 +358,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Remove after confirmation:** `remove { "items": ["node"], "dry_run": false, "confirm": true }` removes and returns `results`.
 - **Test the refusal:** `remove { "items": ["node"], "dry_run": false }` returns exit 2 and the message to ask for confirmation first.
 - **Include the system package:** `remove { "items": ["docker"], "dry_run": true, "include_native": true }` shows the plan with the native package.
-- **Check edition support.** `remove { "items": ["terraform"], "external": true, "dry_run": false, "confirm": true }` returns code 2 on Omarchy.
+- **Check edition support:** `remove { "edition": "omarchy", "items": ["terraform"], "external": true }` with the server started without an edition returns 2.
 
 ### Tool `update`
 
@@ -460,10 +461,9 @@ Only the common `edition` field: optional text with the edition of the request; 
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
-| `user` | string | no | – | Passes `--user`. Omarchy has no such option and refuses with 2 |
-| `ssh_key` | string | no | – | Passes `--ssh-key`. Omarchy has no such option and refuses with 2 |
-| `nopasswd` | boolean | no | – | Passes `--nopasswd`. Omarchy has no such option and refuses with 2 |
 | `dry_run` | boolean | no | `true` | `true` returns the plan and the checks; `false` installs |
+
+The `user`, `ssh_key` and `nopasswd` fields exist only in the Remote `init`. With the server started by `setupvibe omarchy mcp`, they are not in the schema; started without an edition, sending them in a call for this edition returns 2 (`USAGE`) before the CLI runs.
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
@@ -480,34 +480,6 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **See the disk blocker:** `init { "dry_run": true }` returns the `disk` check with `fail` and exit code 14.
 - **Check the edition:** `init { "dry_run": true }` shows the `edition` check when the other edition is already set up.
 - **After fixing the network:** `init { "dry_run": false }` runs the checks again and moves to the plan.
-
-### Tool `migrate`
-
-**Purpose.** Moves a machine set up by SetupVibe 1 to SetupVibe 2, with a plan by default and mandatory confirmation in the real run.
-
-**Input.**
-
-| Field | Type | Required | Default | Effect |
-| --- | --- | --- | --- | --- |
-| `dry_run` | boolean | no | `true` | `true` returns the plan, the moved lines and the kept duplicates |
-| `confirm` | boolean | no | `false` | The person confirmed the migration; required with `dry_run: false` |
-| `remove_legacy` | array of enum | no | none | `go`, `rbenv`, `npm-global`, `nodesource` or `all`, for the real run |
-
-Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
-
-**Output.** Envelope with `data.v1`, `data.moved` (lines per file), `data.removeLegacy`, `data.keptLegacy`, `data.steps` in the plan, or `data.results` in the real run.
-
-**Effects and permissions.** With `dry_run: true`, nothing changes. With `false` and `confirm: true`, it copies the files to `backups/`, moves the personal lines to the `.local` files, writes the blocks, may remove duplicates and writes `migratedFromV1` to `config.json`.
-
-**Refusals and limits.** Without `confirm` and with `dry_run: false`, the tool refuses with exit code 2. An unsupported system returns 11, `sudo` without a password returns 13 and a partial failure returns 10. Linuxbrew is never removed, and the plan shows its uninstaller.
-
-**Examples.**
-
-- **Read the plan:** `migrate { "dry_run": true }` returns the SetupVibe 1 traces and the lines moving to the `.local` files.
-- **Check the masked secrets:** `migrate { "dry_run": true }` shows `TOKEN` and `KEY` as `****` in the moved lines.
-- **Migrate and remove duplicates:** `migrate { "dry_run": false, "confirm": true, "remove_legacy": ["go", "rbenv"] }`.
-- **Keep the duplicates:** `migrate { "dry_run": false, "confirm": true }` migrates without removing anything.
-- **Machine without traces:** `migrate { "dry_run": true }` returns `found: false` and the message that there is nothing to migrate.
 
 ### Tool `logs`
 
@@ -865,7 +837,7 @@ No parameter beyond the URI.
 - **Learn the CLI:** read `setupvibe://skill/cli` before suggesting a command.
 - **Check keys:** read `setupvibe://skill/tui` to guide someone in the TUI.
 - **Solve a failure:** read `setupvibe://skill/troubleshooting`.
-- **Migrate a machine:** read `setupvibe://skill/migration` before calling `migrate`.
+- **Migrate a machine:** read `setupvibe://skill/migration` to bring a SetupVibe 1 setup to Omarchy.
 - **Find items:** read `setupvibe://skill/inventory` for one table per category.
 
 ## Prompts
@@ -890,7 +862,7 @@ No parameter beyond the URI.
 
 - **Start a session:** `operate { "task": "install the development environment" }` returns the full instruction.
 - **Diagnose:** `operate { "task": "find out why node is off its version" }` guides the agent to read the CLI and run `check`.
-- **Migrate:** `operate { "task": "migrate this machine from SetupVibe 1" }` guides the agent to read `migration` before `migrate`.
+- **Migrate:** `operate { "task": "migrate this machine from SetupVibe 1" }` guides the agent to read `migration`, since Omarchy has no `migrate` tool.
 - **Provision a server:** `operate { "task": "prepare a VPS with Docker Swarm" }` guides the server flow.
 - **Review configuration:** `operate { "task": "check settings.json and the vault" }` guides the agent to read `config` and use `config_list`.
 

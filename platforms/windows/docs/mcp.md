@@ -8,6 +8,7 @@ No Windows, o servidor expõe 23 tools, 6 resources e 1 prompt. As tools que
 rodam o CLI devolvem o mesmo envelope do `--json`, então o agente vê o que uma
 pessoa veria no PowerShell. Tools que alteram a máquina fazem dry run por
 padrão; `remove`, `migrate` e as escritas das tools da edição também exigem
+`confirm: true`, e `install` e `init` só repassam `--allow-elevation` com
 `confirm: true`.
 
 Toda tool aceita o campo opcional `edition`, com `remote`, `macos`, `windows`,
@@ -54,7 +55,7 @@ No OpenCode, o bloco fica na configuração do aplicativo:
 Quando o cliente não encontra `setupvibe` no `PATH`, use o caminho completo,
 por padrão `%LOCALAPPDATA%\Programs\SetupVibe\setupvibe.exe`.
 `{{bin}} mcp install` registra o servidor no Claude Code, no Codex e no
-OpenCode encontrados; os detalhes estão em [cli.md](cli.md).
+OpenCode encontrados; os detalhes estão em [cli.md](cli.md). O comando gravado leva a edição ativa, como `setupvibe windows mcp`.
 
 ## Listar sem iniciar
 
@@ -442,28 +443,32 @@ Campo comum: `edition`.
 | --- | --- | --- | --- | --- |
 | `items` | array de string | sim | nenhum | IDs do catálogo |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano |
-| `force` | boolean | não | `false` | Repassa `--force`, que o `install` do Windows não aceita |
-| `confirm_security` | boolean | não | – | Repassa `--confirm-security`, que o `install` do Windows não aceita |
-| `external` | boolean | não | `false` | Repassa `--external`, que o `install` do Windows não aceita |
+| `confirm` | boolean | não | `false` | A pessoa viu o plano e libera as etapas de administrador; a tool repassa `--allow-elevation` |
 
-Campo comum: `edition`.
+Campo comum: `edition`. Os campos `force`, `confirm_security` e `external`
+das outras edições não existem aqui, porque o `install` do Windows não tem
+essas options; com o servidor iniciado sem edição, enviá-los numa chamada do
+Windows devolve 2 antes de rodar o CLI.
 
-**Saída.** O plano do kit nativo, com `steps` e `findings`.
+**Saída.** O plano do kit nativo, com `steps` e `findings`. Com
+`dry_run: false` sem `confirm`, a resposta é o plano, com `dryRun: true` e o
+campo `elevation`, que pede para mostrar o plano e mandar `confirm: true`.
 
-**Efeitos e permissões.** Com `dry_run: false`, instala pelo WinGet, pelo
-Chocolatey ou pelo npm. A tool não repassa `--allow-elevation`, então as
-unidades de administrador ficam pendentes com 13.
+**Efeitos e permissões.** Com `dry_run: false` sem `confirm`, nada muda: a
+tool roda o `--dry-run`. Com `dry_run: false` e `confirm: true`, roda
+`install --allow-elevation` e instala pelo WinGet, pelo Chocolatey ou pelo
+npm; as unidades de administrador podem abrir o UAC.
 
-**Recusas e limites.** `force`, `confirm_security` ou `external` com `true`
-devolvem exit code 2. ID fora do catálogo devolve 6.
+**Recusas e limites.** ID fora do catálogo devolve 6. Sem o UAC aceito, a
+unidade de administrador fica pendente com 13.
 
 **Exemplos.**
 
 - **Planejar:** `install { "items": ["node"] }`.
-- **CLI pelo npm:** `install { "items": ["specsfy"], "dry_run": false }`.
-- **TypeScript:** `install { "items": ["typescript"], "dry_run": false }`.
-- **Ver a pendência de administrador:** `install { "items": ["git"], "dry_run": false }` devolve 13 sem elevação.
-- **Option não aceita:** `install { "items": ["node"], "force": true }` devolve 2.
+- **Ver o aviso de elevação:** `install { "items": ["git"], "dry_run": false }` devolve o plano com `elevation`.
+- **Instalar depois do aceite:** `install { "items": ["git"], "dry_run": false, "confirm": true }`.
+- **CLI pelo npm:** `install { "items": ["specsfy"], "dry_run": false, "confirm": true }`.
+- **Campo de outra edição:** `install { "edition": "windows", "items": ["node"], "force": true }` com o servidor iniciado sem edição devolve 2.
 
 ### Tool `remove`
 
@@ -598,26 +603,29 @@ nativo.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `user` | string | não | – | Repassa `--user`, que o `init` do Windows não aceita |
-| `ssh_key` | string | não | – | Repassa `--ssh-key`, que o `init` do Windows não aceita |
-| `nopasswd` | boolean | não | – | Repassa `--nopasswd`, que o `init` do Windows não aceita |
 | `dry_run` | boolean | não | `true` | `true` só inspeciona |
+| `confirm` | boolean | não | `false` | A pessoa viu o plano e libera as etapas de administrador; a tool repassa `--allow-elevation` |
 
-Campo comum: `edition`.
+Campo comum: `edition`. Os campos `user`, `ssh_key` e `nopasswd` existem só no
+`init` da Remote; com o servidor iniciado sem edição, enviá-los numa chamada
+do Windows devolve 2 antes de rodar o CLI.
 
-**Saída.** O plano do kit com `action: "init"`.
+**Saída.** O plano do kit com `action: "init"`. Com `dry_run: false` sem
+`confirm`, o plano vem com `dryRun: true` e o campo `elevation`.
 
-**Efeitos e permissões.** Com `dry_run: false`, os do `init` sem
-`--allow-elevation`: as unidades de administrador ficam pendentes com 13.
+**Efeitos e permissões.** Com `dry_run: false` sem `confirm`, nada muda. Com
+`dry_run: false` e `confirm: true`, os efeitos do `init --allow-elevation`:
+as unidades de administrador podem abrir o UAC.
 
-**Recusas e limites.** `user`, `ssh_key` ou `nopasswd` devolvem 2.
+**Recusas e limites.** Unidade que segue pendente devolve o código dela ou 10;
+UAC recusado deixa a unidade de administrador com 13.
 
 **Exemplos.**
 
 - **Inspecionar:** `init {}`.
-- **Aplicar o que não pede administrador:** `init { "dry_run": false }`.
-- **Ver a pendência:** `init { "dry_run": false }` devolve 13 quando falta o Git.
-- **Campo não aceito:** `init { "user": "ana" }` devolve 2.
+- **Ver o aviso de elevação:** `init { "dry_run": false }` devolve o plano com `elevation`.
+- **Aplicar depois do aceite:** `init { "dry_run": false, "confirm": true }`.
+- **Campo de outra edição:** `init { "edition": "windows", "user": "ana" }` com o servidor iniciado sem edição devolve 2.
 - **Pela edição:** `init { "edition": "windows" }`.
 
 ### Tool `migrate`

@@ -47,7 +47,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "1f789addcf634c1a9601ce9c40b565e830fd1ea2d038779d364a2643fa638004"
+    "hash": "333f06f2569fe86d1eab0e6df127d49af398306ac232da00be6e31a3c54dbe7c"
   },
   {
     "file": "linux-shell.png",
@@ -57,7 +57,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "ad4232c9a69801454f0fbd97769eaebc3a4cfb14c7371318575fa1b1b6d486ba"
+    "hash": "2f3f7e65db00008a106a8faff84b14837df8842687a57b9e0e6985a305372646"
   },
   {
     "file": "linux-user-list.png",
@@ -127,7 +127,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "487129495d627bacbcc50596cc48797ac2a055581e95ff5ed9316b19363df22e"
+    "hash": "052a8b0953d9bffd3a356d911b743d78c4e69e8b3ed08fa5d2b9f06155793a99"
   },
   {
     "file": "omarchy-user-list.png",
@@ -227,7 +227,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "59210605eee679c03de6562238011f5cc38f5b5090d756e07e65c984dbada3cf"
+    "hash": "99c94d7f0c085f4f2412ab2a01c4e3d06417f4a9e375a516a87277b92c5246ba"
   },
   {
     "file": "server-user-list.png",
@@ -247,7 +247,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "3e2e20d6587317f0c4589dbd4dbaabd15c49e0f36d438dd98daef132a6b32d66"
+    "hash": "8c1a005fc7e6c10c8a3f44f367639280223d32f8416036e317846a9f7099e856"
   },
   {
     "file": "windows-wsl.png",
@@ -257,7 +257,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "7848a71fca71be3d7a5b8266ae5cf38c6c9936f1dc85719893eaed69dd653246"
+    "hash": "9cce7323db0569222eb19a667945c4f5f754d57a26b140597367572a0cacfa99"
   },
   {
     "file": "wsl-help.png",
@@ -267,7 +267,7 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "3518ed41940667757e957347ad990d7ce940ab8d4f70d349d2f619ff2169ff69"
+    "hash": "2bda6b788485496025aa07348077416a95f9f2102705cced36ec07e6df3db3cc"
   },
   {
     "file": "wsl-wsl.png",
@@ -277,6 +277,6 @@
     "lang": "pt-BR",
     "cols": 0,
     "rows": 0,
-    "hash": "7bbcb584c0f9a4d938f62fa0347ffed96e82b868bbe4829bb1137545734f9fe1"
+    "hash": "537e78f3926cee4d138c24d5363c90ee741d178d3c431b5668f5cb4764c66882"
   }
 ]

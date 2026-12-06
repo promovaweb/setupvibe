@@ -23,7 +23,7 @@ O `<GUID>` do recibo é o identificador do registro da distro em `HKCU:\Software
 | --- | --- | --- | --- | --- |
 | `output.format` | `enum` | `text` | `text`, `json` | formato padrão de saída; `json` equivale a `--json` em todo command |
 | `output.colors` | `boolean` | `true` | `true`, `false` | cores ANSI na saída de texto |
-| `tui.initialTab` | `enum` | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu` | módulo aberto pela TUI; `qemu` não existe nesta edição e a TUI abre no Início |
+| `tui.initialTab` | `enum` | `overview` | `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` | módulo aberto pela TUI; nesta edição, `config set` recusa `inventory`, `user`, `doctor` e `qemu` com `CONFIG` (3) |
 | `tui.language` | `enum` | `pt-BR` | `pt-BR`, `en` | idioma da TUI, quando `SETUPVIBE_LANG` não está definida |
 | `tui.icons` | `boolean` | `true` | `true`, `false` | ícones Nerd Font na TUI |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | clique e rolagem do mouse na TUI |

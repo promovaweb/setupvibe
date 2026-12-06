@@ -56,7 +56,7 @@ as Command Line Tools abrem o diálogo gráfico do `xcode-select --install`.
 ```bash
 setupvibe macos system
 setupvibe macos init --dry-run
-setupvibe macos init --allow-elevation --yes
+setupvibe macos init --allow-elevation
 ```
 
 Referência: [`system`](../../platforms/macos/docs/cli.md#bin-system),

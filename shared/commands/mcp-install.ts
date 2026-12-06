@@ -7,14 +7,16 @@
  * - OpenCode: the `mcp` block of ~/.config/opencode/opencode.json, merged
  *   without touching the rest of the file and backed up first.
  *
- * Agents that are not installed are skipped. Running it again changes
- * nothing.
+ * The server runs as `setupvibe <edition> mcp`, in the edition active when
+ * the command ran. Agents that are not installed are skipped. Running it
+ * again changes nothing.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "../system/home.ts";
 import { delimiter, dirname, join } from "node:path";
 import { miseShims } from "../install/methods.ts";
 import { manifest } from "../core/app/manifest.ts";
+import type { EditionId } from "../core/app/edition.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Command } from "../core/cli/registry.ts";
 import type { Step } from "../exec/runner.ts";
@@ -23,9 +25,13 @@ import { DRY_RUN_OPTION, executePlan } from "./execute.ts";
 
 export const SERVER_NAME = "setupvibe";
 
-/** Command that starts this binary's MCP server. */
-export function serverCommand(self = selfArgv(), bin = manifest.bin): string[] {
-  return self.length === 1 ? [self[0]!, "mcp"] : [bin, "mcp"];
+/**
+ * Command that starts this binary's MCP server in the active edition. The
+ * edition goes in the arguments, so the agent keeps the same tools whatever
+ * edition is saved later or detected on the host.
+ */
+export function serverCommand(self = selfArgv(), bin = manifest.bin, id: EditionId = manifest.edition): string[] {
+  return self.length === 1 ? [self[0]!, id, "mcp"] : [bin, id, "mcp"];
 }
 
 /** Merges the SetupVibe server into an OpenCode config object. */

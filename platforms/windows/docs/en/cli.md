@@ -281,7 +281,7 @@ Needs stdin and stdout on a terminal. Actions inherit the permissions of the com
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): `--tab` value outside the list.
 - `NO_TTY` (8): stdin or stdout is not a terminal.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -398,7 +398,6 @@ None.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Only inspects the units and shows the plan; writes nothing and takes no lock. |
 | `--non-interactive` | – | flag | `false` | no | R, M, W | Runs without dialogs. Without it, in an interactive session, WinGet may raise its own UAC prompt. |
-| `--yes` | – | flag | `false` | no | R, M, W | Accepted for compatibility with the other editions. In this version the native kit does not read this option. |
 | `--allow-elevation` | – | flag | `false` | no | M, W | Authorizes administrator operations: WinGet, Chocolatey and the `OpenSSH.Client` capability. Without it, those units stay pending with `SUDO_PASSWORD` (13). |
 | `--config` `<file>` | – | JSON file path | – | no | R, M, W | Answers with optional `git.name` and `git.email`. When the global Git lacks the value, `init` writes `user.name` and `user.email`. |
 
@@ -451,7 +450,7 @@ The `tailscale-session` unit is only ready after you open Tailscale, approve the
 ```
 
 ```powershell
-{{bin}} init --allow-elevation --yes   # form accepted by the other editions
+{{bin}} init --non-interactive --dry-run   # preview without opening dialogs
 ```
 
 ### `{{bin}} auto`
@@ -476,7 +475,6 @@ None.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Only inspects the units and shows the plan; writes nothing and takes no lock. |
 | `--non-interactive` | – | flag | `false` | no | W | Accepted for symmetry with `init`; `auto` already runs without dialogs. |
-| `--yes` | – | flag | `false` | no | W | Accepted for compatibility with the other editions. In this version the native kit does not read this option. |
 | `--allow-elevation` | – | flag | `false` | no | W | Authorizes administrator operations: WinGet, Chocolatey and the `OpenSSH.Client` capability. Without it, those units stay pending with `SUDO_PASSWORD` (13). |
 | `--config` `<file>` | – | JSON file path | – | no | R, M, W, O, L, S | Answers from `config export`: `profile`, `only`, `exclude` and `git`. A file holding credentials is refused. |
 | `--plan` `<file>` | – | file path | – | no | R, M, W, O, L, S | Writes the selection preview as JSON and runs as `--dry-run`. |
@@ -557,7 +555,6 @@ None.
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--category` `<category>` | – | `system`, `languages`, `network`, `promovaweb` | – | no | R, M, W, O, L, S | Shows one category only. With `promovaweb`, it adds the projects that stay outside Windows. |
-| `--check` | – | flag | `false` | no | R, M, W, O, L, S | Accepted for compatibility. The Windows list always includes the local diagnosis. |
 
 #### Output
 
@@ -601,7 +598,7 @@ An unknown category returns an empty list, without an error. The list does not d
 ```
 
 ```powershell
-{{bin}} list --check --no-color   # same list, without ANSI
+{{bin}} list --no-color   # same list, without ANSI
 ```
 
 ### `{{bin}} install`
@@ -628,7 +625,6 @@ Installs or adopts Windows catalog items, with the dependencies of each one.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Only inspects the units and shows the plan; writes nothing and takes no lock. |
 | `--non-interactive` | – | flag | `false` | no | W | Runs without dialogs. Without it, in an interactive session, WinGet may raise its own UAC prompt. |
-| `--yes` | – | flag | `false` | no | W | Accepted for compatibility with the other editions. In this version the native kit does not read this option. |
 | `--allow-elevation` | – | flag | `false` | no | W | Authorizes administrator operations: WinGet, Chocolatey and the `OpenSSH.Client` capability. Without it, those units stay pending with `SUDO_PASSWORD` (13). |
 
 #### Output
@@ -1077,7 +1073,7 @@ Write access to the project or user folder. Fetching a skill uses the native Nod
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): no subcommand and no `--`; prints the help.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 - `PARTIAL` (10): not declared on the group: Vercel Skills called through `--` exited with an error.
 
 #### Limits
@@ -1456,7 +1452,7 @@ Read access to the data folder; write access to the `--output` destination.
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): invalid argument, option or subcommand.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -1523,7 +1519,7 @@ Those of the subcommand.
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): no subcommand; prints the help.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -1553,7 +1549,7 @@ The only subcommand is `uninstall`.
 
 ### `{{bin}} self uninstall`
 
-Removes SetupVibe: shell blocks, the SetupVibe block in `~/.wslconfig`, the binary found and the state. Backups stay.
+Removes SetupVibe: `setupvibe.exe` in `%LOCALAPPDATA%\Programs\SetupVibe` with its `PATH` entry, the SetupVibe block in `~/.wslconfig` and the state. Backups stay.
 
 #### Syntax
 
@@ -1582,7 +1578,7 @@ The plan or the result of each step. In `--json`, `data.steps` in the preview an
 
 #### Persistent effects
 
-Removes the marked blocks from `~/.zshrc`, `~/.zshenv`, `~/.bashrc` and `~/.tmux.conf` when present, the SetupVibe block in `~/.wslconfig` and the managed state in `~/.setupvibe`.
+Removes the marked blocks from `~/.zshrc`, `~/.zshenv`, `~/.bashrc` and `~/.tmux.conf` when present, the SetupVibe block in `~/.wslconfig` and the managed state in `~/.setupvibe`. When `%LOCALAPPDATA%\Programs\SetupVibe` exists, the `windows-install-dir` step takes the folder out of the user `Path` and a hidden PowerShell deletes the folder 3 seconds later, because the running `setupvibe.exe` cannot delete itself. The binary deletes the state itself, without depending on `rm`.
 
 #### Permissions
 
@@ -1596,11 +1592,11 @@ Write access to the user folder.
 - `PARTIAL` (10): part of the steps failed.
 - `SUDO_PASSWORD` (13): a step needs `sudo` without a terminal; on Windows there is no sudo rule to remove.
 - `INTERRUPTED` (130): you declined the confirmation.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
-The command looks for the binary in `~/.local/bin` and `/usr/local/bin`; the `setupvibe.exe` installed by `install.ps1` in `%LOCALAPPDATA%\Programs\SetupVibe\` stays and is removed by hand. Removing the data folder uses `rm -rf`, which only exists when Git for Windows is on `PATH`. Check the plan with `--dry-run` first.
+The program folder goes away after the process exits; check with `Test-Path "$env:LOCALAPPDATA\Programs\SetupVibe"` a few seconds later. A terminal opened before the removal keeps the old `PATH` until it is reopened. The delayed removal is only confirmed on a real Windows. Check the plan with `--dry-run` first.
 
 #### Examples
 
@@ -1663,7 +1659,7 @@ Those of the subcommand.
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): no subcommand; prints the help.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -1730,7 +1726,7 @@ Those of the subcommand.
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): no subcommand; prints the help.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2076,7 +2072,7 @@ None.
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): invalid argument, option or subcommand.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2146,7 +2142,7 @@ Write access to the user data folder.
 - `CONFIG` (3): value outside the type or the accepted list, key outside the schema, or an unreadable `settings.json`.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2216,7 +2212,7 @@ Read access to the data folder.
 - `CONFIG` (3): unreadable `settings.json`.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2286,7 +2282,7 @@ Read access to the data folder.
 - `CONFIG` (3): the key is neither in the schema nor in `settings.json`.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2357,7 +2353,7 @@ Write access to the data folder.
 - `CONFIG` (3): value outside the type or the accepted list.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2429,7 +2425,7 @@ Write access to the data folder.
 - `CONFIG` (3): unreadable `settings.json`.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2494,7 +2490,7 @@ None.
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): invalid argument, option or subcommand.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2559,7 +2555,7 @@ None.
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): invalid argument, option or subcommand.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2772,7 +2768,7 @@ Write access to the user data folder.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
 - `INTERRUPTED` (130): Ctrl+C or a negative answer.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2846,7 +2842,7 @@ A terminal to type without echo; without one, use `--stdin`.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
 - `INTERRUPTED` (130): Ctrl+C or a negative answer.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2919,7 +2915,7 @@ None, but with `--reveal` the value shows on the terminal.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
 - `INTERRUPTED` (130): Ctrl+C or a negative answer.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -2990,7 +2986,7 @@ Read access to the data folder.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
 - `INTERRUPTED` (130): Ctrl+C or a negative answer.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -3064,7 +3060,7 @@ Write access to the data folder.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
 - `INTERRUPTED` (130): Ctrl+C or a negative answer.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -3129,7 +3125,7 @@ None.
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): invalid argument, option or subcommand.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -3200,7 +3196,7 @@ On a terminal, asks for confirmation. Without a terminal and without `--yes`, it
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
 - `INTERRUPTED` (130): negative answer, or no `--yes` outside a terminal.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -3271,7 +3267,7 @@ Write access to the vault.
 - `NOT_FOUND` (6): a data folder file disappeared during access.
 - `PERMISSION` (7): read or write failure in the data folder.
 - `INTERRUPTED` (130): Ctrl+C or a negative answer.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -3398,6 +3394,8 @@ In text, each configured agent, the skipped ones and the log. In `--json`, `dryR
 
 In Claude Code, `claude mcp add --scope user`. In Codex, `codex mcp add`. In OpenCode, the `mcp.setupvibe` block in `~/.config/opencode/opencode.json`, with a backup before the first change.
 
+The registered command is this executable followed by the active edition and `mcp`, such as `setupvibe windows mcp`, so the agent uses this edition even without a saved edition.
+
 #### Permissions
 
 Write access to the agent files. Needs no terminal.
@@ -3408,7 +3406,7 @@ Write access to the agent files. Needs no terminal.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): invalid argument, option or subcommand.
 - `PARTIAL` (10): part of the agents failed.
-- `UNSUPPORTED_SYSTEM` (11): not declared by this command, but the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
+- `UNSUPPORTED_SYSTEM` (11): the startup check refuses with 11 outside a Windows x64 client with build 22621 or later.
 
 #### Limits
 
@@ -3526,7 +3524,6 @@ None.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--dry-run` | – | flag | `false` | no | R, M, W, O, L, S | Only inspects; with `--repair-windows`, shows the DISM and `sfc` plan. |
 | `--non-interactive` | – | flag | `false` | no | M, W | Runs the repair without dialogs. |
-| `--yes` | – | flag | `false` | no | M, W | Accepted for compatibility with the other editions. In this version the native kit does not read this option. |
 | `--allow-elevation` | – | flag | `false` | no | M, W | Authorizes administrator operations in `--fix`. `--repair-windows` does not check this option. |
 | `--fix` | – | flag | `false` | no | R, M, W, O, L, S | Repairs the pending units, like `init`. |
 | `--repair-windows` | – | flag | `false` | no | R, W, O, L, S | Runs `DISM /Online /Cleanup-Image /RestoreHealth` and then `sfc /scannow`, each with a two-hour limit. |

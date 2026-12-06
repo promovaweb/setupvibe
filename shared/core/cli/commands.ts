@@ -50,40 +50,82 @@ import { swarmCommand } from "../../commands/swarm.ts";
 import { migrateCommand } from "../../commands/migrate.ts";
 import { editionCommand } from "../../commands/edition.ts";
 import type { Command } from "./registry.ts";
+import { startupCodes } from "../../startup.ts";
+import type { EditionId } from "../app/edition.ts";
+
+/**
+ * Adds to each command the codes of the startup check (11 and 12, see
+ * `startupCodes`), so the help and `--opencli` declare every code a command
+ * can return.
+ */
+function withStartupCodes(id: EditionId, commands: readonly Command[], prefix: readonly string[] = []): Command[] {
+  return commands.map((command) => {
+    const path = [...prefix, command.name];
+    const codes = startupCodes(id, path);
+    const children = command.subcommands;
+    const missing = codes.filter((code) => !command.exitCodes?.includes(code));
+    if (!missing.length && !children?.length) return command;
+    return {
+      ...command,
+      ...(missing.length ? { exitCodes: [...(command.exitCodes ?? []), ...missing].sort((a, b) => a - b) } : {}),
+      ...(children?.length ? { subcommands: withStartupCodes(id, children, path) } : {}),
+    };
+  });
+}
+
+/** Commands of the active edition, before the startup codes are added. */
+function editionCommands(): Command[] {
+  const { id, capabilities } = edition();
+  const has = (capability: (typeof capabilities)[number]) => capabilities.includes(capability);
+  if (id === "wsl") {
+    // The host keeps its settings, but the Linux stack import and export belong to the Remote edition in the distribution.
+    const settings: Command = { ...configCommand, subcommands: configCommand.subcommands?.filter((cmd) => !["import", "export"].includes(cmd.name)) };
+    return [editionCommand, createTuiCommand(id), systemCommand, upgradeCommand, reportCommand, aboutCommand, settings, credentialsCommand, mcpCommand, ...wslHostCommands, createSkillCommand(() => root), createCompletionCommand(() => root)];
+  }
+  const catalog = id === "remote" || id === "macos" || id === "omarchy";
+  const catalogSkills = catalog || id === "windows";
+  const commands: Command[] = [
+    editionCommand, createTuiCommand(id), systemCommand, id === "remote" ? remoteInitCommand : initCommand, autoCommand,
+    ...(has("tailscale-serve") ? [remoteTailscaleCommand] : []),
+    ...(catalog ? catalogCommands(inventoryCommands()) : inventoryCommands()), checkCommand,
+    ...(has("shell") ? [shellCommand] : []),
+    ...(has("migrate") ? [migrateCommand] : []),
+    upgradeCommand, catalogSkills ? ecosystemSkillCommand : skillCommand, reportCommand, selfCommand, sshCommand,
+    ...(has("qemu") ? [qemuCommand, omarchyPackCommand] : []),
+    ...(has("user") ? [userCommand] : []),
+    ...(has("security") ? [securityCommand] : []),
+    ...(has("swarm") ? [swarmCommand] : []),
+    aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root),
+  ];
+  if (id !== "macos" && id !== "windows") return commands;
+  const overrides = new Map(nativeHostCommands(id).map((cmd) => [cmd.name, cmd]));
+  return commands.map((cmd) => overrides.get(cmd.name) ?? cmd);
+}
 
 export const root: Command = {
   name: manifest.bin,
   get description() { return manifest.description; },
   get subcommands() {
-    const { id, capabilities } = edition();
-    const has = (capability: (typeof capabilities)[number]) => capabilities.includes(capability);
-    if (id === "wsl") {
-      // The host keeps its settings, but the Linux stack import and export belong to the Remote edition in the distribution.
-      const settings: Command = { ...configCommand, subcommands: configCommand.subcommands?.filter((cmd) => !["import", "export"].includes(cmd.name)) };
-      return [editionCommand, createTuiCommand(id), systemCommand, upgradeCommand, reportCommand, aboutCommand, settings, credentialsCommand, mcpCommand, ...wslHostCommands, createSkillCommand(() => root), createCompletionCommand(() => root)];
-    }
-    const catalog = id === "remote" || id === "macos" || id === "omarchy";
-    const catalogSkills = catalog || id === "windows";
-    const commands: Command[] = [
-      editionCommand, createTuiCommand(id), systemCommand, id === "remote" ? remoteInitCommand : initCommand, autoCommand,
-      ...(has("tailscale-serve") ? [remoteTailscaleCommand] : []),
-      ...(catalog ? catalogCommands(inventoryCommands()) : inventoryCommands()), checkCommand,
-      ...(has("shell") ? [shellCommand] : []),
-      ...(has("migrate") ? [migrateCommand] : []),
-      upgradeCommand, catalogSkills ? ecosystemSkillCommand : skillCommand, reportCommand, selfCommand, sshCommand,
-      ...(has("qemu") ? [qemuCommand, omarchyPackCommand] : []),
-      ...(has("user") ? [userCommand] : []),
-      ...(has("security") ? [securityCommand] : []),
-      ...(has("swarm") ? [swarmCommand] : []),
-      aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root),
-    ];
-    if (id !== "macos" && id !== "windows") return commands;
-    const overrides = new Map(nativeHostCommands(id).map((cmd) => [cmd.name, cmd]));
-    return commands.map((cmd) => overrides.get(cmd.name) ?? cmd);
+    return withStartupCodes(edition().id, editionCommands());
   },
   get examples() {
     if (manifest.edition === "wsl") {
       return [`${manifest.bin} system`, `${manifest.bin} tui`, `${manifest.bin} mcp --list --json`, `${manifest.bin} --skill reference`];
+    }
+    if (manifest.edition === "windows") {
+      // The Windows catalog is the native kit plus the Promovaweb CLIs.
+      return [
+        `${manifest.bin}`,
+        `${manifest.bin} system`,
+        `${manifest.bin} init --dry-run`,
+        `${manifest.bin} auto --profile essencial --dry-run`,
+        `${manifest.bin} list --category promovaweb`,
+        `${manifest.bin} install node typescript --dry-run`,
+        `${manifest.bin} doctor --fix --allow-elevation`,
+        `${manifest.bin} migrate --dry-run`,
+        `${manifest.bin} mcp`,
+        `${manifest.bin} --skill`,
+      ];
     }
     return [
       `${manifest.bin}`,

@@ -56,7 +56,7 @@ Command Line Tools open the `xcode-select --install` dialog.
 ```bash
 setupvibe macos system
 setupvibe macos init --dry-run
-setupvibe macos init --allow-elevation --yes
+setupvibe macos init --allow-elevation
 ```
 
 Reference: [`system`](../../../platforms/macos/docs/en/cli.md#bin-system),

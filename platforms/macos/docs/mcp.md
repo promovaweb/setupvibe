@@ -1,6 +1,6 @@
 # Servidor MCP
 
-`{{bin}} mcp` sobe um servidor Model Context Protocol por stdio. Na edição macOS, o catálogo tem 22 tools, 6 resources e 1 prompt, listados por `{{bin}} mcp --list --json`. `{{bin}} mcp install` registra o servidor no Claude Code, no Codex e no OpenCode.
+`{{bin}} mcp` sobe um servidor Model Context Protocol por stdio. Na edição macOS, o catálogo tem 22 tools, 6 resources e 1 prompt, listados por `{{bin}} mcp --list --json`. `{{bin}} mcp install` registra o servidor no Claude Code, no Codex e no OpenCode. O comando gravado leva a edição ativa, como `setupvibe macos mcp`.
 
 ## Configuração do cliente
 
@@ -8,7 +8,7 @@
 { "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["macos", "mcp"] } } }
 ```
 
-As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelope dele. As escritas começam por dry run; aplicar exige `dry_run: false` e, nas remoções e migrações, `confirm: true` depois de mostrar o plano ao usuário. Nenhuma tool devolve valor de credencial nem pede senha: o servidor não tem terminal, então o sudo só funciona com uma regra sem senha.
+As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelope dele. As escritas começam por dry run; aplicar exige `dry_run: false` e, nas remoções, nas migrações e no `init` com etapas de sudo, `confirm: true` depois de mostrar o plano ao usuário. Nenhuma tool devolve valor de credencial nem pede senha: o servidor não tem terminal, então o sudo só funciona com uma regra sem senha.
 
 ## Tools
 
@@ -356,20 +356,20 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 
 **Finalidade.** Confere e prepara o kit nativo; é dry run salvo `dry_run: false`.
 
-**Entrada.** `dry_run`: padrão `true`. `user`, `ssh_key` e `nopasswd`: campos da Remote; no macOS, viram options que o `init` nativo recusa com `USAGE` (2), então deixe-os de fora. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+**Entrada.** `dry_run`: padrão `true`. `confirm`: padrão `false`; o usuário viu o plano e libera as etapas com sudo, e a tool repassa `--allow-elevation`. Os campos `user`, `ssh_key` e `nopasswd` existem só no `init` da Remote: com o servidor iniciado por `setupvibe macos mcp`, não aparecem no schema; sem edição na partida, enviá-los numa chamada do macOS devolve `USAGE` (2) antes de rodar o CLI. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
 
-**Saída.** Envelope de `{{bin}} init`, com `findings`, `steps` e `nextAction`.
+**Saída.** Envelope de `{{bin}} init`, com `findings`, `steps` e `nextAction`. Com `dry_run: false` sem `confirm`, o envelope é o do plano, com `dryRun: true` e o campo `elevation`, que pede para mostrar o plano e mandar `confirm: true`.
 
-**Efeitos e permissões.** Com `dry_run: false`, repara as unidades sem sudo (mise, Starship, perfil do Zsh). A tool não passa `--allow-elevation`; as etapas de sistema saem com `SUDO_PASSWORD` (13).
+**Efeitos e permissões.** Com `dry_run: false` sem `confirm`, nada muda: a tool roda o `--dry-run` e devolve o plano. Com `dry_run: false` e `confirm: true`, roda `init --allow-elevation`: repara mise, Starship e o perfil do Zsh e instala Command Line Tools, Homebrew e o cask do Tailscale. O servidor não tem terminal, então as etapas com sudo só passam com uma regra sem senha.
 
-**Recusas e limites.** Unidade pendente: `PARTIAL` (10). Trava ocupada: `LOCKED` (30). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+**Recusas e limites.** Unidade pendente: `PARTIAL` (10). sudo que pede senha: `SUDO_PASSWORD` (13). Trava ocupada: `LOCKED` (30). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
 
 **Exemplos.**
 
 - `{}`: plano
-- `{"dry_run":false}`: repara o que não exige sudo
-- `{"edition":"macos"}`: plano com edição explícita
-- `{"user":"ana"}`: no macOS, sai com exitCode 2
+- `{"dry_run":false}`: sem `confirm`, devolve o plano com o aviso `elevation`
+- `{"dry_run":false,"confirm":true}`: aplica com `--allow-elevation` depois do aceite
+- `{"edition":"macos","user":"ana"}`: com o servidor iniciado sem edição, sai com exitCode 2
 - `{"dry_run":true,"edition":"macos"}`: plano explícito
 
 ### Tool `migrate`
@@ -598,7 +598,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 
 ## Limites
 
-- A tool `init` não passa `--allow-elevation`: Command Line Tools, Homebrew e o app Tailscale ficam para o terminal.
+- A tool `init` só repassa `--allow-elevation` com `confirm: true`; sem um sudo sem senha, Command Line Tools, Homebrew e o app Tailscale ficam para o terminal.
 - A tool `health` mostra os achados comuns, os mesmos da edição Linux; a tool `doctor` mostra as unidades nativas.
-- Os campos `user`, `ssh_key` e `nopasswd` da tool `init` e `confirm_security` de `install` e `update` vêm de outras edições.
+- O campo `confirm_security` de `install` e `update` vem de outras edições e não tem efeito no macOS.
 - Aprovação de permissões do macOS e login no Tailscale não passam pelo MCP e só se confirmam no Mac.

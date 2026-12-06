@@ -85,7 +85,9 @@ export function ecosystemArgv(argv: readonly string[]): readonly string[] {
 export function catalogCommands(commands: readonly Command[], detect = detectSystem): Command[] {
   return commands.map(command => {
     if (command.name !== "list" && command.name !== "install") return command;
-    return { ...command, exitCodes: [...new Set([...(command.exitCodes ?? []), ExitCode.CONFIG, ExitCode.NOT_FOUND, ExitCode.UNSUPPORTED_SYSTEM])], run: async (ctx: Context) => {
+    // install refuses an item outside the edition inventory (3) or outside the catalog (6); list returns neither.
+    const extra = command.name === "install" ? [ExitCode.CONFIG, ExitCode.NOT_FOUND, ExitCode.UNSUPPORTED_SYSTEM] : [ExitCode.UNSUPPORTED_SYSTEM];
+    return { ...command, exitCodes: [...new Set([...(command.exitCodes ?? []), ...extra])], run: async (ctx: Context) => {
       const current = edition();
       const inventory = current.inventory as Inventory;
       if (command.name === "list" && ctx.options.category === "promovaweb") {

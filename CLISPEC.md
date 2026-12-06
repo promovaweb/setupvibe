@@ -59,11 +59,11 @@ valem em todos. A referência completa de cada command sai de
 | --- | --- | --- | --- | --- | --- | --- |
 | `edition` | Show the edition saved for this user. | - | `{ edition }` | 2, 3 | - | todas |
 | `edition set` | Show what changes and save the default edition for this user. | `<edition>` | `{ previous, edition }` | 2, 11, 12 | - | todas |
-| `tui` | Open the terminal interface: the Home with one card per module (Inventory, User, Doctor, Logs, Tailscale, Machine, About). Requires a TTY. | `--tab <tab>` | `{ closed }` | 2, 8 | - | todas |
-| `system` | Show the detected system, machine variant and update status. | `--no-update-check` | `{ edition, system, id, name, version, arch, wsl, headless, publicIp, variant, update, setupvibe1 }` | 2, 11 | - | todas |
+| `tui` | Open the terminal interface: the Home with one card per module (Inventory, User, Doctor, Logs, Tailscale, Machine, About; on WSL, Logs, Tailscale, Machine, About and WSL). Requires a TTY. | `--tab <tab>` | `{ closed }` | 2, 8, 11, 12 | - | todas |
+| `system` | Show the detected system, machine variant and update status. | `--no-update-check` | `{ edition, system, id, name, version, arch, wsl, headless, publicIp, variant, update, setupvibe1 }` | 2, 11, 12 | - | todas |
 | `init` | Check requirements and install the prerequisites (build dependencies and mise). | `--dry-run`, `--verbose`, `--cache-dir <dir>`, `--ca-file <file>` | `{ system, checks }`; plano `{ dryRun, steps }`; execução `{ log, results[] }` | 2, 5, 10, 11, 12, 13, 14 | - | todas |
-| `auto` | Install the inventory, with unattended operation on headless machines. | `--user <name>`, `--password-stdin`, `--ssh-key <key-or-file>`, `--git-name <name>`, `--git-email <email>`, `--profile <name>`, `--only <ids>`, `--exclude <ids>`, `--tailscale-authkey <key>`, `--manager`, `--join <token>`, `--advertise-addr <address>`, `--timezone <zone>`, `--reboot`, `--keep-nopasswd`, `--encrypted-network`, `--pm2-autostart`, `--tailscale-ssh`, `--config <file>`, `--plan <file>`, `--dry-run`, `--confirm-security`, `--verbose`, `--cache-dir <dir>`, `--ca-file <file>` | plano `{ dryRun, system, items, skipped, security, steps }`; execução `{ version, finishedAt, log, system, items, skipped, security, results, checks }` | 2, 5, 10, 11, 12, 13, 14, 20, 30, 130 | - | todas |
-| `list` | Show the inventory with the status of each item on this system. | `--category <id>`, `--check` | `{ system, items[] }` | 2, 11 | - | todas |
+| `auto` | Install the inventory, with unattended operation on headless machines. | `--user <name>`, `--password-stdin`, `--ssh-key <key-or-file>`, `--git-name <name>`, `--git-email <email>`, `--profile <name>`, `--only <ids>`, `--exclude <ids>`, `--tailscale-authkey <key>`, `--manager`, `--join <token>`, `--advertise-addr <address>`, `--timezone <zone>`, `--reboot`, `--keep-nopasswd`, `--encrypted-network`, `--pm2-autostart`, `--tailscale-ssh`, `--config <file>`, `--plan <file>`, `--dry-run`, `--confirm-security`, `--verbose`, `--cache-dir <dir>`, `--ca-file <file>`, `--skip-network-check`; macOS sem as options de conta e de Swarm | plano `{ dryRun, system, items, skipped, security, steps }`; execução `{ version, finishedAt, log, system, items, skipped, security, results, checks }` | 2, 5, 10, 11, 12, 13, 14, 20, 30, 130 | - | todas |
+| `list` | Show the inventory with the status of each item on this system. | `--category <id>`, `--check` (fora do Windows) | `{ system, items[] }` | 2, 3, 6, 11, 12 | - | todas |
 | `install` | Install inventory items, or an app outside the inventory with --external. | `<items>...`, `--external`, `--force`, `--dry-run`, `--confirm-security`, `--verbose`, `--cache-dir <dir>`, `--ca-file <file>` | plano `{ dryRun, items, skipped }`; execução `{ log, results, checks }`; com `--external`, `{ tool, version }` | 2, 3, 6, 10, 11, 13 | - | todas |
 | `remove` | Remove inventory items, or an app installed with install --external. | `<items>...`, `--external`, `--include-native`, `--force`, `--yes`, `--dry-run` | plano `{ dryRun, refused }`; execução `{ log, results }` | 2, 6, 10, 11, 13, 130 | - | todas |
 | `update` | Update the selected items whose pinned version changed in this SetupVibe's inventory. | `--dry-run`, `--confirm-security`, `--verbose`, `--cache-dir <dir>`, `--ca-file <file>` | `{ outdated[] }`; execução `{ log, results, checks }` | 2, 3, 10, 11, 13 | - | todas |
@@ -76,14 +76,14 @@ valem em todos. A referência completa de cada command sai de
 | `skill list`, `install`, `update`, `remove` | Manage catalog skills by agent and scope. `skill -- <args>` forwards to Vercel Skills. | `[id]`, `--agent <codex\|claude-code\|opencode\|antigravity-cli>`, `--scope <project\|user>`, `--dry-run` | `{ edition, scope, agent, action, dryRun, results[] }` | 2, 3, 6, 10, 11 | - | remote, macos, windows, omarchy |
 | `pack list`, `show`, `install`, `update`, `remove` | Inspect and manage the Promovaweb pack for Omarchy. | `<pack>`, `--component <ids>`, `--dry-run`, `--backup-existing` | o manifesto ou o plano do pack | 2, 3, 6, 11 | - | omarchy |
 | `doctor`, `init`, `list`, `check` (WSL) | Check the Windows host and enable WSL 2. | `[name]`, `--dry-run`, `--available` | leitura do host ou plano | 2, 3, 6, 7, 10, 11, 20, 30 | - | wsl |
-| `init`, `doctor` (macOS e Windows) | Prepare the account and check or repair the native kit. | `--dry-run`, `--non-interactive`, `--yes`, `--allow-elevation`, `--config <file>`, `--fix`, `--repair-windows` | `{ code, edition, system, target, dryRun, ready, items, steps, findings, nextAction }` | 2, 3, 5, 6, 10, 11, 12, 13, 20, 30 | - | macos, windows |
-| `install`, `list`, `auto`, `check` (Windows) | Install, list and check the items of the Windows catalog. `update` and `remove` refuse with 11. | `<items>...`, `--category`, `--check`, `--plan`, `--profile`, `--only`, `--exclude` | o mesmo de `init` ou `{ edition, items[] }` | 2, 3, 5, 6, 10, 11, 13, 20, 30 | - | windows |
+| `init`, `doctor` (macOS e Windows) | Prepare the account and check or repair the native kit. | `--dry-run`, `--non-interactive`, `--allow-elevation`, `--config <file>`, `--fix`, `--repair-windows` | `{ code, edition, system, target, dryRun, ready, items, steps, findings, nextAction }` | 2, 3, 5, 6, 10, 11, 12, 13, 20, 30 | - | macos, windows |
+| `install`, `list`, `auto`, `check` (Windows) | Install, list and check the items of the Windows catalog. `update` and `remove` refuse with 11. | `<items>...`, `--category`, `--plan`, `--profile`, `--only`, `--exclude`, `--allow-elevation` | o mesmo de `init` ou `{ edition, items[] }` | 2, 3, 5, 6, 10, 11, 13, 20, 30 | - | windows |
 | `ssh key list`, `ssh key create`, `ssh test` | List public keys, create an Ed25519 pair and test a key connection without a password. | `--name <name>`, `--no-passphrase`, `<target>`, `--key`, `--port` | chaves com fingerprint ou resultado do teste | 2, 4, 6, 10, 11, 12 | - | macos, windows |
 | `distro list`, `install`, `status`, `start`, `stop`, `shell`, `provision`, `export`, `import`, `remove` | Manage WSL 2 distributions and prepare Remote inside Debian. | `<name>`, `--user`, `--ssh-key`, `--nopasswd`, `--dir`, `--confirm <name>`, `--dry-run` | visão da distro ou `{ dryRun, provider, action, target, steps[] }` | 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 20, 30, 130 | - | wsl |
 | `qemu doctor`, `init`, `iso list`, `iso fetch` | Check KVM, install the programs and fetch the verified Debian media. | `debian`, `--dry-run` | recursos do host, mídias ou plano | 2, 3, 6, 10, 11, 14, 30 | - | omarchy |
 | `qemu vm list`, `status`, `create`, `start`, `stop`, `eject`, `console`, `provision`, `remove` | Manage QEMU virtual machines with KVM. | `<name>`, `--iso`, `--cpus`, `--memory`, `--disk`, `--ssh-port`, `--user`, `--host-key`, `--identity`, `--confirm <name>`, `--delete-disk`, `--dry-run` | visão da VM ou plano | 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 30, 130 | - | omarchy |
 | `report` | Print a Markdown report of this machine for a GitHub issue, without secrets. | `--output <file>` | `{ markdown }` | 2 | - | todas |
-| `self uninstall` | Remove SetupVibe: shell blocks, its sudo rule, the binary and its state; backups and Portainer data stay. --items also removes the user-space items. | `--items`, `--keep-data`, `--yes`, `--dry-run` | plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10, 13, 130 | - | todas |
+| `self uninstall` | Remove SetupVibe: shell blocks, its sudo rule, the binary and its state; backups and Portainer data stay. --items also removes the user-space items. On Windows, the install folder leaves the user Path and is deleted after the process ends. | `--items`, `--keep-data`, `--yes`, `--dry-run` | plano `{ dryRun, steps }`; execução `{ log, results }` | 2, 10, 11, 12, 13, 130 | - | todas |
 | `ssh copy-id` | Install your SSH public key on a remote server, once, with safe file modes. | `<target>`, `--port <port>`, `--key <file>`, `--password-stdin` | `{ target, key, exitCode }` | 2, 6 | - | todas |
 | `user list` | List Linux accounts from NSS or inspect one account by name. | `<name>` | `{ users[] }`; com um nome, `{ account }` | 2, 6, 11 | - | todas |
 | `user create` | Create a Linux account, optionally with sudo or an SSH public key. | `<name>`, `--ssh-key <key-or-file>`, `--sudo`, `--nopasswd`, `--password-stdin`, `--dry-run` | plano `{ dryRun, steps }`; execução `{ log, results, next }` | 2, 10, 11, 13, 130 | - | todas |
@@ -108,7 +108,7 @@ valem em todos. A referência completa de cada command sai de
 | `credentials clear` | Delete credentials.json entirely. Keeps master.key. Asks for confirmation on a terminal. | `--yes` | `{ file, deleted }` | 2, 4, 6, 7, 130 | - | todas |
 | `credentials rotate-key` | Re-encrypt the existing vault with a new master key and write master.key with mode 0600. | `--from-env` | `{ rotated, source }` | 2, 4, 6, 7, 130 | - | todas |
 | `mcp` | Start the MCP server (stdio) with tools, resources and prompts for agents. | `--list` | com `--list`, `{ name, version, tools, resources, prompts }`; ao fechar, `{ closed }` | 2, 9 | - | todas |
-| `mcp install` | Configure the SetupVibe MCP server in Claude Code, Codex and OpenCode. | `--dry-run` | plano `{ dryRun, skipped, steps }`; execução `{ log, results }` | 2, 10 | - | todas |
+| `mcp install` | Configure the SetupVibe MCP server in Claude Code, Codex and OpenCode, registered as `<bin> <edition> mcp`. | `--dry-run` | plano `{ dryRun, skipped, steps }`; execução `{ log, results }` | 2, 10, 11, 12 | - | todas |
 | `docs` | Print the embedded documentation, whole or by topic. Same effect as --skill. | `<topic>`, `--lang <language>` | `{ topic, markdown }` | 2 | - | todas |
 | `doctor` | Check the runtime, SetupVibe state, pending prerequisites, items and SetupVibe 1 leftovers; --fix applies the safe fixes. | `--fix`, `--repair-windows`, `--dry-run` | `{ ok, runtime, findings, applied }` | 2, 3, 10, 11 | - | todas |
 | `completion` | Print a registry-generated completion script for bash, zsh, fish or PowerShell. | `<shell>` | `{ shell, script }` | 2 | - | todas |
@@ -128,10 +128,10 @@ subcommand.
 
 | Screen | Função | Teclas |
 | --- | --- | --- |
-| `overview` (Home) | grade de cartões com o resumo de cada módulo e a faixa de próximo passo | setas ou `h` `j` `k` `l`, `Enter`, `1` a `7`, `u` |
-| `inventory` | itens da edição por categoria, com status, marcação, filtro, plano e execução | `c`, `f`, `Tab`, `j` `k`, `h` `l`, `g`, `End`, `space`, `a`, `s`, `i`, `r` |
+| `overview` (Home) | grade de cartões com o resumo de cada módulo e a faixa de próximo passo | setas ou `h` `j` `k` `l`, `Enter`, `1` a `7` (`8` com WSL ou QEMU, `1` a `5` na WSL), `u` |
+| `inventory` | itens da edição por categoria, com status, marcação, filtro, plano e execução; no Windows, o segundo `i` confirma com `--allow-elevation` | `c`, `f`, `Tab`, `j` `k`, `h` `l`, `g`, `End`, `space`, `a`, `s`, `i`, `r` |
 | `user` | contas Linux, pendências do checklist e estado do sudo | `↑` `↓`, `n`, `s`, `u` |
-| `doctor` | verificações do runtime e achados do SetupVibe, com a correção de cada um | `f`, `u` |
+| `doctor` | verificações do runtime e achados do SetupVibe, com a correção de cada um; no macOS e no Windows, `f` pede duas teclas e roda com `--allow-elevation` | `f`, `u` |
 | `logs` | execuções recentes e os eventos da selecionada | `j` `k` |
 | `tailscale` | estado do cliente local, tailnet, máquinas, serve e saúde | `j` `k`, `n`, `u` |
 | `machine` | CPU, memória, discos, rede e processos | `u` |
@@ -141,12 +141,17 @@ subcommand.
 
 Teclas globais: `Esc` ou `Backspace` voltam à Home, `L` troca o idioma, `T`
 troca a paleta (`night`, `day`, `terminal`), `?` abre a ajuda e `q` ou
-`Ctrl+C` encerram. O mouse espelha o teclado quando `tui.mouse` está ligado.
+`Ctrl+C` encerram. O mouse espelha o teclado quando `tui.mouse` está ligado. A edição `wsl` não tem
+`inventory`, `user` e `doctor`.
 
 ### MCP
 
-As tools são as mesmas nas sete edições e aceitam `edition`; sem ele, usam a
-edição salva.
+As tools comuns seguem a árvore de commands da edição. Com o servidor iniciado
+como `<bin> <edição> mcp`, a tool só é registrada quando a edição tem o command,
+e o schema traz só os campos que ele aceita: 23 tools na Remote, na Windows e
+na Omarchy, 22 na macOS, 20 na Linux e na Server e 17 na WSL. Sem edição no
+início, todas são registradas e aceitam `edition`; a chamada que pede um command
+ou um campo ausente na edição resolvida sai com 2.
 
 | Tipo | Nome | Função | Efeito |
 | --- | --- | --- | --- |
@@ -159,13 +164,13 @@ edição salva.
 | tool | `system` | sistema detectado, versão, arquitetura, WSL, headless, IP público e variante | `read` |
 | tool | `list` | itens do inventário com o status nesta máquina | `read` |
 | tool | `check` | confere os itens instalados contra as versões fixadas | `read` |
-| tool | `install` | instala itens; simulação enquanto `dry_run` não for `false` | `write` |
+| tool | `install` | instala itens; simulação enquanto `dry_run` não for `false`; no Windows, `confirm: true` repassa `--allow-elevation` | `write` |
 | tool | `remove` | remove itens; pede `confirm: true` fora da simulação | `write` |
 | tool | `update` | atualiza os itens cuja versão fixada mudou; simulação por padrão | `write` |
 | tool | `health` | só os achados do SetupVibe no doctor | `read` |
 | tool | `doctor` | verificações do runtime e achados, com o comando que corrige cada um | `read` |
 | tool | `report` | relatório em Markdown da máquina para uma issue, sem segredos | `read` |
-| tool | `init` | confere os requisitos e instala os pré-requisitos; simulação por padrão | `write` |
+| tool | `init` | confere os requisitos e instala os pré-requisitos; simulação por padrão; no macOS e no Windows, `confirm: true` repassa `--allow-elevation` | `write` |
 | tool | `migrate` | leva uma máquina do SetupVibe 1 ao 2; pede `dry_run: false` e `confirm: true` | `write` |
 | tool | `logs` | execuções recentes e os eventos de uma delas | `read` |
 | tool | `tailscale` | cliente local do Tailscale: máquina, tailnet, peers, serve e saúde | `read` |
@@ -190,7 +195,7 @@ edição salva.
 | --- | --- | --- | --- |
 | `output.format` | `enum` (`text`, `json`) | `text` | Default CLI output format when --json is not given. |
 | `output.colors` | `boolean` | `true` | Use ANSI colors in text output. NO_COLOR=1 always disables them. |
-| `tui.initialTab` | `enum` (`overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`) | `overview` | Tab opened when the TUI starts; overview is the Home tab. |
+| `tui.initialTab` | `enum` (`overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`) | `overview` | Tab opened when the TUI starts; overview is the Home tab. On WSL, only overview, logs, tailscale, machine, about and wsl. |
 | `tui.language` | `enum` (`pt-BR`, `en`) | `pt-BR` | TUI language; the L key or the PT · EN switch in the header changes it. |
 | `tui.icons` | `boolean` | `true` | Nerd Font icons in the TUI; false switches to plain symbols for terminals without a Nerd Font. |
 | `tui.mouse` | `boolean` | `true` | Mouse in the TUI: click tabs, items, buttons and keys, scroll lists. Shift+drag still selects text. |
@@ -277,3 +282,4 @@ edição salva.
 - 2026-12-06: as seis tools por edição escrevem só com `dry_run: false` e `confirm: true`, e não são registradas com `desktop` ou `server`.
 - 2026-12-06: a documentação oficial segue a skill `setupvibe-docs`; `bun run docs:coverage` exige 100% nas sete edições (spec 0025).
 - 2026-12-06: a edição `desktop` sai e a `linux` entra, para Linux com interface gráfica (Debian, Ubuntu, Linux Mint e Zorin), com a árvore de commands que a `desktop` tinha no Linux; `desktop` deixa de ser aceita como edição e `setupvibe edition` perde o campo `successor`. As letras das edições passam a R, M, W, WS, O, L e S, e a coluna Edições de `migrate`, `skill` e `security` segue o registro de hoje (spec 0026).
+- 2026-12-06: a spec 0027 corrige os defeitos herdados nas edições nativas. As tools do MCP seguem os commands e os campos de cada edição, `init` e `install` ganham `confirm` onde há elevação, `mcp install` grava a edição ativa, a TUI da WSL fica com cinco módulos e `tui.initialTab` restrito, `--yes` sai do kit nativo, `list --check` sai do Windows, as options de conta e de Swarm saem do `auto` da macOS, `auto --skip-network-check` fica pública, os exit codes 11 e 12 da verificação de início passam a ser declarados e o `self uninstall` do Windows remove a pasta de instalação.

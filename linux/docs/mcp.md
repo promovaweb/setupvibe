@@ -34,16 +34,16 @@ Antes de sugerir um command, leia `skill` com o tópico `cli`. Antes de chamar u
 ## Configuração no cliente
 
 ```json
-{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["mcp"] } } }
+{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["linux", "mcp"] } } }
 ```
 
 No OpenCode, o bloco fica na configuração do aplicativo:
 
 ```json
-{ "mcp": { "setupvibe": { "type": "local", "command": ["setupvibe", "mcp"], "enabled": true } } }
+{ "mcp": { "setupvibe": { "type": "local", "command": ["setupvibe", "linux", "mcp"], "enabled": true } } }
 ```
 
-`{{bin}} mcp install` registra o servidor no Claude Code (`claude mcp add --scope user`), no Codex (`codex mcp add`) e no OpenCode (bloco `mcp` de `~/.config/opencode/opencode.json`, com cópia de segurança). Agente que não está instalado fica de fora, e rodar de novo não muda o que já está configurado.
+`{{bin}} mcp install` registra o servidor no Claude Code (`claude mcp add --scope user`), no Codex (`codex mcp add`) e no OpenCode (bloco `mcp` de `~/.config/opencode/opencode.json`, com cópia de segurança). Agente que não está instalado fica de fora, e rodar de novo não muda o que já está configurado. O comando gravado leva a edição ativa, como `setupvibe linux mcp`.
 
 Para desenvolvimento, sem compilar, use `bun` com o entry point `main.ts` no lugar do binário.
 
@@ -467,10 +467,9 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
 | `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
-| `user` | string | não | nenhum | Conta de trabalho repassada como `--user`. Só a edição Remote aceita; aqui o CLI recusa com 2 (`USAGE`) |
-| `ssh_key` | string | não | nenhum | Chave pública repassada como `--ssh-key`. Só a edição Remote aceita; aqui o CLI recusa com 2 (`USAGE`) |
-| `nopasswd` | boolean | não | nenhum | Repassa `--nopasswd` para criar a conta por chave com sudo sem senha. Só a edição Remote aceita; aqui o CLI recusa com 2 (`USAGE`) |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano e as checagens; `false` instala |
+
+Os campos `user`, `ssh_key` e `nopasswd` existem só no `init` da Remote. Com o servidor iniciado por `setupvibe linux mcp`, eles não aparecem no schema; iniciado sem edição, enviá-los numa chamada desta edição devolve 2 (`USAGE`) antes de rodar o CLI.
 
 **Saída.** Envelope com `data.checks` e `data.steps` no plano, ou `data.results` na execução real. O sucesso grava o registro do `init` em `config.json`.
 

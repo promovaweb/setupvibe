@@ -16,7 +16,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na Omarchy, o servidor expõe 24 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
+Na Omarchy, o servidor expõe 23 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
 
 ## Como o servidor responde
 
@@ -26,23 +26,23 @@ As tools que rodam o CLI devolvem o envelope `{ exitCode, ok, command, data }` o
 
 `isError: true` aparece quando o exit code do CLI não é zero ou quando a tool recusa a chamada. O `data` pode vir junto: `doctor` com achado fail devolve os achados e marca `isError`, com exit code 3. Leia `exitCode` antes de `isError`.
 
-Nenhuma tool devolve o valor de uma credencial. Nenhuma tool grava `settings.json`; escrita de configuração continua no CLI, onde há confirmação humana. As tools que alteram a máquina (`install`, `remove`, `update`, `init`, `migrate`) fazem dry run por padrão.
+Nenhuma tool devolve o valor de uma credencial. Nenhuma tool grava `settings.json`; escrita de configuração continua no CLI, onde há confirmação humana. As tools que alteram a máquina (`install`, `remove`, `update`, `init`) fazem dry run por padrão.
 
 Antes de sugerir um command, leia `skill` com o tópico `cli`. Antes de chamar uma tool que instala ou remove, rode o dry run e mostre o plano à pessoa.
 
 ## Configuração no cliente
 
 ```json
-{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["mcp"] } } }
+{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["omarchy", "mcp"] } } }
 ```
 
 No OpenCode, o bloco fica na configuração do aplicativo:
 
 ```json
-{ "mcp": { "setupvibe": { "type": "local", "command": ["setupvibe", "mcp"], "enabled": true } } }
+{ "mcp": { "setupvibe": { "type": "local", "command": ["setupvibe", "omarchy", "mcp"], "enabled": true } } }
 ```
 
-`{{bin}} mcp install` registra o servidor no Claude Code (`claude mcp add --scope user`), no Codex (`codex mcp add`) e no OpenCode (bloco `mcp` de `~/.config/opencode/opencode.json`, com cópia de segurança). Agente que não está instalado fica de fora, e rodar de novo não muda o que já está configurado.
+`{{bin}} mcp install` registra o servidor no Claude Code (`claude mcp add --scope user`), no Codex (`codex mcp add`) e no OpenCode (bloco `mcp` de `~/.config/opencode/opencode.json`, com cópia de segurança). Agente que não está instalado fica de fora, e rodar de novo não muda o que já está configurado. O comando gravado leva a edição ativa, como `setupvibe omarchy mcp`.
 
 Para desenvolvimento, sem compilar, use `bun` com o entry point `main.ts` no lugar do binário.
 
@@ -75,7 +75,6 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 | `doctor` | runtime e achados do SetupVibe, com a correção | não |
 | `report` | relatório em Markdown para uma issue | não |
 | `init` | pré-requisitos do SetupVibe | só com `dry_run: false` |
-| `migrate` | migra uma máquina do SetupVibe 1 | só com `dry_run: false` e `confirm: true` |
 | `logs` | execuções e eventos de uma delas | não |
 | `tailscale` | cliente local do Tailscale | não |
 | `machine` | sistema, CPU, memória, discos, rede e processos | não |
@@ -244,7 +243,7 @@ Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, v
 - **Conferir WSL:** `system {}` devolve `wsl: true` quando a distribuição roda dentro do WSL.
 - **Ver máquina sem interface:** `system {}` devolve `headless: true` e explica por que itens gráficos saem da seleção.
 - **Escolher o tipo de Portainer:** `system {}` devolve `variant: "remote-exposed"` quando a máquina tem IP público.
-- **Detectar o SetupVibe 1:** `system {}` devolve `setupvibe1.found` e a lista de `traces`, antes de sugerir `migrate`.
+- **Detectar o SetupVibe 1:** `system {}` devolve `setupvibe1.found` e a lista de `traces`, antes de indicar o tópico `migration`.
 
 ### Tool `list`
 
@@ -309,8 +308,9 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 | `items` | array de string | sim | nenhum | Um ou mais IDs do inventário |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano; `false` instala |
 | `force` | boolean | não | `false` | `true` reinstala itens que já passam no check |
-| `external` | boolean | não | `false` | Na Omarchy, o valor `true` retorna 2. |
 | `confirm_security` | boolean | não | – | Repassa `--confirm-security`. Só tem efeito na Server; na Omarchy é aceito e ignorado |
+
+O `install` da Omarchy não tem `--external`, então a tool não tem o campo `external` com o servidor iniciado por `setupvibe omarchy mcp`; iniciado sem edição, `external` numa chamada da Omarchy devolve 2 antes de rodar o CLI.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
@@ -326,7 +326,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Instalar dois itens:** `install { "items": ["node", "uv"], "dry_run": false }` instala e devolve `results`.
 - **Reinstalar um item quebrado:** `install { "items": ["docker"], "dry_run": false, "force": true }` refaz mesmo com o check passando.
 - **Descobrir o bloqueio:** `install { "items": ["node"], "dry_run": false }` antes do `init` devolve exit 3 com `data.init: false`.
-- **Conferir o suporte da edição.** `install { "items": ["terraform"], "external": true, "dry_run": true }` retorna o código 2 na Omarchy.
+- **Conferir o suporte da edição:** `install { "edition": "omarchy", "items": ["terraform"], "external": true }` com o servidor iniciado sem edição devolve 2.
 
 ### Tool `remove`
 
@@ -341,7 +341,8 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 | `confirm` | boolean | não | `false` | A pessoa confirmou a remoção; obrigatório com `dry_run: false` |
 | `include_native` | boolean | não | `false` | Também remove pacotes do gerenciador do sistema |
 | `force` | boolean | não | `false` | Remove mesmo quando outro item selecionado exige o item, ou quando o `init` encontrou o item já instalado |
-| `external` | boolean | não | `false` | Na Omarchy, o valor `true` retorna 2. |
+
+O `remove` da Omarchy não tem `--external`, então a tool não tem o campo `external` com o servidor iniciado por `setupvibe omarchy mcp`; iniciado sem edição, `external` numa chamada da Omarchy devolve 2 antes de rodar o CLI.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
@@ -357,7 +358,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Remover depois da confirmação:** `remove { "items": ["node"], "dry_run": false, "confirm": true }` remove e devolve `results`.
 - **Testar a recusa:** `remove { "items": ["node"], "dry_run": false }` devolve exit 2 e a mensagem para pedir confirmação primeiro.
 - **Incluir pacote do sistema:** `remove { "items": ["docker"], "dry_run": true, "include_native": true }` mostra o plano com o pacote nativo.
-- **Conferir o suporte da edição.** `remove { "items": ["terraform"], "external": true, "dry_run": false, "confirm": true }` retorna o código 2 na Omarchy.
+- **Conferir o suporte da edição:** `remove { "edition": "omarchy", "items": ["terraform"], "external": true }` com o servidor iniciado sem edição devolve 2.
 
 ### Tool `update`
 
@@ -460,10 +461,9 @@ Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, v
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
-| `user` | string | não | – | Repassa `--user`. A Omarchy não tem essa option e recusa com 2 |
-| `ssh_key` | string | não | – | Repassa `--ssh-key`. A Omarchy não tem essa option e recusa com 2 |
-| `nopasswd` | boolean | não | – | Repassa `--nopasswd`. A Omarchy não tem essa option e recusa com 2 |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano e as checagens; `false` instala |
+
+Os campos `user`, `ssh_key` e `nopasswd` existem só no `init` da Remote. Com o servidor iniciado por `setupvibe omarchy mcp`, eles não aparecem no schema; iniciado sem edição, enviá-los numa chamada desta edição devolve 2 (`USAGE`) antes de rodar o CLI.
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
@@ -480,34 +480,6 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Ver o bloqueio de disco:** `init { "dry_run": true }` devolve o check `disk` com `fail` e o exit code 14.
 - **Conferir a edição:** `init { "dry_run": true }` mostra o check `edition` quando a outra edição já está configurada.
 - **Depois de corrigir a rede:** `init { "dry_run": false }` repete as checagens e segue para o plano.
-
-### Tool `migrate`
-
-**Finalidade.** Move uma máquina preparada pelo SetupVibe 1 para o SetupVibe 2, com plano por padrão e confirmação obrigatória na execução real.
-
-**Entrada.**
-
-| Campo | Tipo | Obrigatório | Padrão | Efeito |
-| --- | --- | --- | --- | --- |
-| `dry_run` | boolean | não | `true` | `true` devolve o plano, as linhas movidas e as duplicidades mantidas |
-| `confirm` | boolean | não | `false` | A pessoa confirmou a migração; obrigatório com `dry_run: false` |
-| `remove_legacy` | array de enum | não | nenhum | `go`, `rbenv`, `npm-global`, `nodesource` ou `all`, para a execução real |
-
-Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
-
-**Saída.** Envelope com `data.v1`, `data.moved` (linhas por arquivo), `data.removeLegacy`, `data.keptLegacy`, `data.steps` no plano, ou `data.results` na execução real.
-
-**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `false` e `confirm: true`, copia os arquivos para `backups/`, move as linhas pessoais para os `.local`, grava os blocos, pode remover duplicidades e grava `migratedFromV1` em `config.json`.
-
-**Recusas e limites.** Sem `confirm` e com `dry_run: false`, a tool recusa com exit code 2. Sistema sem suporte devolve 11, `sudo` sem senha devolve 13 e falha parcial devolve 10. Linuxbrew nunca é removido, e o plano mostra o comando de desinstalação.
-
-**Exemplos.**
-
-- **Ler o plano:** `migrate { "dry_run": true }` devolve os traços do SetupVibe 1 e as linhas que vão para os `.local`.
-- **Conferir os segredos mascarados:** `migrate { "dry_run": true }` mostra `TOKEN` e `KEY` como `****` nas linhas movidas.
-- **Migrar e remover duplicidades:** `migrate { "dry_run": false, "confirm": true, "remove_legacy": ["go", "rbenv"] }`.
-- **Manter as duplicidades:** `migrate { "dry_run": false, "confirm": true }` migra sem remover nada.
-- **Máquina sem vestígios:** `migrate { "dry_run": true }` devolve `found: false` e a mensagem de que não há o que migrar.
 
 ### Tool `logs`
 
@@ -864,7 +836,7 @@ Nenhum parâmetro além do URI.
 - **Aprender o CLI:** leia `setupvibe://skill/cli` antes de sugerir um command.
 - **Conferir teclas:** leia `setupvibe://skill/tui` para orientar alguém na TUI.
 - **Resolver uma falha:** leia `setupvibe://skill/troubleshooting`.
-- **Migrar uma máquina:** leia `setupvibe://skill/migration` antes de chamar `migrate`.
+- **Migrar uma máquina:** leia `setupvibe://skill/migration` para trazer o ambiente do SetupVibe 1 para a Omarchy.
 - **Achar itens:** leia `setupvibe://skill/inventory` para uma tabela por categoria.
 
 ## Prompts
@@ -889,7 +861,7 @@ Nenhum parâmetro além do URI.
 
 - **Começar uma sessão:** `operate { "task": "instalar o ambiente de desenvolvimento" }` devolve a instrução completa.
 - **Diagnosticar:** `operate { "task": "descobrir por que o node está fora da versão" }` orienta a ler o CLI e rodar `check`.
-- **Migrar:** `operate { "task": "migrar esta máquina do SetupVibe 1" }` orienta a ler `migration` antes de `migrate`.
+- **Migrar:** `operate { "task": "migrar esta máquina do SetupVibe 1" }` orienta a ler `migration`, já que a Omarchy não tem a tool `migrate`.
 - **Provisionar servidor:** `operate { "task": "preparar um VPS com Docker Swarm" }` orienta o fluxo do servidor.
 - **Revisar configuração:** `operate { "task": "conferir o settings.json e o cofre" }` orienta a ler `config` e usar `config_list`.
 

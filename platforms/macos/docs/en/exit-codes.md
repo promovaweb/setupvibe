@@ -26,51 +26,63 @@ Zero is success. Each failure family has a fixed number, the same in every editi
 
 ## Per command
 
-Each command declares its codes in `--opencli` and `--help`, besides 0, 1 and 2, which apply to all. The startup check also returns 11 and 12 on commands that do not declare them, except `edition`, `docs`, `completion` and `mcp` without `install`.
+Each command declares its codes in `--opencli` and `--help`, besides 0, 1 and 2, which apply to all. The startup check may return 11 and 12 on any command except `edition`, `docs`, `completion` and `mcp` without `install`, so every other command declares both codes.
 
 | Command | Declared codes |
 | --- | --- |
 | `edition` | 3 |
 | `edition set` | 11, 12 |
-| `tui` | 8 |
-| `system` | 11 |
+| `tui` | 8, 11, 12 |
+| `system` | 11, 12 |
 | `init` | 3, 5, 6, 10, 11, 12, 13, 20, 30 |
 | `auto` | 5, 10, 11, 12, 13, 14, 20, 30, 130 |
-| `list` | 3, 6, 11 |
-| `install` | 3, 6, 10, 11, 13 |
-| `remove` | 6, 10, 11, 13, 130 |
-| `update` | 3, 10, 11, 13 |
-| `check` | 10, 11 |
-| `shell apply` | 10, 11, 13 |
-| `shell remove` | 10 |
-| `migrate` | 10, 11, 13 |
-| `upgrade` | 5, 7, 11 |
-| `skill` | 2 |
-| `skill list` | 3, 6, 7, 10, 11 |
+| `list` | 11, 12 |
+| `install` | 3, 6, 10, 11, 12, 13 |
+| `remove` | 6, 10, 11, 12, 13, 130 |
+| `update` | 3, 10, 11, 12, 13 |
+| `check` | 10, 11, 12 |
+| `shell` | 11, 12 |
+| `shell apply` | 10, 11, 12, 13 |
+| `shell remove` | 10, 11, 12 |
+| `migrate` | 10, 11, 12, 13 |
+| `upgrade` | 5, 7, 11, 12 |
+| `skill` | 11, 12 |
+| `skill list` | 3, 6, 7, 10, 11, 12 |
 | `skill install` | 3, 5, 6, 7, 10, 11, 12, 14, 30 |
 | `skill update` | 3, 5, 6, 7, 10, 11, 12, 14, 30 |
 | `skill remove` | 3, 5, 6, 7, 10, 11, 12, 14, 30 |
-| `self uninstall` | 10, 13, 130 |
+| `report` | 11, 12 |
+| `self` | 11, 12 |
+| `self uninstall` | 10, 11, 12, 13, 130 |
+| `ssh` | 11, 12 |
+| `ssh key` | 11, 12 |
 | `ssh key list` | 6, 10, 11, 12 |
 | `ssh key create` | 4, 6, 11, 12 |
 | `ssh copy-id` | 6, 10, 11, 12 |
 | `ssh test` | 6, 10, 11, 12 |
-| `config` | 3, 6, 7 |
-| `config list` | 3, 6, 7 |
-| `config get` | 3, 6, 7 |
-| `config set` | 3, 6, 7 |
-| `config unset` | 3, 6, 7 |
-| `config import` | 3, 10, 11, 13 |
-| `credentials` | 4, 6, 7, 130 |
-| `credentials set` | 3, 4, 6, 7, 130 |
-| `credentials get` | 4, 6, 7, 130 |
-| `credentials list` | 4, 6, 7, 130 |
-| `credentials remove` | 3, 4, 6, 7, 130 |
-| `credentials clear` | 4, 6, 7, 130 |
-| `credentials rotate-key` | 4, 6, 7, 130 |
+| `about` | 11, 12 |
+| `config` | 3, 6, 7, 11, 12 |
+| `config list` | 3, 6, 7, 11, 12 |
+| `config get` | 3, 6, 7, 11, 12 |
+| `config set` | 3, 6, 7, 11, 12 |
+| `config unset` | 3, 6, 7, 11, 12 |
+| `config path` | 11, 12 |
+| `config schema` | 11, 12 |
+| `config export` | 11, 12 |
+| `config import` | 3, 10, 11, 12, 13 |
+| `credentials` | 4, 6, 7, 11, 12, 130 |
+| `credentials set` | 3, 4, 6, 7, 11, 12, 130 |
+| `credentials get` | 4, 6, 7, 11, 12, 130 |
+| `credentials list` | 4, 6, 7, 11, 12, 130 |
+| `credentials remove` | 3, 4, 6, 7, 11, 12, 130 |
+| `credentials status` | 11, 12 |
+| `credentials clear` | 4, 6, 7, 11, 12, 130 |
+| `credentials rotate-key` | 4, 6, 7, 11, 12, 130 |
 | `mcp` | 9 |
-| `mcp install` | 10 |
+| `mcp install` | 10, 11, 12 |
+| `docs` | – |
 | `doctor` | 3, 5, 6, 10, 11, 12, 13, 20, 30 |
+| `completion` | – |
 
 ## Limits
 

@@ -72,7 +72,7 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Inventário | `i` | instala os itens marcados, ou o item atual |
 | Inventário | `r` | remove os itens marcados, ou o item atual |
 | Usuários | `n`, `s`, `↑`, `↓`, `u` | só no Linux: criar conta, conceder sudo, escolher a conta e atualizar. No macOS o módulo não tem teclas próprias |
-| Doctor | `f` | roda `{{bin}} doctor --fix --json` |
+| Doctor | `f` | pede confirmação; o segundo `f` roda `{{bin}} doctor --fix --allow-elevation --json` |
 | Doctor | `u` | refaz a checagem |
 | Logs | `j` `k`, `↓` `↑` | troca a execução mostrada à direita |
 | Tailscale | `j` `k`, `↓` `↑` | escolhe a máquina da tailnet |
@@ -111,7 +111,7 @@ No Inventário, a primeira tecla `i` ou `r` monta o plano com `--dry-run` e most
 
 ![Diálogo Criar usuário na edição macOS](../../../docs/images/tui/macos-criar-usuario.png)
 
-**Doctor.** Os achados comuns, os mesmos da edição Linux, agrupados em problemas, avisos e itens aprovados, com o comando que resolve cada um. A tecla `f` roda o `doctor --fix` nativo do macOS, sem `--allow-elevation`; por isso a lista da tela pode diferir das unidades do `{{bin}} doctor` no CLI, que confere Command Line Tools, Homebrew e a sessão do Tailscale.
+**Doctor.** Os achados comuns, os mesmos da edição Linux, agrupados em problemas, avisos e itens aprovados, com o comando que resolve cada um. A tecla `f` pede confirmação, porque os reparos podem usar sudo: a primeira mostra o aviso, a segunda roda o `doctor --fix --allow-elevation` nativo do macOS e qualquer outra tecla cancela. A lista da tela pode diferir das unidades do `{{bin}} doctor` no CLI, que confere Command Line Tools, Homebrew e a sessão do Tailscale.
 
 ![Doctor na edição macOS: problemas, avisos e o comando que corrige cada um](../../../docs/images/tui/macos-doctor.png)
 

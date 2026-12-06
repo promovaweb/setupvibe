@@ -77,7 +77,7 @@ with `--allow-elevation`.
 ```powershell
 setupvibe windows system
 setupvibe windows init --dry-run
-setupvibe windows init --allow-elevation --yes
+setupvibe windows init --allow-elevation
 ```
 
 Reference: [`system`](../../../platforms/windows/docs/en/cli.md#bin-system),
@@ -93,7 +93,7 @@ TypeScript and the CLIs come from the npm of the session.
 ```powershell
 setupvibe windows auto --dry-run
 setupvibe windows auto --only clickupfy --plan plan.json
-setupvibe windows auto --allow-elevation --yes
+setupvibe windows auto --allow-elevation
 setupvibe windows list --category promovaweb
 setupvibe windows install node typescript --dry-run
 setupvibe windows check

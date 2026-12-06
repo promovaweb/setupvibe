@@ -34,6 +34,7 @@ import { registerBaseTools } from "../core/mcp/tools/base.ts";
 import { registerConfigTools } from "../core/mcp/tools/config.ts";
 import type { Catalog, Registrar } from "../core/mcp/server.ts";
 import { availableScreens, home } from "../core/tui/screens/index.ts";
+import { GLOBAL_KEY_HINTS } from "../core/tui/keys.ts";
 import type { ScreenKey } from "../core/tui/screen.ts";
 import { registerSetupVibeTools } from "../mcp/tools.ts";
 import { hasText, tr } from "../tui/i18n.ts";
@@ -234,13 +235,9 @@ export function keyAtoms(hint: string): string[] {
   return parts.map((part, i) => (part === "Dn" && parts[i - 1]?.startsWith("Pg") ? "PgDn" : part));
 }
 
-/**
- * Global keys of the status bar. They are built inside the TUI loop
- * (`globalKeys` in `shared/core/tui/index.ts`) and are not exported, so the
- * list is repeated here; `1-N` follows the number of modules of the edition.
- */
+/** Global keys of the status bar, read from the TUI (`GLOBAL_KEY_HINTS`), with `esc`, which shows off the Home. */
 function globalKeyHints(modules: number): string[] {
-  return ["esc", `1-${modules}`, "E", "L", "T", "?", "q"];
+  return GLOBAL_KEY_HINTS(modules, false).map((hint) => hint.key);
 }
 
 /** Screens of the edition with their titles in both languages and their initial key hints. */
@@ -254,7 +251,9 @@ function tuiFacts(): Pick<EditionFacts, "screens" | "globalKeys"> {
       keys: [...new Set(((screen.keys ?? []) as readonly ScreenKey[]).flatMap((hint) => keyAtoms(hint.key)))],
     };
   });
-  return { screens, globalKeys: [...new Set(globalKeyHints(modules.length).flatMap(keyAtoms))] };
+  // A key the status bar already shows on every screen counts once, as a global key, not again in a screen.
+  const globalKeys = [...new Set(globalKeyHints(modules.length).flatMap(keyAtoms))];
+  return { screens: screens.map((screen) => ({ ...screen, keys: screen.keys.filter((key) => !globalKeys.includes(key)) })), globalKeys };
 }
 
 /**
