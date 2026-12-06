@@ -20,9 +20,11 @@
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
+import { fileURLToPath } from "node:url";
 import tailwind from "bun-plugin-tailwind";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows the pathname is /D:/..., a path that does not exist.
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const WEB = join(ROOT, "web");
 const FONTS = ["inter-latin.woff2", "manrope-latin.woff2"] as const;
 export const MANIFEST_PATH = join(ROOT, "shared/service/web/assets.gen.ts");

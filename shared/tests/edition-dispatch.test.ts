@@ -108,11 +108,17 @@ test("desktop is not an edition: edition set refuses it and a saved desktop coun
 
 // SPECSFY: SPEC-0033 AC-014 US-005 FR-013
 test("edition set --dry-run says what would change and saves nothing", async () => {
-  const preview = await cli("edition", "set", "server", "--dry-run");
-  expect(preview).toMatchObject({ code: 0, stdout: { ok: true, data: { dryRun: true, previous: null, edition: "server" } } });
+  // An edition this host runs: the Server on Linux, macOS on a Mac. Windows runners in CI are Windows Server, where the edition may be refused.
+  const own = process.platform === "linux" ? "server" : process.platform === "darwin" ? "macos" : undefined;
+  if (own) {
+    const preview = await cli("edition", "set", own, "--dry-run");
+    expect(preview).toMatchObject({ code: 0, stdout: { ok: true, data: { dryRun: true, previous: null, edition: own } } });
+  }
   expect(existsSync(join(state, "edition.json"))).toBe(false);
   // The same refusals as the real run: the preview of an edition this host cannot run fails with the same code.
-  if (process.platform === "linux") expect((await cli("edition", "set", "macos", "--dry-run")).code).toBe(11);
+  const foreign = process.platform === "linux" ? "macos" : "server";
+  expect((await cli("edition", "set", foreign, "--dry-run")).code).toBe(11);
+  expect(existsSync(join(state, "edition.json"))).toBe(false);
 });
 
 // SPECSFY: SPEC-0016 AC-002 US-001 FR-001 NFR-001

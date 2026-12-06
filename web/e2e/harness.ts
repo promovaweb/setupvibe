@@ -3,12 +3,13 @@
  * list of checks and the accessibility probe.
  */
 import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { config, type Viewport } from "../playwright.config.ts";
 
-const ROOT = new URL("../..", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 export const BASE = `http://${config.host}:${config.port}`;
 
 export interface Check {

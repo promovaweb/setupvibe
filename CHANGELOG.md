@@ -4,6 +4,16 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.51] - 2026-12-06
+
+Correções da versão web encontradas no CI da `v2.0.0-dev.50`, que saiu sem o binário do Windows.
+
+### Corrigido
+
+- Build no Windows: o script que gera a interface web calculava a raiz do projeto pelo `pathname` da URL (`/D:/...`) e falhava; agora usa `fileURLToPath`, como o harness dos testes no navegador.
+- API: o ator de uma operação feita com chave registra `key:<prefixo>` também quando o prefixo tem `-` ou `_`, que fazem parte do alfabeto base64url da chave; antes ficava só `key`.
+- Teste do `edition set --dry-run` escolhe uma edição que o host executa, para rodar no macOS e no Windows.
+
 ## [v2.0.0-dev.50] - 2026-12-06
 
 O SetupVibe ganha a versão web: modo serviço com painel em tempo real, API, MCP por HTTP e todas as telas da TUI no navegador. O projeto passa a ser especificado pelo Specsfy (specs 0028 a 0036).

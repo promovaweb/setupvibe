@@ -10,8 +10,8 @@
  * not look like a public prefix is left out.
  */
 
-/** Public prefix of an API key: short, letters, digits and underscore. */
-const PREFIX = /^[A-Za-z0-9_]{1,32}$/;
+/** Public prefix of an API key: short, in the base64url alphabet of the key (letters, digits, `_` and `-`). */
+const PREFIX = /^[A-Za-z0-9_-]{1,32}$/;
 
 /** The actor recorded for a principal. */
 export function actorOf(principal: unknown, keyPrefix?: () => string | undefined): string {
