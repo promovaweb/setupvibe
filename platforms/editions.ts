@@ -9,21 +9,23 @@
  * | --- | --- | --- |
  * | `remote` | debian, ubuntu, wsl | Desktop items without `gui` flags and without the security module |
  * | `macos` | macos | Desktop items with a macOS entry |
- * | `windows` | windows | the Desktop items of the Windows kit (spec 0023, batch 5 replaces them with the native kit) |
+ * | `windows` | windows | the native kit of `platforms/native/catalog.ts`: PowerShell, OpenSSH Client, Git, Node.js LTS, TypeScript and Tailscale, plus the public Promovaweb CLIs with a Windows asset |
  * | `wsl` | windows | only the `wsl` item |
  *
  * Omarchy keeps its own inventory. The optional Promovaweb catalog joins
- * Remote, macOS and Omarchy and follows the install rules of each edition.
+ * Remote, macOS and Omarchy and follows the install rules of each edition;
+ * the Windows kit adds it itself, installed by the npm of the session.
  */
 import { edition, registerEdition, type EditionDocs, type EditionId } from "../shared/core/app/edition.ts";
 import { withEcosystemInventory } from "../shared/ecosystem/catalog.ts";
+import { windowsNativeCatalog } from "./native/catalog.ts";
 import { flagsFor, resolveInstall, type Inventory, type Item, type System } from "../shared/inventory.ts";
 
 const desktop = edition("desktop");
 const base = desktop.inventory as Inventory;
 
-/** Desktop items with a Windows entry that the Windows edition keeps until the native kit arrives. */
-const WINDOWS_KIT = new Set(["build-deps", "windows-essentials", "tailscale"]);
+/** Desktop items the native Windows kit is built from (`windowsNativeCatalog` replaces their install entries). */
+const WINDOWS_KIT = new Set(["build-deps", "node", "tailscale"]);
 
 /** Resolves the install entries per system before filtering profiles, categories and repositories. */
 function catalog(id: EditionId, systems: System[]): Inventory {
@@ -90,7 +92,7 @@ registerEdition({
   ...desktop, id: "windows", title: "SetupVibe Windows",
   description: "Development tools on Windows x64 clients. To manage distributions, use setupvibe wsl.",
   docs: platformDocs("windows", "Ambiente nativo no Windows cliente x64. Para administrar distros, use setupvibe wsl.", "Native environment for Windows x64 clients. Use setupvibe wsl to manage distributions."),
-  inventory: catalog("windows", ["windows"]),
+  inventory: windowsNativeCatalog(catalog("windows", ["windows"])),
 });
 registerEdition({
   ...desktop, id: "wsl", title: "SetupVibe WSL",

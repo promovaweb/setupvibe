@@ -6,10 +6,11 @@
  * - user: the checklist of permissions and folders (spec section 3);
  * - doctor: requirements, pending prerequisites and failed items.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "../system/home.ts";
 import { currentUser } from "../system/user.ts";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
+import { privateAccess } from "../system/private-access.ts";
 import type { Inventory, Item, System } from "../inventory.ts";
 import { resolveInstall } from "../inventory.ts";
 import { itemStatus } from "../commands/inventory.ts";
@@ -95,14 +96,6 @@ export interface ChecklistEntry {
   group?: "permissions" | "folders" | "setupvibe";
 }
 
-function mode(path: string): number | undefined {
-  try {
-    return statSync(path).mode & 0o777;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * Checklist of the user screen: groups, sudo, folders and their modes.
  *
@@ -110,20 +103,22 @@ function mode(path: string): number | undefined {
  */
 export function userChecklist(probes: { groups: string[]; sudoNoPassword: boolean; home?: string; path?: string; initDone: boolean; agentAliases?: boolean }): ChecklistEntry[] {
   const home = probes.home ?? homedir();
-  const dataMode = mode(join(home, ".setupvibe"));
-  const sshMode = mode(join(home, ".ssh"));
-  const keysMode = mode(join(home, ".ssh", "authorized_keys"));
+  // On Windows the ACL replaces the POSIX mode (spec 0023, batch 5).
+  const data = privateAccess(join(home, ".setupvibe"), 0o700);
+  const ssh = privateAccess(join(home, ".ssh"), 0o700);
+  const keys = privateAccess(join(home, ".ssh", "authorized_keys"), 0o600);
+  const windows = process.platform === "win32";
   const localBin = join(home, ".local", "bin");
-  const inPath = (probes.path ?? process.env.PATH ?? "").split(":").includes(localBin);
+  const inPath = (probes.path ?? process.env.PATH ?? "").split(delimiter)
+    .some((entry) => windows ? entry.toLowerCase() === localBin.toLowerCase() : entry === localBin);
   const admin = probes.groups.includes("sudo") || probes.groups.includes("wheel") || probes.groups.includes("admin");
-  const octal = (m: number | undefined) => (m === undefined ? "missing" : m.toString(8).padStart(3, "0"));
   return [
     { group: "permissions", label: "sudo or wheel group", ok: admin, detail: probes.groups.join(", ") || "none" },
     { group: "permissions", label: "sudo without password", ok: probes.sudoNoPassword, detail: probes.sudoNoPassword ? "available (needed by auto)" : "unavailable without a password" },
-    { group: "folders", label: "~/.setupvibe is 700", ok: dataMode === 0o700, detail: octal(dataMode) },
+    { group: "folders", label: windows ? "~/.setupvibe ACL" : "~/.setupvibe is 700", ok: data.ok, detail: data.detail },
     { group: "folders", label: "~/.local/bin in PATH", ok: existsSync(localBin) && inPath, detail: !existsSync(localBin) ? "missing" : inPath ? "yes" : "not in PATH" },
-    { group: "folders", label: "~/.ssh is 700", ok: sshMode === undefined || sshMode === 0o700, detail: octal(sshMode) },
-    { group: "folders", label: "authorized_keys is 600", ok: keysMode === undefined || keysMode === 0o600, detail: octal(keysMode) },
+    { group: "folders", label: windows ? "~/.ssh ACL" : "~/.ssh is 700", ok: ssh.ok || ssh.missing, detail: ssh.detail },
+    { group: "folders", label: windows ? "authorized_keys ACL" : "authorized_keys is 600", ok: keys.ok || keys.missing, detail: keys.detail },
     { group: "setupvibe", label: "init completed", ok: probes.initDone, detail: probes.initDone ? "yes" : "run setupvibe init" },
     // The agent aliases start Claude Code, Codex and OpenCode without permission prompts (spec section 12).
     probes.agentAliases === false

@@ -16,6 +16,8 @@ const NERD: Record<string, string> = {
   logs: "", // book
   tailscale: "󰌗", // network wired
   machine: "", // desktop
+  wsl: "", // terminal
+  qemu: "", // server
   about: "", // info circle
   // inventory categories
   system: "",
@@ -64,6 +66,8 @@ const PLAIN: Record<string, string> = {
   logs: "≡",
   tailscale: "⇄",
   machine: "▤",
+  wsl: "❯",
+  qemu: "▣",
   about: "ⓘ",
   system: "⚙",
   languages: "λ",

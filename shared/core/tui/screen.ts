@@ -25,6 +25,12 @@ export interface ScreenContext {
   open: (id: string) => void;
   /** Same as open, kept for screens written for tabs. */
   goTo: (id: string) => void;
+  /**
+   * Redraws the key bar from the screen's current `keys`, for screens whose
+   * keys change with their state (a form, a plan waiting for confirmation, a
+   * pairing that becomes available). Does nothing when the keys are the same.
+   */
+  refreshKeys?: () => void;
   /** Back to the Home. */
   back: () => void;
   /** Closes the TUI. */

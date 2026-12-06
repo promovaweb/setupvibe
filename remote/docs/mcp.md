@@ -61,6 +61,9 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `machine` | CPU, memória, discos, rede e processos | não |
 | `logs` | execuções e eventos de uma delas | não |
 | `report` | relatório em Markdown, sem segredos | não |
+| `remote_tailscale` | status, netcheck e rotas privadas do Serve | só com `dry_run: false` e `confirm: true` |
+| `edition_skills` | skills do catálogo por `agent` e `scope` | só com `dry_run: false` e `confirm: true` |
+| `edition_ecosystem` | catálogo Promovaweb e instalação de um CLI | só com `dry_run: false` e `confirm: true` |
 
 A tool `init` recebe `user`, `ssh_key` e `nopasswd`, além de `dry_run`. Ela não
 recebe senha: uma conta nova sem chave exige a CLI em um terminal. As demais
@@ -70,6 +73,32 @@ máquina.
 
 ```json
 { "name": "init", "arguments": { "edition": "remote", "user": "dev", "ssh_key": "ssh-ed25519 AAAA...", "dry_run": true } }
+```
+
+## Tools da edição
+
+Toda operação que altera a máquina parte de `dry_run: true` e devolve o plano
+do `--dry-run` do próprio comando. Para aplicar, mande `dry_run: false` com
+`confirm: true`, depois de mostrar o plano à pessoa. Uma ação sem `--dry-run`
+no CLI devolve, na prévia, um plano no mesmo formato
+(`{ dryRun, provider, action, target, steps[] }`) sem executar nada. Edição
+fora da tool, campo desconhecido ou valor inválido saem com `exitCode: 2`
+antes de o CLI rodar; um host recusado, como o Windows Server, sai com 11.
+Nenhuma dessas tools existe quando o servidor sobe com `desktop` ou `server`.
+
+| Tool | `operation.action` | Campos |
+| --- | --- | --- |
+| `remote_tailscale` | `status`, `netcheck`, `serve_list` | nenhum |
+| `remote_tailscale` | `serve_add` | `path` (padrão `/`), `port`, `http` |
+| `remote_tailscale` | `serve_remove` | `path`, `http` |
+| `edition_skills` | `list`, `install`, `update`, `remove` | `id` (skill ou grupo `promovaweb`, `recommended`), `agent`, `scope` |
+| `edition_ecosystem` | `list`, `install` | `id` de um CLI do catálogo |
+
+As rotas do Serve voltam só com o endereço publicado: o destino local e
+qualquer URL com credencial ficam fora da resposta.
+
+```json
+{ "name": "remote_tailscale", "arguments": { "operation": { "action": "serve_add", "path": "/app", "port": 3000 } } }
 ```
 
 ## Resources e prompt

@@ -1,0 +1,18 @@
+ ╭─ Distros · 2/2 ──────────╮ ╭─ Detalhes · Debian-A ─────────────────────────╮
+ │ ▌ Debian-A               │ │ [Tab] Ver ações                               │
+ │   ● ativa · WSL 2        │ │ [u] Atualizar                                 │
+ │   Debian-B               │ │ Instância       Debian-A                      │
+ │   ○ parada · WSL 2       │ │ Estado          ● ativa                       │
+ │                          │ │ Distro          Debian GNU/Linux 13 (trixie)  │
+ │                          │ │ Versão do WSL   2                             │
+ │                          │ │ Usuário padrão  dev                           │
+ │                          │ │ Rede            mirrored                      │
+ │                          │ │ Remote          2.0.0                         │
+ │                          │ │ PID 1           systemd                       │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

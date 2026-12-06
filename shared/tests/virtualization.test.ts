@@ -14,11 +14,14 @@ import { manifest } from "../core/app/manifest.ts";
 import type { Command, Options } from "../core/cli/registry.ts";
 import type { CmdResult } from "../exec/runner.ts";
 import { DEBIAN_CD_KEY, fetchIso, signedByDebianCd } from "../virtualization/iso.ts";
-import { provisionGuest } from "../virtualization/guest.ts";
+import { assetDigest, guestPlan, guestRelease, provisionGuest, releaseDigest, type ResolveDigest } from "../virtualization/guest.ts";
+import { RELEASES_BASE } from "../repo.ts";
 
 const dirs: string[] = [];
 const tmp = () => { const dir = mkdtempSync(join(tmpdir(), "svv-")); dirs.push(dir); return dir; };
-afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
+afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); guestRelease.resolve = offline; });
+/** WSL and QEMU provisioning stays offline: the host check returns the digest of the mocked guest binary. */
+const offline = guestRelease.resolve = async () => ({ sha256: createHash("sha256").update("bin").digest("hex"), signature: "skipped" as const });
 const ok = (stdout = "", code = 0): CmdResult => ({ stdout, stderr: "", code });
 function host(system: string): VirtualHost {
   return { ...virtualHost(), root: tmp(), system: () => system, which: () => true, wait: async () => {},
@@ -128,6 +131,7 @@ function wslHost() {
     if (argv.includes("/etc/os-release")) return ok("ID=" + (argv[2] === "Ubuntu" ? "ubuntu" : "debian") + "\nVERSION_ID=13");
     if (argv.includes("uname")) return ok("x86_64");
     if (argv.includes("--version")) return ok(manifest.version);
+    if (argv.includes("sha256sum")) return ok(digest("bin") + "  /usr/local/bin/setupvibe");
     return ok();
   };
   /** Commands that change the host or wake a guest. */
@@ -299,7 +303,7 @@ test("QEMU vm --dry-run follows the plan of each write and leaves definitions, d
   await expect(dry(h, "qemu", "vm remove", ["dev"], { confirm: "dev" })).rejects.toMatchObject({ code: 3 });
   await expect(dry(h, "qemu", "vm provision", ["dev"], { user: "dev" })).rejects.toMatchObject({ code: 4 });
   const provision = await plan(dry(h, "qemu", "vm provision", ["dev"], { user: "dev", "host-key": hostKey(1) }));
-  expect(provision.steps.map(s => s.id)).toEqual(["host-key", "probe", "debian", "binary", "remote"]);
+  expect(provision.steps.map(s => s.id)).toEqual(["host-key", "probe", "debian", "signature", "binary", "remote"]);
   expect(provision.steps[1]?.argv).toContain("StrictHostKeyChecking=yes");
   expect(existsSync(join(h.root, "qemu", "vms", "dev", "known_hosts"))).toBe(false);
   expect(powered).toEqual([]);
@@ -330,27 +334,76 @@ test("the signature check accepts only the pinned Debian CD key and refuses revo
   expect(signedByDebianCd(valid.replace(DEBIAN_CD_KEY, "0".repeat(40)))).toBe(false);
   expect(signedByDebianCd("[GNUPG:] REVKEYSIG DA87E80D6294BE9B Debian\n" + valid)).toBe(false);
   expect(signedByDebianCd("[GNUPG:] BADSIG DA87E80D6294BE9B Debian\n" + valid)).toBe(false);
+  // An expired Debian CD key still yields VALIDSIG; the expiry status refuses it.
+  expect(signedByDebianCd("[GNUPG:] EXPKEYSIG DA87E80D6294BE9B Debian\n" + valid)).toBe(false);
+  expect(signedByDebianCd("[GNUPG:] EXPSIG DA87E80D6294BE9B Debian\n" + valid)).toBe(false);
   expect(signedByDebianCd("[GNUPG:] GOODSIG DA87E80D6294BE9B " + DEBIAN_CD_KEY)).toBe(false);
 });
 
-test("the guest upgrade stops on a wrong checksum and passes on the partial exit of the Remote", async () => {
+/** Guest mock: Debian 13 on arm64, with the installed binary and the downloaded asset under test control. */
+function guest(state: { installed?: string; version?: string; download: string }) {
   const calls: string[][] = [];
-  let valid = false;
   const exec = async (argv: string[]) => {
     calls.push(argv);
     if (argv.includes("/etc/os-release")) return ok("ID=debian\nVERSION_ID=13");
     if (argv[0] === "uname") return ok("aarch64");
-    if (argv.includes("--version")) return ok("", 127);
+    if (argv.includes("--version")) return state.version ? ok("setupvibe " + state.version) : ok("", 127);
     if (argv[0] === "mktemp") return ok(argv.at(-1)!.replace("XXXXXXXXXX", "abcdefghij"));
-    if (argv[0] === "cat") return ok(digest("bin") + "  setupvibe-linux-arm64");
-    if (argv[0] === "sha256sum") return ok(valid ? digest("bin") : "bad");
-    if (argv.includes("remote")) return ok('{"error":{"message":"Waiting for approval"}}', 10);
+    if (argv[0] === "sha256sum") {
+      const body = argv[1] === "/usr/local/bin/setupvibe" ? state.installed : state.download;
+      return body === undefined ? ok("", 1) : ok(digest(body) + "  " + argv[1]);
+    }
+    if (argv.includes("remote")) return ok('{"ok":true}');
     return ok();
   };
-  await expect(provisionGuest(exec, "dev")).rejects.toThrow("SHA-256");
+  return { calls, exec };
+}
+const signed = (body: string, signature: "verified" | "skipped" = "verified"): ResolveDigest => async () => ({ sha256: digest(body), signature });
+
+test("the guest upgrade stops on a wrong checksum and passes on the partial exit of the Remote", async () => {
+  const { calls, exec } = guest({ download: "tampered" });
+  await expect(provisionGuest(exec, "dev", [], signed("bin"))).rejects.toThrow("SHA-256");
   expect(calls.some(a => a[0] === "mv")).toBe(false);
-  valid = true; await expect(provisionGuest(exec, "dev")).rejects.toMatchObject({ code: 10, message: "Waiting for approval" });
-  expect(calls.some(a => a[0] === "mv")).toBe(true);
+  // The guest downloads only the asset: SHA256SUMS is read and checked on the host.
+  expect(calls.flat().some(a => a.includes("SHA256SUMS"))).toBe(false);
+  const partial = async (argv: string[]) => argv.includes("remote") ? ok('{"error":{"message":"Waiting for approval"}}', 10) : (await guest({ download: "bin" }).exec(argv));
+  await expect(provisionGuest(partial, "dev", [], signed("bin"))).rejects.toMatchObject({ code: 10, message: "Waiting for approval" });
+});
+
+test("a guest binary with the right version is kept only when its SHA-256 matches the host check", async () => {
+  const version = manifest.version;
+  const match = guest({ version, installed: "bin", download: "bin" });
+  const kept = await provisionGuest(match.exec, "dev", [], signed("bin"));
+  expect(kept).toMatchObject({ binary: "kept", signature: "verified", sha256: digest("bin"), version, arch: "arm64" });
+  expect(match.calls.some(a => a[0] === "curl" && a.includes("-o"))).toBe(false);
+
+  const swapped = guest({ version, installed: "other bytes", download: "bin" });
+  const replaced = await provisionGuest(swapped.exec, "dev", [], signed("bin", "skipped"));
+  expect(replaced).toMatchObject({ binary: "installed", signature: "skipped" });
+  const download = swapped.calls.find(a => a[0] === "curl" && a.includes("-o"))!;
+  expect(download.at(-1)).toBe(RELEASES_BASE + "/v" + version + "/setupvibe-linux-arm64");
+  expect(swapped.calls.some(a => a[0] === "mv" && a.at(-1) === "/usr/local/bin/setupvibe")).toBe(true);
+});
+
+test("SHA256SUMS of the guest binary is verified on the host: invalid refuses, no cosign is reported as skipped", async () => {
+  const version = "2.0.0-dev.45", asset = "setupvibe-linux-x64";
+  const sums = digest("bin") + "  " + asset + "\n" + digest("mac") + "  setupvibe-darwin-arm64\n";
+  const urls: string[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL) => { urls.push(String(url)); return new Response(String(url).endsWith(".sigstore.json") ? "{}" : sums); }) as typeof fetch;
+  try {
+    expect(await releaseDigest(asset, version, null)).toEqual({ sha256: digest("bin"), signature: "skipped" });
+    expect(urls).toEqual([RELEASES_BASE + "/v" + version + "/SHA256SUMS"]);
+    // cosign stand-ins: one that accepts and one that refuses the bundle.
+    expect(await releaseDigest(asset, version, Bun.which("true"))).toEqual({ sha256: digest("bin"), signature: "verified" });
+    expect(urls.at(-1)).toBe(RELEASES_BASE + "/v" + version + "/SHA256SUMS.sigstore.json");
+    await expect(releaseDigest(asset, version, Bun.which("false"))).rejects.toMatchObject({ code: 5, details: { signature: "invalid" } });
+  } finally { globalThis.fetch = original; }
+  expect(() => assetDigest(sums, "setupvibe-linux-arm64")).toThrow("exactly once");
+  expect(() => assetDigest(sums + sums, asset)).toThrow("exactly once");
+  // The plan says which check applies before anything runs.
+  expect(guestPlan("dev", [], null).find(s => s.id === "signature")!.description).toContain("signature is skipped");
+  expect(guestPlan("dev", [], "/usr/bin/cosign").find(s => s.id === "signature")!.description).toContain("verify its Sigstore signature with cosign");
 });
 
 test("QMP over a Unix socket requests ACPI only after checking the identity", async () => {
@@ -409,6 +462,7 @@ test("QEMU prepares the Remote over SSH with a pinned identity and shuts down on
     if (argv.includes("uname")) return ok("x86_64");
     if (argv.includes("cat")) return ok("ID=debian\nVERSION_ID=13");
     if (argv.includes("--version")) return ok(manifest.version);
+    if (argv.includes("sha256sum")) return ok(digest("bin") + "  /usr/local/bin/setupvibe");
     return ok();
   };
   const vm = (await call(h, "qemu", "vm create", ["dev"])).data as { uuid: string };

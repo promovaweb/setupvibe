@@ -62,6 +62,9 @@ visible:
 | `machine` | CPU, memory, disks, network and processes | no |
 | `logs` | runs and events of one of them | no |
 | `report` | Markdown report, without secrets | no |
+| `remote_tailscale` | status, netcheck and private Serve routes | only with `dry_run: false` and `confirm: true` |
+| `edition_skills` | catalog skills by `agent` and `scope` | only with `dry_run: false` and `confirm: true` |
+| `edition_ecosystem` | Promovaweb catalog and the install of one CLI | only with `dry_run: false` and `confirm: true` |
 
 The `init` tool receives `user`, `ssh_key` and `nopasswd`, plus `dry_run`. It
 does not receive a password: a new account without a key needs the CLI in a
@@ -71,6 +74,33 @@ not change the machine.
 
 ```json
 { "name": "init", "arguments": { "edition": "remote", "user": "dev", "ssh_key": "ssh-ed25519 AAAA...", "dry_run": true } }
+```
+
+## Edition tools
+
+Every operation that changes the machine starts from `dry_run: true` and
+returns the plan of the command's own `--dry-run`. To apply, send
+`dry_run: false` with `confirm: true`, after showing the plan to the user. An
+action without `--dry-run` in the CLI returns, in the preview, a plan in the
+same format (`{ dryRun, provider, action, target, steps[] }`) without running
+anything. An edition outside the tool, an unknown field or an invalid value
+returns `exitCode: 2` before the CLI runs; a refused host, such as Windows
+Server, returns 11. None of these tools exists when the server starts with
+`desktop` or `server`.
+
+| Tool | `operation.action` | Fields |
+| --- | --- | --- |
+| `remote_tailscale` | `status`, `netcheck`, `serve_list` | none |
+| `remote_tailscale` | `serve_add` | `path` (default `/`), `port`, `http` |
+| `remote_tailscale` | `serve_remove` | `path`, `http` |
+| `edition_skills` | `list`, `install`, `update`, `remove` | `id` (skill or group `promovaweb`, `recommended`), `agent`, `scope` |
+| `edition_ecosystem` | `list`, `install` | `id` of a catalog CLI |
+
+Serve routes come back with the published address only: the local target and
+any URL with credentials stay out of the reply.
+
+```json
+{ "name": "remote_tailscale", "arguments": { "operation": { "action": "serve_add", "path": "/app", "port": 3000 } } }
 ```
 
 ## Resources and prompt

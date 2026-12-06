@@ -22,8 +22,13 @@
  * | tailscale | local Tailscale client: this machine, tailnet, peers, serve |
  * | machine | system, CPU, memory, disks, network and top processes |
  *
+ * The native editions add six tools from edition-operations.ts
+ * (`remote_tailscale`, `wsl_distro`, `omarchy_qemu`, `omarchy_pack`,
+ * `edition_skills`, `edition_ecosystem`); none of them with Desktop or Server.
+ *
  * Resources: `setupvibe://inventory` (the edition inventory) and
- * `setupvibe://selection` (what this machine selected and installed).
+ * `setupvibe://selection` (what this machine selected and installed, read
+ * from the state of the server edition).
  */
 import { z } from "zod";
 import type { Registrar } from "../core/mcp/server.ts";
@@ -43,6 +48,7 @@ import { logEvents, logFiles } from "../tui/model.ts";
 import { collect } from "../tailscale/status.ts";
 import { machineInfo } from "../system/info.ts";
 import { LiveSampler } from "../system/live.ts";
+import { registerEditionOperations } from "./edition-operations.ts";
 
 /** Result of a CLI run with `--json`. */
 export interface CliRun {
@@ -91,7 +97,7 @@ function json(data: Record<string, unknown>, isError = false) {
 // Inventory ids, or with external a mise tool such as terraform@1.13.4 or aqua:sst/opencode; the CLI validates both.
 const items = z.array(z.string().regex(/^[a-z0-9][a-z0-9:/._-]*(@[A-Za-z0-9._+-]+)?$/)).min(1).describe("Inventory item ids, as listed by the list tool; with external, one mise tool (tool or tool@version).");
 
-export const editionInput = z.enum(EDITIONS).optional().describe("Edition for this request. Defaults to the saved edition (or the edition chosen when starting MCP); Desktop on Windows and macOS.");
+export const editionInput = z.enum(EDITIONS).optional().describe("Edition for this request. Defaults to the edition chosen when starting MCP, then the saved edition, then the native edition of this system (windows on Windows, macos on macOS).");
 
 export function mcpEdition(requested?: EditionId, fallback?: EditionId): EditionId {
   const id = requested ?? fallback ?? savedEdition() ?? platformEdition();
@@ -129,6 +135,8 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   };
   const read = <T>(requested: EditionId | undefined, load: (id: EditionId) => T | Promise<T>) => useMachine(requested, defaultEdition, load);
   const add = (name: string, description: string) => catalog.tools.push({ name, description });
+
+  registerEditionOperations({ server, catalog, defaultEdition }, runCli, mcpEdition);
 
   add("system", "Detected system, version, architecture, WSL, headless and public IP flags, and the machine variant.");
   server.registerTool("system", { title: "Detected system", description: "Returns what SetupVibe detected about this machine.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) =>
@@ -208,7 +216,9 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   );
 
   add("health", "Only the SetupVibe findings of doctor (prerequisites, items, shell, leftovers), without the runtime checks.");
-  server.registerTool("health", { title: "SetupVibe health", description: "Doctor findings for the SetupVibe installation.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) => read(edition, async () => {
+  server.registerTool("health", { title: "SetupVibe health", description: "Doctor findings for the SetupVibe installation.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) => read(edition, async (id) => {
+    // The WSL host has no SetupVibe stack of its own: its health is the WSL doctor.
+    if (id === "wsl") return run(id, ["doctor"]);
     // The same findings as `setupvibe doctor` and the TUI Doctor module.
     const findings = await doctorFindings();
     return json({ ok: findings.every((f) => f.level === "ok"), findings });
@@ -290,6 +300,6 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   }));
   catalog.resources.push({ uri: `${scheme}://selection`, name: "selection", description: "Items this machine selected, with the installed version and status, as JSON." });
   server.registerResource("selection", `${scheme}://selection`, { title: "Selection", description: "selection.json of this machine.", mimeType: "application/json" }, async (uri) => ({
-    contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(readState("selection.json", { items: [] }), null, 2) }],
+    contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(withEdition(mcpEdition(undefined, defaultEdition), () => readState("selection.json", { items: [] })), null, 2) }],
   }));
 }

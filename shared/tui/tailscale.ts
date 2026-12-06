@@ -69,7 +69,7 @@ export const tailscaleScreen: Screen = (() => {
         { key: "u", action: tr("key.refresh"), press: "u" },
       ];
     },
-    mount: ({ renderer, theme }) => {
+    mount: ({ renderer, theme, refreshKeys }) => {
       const root = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, gap: 1, paddingTop: 1 });
       const top = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 15, flexShrink: 0 });
       const selfPanel = panel(renderer, theme, { title: `${icon("machine")}  ${tr("ts.self")}`, flexGrow: 3, flexBasis: 0, active: true });
@@ -215,7 +215,11 @@ ${k("ts.keyExpiry")}${pExpiry === undefined ? dim("-") : `${(p.keyExpiry ?? "").
           if (request !== statusRequest) return;
           snapshot = s;
           loading = false;
-          if (visible) refresh();
+          if (visible) {
+            refresh();
+            // The QR login key depends on the state just read.
+            refreshKeys?.();
+          }
         });
       };
       login = () => {

@@ -76,6 +76,9 @@ valem em todos. A referência completa de cada command sai de
 | `skill list`, `install`, `update`, `remove` | Manage catalog skills by agent and scope. `skill -- <args>` forwards to Vercel Skills. | `[id]`, `--agent <codex\|claude-code\|opencode\|antigravity-cli>`, `--scope <project\|user>`, `--dry-run` | `{ edition, scope, agent, action, dryRun, results[] }` | 2, 3, 6, 10, 11 | - | remote, macos, windows, omarchy |
 | `pack list`, `show`, `install`, `update`, `remove` | Inspect and manage the Promovaweb pack for Omarchy. | `<pack>`, `--component <ids>`, `--dry-run`, `--backup-existing` | o manifesto ou o plano do pack | 2, 3, 6, 11 | - | omarchy |
 | `doctor`, `init`, `list`, `check` (WSL) | Check the Windows host and enable WSL 2. | `[name]`, `--dry-run`, `--available` | leitura do host ou plano | 2, 3, 6, 7, 10, 11, 20, 30 | - | wsl |
+| `init`, `doctor` (macOS e Windows) | Prepare the account and check or repair the native kit. | `--dry-run`, `--non-interactive`, `--yes`, `--allow-elevation`, `--config <file>`, `--fix`, `--repair-windows` | `{ code, edition, system, target, dryRun, ready, items, steps, findings, nextAction }` | 2, 3, 5, 6, 10, 11, 12, 13, 20, 30 | - | macos, windows |
+| `install`, `list`, `auto`, `check` (Windows) | Install, list and check the items of the Windows catalog. `update` and `remove` refuse with 11. | `<items>...`, `--category`, `--check`, `--plan`, `--profile`, `--only`, `--exclude` | o mesmo de `init` ou `{ edition, items[] }` | 2, 3, 5, 6, 10, 11, 13, 20, 30 | - | windows |
+| `ssh key list`, `ssh key create`, `ssh test` | List public keys, create an Ed25519 pair and test a key connection without a password. | `--name <name>`, `--no-passphrase`, `<target>`, `--key`, `--port` | chaves com fingerprint ou resultado do teste | 2, 4, 6, 10, 11, 12 | - | macos, windows |
 | `distro list`, `install`, `status`, `start`, `stop`, `shell`, `provision`, `export`, `import`, `remove` | Manage WSL 2 distributions and prepare Remote inside Debian. | `<name>`, `--user`, `--ssh-key`, `--nopasswd`, `--dir`, `--confirm <name>`, `--dry-run` | visão da distro ou `{ dryRun, provider, action, target, steps[] }` | 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 20, 30, 130 | - | wsl |
 | `qemu doctor`, `init`, `iso list`, `iso fetch` | Check KVM, install the programs and fetch the verified Debian media. | `debian`, `--dry-run` | recursos do host, mídias ou plano | 2, 3, 6, 10, 11, 14, 30 | - | omarchy |
 | `qemu vm list`, `status`, `create`, `start`, `stop`, `eject`, `console`, `provision`, `remove` | Manage QEMU virtual machines with KVM. | `<name>`, `--iso`, `--cpus`, `--memory`, `--disk`, `--ssh-port`, `--user`, `--host-key`, `--identity`, `--confirm <name>`, `--delete-disk`, `--dry-run` | visão da VM ou plano | 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 30, 130 | - | omarchy |
@@ -133,6 +136,8 @@ subcommand.
 | `tailscale` | estado do cliente local, tailnet, máquinas, serve e saúde | `j` `k`, `n`, `u` |
 | `machine` | CPU, memória, discos, rede e processos | `u` |
 | `about` | versão, edição, atualização, sistema e idioma | nenhuma |
+| `wsl` | distros do WSL 2: lista, detalhes, ações com plano, confirmação e resultado (edições `windows` e `wsl`) | `Tab`, `Enter`, `u`, `/` |
+| `qemu` | máquinas QEMU da Omarchy, com os mesmos painéis | `Tab`, `Enter`, `u`, `/` |
 
 Teclas globais: `Esc` ou `Backspace` voltam à Home, `L` troca o idioma, `T`
 troca a paleta (`night`, `day`, `terminal`), `?` abre a ajuda e `q` ou
@@ -171,6 +176,12 @@ edição salva.
 | resource | `setupvibe://exit-codes` | tabela de exit codes | `read` |
 | resource | `setupvibe://skill` | documentação completa em Markdown | `read` |
 | resource | `setupvibe://skill/{topic}` | uma seção da documentação | `read` |
+| tool | `remote_tailscale` | status, netcheck e Serve da Remote | `read` e `write` |
+| tool | `wsl_distro` | operações de `distro` nas edições `windows` e `wsl` | `read` e `write` |
+| tool | `omarchy_qemu` | `qemu` da Omarchy: host, mídia e máquinas | `read` e `write` |
+| tool | `omarchy_pack` | pack Promovaweb da Omarchy | `read` e `write` |
+| tool | `edition_skills` | skills do catálogo por agente e escopo | `read` e `write` |
+| tool | `edition_ecosystem` | catálogo de CLIs e instalação de um deles | `read` e `write` |
 | prompt | `operate` | orienta o agente a ler a documentação e executar uma tarefa pelo CLI | `read` |
 
 ### Settings
@@ -179,7 +190,7 @@ edição salva.
 | --- | --- | --- | --- |
 | `output.format` | `enum` (`text`, `json`) | `text` | Default CLI output format when --json is not given. |
 | `output.colors` | `boolean` | `true` | Use ANSI colors in text output. NO_COLOR=1 always disables them. |
-| `tui.initialTab` | `enum` (`overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`) | `overview` | Tab opened when the TUI starts; overview is the Home tab. |
+| `tui.initialTab` | `enum` (`overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`) | `overview` | Tab opened when the TUI starts; overview is the Home tab. |
 | `tui.language` | `enum` (`pt-BR`, `en`) | `pt-BR` | TUI language; the L key or the PT · EN switch in the header changes it. |
 | `tui.icons` | `boolean` | `true` | Nerd Font icons in the TUI; false switches to plain symbols for terminals without a Nerd Font. |
 | `tui.mouse` | `boolean` | `true` | Mouse in the TUI: click tabs, items, buttons and keys, scroll lists. Shift+drag still selects text. |
@@ -261,3 +272,4 @@ edição salva.
 - 2026-12-05: spec 0022 (PHP no Linux com GD completo e memory_limit de desenvolvimento) closed.
 - 2026-12-05: spec 0024 (Instalação do mise estável na CI da v2) closed.
 - 2026-12-06: a spec 0023 entra em lotes. As edições `macos`, `windows` e `wsl` estão no registro desde a v2.0.0-dev.45; a coluna Edições lista onde cada command novo aparece, e `todas` nas linhas antigas vale para as edições que têm a capacidade do command.
+- 2026-12-06: as seis tools por edição escrevem só com `dry_run: false` e `confirm: true`, e não são registradas com `desktop` ou `server`.

@@ -79,6 +79,10 @@ The list shows the name and description of each tool, the URI of each resource a
 | `logs` | runs and the events of one of them | no |
 | `tailscale` | local Tailscale client | no |
 | `machine` | system, CPU, memory, disks, network and processes | no |
+| `omarchy_qemu` | KVM, Debian media and QEMU VMs | only with `dry_run: false` and `confirm: true` |
+| `omarchy_pack` | components of the Promovaweb pack | only with `dry_run: false` and `confirm: true` |
+| `edition_skills` | catalog skills by `agent` and `scope` | only with `dry_run: false` and `confirm: true` |
+| `edition_ecosystem` | Promovaweb catalog and the install of one CLI | only with `dry_run: false` and `confirm: true` |
 
 ### Tool `about`
 
@@ -551,6 +555,108 @@ None. The tool takes no argument.
 - **Only the summary:** `machine { "processes": 0 }` returns `live.processes: []` and keeps CPU, memory and disks.
 - **Check memory and swap:** `machine {}` returns `live.memUsed`, `memTotal`, `swapUsed` and `swapTotal`.
 - **Check the disks:** `machine {}` returns `info.disks` with usage, free space and percentage per mount point.
+
+### Edition tools
+
+Every operation that changes the machine starts from `dry_run: true` and
+returns the plan of the command's own `--dry-run`. To apply, send
+`dry_run: false` with `confirm: true`, after showing the plan to the user. An
+action without `--dry-run` in the CLI returns, in the preview, a plan in the
+same format (`{ dryRun, provider, action, target, steps[] }`) without running
+anything. An edition outside the tool, an unknown field or an invalid value
+returns `exitCode: 2` before the CLI runs; a refused host, such as Windows
+Server, returns 11. None of these tools exists when the server starts with
+`desktop` or `server`.
+
+### Tool `omarchy_qemu`
+
+**Purpose.** Manages QEMU on Omarchy through the `qemu` commands: KVM, programs, Debian media and VMs.
+
+**Input.** `operation.action` and the fields of each action:
+
+| Action | Fields | Preview |
+| --- | --- | --- |
+| `doctor`, `iso_list`, `vm_list` | none | read-only |
+| `status` | `name` | read-only |
+| `init`, `iso_fetch` | `dry_run`, `confirm` | `--dry-run` |
+| `create` | `name`, `iso`, `cpus`, `memory_mib`, `disk_gib`, `ssh_port` | `--dry-run` |
+| `start`, `stop`, `eject` | `name` | `--dry-run` |
+| `provision` | `name`, `user`, `host_key_file`, `identity_file` | `--dry-run` |
+| `remove` | `name`, `confirm_name`, `delete_disk` | `--dry-run` |
+
+**Output.** `ok`, `edition`, `exitCode`, `dryRun` on writes and `data` with the plan (`{ dryRun, provider, action, target, steps[] }`) or the CLI result.
+
+**Effects and permissions.** The preview writes nothing and takes no lock. Applying needs `dry_run: false` and `confirm: true`; an applied `remove` also needs `confirm_name` equal to `name`, and the disk stays unless `delete_disk: true`.
+
+**Refusals and limits.** An invalid name or an unknown field returns 2 before the CLI. A failure returns the message without `details`, because the guest diagnostic may carry private content. `vm console` needs a terminal and stays out of MCP.
+
+**Examples.**
+
+- **Check the host:** `omarchy_qemu { "operation": { "action": "doctor" } }` returns KVM, programs, memory and disk.
+- **Media preview:** `omarchy_qemu { "operation": { "action": "iso_fetch" } }` returns the download and signature steps without downloading.
+- **VM preview:** `omarchy_qemu { "operation": { "action": "create", "name": "dev", "memory_mib": 4096 } }` returns the steps without creating the disk.
+- **Prepare Remote:** `omarchy_qemu { "operation": { "action": "provision", "name": "dev", "user": "ana", "host_key_file": "/home/ana/dev_host.pub" } }` shows the key and binary checks.
+- **Remove:** `omarchy_qemu { "operation": { "action": "remove", "name": "dev", "confirm_name": "dev", "dry_run": false, "confirm": true } }` removes the definition and keeps the disk.
+
+### Tool `omarchy_pack`
+
+**Purpose.** Inspects and applies components of the Promovaweb pack through the `pack` commands.
+
+**Input.** `list` and `show` without fields; `install` with `components` and `backup_existing`; `update` and `remove` with `components`. Writes take `dry_run` and `confirm`.
+
+**Output.** The plan of `pack --dry-run` or the result. A blocked selection returns `ok: false` with the plan in `data`.
+
+**Effects and permissions.** Writes only under the account's `~/.config` and `~/.local/share`, with a receipt and backups. Removal keeps files the user changed.
+
+**Refusals and limits.** A component outside the manifest returns 2. Applying without `confirm: true` returns 2.
+
+**Examples.**
+
+- **See the pack:** `omarchy_pack { "operation": { "action": "list" } }` returns the components.
+- **See authorship and license:** `omarchy_pack { "operation": { "action": "show" } }` returns files, dependencies and licenses.
+- **Theme preview:** `omarchy_pack { "operation": { "action": "install", "components": ["theme"] } }` returns the plan and the conflicts.
+- **Replace with backup:** `omarchy_pack { "operation": { "action": "install", "backup_existing": true, "dry_run": false, "confirm": true } }` keeps the existing files before writing.
+- **Remove one component:** `omarchy_pack { "operation": { "action": "remove", "components": ["theme"] } }` shows what comes back from the backup.
+
+### Tool `edition_skills`
+
+**Purpose.** Manages catalog skills through the `skill` commands, by agent and scope.
+
+**Input.** `operation.action` (`list`, `install`, `update`, `remove`), `id` (skill or group `promovaweb`, `recommended`; required by `install` and `remove`), `agent` (`codex`, `claude-code`, `opencode`, `antigravity-cli`; default `codex`) and `scope` (`project` or `user`; default `project`). Writes take `dry_run` and `confirm`.
+
+**Output.** The skills with revision and destination, or the plan and result of the operation. A failure keeps the report in `data`.
+
+**Effects and permissions.** `list` only reads. Writes go to the agent's skills folder with a receipt; a copy changed outside SetupVibe is kept.
+
+**Refusals and limits.** An ID outside the catalog returns 2. The Desktop and Server editions do not have this tool.
+
+**Examples.**
+
+- **List:** `edition_skills { "operation": { "action": "list" } }` returns the Codex skills of the project.
+- **Group preview:** `edition_skills { "operation": { "action": "install", "id": "promovaweb" } }` returns the plan without downloading.
+- **Install for Claude Code:** `edition_skills { "operation": { "action": "install", "id": "herdrfy", "agent": "claude-code", "dry_run": false, "confirm": true } }`.
+- **Update in the account:** `edition_skills { "operation": { "action": "update", "scope": "user" } }` shows the skills whose revision changes.
+- **Remove:** `edition_skills { "operation": { "action": "remove", "id": "recommended", "dry_run": false, "confirm": true } }` removes the managed group.
+
+### Tool `edition_ecosystem`
+
+**Purpose.** Reads the Promovaweb catalog of the edition and installs one of its CLIs.
+
+**Input.** `operation.action` `list`, without fields, or `install` with the `id` of a catalog CLI and `dry_run`, `confirm`.
+
+**Output.** `list` returns the `promovaweb` items, the distributions and the classified projects; `install` returns the plan or the result of `install`.
+
+**Effects and permissions.** The install uses the exact catalog version through the edition's mise.
+
+**Refusals and limits.** An ID outside the catalog returns 2 before the CLI; a CLI without support for the system returns 11.
+
+**Examples.**
+
+- **See the catalog:** `edition_ecosystem { "operation": { "action": "list" } }`.
+- **Preview:** `edition_ecosystem { "operation": { "action": "install", "id": "specsfy" } }` returns the plan of `install --dry-run`.
+- **Install:** `edition_ecosystem { "operation": { "action": "install", "id": "clickupfy", "dry_run": false, "confirm": true } }`.
+- **Explicit edition:** `edition_ecosystem { "edition": "omarchy", "operation": { "action": "list" } }` keeps the target visible.
+- **Unknown ID:** `edition_ecosystem { "operation": { "action": "install", "id": "go" } }` returns 2; use the `install` tool for the inventory.
 
 ## Resources
 

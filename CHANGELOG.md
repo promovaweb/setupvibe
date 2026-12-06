@@ -4,6 +4,39 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.46] - 2026-12-06
+
+Lotes 4b, 5 e 6 do pull request #65 (spec 0023). Com eles, todo o conteúdo da branch `feat/edicoes-nativas` está na `v2`.
+
+### TUI
+
+- Tela `wsl` nas edições `windows` e `wsl` e tela `qemu` na Omarchy: lista de distros ou máquinas, detalhes, ações, plano com confirmação, progresso e resultado. O plano mostrado é o `--dry-run` real da ação.
+- A Home ganha o cartão 8 com o resumo das distros ou das máquinas. `tui --tab` e `tui.initialTab` aceitam `wsl` e `qemu` nas edições que têm a tela.
+- A barra de teclas acompanha o modo da tela. Com a ajuda aberta, só `?`, `Esc`, `Backspace` e `q` agem.
+
+### macOS e Windows
+
+- `init` e `doctor` próprios nas edições `macos` e `windows`, que conferem e reparam o kit de cada sistema. No Windows o kit traz PowerShell, OpenSSH Client, Git, Node.js LTS, TypeScript e Tailscale, por WinGet ou Chocolatey.
+- No Windows, `install`, `list`, `auto` e `check` usam o catálogo nativo. `update` e `remove` recusam com 11.
+- `ssh key list`, `ssh key create`, `ssh copy-id` e `ssh test` nas duas edições.
+- Pastas e arquivos privados do SetupVibe recebem ACL restrita no Windows.
+
+### MCP
+
+- Seis tools por edição: `remote_tailscale`, `wsl_distro`, `omarchy_qemu`, `omarchy_pack`, `edition_skills` e `edition_ecosystem`. Toda escrita parte de `dry_run: true`; aplicar exige `dry_run: false` e `confirm: true`; remover distro ou máquina exige `confirm_name`. Elas não aparecem com as edições `desktop` e `server`.
+- `health` na edição `wsl` roda o `doctor` do host, e `setupvibe://selection` lê o estado da edição do servidor.
+
+### Segurança
+
+- O binário enviado à distro WSL ou à máquina QEMU é conferido pelo hash de um `SHA256SUMS` validado no host com `cosign`, pela identidade da tag exata. Um binário já presente no convidado passa pela mesma conferência.
+- A mídia Debian é recusada quando a chave ou a assinatura está expirada.
+
+### Validação
+
+- `bun run validate` com 780 testes aprovados; `scripts/container-test.ts --system debian:13` aprovado; scripts PowerShell conferidos num contêiner. Windows 11 com WSL 2, macOS e Omarchy com KVM seguem sem homologação em máquina real.
+
+---
+
 ## [v2.0.0-dev.45] - 2026-12-06
 
 Lotes 2, 3 e 4a do pull request #65 (spec 0023), trazidos para a `v2` sem merge.

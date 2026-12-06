@@ -1,0 +1,24 @@
+ ╭─ VMs · 2/2 ─────────────────────╮ ╭─ Detalhes · Debian-A ──────────────────────────────────────╮
+ │ ▌ Debian-A                      │ │ [Tab] Ver ações                                            │
+ │   ● ativa · 2 vCPU · 4 GiB      │ │ [u] Atualizar                                              │
+ │   Debian-B                      │ │ Instância         Debian-A                                 │
+ │   ○ parada · 4 vCPU · 8 GiB     │ │ Estado            ● ativa                                  │
+ │                                 │ │ Fase              boot pelo disco                          │
+ │                                 │ │ vCPUs             2                                        │
+ │                                 │ │ Memória (MiB)     4096                                     │
+ │                                 │ │ ISO               debian-13-netinst                        │
+ │                                 │ │ ISO inserida      não                                      │
+ │                                 │ │ Disco (GiB)       30                                       │
+ │                                 │ │ Arquivo de disco  /vm/dev/disk.qcow2                       │
+ │                                 │ │ PID               3721                                     │
+ │                                 │ │ SSH               127.0.0.1:2222                           │
+ │                                 │ │ Remote            sem informação                           │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ │                                 │ │                                                            │
+ ╰─────────────────────────────────╯ ╰────────────────────────────────────────────────────────────╯

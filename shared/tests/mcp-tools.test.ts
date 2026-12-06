@@ -1,12 +1,13 @@
 /** SetupVibe MCP tools and mcp install (spec section 13). */
 import "../../desktop/src/edition.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { HOME_VARIABLE } from "../core/config/paths";
+import { detectSystem } from "../system/detect";
 import { lastEnvelope } from "../mcp/tools";
 import { findAgent, mcpInstallPlan, mergeOpenCodeConfig, serverCommand } from "../commands/mcp-install";
 import { describeCmd } from "../exec/runner";
@@ -40,9 +41,9 @@ describe("helpers", () => {
   test("agents are found in ~/.local/bin even outside PATH", () => {
     const home = mkdtempSync(join(tmpdir(), "sv-agent-"));
     mkdirSync(join(home, ".local", "bin"), { recursive: true });
-    writeFileSync(join(home, ".local", "bin", "claude"), "#!/bin/sh\n");
-    chmodSync(join(home, ".local", "bin", "claude"), 0o755);
-    expect(findAgent("claude", home, join(home, "empty"))).toBe(join(home, ".local", "bin", "claude"));
+    const executable = join(home, ".local", "bin", process.platform === "win32" ? "claude.exe" : "claude");
+    writeFileSync(executable, "#!/bin/sh\n", { mode: 0o755 });
+    expect(findAgent("claude", home, join(home, "empty"))).toBe(executable);
     expect(findAgent("not-an-agent-xyz", home, join(home, "empty"))).toBeUndefined();
     rmSync(home, { recursive: true, force: true });
   });
@@ -115,8 +116,15 @@ test("unified MCP reads the saved edition and keeps per-request overrides indepe
       env: { ...(process.env as Record<string, string>), [HOME_VARIABLE]: home },
       stderr: "pipe",
     }));
-    const missing = await client.callTool({ name: "list", arguments: {} });
-    expect(missing).toMatchObject({ isError: true, structuredContent: { exitCode: 15 } });
+    // Without a saved edition, Windows and macOS fall back to their native edition; Linux has none.
+    const initial = await client.callTool({ name: "list", arguments: {} });
+    if (process.platform === "win32" && detectSystem(["windows"]).windowsProduct !== "WinNT") {
+      expect(initial).toMatchObject({ isError: true, structuredContent: { exitCode: 11 } });
+    } else if (process.platform === "darwin" || process.platform === "win32") {
+      expect(initial).toMatchObject({ isError: false, structuredContent: { exitCode: 0 } });
+      const about = await client.callTool({ name: "about", arguments: {} });
+      expect(about.structuredContent).toMatchObject({ edition: process.platform === "darwin" ? "macos" : "windows" });
+    } else expect(initial).toMatchObject({ isError: true, structuredContent: { exitCode: 15 } });
     writeFileSync(join(home, "edition.json"), '{"schemaVersion":1,"edition":"desktop"}\n');
     const [saved, explicit] = await Promise.all([
       client.callTool({ name: "about", arguments: {} }),

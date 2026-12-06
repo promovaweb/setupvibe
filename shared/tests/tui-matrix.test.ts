@@ -162,10 +162,15 @@ describe("TUI timers", () => {
 });
 
 describe("Nerd Font glyphs", () => {
-  test("every icon exists in the Nerd Font the installer ships (skipped without the font)", async () => {
-    const file = Bun.spawnSync(["fc-match", "-f", "%{file}", "JetBrainsMono Nerd Font"], { stdout: "pipe", stderr: "ignore" }).stdout?.toString() ?? "";
-    if (!file.includes("Nerd")) return;
-    const charset = Bun.spawnSync(["fc-query", "-f", "%{charset}", file], { stdout: "pipe" }).stdout.toString().trim().split(" ");
+  // Without fontconfig or without the font the test is skipped, and the report says so instead of passing empty.
+  const match = Bun.which("fc-match");
+  const font = match ? Bun.spawnSync([match, "-f", "%{file}", "JetBrainsMono Nerd Font"], { stdout: "pipe", stderr: "ignore" }) : undefined;
+  const file = font?.stdout?.toString() ?? "";
+  test.skipIf(!font || (font.exitCode === 0 && !file.includes("Nerd")))("every icon exists in the Nerd Font the installer ships (skipped without the font)", async () => {
+    expect(font?.exitCode).toBe(0);
+    const query = Bun.spawnSync(["fc-query", "-f", "%{charset}", file], { stdout: "pipe", stderr: "pipe" });
+    expect(query.exitCode, query.stderr.toString()).toBe(0);
+    const charset = query.stdout.toString().trim().split(" ");
     const has = (cp: number) => charset.some((r) => {
       const [a, b] = r.split("-").map((x) => parseInt(x, 16));
       return cp >= a! && cp <= (b ?? a)!;

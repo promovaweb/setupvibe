@@ -1,6 +1,7 @@
 /** Network settings, cache, Docker daemon, encrypted overlay, PM2 autostart, mise lock, inventory bump and SBOM (spec sections 6, 7, 11 and 17). */
 import "../../desktop/src/edition.ts";
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import desktopJson from "../../desktop/inventory.json";
 import serverJson from "../../server/inventory.json";
 import type { Inventory, Item } from "../inventory";
@@ -35,7 +36,10 @@ describe("network settings", () => {
     process.env.HTTPS_PROXY = "http://proxy:3128";
     try {
       expect(commandEnv({ argv: ["apt-get", "update"] }).https_proxy).toBe("http://proxy:3128");
-      expect(finalArgv({ argv: ["apt-get", "update"], sudo: true }, false)).toContain("https_proxy=http://proxy:3128");
+      // Windows has no sudo: the argv is kept as is and the variables reach it through the environment.
+      const argv = finalArgv({ argv: ["apt-get", "update"], sudo: true }, false);
+      if (process.platform === "win32") expect(argv).toEqual(["apt-get", "update"]);
+      else expect(argv).toContain("https_proxy=http://proxy:3128");
     } finally {
       if (previous === undefined) delete process.env.HTTPS_PROXY;
       else process.env.HTTPS_PROXY = previous;
@@ -102,7 +106,7 @@ describe("swarm and pm2 options", () => {
     expect(ids).toContain("mise-lock");
     expect(ids.indexOf("node")).toBeLessThan(ids.indexOf("mise-lock"));
     const lock = plan.steps.find((s) => s.id === "mise-lock")!.commands;
-    expect(describeCmd(lock[0]!)).toEndWith("/.config/mise/mise.lock");
+    expect(lock[0]!.argv.at(-1)!.endsWith(join(".config", "mise", "mise.lock"))).toBe(true);
     expect(describeCmd(lock[1]!)).toMatch(/lock --global --platform (linux|macos|windows)-(x64|arm64)$/);
   });
 });

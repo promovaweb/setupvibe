@@ -9,6 +9,7 @@
  * O parser é executado em um subprocesso porque só uma edição pode ficar ativa
  * por processo e as demais suítes registram a Desktop.
  */
+import { STANDARD_TABS } from "../core/config/settings.ts";
 import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -304,7 +305,7 @@ test("a configuração documenta todos os tipos, padrões e valores aceitos", ()
       if (!markdown.includes(String(definition.default))) problems.push(`${definition.key}: default ${definition.default}`);
       // O guia da Remote documenta só os módulos que a edição publica. As abas
       // wsl e qemu pertencem às edições que gerenciam essas máquinas.
-      const allowed = definition.values ?? [];
+      const allowed = definition.key === "tui.initialTab" ? STANDARD_TABS : definition.values ?? [];
       for (const value of allowed) if (!markdown.includes(value)) problems.push(`${definition.key}: value ${value}`);
       return problems;
     });

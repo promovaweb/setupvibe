@@ -1,0 +1,18 @@
+ ╭─ VMs · 2/2 ──────────────╮ ╭─ Detalhes · Debian-A ─────────────────────────╮
+ │ ▌ Debian-A               │ │ [Tab] Ver ações                               │
+ │   ● ativa · 2 vCPU · 4   │ │ [u] Atualizar                                 │
+ │ GiB                      │ │ Instância         Debian-A                    │
+ │   Debian-B               │ │ Estado            ● ativa                     │
+ │   ○ parada · 4 vCPU · 8  │ │ Fase              boot pelo disco             │
+ │ GiB                      │ │ vCPUs             2                           │
+ │                          │ │ Memória (MiB)     4096                        │
+ │                          │ │ ISO               debian-13-netinst           │
+ │                          │ │ ISO inserida      não                         │
+ │                          │ │ Disco (GiB)       30                          │
+ │                          │ │ Arquivo de disco  /vm/dev/disk.qcow2          │
+ │                          │ │ PID               3721                        │
+ │                          │ │ SSH               127.0.0.1:2222              │
+ │                          │ │ Remote            sem informação              │
+ │                          │ │                                               │
+ │                          │ │                                               │
+ ╰──────────────────────────╯ ╰───────────────────────────────────────────────╯

@@ -1,8 +1,7 @@
 import "../../../desktop/src/edition.ts";
 /** Verifies diagnostic health, redaction and MCP parity. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -10,6 +9,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { collectDoctorChecks, doctorCommand } from "../../core/cli/commands/doctor.ts";
 import { HOME_VARIABLE, MASTER_KEY_VARIABLE, paths } from "../../core/config/paths.ts";
 import { setCredential } from "../../core/config/credentials.ts";
+import { privateAccess } from "../../system/private-access.ts";
+import { expectPrivateFile, grantPublicRead, privateTempDir } from "./permissions.ts";
 import { ExitCode } from "../../core/app/exit-codes.ts";
 import type { Context } from "../../core/cli/registry.ts";
 
@@ -18,7 +19,7 @@ let home: string | undefined;
 let key: string | undefined;
 beforeEach(() => {
   home = process.env[HOME_VARIABLE]; key = process.env[MASTER_KEY_VARIABLE];
-  dir = mkdtempSync(join(tmpdir(), "doctor-")); process.env[HOME_VARIABLE] = dir; delete process.env[MASTER_KEY_VARIABLE];
+  dir = privateTempDir("doctor-"); process.env[HOME_VARIABLE] = dir; delete process.env[MASTER_KEY_VARIABLE];
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
@@ -30,8 +31,27 @@ test("fresh installation only warns; old Bun and loose permissions fail", () => 
   expect(data.ok).toBe(true);
   expect(data.checks.find((c) => c.name === "master-key")?.detail).toBe("none");
   expect(collectDoctorChecks({ version: "1.4.3", stdin: true, stdout: true }).ok).toBe(false);
-  chmodSync(dir, 0o755);
+  grantPublicRead(dir);
   expect(collectDoctorChecks().checks.find((c) => c.name === "directory")?.status).toBe("fail");
+});
+test.skipIf(process.platform !== "win32")("read access granted to Everyone on the parent makes the child folder and file public", () => {
+  grantPublicRead(dir);
+  const child = join(dir, "child");
+  const file = join(child, "file");
+  mkdirSync(child);
+  writeFileSync(file, "");
+  const publicAcl = { ok: false, missing: false, detail: "ACL grants access to another identity" };
+  expect(privateAccess(child, 0o700)).toEqual(publicAcl);
+  expect(privateAccess(file, 0o600)).toEqual(publicAcl);
+  expect(() => expectPrivateFile(file)).toThrow(/Unexpected access: S-1-1-0/);
+});
+test("private access reports the POSIX mode or a missing path without changing it", () => {
+  expect(privateAccess(join(dir, "missing"), 0o700)).toEqual({ ok: false, missing: true, detail: "missing" });
+  if (process.platform === "win32") return;
+  const file = join(dir, "file");
+  writeFileSync(file, "", { mode: 0o600 });
+  expect(privateAccess(file, 0o600)).toEqual({ ok: true, missing: false, detail: "600" });
+  expect(privateAccess(file, 0o700).ok).toBe(false);
 });
 test("corrupt settings and undecryptable vault fail without exposing content", async () => {
   setCredential("test.token", "private-token-value");

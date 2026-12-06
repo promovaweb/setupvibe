@@ -83,7 +83,9 @@ test("filtered inventories only reference available items", () => {
     }
   }
   const ids = (id: EditionId) => (edition(id).inventory as Inventory).items.map((item) => item.id);
-  expect(ids("windows")).toEqual(expect.arrayContaining(["build-deps", "windows-essentials", "tailscale"]));
+  // Batch 5 replaced the provisional Desktop items with the native kit.
+  expect(ids("windows")).toEqual(expect.arrayContaining(["powershell", "openssh-client", "git", "node", "typescript", "tailscale"]));
+  expect(ids("windows")).not.toContain("windows-essentials");
   expect(ids("windows")).not.toContain("wsl");
   expect(ids("macos")).toEqual(expect.arrayContaining(["php", "node"]));
   expect(ids("wsl")).toEqual(["wsl"]);
@@ -103,7 +105,7 @@ test("filtered inventories only reference available items", () => {
   for (const id of extra) expect(remote.items.find((item) => item.id === id)!.category).toBe("promovaweb");
 });
 
-test("the Promovaweb catalog enters Remote, macOS and Omarchy only", () => {
+test("the Promovaweb catalog enters Remote, macOS, Omarchy and the Windows kit only", () => {
   const promovaweb = (id: EditionId) => {
     const inventory = edition(id).inventory as Inventory;
     return {
@@ -116,7 +118,11 @@ test("the Promovaweb catalog enters Remote, macOS and Omarchy only", () => {
     expect(catalog.category).toBe(true);
     expect(catalog.items).toEqual(expect.arrayContaining(["clickupfy", "specsfy", "stacksfy"]));
   }
-  for (const id of ["desktop", "server", "windows", "wsl"] as const) expect(promovaweb(id)).toEqual({ category: false, items: [] });
+  for (const id of ["desktop", "server", "wsl"] as const) expect(promovaweb(id)).toEqual({ category: false, items: [] });
+  // On Windows only the CLIs with a Windows asset are installable, by the npm of the session.
+  const windows = (edition("windows").inventory as Inventory).items.filter((item) => item.category === "promovaweb");
+  expect(windows.filter((item) => item.install.windows?.method === "config").map((item) => item.id)).toEqual(expect.arrayContaining(["clickupfy", "specsfy"]));
+  expect(windows.find((item) => item.id === "stacksfy")?.install.windows?.method).toBe("unsupported");
 });
 
 test("the command tree follows the capabilities of each edition", () => {

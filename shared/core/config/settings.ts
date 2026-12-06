@@ -24,8 +24,11 @@ export interface SettingDefinition {
   values?: readonly string[];
 }
 
-/** TUI tabs every edition has. The wsl and qemu tabs join with spec 0023, batch 4. */
+/** TUI tabs every edition has. */
 export const STANDARD_TABS = ["overview", "inventory", "user", "doctor", "logs", "tailscale", "machine", "about"] as const;
+
+/** Extra tabs: `wsl` on the Windows and WSL editions, `qemu` on Omarchy. */
+export const VIRTUAL_TABS = ["wsl", "qemu"] as const;
 
 /** Schema of the keys the skeleton recognizes. */
 export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
@@ -46,8 +49,8 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     key: "tui.initialTab",
     type: "enum",
     default: "overview",
-    values: STANDARD_TABS,
-    description: "Tab opened when the TUI starts; overview is the Home tab.",
+    values: [...STANDARD_TABS, ...VIRTUAL_TABS],
+    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy; elsewhere they open the Home.",
   },
   {
     key: "tui.language",

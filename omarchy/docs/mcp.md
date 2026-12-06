@@ -80,6 +80,10 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 | `logs` | execuções e eventos de uma delas | não |
 | `tailscale` | cliente local do Tailscale | não |
 | `machine` | sistema, CPU, memória, discos, rede e processos | não |
+| `omarchy_qemu` | KVM, mídia Debian e VMs do QEMU | só com `dry_run: false` e `confirm: true` |
+| `omarchy_pack` | componentes do pack Promovaweb | só com `dry_run: false` e `confirm: true` |
+| `edition_skills` | skills do catálogo por `agent` e `scope` | só com `dry_run: false` e `confirm: true` |
+| `edition_ecosystem` | catálogo Promovaweb e instalação de um CLI | só com `dry_run: false` e `confirm: true` |
 
 ### Tool `about`
 
@@ -552,6 +556,107 @@ Nenhum. A tool não recebe argumento.
 - **Só o resumo:** `machine { "processes": 0 }` devolve `live.processes: []` e mantém CPU, memória e discos.
 - **Conferir memória e swap:** `machine {}` devolve `live.memUsed`, `memTotal`, `swapUsed` e `swapTotal`.
 - **Conferir disco:** `machine {}` devolve `info.disks` com uso, espaço livre e percentual por ponto de montagem.
+
+### Tools da edição
+
+Toda operação que altera a máquina parte de `dry_run: true` e devolve o plano
+do `--dry-run` do próprio comando. Para aplicar, mande `dry_run: false` com
+`confirm: true`, depois de mostrar o plano à pessoa. Uma ação sem `--dry-run`
+no CLI devolve, na prévia, um plano no mesmo formato
+(`{ dryRun, provider, action, target, steps[] }`) sem executar nada. Edição
+fora da tool, campo desconhecido ou valor inválido saem com `exitCode: 2`
+antes de o CLI rodar; um host recusado, como o Windows Server, sai com 11.
+Nenhuma dessas tools existe quando o servidor sobe com `desktop` ou `server`.
+
+### Tool `omarchy_qemu`
+
+**Finalidade.** Administra o QEMU da Omarchy pelos commands `qemu`: KVM, programas, mídia Debian e VMs.
+
+**Entrada.** `operation.action` e os campos de cada ação:
+
+| Ação | Campos | Prévia |
+| --- | --- | --- |
+| `doctor`, `iso_list`, `vm_list` | nenhum | só leitura |
+| `status` | `name` | só leitura |
+| `init`, `iso_fetch` | `dry_run`, `confirm` | `--dry-run` |
+| `create` | `name`, `iso`, `cpus`, `memory_mib`, `disk_gib`, `ssh_port` | `--dry-run` |
+| `start`, `stop`, `eject` | `name` | `--dry-run` |
+| `provision` | `name`, `user`, `host_key_file`, `identity_file` | `--dry-run` |
+| `remove` | `name`, `confirm_name`, `delete_disk` | `--dry-run` |
+
+**Saída.** `ok`, `edition`, `exitCode`, `dryRun` nas escritas e `data` com o plano (`{ dryRun, provider, action, target, steps[] }`) ou o resultado do CLI.
+
+**Efeitos e permissões.** A prévia não grava nada nem toma a trava. Aplicar exige `dry_run: false` e `confirm: true`; `remove` aplicado exige ainda `confirm_name` igual a `name`, e o disco fica, salvo com `delete_disk: true`.
+
+**Recusas e limites.** Nome inválido ou campo desconhecido saem com 2 antes do CLI. Uma falha devolve a mensagem sem `details`, porque o diagnóstico do convidado pode trazer conteúdo privado. `vm console` precisa de terminal e fica fora do MCP.
+
+**Exemplos.**
+
+- **Conferir o host:** `omarchy_qemu { "operation": { "action": "doctor" } }` devolve KVM, programas, memória e disco.
+- **Prévia da mídia:** `omarchy_qemu { "operation": { "action": "iso_fetch" } }` devolve os passos de download e de assinatura sem baixar nada.
+- **Prévia da VM:** `omarchy_qemu { "operation": { "action": "create", "name": "dev", "memory_mib": 4096 } }` devolve os passos sem criar o disco.
+- **Preparar a Remote:** `omarchy_qemu { "operation": { "action": "provision", "name": "dev", "user": "ana", "host_key_file": "/home/ana/dev_host.pub" } }` mostra a conferência da chave e do binário.
+- **Remover:** `omarchy_qemu { "operation": { "action": "remove", "name": "dev", "confirm_name": "dev", "dry_run": false, "confirm": true } }` remove a definição e mantém o disco.
+
+### Tool `omarchy_pack`
+
+**Finalidade.** Consulta e aplica componentes do pack Promovaweb pelos commands `pack`.
+
+**Entrada.** `list` e `show` sem campos; `install` com `components` e `backup_existing`; `update` e `remove` com `components`. As escritas recebem `dry_run` e `confirm`.
+
+**Saída.** O plano do `pack --dry-run` ou o resultado. Uma seleção bloqueada volta com `ok: false` e o plano em `data`.
+
+**Efeitos e permissões.** Grava só em `~/.config` e `~/.local/share` da conta, com recibo e backup. A remoção preserva arquivos alterados pela pessoa.
+
+**Recusas e limites.** Componente fora do manifesto sai com 2. Aplicar sem `confirm: true` sai com 2.
+
+**Exemplos.**
+
+- **Ver o pack:** `omarchy_pack { "operation": { "action": "list" } }` devolve os componentes.
+- **Ver autoria e licença:** `omarchy_pack { "operation": { "action": "show" } }` devolve arquivos, dependências e licenças.
+- **Prévia do tema:** `omarchy_pack { "operation": { "action": "install", "components": ["theme"] } }` devolve o plano e os conflitos.
+- **Substituir com backup:** `omarchy_pack { "operation": { "action": "install", "backup_existing": true, "dry_run": false, "confirm": true } }` guarda os arquivos existentes antes de gravar.
+- **Remover um componente:** `omarchy_pack { "operation": { "action": "remove", "components": ["theme"] } }` mostra o que volta do backup.
+
+### Tool `edition_skills`
+
+**Finalidade.** Gerencia as skills do catálogo pelos commands `skill`, por agente e escopo.
+
+**Entrada.** `operation.action` (`list`, `install`, `update`, `remove`), `id` (skill ou grupo `promovaweb`, `recommended`; obrigatório em `install` e `remove`), `agent` (`codex`, `claude-code`, `opencode`, `antigravity-cli`; padrão `codex`) e `scope` (`project` ou `user`; padrão `project`). As escritas recebem `dry_run` e `confirm`.
+
+**Saída.** A lista de skills com revisão e destino, ou o plano e o resultado da operação. Uma falha mantém o relatório em `data`.
+
+**Efeitos e permissões.** `list` só lê. As escritas gravam na pasta de skills do agente, com recibo; uma cópia alterada fora do SetupVibe é preservada.
+
+**Recusas e limites.** ID fora do catálogo sai com 2. Edições Desktop e Server não têm esta tool.
+
+**Exemplos.**
+
+- **Listar:** `edition_skills { "operation": { "action": "list" } }` devolve as skills do Codex no projeto.
+- **Prévia de um grupo:** `edition_skills { "operation": { "action": "install", "id": "promovaweb" } }` devolve o plano sem baixar.
+- **Instalar para o Claude Code:** `edition_skills { "operation": { "action": "install", "id": "herdrfy", "agent": "claude-code", "dry_run": false, "confirm": true } }`.
+- **Atualizar na conta:** `edition_skills { "operation": { "action": "update", "scope": "user" } }` mostra as skills que mudam de revisão.
+- **Remover:** `edition_skills { "operation": { "action": "remove", "id": "recommended", "dry_run": false, "confirm": true } }` remove o grupo gerenciado.
+
+### Tool `edition_ecosystem`
+
+**Finalidade.** Consulta o catálogo Promovaweb da edição e instala um CLI dele.
+
+**Entrada.** `operation.action` `list`, sem campos, ou `install` com o `id` de um CLI do catálogo e `dry_run`, `confirm`.
+
+**Saída.** `list` devolve os itens da categoria `promovaweb`, as distribuições e os projetos classificados; `install` devolve o plano ou o resultado do `install`.
+
+**Efeitos e permissões.** A instalação usa a versão exata do catálogo pelo mise da edição.
+
+**Recusas e limites.** ID fora do catálogo sai com 2 antes do CLI; um CLI sem suporte ao sistema sai com 11.
+
+**Exemplos.**
+
+- **Ver o catálogo:** `edition_ecosystem { "operation": { "action": "list" } }`.
+- **Prévia:** `edition_ecosystem { "operation": { "action": "install", "id": "specsfy" } }` devolve o plano do `install --dry-run`.
+- **Instalar:** `edition_ecosystem { "operation": { "action": "install", "id": "clickupfy", "dry_run": false, "confirm": true } }`.
+- **Edição explícita:** `edition_ecosystem { "edition": "omarchy", "operation": { "action": "list" } }` mantém o alvo visível.
+- **ID desconhecido:** `edition_ecosystem { "operation": { "action": "install", "id": "go" } }` sai com 2; use a tool `install` para o inventário.
 
 ## Resources
 

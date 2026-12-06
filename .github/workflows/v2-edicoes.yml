@@ -1,7 +1,9 @@
 name: Edições do SetupVibe 2
 
 # Contracts of the seven editions (spec 0023, batch 2) on every host family,
-# and the refusal of the Windows and WSL editions on Windows Server.
+# and the refusal of the Windows and WSL editions on Windows Server. Batch 5
+# adds the native macOS and Windows contracts and runs macos init twice on
+# the macOS runners: the second run must change nothing.
 on:
   pull_request:
     branches: [v2]
@@ -40,13 +42,44 @@ jobs:
             "$exe" "$edition" --help > /dev/null
             "$exe" "$edition" --opencli > /dev/null
           done
+      - name: Native macOS and Windows contracts
+        run: bun test shared/tests/native-hosts.test.ts shared/tests/edition-install-methods.test.ts shared/tests/windows-health.test.ts
       - name: Edição macOS no runner macOS
         if: runner.os == 'macOS'
-        run: ./dist/setupvibe macos system --json --no-update-check
+        run: |
+          ./dist/setupvibe macos system --json --no-update-check
+          ./dist/setupvibe macos init --dry-run --non-interactive --json
+      - name: Prepare the Mac twice; the second run changes nothing
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          SETUPVIBE_VERBOSE: '1'
+        run: |
+          for round in 1 2; do
+            code=0
+            ./dist/setupvibe macos init --non-interactive --allow-elevation --yes --json > "$RUNNER_TEMP/init-macos-$round.json" || code=$?
+            bun -e '
+              const [file, round, code] = process.argv.slice(1);
+              const { data } = await Bun.file(file).json();
+              if (!data || data.code !== Number(code) || !data.findings?.length) throw Error("Invalid init result");
+              for (const item of data.findings) {
+                console.log(item.id, item.ok, item.changed ?? false);
+                // The Tailscale session needs a person to approve the app and sign in.
+                if (!item.ok && item.id !== "tailscale-session") throw Error(item.id + ": " + item.detail);
+                if (round === "2" && item.changed) throw Error("The second run changed " + item.id);
+              }
+            ' "$RUNNER_TEMP/init-macos-$round.json" "$round" "$code"
+          done
       - name: Recusa das edições Windows e WSL no Windows Server
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          foreach ($edition in @('windows', 'wsl')) {
+            & .\dist\setupvibe.exe $edition init --dry-run --non-interactive --json | Out-Null
+            if ($LASTEXITCODE -ne 11) { throw "Unexpected exit code $LASTEXITCODE for $edition init on Windows Server" }
+          }
           foreach ($edition in @('windows', 'wsl')) {
             $out = & .\dist\setupvibe.exe $edition system --no-update-check --json | Out-String
             if ($LASTEXITCODE -ne 11) { throw "Unexpected exit code $LASTEXITCODE for $edition on Windows Server" }

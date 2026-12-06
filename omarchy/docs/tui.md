@@ -25,6 +25,7 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 | 5 Tailscale | segunda linha | estado, IP, tailnet e as máquinas online, atualizados a cada 15 segundos |
 | 6 Máquina | primeira linha, à direita | CPU, RAM, disco raiz, carga, rede por segundo e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | segunda linha, à direita | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
+| 8 QEMU | primeira linha, à direita | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes, atualizados a cada 15 segundos |
 
 Acima dos cartões, o **próximo passo** recomendado: migrar o SetupVibe 1,
 concluir o `init`, corrigir itens com falha, atualizar versões ou instalar o
@@ -63,8 +64,8 @@ completo.
 
 A TUI abre no Início, ou no módulo de `tui.initialTab` no `settings.json` ou de
 `--tab` (`overview` é o Início; `inventory`, `user`, `doctor`, `logs`,
-`tailscale`, `machine` ou `about`). Num terminal com menos de 110 colunas ou 32
-linhas, o Inventário estreita as colunas, encurta o painel de detalhes e reduz
+`tailscale`, `machine`, `about` ou `qemu`). Num terminal com menos de 110
+colunas ou 32 linhas, o Inventário estreita as colunas, encurta o painel de detalhes e reduz
 os espaços; as listas rolam quando não cabem.
 
 Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
@@ -75,7 +76,7 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | no Início, move entre os cartões |
 | `Enter`, `espaço` | abre o cartão selecionado |
-| `1` a `7` | abre o módulo de mesmo número, de qualquer lugar |
+| `1` a `8` | abre o módulo de mesmo número, de qualquer lugar |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `L` | troca o idioma (PT · EN) |
 | `T` | troca entre as paletas `night`, `day` e `terminal` |
@@ -108,6 +109,14 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Tailscale | `u` | recarrega o estado do cliente local |
 | Máquina | `u` | recarrega a leitura do sistema |
 | Sobre | nenhuma | módulo de leitura |
+| QEMU | `↑` `↓`, `j` `k` | escolhe a VM ou a ação |
+| QEMU | `Tab` | alterna o foco entre a lista de VMs e as ações |
+| QEMU | `Enter` | abre as ações da VM ou a ação escolhida |
+| QEMU | `/` | filtra as VMs pelo nome |
+| QEMU | `u` | relê a lista de VMs |
+| QEMU | `s` | no plano, confirma a ação |
+| QEMU | `Esc`, `n` | no plano, cancela |
+| QEMU | `PgUp` `PgDn` | rola o painel de detalhes |
 
 No Inventário, a primeira tecla `i` ou `r` monta o plano com `--dry-run` e
 mostra os passos; a segunda executa. Qualquer outra tecla cancela o plano. As
@@ -175,6 +184,43 @@ RSS). O cartão do Início atualiza a cada 2 segundos; o módulo, a cada segundo
 função embaixo) e os padrões que o binário segue (OpenCLI, MCP, exit codes
 fixos, formato dos arquivos de dados). A descrição e os padrões seguem o idioma
 da TUI.
+
+## Máquinas virtuais
+
+Abra o cartão 8 ou execute `{{bin}} tui --tab qemu`. O módulo existe na
+edição Omarchy; nas edições Windows e WSL, o mesmo módulo aparece como **WSL**,
+com as distribuições do host, e abre com `--tab wsl`. Nas outras edições,
+`--tab qemu` abre o Início.
+
+A linha de estado mostra o host: KVM disponível, ferramentas que faltam ou o
+comando `init` que prepara a máquina. Abaixo, dois painéis com o título dentro
+da borda. À esquerda, as VMs em blocos de duas linhas: nome em negrito, estado
+com símbolo, cor e palavra (`● ativa`, `○ parada`), vCPUs e memória. À
+direita, os detalhes da VM escolhida: fase, vCPUs, memória, ISO, disco, PID e a
+porta SSH local. O painel com foco tem a borda de destaque.
+
+`Tab` ou `Enter` abre as ações da VM: status, iniciar, parar, console,
+provisionar, ejetar a ISO, remover a VM e remover a VM com o disco, seguidas de
+doctor, `init`, listar e baixar ISOs e criar uma VM. As leituras rodam na
+hora. As ações que mudam a máquina pedem os campos necessários e mostram o
+**plano**: os passos reais do `--dry-run`, o comando equivalente e o aviso da
+ação. `s` confirma; `Esc` ou `n` cancela sem executar nada. Durante a
+execução, o painel mostra o progresso com o tempo decorrido; ao terminar, o
+resultado com `✓` ou `✗` e a lista é relida. O console suspende a TUI e volta
+a ela quando você sai.
+
+Remover a VM conserva o disco. Apagar o disco é uma ação separada, com aviso
+próprio. Sem permissão, com outra execução em andamento ou com reinício
+pendente, o painel explica o motivo e o que fazer.
+
+```text
+ ╭─ VMs · 2/2 ──────────────────╮ ╭─ Detalhes · dev ───────────────────╮
+ │ ▌ dev                        │ │ Instância         dev              │
+ │   ● ativa · 2 vCPU · 4 GiB   │ │ Estado            ● ativa          │
+ │   lab                        │ │ Fase              boot pelo disco  │
+ │   ○ parada · 1 vCPU · 2 GiB  │ │ SSH               127.0.0.1:2222   │
+ ╰──────────────────────────────╯ ╰────────────────────────────────────╯
+```
 
 ## Tema
 

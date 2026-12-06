@@ -63,7 +63,7 @@ key outside the schema is accepted as text, for derived projects.
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | default CLI output format when `--json` is not given |
 | `output.colors` | boolean | `true` | `true`, `false` | ANSI colors in text output; `NO_COLOR` always disables them |
-| `tui.initialTab` | enum | `overview` | `overview` (Home), `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | module opened when the TUI starts; `--tab` wins |
+| `tui.initialTab` | enum | `overview` | `overview` (Home), `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows and WSL), `qemu` (Omarchy) | module opened when the TUI starts; `--tab` wins |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI language; the `L` key and the `PT · EN` switch write it |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons; `false` switches to symbols every font has |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clicks on cards, items, buttons and keys, and the wheel to scroll |

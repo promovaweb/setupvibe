@@ -123,11 +123,11 @@ Toda escrita parte de `dry_run: true`. Aplicar exige `dry_run: false` e `confirm
 - [x] Lote 2: registro das sete edições, recusa no Windows Server e estado da WSL `#termfy-cli`
 - [x] Lote 3: catálogo de CLIs e skills e pack visual removível `#termfy-cli`
 - [x] Lote 4a: commands de WSL 2 e de QEMU, com `--dry-run` nas ações de escrita `#termfy-cli`
-- [ ] Lote 4b: telas `wsl` e `qemu`, cartão na Home e `tui.initialTab` `#termfy-tui`
-- [ ] Conferir com cosign, no host, o `SHA256SUMS` do binário enviado à distro ou à VM `#termfy-cli`
-- [ ] Lote 5: hosts nativos macOS e Windows `#termfy-cli`
-- [ ] Lote 6: conferência de edição, alvo e confirmação nas tools `#termfy-mcp`
-- [ ] Exit codes e options obrigatórias declarados em todo command novo `#termfy-cli`
+- [x] Lote 4b: telas `wsl` e `qemu`, cartão na Home e `tui.initialTab` `#termfy-tui`
+- [x] Conferir com cosign, no host, o `SHA256SUMS` do binário enviado à distro ou à VM `#termfy-cli`
+- [x] Lote 5: hosts nativos macOS e Windows `#termfy-cli`
+- [x] Lote 6: conferência de edição, alvo e confirmação nas tools `#termfy-mcp`
+- [x] Exit codes e options obrigatórias declarados em todo command novo `#termfy-cli`
 - [ ] Referência gerada, `CLISPEC.md`, `V2.md` e ebook atualizados a cada lote `#termfy-docs`
 - [ ] Fechar o pull request #65 quando o último lote entrar `#termfy-docs`
 
@@ -135,7 +135,7 @@ Toda escrita parte de `dry_run: true`. Aplicar exige `dry_run: false` e `confirm
 
 - [ ] `bun run validate` e teste em contêiner Debian 13 a cada lote
 - [x] `setupvibe <edição> --help` e `--opencli` nas sete edições
-- [ ] Quadros de referência das telas `wsl` e `qemu` nos tamanhos da `TUI.md`
+- [x] Quadros de referência das telas `wsl` e `qemu` nos tamanhos da `TUI.md`
 - [ ] O workflow recusa as operações de Windows e WSL no Windows Server
 - [ ] `macos init` duas vezes no runner, com a segunda rodada sem alterações
 - [ ] Homologação num Windows 11 com WSL 2
@@ -155,3 +155,6 @@ Toda escrita parte de `dry_run: true`. Aplicar exige `dry_run: false` e `confirm
 - 2026-12-06: Windows e macOS usam por enquanto `init` e `doctor` da Desktop, e o Windows fica com três itens no inventário até o kit nativo do lote 5. macOS, Windows e WSL ainda não têm manual próprio (`<edição>/docs/cli.md`).
 - 2026-12-06: a saída do CLI por pipe era cortada em 64 KiB. A primeira correção, por espera do stream, não resolveu no Bun; ficou a escrita síncrona completa em `shared/core/cli/index.ts`.
 - Pendências apontadas pelos subagentes: descrição em pt-BR dos itens do catálogo está em inglês; `ecosystemArgv` não reconhece option global com valor antes de `skill`; falha de rede no `qemu iso fetch` sai com 3, e não com 5; chave Debian CD expirada (`EXPKEYSIG`) é aceita; não há command para trocar a chave de host fixada de uma VM; plugins do zsh e ajustes do Docker ainda olham só para `desktop` e `remote`.
+- 2026-12-06: lotes 4b, 5 e 6 entregues em v2.0.0-dev.46, por três subagentes Claude Opus 5.5 em paralelo. Todo o conteúdo da branch está na `v2`. A spec segue `in_progress` até a homologação em Windows 11 com WSL 2 e em Omarchy com KVM, o resultado do workflow `v2-edicoes.yml` e o fechamento do pull request #65.
+- Só máquina real confirma: WinGet e Chocolatey, elevação por UAC, instalação do OpenSSH com reinício pendente (20), `doctor --repair-windows`, ACL, `skill` pelo npx nativo, WSL real, KVM, console do QEMU, pack aplicado no Hyprland, `ssh copy-id` e `ssh test` contra um servidor.
+- Pendências menores: lista das telas `wsl` e `qemu` sem o terceiro sinal de seleção do `TUI.md` (fundo tingido); macOS, Windows e WSL sem manual próprio; `scripts/screenshots.ts` passa a percorrer as sete edições.

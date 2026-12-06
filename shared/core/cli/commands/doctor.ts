@@ -1,5 +1,6 @@
 /** Read-only environment diagnostics shared by CLI and MCP. */
 import { statSync, readFileSync } from "node:fs";
+import { privateAccess } from "../../../system/private-access.ts";
 import { manifest } from "../../app/manifest.ts";
 import { ExitCode } from "../../app/exit-codes.ts";
 import { paths } from "../../config/paths.ts";
@@ -36,9 +37,10 @@ export function collectDoctorChecks(runtime = { version: Bun.version, stdin: Boo
   inspect("directory", paths.base(), () => {
     const stat = statSync(paths.base());
     if (!stat.isDirectory()) throw new ReadableCheckError("Not a directory");
-    const mode = stat.mode & 0o777;
-    if (mode !== 0o700) throw new ReadableCheckError(`Mode ${mode.toString(8)}, expected 700; doctor --fix sets it`);
-  }, "Directory exists; mode 0700");
+    // On Windows the ACL replaces the POSIX mode.
+    const access = privateAccess(paths.base(), 0o700);
+    if (!access.ok) throw new ReadableCheckError(process.platform === "win32" ? access.detail : `Mode ${access.detail}, expected 700; doctor --fix sets it`);
+  }, process.platform === "win32" ? "Directory exists; private ACL" : "Directory exists; mode 0700");
   inspect("settings", paths.settings(), () => {
     const data: unknown = JSON.parse(readFileSync(paths.settings(), "utf8"));
     if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Expected object");

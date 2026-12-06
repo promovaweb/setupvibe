@@ -25,6 +25,7 @@ module. The numbers follow the module order, not the grid position.
 | 5 Tailscale | second row | state, IP, tailnet and the online machines, refreshed every 15 seconds |
 | 6 Machine | first row, right | CPU, RAM, root disk, load, network per second and CPU history, refreshed every 2 seconds |
 | 7 About | second row, right | version, edition, update status, outdated items, system and language |
+| 8 QEMU | first row, right | host, meter of running VMs, running and stopped counts and up to five names, refreshed every 15 seconds |
 
 Above the cards, the recommended **next step**: migrate SetupVibe 1, finish
 `init`, fix items with a failure, update versions or install what is missing. A
@@ -62,8 +63,8 @@ hold `Shift` while dragging. The keyboard stays complete.
 
 The TUI opens on the Home, or on the module of `tui.initialTab` in
 `settings.json` or of `--tab` (`overview` is the Home; `inventory`, `user`,
-`doctor`, `logs`, `tailscale`, `machine` or `about`). In a terminal with fewer
-than 110 columns or 32 rows, the Inventory narrows the columns, shortens the
+`doctor`, `logs`, `tailscale`, `machine`, `about` or `qemu`). In a terminal
+with fewer than 110 columns or 32 rows, the Inventory narrows the columns, shortens the
 detail panel and reduces the spacing; the lists scroll when they do not fit.
 
 With icons disabled and `TERM=dumb`, module icons use ASCII.
@@ -74,7 +75,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | on the Home, move between the cards |
 | `Enter`, `space` | open the selected card |
-| `1` to `7` | open the module with that number, from anywhere |
+| `1` to `8` | open the module with that number, from anywhere |
 | `Esc`, `Backspace` | go back to the Home; on the Home, `Esc` quits |
 | `L` | switch the language (PT · EN) |
 | `T` | switch between the `night`, `day` and `terminal` palettes |
@@ -107,6 +108,14 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Tailscale | `u` | reload the local client state |
 | Machine | `u` | reload the system reading |
 | About | none | read-only module |
+| QEMU | `↑` `↓`, `j` `k` | choose the VM or the action |
+| QEMU | `Tab` | switch the focus between the VM list and the actions |
+| QEMU | `Enter` | open the actions of the VM or the chosen action |
+| QEMU | `/` | filter the VMs by name |
+| QEMU | `u` | read the VM list again |
+| QEMU | `y` | in the plan, confirm the action |
+| QEMU | `Esc`, `n` | in the plan, cancel |
+| QEMU | `PgUp` `PgDn` | scroll the detail panel |
 
 In the Inventory, the first `i` or `r` press builds the plan with `--dry-run`
 and shows the steps; the second press runs it. Any other key cancels the plan.
@@ -174,6 +183,43 @@ RSS). The Home card refreshes every 2 seconds; the module, every second.
 role below) and the standards the binary follows (OpenCLI, MCP, fixed exit
 codes, data file format). The description and the standards follow the TUI
 language.
+
+## Virtual machines
+
+Open card 8 or run `{{bin}} tui --tab qemu`. The module exists in the Omarchy
+edition; in the Windows and WSL editions the same module appears as **WSL**,
+with the distributions of the host, and opens with `--tab wsl`. In the other
+editions, `--tab qemu` opens the Home.
+
+The status line shows the host: KVM available, missing tools or the `init`
+command that prepares the machine. Below, two panels with the title inside the
+border. On the left, the VMs in two-line blocks: bold name, state as symbol,
+color and word (`● running`, `○ stopped`), vCPUs and memory. On the right,
+the details of the chosen VM: phase, vCPUs, memory, ISO, disk, PID and the local
+SSH port. The focused panel has the accent border.
+
+`Tab` or `Enter` opens the actions of the VM: status, start, stop, console,
+provision, eject the ISO, remove the VM and remove the VM with its disk,
+followed by doctor, `init`, list and fetch ISOs and create a VM. Reads run at
+once. Actions that change the machine ask for the fields they need and show the
+**plan**: the real `--dry-run` steps, the equivalent command and the warning of
+the action. `y` confirms; `Esc` or `n` cancels without running anything.
+While it runs, the panel shows the progress with the elapsed time; at the end,
+the result with `✓` or `✗`, and the list is read again. The console suspends
+the TUI and comes back to it when you leave.
+
+Removing the VM keeps the disk. Erasing the disk is a separate action, with its
+own warning. Without permission, with another run in progress or with a pending
+restart, the panel explains the reason and what to do.
+
+```text
+ ╭─ VMs · 2/2 ──────────────────╮ ╭─ Details · dev ────────────────────╮
+ │ ▌ dev                        │ │ Instance          dev              │
+ │   ● running · 2 vCPU · 4 GiB │ │ State             ● running        │
+ │   lab                        │ │ Phase             disk boot        │
+ │   ○ stopped · 1 vCPU · 2 GiB │ │ SSH               127.0.0.1:2222   │
+ ╰──────────────────────────────╯ ╰────────────────────────────────────╯
+```
 
 ## Theme
 

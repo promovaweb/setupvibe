@@ -68,7 +68,7 @@ export function fetchPreview(h: VirtualHost) {
 }
 
 /** Status lines of `gpg --status-fd` that make a signature unacceptable. */
-const rejected = /^\[GNUPG:\] (BADSIG|ERRSIG|REVKEYSIG|NO_PUBKEY) /;
+const rejected = /^\[GNUPG:\] (BADSIG|ERRSIG|REVKEYSIG|EXPKEYSIG|EXPSIG|NO_PUBKEY) /;
 
 /** True when the status output holds a valid signature by the pinned primary key and no rejection. */
 export function signedByDebianCd(status: string) {

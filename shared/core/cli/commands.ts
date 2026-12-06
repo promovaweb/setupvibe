@@ -14,19 +14,26 @@
  * Remote, macOS and Omarchy offer the Promovaweb catalog in `list` and
  * `install`. Those three and Windows manage skills by agent and scope with
  * the catalog `skill` command. Omarchy also gets `pack`.
+ *
+ * macOS and Windows replace the Desktop commands of the same name with the
+ * native ones of `platforms/native/` (spec 0023, batch 5): `init`,
+ * `doctor` and `ssh` on both; on Windows also `install`, `list`,
+ * `auto`, `check`, `update` and `remove` (the last two refuse with 11)
+ * and `skill` through the native npx.
  */
 import { edition } from "../app/edition.ts";
 import { catalogCommands, ecosystemSkillCommand } from "../../commands/ecosystem.ts";
 import { omarchyPackCommand } from "../../commands/omarchy-pack.ts";
 import { qemuCommand } from "../../commands/virtualization.ts";
 import { wslHostCommands } from "../../../platforms/wsl-commands.ts";
+import { nativeHostCommands } from "../../../platforms/native/index.ts";
 import { manifest } from "../app/manifest.ts";
 import { aboutCommand } from "./commands/about.ts";
 import { configCommand } from "./commands/config.ts";
 import { credentialsCommand } from "./commands/credentials.ts";
 import { mcpCommand } from "./commands/mcp.ts";
 import { createSkillCommand } from "./commands/skill.ts";
-import { tuiCommand } from "./commands/tui.ts";
+import { createTuiCommand } from "./commands/tui.ts";
 import { doctorCommand, skillCommand, upgradeCommand, reportCommand, selfCommand, sshCommand } from "../../commands/maintenance.ts";
 import { createCompletionCommand } from "./commands/completion.ts";
 import { systemCommand } from "../../commands/system.ts";
@@ -53,12 +60,12 @@ export const root: Command = {
     if (id === "wsl") {
       // The host keeps its settings, but the Linux stack import and export belong to the Remote edition in the distribution.
       const settings: Command = { ...configCommand, subcommands: configCommand.subcommands?.filter((cmd) => !["import", "export"].includes(cmd.name)) };
-      return [editionCommand, tuiCommand, systemCommand, upgradeCommand, reportCommand, aboutCommand, settings, credentialsCommand, mcpCommand, ...wslHostCommands, createSkillCommand(() => root), createCompletionCommand(() => root)];
+      return [editionCommand, createTuiCommand(id), systemCommand, upgradeCommand, reportCommand, aboutCommand, settings, credentialsCommand, mcpCommand, ...wslHostCommands, createSkillCommand(() => root), createCompletionCommand(() => root)];
     }
     const catalog = id === "remote" || id === "macos" || id === "omarchy";
     const catalogSkills = catalog || id === "windows";
-    return [
-      editionCommand, tuiCommand, systemCommand, id === "remote" ? remoteInitCommand : initCommand, autoCommand,
+    const commands: Command[] = [
+      editionCommand, createTuiCommand(id), systemCommand, id === "remote" ? remoteInitCommand : initCommand, autoCommand,
       ...(has("tailscale-serve") ? [remoteTailscaleCommand] : []),
       ...(catalog ? catalogCommands(inventoryCommands()) : inventoryCommands()), checkCommand,
       ...(has("shell") ? [shellCommand] : []),
@@ -70,6 +77,9 @@ export const root: Command = {
       ...(has("swarm") ? [swarmCommand] : []),
       aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root),
     ];
+    if (id !== "macos" && id !== "windows") return commands;
+    const overrides = new Map(nativeHostCommands(id).map((cmd) => [cmd.name, cmd]));
+    return commands.map((cmd) => overrides.get(cmd.name) ?? cmd);
   },
   get examples() {
     if (manifest.edition === "wsl") {
