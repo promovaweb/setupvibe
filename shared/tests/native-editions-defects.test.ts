@@ -65,6 +65,7 @@ const commandAt = (id: EditionId, path: string[]) => walk(id).find((c) => c.path
 const optionNames = (id: EditionId, path: string[]) => withEdition(id, () => (commandAt(id, path)?.options ?? []).map((o) => o.name));
 
 describe("MCP: generic tools follow the commands and options of the edition", () => {
+  // SPECSFY: SPEC-0027 AC-001 US-001 FR-001 NFR-001
   test("WSL registers no generic tool whose command it lacks, and list and check carry only what the commands accept", () => {
     const wsl = registry("wsl");
     for (const name of ["install", "remove", "update", "migrate"]) expect(wsl.names).not.toContain(name);
@@ -73,6 +74,7 @@ describe("MCP: generic tools follow the commands and options of the edition", ()
     expect(wsl.fields("init")).toEqual(["dry_run", "edition"]);
   });
 
+  // SPECSFY: SPEC-0027 AC-002 US-001 FR-001
   test("init exposes user, ssh_key and nopasswd only where the init command accepts them", () => {
     expect(registry("remote").fields("init")).toEqual(["dry_run", "edition", "nopasswd", "ssh_key", "user"]);
     for (const id of ["macos", "windows", "wsl", "omarchy", "linux", "server"] as const) {
@@ -84,18 +86,21 @@ describe("MCP: generic tools follow the commands and options of the edition", ()
     expect(registry("windows").fields("init")).toEqual(["confirm", "dry_run", "edition"]);
   });
 
+  // SPECSFY: SPEC-0027 AC-002 US-001 FR-001
   test("install on Windows only maps what the Windows install declares", () => {
     expect(registry("windows").fields("install")).toEqual(["confirm", "dry_run", "edition", "items"]);
     // Linux keeps the options of its install.
     expect(registry("linux").fields("install")).toEqual(["confirm_security", "dry_run", "edition", "external", "force", "items"]);
   });
 
+  // SPECSFY: SPEC-0027 AC-002 US-001 FR-001
   test("the description of init is in English", () => {
     const { descriptions, schemas } = registry("remote");
     expect(descriptions.init).not.toMatch(/edição|Prepara|conta/);
     expect(schemas.init!.nopasswd!.description).not.toMatch(/criar|conta|senha/);
   });
 
+  // SPECSFY: SPEC-0027 AC-003 US-001 FR-001
   test("without an edition at startup, a call that names an edition without the command or the option is refused before the CLI", async () => {
     const all = registry();
     expect(all.names).toEqual(expect.arrayContaining(["install", "remove", "update", "migrate", "init", "list", "check"]));
@@ -112,6 +117,7 @@ describe("MCP: generic tools follow the commands and options of the edition", ()
 });
 
 describe("Windows: elevation through MCP and the TUI", () => {
+  // SPECSFY: SPEC-0027 AC-004 US-002 FR-002
   test("install and init without confirm return the plan with the elevation notice; with confirm they pass --allow-elevation", async () => {
     for (const tool of ["install", "init"] as const) {
       const { handlers, calls } = registry("windows");
@@ -130,6 +136,7 @@ describe("Windows: elevation through MCP and the TUI", () => {
     }
   });
 
+  // SPECSFY: SPEC-0027 AC-004 US-002 FR-002
   test("the TUI adds --allow-elevation to a confirmed action only where the command declares it", () => {
     expect(withEdition("windows", () => elevationArgs(["install"], true))).toEqual(["--allow-elevation"]);
     expect(withEdition("windows", () => elevationArgs(["install"], false))).toEqual([]);
@@ -141,12 +148,15 @@ describe("Windows: elevation through MCP and the TUI", () => {
 
 describe("Windows: self uninstall", () => {
   const dir = "C:\\Users\\ana\\AppData\\Local\\Programs\\SetupVibe";
+  // SPECSFY: SPEC-0011 AC-012 US-004 FR-004
+  // SPECSFY: SPEC-0027 AC-005 US-002 FR-002
   test("the install folder of install.ps1 is found from LOCALAPPDATA", () => {
     expect(windowsInstallDir({ LOCALAPPDATA: "C:\\Users\\ana\\AppData\\Local" }, () => true)).toBe(dir);
     expect(windowsInstallDir({ LOCALAPPDATA: "C:\\Users\\ana\\AppData\\Local" }, () => false)).toBeUndefined();
     expect(windowsInstallDir({}, () => true)).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0027 AC-005 US-002 FR-002
   test("the plan removes the folder and its PATH entry, and drops the state without rm", () => {
     const steps = selfUninstallSteps({ dataDir: "C:\\Users\\ana\\.setupvibe", binaries: [], keepData: false, user: "ana", sudoersExists: false, windowsInstallDir: dir });
     const folder = steps.find((s) => s.id === "windows-install-dir");
@@ -164,11 +174,13 @@ describe("Windows: self uninstall", () => {
 });
 
 describe("Windows: list and the root help", () => {
+  // SPECSFY: SPEC-0027 AC-006 US-002 FR-002 NFR-001
   test("list no longer registers --check, which it ignored", () => {
     expect(optionNames("windows", ["list"])).not.toContain("--check");
     for (const id of ["remote", "macos", "omarchy", "linux", "server"] as const) expect(optionNames(id, ["list"])).toContain("--check");
   });
 
+  // SPECSFY: SPEC-0027 AC-006 US-002 FR-002 NFR-001
   test("every example of the root help runs a command, category and item of the edition", () => {
     for (const id of EDITIONS) {
       withEdition(id, () => {
@@ -190,11 +202,13 @@ describe("Windows: list and the root help", () => {
 });
 
 describe("WSL: TUI screens and tui.initialTab", () => {
+  // SPECSFY: SPEC-0027 AC-007 US-003 FR-003 NFR-001
   test("the screens inherited from the Linux stack leave the WSL TUI; its own screens stay", () => {
     expect(withEdition("wsl", () => availableScreens().map((s) => s.id))).toEqual(["logs", "tailscale", "machine", "about", "wsl"]);
     expect(withEdition("windows", () => availableScreens().map((s) => s.id))).toEqual(["inventory", "user", "doctor", "logs", "tailscale", "machine", "about", "wsl"]);
   });
 
+  // SPECSFY: SPEC-0027 AC-008 US-003 FR-003
   test("--tab and tui.initialTab of the WSL edition accept only its tabs", () => {
     const tabs = withEdition("wsl", () => commandAt("wsl", ["tui"])!.options![0]!.argument!.values!);
     expect([...tabs]).toEqual(["overview", "logs", "tailscale", "machine", "about", "wsl"]);
@@ -209,6 +223,7 @@ describe("WSL: TUI screens and tui.initialTab", () => {
 
 describe("macOS: auto, init and doctor", () => {
   const swarmAndAccount = ["--manager", "--join", "--advertise-addr", "--encrypted-network", "--user", "--password-stdin", "--ssh-key", "--keep-nopasswd"];
+  // SPECSFY: SPEC-0027 AC-009 US-003 FR-003
   test("auto no longer registers the Swarm and account options on macOS", () => {
     const options = optionNames("macos", ["auto"]);
     for (const option of swarmAndAccount) expect(options).not.toContain(option);
@@ -216,6 +231,7 @@ describe("macOS: auto, init and doctor", () => {
     for (const id of ["remote", "linux", "server", "omarchy"] as const) expect(optionNames(id, ["auto"])).toEqual(expect.arrayContaining(swarmAndAccount));
   });
 
+  // SPECSFY: SPEC-0027 AC-009 US-003 FR-003
   test("the native init and doctor no longer register --yes, which they never read", () => {
     for (const id of ["macos", "windows"] as const) {
       for (const path of [["init"], ["doctor"]]) expect(optionNames(id, path)).not.toContain("--yes");
@@ -225,6 +241,7 @@ describe("macOS: auto, init and doctor", () => {
 });
 
 describe("mcp install", () => {
+  // SPECSFY: SPEC-0027 AC-010 US-004 FR-004
   test("registers the server with the active edition in the arguments", () => {
     expect(serverCommand(["/usr/local/bin/setupvibe"], "setupvibe", "wsl")).toEqual(["/usr/local/bin/setupvibe", "wsl", "mcp"]);
     expect(serverCommand(["/usr/bin/bun", "/repo/main.ts"], "setupvibe", "macos")).toEqual(["setupvibe", "macos", "mcp"]);
@@ -237,6 +254,7 @@ describe("exit codes", () => {
   const exempt = (path: string[]) => ["edition", "completion", "docs"].includes(path[0]!) || (path[0] === "mcp" && path.length === 1);
   const rootless = (id: EditionId, path: string[]) => id === "windows" || id === "wsl" || id === "server" || (id === "remote" && path[0] === "init");
 
+  // SPECSFY: SPEC-0027 AC-011 US-004 FR-004
   test("11 and 12 are declared by every command the startup check can refuse", () => {
     for (const id of EDITIONS) {
       for (const { path, command } of walk(id)) {
@@ -248,6 +266,7 @@ describe("exit codes", () => {
     }
   });
 
+  // SPECSFY: SPEC-0027 AC-011 US-004 FR-004
   test("list of the catalog editions no longer declares 3 and 6", () => {
     for (const id of ["remote", "macos", "omarchy"] as const) {
       const codes = commandAt(id, ["list"])!.exitCodes ?? [];
@@ -259,6 +278,7 @@ describe("exit codes", () => {
 });
 
 describe("auto --skip-network-check", () => {
+  // SPECSFY: SPEC-0027 AC-012 US-004 FR-004
   test("is a documented option, not a hidden one", () => {
     for (const id of ["remote", "macos", "omarchy", "linux", "server"] as const) {
       const option = withEdition(id, () => commandAt(id, ["auto"])!.options!.find((o) => o.name === "--skip-network-check"));
@@ -269,6 +289,7 @@ describe("auto --skip-network-check", () => {
 });
 
 describe("coverage meter", () => {
+  // SPECSFY: SPEC-0027 AC-012 US-004 FR-004
   test("the global keys come from the TUI and count once", () => {
     for (const id of EDITIONS) {
       const facts = editionFacts(id);

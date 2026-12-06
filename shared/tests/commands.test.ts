@@ -7,6 +7,7 @@
  * and never change the machine.
  */
 import "../../linux/src/edition.ts";
+import { lastEnvelope } from "../core/cli/envelope";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -63,6 +64,7 @@ afterAll(() => {
 });
 
 describe("read-only commands", () => {
+  // SPECSFY: SPEC-0001 AC-001 US-001 FR-001
   test("system describes the machine and SetupVibe 1", async () => {
     const r = await run(["system"], { "no-update-check": true });
     expect(r.data.edition).toBe("linux");
@@ -70,6 +72,7 @@ describe("read-only commands", () => {
     expect(r.text).toContain("SetupVibe 1");
   });
 
+  // SPECSFY: SPEC-0002 AC-004 US-002 FR-002
   test("list shows every category and filters by one", async () => {
     const all = await run(["list"]);
     expect((all.data.items as unknown[]).length).toBeGreaterThan(30);
@@ -78,12 +81,14 @@ describe("read-only commands", () => {
     expect(one.text).toContain("claude-code");
   });
 
+  // SPECSFY: SPEC-0010 AC-003 US-001 FR-001
   test("doctor reports the missing init as a failure with its fix", async () => {
     const r = await run(["doctor"]);
     expect(r.code).toBe(ExitCode.CONFIG);
     expect(JSON.stringify(r.data)).toContain("setupvibe init");
   });
 
+  // SPECSFY: SPEC-0014 AC-003 US-001 FR-001
   test("docs prints a topic", async () => {
     const r = await run(["docs"], {}, ["inventory"]);
     expect(r.text).toContain("## ");
@@ -91,6 +96,7 @@ describe("read-only commands", () => {
 });
 
 describe("commands that need init", () => {
+  // SPECSFY: SPEC-0005 AC-003 US-001 FR-001 NFR-001
   test("install and update refuse before init", async () => {
     for (const path of [["install"], ["update"]]) {
       const r = await run(path, { "dry-run": true }, ["node"]);
@@ -98,6 +104,7 @@ describe("commands that need init", () => {
     }
   });
 
+  // SPECSFY: SPEC-0005 AC-001 US-001 FR-001
   test("install --dry-run plans the mise install and warns about unknown items", async () => {
     initRecord();
     const r = await run(["install"], { "dry-run": true }, ["uv"]);
@@ -106,6 +113,7 @@ describe("commands that need init", () => {
     expect((await run(["install"], { "dry-run": true }, ["no-such-item"])).code).toBe(ExitCode.USAGE);
   });
 
+  // SPECSFY: SPEC-0005 AC-006 US-002 FR-002
   test("remove keeps adopted items without --force and plans the rest", async () => {
     writeFileSync(data("selection.json"), JSON.stringify({ schemaVersion: 1, items: [{ id: "uv", version: "0", status: "ok", adopted: true }, { id: "pnpm", version: "0", status: "ok" }] }));
     const kept = await run(["remove"], { "dry-run": true, yes: true }, ["uv"]);
@@ -116,12 +124,14 @@ describe("commands that need init", () => {
     expect((await run(["remove"], { external: true, yes: true }, ["nothing"])).code).toBe(ExitCode.NOT_FOUND);
   });
 
+  // SPECSFY: SPEC-0005 AC-007 US-003 FR-003
   test("update --dry-run lists outdated items", async () => {
     const r = await run(["update"], { "dry-run": true });
     expect([ExitCode.SUCCESS, ExitCode.PARTIAL] as number[]).toContain(r.code);
     expect(r.text.length).toBeGreaterThan(0);
   });
 
+  // SPECSFY: SPEC-0005 AC-008 US-003 FR-003
   test("check reports the selected items", async () => {
     const r = await run(["check"], {}, ["pnpm"]);
     expect(JSON.stringify(r.data)).toContain("pnpm");
@@ -129,6 +139,7 @@ describe("commands that need init", () => {
 });
 
 describe("plans in dry-run", () => {
+  // SPECSFY: SPEC-0004 AC-004 US-002 FR-002
   test("auto --dry-run plans init, items, shell and the git skip", async () => {
     const r = await run(["auto"], { "dry-run": true, profile: "essencial", "skip-network-check": true });
     expect([ExitCode.SUCCESS, ExitCode.DISK_SPACE] as number[]).toContain(r.code);
@@ -138,11 +149,14 @@ describe("plans in dry-run", () => {
     }
   });
 
+  // SPECSFY: SPEC-0003 AC-002 US-001 FR-001 NFR-001
   test("init --dry-run checks the requirements", async () => {
     const r = await run(["init"], { "dry-run": true, "skip-network-check": true });
     expect(JSON.stringify(r.data)).toContain("checks");
   });
 
+  // SPECSFY: SPEC-0003 AC-012 US-004 FR-004
+  // SPECSFY: SPEC-0009 AC-009 US-003 FR-003
   test("security apply and shell apply plan their steps; security remove needs a record", async () => {
     const sec = await run(["security", "apply"], { "dry-run": true });
     expect(sec.text).toContain("Record the state before the security module");
@@ -151,6 +165,8 @@ describe("plans in dry-run", () => {
     expect(shell.text).toContain("SetupVibe block");
   });
 
+  // SPECSFY: SPEC-0003 AC-004 US-002 FR-002
+  // SPECSFY: SPEC-0018 AC-004 US-002 FR-002
   test("user create --dry-run and its argument check", async () => {
     const ok = await run(["user", "create"], { "dry-run": true }, ["deploy"]);
     if (process.platform !== "linux") {
@@ -161,6 +177,7 @@ describe("plans in dry-run", () => {
     expect((await run(["user", "create"], { "dry-run": true }, [])).code).toBe(ExitCode.USAGE);
   });
 
+  // SPECSFY: SPEC-0018 AC-005 US-002 FR-002 NFR-001
   test.skipIf(process.platform !== "linux")("sem senha a criação falha antes de executar useradd, mesmo com --nopasswd", async () => {
     for (const options of [{}, { sudo: true }, { nopasswd: true }]) {
       const result = await run(["user", "create"], options as Record<string, boolean>, ["sv-no-password"]);
@@ -185,7 +202,8 @@ describe("plans in dry-run", () => {
         env: { ...process.env, SETUPVIBE_HOME: dir, PATH: dir + ":" + process.env.PATH, QA_TRACE: trace, QA_SUDO_CODE: String(sudoCode) },
         stdin: Buffer.from(input),
       });
-      return { code: p.exitCode, json: JSON.parse(p.stdout.toString()), raw: p.stdout.toString() + p.stderr.toString() };
+      // With --json a plan prints one NDJSON event per step before the envelope (SPEC-0031 AC-036).
+      return { code: p.exitCode, json: lastEnvelope(p.stdout.toString()) as any, raw: p.stdout.toString() + p.stderr.toString() };
     };
     try {
       const editions = process.getuid?.() === 0 ? ["server"] : [id];
@@ -222,6 +240,7 @@ describe("plans in dry-run", () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  // SPECSFY: SPEC-0011 AC-009 US-003 FR-003
   test("self uninstall --dry-run keeps backups; doctor --repair-windows plans DISM and sfc", async () => {
     const un = await run(["self", "uninstall"], { "dry-run": true, yes: true, "keep-data": true });
     expect(un.text).toContain("shell");
@@ -237,24 +256,28 @@ describe("plans in dry-run", () => {
     expect([ExitCode.SUCCESS, ExitCode.PARTIAL] as number[]).toContain(imported.code);
   });
 
+  // SPECSFY: SPEC-0010 AC-007 US-003 FR-003 NFR-002
   test("report writes Markdown without secrets", async () => {
     const file = join(home, "report.md");
     await run(["report"], { output: file });
     expect(readFileSync(file, "utf8")).toContain("# SetupVibe report");
   });
 
+  // SPECSFY: SPEC-0010 AC-012 US-004 FR-004
   test("ssh copy-id refuses a bad target", async () => {
     expect((await run(["ssh", "copy-id"], {}, ["bad target!"])).code).toBe(ExitCode.USAGE);
   });
 });
 
 describe("migrate", () => {
+  // SPECSFY: SPEC-0012 AC-001 US-001 FR-001
   test("nothing to migrate on a clean home", async () => {
     const r = await run(["migrate"], { "dry-run": true });
     // System-wide leftovers (Linuxbrew, NodeSource) may exist on the host; the home itself has nothing.
     expect(r.text).toMatch(/Nothing to (migrate|do)/);
   });
 
+  // SPECSFY: SPEC-0012 AC-004 US-002 FR-002 NFR-001
   test("a SetupVibe 1 home gets a plan with the moved lines", async () => {
     writeFileSync(join(home, ".zshrc"), `${V1_ZSHRC[0]}\nexport API_TOKEN=abc\n`);
     mkdirSync(join(home, ".local", "go"), { recursive: true });
@@ -275,6 +298,7 @@ describe("execution and prompts", () => {
   const { confirm } = require("../core/cli/input") as typeof import("../core/cli/input");
   const ctx = (options: Record<string, string | boolean> = {}): Context => ({ args: [], options, json: false, path: ["x"], stdout: () => {}, stderr: () => {}, interactive: false });
 
+  // SPECSFY: SPEC-0005 AC-003 US-001 FR-001 NFR-001
   test("a real run logs each step and returns PARTIAL when one fails", async () => {
     const runner = { ...dryRunner({ "false-step": { code: 1, stderr: "boom" } }), dryRun: false };
     const steps = [
@@ -300,6 +324,7 @@ describe("execution and prompts", () => {
     expect(text).toContain("skipped when: test -e /x");
   });
 
+  // SPECSFY: SPEC-0003 AC-002 US-001 FR-001 NFR-001
   test("init asks for the Git identity once and saves it in the temporary home", () => {
     const answers = ["Test User", "test@example.com"];
     const git = askGitIdentity(() => answers.shift() ?? null);
@@ -308,6 +333,7 @@ describe("execution and prompts", () => {
     expect(askGitIdentity(() => "ignored")).toEqual({ name: "Test User", email: "test@example.com" });
   });
 
+  // SPECSFY: SPEC-0003 AC-002 US-001 FR-001 NFR-001
   test("init adopts items that already pass their check, once", async () => {
     rmSync(data("selection.json"), { force: true });
     const inventory = edition().inventory as Inventory;
@@ -361,6 +387,7 @@ describe("core commands in this process", () => {
     expect((await attempt(["credentials", "clear"], { yes: true })).code).toBe(ExitCode.SUCCESS);
   });
 
+  // SPECSFY: SPEC-0008 AC-010 US-004 FR-004
   test("mcp install --dry-run plans for the agents it finds", async () => {
     const r = await run(["mcp", "install"], { "dry-run": true });
     expect([ExitCode.SUCCESS, ExitCode.NOT_FOUND] as number[]).toContain(r.code);

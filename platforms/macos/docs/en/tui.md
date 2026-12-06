@@ -71,6 +71,7 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Inventory | `s` | cycles the filter between all, to install, installed and with problems |
 | Inventory | `i` | installs the marked items, or the current one |
 | Inventory | `r` | removes the marked items, or the current one |
+| Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |
 | Users | `n`, `s`, `↑`, `↓`, `u` | Linux only: create an account, grant sudo, choose the account and refresh. On macOS the module has no keys of its own |
 | Doctor | `f` | asks for confirmation; the second `f` runs `{{bin}} doctor --fix --allow-elevation --json` |
 | Doctor | `u` | runs the check again |

@@ -39,6 +39,7 @@ function fake(respond: (cmd: Cmd) => CmdResult) {
 }
 
 describe("Remote account boundary", () => {
+  // SPECSFY: SPEC-0017 AC-001 US-001 FR-001 NFR-001
   test("rejects reserved names, unsafe houses, restricted shells and UID aliases", () => {
     for (const name of ["root", "www-data", "_apt", "systemd-timesync", "nobody", "dev;cmd", "-bad"]) expect(() => validateRemoteName(name)).toThrow();
     for (const fields of [{ uid: 0 }, { uid: 65534 }, { uid: 201 }, { gid: 0 }, { home: "/root" }, { home: "/home/a/../../etc" }, { shell: "/usr/sbin/nologin" }, { shell: "/usr/bin/git-shell" }]) {
@@ -51,6 +52,7 @@ describe("Remote account boundary", () => {
     await expect(lookupAccount(fake(() => fail(3)).runner, "devqa")).rejects.toThrow();
     await expect(lookupAccount(fake(() => ok("other:x:1002:1002::/home/other:/bin/sh")).runner, "devqa")).rejects.toThrow();
   });
+  // SPECSFY: SPEC-0017 AC-002 US-001 FR-001 NFR-001
   test("creation sends credentials on stdin only", () => {
     const secret = "test value $with spaces";
     const [cmd] = createAccountStep("devqa", secret).commands;
@@ -59,6 +61,7 @@ describe("Remote account boundary", () => {
     expect(cmd!.argv.at(-1)).toBe("password");
     expect(createAccountStep("devqa").commands[0]!.argv.at(-1)).toBe("key");
   });
+  // SPECSFY: SPEC-0017 AC-003 US-001 FR-001
   test("existing sudo policy is checked without mutation", async () => {
     const { runner, calls } = fake(c => c.argv[0] === "passwd" ? ok("devqa L 2026-11-30 0 99999 7 -1") : c.argv[0] === "sudo" ? ok() : fail());
     await expect(verifyAccountSudo(runner, account.name)).rejects.toMatchObject({ code: ExitCode.SUDO_PASSWORD });
@@ -66,12 +69,14 @@ describe("Remote account boundary", () => {
     await expect(verifyAccountSudo(fake(c => c.argv[0] === "sudo" ? fail() : ok()).runner, account.name)).rejects.toMatchObject({ code: ExitCode.SUDO_PASSWORD });
     await verifyAccountSudo(fake(c => c.argv[0] === "runuser" ? fail() : c.argv[0] === "passwd" ? ok("devqa P 2026-11-30") : ok()).runner, account.name);
   });
+  // SPECSFY: SPEC-0017 AC-001 US-001 FR-001 NFR-001
   test("rejects malformed and multiline input without printing it", () => {
     for (const value of ["ssh-ed25519 AAAA", key + "\n" + key, key + "\r comment", "-----BEGIN PRIVATE KEY-----"]) {
       expect(() => publicKey(value)).toThrow(AppError);
     }
     expect(publicKey(key)).toBe(key);
   });
+  // SPECSFY: SPEC-0017 AC-002 US-001 FR-001 NFR-001
   test("a instalação da chave usa o HOME do convidado e entrega a chave por stdin", () => {
     for (const root of [true, false]) {
       const command = installKeyStep(account, key, root).commands[0]!;
@@ -81,6 +86,7 @@ describe("Remote account boundary", () => {
       expect(command.argv.join(" ")).not.toContain(key);
     }
   });
+  // SPECSFY: SPEC-0017 AC-003 US-001 FR-001
   test.skipIf(process.platform !== "linux")("authorized_keys stays valid and preserves options, comments and file modes on rerun", async () => {
     const home = mkdtempSync(join(tmpdir(), "remote-key-"));
     try {
@@ -105,6 +111,7 @@ describe("Remote account boundary", () => {
 });
 
 describe("Remote PATH over SSH", () => {
+  // SPECSFY: SPEC-0017 AC-006 US-002 FR-002
   test.skipIf(process.platform === "win32")("keeps personal dotfiles, permissions, the original backup and a single managed block", async () => {
     const home = mkdtempSync(join(tmpdir(), "remote-dotfiles-"));
     try {
@@ -152,6 +159,7 @@ describe("Remote PATH over SSH", () => {
 describe("Remote package repair", () => {
   const plan = (runner: Runner) => remotePackages(inventory as Inventory, "debian", { distro: "debian", codename: "trixie" }, runner);
   const status = (c: Cmd, of: (name: string) => string) => c.argv.slice(c.argv.indexOf("--") + 1).map(name => name + "\t" + of(name)).join("\n");
+  // SPECSFY: SPEC-0017 AC-004 US-002 FR-002
   test("the complete base, including held packages, causes no APT operations", async () => {
     const { runner, calls } = fake(c => ok(status(c, name => name === "zsh" ? "hold ok installed" : "install ok installed")));
     const result = await plan(runner);
@@ -162,6 +170,7 @@ describe("Remote package repair", () => {
     expect(result.installed).toContain("tailscale");
     expect(calls.map(c => c.argv[0])).toEqual(["dpkg-query"]);
   });
+  // SPECSFY: SPEC-0017 AC-005 US-002 FR-002
   test("remaining conffiles and unpacked packages trigger only their own repair", async () => {
     const { runner } = fake(c => ({ ...fail(1), stdout: status(c, name => name === "openssh-server" ? "deinstall ok config-files" : name === "git" ? "install ok unpacked" : "install ok installed") }));
     const result = await plan(runner);
@@ -174,6 +183,7 @@ describe("Remote package repair", () => {
     expect(install.argv).toContain("Dpkg::Options::=--force-confold");
     expect(install.env?.UCF_FORCE_CONFFOLD).toBe("1");
   });
+  // SPECSFY: SPEC-0017 AC-005 US-002 FR-002
   test("one absent tailscale package triggers repository and package checks", async () => {
     const result = await plan(fake(c => ({ ...fail(1), stdout: status(c, () => "install ok installed").split("\n").filter(l => !l.startsWith("tailscale\t")).join("\n") })).runner);
     expect(result.missing).toEqual(["tailscale"]);
@@ -191,6 +201,7 @@ describe("Remote package repair", () => {
 
 describe("Remote enrollment", () => {
   const state = (s: string, url?: string) => ok(JSON.stringify({ BackendState: s, AuthURL: url }));
+  // SPECSFY: SPEC-0017 AC-007 US-003 FR-003 NFR-001
   test("already connected never consumes the enrollment key", async () => {
     const { runner, calls } = fake(c => c.argv[0] === "systemctl" ? ok() : state("Running"));
     expect(await pairRemote(runner, true, "private")).toEqual({ state: "connected" });
@@ -202,6 +213,7 @@ describe("Remote enrollment", () => {
     expect((await pairRemote(fake(() => fail()).runner, false)).state).toBe("daemon-pending");
     await expect(pairRemote(fake(() => fail()).runner, true)).rejects.toThrow("start tailscaled");
   });
+  // SPECSFY: SPEC-0017 AC-008 US-003 FR-003
   test("automation reports the next action without a temporary URL", async () => {
     const { runner, calls } = fake(() => state("NeedsLogin", "https://login.tailscale.com/a/private"));
     const result = await pairRemote(runner, false);
@@ -209,12 +221,14 @@ describe("Remote enrollment", () => {
     expect(JSON.stringify(result)).not.toContain("private");
     expect(calls.length).toBe(1);
   });
+  // SPECSFY: SPEC-0017 AC-008 US-003 FR-003
   test("interactive auth URLs stay on the terminal", async () => {
     const display: string[] = [];
     const result = await pairRemote(fake(() => state("NeedsLogin", "https://login.tailscale.com/a/private")).runner, true, undefined, line => display.push(line));
     expect(display.join(" ")).toContain("https://login.tailscale.com/a/private");
     expect(JSON.stringify(result)).not.toContain("private");
   });
+  // SPECSFY: SPEC-0017 AC-007 US-003 FR-003 NFR-001
   test("key enrollment uses stdin, bounds its wait and rechecks device approval", async () => {
     let joined = false;
     const { runner, calls } = fake(c => {
@@ -228,6 +242,7 @@ describe("Remote enrollment", () => {
     expect(calls[1]?.argv).toContain("--timeout=8s");
     expect(JSON.stringify(calls.map(c => c.argv))).not.toContain("secret");
   });
+  // SPECSFY: SPEC-0017 AC-007 US-003 FR-003 NFR-001
   test("rejected keys surface a failure without replaying output from tailscale", async () => {
     const { runner } = fake(c => c.argv.includes("up") ? { ...fail(), stderr: "secret" } : state("NeedsLogin"));
     await expect(pairRemote(runner, false, "secret")).rejects.toMatchObject({ code: ExitCode.NETWORK_OR_API, message: expect.not.stringContaining("secret") });

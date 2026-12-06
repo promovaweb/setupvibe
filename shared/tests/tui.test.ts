@@ -46,6 +46,7 @@ describe("inventory model", () => {
     expect(rows.find((r) => r.item.id === "node")!.installed).toBe("24.0.0");
   });
 
+  // SPECSFY: SPEC-0007 AC-005 US-002 FR-002
   test("the plan preview reads the dry-run envelope", () => {
     expect(planFromEnvelope(JSON.stringify({ data: { steps: [{ id: "a", description: "Install Node.js" }, { id: "b" }] } }))).toEqual(["• Install Node.js", "• b"]);
     expect(planFromEnvelope("not json")).toEqual([]);
@@ -57,6 +58,7 @@ describe("inventory model", () => {
     expect(userChecklist({ groups: ["sudo"], sudoNoPassword: true, initDone: true, agentAliases: false }).at(-1)!.ok).toBe(true);
   });
 
+  // SPECSFY: SPEC-0007 AC-006 US-002 FR-002 NFR-001
   test("system, init and unavailable items cannot be marked", () => {
     const rows = inventoryModel(development, "windows", false, []).flatMap((c) => c.rows);
     expect(markable(rows.find((r) => r.item.id === "php")!)).toBe(false);
@@ -66,6 +68,7 @@ describe("inventory model", () => {
 });
 
 describe("user checklist", () => {
+  // SPECSFY: SPEC-0007 AC-007 US-003 FR-003
   test("groups, sudo, folders and init", () => {
     const home = mkdtempSync(join(tmpdir(), "sv-user-"));
     mkdirSync(join(home, ".setupvibe"), { mode: 0o700 });
@@ -82,6 +85,7 @@ describe("user checklist", () => {
 });
 
 describe("doctor", () => {
+  // SPECSFY: SPEC-0007 AC-008 US-003 FR-003
   test("reports pending init, failing and outdated items with the fix", () => {
     const findings = setupvibeFindings({ inventory: development, supported: undefined, init: undefined, selection: [{ id: "go", version: "1.0.0" }, { id: "node", version: "24.22.3", status: "fail" }], rcHasBlock: false, exists: () => true });
     const byId = (id: string) => findings.find((f) => f.id === id)!;
@@ -127,12 +131,14 @@ describe("screens", () => {
     delete process.env.SETUPVIBE_LANG;
   });
 
+  // SPECSFY: SPEC-0007 AC-001 US-001 FR-001
   test("home: a bento grid with one card per module and the next step", () => {
     const frame = setup.captureCharFrame();
     for (const text of ["1 Inventory", "2 User", "3 Doctor", "4 Logs", "5 Tailscale", "6 Machine", "7 About", "→"]) expect(frame).toContain(text);
     expect(frame).not.toContain("▬▬▬");
   });
 
+  // SPECSFY: SPEC-0007 AC-002 US-001 FR-001 NFR-001
   test("inventory: opened with 1, categories, columns, marking and details; Esc goes back", async () => {
     setup.mockInput.pressKey("1");
     await setup.renderOnce();
@@ -155,6 +161,8 @@ describe("screens", () => {
     expect(setup.captureCharFrame()).toContain("6 Machine");
   });
 
+  // SPECSFY: SPEC-0007 AC-009 US-003 FR-003
+  // SPECSFY: SPEC-0013 AC-006 US-002 FR-002 NFR-001
   test("user, doctor, logs and machine render", async () => {
     setup.mockInput.pressKey("2");
     await setup.renderOnce();

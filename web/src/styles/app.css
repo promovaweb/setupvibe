@@ -1,0 +1,196 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · brand: SetupVibe (brand/colors/palette.json)
+ * paper: #F2F8F9 · accent: #075985 · display: Manrope · body: Inter
+ * nav: sidebar of up to eleven modules under a top bar · signature: the pulse, live gauges over their own history · states: loading, empty, error, full
+ * axes: tinted-cool/geometric-sans/deep-cyan · posture: Restrained · modes: light+dark · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, a sidebar console is the expected shell; kept because the TUI has the same eleven numbered modules and the keys must match */
+@import "tailwindcss";
+
+/*
+ * Tokens of the web (spec 0033, PR-003). Every value below is a colour of
+ * brand/colors/palette.json or a face of brand/fonts/. Components use only
+ * the Tailwind utilities these names generate (bg-paper, text-ink,
+ * border-rule), never a literal colour. The light mode is this block; the
+ * dark mode overrides the colours below, by `data-theme` or by the system.
+ */
+@theme {
+  --color-*: initial;
+  --color-paper: #F2F8F9;
+  --color-paper-2: #E4EBEE;
+  --color-paper-3: #C9D6DC;
+  --color-ink: #001117;
+  --color-ink-2: #2D4C58;
+  --color-muted: #5F7D8C;
+  --color-rule: #C9D6DC;
+  --color-accent: #075985;
+  --color-accent-ink: #F0F9FF;
+  --color-focus: #15626A;
+  --color-ok: #047857;
+  --color-warn: #92400E;
+  --color-error: #B91C1C;
+  --color-scrim: #001117;
+
+  --font-*: initial;
+  --font-display: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --font-body: "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  /* Fixed scale, ratio 1.125 from a 16px body. */
+  --text-*: initial;
+  --text-xs: 0.79rem;
+  --text-sm: 0.889rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.266rem;
+  --text-2xl: 1.424rem;
+  --text-3xl: 1.602rem;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --shadow-*: initial;
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-lg: 60rem;
+  --breakpoint-xl: 80rem;
+
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --container: 90rem;
+  --sidebar: 15rem;
+  --sidebar-collapsed: 4rem;
+  --topbar: 3.5rem;
+}
+
+:root[data-theme="dark"] {
+  --color-paper: #001117;
+  --color-paper-2: #03212A;
+  --color-paper-3: #0C2E3A;
+  --color-ink: #F2F8F9;
+  --color-ink-2: #B2C6CE;
+  --color-muted: #869EA8;
+  --color-rule: #2D4C58;
+  --color-accent: #7DD3FC;
+  --color-accent-ink: #082F49;
+  --color-focus: #5EEDE1;
+  --color-ok: #6EE7B7;
+  --color-warn: #FCD34D;
+  --color-error: #FCA5A5;
+  --color-scrim: #000A0E;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-paper: #001117;
+    --color-paper-2: #03212A;
+    --color-paper-3: #0C2E3A;
+    --color-ink: #F2F8F9;
+    --color-ink-2: #B2C6CE;
+    --color-muted: #869EA8;
+    --color-rule: #2D4C58;
+    --color-accent: #7DD3FC;
+    --color-accent-ink: #082F49;
+    --color-focus: #5EEDE1;
+    --color-ok: #6EE7B7;
+    --color-warn: #FCD34D;
+    --color-error: #FCA5A5;
+    --color-scrim: #000A0E;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  html, body {
+    overflow-x: clip;
+  }
+  html {
+    scrollbar-color: var(--color-muted) var(--color-paper);
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-accent);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 {
+    font-synthesis: none;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  h1 {
+    font-family: var(--font-display);
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  button, [role="button"], summary {
+    cursor: pointer;
+  }
+  button:disabled, input:disabled, select:disabled, [aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  kbd {
+    font-family: var(--font-mono);
+  }
+  dialog {
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: color-mix(in oklab, var(--color-scrim) 60%, transparent);
+  }
+  /* A finger gets 44px on every control, whatever its drawn height. */
+  @media (pointer: coarse) {
+    button, select, input:not([type="checkbox"]), a[data-hit] {
+      min-height: 2.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skeleton: a quiet pulse of opacity, still under reduced motion. */
+@keyframes sv-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@utility skeleton {
+  background: var(--color-paper-3);
+  border-radius: var(--radius-sm);
+  animation: sv-pulse 1.6s var(--ease-in-out) infinite;
+}

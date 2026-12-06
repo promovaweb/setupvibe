@@ -16,6 +16,7 @@ import type { InventoryRow } from "../tui/model.ts";
 const row = (status: string, gui = false) => ({ status, item: { id: status, gui } }) as unknown as InventoryRow;
 
 describe("passesFilter", () => {
+  // SPECSFY: SPEC-0007 AC-004 US-002 FR-002
   test("actionable keeps what can still be installed; problems keeps failed and outdated", () => {
     expect(passesFilter(row("available"), "actionable")).toBe(true);
     expect(passesFilter(row("installed"), "actionable")).toBe(false);
@@ -57,6 +58,7 @@ describe("TUI features", () => {
     delete process.env.SETUPVIBE_LANG;
   });
 
+  // SPECSFY: SPEC-0007 AC-004 US-002 FR-002
   test("s cycles the status filter and the title shows it", async () => {
     await press("s");
     expect(frame()).toMatch(/to install/);
@@ -67,6 +69,7 @@ describe("TUI features", () => {
     expect(frame()).not.toMatch(/to install ·|with problems ·/);
   });
 
+  // SPECSFY: SPEC-0007 AC-004 US-002 FR-002
   test("a marks every tool that can still be installed, and a again clears them", async () => {
     await press("a");
     expect(frame()).toMatch(/\d+ marked/);
@@ -74,6 +77,7 @@ describe("TUI features", () => {
     expect(frame()).not.toMatch(/\d+ marked/);
   });
 
+  // SPECSFY: SPEC-0007 AC-012 US-004 FR-004
   test("the help lists the keys of the open module first", async () => {
     await press("?");
     const f = frame();
@@ -83,6 +87,7 @@ describe("TUI features", () => {
     await press("?");
   });
 
+  // SPECSFY: SPEC-0007 AC-010 US-004 FR-004
   test("T switches to the light palette and saves it in settings.json", async () => {
     setup.mockInput.pressKey("t", { shift: true } as never);
     await setup.renderOnce();

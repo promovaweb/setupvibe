@@ -32,11 +32,13 @@ afterAll(async () => {
 });
 
 describe("mcp stdio", () => {
+  // SPECSFY: SPEC-0001 AC-010 US-004 FR-004
   test("lists tools", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(["about", "skill", "credentials_status"]));
   });
 
+  // SPECSFY: SPEC-0001 AC-010 US-004 FR-004
   test("calls about", async () => {
     const r = await client.callTool({ name: "about", arguments: {} });
     const sc = r.structuredContent as { version: string; bin: string };
@@ -44,18 +46,21 @@ describe("mcp stdio", () => {
     expect(sc.bin).toBe(manifest.bin);
   });
 
+  // SPECSFY: SPEC-0008 AC-001 US-001 FR-001
   test("skill by topic", async () => {
     const r = await client.callTool({ name: "skill", arguments: { topic: "mcp" } });
     const text = (r.content as Array<{ type: string; text: string }>)[0]?.text ?? "";
     expect(text).toContain("# MCP");
   });
 
+  // SPECSFY: SPEC-0008 AC-002 US-001 FR-001
   test("reads the exit-codes resource", async () => {
     const r = await client.readResource({ uri: `${manifest.bin}://exit-codes` });
     const json = JSON.parse((r.contents[0] as { text: string }).text);
     expect(json.codes[0].code).toBe(0);
   });
 
+  // SPECSFY: SPEC-0008 AC-003 US-001 FR-001
   test("credentials_status does not expose values", async () => {
     const r = await client.callTool({ name: "credentials_status", arguments: {} });
     const sc = r.structuredContent as Record<string, unknown>;
@@ -63,6 +68,7 @@ describe("mcp stdio", () => {
     expect(sc.count).toBe(0);
   });
 
+  // SPECSFY: SPEC-0008 AC-002 US-001 FR-001
   test("operate prompt", async () => {
     const r = await client.getPrompt({ name: "operate", arguments: { task: "list config" } });
     expect((r.messages[0]?.content as { text: string }).text).toContain("list config");

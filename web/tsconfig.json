@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["bun-types"]
+  },
+  "include": ["src", "tests", "dev", "e2e", "playwright.config.ts", "../shared/service/web", "../scripts/build-web.ts", "../bun-env.d.ts"]
+}

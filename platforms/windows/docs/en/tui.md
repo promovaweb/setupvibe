@@ -90,6 +90,7 @@ one. The values accepted by `--tab` are in the table above, plus `overview`.
 | Inventory | `s` | cycles the filter through all, to install, installed and problems |
 | Inventory | `i` | installs the marked items, or the current one |
 | Inventory | `r` | asks for removal, which Windows refuses with 11 |
+| Inventory | `U` | asks to update the marked items (`update <ids>`), which the Windows catalog does not offer yet |
 | Users | none on Windows | the module is read-only on this host |
 | Doctor | `f` | asks for confirmation; the second `f` runs `doctor --fix --allow-elevation` |
 | Doctor | `u` | runs the check again |

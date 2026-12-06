@@ -48,12 +48,15 @@ A key outside the schema is accepted as text.
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | default output format when `--json` is not passed |
 | `output.colors` | boolean | `true` | `true`, `false` | ANSI colors in text; `NO_COLOR` always turns them off |
-| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu` | module opened when the TUI starts; `wsl` and `qemu` open Home on macOS; `--tab` wins |
+| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `docker`, `service` | module opened when the TUI starts; `wsl`, `qemu`, `docker` and `service` open Home on macOS; `--tab` wins |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI language; `L` and the `PT · EN` selector write here |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons; `false` switches to common symbols |
 | `tui.mouse` | boolean | `true` | `true`, `false` | mouse clicks and wheel in the TUI |
 | `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI palette; `T` writes here |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | writes `cco`, `cxo`, `oco`, `cx` and `oc`, which open the agents without confirmation; run `{{bin}} shell apply` afterwards |
+| `service.host` | string | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. Used only by the Remote, Omarchy, Linux and Server editions. |
+| `service.port` | number | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
+| `service.directories` | string | `""` (empty) | absolute paths separated by commas | folders whose size the service measures every 10 minutes; a relative path exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reserved; the binary sends nothing |
 
 For booleans, `config set` accepts `true`/`false`, `yes`/`no`, `1`/`0` and `on`/`off`. For enums, only a listed value. Any other text exits with `CONFIG` (3).
@@ -130,6 +133,7 @@ The encryption protects against casual reading and backup copies, such as Time M
 | `SETUPVIBE_CA_FILE` | corporate CA PEM bundle, exported to `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `CURL_CA_BUNDLE` and `GIT_SSL_CAINFO` |
 | `SETUPVIBE_CACHE_DIR` | single download folder, exported to `MISE_CACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR` and `HOMEBREW_CACHE` |
 | `SETUPVIBE_VERBOSE` | `1` shows the full output of each command, same as `--verbose` |
+| `SETUPVIBE_SUDO_FD` | internal to the web service of the `remote`, `linux` and `omarchy` editions (spec 0036): number of the inherited descriptor that carries the sudo password typed in the web; the binary reads it once, closes it and removes the variable, which never carries the password; only 3 or higher is accepted; do not set it by hand |
 
 ### Credential vault
 

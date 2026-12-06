@@ -106,7 +106,7 @@ Saves the edition used by the TUI and by commands without a prefix, after showin
 #### Syntax
 
 ```bash
-setupvibe edition set <edition>
+setupvibe edition set <edition> [options]
 ```
 
 #### Arguments and options
@@ -119,7 +119,11 @@ setupvibe edition set <edition>
 
 ##### Options
 
-None.
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Show what would run without changing anything. |
+
+With `--dry-run`, the command applies the same refusals, answers `data.dryRun: true` and does not write the file.
 
 #### Output
 
@@ -163,6 +167,10 @@ setupvibe edition set remote --json   # on a Mac, exits with 11 and the reason i
 
 ```bash
 setupvibe edition set macos && setupvibe edition   # saves and checks the choice
+```
+
+```bash
+setupvibe edition set server --dry-run --json
 ```
 
 ### `{{bin}} tui`
@@ -686,14 +694,16 @@ Updates the selected items whose pinned version changed in this binary's invento
 #### Syntax
 
 ```bash
-{{bin}} update [--dry-run] [--verbose] [--cache-dir <dir>] [--ca-file <file>]
+{{bin}} update [items...] [--dry-run] [--verbose] [--cache-dir <dir>] [--ca-file <file>]
 ```
 
 #### Arguments and options
 
 ##### Positional arguments
 
-None.
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | text, one or more | every outdated item | no | R, M, W, O, L, S | IDs of the items to update; without them it updates every selected item whose pinned version changed. An ID already current or outside the selection is reported and skipped. The TUI and the web use this form with the marked items. |
 
 ##### Options
 
@@ -3438,7 +3448,7 @@ Starts the Model Context Protocol server over stdio, with the macOS edition's to
 #### Syntax
 
 ```bash
-{{bin}} mcp [--list]
+{{bin}} mcp [--list [--http]]
 {{bin}} mcp install [--dry-run]
 ```
 
@@ -3453,6 +3463,7 @@ None.
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--list` | – | flag | `false` | no | R, M, W, WS, O, L, S | Lists tools, resources and prompts and exits, without starting the server. |
+| `--http` | – | flag | `false` | no | R, M, W, WS, O, L, S | Only with `--list`: includes the tools the MCP over HTTP of the service adds (statistics and, marked `(requires docker)`, Docker). |
 
 #### Output
 
@@ -3468,6 +3479,8 @@ Those of the binary. It runs on any system, because it skips the startup check; 
 
 #### Refusals and exit codes
 
+`--http` without `--list`: `USAGE` (2); the MCP over HTTP runs inside the service (`service mcp-url --rotate`).
+
 Failure to start or lost transport: `MCP` (9). A failing tool returns a JSON-RPC error without bringing the server down.
 
 On every command, `SUCCESS` (0) means success, `GENERIC_ERROR` (1) an unexpected failure and `USAGE` (2) an invalid argument, option or subcommand.
@@ -3477,6 +3490,10 @@ On every command, `SUCCESS` (0) means success, `GENERIC_ERROR` (1) an unexpected
 Nothing but JSON-RPC goes to stdout. The catalog is in [mcp.md](mcp.md). No tool returns a credential value.
 
 #### Examples
+
+```bash
+{{bin}} mcp --list --http   # catalog of the MCP over HTTP of the service
+```
 
 ```bash
 {{bin}} mcp --list   # the edition catalog

@@ -10,12 +10,17 @@ function run(args: string[]) {
   return { code: proc.exitCode, stdout: proc.stdout.toString() };
 }
 
+// SPECSFY: SPEC-0006 AC-003 US-001 FR-001
+// SPECSFY: SPEC-0026 AC-001 US-001 FR-001
 test("--version prints the binary name and the package version", () => {
   const { code, stdout } = run(["--version"]);
   expect(code).toBe(0);
   expect(stdout.trim()).toBe(`setupvibe ${pkg.version}`);
 });
 
+// SPECSFY: SPEC-0006 AC-003 US-001 FR-001
+// SPECSFY: SPEC-0020 AC-002 US-001 FR-001 NFR-001
+// SPECSFY: SPEC-0026 AC-001 US-001 FR-001
 test("--skill embeds the Linux documentation", () => {
   const { code, stdout } = run(["--skill"]);
   expect(code).toBe(0);
@@ -23,6 +28,8 @@ test("--skill embeds the Linux documentation", () => {
   expect(stdout).toContain("~/.setupvibe/");
 });
 
+// SPECSFY: SPEC-0006 AC-003 US-001 FR-001
+// SPECSFY: SPEC-0026 AC-001 US-001 FR-001
 test("about --json reports the Linux edition and the shared data directory", () => {
   const { code, stdout } = run(["about", "--json"]);
   expect(code).toBe(0);

@@ -61,6 +61,7 @@ function leaves(commands: readonly Command[]): Command[] {
   return commands.flatMap(c => c.subcommands ? leaves(c.subcommands) : [c]);
 }
 
+// SPECSFY: SPEC-0023 AC-010 US-004 FR-004 NFR-001
 test("every command declares exit codes, required options and --dry-run on its writes", () => {
   expect(wslCommands.map(c => c.name)).toEqual(["doctor", "init", "distro"]);
   expect(wslHostCommands.map(c => c.name)).toEqual(["doctor", "init", "distro", "list", "check"]);
@@ -83,6 +84,7 @@ test("every command declares exit codes, required options and --dry-run on its w
   expect(Object.keys(VIRTUAL_ACTIONS.qemu)).toHaveLength(13);
 });
 
+// SPECSFY: SPEC-0023 AC-012 US-004 FR-004 NFR-002
 test("parser and guards reject invalid input, interactive actions without a TTY and the wrong host", async () => {
   const h = host("linux/debian");
   for (const provider of ["wsl", "qemu"] as const) await expect(call(h, provider, "doctor")).rejects.toMatchObject({ code: 11 });
@@ -178,6 +180,7 @@ test("WSL without the executable enables the host features and signals a restart
   expect(calls.some(a => a[0] === "wsl.exe")).toBe(false);
 });
 
+// SPECSFY: SPEC-0023 AC-010 US-004 FR-004 NFR-001
 test("WSL init --dry-run shows the plan of the execution without installing or writing", async () => {
   const { h, writes, pending } = wslHost();
   const preview = await plan(dry(h, "wsl", "init"));
@@ -216,6 +219,7 @@ test("WSL distro install, provision, import and remove --dry-run follow the same
   expect(readdirSync(h.root).sort()).toEqual(["aluno.tar"]);
 });
 
+// SPECSFY: SPEC-0023 AC-012 US-004 FR-004 NFR-002
 test("QEMU creates isolated resources and rejects names, collisions, invalid resources and tampered media", async () => {
   const { h, calls } = qemuHost();
   for (const name of ["../dev", "-dev", "x;touch"]) await expect(call(h, "qemu", "vm create", [name])).rejects.toMatchObject({ code: 2 });
@@ -272,6 +276,7 @@ test("QEMU init and iso fetch --dry-run list the steps without installing, downl
   expect(readdirSync(h.root)).toEqual([]);
 });
 
+// SPECSFY: SPEC-0023 AC-010 US-004 FR-004 NFR-001
 test("QEMU vm --dry-run follows the plan of each write and leaves definitions, disks and processes untouched", async () => {
   const { h, calls, processes } = qemuHost();
   const created = await plan(dry(h, "qemu", "vm create", ["dev"], { memory: "2G" }));
@@ -385,6 +390,7 @@ test("a guest binary with the right version is kept only when its SHA-256 matche
   expect(swapped.calls.some(a => a[0] === "mv" && a.at(-1) === "/usr/local/bin/setupvibe")).toBe(true);
 });
 
+// SPECSFY: SPEC-0023 AC-012 US-004 FR-004 NFR-002
 test("SHA256SUMS of the guest binary is verified on the host: invalid refuses, no cosign is reported as skipped", async () => {
   const version = "2.0.0-dev.45", asset = "setupvibe-linux-x64";
   const sums = digest("bin") + "  " + asset + "\n" + digest("mac") + "  setupvibe-darwin-arm64\n";

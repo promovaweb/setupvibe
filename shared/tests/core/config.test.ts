@@ -71,6 +71,7 @@ describe("crypto", () => {
 });
 
 describe("credentials", () => {
+  // SPECSFY: SPEC-0001 AC-011 US-004 FR-004 NFR-002
   test("saves encrypted, lists, reads, masks and removes", () => {
     setCredential("openai.api_key", "sk-1234567890abcdef");
     const raw = readFileSync(paths.credentials(), "utf8");
@@ -85,6 +86,7 @@ describe("credentials", () => {
     expect(listCredentials()).toEqual([]);
   });
 
+  // SPECSFY: SPEC-0001 AC-012 US-004 FR-004 NFR-001 NFR-002
   test("a missing credential exits with code 4", () => {
     setCredential("a.b", "x");
     try {

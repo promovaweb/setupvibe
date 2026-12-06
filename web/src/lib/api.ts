@@ -1,0 +1,183 @@
+/**
+ * Client of the service API (specs 0030 and 0031).
+ *
+ * Every call goes to the same origin with the session cookie, which the
+ * browser sends by itself; the service protects the cookie with
+ * `SameSite=Strict` and checks `Origin` and `Sec-Fetch-Site`, so there is no
+ * token for the page to keep. Answers use the envelope `{ ok, data }` or
+ * `{ ok: false, error: { code, message, fields? } }`.
+ *
+ * A 401 outside the sign-in calls tells the listeners of `onUnauthorized`,
+ * which send the person to the login. Nothing here logs or stores a request
+ * or an answer.
+ */
+import type {
+  AccountDetails,
+  CreatedApiKey,
+  DockerContainer,
+  DockerImage,
+  DockerNetwork,
+  DockerService,
+  DockerVolume,
+  DoctorData,
+  InventoryData,
+  LogsData,
+  MachineData,
+  NetcheckResult,
+  OperationRequest,
+  OperationView,
+  QemuData,
+  TailscaleData,
+  UsersData,
+  CreatedMcpUrl,
+  HistoryMetric,
+  HistorySeries,
+  LiveStats,
+  ModuleEntry,
+  Operation,
+  Overview,
+  SessionState,
+  SettingsView,
+  SystemInfo, DisksData } from "./types.ts";
+
+export const API_PREFIX = "/api/v1";
+
+/** Failure of an API call, with the status and the code of the envelope. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    /** Seconds to wait, from `Retry-After`, on 429 and 503. */
+    readonly retryAfter?: number,
+    readonly fields?: Record<string, string>,
+    /** Extra facts of the error, such as the id of the operation that is running. */
+    readonly details?: Record<string, unknown>,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+type Listener = () => void;
+const unauthorized = new Set<Listener>();
+
+/** Registers a listener for a lost session; returns the function that removes it. */
+export function onUnauthorized(listener: Listener): () => void {
+  unauthorized.add(listener);
+  return () => unauthorized.delete(listener);
+}
+
+/** Tells every listener the session ended (401 or WebSocket close 4401). */
+export function notifyUnauthorized(): void {
+  for (const listener of [...unauthorized]) listener();
+}
+
+interface RequestOptions {
+  body?: unknown;
+  /** True on the calls where a 401 is an answer, not a lost session. */
+  quiet401?: boolean;
+  signal?: AbortSignal;
+}
+
+/** Runs one call and returns `data`; throws `ApiError` on any failure. */
+export async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
+  let response: Response;
+  // The service refuses a state change without a JSON body (415): a POST, PUT or PATCH with nothing to say sends an empty object.
+  const body = options.body ?? (method === "POST" || method === "PUT" || method === "PATCH" ? {} : undefined);
+  try {
+    response = await fetch(`${API_PREFIX}${path}`, {
+      method,
+      credentials: "same-origin",
+      headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: options.signal,
+    });
+  } catch {
+    throw new ApiError(0, "network", "The service did not answer.");
+  }
+  if (response.status === 204) return undefined as T;
+  let envelope: { ok?: boolean; data?: T; error?: { code?: string; message?: string; fields?: Record<string, string>; details?: Record<string, unknown> } } = {};
+  try {
+    envelope = (await response.json()) as typeof envelope;
+  } catch {
+    envelope = {};
+  }
+  if (response.ok && envelope.ok !== false) return envelope.data as T;
+  const retry = Number(response.headers.get("Retry-After") ?? "");
+  const error = new ApiError(
+    response.status,
+    envelope.error?.code ?? `http_${response.status}`,
+    envelope.error?.message ?? `HTTP ${response.status}`,
+    Number.isFinite(retry) && retry > 0 ? retry : undefined,
+    envelope.error?.fields,
+    envelope.error?.details,
+  );
+  if (response.status === 401 && !options.quiet401) notifyUnauthorized();
+  throw error;
+}
+
+const query = (params: Record<string, string | number>) =>
+  Object.entries(params)
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .join("&");
+
+/** The calls the web makes, one function per route. */
+export const api = {
+  session: () => request<SessionState>("GET", "/auth/session", { quiet401: true }),
+  setup: (body: { setupCode: string; username: string; password: string; apiEnabled: boolean; dockerEnabled: boolean }) =>
+    request<SettingsView>("POST", "/setup", { body, quiet401: true }),
+  login: (body: { username: string; password: string }) => request<{ username: string; expiresAt: string }>("POST", "/auth/login", { body, quiet401: true }),
+  logout: () => request<void>("POST", "/auth/logout", { quiet401: true }),
+  system: () => request<SystemInfo>("GET", "/system"),
+  modules: () => request<ModuleEntry[]>("GET", "/modules"),
+  settings: () => request<SettingsView>("GET", "/settings"),
+  patchSettings: (body: { apiEnabled?: boolean; dockerEnabled?: boolean }) => request<SettingsView>("PATCH", "/settings", { body }),
+  changePassword: (body: { currentPassword: string; newPassword: string }) => request<{ sessionsRevoked: number }>("POST", "/settings/password", { body }),
+  createApiKey: () => request<CreatedApiKey>("POST", "/settings/api-key"),
+  revokeApiKey: () => request<void>("DELETE", "/settings/api-key"),
+  createMcpUrl: () => request<CreatedMcpUrl>("POST", "/settings/mcp-url"),
+  revokeMcpUrl: () => request<void>("DELETE", "/settings/mcp-url"),
+  liveStats: () => request<LiveStats>("GET", "/stats/live"),
+  disks: () => request<DisksData>("GET", "/disks"),
+  /** `metric` is a name the service accepts: `cpu`, `mem_used`, `disk_used:<mount>`, `net_rx:<interface>`. */
+  history: (metric: string, from: Date, to: Date, step: number) =>
+    request<HistorySeries>("GET", `/stats/history?${query({ metric, from: from.toISOString(), to: to.toISOString(), step })}`),
+  overview: () => request<Overview>("GET", "/overview"),
+  planOperation: (command: string[], args: string[]) => request<Operation>("POST", "/operations", { body: { command, args, dry_run: true } }),
+  runOperation: (command: string[], args: string[], planId: string) => request<Operation>("POST", "/operations", { body: { command, args, confirm: true, plan_id: planId } }),
+  operation: (id: string) => request<Operation>("GET", `/operations/${encodeURIComponent(id)}`),
+
+  /* Modules (spec 0034): one read per screen of the TUI. */
+  inventory: () => request<InventoryData>("GET", "/inventory"),
+  users: () => request<UsersData>("GET", "/users"),
+  user: (name: string) => request<AccountDetails | { account: AccountDetails }>("GET", `/users/${encodeURIComponent(name)}`),
+  doctor: () => request<DoctorData>("GET", "/doctor"),
+  logs: (run?: string) => request<LogsData>("GET", run ? `/logs?${query({ run })}` : "/logs"),
+  tailscale: () => request<TailscaleData>("GET", "/tailscale"),
+  netcheck: () => request<NetcheckResult>("GET", "/tailscale/netcheck"),
+  machine: () => request<MachineData>("GET", "/machine"),
+  qemu: () => request<QemuData>("GET", "/qemu"),
+  dockerContainers: () => request<DockerContainer[]>("GET", "/docker/containers"),
+  dockerServices: () => request<DockerService[]>("GET", "/docker/services"),
+  dockerNetworks: () => request<DockerNetwork[]>("GET", "/docker/networks"),
+  dockerVolumes: () => request<DockerVolume[]>("GET", "/docker/volumes"),
+  dockerImages: () => request<DockerImage[]>("GET", "/docker/images"),
+
+  /* Operations: the plan of a command and the run of a confirmed plan. */
+  plan: (ask: OperationRequest) => request<OperationView>("POST", "/operations", { body: { command: ask.command, args: ask.args ?? [], options: ask.options ?? {}, dry_run: true } }),
+  /** `secret` goes to the stdin of the command and `sudoSecret` to sudo (spec 0036); both leave the page only in this call. */
+  run: (ask: OperationRequest, planId: string, secret?: string, sudoSecret?: string) =>
+    request<OperationView>("POST", "/operations", {
+      body: {
+        command: ask.command,
+        args: ask.args ?? [],
+        options: ask.options ?? {},
+        confirm: true,
+        plan_id: planId,
+        ...(secret === undefined ? {} : { stdin_secret: secret }),
+        ...(sudoSecret === undefined ? {} : { sudo_secret: sudoSecret }),
+      },
+    }),
+  follow: (id: string) => request<OperationView>("GET", `/operations/${encodeURIComponent(id)}`),
+};

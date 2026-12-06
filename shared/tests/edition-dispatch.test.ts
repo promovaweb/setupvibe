@@ -16,12 +16,15 @@ import { detectSystem, type DetectedSystem } from "../system/detect.ts";
 
 const fixture: DetectedSystem = { system: "debian", id: "debian", name: "Debian", version: "13", headless: true, variant: "remote-headless", arch: "x64", wsl: false, publicIp: false };
 
+// SPECSFY: SPEC-0016 AC-005 US-002 FR-002
 test("Windows e macOS usam a edição nativa quando nenhuma edição foi salva", () => {
   expect(platformEdition("win32")).toBe("windows");
   expect(platformEdition("darwin")).toBe("macos");
   expect(platformEdition("linux")).toBeUndefined();
 });
 
+// SPECSFY: SPEC-0001 AC-004 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0016 AC-004 AC-006 AC-008 US-002 US-003 FR-002 FR-003 NFR-001
 test("suggestions and platform and root guards", () => {
   expect(suggestedEdition(fixture, "linux")).toBe("remote");
   expect(suggestedEdition({ ...fixture, headless: false }, "linux")).toBe("linux");
@@ -62,6 +65,7 @@ async function cli(...args: string[]) {
   }
 }
 
+// SPECSFY: SPEC-0016 AC-001 AC-003 US-001 FR-001
 test("uses the saved edition without changing it during explicit runs", async () => {
   // The old field describes what ran init, and must not become the saved default.
   mkdirSync(state, { recursive: true });
@@ -86,6 +90,8 @@ test("uses the saved edition without changing it during explicit runs", async ()
   expect((await cli("edition")).stdout.data.edition).toBe("linux");
 });
 
+// SPECSFY: SPEC-0016 AC-002 AC-003 US-001 FR-001 NFR-001
+// SPECSFY: SPEC-0026 AC-004 US-002 FR-002 NFR-001
 test("desktop is not an edition: edition set refuses it and a saved desktop counts as no edition", async () => {
   const seven = "remote|macos|windows|wsl|omarchy|linux|server";
   expect(await cli("edition", "set", "desktop")).toMatchObject({ code: 2, stdout: { ok: false, error: { name: "USAGE", details: { value: "desktop", accepted: seven.split("|") } } } });
@@ -100,6 +106,17 @@ test("desktop is not an edition: edition set refuses it and a saved desktop coun
   }
 });
 
+// SPECSFY: SPEC-0033 AC-014 US-005 FR-013
+test("edition set --dry-run says what would change and saves nothing", async () => {
+  const preview = await cli("edition", "set", "server", "--dry-run");
+  expect(preview).toMatchObject({ code: 0, stdout: { ok: true, data: { dryRun: true, previous: null, edition: "server" } } });
+  expect(existsSync(join(state, "edition.json"))).toBe(false);
+  // The same refusals as the real run: the preview of an edition this host cannot run fails with the same code.
+  if (process.platform === "linux") expect((await cli("edition", "set", "macos", "--dry-run")).code).toBe(11);
+});
+
+// SPECSFY: SPEC-0016 AC-002 US-001 FR-001 NFR-001
+// SPECSFY: SPEC-0026 AC-005 US-002 FR-002 NFR-001
 test("a saved edition does not turn desktop into a command", async () => {
   if (process.platform !== "linux") return;
   mkdirSync(state, { recursive: true });
@@ -109,6 +126,7 @@ test("a saved edition does not turn desktop into a command", async () => {
   expect(run.stdout.ok).toBe(false);
 });
 
+// SPECSFY: SPEC-0016 AC-008 AC-010 AC-011 US-003 US-004 FR-003 FR-004 NFR-001
 test("Omarchy refuses a non-Omarchy system and a graphical Server run seeks confirmation before changes", async () => {
   expect(await cli("omarchy", "check")).toMatchObject({ code: 11, stdout: { error: { message: expect.stringContaining("/usr/share/omarchy") } } });
   if (process.platform === "linux") {
@@ -120,6 +138,8 @@ test("Omarchy refuses a non-Omarchy system and a graphical Server run seeks conf
   expect(existsSync(join(state, "logs"))).toBe(false);
 });
 
+// SPECSFY: SPEC-0015 AC-002 US-001 FR-001 NFR-001
+// SPECSFY: SPEC-0016 AC-007 AC-009 US-003 FR-003
 test("Omarchy plans only additive packages, isolated PHP and Bash integration", () => {
   const inventory = edition("omarchy").inventory as Inventory;
   const selection = selectItems({ inventory, system: "omarchy", headless: false });

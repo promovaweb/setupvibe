@@ -1,0 +1,31 @@
+/**
+ * Migrations of service.db, in order (spec 0029, DEC-002).
+ *
+ * The single executable does not read files from disk, so each migration is
+ * a module imported here. `openServiceDb` reads `MAX(version)` from
+ * `schema_migrations` and applies the missing ones, one transaction each.
+ * Migrations only add tables, columns with a default and indexes; there is
+ * no down migration. Spec 0030 appends `0002` (account and sessions).
+ */
+import type { Database } from "bun:sqlite";
+import { metricsMigration } from "./0001_metrics.ts";
+import { authMigration } from "./0002_auth.ts";
+import { operationsMigration } from "./0003_operations.ts";
+
+/** One versioned schema change. */
+export interface ServiceMigration {
+  /** Consecutive version, starting at 1. */
+  version: number;
+  /** Short name recorded in `schema_migrations`. */
+  name: string;
+  /** Applies the change; runs inside the transaction opened by the executor. */
+  up(db: Database): void;
+}
+
+/** Every migration the binary knows, in version order. */
+export const SERVICE_MIGRATIONS: readonly ServiceMigration[] = Object.freeze([metricsMigration, authMigration, operationsMigration]);
+
+/** Latest schema version this binary knows. */
+export function latestServiceSchema(migrations: readonly ServiceMigration[] = SERVICE_MIGRATIONS): number {
+  return migrations.at(-1)?.version ?? 0;
+}

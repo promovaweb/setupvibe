@@ -3,6 +3,9 @@ import { expect, test } from "bun:test";
 import { verifySignature } from "../commands/maintenance.ts";
 import { cosignVerifyArgv } from "../repo.ts";
 
+// SPECSFY: SPEC-0006 AC-007 US-003 FR-003 NFR-001
+// SPECSFY: SPEC-0010 AC-006 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0023 AC-002 US-001 FR-001
 test("upgrade requires the bundle for signed tags and recognizes the twelve older pre-releases", async () => {
   const paths: string[] = [];
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
@@ -18,10 +21,15 @@ test("upgrade requires the bundle for signed tags and recognizes the twelve olde
   } finally { server.stop(true); }
 });
 
+// SPECSFY: SPEC-0006 AC-007 US-003 FR-003 NFR-001
+// SPECSFY: SPEC-0010 AC-006 US-002 FR-002 NFR-001
 test("without cosign the signature is skipped", async () => {
   expect(await verifySignature("https://example.invalid", "", "2.0.0-dev.43", null)).toBe("skipped");
 });
 
+// SPECSFY: SPEC-0006 AC-007 US-003 FR-003 NFR-001
+// SPECSFY: SPEC-0023 AC-001 US-001 FR-001 NFR-002
+// SPECSFY: SPEC-0010 AC-006 US-002 FR-002 NFR-001
 test("the cosign command pins the release workflow at the exact tag", () => {
   expect(cosignVerifyArgv("/t/SHA256SUMS", "/t/b.json", "2.0.0-dev.43")).toEqual([
     "cosign", "verify-blob", "--bundle", "/t/b.json",

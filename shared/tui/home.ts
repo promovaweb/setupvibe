@@ -35,6 +35,7 @@ import { formatDuration, machineInfo } from "../system/info.ts";
 import { LiveSampler, rate, sparkline, type LiveReading } from "../system/live.ts";
 import { meter, usageColor } from "./style.ts";
 import { tailscaleSummary } from "./tailscale.ts";
+import { dockerSummary } from "./docker-summary.ts";
 import { listVirtual, type Instance } from "./virtual.ts";
 import { clean, stateOf } from "./virtual-details.ts";
 import { checklistText } from "./screens.ts";
@@ -42,6 +43,7 @@ import { findingText, tr, tuiLanguage, type TextKey } from "./i18n.ts";
 import { machineFindings } from "../commands/maintenance.ts";
 import type { Finding } from "../ops/maintenance.ts";
 import { icon } from "./icons.ts";
+import { machineSnapshot, nextStep } from "../overview.ts";
 import { currentGroups, fit, inventoryModel, logEvents, logFiles, runLabel, statusCounts, sudoWithoutPassword, userChecklist, userName } from "./model.ts";
 
 /** Card layout in reading order: rows of module ids with their relative widths. */
@@ -76,7 +78,15 @@ export function cardTitle(glyph: string, number: number, title: string, width = 
 /** Grid of an edition: the `wsl` or `qemu` module joins the first row; cards of modules the edition lacks leave. */
 export function bentoFor(modules: readonly Screen[]): Array<Array<{ id: string; grow: number }>> {
   const virtual = modules.find((screen) => screen.id === "wsl" || screen.id === "qemu");
-  const grid = virtual ? [[...BENTO[0]!, { id: virtual.id, grow: 2 }], BENTO[1]!] : BENTO;
+  // Docker (spec 0034) closes the second row on the editions that have the module.
+  const docker = modules.some((screen) => screen.id === "docker");
+  // Service (spec 0033), the last module (key 9, or 0 as the tenth), closes the first row. Where the card of the
+  // edition already sits there (QEMU on Omarchy), it closes the second row: five cards would cut the Machine card at 100 columns.
+  const service = modules.some((screen) => screen.id === "service");
+  const card = { id: "service", grow: 2 };
+  const first = [...BENTO[0]!, ...(virtual ? [{ id: virtual.id, grow: 2 }] : service ? [card] : [])];
+  const second = [...BENTO[1]!, ...(docker ? [{ id: "docker", grow: 2 }] : []), ...(service && virtual ? [card] : [])];
+  const grid = virtual || docker || service ? [first, second] : BENTO;
   const ids = new Set(modules.map((screen) => screen.id));
   if (grid.every((cells) => cells.every((cell) => ids.has(cell.id)))) return grid;
   return grid.map((cells) => cells.filter((cell) => ids.has(cell.id))).filter((cells) => cells.length);
@@ -113,6 +123,8 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
   let live: LiveReading | undefined;
   let update: UpdateStatus | undefined;
   const numberOf = (id: string) => modules().findIndex((m) => m.id === id) + 1;
+  /** Key that opens the module: 1 to 9, and 0 for the tenth. */
+  const keyOf = (id: string) => numberOf(id) % 10;
   const titleOf = (id: string) => modules().find((m) => m.id === id)?.title ?? id;
 
   return {
@@ -191,35 +203,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
 
       // Local state is read when the Home opens, after an action and on u; the
       // live timer only redraws the Machine card from the sampler.
-      const gather = () => {
-        const inventory = edition().inventory as Inventory;
-        const detected = detectSystem(inventory.systems);
-        const config = readState<Record<string, unknown>>("config.json", {});
-        const selection = readState<{ items?: SelectedItem[] }>("selection.json", {}).items ?? [];
-        const init = config.init as InitRecord | undefined;
-        const initOk = missingPrerequisites(inventory, init).length === 0;
-        const categories = detected.system ? inventoryModel(inventory, detected.system, detected.headless, selection, tuiLanguage(), () => undefined) : [];
-        const rows = categories.flatMap((c) => c.rows);
-        const counts = statusCounts(rows);
-        const done = counts.installed + counts.outdated + counts.failed;
-        let findings: Finding[] = [];
-        try {
-          findings = machineFindings();
-        } catch {
-          findings = [];
-        }
-        const v1 = detectV1Here(homedir());
-        const problems = findings.filter((f) => f.level === "fail").length;
-        const warnings = findings.filter((f) => f.level === "warn").length;
-        const checklist = userChecklist({ groups: currentGroups(), sudoNoPassword: sudoWithoutPassword(), initDone: Boolean(init?.done), agentAliases: agentAliasesEnabled(config) });
-        const pending = checklist.filter((e) => !e.ok).length;
-        const files = logFiles();
-        const lastEvents = files[0] ? logEvents(files[0]) : [];
-        const failed = lastEvents.filter((e) => e.status === "fail").length;
-        // Last runs, oldest first: true when the run had a failed step.
-        const history = files.slice(0, 16).reverse().map((file) => logEvents(file).some((e) => e.status === "fail"));
-        return { history, inventory, detected, config, init, initOk, counts, done, findings, v1, problems, warnings, checklist, pending, files, lastEvents, failed, categories, mi: machineInfo() };
-      };
+      const gather = machineSnapshot;
       let snapshot: ReturnType<typeof gather> | undefined;
       let snapshotAt = 0;
 
@@ -235,9 +219,9 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
         const strong = fg(theme.textStrong);
 
         // Next step banner, clickable.
-        const step: [TextKey, string] = !numberOf("inventory") && virtual ? ["overview.nextVirtual", virtual] : v1.found && !config.migratedFromV1 ? ["overview.nextMigrate", "doctor"] : !initOk ? ["overview.nextInit", "doctor"] : counts.failed ? ["overview.nextFix", "doctor"] : counts.outdated ? ["overview.nextUpdate", "inventory"] : done === 0 ? ["overview.nextInstall", "inventory"] : ["overview.nextNone", "inventory"];
-        nextTarget = step[1];
-        next.content = t`${fg(theme.accent)(" → ")}${strong(tr(step[0]))}`;
+        const step = nextStep({ hasInventory: Boolean(numberOf("inventory")), virtual, v1Pending: v1.found && !config.migratedFromV1, initOk, failed: counts.failed, outdated: counts.outdated, done });
+        nextTarget = step.target;
+        next.content = t`${fg(theme.accent)(" → ")}${strong(tr(step.key as TextKey))}`;
 
         if (!live) live = sampler.tick();
         const l = live;
@@ -350,12 +334,25 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
             t`${dim(`${detected.arch} · ${detected.variant ?? ""}`)}`,
             t`${dim(tuiLanguage() === "pt-BR" ? "português · PT" : "English · EN")}`,
           ],
+          // Service card: a pointer only; the module reads the state through the service commands when it opens.
+          service: numberOf("service") ? [t`${dim(tr("svc.home.open"))}`] : [],
+          // Docker card: the access switch and the last counts the module read; the Home never opens the socket.
+          docker: (() => {
+            if (!numberOf("docker")) return [];
+            const d = dockerSummary();
+            if (!d.access) return [t`${fg(theme.warn)(`! ${tr("dk.off")}`)}`];
+            if (!d.counts) return [t`${dim(tr("dk.home.open"))}`];
+            return [
+              t`${bold(strong(String(d.counts.containers)))} ${dim(tr("dk.containers").toLowerCase())}  ${fg(theme.ok)(`● ${d.running ?? 0} ${tr("dk.home.running")}`)}`,
+              t`${dim(`${d.counts.volumes} ${tr("dk.volumes").toLowerCase()} · ${d.counts.images} ${tr("dk.images").toLowerCase()}`)}`,
+            ];
+          })(),
         };
         for (const cells of grid) {
           for (const cell of cells) {
             const card = cards.get(cell.id)!;
             const selected = grid[row]![col]!.id === cell.id;
-            card.title = cardTitle(icon(cell.id), numberOf(cell.id), titleOf(cell.id), card.width);
+            card.title = cardTitle(icon(cell.id), keyOf(cell.id), titleOf(cell.id), card.width);
             // The selected card stands out with a lighter surface, not only the border.
             card.backgroundColor = selected ? theme.surfaceHigh : theme.surface;
             card.borderColor = selected ? theme.borderActive : theme.border;

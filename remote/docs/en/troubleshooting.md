@@ -245,3 +245,15 @@ the session does not read.
 exec $SHELL -l
 {{bin}} check
 ```
+
+## Service access
+
+**Symptom.** The service asks for a setup code (API: 409 `setup_required`) or the sign-in fails and reaches HTTP 429 (5 failures in 15 min).
+
+**Command.** Without an account, the code is on the terminal; with one, reset
+the password as the service user (sessions end, the rest stays):
+
+```bash
+{{bin}} service status --json | jq -r .data.setupCode
+{{bin}} service reset-password
+```

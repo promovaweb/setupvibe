@@ -57,12 +57,15 @@ O bloco `network` evita repetir opção em toda execução. Grave-o no
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | formato padrão quando `--json` não é passado |
 | `output.colors` | boolean | `true` | `true`, `false` | cores ANSI na saída de texto |
-| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu` | módulo aberto quando a TUI inicia; na Remote, `wsl` e `qemu` abrem o Início |
+| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `docker`, `service` | módulo aberto quando a TUI inicia; na Remote, `wsl` e `qemu` abrem o Início |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI e da documentação |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique e roda na TUI |
 | `tui.theme` | enum | `night` | `night`, `day`, `terminal` | paleta da TUI |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | aliases `cco`, `cxo`, `oco`, `cx` e `oc`; rode `shell apply` depois |
+| `service.host` | string | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. |
+| `service.port` | number | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). |
+| `service.directories` | string | `""` (vazio) | caminhos absolutos separados por vírgula | pastas cujo tamanho o serviço mede a cada 10 minutos; caminho relativo sai com `CONFIG` (3). |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reservado; o binário não envia nada |
 
 Para boolean, o `config set` aceita `true`/`false`, `yes`/`no`, `1`/`0` e
@@ -138,6 +141,7 @@ MCP devolve valor de credencial.
 | `SETUPVIBE_CA_FILE` | bundle de CA corporativa |
 | `SETUPVIBE_CACHE_DIR` | pasta única de downloads |
 | `SETUPVIBE_VERBOSE` | `1` mostra a saída completa de cada comando |
+| `SETUPVIBE_SUDO_FD` | uso interno do serviço web das edições `remote`, `linux` e `omarchy` (spec 0036): número do descritor herdado que traz a senha do sudo digitada na web; o binário lê o descritor uma vez, fecha e apaga a variável, que nunca carrega a senha; aceita só 3 ou mais; não defina à mão |
 | `SETUPVIBE_USER` | conta de trabalho |
 | `SETUPVIBE_SSH_KEY` | chave pública ou arquivo com ela |
 | `SETUPVIBE_GIT_NAME`, `SETUPVIBE_GIT_EMAIL` | identidade do Git |
@@ -176,3 +180,29 @@ rede corporativa, aponte o bundle e a pasta de cache uma vez:
 Com o cache quente, um download fixado no inventário instala sem rede. O
 `--verbose` mostra cada `argv` e a saída completa. Para investigar uma falha de
 rede, comece pelo `doctor`.
+
+## Conta e permissões do serviço
+
+O serviço (`{{bin}} service run`) tem uma única conta por instalação, guardada
+em `~/.setupvibe/service.db`, e não em `settings.json`. Por isso as
+permissões não aparecem em `config list` e não mudam com `config set`.
+
+Na primeira subida sem conta, o serviço gera um código de configuração de 10
+caracteres em dois grupos (`K7Q2M-9XH4P`) e o mostra uma vez na saída padrão;
+`{{bin}} service status` repete o código enquanto a conta não existe. A tela de
+criação da conta pede esse código, o usuário (3 a 32 caracteres em
+`[a-z0-9._-]`), a senha (12 a 256 caracteres) e as duas permissões. O código
+nunca sai numa resposta HTTP nem no log, e deixa de existir quando a conta é
+criada.
+
+| Permissão | Padrão | Onde muda | Efeito |
+| --- | --- | --- | --- |
+| `apiEnabled` | desligada até a conta ser criada | criação da conta e configurações da web (`PATCH /api/v1/settings`) | ligada, a API aceita `Authorization: Bearer svk_...`; desligada, toda chamada com chave recebe 403 `api_disabled` e a web segue pela sessão. |
+| `dockerEnabled` | desligada até a conta ser criada | criação da conta e configurações da web | ligada, o coletor e as rotas do Docker usam o socket a partir do ciclo seguinte; desligada, o socket não recebe nenhuma conexão. |
+
+O que fica no banco: o hash argon2id da senha, o digest SHA-256 de cada sessão
+e da chave da API, o prefixo de 8 caracteres da chave e os eventos de acesso
+(`auth_events`, 30 dias). Senha, token de sessão e chave completa nunca são
+gravados. A sessão vale 7 dias sem uso e no máximo 30 dias, no cookie
+`setupvibe_session` (`HttpOnly`, `SameSite=Strict`). Senha esquecida:
+`{{bin}} service reset-password`, no terminal da máquina.

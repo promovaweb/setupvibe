@@ -1,0 +1,41 @@
+{
+  "schema": "specsfy.agents/1",
+  "roles": {
+    "orchestrator": {
+      "agent": "claude-code",
+      "model": null,
+      "effort": null
+    },
+    "specification": {
+      "agent": "claude-code",
+      "model": null,
+      "effort": null
+    },
+    "code": {
+      "agent": "claude-code",
+      "model": null,
+      "effort": null
+    },
+    "interface": {
+      "agent": "claude-code",
+      "model": null,
+      "effort": null
+    },
+    "documentation": {
+      "agent": "claude-code",
+      "model": null,
+      "effort": null
+    },
+    "tests": {
+      "agent": "claude-code",
+      "model": null,
+      "effort": null
+    },
+    "review": {
+      "agent": "claude-code",
+      "model": null,
+      "effort": null
+    }
+  },
+  "overrides": []
+}

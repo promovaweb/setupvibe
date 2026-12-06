@@ -18,6 +18,8 @@ const NERD: Record<string, string> = {
   machine: "", // desktop
   wsl: "", // terminal
   qemu: "", // server
+  docker: "\uf308", // docker whale (spec 0034)
+  service: "\uf233", // server: the Service module (spec 0033)
   about: "", // info circle
   // inventory categories
   system: "",
@@ -68,6 +70,8 @@ const PLAIN: Record<string, string> = {
   machine: "▤",
   wsl: "❯",
   qemu: "▣",
+  docker: "◈",
+  service: "◎",
   about: "ⓘ",
   system: "⚙",
   languages: "λ",

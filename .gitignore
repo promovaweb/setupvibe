@@ -6,3 +6,6 @@ node_modules/
 # Logs and temporary files
 *.log
 .DS_Store
+
+# Browser journey captures: taken against the real machine, never versioned
+web/e2e/captures/

@@ -1,0 +1,58 @@
+/** Logs of the web: runs, events and the run that arrives live (spec 0034, US-004). */
+import { afterEach, expect, test } from "bun:test";
+import { act, FakeSocket, fireEvent, mount, reset, waitFor, within, world } from "../harness.tsx";
+import { logs } from "./fixtures.ts";
+
+afterEach(reset);
+
+// SPECSFY: SPEC-0034 AC-010 US-004 FR-006
+test("AC-010: the strip shows the last 16 runs, the list all of them, and a run shows its events", async () => {
+  const data = logs();
+  const ui = mount("/logs", world({ logs: data }));
+  const strip = within(await ui.findByRole("navigation", { name: "Últimas execuções" }));
+  expect(strip.getAllByRole("link").length).toBe(16);
+  const list = within(ui.getByRole("navigation", { name: "Execuções" }));
+  const links = list.getAllByRole("link");
+  expect(links.length).toBe(20);
+  // Newest first.
+  expect(links[0]!.getAttribute("href")).toContain(encodeURIComponent(data.runs[0]!));
+  expect(links[0]!.textContent).toContain("install");
+
+  fireEvent.click(links[3]!);
+  await waitFor(() => expect(new URLSearchParams(location.search).get("run")).toBe(data.runs[3]!));
+  const grid = within(await ui.findByRole("grid", { name: "Eventos" }));
+  for (const name of ["Hora", "Status", "Item", "Ação"]) grid.getByRole("columnheader", { name: new RegExp(name) });
+  grid.getByText("10:00:01");
+  grid.getByText("btop");
+  // The error sits under the event that failed.
+  const failed = grid.getByText("docker").closest("tr")!;
+  within(failed).getByText("falhou");
+  expect(failed.nextElementSibling?.textContent).toContain("apt-get exited with 100");
+});
+
+// SPECSFY: SPEC-0034 AC-011 US-004 FR-006
+test("AC-011: without a run the module explains what a log is and points at the Inventory", async () => {
+  const ui = mount("/logs", world({ logs: { runs: [], events: {} } }));
+  await ui.findByText("Nenhuma execução ainda.");
+  ui.getByText("Cada execução que muda a máquina grava um log, com um evento por passo.");
+  expect(ui.getByRole("link", { name: "Abrir o Inventário" }).getAttribute("href")).toBe("/inventory");
+  expect(ui.queryByRole("grid")).toBeNull();
+});
+
+// SPECSFY: SPEC-0034 AC-012 US-004 FR-006
+test("AC-012: a run that ends while the module is open shows up at the top without a reload", async () => {
+  const data = logs();
+  const w = world({ logs: data });
+  const ui = mount("/logs", w);
+  const list = within(await ui.findByRole("navigation", { name: "Execuções" }));
+  expect(list.getAllByRole("link").length).toBe(20);
+  const root = document.body.firstChild;
+
+  const fresh = "2026-12-26T09-30-00-000Z-remove.log";
+  data.runs.unshift(fresh);
+  data.events[fresh] = [{ time: "09:30:01", item: "jq", action: "remove", status: "ok" }];
+  act(() => FakeSocket.last().emit("operations", { id: "run-7", seq: 4, status: "succeeded", exit_code: 0, result: null }));
+  await waitFor(() => expect(list.getAllByRole("link").length).toBe(21));
+  expect(list.getAllByRole("link")[0]!.textContent).toContain("remove");
+  expect(document.body.firstChild).toBe(root);
+});

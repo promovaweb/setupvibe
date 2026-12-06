@@ -105,10 +105,14 @@ describe("TUI matrix", () => {
     resetIcons();
   });
 
+  // SPECSFY: SPEC-0007 AC-013 NFR-001
+  // SPECSFY: SPEC-0013 AC-006 US-002 FR-002 NFR-001
   test("Portuguese, dark palette: every screen at every size", async () => {
     expect(await sweep("pt-BR", "night")).toEqual([]);
   }, 60_000);
 
+  // SPECSFY: SPEC-0007 AC-013 NFR-001
+  // SPECSFY: SPEC-0013 AC-006 US-002 FR-002 NFR-001
   test("English, light palette: every screen at every size", async () => {
     expect(await sweep("en", "day")).toEqual([]);
   }, 60_000);
@@ -146,6 +150,8 @@ describe("TUI timers", () => {
     delete process.env[HOME_VARIABLE];
   });
 
+  // SPECSFY: SPEC-0007 AC-013 NFR-001
+  // SPECSFY: SPEC-0013 AC-009 US-003 FR-003 NFR-001
   test("every interval started by the screens stops when the TUI closes", async () => {
     const setup = await createTestRenderer({ width: 130, height: 40 });
     const closed = mountTui(setup.renderer, {});

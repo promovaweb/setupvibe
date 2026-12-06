@@ -1,0 +1,391 @@
+/**
+ * Harness of the web component tests: an in-memory service with the
+ * envelopes of specs 0030 and 0031, a WebSocket double and the mount of the
+ * whole application at a route.
+ */
+import "./dom.ts";
+import { App } from "../src/app/App.tsx";
+import { live } from "../src/lib/live.ts";
+import type {
+  AccountDetails,
+  CliEnvelope,
+  DockerContainer,
+  DockerImage,
+  DockerNetwork,
+  DockerService,
+  DockerVolume,
+  DoctorData,
+  HistoryPoint,
+  InventoryData,
+  LiveStats,
+  LogEvent,
+  MachineData,
+  ModuleEntry,
+  NetcheckResult,
+  OperationStatus,
+  Overview,
+  PlanStep,
+  QemuData,
+  RunEvent,
+  SecretInfo,
+  TailscaleData,
+  UsersData,
+} from "../src/lib/types.ts";
+
+/** How the fake service answers the operations of a test. */
+export interface OpsWorld {
+  /** Steps of the plan the dry run answers. */
+  steps: PlanStep[];
+  /** A plan the command refused carries this envelope. */
+  refuse?: CliEnvelope;
+  /** Id of a run that holds the machine: every new operation gets 409 locked. */
+  locked?: string;
+  /** While true the run stays `running`; the test ends it by setting this to false. */
+  hold: boolean;
+  /** Events the run reported so far. */
+  events: RunEvent[];
+  /** How the run ends. */
+  outcome: { status: OperationStatus; exit_code: number; result: CliEnvelope | null };
+  /** What the plan says about sudo (spec 0036); absent in a plan of an older service. */
+  sudo?: { required: boolean; passwordless: boolean };
+  /** The sudo password the fake service accepts; another value answers 403 sudo_denied. */
+  sudoPassword?: string;
+  /** Seconds of the Retry-After of a 429 too_many_attempts, while set. */
+  sudoWait?: number;
+  /** Called when a run is confirmed, to change the world as the command would. */
+  onRun?(body: any): void;
+  count: number;
+}
+
+/*
+ * Bun evaluates CommonJS dependencies before the ES modules that import them,
+ * so a static import of React DOM would load it before `./dom.ts` registers
+ * the DOM, and React would conclude that no browser exists (no `onChange`).
+ * The testing library, which brings React DOM, is loaded here instead, and the
+ * test files take `fireEvent`, `waitFor` and `within` from this module.
+ */
+const { act, cleanup, fireEvent, render, waitFor, within } = await import("@testing-library/react");
+export { act, fireEvent, waitFor, within };
+
+export const PASSWORD = "senhaforte1234";
+export const SETUP_CODE = "K7Q2M-9XH4P";
+export const API_KEY = "svk_3f9a1c7e5b2d4f6a8c0e1b3d5f7a9c2e";
+export const MCP_URL = "http://127.0.0.1:7373/mcp/Zm9vYmFyYmF6cXV4MDEyMzQ1Njc4OWFiY2RlZmdoaWprbG0";
+
+export interface Call {
+  method: string;
+  path: string;
+  query: URLSearchParams;
+  body: any;
+}
+
+export interface World {
+  account?: { username: string; password: string };
+  session: boolean;
+  apiEnabled: boolean;
+  dockerEnabled: boolean;
+  apiKey: SecretInfo;
+  mcpUrl: SecretInfo;
+  edition: string;
+  defaultEdition: string;
+  hostname: string;
+  tui?: { language?: string; theme?: string };
+  stats?: LiveStats;
+  history: HistoryPoint[];
+  overview?: Overview;
+  inventory?: InventoryData;
+  users?: UsersData;
+  accountDetails?: Record<string, AccountDetails>;
+  doctor?: DoctorData;
+  logs?: { runs: string[]; events: Record<string, LogEvent[]> };
+  tailscale?: TailscaleData;
+  netcheck?: NetcheckResult;
+  machine?: MachineData;
+  qemu?: QemuData;
+  docker?: { containers: DockerContainer[]; services: DockerService[]; networks: DockerNetwork[]; volumes: DockerVolume[]; images: DockerImage[] };
+  /** Makes the docker routes answer 503 docker_unavailable with this cause. */
+  dockerCause?: string;
+  /** Whether the connection of the session is safe for a password (spec 0036). */
+  connection?: { secure: boolean; reason: "https" | "loopback" | "tailnet" | "plain" };
+  ops: OpsWorld;
+  /** Seconds of Retry-After the login answers with 429, when set. */
+  throttle?: number;
+  /** Status every call answers with, to simulate an outage or a lost session. */
+  failAll?: number;
+  calls: Call[];
+}
+
+const MODULES = ["inventory", "user", "doctor", "logs", "tailscale", "machine", "about"];
+/** Read route of each module, as GET /api/v1/modules of the service names it. */
+const ROUTES: Record<string, string> = { user: "/api/v1/users", about: "/api/v1/system", docker: "/api/v1/docker/info" };
+
+export function modulesOf(edition: string): ModuleEntry[] {
+  const ids = edition === "omarchy" ? [...MODULES, "qemu", "docker"] : [...MODULES, "docker"];
+  return ids.map((id) => ({ id, title: id, route: ROUTES[id] ?? `/api/v1/${id}` }));
+}
+
+export function stats(cpu = 37): LiveStats {
+  return {
+    cpu,
+    mem: { used: 6 * 1024 ** 3, total: 16 * 1024 ** 3 },
+    swap: { used: 512 * 1024 ** 2, total: 2 * 1024 ** 3 },
+    load: [0.42, 0.37, 0.31],
+    net: [{ name: "eth0", rx_per_sec: 2048, tx_per_sec: 1024, rx_total: 10 * 1024 ** 2, tx_total: 5 * 1024 ** 2 }],
+    disks: [{ name: "nvme0n1", read_per_sec: 4096, write_per_sec: 8192 }],
+    measured_at: "2026-12-06T12:00:00.000Z",
+  };
+}
+
+export function overviewWithFailures(failed = 2): Overview {
+  return {
+    at: "2026-12-06T12:00:00.000Z",
+    next: { key: failed ? "overview.nextFix" : "overview.nextNone", target: failed ? "doctor" : "inventory" },
+    cards: [
+      { module: "inventory", number: 1, title_key: "tab.inventory", state: failed ? "error" : "ok", summary: [{ label: "summary.installed", value: "12" }, { label: "status.failed", value: String(failed), tone: failed ? "error" : "ok" }] },
+      { module: "doctor", number: 3, title_key: "tab.doctor", state: "warn", summary: [{ label: "doctor.problems", value: "0" }, { label: "doctor.warnings", value: "1", tone: "warn" }] },
+    ],
+  };
+}
+
+export function world(overrides: Partial<World> = {}): World {
+  return {
+    account: { username: "luiz", password: PASSWORD },
+    session: true,
+    apiEnabled: true,
+    dockerEnabled: false,
+    apiKey: { exists: false },
+    mcpUrl: { exists: false },
+    edition: "server",
+    defaultEdition: "server",
+    hostname: "vps-01",
+    history: [],
+    calls: [],
+    ops: { steps: [], hold: false, events: [], outcome: { status: "succeeded", exit_code: 0, result: { ok: true, data: { results: [] } } }, count: 0 },
+    ...overrides,
+  };
+}
+
+const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
+const ok = (data: unknown, status = 200) => json(status, { ok: true, data });
+const fail = (status: number, code: string, headers: Record<string, string> = {}, details?: Record<string, unknown>) =>
+  json(status, { ok: false, error: { code, message: code, ...(details ? { details } : {}) } }, headers);
+
+/** POST /api/v1/operations of spec 0031: a dry run answers the plan, a confirmed plan starts the run. */
+function operate(w: World, body: any): Response {
+  const ops = w.ops;
+  if (ops.locked) return fail(409, "locked", {}, { running: ops.locked });
+  if (!body.confirm) {
+    ops.count += 1;
+    if (ops.refuse) return ok({ id: `plan-${ops.count}`, status: "failed", plan: null, result: ops.refuse, expires_at: null }, 201);
+    return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: true, data: { dryRun: true, steps: ops.steps }, ...(ops.sudo ? { sudo: ops.sudo } : {}) }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
+  }
+  if (body.plan_id !== `plan-${ops.count}`) return fail(409, "plan_mismatch");
+  // Spec 0036: a refused sudo password keeps the plan, and too many of them answer 429.
+  if (body.sudo_secret !== undefined && ops.sudoWait) return fail(429, "too_many_attempts", { "Retry-After": String(ops.sudoWait) });
+  if (body.sudo_secret !== undefined && ops.sudoPassword !== undefined && body.sudo_secret !== ops.sudoPassword) return fail(403, "sudo_denied");
+  ops.onRun?.(body);
+  return ok({ id: `run-${ops.count}`, mode: "run", status: "running", command: body.command, args: body.args, options: body.options, plan_id: body.plan_id }, 202);
+}
+
+/** GET /api/v1/operations/:id: running while the test holds it, then the outcome. */
+function operation(w: World, id: string): Response {
+  const events = w.ops.events.map((event, index) => ({ seq: index + 1, at: "2026-12-06T12:00:01.000Z", event }));
+  if (w.ops.hold) return ok({ id, mode: "run", status: "running", events });
+  return ok({ id, mode: "run", status: w.ops.outcome.status, exit_code: w.ops.outcome.exit_code, result: w.ops.outcome.result, events });
+}
+
+/** The docker reads: 403 with the access off, 503 without the socket. */
+function docker(w: World, collection: string): Response {
+  if (!w.dockerEnabled) return fail(403, "docker_disabled");
+  if (w.dockerCause) return fail(503, "docker_unavailable", {}, { cause: w.dockerCause });
+  const data = (w.docker as Record<string, unknown> | undefined)?.[collection];
+  return data ? ok(data) : fail(404, "not_found");
+}
+
+function settingsView(w: World) {
+  return { username: w.account?.username ?? "", apiEnabled: w.apiEnabled, dockerEnabled: w.dockerEnabled, docker: { socketAccessible: true }, apiKey: w.apiKey, mcpUrl: w.mcpUrl, ...(w.connection ? { connection: w.connection } : {}) };
+}
+
+/** Answers one request the way the service of specs 0030 and 0031 does. */
+function answer(w: World, call: Call): Response {
+  const route = `${call.method} ${call.path}`;
+  if (w.failAll && route !== "GET /api/v1/auth/session") return fail(w.failAll as 401, w.failAll === 401 ? "session_required" : "generic_error");
+  switch (route) {
+    case "GET /api/v1/auth/session":
+      if (w.failAll && w.failAll !== 401) return fail(503, "generic_error");
+      return ok({ authenticated: w.session && !!w.account, username: w.session ? w.account?.username : undefined, setupRequired: !w.account, apiEnabled: w.apiEnabled, dockerEnabled: w.dockerEnabled });
+    case "POST /api/v1/setup":
+      if (w.account) return fail(409, "already_configured");
+      if (call.body.setupCode !== SETUP_CODE) return fail(403, "invalid_setup_code");
+      w.account = { username: call.body.username, password: call.body.password };
+      w.apiEnabled = call.body.apiEnabled;
+      w.dockerEnabled = call.body.dockerEnabled;
+      w.session = true;
+      return ok(settingsView(w), 201);
+    case "POST /api/v1/auth/login":
+      if (w.throttle) return fail(429, "rate_limited", { "Retry-After": String(w.throttle) });
+      if (!w.account || call.body.username !== w.account.username || call.body.password !== w.account.password) return fail(401, "invalid_credentials");
+      w.session = true;
+      return ok({ username: w.account.username, expiresAt: "2026-12-07T12:00:00.000Z" });
+    case "POST /api/v1/auth/logout":
+      w.session = false;
+      return new Response(null, { status: 204 });
+  }
+  if (!w.session) return fail(401, "session_required");
+  switch (route) {
+    case "GET /api/v1/system":
+      return ok({ version: "2.0.0-dev.50", edition: w.edition, hostname: w.hostname, default_edition: w.defaultEdition, tui: w.tui });
+    case "GET /api/v1/modules":
+      return ok(modulesOf(w.edition));
+    case "GET /api/v1/settings":
+      return ok(settingsView(w));
+    case "PATCH /api/v1/settings":
+      if (typeof call.body.apiEnabled === "boolean") w.apiEnabled = call.body.apiEnabled;
+      if (typeof call.body.dockerEnabled === "boolean") w.dockerEnabled = call.body.dockerEnabled;
+      return ok(settingsView(w));
+    case "POST /api/v1/settings/password":
+      if (call.body.currentPassword !== w.account!.password) return fail(403, "invalid_current_password");
+      w.account!.password = call.body.newPassword;
+      return ok({ sessionsRevoked: 1 });
+    case "POST /api/v1/settings/api-key":
+      w.apiKey = { exists: true, prefix: API_KEY.slice(0, 12), createdAt: "2026-12-06T12:00:00.000Z" };
+      return ok({ key: API_KEY, prefix: API_KEY.slice(0, 12), createdAt: "2026-12-06T12:00:00.000Z" }, 201);
+    case "DELETE /api/v1/settings/api-key":
+      w.apiKey = { exists: false };
+      return new Response(null, { status: 204 });
+    case "POST /api/v1/settings/mcp-url":
+      w.mcpUrl = { exists: true, prefix: "Zm9vYmFy", createdAt: "2026-12-06T12:00:00.000Z" };
+      return ok({ url: MCP_URL, prefix: "Zm9vYmFy", createdAt: "2026-12-06T12:00:00.000Z" }, 201);
+    case "DELETE /api/v1/settings/mcp-url":
+      w.mcpUrl = { exists: false };
+      return new Response(null, { status: 204 });
+    case "GET /api/v1/stats/live":
+      return w.stats ? ok(w.stats) : fail(503, "no_reading", { "Retry-After": "2" });
+    case "GET /api/v1/disks":
+      return ok({ measured_at: "2026-12-06T12:00:00.000Z", disks: [{ mount: "/", device: "/dev/nvme0n1p2", size: 100 * 1024 ** 3, used: 41 * 1024 ** 3, available: 59 * 1024 ** 3, percent: 41 }] });
+    case "GET /api/v1/stats/history":
+      return ok({ metric: call.query.get("metric"), step: Number(call.query.get("step")), points: w.history });
+    case "GET /api/v1/overview":
+      return w.overview ? ok(w.overview) : fail(503, "no_reading");
+    case "GET /api/v1/inventory":
+      return w.inventory ? ok(w.inventory) : fail(500, "generic_error");
+    case "GET /api/v1/users":
+      return w.users ? ok(w.users) : fail(500, "generic_error");
+    case "GET /api/v1/doctor":
+      return w.doctor ? ok(w.doctor) : fail(500, "generic_error");
+    case "GET /api/v1/logs": {
+      if (!w.logs) return fail(500, "generic_error");
+      const run = call.query.get("run") ?? w.logs.runs[0] ?? null;
+      if (run && !w.logs.runs.includes(run)) return fail(400, "usage");
+      const events = run ? (w.logs.events[run] ?? []) : [];
+      return ok({ runs: w.logs.runs, run, events, failed: events.filter((event) => event.status === "fail").length });
+    }
+    case "GET /api/v1/tailscale":
+      return w.tailscale ? ok(w.tailscale) : fail(500, "generic_error");
+    case "GET /api/v1/tailscale/netcheck":
+      return w.netcheck ? ok(w.netcheck) : fail(503, "generic_error");
+    case "GET /api/v1/machine":
+      return w.machine ? ok(w.machine) : fail(500, "generic_error");
+    case "GET /api/v1/qemu":
+      return w.qemu && w.edition === "omarchy" ? ok(w.qemu) : fail(404, "not_found");
+    case "POST /api/v1/operations":
+      if (call.body.command?.[0] !== "edition") return operate(w, call.body);
+      if (call.body.dry_run) return ok({ id: "op-1", status: "planned", plan: { steps: [`edition set ${call.body.args[0]}`] }, expires_at: "2026-12-06T12:05:00.000Z" }, 201);
+      w.defaultEdition = call.body.args[0];
+      return ok({ id: "op-1", status: "running" }, 202);
+    case "GET /api/v1/operations/op-1":
+      return ok({ id: "op-1", status: "succeeded", result: { edition: w.defaultEdition } });
+  }
+  if (call.method === "GET" && call.path.startsWith("/api/v1/operations/")) return operation(w, decodeURIComponent(call.path.slice("/api/v1/operations/".length)));
+  if (call.method === "GET" && call.path.startsWith("/api/v1/docker/")) return docker(w, call.path.slice("/api/v1/docker/".length));
+  if (call.method === "GET" && call.path.startsWith("/api/v1/users/")) {
+    const details = w.accountDetails?.[decodeURIComponent(call.path.slice("/api/v1/users/".length))];
+    return details ? ok(details) : fail(404, "not_found");
+  }
+  return fail(404, "not_found");
+}
+
+/** WebSocket double: records what the page sends and lets the test play the server. */
+export class FakeSocket {
+  static instances: FakeSocket[] = [];
+  static last(): FakeSocket {
+    const socket = FakeSocket.instances.at(-1);
+    if (!socket) throw new Error("No WebSocket was opened.");
+    return socket;
+  }
+  readyState = 0;
+  sent: any[] = [];
+  closedWith?: number;
+  onopen: ((event: unknown) => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: ((event: { code: number }) => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
+  constructor(readonly url: string) {
+    FakeSocket.instances.push(this);
+    queueMicrotask(() => {
+      if (this.readyState !== 0) return;
+      this.readyState = 1;
+      this.onopen?.({});
+    });
+  }
+  send(data: string): void {
+    this.sent.push(JSON.parse(data));
+  }
+  close(code = 1000): void {
+    this.readyState = 3;
+    this.closedWith = code;
+  }
+  /** The server publishes a message of a topic. */
+  emit(topic: string, data: unknown): void {
+    this.onmessage?.({ data: JSON.stringify({ topic, at: new Date().toISOString(), data }) });
+  }
+  /** The server closes the connection. */
+  drop(code: number): void {
+    this.readyState = 3;
+    this.onclose?.({ code });
+  }
+}
+
+/** Installs the fake service and socket, sets the route and renders the application. */
+export function mount(path: string, w: World) {
+  FakeSocket.instances = [];
+  (globalThis as any).WebSocket = FakeSocket;
+  (globalThis as any).fetch = async (input: string | URL | Request, init: RequestInit = {}) => {
+    const url = new URL(String(input), location.origin);
+    const call: Call = { method: (init.method ?? "GET").toUpperCase(), path: url.pathname, query: url.searchParams, body: init.body ? JSON.parse(String(init.body)) : undefined };
+    w.calls.push(call);
+    // The real guard refuses a state change without a JSON body (415); only a DELETE may come without one.
+    const type = new Headers(init.headers).get("content-type");
+    if (call.method !== "GET" && call.method !== "HEAD" && type !== "application/json" && !(call.method === "DELETE" && !type && !init.body)) {
+      return new Response(JSON.stringify({ ok: false, error: { code: "unsupported_media_type", message: "Send the body as application/json." } }), { status: 415, headers: { "Content-Type": "application/json" } });
+    }
+    return answer(w, call);
+  };
+  history.replaceState(null, "", path);
+  render(<App />);
+  return within(document.body);
+}
+
+/** Unmounts the application and clears what a test left in the browser. */
+export function reset(): void {
+  cleanup();
+  live.disconnect();
+  try {
+    localStorage.clear();
+    sessionStorage.clear();
+  } catch {
+    // storage unavailable
+  }
+  document.documentElement.removeAttribute("data-theme");
+}
+
+/** Calls of one route recorded by the fake service. */
+export const callsTo = (w: World, method: string, path: string) => w.calls.filter((call) => call.method === method && call.path === path);
+
+/** Everything the browser kept or printed, to look for secrets in. */
+export function browserLeftovers(): string {
+  const dump: string[] = [document.documentElement.outerHTML];
+  for (const storage of [localStorage, sessionStorage]) for (let i = 0; i < storage.length; i++) dump.push(`${storage.key(i)}=${storage.getItem(storage.key(i)!)}`);
+  return dump.join("\n");
+}

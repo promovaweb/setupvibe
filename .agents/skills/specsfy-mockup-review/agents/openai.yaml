@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Revisão do mockup"
+  short_description: "Trata sugestões e comentários e registra a aprovação do mockup"
+  default_prompt: "Use $specsfy-mockup-review para tratar o que a pessoa escreveu no mockup e nas specs: no modo triar, ler sugestões e comentários abertos, responder dúvidas e definir o destino de cada tarefa de revisão R; no modo aplicar, executar as tarefas R na spec e nas telas com tempo e status registrados e fechar cada item com a resolução; no modo aprovar, conferir as condições, entregar o roteiro do passeio e registrar a aprovação do mockup quando a pessoa aprovar."

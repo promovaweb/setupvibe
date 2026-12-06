@@ -1,0 +1,48 @@
+# Índice de specs
+
+<!-- specsfy:specs-index:start -->
+## Sequência e estado
+
+| Ordem | Spec | Estado | Milestones |
+| --- | --- | --- | --- |
+| 01 | 0001-binary-core-state | Complete | — |
+| 02 | 0002-inventory | Complete | — |
+| 03 | 0003-init-users-security | Complete | — |
+| 04 | 0004-auto | Complete | — |
+| 05 | 0005-inventory-commands | Complete | — |
+| 06 | 0006-tests-ci-release | Complete | — |
+| 07 | 0007-tui | Complete | — |
+| 08 | 0008-mcp | Complete | — |
+| 09 | 0009-shell-environment | Complete | — |
+| 10 | 0010-maintenance-commands | Complete | — |
+| 11 | 0011-windows-macos | Complete | — |
+| 12 | 0012-setupvibe1-migration | Complete | — |
+| 13 | 0013-tailscale-machine-modules | Complete | — |
+| 14 | 0014-documentation-guide-ebook | Complete | — |
+| 15 | 0015-php-mise | Complete | — |
+| 16 | 0016-unified-binary-editions | Complete | — |
+| 17 | 0017-remote-edition | Complete | — |
+| 18 | 0018-linux-accounts | Complete | — |
+| 19 | 0019-cli-contract | Complete | — |
+| 20 | 0020-agents-parity | Complete | — |
+| 21 | 0021-clispec-adoption | Complete | — |
+| 22 | 0022-php-gd-linux | Complete | — |
+| 23 | 0023-native-editions-wsl-qemu-catalog | Complete | — |
+| 24 | 0024-mise-install-ci | Complete | — |
+| 25 | 0025-documentation-seven-editions-coverage | Complete | — |
+| 26 | 0026-linux-edition-replaces-desktop | Complete | — |
+| 27 | 0027-native-editions-inherited-defects | Complete | — |
+| 28 | 0028-specsfy-adoption-tui-web-parity | Complete | — |
+| 29 | 0029-service-mode-metrics-store | Complete | — |
+| 30 | 0030-web-auth-first-run-settings | Complete | — |
+| 31 | 0031-http-api-realtime | Complete | — |
+| 32 | 0032-mcp-http-hash-url | Complete | — |
+| 33 | 0033-web-interface-shell-dashboard | Complete | — |
+| 34 | 0034-web-interface-tui-parity-modules | Complete | — |
+| 35 | 0036-web-sudo-password-prompt | Complete | — |
+| 36 | 0035-web-service-documentation | Draft | — |
+
+## Marcos
+
+- Nenhuma milestone vinculada ainda.
+<!-- specsfy:specs-index:end -->

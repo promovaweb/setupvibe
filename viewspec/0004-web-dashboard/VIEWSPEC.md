@@ -1,0 +1,92 @@
+---
+schemaVersion: "1.0.0"
+scope: view
+id: "0004"
+slug: web-dashboard
+title: Painel
+summary: Quem administra a máquina vê o pulso dela agora, o histórico e o próximo passo.
+status: in_progress
+kind: dashboard
+surface: webapp
+framework: react
+route: /
+createdAt: 2026-12-06T17:30:00-03:00
+updatedAt: 2026-12-06T17:30:00-03:00
+skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
+components: [PageHeader, Panel, LiveGauges, Meter, HistoryChart, Segmented, NextStepBanner, ModuleCards, StateBadge, Skeleton, ErrorNote]
+relatedFiles:
+  - web/src/features/dashboard/DashboardPage.tsx
+  - web/src/features/dashboard/LiveGauges.tsx
+  - web/src/features/dashboard/HistoryChart.tsx
+  - web/src/features/dashboard/ModuleCards.tsx
+  - web/src/features/dashboard/NextStepBanner.tsx
+  - web/src/features/dashboard/useResource.ts
+  - shared/overview.ts
+  - web/tests/dashboard.test.tsx
+guideRules: [v002, c002, c003, y002, k004, t001, t002, d001]
+priority: high
+trackedBy:
+  - system: specsfy
+    id: "0033"
+    path: specs/in-progress/0033-web-interface-shell-dashboard/spec.md
+source: spec 0033 do Specsfy, com design pela skill Hallmark
+---
+
+<!-- markdownlint-disable MD013 MD041 -->
+
+## Objetivo
+
+Quem entra quer saber em segundos se a máquina está bem e o que fazer em seguida. A ação principal é o próximo passo, um link para o módulo que o resolve.
+
+## Conteúdo
+
+- CPU com carga, memória com swap, disco raiz e rede: `GET /api/v1/stats/live` e o tópico `stats`.
+- Histórico de CPU, memória, disco e rede em 6 horas (um ponto por minuto) e 7 dias (um por hora): `GET /api/v1/stats/history`.
+- Próximo passo e um cartão por módulo: `GET /api/v1/overview` e o tópico `overview`, calculados por `shared/overview.ts`, o mesmo código do Início da TUI.
+- Rota `/api/v1/overview` e tópico `overview`: **lacuna** na spec 0031; `shared/overview.ts` exporta `overview()` para ela.
+
+## Estrutura
+
+1. Cabeçalho: `PageHeader` "Painel".
+2. Pulso: um `Panel` com "Agora" (quatro medidores) sobre "Histórico" (seletores de métrica e período e o gráfico).
+3. Próximo passo: `NextStepBanner`, um link.
+4. Módulos: grade de `ModuleCards`, um link por módulo, com tecla, estado e fatos.
+
+## Estados
+
+- Carregando: esqueleto na forma dos medidores, do gráfico e dos cartões, com `aria-busy`.
+- Vazio: "A primeira leitura chega em até 1 minuto." no histórico; cartão sem resumo convida a abrir o módulo.
+- Erro: a frase do que não carregou e "Tentar de novo", por região.
+- Conexão caída: os medidores mostram a hora da última leitura.
+
+## Responsivo
+
+- Celular (390): medidores em duas colunas, seletores quebram em linhas, cartões em uma coluna.
+- Tablet (820): medidores em duas colunas, cartões em duas.
+- Desktop (1440): medidores em quatro colunas, cartões em quatro.
+
+## Movimento
+
+- Entrada: nenhuma.
+- Rolagem: nenhuma.
+- Hover e foco: fundo dos cartões e do próximo passo em 120 ms; a barra do medidor escala em 220 ms a cada leitura.
+- Movimento reduzido: a barra muda sem transição e o esqueleto fica parado.
+
+## Acessibilidade
+
+- Marcos e títulos: `h1` "Painel"; regiões "Agora", "Histórico" e "Módulos".
+- Foco e teclado: seletores são grupos de rádio; cada cartão é um link.
+- Leitor de tela: o gráfico é `role="img"` com a métrica, o período, o mínimo, o máximo e a última leitura.
+
+## Checklist
+
+- [x] Estrutura, estados e conteúdo implementados com os componentes de `web/src/components` `#designfy-components` {#c004}
+- [x] Testes de componente da tela verdes em `web/tests` `#designfy-systems` {#t004}
+- [x] Marcos, rótulos, foco e teclado conferidos pelos testes de papel e nome acessível `#designfy-accessibility` {#a004}
+- [x] Capturas em 390 e 1440 px, claro e escuro, revisadas com o servidor de pré-visualização `#designfy-responsive` {#r004}
+- [x] Revisão de ponta a ponta no navegador contra o serviço real (T037 e T038 da spec 0033) `#designfy-review` {#z004}
+
+## Notas
+
+- Gates da Hallmark: `sloplint.mjs --render --scope app` com 0 FAIL, 0 REFLEX e 0 WARN em 2026-12-06.
+- O estado fica `in_progress` até a conferência de ponta a ponta contra o serviço real.

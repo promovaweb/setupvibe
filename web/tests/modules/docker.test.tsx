@@ -1,0 +1,95 @@
+/** Docker of the web: the five collections, the actions and the two ways it is unavailable (spec 0034, US-008). */
+import { afterEach, expect, test } from "bun:test";
+import { callsTo, fireEvent, mount, reset, waitFor, within, world } from "../harness.tsx";
+import { CONTAINER_ID, docker, IMAGE_ID } from "./fixtures.ts";
+
+afterEach(reset);
+
+const posts = (w: ReturnType<typeof world>) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
+const headers = (grid: HTMLElement) => within(grid).getAllByRole("columnheader").map((cell) => cell.textContent?.trim()).filter((text) => text && text !== "Ações");
+
+// SPECSFY: SPEC-0034 AC-022 US-008 FR-011 FR-012 FR-013 NFR-002 NFR-004
+test("AC-022: five collections, one tab each, with the tab in the address", async () => {
+  const { REFRESH_MS } = await import("../../src/modules/docker/DockerPage.tsx");
+  expect(REFRESH_MS).toBe(5000);
+  const w = world({ dockerEnabled: true, docker: docker() });
+  const ui = mount("/docker?tab=containers", w);
+  const containers = await ui.findByRole("grid", { name: "Contêineres" });
+  expect(headers(containers)).toEqual(["ID", "Nome", "Imagem", "Estado", "Situação", "Portas", "CPU", "Memória", "Criação"]);
+  const web = within(containers).getByText("web-1").closest("tr")!;
+  for (const text of [CONTAINER_ID.slice(0, 12), "nginx:1.27", "running", "Up 3 hours", "8080→80/tcp", "1,5%", "64,0 MB"]) within(web).getByText(text);
+  // The table scrolls inside its own box.
+  expect(containers.parentElement!.className).toContain("overflow-x-auto");
+
+  const tabs = within(ui.getByRole("navigation", { name: "Coleções" }));
+  expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual(["Contêineres", "Serviços", "Redes", "Volumes", "Imagens"]);
+  expect(tabs.getByRole("link", { name: "Contêineres" }).getAttribute("aria-current")).toBe("page");
+
+  fireEvent.click(tabs.getByRole("link", { name: "Volumes" }));
+  const volumes = await ui.findByRole("grid", { name: "Volumes" });
+  expect(location.search).toBe("?tab=volumes");
+  expect(headers(volumes)).toEqual(["Nome", "Driver", "Montagem", "Tamanho", "Medido em"]);
+  within(volumes).getByText("181 MB");
+
+  fireEvent.click(tabs.getByRole("link", { name: "Serviços" }));
+  expect(headers(await ui.findByRole("grid", { name: "Serviços" }))).toEqual(["ID", "Nome", "Modo", "Réplicas", "Imagem"]);
+  fireEvent.click(tabs.getByRole("link", { name: "Redes" }));
+  expect(headers(await ui.findByRole("grid", { name: "Redes" }))).toEqual(["ID", "Nome", "Driver", "Escopo", "Contêineres"]);
+  fireEvent.click(tabs.getByRole("link", { name: "Imagens" }));
+  expect(headers(await ui.findByRole("grid", { name: "Imagens" }))).toEqual(["ID", "Tags", "Tamanho", "Criação", "Em uso"]);
+});
+
+// SPECSFY: SPEC-0034 AC-023 US-008 FR-011 FR-012 FR-013 FR-017
+test("AC-023: stopping a container runs the docker command and shows the new state", async () => {
+  const w = world({ dockerEnabled: true, docker: docker() });
+  w.ops.steps = [{ id: "docker-container-stop", description: "Stop container web-1 (3f9a1c7e5b2d)" }];
+  w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { kind: "container", action: "stop", name: "web-1", state: "exited" } } };
+  const ui = mount("/docker?tab=containers", w);
+  const grid = within(await ui.findByRole("grid", { name: "Contêineres" }));
+  fireEvent.click(grid.getByRole("button", { name: "Ações de web-1" }));
+  fireEvent.click(within(await ui.findByRole("menu", { name: "Ações de web-1" })).getByRole("menuitem", { name: "Parar" }));
+  const dialog = within(await ui.findByRole("dialog", { name: "Parar web-1" }));
+  await dialog.findByText("Stop container web-1 (3f9a1c7e5b2d)");
+  expect(posts(w)).toEqual([{ command: ["docker", "container", "stop"], args: [CONTAINER_ID], options: {}, dry_run: true }]);
+  fireEvent.click(dialog.getByRole("button", { name: "Confirmar" }));
+  const result = within(await dialog.findByRole("status", {}, { timeout: 3000 }));
+  result.getByText("Estado: exited");
+});
+
+// SPECSFY: SPEC-0034 AC-023 US-008 FR-013
+test("AC-023: removing an image in use shows the error of the Engine and forces nothing", async () => {
+  const w = world({ dockerEnabled: true, docker: docker() });
+  w.ops.steps = [{ id: "docker-image-remove", description: "Remove image nginx:1.27" }];
+  w.ops.outcome = { status: "failed", exit_code: 5, result: { ok: false, error: { code: 5, name: "NETWORK_OR_API", message: "imagem em uso por web-1" } } };
+  const ui = mount("/docker?tab=images", w);
+  const grid = within(await ui.findByRole("grid", { name: "Imagens" }));
+  fireEvent.click(grid.getByRole("button", { name: "Ações de nginx:1.27" }));
+  fireEvent.click(within(await ui.findByRole("menu", { name: "Ações de nginx:1.27" })).getByRole("menuitem", { name: "Remover" }));
+  const dialog = within(await ui.findByRole("alertdialog", { name: "Remover nginx:1.27" }));
+  await dialog.findByText(`setupvibe server docker image remove ${IMAGE_ID} --yes`);
+  fireEvent.click(dialog.getByRole("button", { name: "Confirmar remoção" }));
+  const result = within(await dialog.findByRole("status", {}, { timeout: 3000 }));
+  result.getByText("imagem em uso por web-1");
+  for (const body of posts(w)) expect(JSON.stringify(body)).not.toContain("force");
+});
+
+// SPECSFY: SPEC-0034 AC-024 US-008 FR-011 FR-012 FR-013 NFR-001
+test("AC-024: with the access off the module says so and asks nothing of the docker routes", async () => {
+  const w = world({ dockerEnabled: false, docker: docker() });
+  const ui = mount("/docker", w);
+  await ui.findByText("O acesso ao Docker está desligado.");
+  expect(ui.getByRole("link", { name: "Abrir Configurações" }).getAttribute("href")).toBe("/settings#acessos");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(w.calls.filter((call) => call.path.startsWith("/api/v1/docker"))).toEqual([]);
+});
+
+// SPECSFY: SPEC-0034 AC-024 US-008 FR-011 FR-012
+test("AC-024: without the socket the module offers the plan that installs Docker", async () => {
+  const w = world({ dockerEnabled: true, dockerCause: "ENOENT" });
+  w.ops.steps = [{ id: "docker", description: "Install docker" }];
+  const ui = mount("/docker", w);
+  await ui.findByText("Docker não encontrado nesta máquina.");
+  fireEvent.click(ui.getByRole("button", { name: "Instalar" }));
+  await ui.findByRole("dialog", { name: "Instalar docker" });
+  await waitFor(() => expect(posts(w)).toEqual([{ command: ["install"], args: ["docker"], options: {}, dry_run: true }]));
+});

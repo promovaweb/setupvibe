@@ -42,12 +42,15 @@ serve another edition; the Effect column says what applies on Windows.
 | --- | --- | --- | --- | --- |
 | `output.format` | `enum` | `text` | `text`, `json` | default output format when `--json` is not passed |
 | `output.colors` | `boolean` | `true` | `true`, `false` | ANSI colors in text output; `NO_COLOR` always turns them off |
-| `tui.initialTab` | `enum` | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu` | module opened when the TUI starts; `qemu` only exists on Omarchy and, on Windows, opens the Home |
+| `tui.initialTab` | `enum` | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `docker`, `service` | module opened when the TUI starts; `qemu` only exists on Omarchy and, on Windows, opens the Home |
 | `tui.language` | `enum` | `pt-BR` | `pt-BR`, `en` | language of the TUI and of `docs` without `--lang` |
 | `tui.icons` | `boolean` | `true` | `true`, `false` | Nerd Font icons; turn them off without a Nerd Font in the terminal |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | mouse click and wheel in the TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | agent aliases of the Unix editions; no effect on Windows, which has no `shell apply` |
 | `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | TUI palette; the `T` key writes here |
+| `service.host` | `string` | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. Used only by the Remote, Omarchy, Linux and Server editions. |
+| `service.port` | `number` | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
+| `service.directories` | `string` | `""` (empty) | absolute paths separated by commas | folders whose size the service measures every 10 minutes; a relative path exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
 | `telemetry.enabled` | `boolean` | `false` | `true`, `false` | reserved; the binary sends nothing |
 
 ### `config set` examples
@@ -128,6 +131,7 @@ ignores.
 | `SETUPVIBE_LANG` | language of the TUI and of `docs` (`pt-BR` or `en`) |
 | `SETUPVIBE_ICONS` | `0` turns the Nerd Font icons off |
 | `SETUPVIBE_VERBOSE` | `1` shows each kit probe and the full output of the steps |
+| `SETUPVIBE_SUDO_FD` | internal to the web service of the `remote`, `linux` and `omarchy` editions (spec 0036): number of the inherited descriptor that carries the sudo password typed in the web; the binary reads it once, closes it and removes the variable, which never carries the password; only 3 or higher is accepted; do not set it by hand |
 | `SETUPVIBE_MASTER_KEY` | vault master key, 64 hexadecimal characters; also the new key of `credentials rotate-key --from-env` |
 | `SETUPVIBE_PROFILE` | `auto` profile (`essencial` or `none`) |
 | `SETUPVIBE_ONLY` | IDs added by `auto`, comma-separated |

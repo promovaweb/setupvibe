@@ -1,0 +1,91 @@
+---
+schemaVersion: "1.0.0"
+scope: view
+id: "0014"
+slug: web-docker
+title: Docker
+summary: Quem administra a máquina vê contêineres, serviços, redes, volumes e imagens e age sobre eles.
+status: in_progress
+kind: table
+surface: webapp
+framework: react
+route: /docker
+createdAt: 2026-12-06T21:00:00-03:00
+updatedAt: 2026-12-06T21:00:00-03:00
+skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
+components: [PageHeader, Tabs, ContainersGrid, ServicesGrid, NetworksGrid, VolumesGrid, ImagesGrid, DockerUnavailable, DataGrid, DropdownMenu, StatusBadge, OperationDialog, RemoveAction, RegionState, EmptyNote]
+relatedFiles:
+  - web/src/modules/docker/DockerPage.tsx
+  - web/src/modules/docker/ContainersGrid.tsx
+  - web/src/modules/docker/ServicesGrid.tsx
+  - web/src/modules/docker/NetworksGrid.tsx
+  - web/src/modules/docker/VolumesGrid.tsx
+  - web/src/modules/docker/ImagesGrid.tsx
+  - web/src/modules/docker/DockerUnavailable.tsx
+  - web/tests/modules/docker.test.tsx
+guideRules: [v002, c002, c003, y002, k004, t001, t002, d001]
+priority: high
+trackedBy:
+  - system: specsfy
+    id: "0034"
+    path: specs/in-progress/0034-web-interface-tui-parity-modules/spec.md
+source: spec 0034 do Specsfy, com design pela skill Hallmark
+---
+
+<!-- markdownlint-disable MD013 MD041 -->
+
+## Objetivo
+
+A pessoa quer saber o que roda no Docker, quanto ocupa e parar ou remover o que não serve. A ação principal está na linha: Parar, Iniciar, Reiniciar, Remover.
+
+## Conteúdo
+
+- As cinco coleções: `GET /api/v1/docker/{containers,services,networks,volumes,images}`, relidas a cada 5 s com a aba aberta.
+- Ações: `docker container start|stop|restart|remove`, `docker image|volume|network remove` por `POST /api/v1/operations`.
+- Acesso desligado: nenhuma chamada às rotas do Docker. Socket ausente: plano de `install docker`.
+- Aba na URL: `?tab=`.
+
+## Estrutura
+
+1. Cabeçalho: `PageHeader` "Docker".
+2. Abas: Contêineres, Serviços, Redes, Volumes e Imagens, cada uma um link.
+3. Uma tabela por aba, com a coluna ID e o menu de ações da linha.
+4. Indisponível: a frase do motivo e a ação (Configurações ou Instalar).
+
+## Estados
+
+- Carregando: esqueleto com o número real de colunas e linhas da tabela, com `aria-busy`.
+- Vazio: "Nenhum contêiner." com o comando `docker run` em texto, sem executar; frase própria em cada coleção.
+- Erro: a frase do que não carregou e "Tentar de novo", por região; uma releitura que falha mantém a última leitura na tela.
+- Cheio: a tabela e, com um item aberto, o painel de detalhe.
+
+## Responsivo
+
+- Celular (390): a tabela rola de lado dentro da própria caixa, colunas secundárias somem, o detalhe abre como folha sobre a página. As abas rolam de lado dentro da faixa.
+- Tablet (820): mesma disposição do celular com todas as colunas.
+- Desktop (1440): tabela em largura total.
+
+## Movimento
+
+- Entrada: nenhuma.
+- Rolagem: nenhuma.
+- Hover e foco: fundo da linha e dos botões em 120 ms.
+- Movimento reduzido: o esqueleto fica parado e as barras mudam sem transição.
+
+## Acessibilidade
+
+- Marcos e títulos: `h1` "Docker"; navegação "Coleções" com `aria-current` na aba aberta.
+- Foco e teclado: `s` para, `S` inicia, `R` reinicia e `x` remove a linha em foco, como na TUI.
+- Leitor de tela: estado com palavra; tamanhos com a hora da medição.
+
+## Checklist
+
+- [x] Estrutura, estados e conteúdo implementados com os componentes de `web/src/components` `#designfy-components` {#c014}
+- [x] Testes de componente da tela verdes em `web/tests/modules` `#designfy-systems` {#t014}
+- [x] Marcos, rótulos, foco e teclado conferidos pelos testes de papel e nome acessível `#designfy-accessibility` {#a014}
+- [x] Capturas em 390 e 1440 px, claro e escuro, revisadas com o servidor de pré-visualização `#designfy-responsive` {#r014}
+- [x] Revisão de ponta a ponta no navegador contra o serviço real (T051 e T052 da spec 0034) `#designfy-review` {#z014}
+
+## Notas
+
+- Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.

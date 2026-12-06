@@ -20,6 +20,10 @@
  * `doctor` and `ssh` on both; on Windows also `install`, `list`,
  * `auto`, `check`, `update` and `remove` (the last two refuse with 11)
  * and `skill` through the native npx.
+ *
+ * Remote, Server, Linux and Omarchy add `service` and the root option
+ * `--service` (spec 0029, `SERVICE_EDITIONS`), and `docker` (spec 0034,
+ * `DOCKER_EDITIONS`).
  */
 import { edition } from "../app/edition.ts";
 import { catalogCommands, ecosystemSkillCommand } from "../../commands/ecosystem.ts";
@@ -49,6 +53,8 @@ import { shellCommand } from "../../commands/shell.ts";
 import { swarmCommand } from "../../commands/swarm.ts";
 import { migrateCommand } from "../../commands/migrate.ts";
 import { editionCommand } from "../../commands/edition.ts";
+import { hasService, SERVICE_OPTION, serviceCommand } from "../../commands/service.ts";
+import { dockerCommand, hasDocker } from "../../commands/docker.ts";
 import type { Command } from "./registry.ts";
 import { startupCodes } from "../../startup.ts";
 import type { EditionId } from "../app/edition.ts";
@@ -95,6 +101,8 @@ function editionCommands(): Command[] {
     ...(has("user") ? [userCommand] : []),
     ...(has("security") ? [securityCommand] : []),
     ...(has("swarm") ? [swarmCommand] : []),
+    ...(hasService(id) ? [serviceCommand] : []),
+    ...(hasDocker(id) ? [dockerCommand] : []),
     aboutCommand, configCommand, credentialsCommand, mcpCommand, createSkillCommand(() => root), doctorCommand, createCompletionCommand(() => root),
   ];
   if (id !== "macos" && id !== "windows") return commands;
@@ -105,6 +113,10 @@ function editionCommands(): Command[] {
 export const root: Command = {
   name: manifest.bin,
   get description() { return manifest.description; },
+  /** `--service` (spec 0029) exists only on the editions with the service; run.ts turns it into `service run`. */
+  get options() {
+    return hasService(edition().id) ? [SERVICE_OPTION] : undefined;
+  },
   get subcommands() {
     return withStartupCodes(edition().id, editionCommands());
   },

@@ -90,6 +90,7 @@ valores aceitos por `--tab` estão na tabela acima, além de `overview`.
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
 | Inventário | `i` | instala os itens marcados, ou o atual |
 | Inventário | `r` | pede a remoção, que o Windows recusa com 11 |
+| Inventário | `U` | pede a atualização dos itens marcados (`update <ids>`), que o catálogo Windows ainda não oferece |
 | Usuários | nenhuma no Windows | o módulo é de leitura neste host |
 | Doctor | `f` | pede confirmação; o segundo `f` roda `doctor --fix --allow-elevation` |
 | Doctor | `u` | refaz a checagem |

@@ -63,12 +63,15 @@ fora do schema é aceita como texto, para projetos derivados.
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | formato padrão da saída do CLI quando `--json` não é passado |
 | `output.colors` | boolean | `true` | `true`, `false` | cores ANSI na saída de texto; `NO_COLOR` sempre desliga |
-| `tui.initialTab` | enum | `overview` | `overview` (Início), `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy) | módulo aberto quando a TUI inicia; `--tab` tem prioridade |
+| `tui.initialTab` | enum | `overview` | `overview` (Início), `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows e WSL), `qemu` (Omarchy), `docker` (Remote, Omarchy, Linux e Server), `service` (Remote, Omarchy, Linux e Server) | módulo aberto quando a TUI inicia; `--tab` tem prioridade |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI; a tecla `L` e o seletor `PT · EN` gravam aqui |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font; `false` troca por símbolos que toda fonte tem |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique em cartões, itens, botões e teclas, e roda para rolar |
 | `tui.theme` | enum | `night` | `night`, `day`, `terminal` | paleta da TUI; a tecla `T` e o ícone no cabeçalho trocam e gravam aqui |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | escreve `cco`, `cxo`, `oco`, `cx` e `oc`, que abrem os agentes sem confirmação; rode `{{bin}} shell apply` depois |
+| `service.host` | string | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. |
+| `service.port` | number | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). |
+| `service.directories` | string | `""` (vazio) | caminhos absolutos separados por vírgula | pastas cujo tamanho o serviço mede a cada 10 minutos; caminho relativo sai com `CONFIG` (3). |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reservado para projetos derivados; o binário não envia nada |
 
 Para boolean, o `config set` aceita `true`/`false`, `yes`/`no`, `1`/`0` e
@@ -254,6 +257,7 @@ tool MCP.
 | `SETUPVIBE_CA_FILE` | bundle de CA corporativa; o binário exporta para `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `CURL_CA_BUNDLE`, `REQUESTS_CA_BUNDLE`, `GIT_SSL_CAINFO` e `PIP_CERT` |
 | `SETUPVIBE_CACHE_DIR` | pasta única de downloads; o binário exporta `MISE_CACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR` e `HOMEBREW_CACHE` |
 | `SETUPVIBE_VERBOSE` | `1` mostra a saída completa de cada comando, igual a `--verbose` |
+| `SETUPVIBE_SUDO_FD` | uso interno do serviço web das edições `remote`, `linux` e `omarchy` (spec 0036): número do descritor herdado que traz a senha do sudo digitada na web; o binário lê o descritor uma vez, fecha e apaga a variável, que nunca carrega a senha; aceita só 3 ou mais; não defina à mão |
 | `NODE_EXTRA_CA_CERTS` | definida pelo binário a partir de `SETUPVIBE_CA_FILE`; não precisa preencher |
 | `MISE_CACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR`, `HOMEBREW_CACHE` | definidas pelo binário a partir de `SETUPVIBE_CACHE_DIR` |
 
@@ -331,3 +335,29 @@ Com o cache quente, um download fixado no inventário instala sem rede. O
 `--verbose` mostra cada `argv` e a saída completa, sem mascarar o que o próprio
 comando imprime. Para investigar uma falha de rede, comece pelo `doctor`: ele
 roda as checagens do runtime e mostra o que está faltando.
+
+## Conta e permissões do serviço
+
+O serviço (`{{bin}} service run`) tem uma única conta por instalação, guardada
+em `~/.setupvibe/service.db`, e não em `settings.json`. Por isso as
+permissões não aparecem em `config list` e não mudam com `config set`.
+
+Na primeira subida sem conta, o serviço gera um código de configuração de 10
+caracteres em dois grupos (`K7Q2M-9XH4P`) e o mostra uma vez na saída padrão;
+`{{bin}} service status` repete o código enquanto a conta não existe. A tela de
+criação da conta pede esse código, o usuário (3 a 32 caracteres em
+`[a-z0-9._-]`), a senha (12 a 256 caracteres) e as duas permissões. O código
+nunca sai numa resposta HTTP nem no log, e deixa de existir quando a conta é
+criada.
+
+| Permissão | Padrão | Onde muda | Efeito |
+| --- | --- | --- | --- |
+| `apiEnabled` | desligada até a conta ser criada | criação da conta e configurações da web (`PATCH /api/v1/settings`) | ligada, a API aceita `Authorization: Bearer svk_...`; desligada, toda chamada com chave recebe 403 `api_disabled` e a web segue pela sessão. |
+| `dockerEnabled` | desligada até a conta ser criada | criação da conta e configurações da web | ligada, o coletor e as rotas do Docker usam o socket a partir do ciclo seguinte; desligada, o socket não recebe nenhuma conexão. |
+
+O que fica no banco: o hash argon2id da senha, o digest SHA-256 de cada sessão
+e da chave da API, o prefixo de 8 caracteres da chave e os eventos de acesso
+(`auth_events`, 30 dias). Senha, token de sessão e chave completa nunca são
+gravados. A sessão vale 7 dias sem uso e no máximo 30 dias, no cookie
+`setupvibe_session` (`HttpOnly`, `SameSite=Strict`). Senha esquecida:
+`{{bin}} service reset-password`, no terminal da máquina.

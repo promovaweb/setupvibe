@@ -14,6 +14,7 @@ function invoke(command: Command, options: Options = {}) {
   return withEdition("remote", async () => command.run!(ctx));
 }
 
+// SPECSFY: SPEC-0017 AC-011 US-004 FR-004
 test.skipIf(process.platform === "win32")("Serve confirma o estado observado e preserva rotas em conflito", async () => {
   const dir = mkdtempSync(join(tmpdir(), "sv-serve-"));
   const previous = process.env.PATH;

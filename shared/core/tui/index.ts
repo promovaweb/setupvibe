@@ -480,8 +480,9 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
       default:
         break;
     }
-    if (/^[1-9]$/.test(name)) {
-      const module = availableScreens()[Number(name) - 1];
+    // 1 to 9 open the first nine modules; 0 opens the tenth (the Service module of the Omarchy edition).
+    if (/^[0-9]$/.test(name)) {
+      const module = availableScreens()[name === "0" ? 9 : Number(name) - 1];
       if (module) show(module.id);
     }
   }
@@ -489,8 +490,9 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   const onKey = (key: KeyEvent) => {
     // O editor recebe texto, colagem e Enter sem disparar atalhos globais.
     if (renderer.currentFocusedEditor && key.name !== "escape") return;
-    // Shift+l is L (language); plain l stays with the screens.
-    handle(key.shift && ["l", "t", "e"].includes(key.name) ? key.name.toUpperCase() : key.name);
+    // Shift+l is L (language); plain l stays with the screens. U (update in the
+    // Inventory), S (start) and R (restart in Docker) reach the screens in capitals (spec 0034).
+    handle(key.shift && ["l", "t", "e", "u", "s", "r"].includes(key.name) ? key.name.toUpperCase() : key.name);
     if (renderer.currentFocusedEditor) key.preventDefault();
   };
   renderer.keyInput.on("keypress", onKey);

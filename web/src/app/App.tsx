@@ -1,0 +1,122 @@
+/**
+ * Root of the web application (spec 0033).
+ *
+ * The session decides which screen a path may show (FR-001, FR-003, FR-004):
+ * without an account every path leads to `/setup`; with an account and no
+ * session, to `/login?next=<path>`; with a session, `/setup` and `/login`
+ * lead to the dashboard. While the session is being read the page shows the
+ * outline of the shell, and when the service does not answer it says so and
+ * offers to try again.
+ */
+import { useEffect } from "react";
+import { Redirect, Route, Router, Switch, useLocation, useSearch } from "wouter";
+import { AppShell } from "../components/shell/AppShell.tsx";
+import { ErrorNote, Skeleton } from "../components/ui/misc.tsx";
+import { LoginPage } from "../features/auth/LoginPage.tsx";
+import { DashboardPage } from "../features/dashboard/DashboardPage.tsx";
+import { ofEdition } from "../features/modules/MissingModule.tsx";
+import { ModulePage } from "../features/modules/ModulePage.tsx";
+import { SettingsPage } from "../features/settings/SettingsPage.tsx";
+import { SetupPage } from "../features/setup/SetupPage.tsx";
+import { AboutPage } from "../modules/about/AboutPage.tsx";
+import { DockerPage } from "../modules/docker/DockerPage.tsx";
+import { DoctorPage } from "../modules/doctor/DoctorPage.tsx";
+import { InventoryPage } from "../modules/inventory/InventoryPage.tsx";
+import { LogsPage } from "../modules/logs/LogsPage.tsx";
+import { MachinePage } from "../modules/machine/MachinePage.tsx";
+import { QemuPage } from "../modules/qemu/QemuPage.tsx";
+import { TailscalePage } from "../modules/tailscale/TailscalePage.tsx";
+import { UsersPage } from "../modules/users/UsersPage.tsx";
+import { I18nProvider, useI18n } from "../lib/i18n.tsx";
+import { useBrowserPath, useBrowserSearch } from "../lib/location.ts";
+import { safeNext } from "../lib/validate.ts";
+import { AppProvider, useApp } from "./state.tsx";
+
+/** Page of each module (spec 0034); a module the edition lacks answers with the missing-module page. */
+const MODULE_ROUTES = [
+  ["/inventory", ofEdition("inventory", InventoryPage)],
+  ["/users", ofEdition("user", UsersPage)],
+  ["/doctor", ofEdition("doctor", DoctorPage)],
+  ["/logs", ofEdition("logs", LogsPage)],
+  ["/tailscale", ofEdition("tailscale", TailscalePage)],
+  ["/machine", ofEdition("machine", MachinePage)],
+  ["/about", ofEdition("about", AboutPage)],
+  ["/qemu", ofEdition("qemu", QemuPage)],
+  ["/docker", ofEdition("docker", DockerPage)],
+] as const;
+
+function BootSkeleton() {
+  const { t } = useI18n();
+  return (
+    <div role="status" aria-label={t("app.loading")} className="grid min-h-dvh grid-rows-[var(--topbar)_minmax(0,1fr)] lg:grid-cols-[var(--sidebar)_minmax(0,1fr)]">
+      <div className="border-b border-rule bg-paper-2 lg:col-span-2" />
+      <div className="hidden flex-col gap-2 border-r border-rule bg-paper-2 p-3 lg:flex">
+        {Array.from({ length: 8 }, (_, index) => (
+          <Skeleton key={index} className="h-9" />
+        ))}
+      </div>
+      <div className="flex flex-col gap-6 p-6">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-40" />
+      </div>
+    </div>
+  );
+}
+
+function Unreachable() {
+  const { t } = useI18n();
+  const { refresh } = useApp();
+  return (
+    <main className="grid min-h-dvh place-items-center p-6">
+      <ErrorNote message={t("app.unreachable")} hint={t("app.unreachableHint")} retryLabel={t("app.retry")} onRetry={() => void refresh()} />
+    </main>
+  );
+}
+
+function Screens() {
+  const { boot, session, expired, lostAt } = useApp();
+  const [path] = useLocation();
+  const search = useSearch();
+
+  useEffect(() => {
+    document.title = "SetupVibe";
+  }, []);
+
+  if (boot === "loading") return <BootSkeleton />;
+  if (boot === "error" || !session) return <Unreachable />;
+
+  if (session.setupRequired) return path === "/setup" ? <SetupPage /> : <Redirect to="/setup" replace />;
+  if (!session.authenticated) {
+    if (path === "/login") return <LoginPage />;
+    if (path === "/setup") return <Redirect to="/login" replace />;
+    const from = expired && lostAt ? lostAt : `${path}${search ? `?${search}` : ""}`;
+    return <Redirect to={from === "/" ? "/login" : `/login?next=${encodeURIComponent(from)}`} replace />;
+  }
+  if (path === "/login") return <Redirect to={safeNext(new URLSearchParams(search).get("next"))} replace />;
+  if (path === "/setup") return <Redirect to="/" replace />;
+
+  return (
+    <AppShell>
+      <Switch>
+        <Route path="/" component={DashboardPage} />
+        <Route path="/settings" component={SettingsPage} />
+        {MODULE_ROUTES.map(([path, page]) => (
+          <Route key={path} path={path} component={page} />
+        ))}
+        <Route component={ModulePage} />
+      </Switch>
+    </AppShell>
+  );
+}
+
+export function App() {
+  return (
+    <I18nProvider>
+      <AppProvider>
+        <Router hook={useBrowserPath} searchHook={useBrowserSearch}>
+          <Screens />
+        </Router>
+      </AppProvider>
+    </I18nProvider>
+  );
+}

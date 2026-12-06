@@ -30,7 +30,8 @@ Funciona em Claude Code, Codex e Antigravity. A fonte fica em `.agents/skills/se
 6. **Dois idiomas, mesma estrutura.** pt-BR e inglês têm os mesmos títulos, as mesmas tabelas e os mesmos exemplos. Commands, options, caminhos, variáveis e nomes de campo não são traduzidos.
 7. **Mudou o produto, mudou a documentação no mesmo trabalho.** Uma alteração de command, option, tool, tela, tecla, chave, exit code ou variável só está pronta com a referência das edições afetadas, o mapa e os guias atualizados, e com a cobertura em 100%.
 8. **Print gerado e em dia.** As telas da TUI aparecem na documentação por prints de `bun run screenshots`. Tela, texto, tema ou dado de exemplo alterado pede print regenerado no mesmo trabalho; o teste de frescor acusa o que ficou velho.
-9. **Nada fora do que existe.** Não documente command planejado, comportamento de outra versão nem detalhe de laboratório. O que só máquina real confirma é dito assim, em Limites.
+9. **TUI e web juntas.** Tudo o que a TUI de uma edição mostra ou faz existe na interface web dessa edição, e o inverso. Uma tela, ação ou dado novo é documentado nas duas no mesmo trabalho, com o print de cada uma.
+10. **Nada fora do que existe.** Não documente command planejado, comportamento de outra versão nem detalhe de laboratório. O que só máquina real confirma é dito assim, em Limites.
 
 ## Passos
 

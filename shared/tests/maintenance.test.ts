@@ -33,6 +33,7 @@ import { digest } from "../state/checksum";
 const development = developmentJson as Inventory;
 
 describe("doctor findings", () => {
+  // SPECSFY: SPEC-0010 AC-001 US-001 FR-001
   test("pending init fails; items, outdated and shell warn with their fix", () => {
     const f = setupvibeFindings({ inventory: development, supported: undefined, init: undefined, selection: [{ id: "go", version: "1.0.0", status: "fail" }], home: "/h", path: "/usr/bin", exists: () => false, rcHasBlock: false });
     const byId = Object.fromEntries(f.map((x) => [x.id, x]));
@@ -43,12 +44,15 @@ describe("doctor findings", () => {
     expect(byId.shell).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0010 AC-002 US-001 FR-001
+  // SPECSFY: SPEC-0019 AC-009 US-003 FR-003
   test("after init, a missing shell block is a safe fix", () => {
     const init = { done: true, at: "", version: "2", system: "debian" as const, prerequisites: ["build-deps", "mise"] };
     const f = setupvibeFindings({ inventory: development, supported: undefined, init, selection: [], home: "/h", path: "/h/.local/bin", exists: () => true, rcHasBlock: false });
     expect(f.find((x) => x.id === "shell")).toMatchObject({ level: "warn", fix: "setupvibe shell apply", safe: true });
   });
 
+  // SPECSFY: SPEC-0010 AC-002 US-001 FR-001
   test("variant, both editions, exposed containers and other managers are reported", () => {
     const f = setupvibeFindings({
       inventory: development, supported: undefined, init: undefined, selection: [], home: "/h", path: "", exists: () => true, rcHasBlock: true,
@@ -60,10 +64,12 @@ describe("doctor findings", () => {
     expect(f.find((x) => x.id === "other-node")!.text).toContain("/usr/bin/node");
   });
 
+  // SPECSFY: SPEC-0010 AC-002 US-001 FR-001
   test("docker ps lines bound to every interface are exposed", () => {
     expect(parseExposed("web 0.0.0.0:80->80/tcp, :::80->80/tcp\ndb 127.0.0.1:5432->5432/tcp\nworker \napi [::]:8080->8080/tcp")).toEqual(["web 0.0.0.0:80->80/tcp, :::80->80/tcp", "api [::]:8080->8080/tcp"]);
   });
 
+  // SPECSFY: SPEC-0012 AC-002 US-001 FR-001
   test("SetupVibe 1 leftovers are reported (spec section 16)", () => {
     const present = new Set(["/h/.local/go", "/h/.npm-global"]);
     expect(legacyFindings((p) => present.has(p), "/h").map((x) => x.id)).toEqual(["legacy-go", "legacy-npm-global"]);
@@ -71,6 +77,7 @@ describe("doctor findings", () => {
 });
 
 describe("config export", () => {
+  // SPECSFY: SPEC-0010 AC-008 US-003 FR-003 NFR-002
   test("produces an answers file without secrets", () => {
     const a = exportAnswers({ edition: "linux", user: "deploy", gitName: "Ana", gitEmail: "ana@example.com", selection: [{ id: "node", version: "1" }, { id: "go", version: "1" }] });
     expect(a).toEqual({ schemaVersion: 1, edition: "linux", user: "deploy", git: { name: "Ana", email: "ana@example.com" }, profile: "none", only: ["go", "node"] });
@@ -78,6 +85,7 @@ describe("config export", () => {
 });
 
 describe("upgrade assets", () => {
+  // SPECSFY: SPEC-0010 AC-004 US-002 FR-002 NFR-001
   test("match the release names", () => {
     expect(upgradeAsset("setupvibe", "linux", "x64")).toBe("setupvibe-linux-x64");
     expect(upgradeAsset("setupvibe", "darwin", "arm64")).toBe("setupvibe-darwin-arm64");
@@ -88,6 +96,7 @@ describe("upgrade assets", () => {
 });
 
 describe("report", () => {
+  // SPECSFY: SPEC-0010 AC-007 US-003 FR-003 NFR-002
   test("Markdown with doctor, items and the last run, secrets masked", () => {
     process.env.GH_TOKEN = "ghp_secret_value";
     const md = reportMarkdown({
@@ -111,6 +120,7 @@ describe("report", () => {
 });
 
 describe("self uninstall", () => {
+  // SPECSFY: SPEC-0010 AC-009 US-003 FR-003
   test("removes only SetupVibe state, never backups or Portainer data", () => {
     const steps = selfUninstallSteps({ dataDir: "/h/.setupvibe", binaries: ["/h/.local/bin/setupvibe", "/usr/local/bin/setupvibe"], keepData: false, user: "u", sudoersExists: true });
     const cmds = steps.map((s) => describeCmd(s.commands[0]!));
@@ -123,6 +133,7 @@ describe("self uninstall", () => {
     for (const kept of ["backups", "portainer", "bin", "portainer_data"]) expect(MANAGED_DATA).not.toContain(kept);
   });
 
+  // SPECSFY: SPEC-0010 AC-009 US-003 FR-003
   test("--keep-data removes only the shell files", () => {
     const steps = selfUninstallSteps({ dataDir: "/h/.setupvibe", binaries: [], keepData: true, user: "u", sudoersExists: false });
     expect(steps.map((s) => describeCmd(s.commands[0]!))).toEqual(["rm -rf /h/.setupvibe/shell"]);
@@ -130,6 +141,7 @@ describe("self uninstall", () => {
 });
 
 describe("ssh copy-id", () => {
+  // SPECSFY: SPEC-0010 AC-010 US-004 FR-004 NFR-002
   test("targets, key choice and the remote script that never sees the key in argv", () => {
     for (const ok of ["deploy@203.0.113.10", "host.example.com", "root@[2001:db8::1]"]) expect(SSH_TARGET.test(ok), ok).toBe(true);
     for (const bad of ["bad@@x", "a b", "$(rm)"]) expect(SSH_TARGET.test(bad), bad).toBe(false);
@@ -157,12 +169,14 @@ describe("commands", () => {
     return { code: p.exitCode, stdout: p.stdout.toString() };
   };
 
+  // SPECSFY: SPEC-0014 AC-003 US-001 FR-001
   test("docs replaces the old skill command for the embedded documentation", () => {
     const r = run(["docs", "exit-codes"]);
     expect(r.code).toBe(0);
     expect(r.stdout).toContain("UNSUPPORTED_SYSTEM");
   });
 
+  // SPECSFY: SPEC-0010 AC-001 US-001 FR-001
   test("doctor --json reports runtime and SetupVibe findings", () => {
     const r = run(["doctor", "--json"]);
     expect(r.code).toBe(ExitCode.CONFIG);
@@ -171,6 +185,7 @@ describe("commands", () => {
     expect(data.findings.map((f: { id: string }) => f.id)).toContain("init");
   });
 
+  // SPECSFY: SPEC-0010 AC-008 US-003 FR-003 NFR-002
   test("config export writes an answers file that config import accepts", () => {
     const file = join(home, "answers.json");
     expect(run(["config", "export", file]).code).toBe(0);
@@ -178,12 +193,14 @@ describe("commands", () => {
     expect(run(["config", "import", file, "--dry-run"]).code).toBe(ExitCode.CONFIG);
   });
 
+  // SPECSFY: SPEC-0010 AC-007 US-003 FR-003 NFR-002
   test("report prints Markdown", () => {
     const r = run(["report"]);
     expect(r.code).toBe(0);
     expect(r.stdout).toContain("# SetupVibe report");
   });
 
+  // SPECSFY: SPEC-0010 AC-009 US-003 FR-003
   test("self uninstall needs --yes without a terminal and previews with --dry-run", () => {
     expect(run(["self", "uninstall"]).code).toBe(ExitCode.USAGE);
     const r = run(["self", "uninstall", "--dry-run", "--json"]);
@@ -191,10 +208,13 @@ describe("commands", () => {
     expect(JSON.stringify(JSON.parse(r.stdout).data.steps)).toContain(join(home, "config.json"));
   });
 
+  // SPECSFY: SPEC-0010 AC-012 US-004 FR-004
   test("ssh copy-id rejects invalid targets", () => {
     expect(run(["ssh", "copy-id", "bad@@x"]).code).toBe(ExitCode.USAGE);
   });
 
+  // SPECSFY: SPEC-0010 AC-011 US-004 FR-004
+  // SPECSFY: SPEC-0020 AC-001 US-001 FR-001 NFR-001
   test("skill passes its arguments to the installed skills CLI", () => {
     // A fake skills in the user's ~/.local/bin keeps the test off the network
     // (the npx fallback downloaded the package and timed out on CI).
@@ -218,6 +238,7 @@ describe("commands", () => {
 });
 
 describe("documentation languages", () => {
+  // SPECSFY: SPEC-0014 AC-001 US-001 FR-001
   test("SETUPVIBE_LANG wins, then a pt* LANG means Portuguese, anything else English", async () => {
     const { docsLanguage } = await import("../core/app/edition");
     expect(docsLanguage({ SETUPVIBE_LANG: "en", LANG: "pt_BR.UTF-8" })).toBe("en");
@@ -226,6 +247,8 @@ describe("documentation languages", () => {
     expect(docsLanguage({})).toBe("en");
   });
 
+  // SPECSFY: SPEC-0014 AC-002 US-001 FR-001
+  // SPECSFY: SPEC-0020 AC-002 US-001 FR-001 NFR-001
   test("both editions embed Portuguese and English with the same sections", async () => {
     const { edition } = await import("../core/app/edition");
     const docs = edition().docs;
@@ -252,6 +275,7 @@ describe("windows and migration details", () => {
     expect(selfUninstallSteps({ dataDir: "/h/.setupvibe", binaries: [], keepData: true, user: "u", sudoersExists: false }).some((s) => s.id === "wslconfig")).toBe(false);
   });
 
+  // SPECSFY: SPEC-0011 AC-006 US-002 FR-002
   test("doctor reports a pending restart and the WSL firewall", () => {
     const f = setupvibeFindings({ inventory: development, supported: undefined, init: undefined, selection: [], home: "/h", path: "", exists: () => true, rcHasBlock: true, rebootPending: true, wslOnWindows: true });
     expect(f.find((x) => x.id === "reboot")!.level).toBe("warn");
@@ -260,12 +284,14 @@ describe("windows and migration details", () => {
 });
 
 describe("doctor: PHP with incomplete GD (spec 0022)", () => {
+  // SPECSFY: SPEC-0022 AC-008 US-003 FR-003
   test("the finding names what is missing and points to doctor --fix", () => {
     const f = phpGdFinding({ version: "8.6.0", missing: ["JPEG", "WebP"] });
     expect(f).toMatchObject({ id: "php-gd", level: "warn", fix: "setupvibe doctor --fix", safe: true, params: { version: "8.6.0", list: "JPEG, WebP" } });
     expect(f.text).toBe("PHP 8.6.0 was built without JPEG, WebP in GD");
   });
 
+  // SPECSFY: SPEC-0022 AC-008 US-003 FR-003
   test("setupvibeFindings shows php-gd and leaves php out of the reinstall list", () => {
     const base = { inventory: development, supported: undefined, init: undefined, home: "/h", path: "", exists: () => true, rcHasBlock: true };
     const selection = [{ id: "php", version: "8.6.0", status: "fail" as const }, { id: "go", version: "1.0.0", status: "fail" as const }];
@@ -277,6 +303,7 @@ describe("doctor: PHP with incomplete GD (spec 0022)", () => {
     expect(complete.find((x) => x.id === "items")!.fix).toBe("setupvibe install php go --force");
   });
 
+  // SPECSFY: SPEC-0022 AC-008 US-003 FR-003
   test("phpGdState runs the probe with the PHP that mise installed", () => {
     const home = mkdtempSync(join(tmpdir(), "sv-gd-"));
     const saved = process.env.MISE_DATA_DIR;
@@ -301,6 +328,7 @@ describe("doctor: PHP with incomplete GD (spec 0022)", () => {
 });
 
 describe("doctor: php-gd in the TUI", () => {
+  // SPECSFY: SPEC-0022 AC-008 US-003 FR-003
   test("the finding text is translated and the fix command stays as is", async () => {
     const { tr } = await import("../tui/i18n");
     expect(tr("finding.php-gd.warn", { version: "8.6.0", list: "JPEG" }, "pt-BR")).toBe("o PHP 8.6.0 foi compilado sem JPEG no GD");
@@ -382,6 +410,7 @@ describe("upgrade with a temporary profile", () => {
     return spyOn(globalThis, "fetch").mockImplementation(Object.assign(respond, { preconnect: () => {} }));
   }
 
+  // SPECSFY: SPEC-0010 AC-005 US-002 FR-002 NFR-001
   test("an unavailable manifest keeps the cache and the executable", async () => {
     using network = fakeNetwork();
     replies.delete(VERSION_MANIFEST_URL);
@@ -396,6 +425,7 @@ describe("upgrade with a temporary profile", () => {
     expect(readFileSync(target, "utf8")).toBe("installed version");
   });
 
+  // SPECSFY: SPEC-0010 AC-004 US-002 FR-002 NFR-001
   test("the check uses the saved channel, accepts an explicit one and refuses to replace a source run", async () => {
     using network = fakeNetwork();
     writeFileSync(join(state, "config.json"), JSON.stringify({ schemaVersion: 1, channel: "beta" }));
@@ -407,6 +437,8 @@ describe("upgrade with a temporary profile", () => {
     expect(readFileSync(target, "utf8")).toBe("installed version");
   });
 
+  // SPECSFY: SPEC-0006 AC-008 US-003 FR-003 NFR-001
+  // SPECSFY: SPEC-0010 AC-005 US-002 FR-002 NFR-001
   test("a missing or wrong checksum is refused and only the right hash replaces the executable", async () => {
     using network = fakeNetwork();
     const sums = base + "/SHA256SUMS";
@@ -426,6 +458,7 @@ describe("upgrade with a temporary profile", () => {
     expect(readFileSync(target, "utf8")).toBe(published);
   });
 
+  // SPECSFY: SPEC-0010 AC-005 US-002 FR-002 NFR-001
   test("a failed replacement removes the temporary file and keeps the folder", async () => {
     using network = fakeNetwork();
     process.execPath = state;
@@ -436,6 +469,8 @@ describe("upgrade with a temporary profile", () => {
     expect(existsSync(join(dir, ".setupvibe.upgrade-" + process.pid))).toBe(false);
   });
 
+  // SPECSFY: SPEC-0006 AC-008 US-003 FR-003 NFR-001
+  // SPECSFY: SPEC-0010 AC-006 US-002 FR-002 NFR-001
   test("the last unsigned tag skips the bundle and the first signed tag requires it", async () => {
     using network = fakeNetwork();
     const fake = join(dir, "cosign");
@@ -445,6 +480,8 @@ describe("upgrade with a temporary profile", () => {
     expect(requests).toEqual([base + "/SHA256SUMS.sigstore.json"]);
   });
 
+  // SPECSFY: SPEC-0006 AC-008 US-003 FR-003 NFR-001
+  // SPECSFY: SPEC-0010 AC-006 US-002 FR-002 NFR-001
   test.skipIf(process.platform === "win32")("cosign checks the sums and the bundle against the exact tag, and its verdict controls the replacement", async () => {
     using network = fakeNetwork();
     cosign = join(dir, "cosign");

@@ -13,6 +13,7 @@ describe("icons", () => {
     resetIcons();
   });
 
+  // SPECSFY: SPEC-0007 AC-011 US-004 FR-004 NFR-001
   test("Nerd Font glyphs by default, plain symbols with SETUPVIBE_ICONS=0", () => {
     resetIcons();
     expect(iconsEnabled()).toBe(true);
@@ -40,12 +41,14 @@ describe("fitKeys", () => {
     { key: "q", action: "quit" },
   ];
 
+  // SPECSFY: SPEC-0007 AC-011 US-004 FR-004 NFR-001
   test("everything fits on a wide terminal", () => {
     const r = fitKeys(screen, global, 300);
     expect(r.screen).toHaveLength(8);
     expect(r.global.map((p) => p.key)).toEqual(["esc", "1-7", "L", "?", "q"]);
   });
 
+  // SPECSFY: SPEC-0007 AC-011 US-004 FR-004 NFR-001
   test("on a narrow terminal help and quit stay at the end", () => {
     const r = fitKeys(screen, global, 80);
     expect(r.screen.length).toBeLessThan(8);
@@ -54,6 +57,7 @@ describe("fitKeys", () => {
 });
 
 describe("icon maps", () => {
+  // SPECSFY: SPEC-0007 AC-011 US-004 FR-004 NFR-001
   test("every plain symbol has a Nerd Font glyph too", async () => {
     const source = await Bun.file(new URL("../tui/icons.ts", import.meta.url)).text();
     const block = (name: string) => [...source.slice(source.indexOf(`const ${name}`)).split("};")[0]!.matchAll(/^\s+(\w+):/gm)].map((m) => m[1]);

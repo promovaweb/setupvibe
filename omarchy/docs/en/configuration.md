@@ -63,12 +63,15 @@ key outside the schema is accepted as text, for derived projects.
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | default CLI output format when `--json` is not given |
 | `output.colors` | boolean | `true` | `true`, `false` | ANSI colors in text output; `NO_COLOR` always disables them |
-| `tui.initialTab` | enum | `overview` | `overview` (Home), `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows and WSL), `qemu` (Omarchy) | module opened when the TUI starts; `--tab` wins |
+| `tui.initialTab` | enum | `overview` | `overview` (Home), `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows and WSL), `qemu` (Omarchy), `docker` (Remote, Omarchy, Linux and Server), `service` (Remote, Omarchy, Linux and Server) | module opened when the TUI starts; `--tab` wins |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI language; the `L` key and the `PT · EN` switch write it |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons; `false` switches to symbols every font has |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clicks on cards, items, buttons and keys, and the wheel to scroll |
 | `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI palette; the `T` key and the header icon switch it and write here |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | writes `cco`, `cxo`, `oco`, `cx` and `oc`, which start the agents without prompts; run `{{bin}} shell apply` afterwards |
+| `service.host` | string | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. |
+| `service.port` | number | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). |
+| `service.directories` | string | `""` (empty) | absolute paths separated by commas | folders whose size the service measures every 10 minutes; a relative path exits with `CONFIG` (3). |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reserved for derived projects; the binary sends nothing |
 
 For a boolean, `config set` accepts `true`/`false`, `yes`/`no`, `1`/`0` and
@@ -256,6 +259,7 @@ response.
 | `SETUPVIBE_CA_FILE` | corporate CA bundle; the binary exports it to `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `CURL_CA_BUNDLE`, `REQUESTS_CA_BUNDLE`, `GIT_SSL_CAINFO` and `PIP_CERT` |
 | `SETUPVIBE_CACHE_DIR` | single download folder; the binary exports `MISE_CACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR` and `HOMEBREW_CACHE` |
 | `SETUPVIBE_VERBOSE` | `1` shows the full output of every command, like `--verbose` |
+| `SETUPVIBE_SUDO_FD` | internal to the web service of the `remote`, `linux` and `omarchy` editions (spec 0036): number of the inherited descriptor that carries the sudo password typed in the web; the binary reads it once, closes it and removes the variable, which never carries the password; only 3 or higher is accepted; do not set it by hand |
 | `NODE_EXTRA_CA_CERTS` | set by the binary from `SETUPVIBE_CA_FILE`; you do not fill it |
 | `MISE_CACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR`, `HOMEBREW_CACHE` | set by the binary from `SETUPVIBE_CACHE_DIR` |
 
@@ -329,3 +333,30 @@ With a warm cache, a download pinned in the inventory installs without network.
 `--verbose` shows every `argv` and the full output, without masking what the
 command itself prints. To investigate a network failure, start with `doctor`: it
 runs the runtime checks and shows what is missing.
+
+## Service account and permissions
+
+The service (`{{bin}} service run`) has a single account per installation,
+kept in `~/.setupvibe/service.db`, not in `settings.json`. That is why the
+permissions do not appear in `config list` and do not change with
+`config set`.
+
+On the first start without an account, the service creates a setup code of 10
+characters in two groups (`K7Q2M-9XH4P`) and shows it once on standard output;
+`{{bin}} service status` repeats the code while the account does not exist. The
+account creation screen asks for that code, the username (3 to 32 characters in
+`[a-z0-9._-]`), the password (12 to 256 characters) and both permissions. The
+code never appears in an HTTP answer or in the log, and it is gone once the
+account exists.
+
+| Permission | Default | Where it changes | Effect |
+| --- | --- | --- | --- |
+| `apiEnabled` | off until the account exists | account creation and the web settings (`PATCH /api/v1/settings`) | on, the API accepts `Authorization: Bearer svk_...`; off, every call with the key gets 403 `api_disabled` and the web keeps working through the session. |
+| `dockerEnabled` | off until the account exists | account creation and the web settings | on, the collector and the Docker routes use the socket from the next cycle; off, the socket gets no connection at all. |
+
+What the database keeps: the argon2id hash of the password, the SHA-256 digest
+of each session and of the API key, the 8-character key prefix and the access
+events (`auth_events`, 30 days). The password, the session token and the full
+key are never stored. A session lasts 7 days without use and 30 days at most,
+in the `setupvibe_session` cookie (`HttpOnly`, `SameSite=Strict`). Forgotten
+password: `{{bin}} service reset-password`, on the terminal of the machine.

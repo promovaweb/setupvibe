@@ -29,6 +29,7 @@ function setup(options: { defaultEdition?: EditionId; resolved?: EditionId; refu
 }
 
 describe("registration", () => {
+  // SPECSFY: SPEC-0023 AC-016 US-006 FR-006
   test("none of the six with Linux or Server; each edition gets only its own", () => {
     const names = (id?: EditionId) => Object.keys(setup({ defaultEdition: id }).handlers).sort();
     expect(names("linux")).toEqual([]);
@@ -45,6 +46,7 @@ describe("registration", () => {
 });
 
 describe("wsl_distro", () => {
+  // SPECSFY: SPEC-0023 AC-017 US-006 FR-006 NFR-001
   test("writes start from the real --dry-run of the WSL edition, also from the Windows edition", async () => {
     const { calls, call } = setup({ defaultEdition: "windows" });
     const r = await call("wsl_distro", { operation: { action: "install", name: "Debian" } });
@@ -56,6 +58,7 @@ describe("wsl_distro", () => {
     expect(calls.at(-1)).toEqual(["wsl", "doctor"]);
   });
 
+  // SPECSFY: SPEC-0023 AC-017 US-006 FR-006 NFR-001
   test("applying needs confirm, and removing needs confirm_name equal to the name", async () => {
     const { calls, call } = setup({ defaultEdition: "wsl" });
     expect(await call("wsl_distro", { operation: { action: "install", name: "Debian", dry_run: false } })).toMatchObject({ ok: false, exitCode: 2 });
@@ -114,6 +117,7 @@ describe("omarchy_qemu", () => {
     expect(calls.at(-1)).toEqual(["omarchy", "qemu", "vm", "list"]);
   });
 
+  // SPECSFY: SPEC-0023 AC-018 US-006 FR-006
   test("invalid names, unknown keys and an edition outside the tool are refused before the CLI", async () => {
     const { calls, call } = setup({ resolved: "remote" });
     expect(await call("omarchy_qemu", { operation: { action: "status", name: "../etc" } })).toMatchObject({ exitCode: 2 });
@@ -122,6 +126,7 @@ describe("omarchy_qemu", () => {
     expect(calls).toHaveLength(0);
   });
 
+  // SPECSFY: SPEC-0023 AC-018 US-006 FR-006
   test("a host refusal, such as Windows Server, comes out with 11 before the CLI", async () => {
     const { calls, call } = setup({ defaultEdition: "windows", refusal: "Windows Server is not supported." });
     expect(await call("wsl_distro", { operation: { action: "list" } })).toMatchObject({ ok: false, exitCode: 11, error: { message: "Windows Server is not supported." } });
@@ -189,11 +194,15 @@ describe("edition tools in the main registry (registry)", () => {
     return { handlers, calls, resources, catalog };
   }
 
+  // SPECSFY: SPEC-0011 AC-011 US-004 FR-004
+  // SPECSFY: SPEC-0016 AC-015 US-005 FR-005
+  // SPECSFY: SPEC-0026 AC-006 US-002 FR-002 NFR-001
   test("the edition field no longer names Desktop as the Windows and macOS default", () => {
     expect(editionInput.description).toContain("native edition");
     expect(editionInput.description).not.toContain("Desktop on Windows");
   });
 
+  // SPECSFY: SPEC-0016 AC-015 US-005 FR-005
   test("Omarchy and WSL list their edition tools next to the common ones", () => {
     expect(Object.keys(registry("omarchy").handlers)).toEqual(expect.arrayContaining(["omarchy_qemu", "omarchy_pack", "edition_skills", "edition_ecosystem", "health"]));
     const wsl = registry("wsl").handlers;

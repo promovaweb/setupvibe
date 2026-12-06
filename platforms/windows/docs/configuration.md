@@ -42,12 +42,15 @@ servem noutra edição; a coluna Efeito diz o que vale no Windows.
 | --- | --- | --- | --- | --- |
 | `output.format` | `enum` | `text` | `text`, `json` | formato padrão da saída quando `--json` não é passado |
 | `output.colors` | `boolean` | `true` | `true`, `false` | cores ANSI na saída de texto; `NO_COLOR` sempre desliga |
-| `tui.initialTab` | `enum` | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu` | módulo aberto ao iniciar a TUI; `qemu` só existe na Omarchy e, no Windows, abre o Início |
+| `tui.initialTab` | `enum` | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `docker`, `service` | módulo aberto ao iniciar a TUI; `qemu` só existe na Omarchy e, no Windows, abre o Início |
 | `tui.language` | `enum` | `pt-BR` | `pt-BR`, `en` | idioma da TUI e do `docs` sem `--lang` |
 | `tui.icons` | `boolean` | `true` | `true`, `false` | ícones da Nerd Font; desligue sem uma Nerd Font no terminal |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | clique e roda do mouse na TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | aliases de agentes das edições Unix; sem efeito no Windows, que não tem `shell apply` |
 | `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | paleta da TUI; a tecla `T` grava aqui |
+| `service.host` | `string` | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. Só as edições Remote, Omarchy, Linux e Server usam. |
+| `service.port` | `number` | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
+| `service.directories` | `string` | `""` (vazio) | caminhos absolutos separados por vírgula | pastas cujo tamanho o serviço mede a cada 10 minutos; caminho relativo sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
 | `telemetry.enabled` | `boolean` | `false` | `true`, `false` | reservado; o binário não envia nada |
 
 ### Exemplos de `config set`
@@ -127,6 +130,7 @@ código comum lê e o kit nativo ignora.
 | `SETUPVIBE_LANG` | idioma da TUI e do `docs` (`pt-BR` ou `en`) |
 | `SETUPVIBE_ICONS` | `0` desliga os ícones da Nerd Font |
 | `SETUPVIBE_VERBOSE` | `1` mostra cada sondagem do kit e a saída completa dos passos |
+| `SETUPVIBE_SUDO_FD` | uso interno do serviço web das edições `remote`, `linux` e `omarchy` (spec 0036): número do descritor herdado que traz a senha do sudo digitada na web; o binário lê o descritor uma vez, fecha e apaga a variável, que nunca carrega a senha; aceita só 3 ou mais; não defina à mão |
 | `SETUPVIBE_MASTER_KEY` | chave mestra do cofre, 64 caracteres hexadecimais; também a chave nova de `credentials rotate-key --from-env` |
 | `SETUPVIBE_PROFILE` | perfil do `auto` (`essencial` ou `none`) |
 | `SETUPVIBE_ONLY` | IDs acrescentados pelo `auto`, separados por vírgula |

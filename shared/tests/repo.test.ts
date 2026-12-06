@@ -16,6 +16,7 @@ function sources(dir: string): string[] {
 }
 
 describe("repository URLs", () => {
+  // SPECSFY: SPEC-0001 AC-013 NFR-003
   test("the one-line installers read the v2 branch", () => {
     for (const f of ["install.sh", "install.ps1"]) {
       const text = readFileSync(join(root, f), "utf8");
@@ -24,12 +25,14 @@ describe("repository URLs", () => {
     }
   });
 
+  // SPECSFY: SPEC-0001 AC-014 NFR-003
   test("point at the v2 branch", () => {
     expect(RAW_BASE).toBe("https://raw.githubusercontent.com/promovaweb/setupvibe/v2");
     for (const url of [VERSION_MANIFEST_URL, INSTALL_SH_URL, INSTALL_PS1_URL]) expect(url.startsWith(`${RAW_BASE}/`)).toBe(true);
     expect(rawUrl("/conf/a.zsh")).toBe(`${RAW_BASE}/conf/a.zsh`);
   });
 
+  // SPECSFY: SPEC-0001 AC-015 NFR-003
   test("no v2 source file points at main or a v1 tag of the repository", () => {
     const files = [...["shared", "linux", "platforms", "server", "scripts"].flatMap((d) => sources(join(root, d))), ...["install.sh", "install.ps1", "version.json"].map((f) => join(root, f))];
     for (const file of files) {

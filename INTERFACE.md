@@ -1,0 +1,136 @@
+# Interface do projeto
+
+<!-- markdownlint-disable MD013 -->
+
+Este arquivo é a fonte canônica para construir e reaproveitar a interface.
+Atualize-o antes e depois de cada tarefa que criar ou mudar uma tela React.
+Leia `DESIGNSYSTEM.MD` antes de escolher a composição macro. Este arquivo
+registra componentes, blocos e telas locais; as regras globais de SaaS vivem em
+`DESIGNSYSTEM.MD`.
+
+## Base observada
+
+- Stack: TypeScript com Bun. A interface web fica em `web/` (React 19, Tailwind 4 pelo `bun-plugin-tailwind`, `wouter`, `lucide-react`) e entra no binário por `scripts/build-web.ts` e `shared/service/web/`.
+- Design: skill Hallmark, escopo de telas de aplicação, com a marca de `brand/` (spec 0033, DEC-009). O guia das telas é o `VIEWSPEC.md` da raiz e cada tela tem o seu `viewspec/<id>-<slug>/VIEWSPEC.md`.
+
+Confirme os manifests e as fronteiras principais antes de completar o modelo genérico.
+
+## Política de composição
+
+- Política: toda interface React é composta por componentes React.
+- Primitives previstas: shadcn/ui.
+- Composições gratuitas previstas: ReUI.
+- Na web do serviço as primitives têm o formato do shadcn/ui e são escritas sobre elementos nativos, sem Radix: a política `style-src 'self'` recusa estilo injetado (spec 0033, DEC-010). O ReUI entra com o `DataGrid` da spec 0034, se vier de lá.
+
+Confirme cada item observado pelo arquivo e uso no código antes de registrá-lo
+como existente. Para uma composição prevista sem arquivo no projeto, registre
+a pendência em `STACK.md` e planeje a incorporação.
+
+## Design system
+
+| Item | Localização ou valor | Uso no projeto |
+| --- | --- | --- |
+| Tokens e tema | `web/src/styles/app.css` (`@theme`), com a paleta de `brand/` | Papéis `paper`, `ink`, `muted`, `rule`, `accent`, `focus`, `ok`, `warn`, `error`; claro, escuro e o do sistema por `data-theme` |
+| Fontes | `web/src/styles/fonts.css` | Manrope e Inter servidas pelo binário, anexadas ao CSS depois do bundle |
+| Textos | `web/src/i18n/web-messages.ts` e `messages.gen.json` | pt-BR e en; os textos da TUI vêm de `shared/tui/i18n.ts` |
+| Configuração shadcn/ui | Sem `components.json` | Primitives escritas à mão em `web/src/components/ui/` |
+| Registry ReUI | A mapear | Itens gratuitos `@reui/c-*` |
+| PageHeader compartilhado | `DESIGNSYSTEM.MD` | Um componente reutilizável para lista, detalhe, criação e edição |
+| Padrão de dashboard | `DESIGNSYSTEM.MD` | `PageHeader`, filtros, `KPI`, visualização principal e investigação detalhada |
+| Padrão de linha | `DESIGNSYSTEM.MD` | `DataGrid` em largura total e coluna `ID`, com links e ações definidos pelo Contrato CRUD |
+| Padrão de formulário | `DESIGNSYSTEM.MD` | Seções, coluna de contexto e painel em duas colunas responsivas |
+| Padrão de contexto | `DESIGNSYSTEM.MD` | `Breadcrumb` em todas as telas, com equipe, módulo e tela atual |
+| Primitives compartilhadas | `web/src/components/ui/` | `button`, `field`, `switch`, `dialog`, `misc` |
+| Composições de domínio | `web/src/features/` e `web/src/components/shell/` | Uma pasta por tela; a casca é compartilhada |
+
+## Blocos criados e reaproveitáveis
+
+Registre todos os blocos criados no projeto, inclusive os internos de uma
+feature. Um bloco é um componente React com responsabilidade própria, como
+grade, formulário, filtro, cabeçalho, cartão, diálogo, painel lateral, estado
+vazio, upload ou ação em lote.
+
+| Bloco | Tipo | Arquivo | Origem | Finalidade e API pública | Estados e acessibilidade | Consumidores | Reaproveitar ou estender |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Button | Primitive | web/src/components/ui/button.tsx | formato shadcn/ui | `variant` primary, outline, ghost, danger; `size` md, icon; `busy` | Foco visível, `aria-busy`, desabilitado | Todas as telas | Uma ação `primary` por tela ou diálogo |
+| Field, Input, Select, Label | Primitive | web/src/components/ui/field.tsx | formato shadcn/ui | `Field` recebe `label`, `help`, `error` e entrega `id`, `aria-describedby`, `aria-invalid` | Linha de ajuda ou erro reservada; erro ligado ao campo | SetupForm, LoginForm, PasswordForm, EditionCard, TopBar | Todo campo de formulário |
+| Switch | Primitive | web/src/components/ui/switch.tsx | próprio (checkbox nativo) | `checked`, `onChange`, `label`, `help`, `stateText` | `role="switch"`, teclado nativo | SetupForm, AccessToggles | Liga e desliga com efeito imediato ou confirmado |
+| Dialog, AlertDialog | Primitive | web/src/components/ui/dialog.tsx | próprio (`<dialog>` nativo) | `open`, `onClose`, `title`, `variant` center ou sheet; `AlertDialog` com `confirmLabel` e `onConfirm` | Foco preso e devolvido, `Esc` fecha, `alertdialog` na confirmação | AppShell, ShortcutsDialog, AccessToggles, SecretCard, SecretRevealDialog, EditionCard | Confirmação e conteúdo modal; não há toast |
+| Panel, PanelHeader, StateBadge, Skeleton, Meter, ErrorNote, Segmented, DropdownMenu | Primitive | web/src/components/ui/misc.tsx | próprio | Painel com título; estado com símbolo, cor e palavra; medidor; erro com "Tentar de novo"; rádios segmentados; menu | Estados carregando e erro; `role` de grupo, menu e status | Painel, Configurações, casca | Regiões de dados e seus quatro estados |
+| AppShell | Composição | web/src/components/shell/AppShell.tsx | próprio | `children`; lê `useApp()` | Atalhos da TUI, link para o conteúdo, menu em painel no celular | App.tsx | Toda rota autenticada |
+| AppSidebar | Composição | web/src/components/shell/AppSidebar.tsx | próprio | `items`, `collapsed`, `onNavigate` | `aria-current`, tecla ao lado do rótulo, Docker desabilitado com palavra | AppShell | Navegação principal |
+| TopBar | Composição | web/src/components/shell/TopBar.tsx | próprio | Trilha, edição, conexão, idioma, tema e conta | `banner`, menu da conta por teclado | AppShell | Faixa superior |
+| PageHeader | Composição | web/src/components/shell/PageHeader.tsx | próprio | `title`, `description`, `actions` | Único `h1` da tela | DashboardPage, SettingsPage, ModulePage | Cabeçalho de toda tela; a spec 0034 reutiliza este |
+| ShortcutsDialog | Composição | web/src/components/shell/ShortcutsDialog.tsx | próprio | `open`, `onClose`, `moduleKeys` | Diálogo com as teclas do módulo antes das globais | AppShell | Ajuda de teclado (`?`) |
+| ConnectionBadge | Composição | web/src/components/shell/ConnectionBadge.tsx | próprio | `state` do WebSocket | `role="status"`, símbolo, cor e palavra | TopBar | Estado da conexão ao vivo |
+| AuthLayout, PasswordInput | Domínio | web/src/features/auth/ | próprio | Moldura das telas sem sessão; campo de senha com mostrar e ocultar | `aria-pressed` no botão do olho | SetupPage, LoginPage, PasswordForm | Telas de conta |
+| SetupForm | Domínio | web/src/features/setup/SetupForm.tsx | próprio | `onCreated`; valida pelas regras de `lib/validate.ts` | Erro por campo, foco no primeiro inválido, ocupado | SetupPage | Primeira execução |
+| LoginForm | Domínio | web/src/features/auth/LoginForm.tsx | próprio | `onSignedIn`; trata 401 e 429 | Mesma frase para credencial errada, espera do `Retry-After` | LoginPage | Entrar |
+| LiveGauges | Domínio | web/src/features/dashboard/LiveGauges.tsx | próprio | Leitura de `stats/live` e do tópico `stats` | Carregando, erro, última leitura quando a conexão cai | DashboardPage | CPU, memória, disco e rede agora |
+| HistoryChart | Domínio | web/src/features/dashboard/HistoryChart.tsx | próprio (SVG) | Métrica e período pela URL; `PERIODS` | Carregando, vazio, erro; `role="img"` com resumo | DashboardPage | Séries de 6 horas e 7 dias |
+| NextStepBanner, ModuleCards | Domínio | web/src/features/dashboard/ | próprio | `Overview` de `shared/overview.ts` | Carregando, erro; cartão sem resumo convida a abrir | DashboardPage | Próximo passo e resumo por módulo, iguais aos da TUI |
+| PasswordForm, AccessToggles, SecretCard, SecretRevealDialog, EditionCard | Domínio | web/src/features/settings/ | próprio | Cada um chama a sua rota e devolve o retorno ao lado do controle | Confirmação, ocupado, erro, sucesso; segredo mostrado uma vez | SettingsPage | Seções das Configurações |
+| DataGrid | Composição | web/src/components/data/DataGrid.tsx | `@tanstack/react-table` 8 (lógica), marcação própria | `rows`, `columns`, `rowId`, `label`, `href` (linha como link), `selection`, `actions`, `detail`; coluna `wide` some no celular | `role="grid"` com nome, ordenação por botão no cabeçalho, seleção com rótulo por linha, rolagem lateral só dentro da tabela; `GridSkeleton` para o carregamento | Inventário, Usuários, Logs, Tailscale, Máquina, QEMU, Docker | Reaproveitar em toda listagem; sem rolagem virtual, porque as listas são pequenas |
+| DetailPanel | Composição | web/src/components/data/DetailPanel.tsx | próprio | `title`, `onClose`, `children`; painel lateral no desktop e folha no celular | `complementary` com nome, `Esc` fecha, foco volta à linha | Inventário, Usuários, Tailscale, QEMU, Docker | Reaproveitar para o detalhe aberto pela linha |
+| OperationDialog, useOperation | Composição | web/src/components/operation/OperationDialog.tsx, useOperation.ts | próprio | `ask` com `title`, `request` (`command`, `args`, `options`, `secret`), `done`, `summary`, `expected` (exit codes que são resposta); fases plano, confirmação, progresso e resultado sobre `POST /api/v1/operations` e o tópico `operations` | Plano com passos e comando equivalente copiável, recusa com o motivo do serviço, 409 `locked` com a operação em curso, progresso com `aria-live`, resultado com `data-result`; retoma depois de reconectar | Todos os módulos com ação | Única porta de ação da web: nenhuma tela chama outro caminho |
+| SudoPasswordField | Composição | web/src/components/operation/SudoPasswordField.tsx | próprio, sobre `Field` e `Input` | `value`, `onChange`, `error`, `focusKey`, `again`, `disabled`, `onSubmit`; aparece no plano quando `plan.sudo.required` e não `passwordless` (spec 0036), com o aviso de conexão insegura de `GET /api/v1/settings` acima do campo | `type=password`, `autocomplete=off`, foco ao abrir e depois de cada recusa, erro ligado ao campo e anunciado por `role="alert"`, Enter confirma; a senha não vai para a URL nem para o armazenamento do navegador e o campo esvazia a cada envio | OperationDialog | Reaproveitar só dentro do diálogo de operação |
+| RemoveAction | Composição | web/src/components/operation/RemoveAction.tsx | próprio | `kind`, `id`, `name`, `request`; confirmação com a consequência antes do plano | `alertdialog`, botão de perigo, foco no cancelar | Inventário, Docker | Reaproveitar para toda remoção |
+| RegionState (LoadingRegion, EmptyRegion, ErrorRegion, Titled) | Composição | web/src/components/state/RegionState.tsx | próprio | Os quatro estados de uma região: carregando, vazio, erro com nova tentativa e pronto; `Titled` dá título visível à tabela | `aria-busy`, `role="status"` ou `alert`, texto que diz o que fazer | Todos os módulos | Reaproveitar em toda região que lê o serviço |
+| StatusBadge | Primitive | web/src/components/state/StatusBadge.tsx | próprio | `status` do item, da conta, da VM ou do contêiner | Símbolo, cor e palavra, nunca só cor | Inventário, Usuários, Doctor, Logs, QEMU, Docker | Reaproveitar para estado de linha |
+| FilterBar | Composição | web/src/components/state/FilterBar.tsx | próprio | Busca e opções gravadas na URL (`?q=`, `?filter=`) | Campo com rótulo, grupo de opções com nome | Inventário, Usuários, Logs | Reaproveitar em listagem com filtro |
+| CopyButton | Primitive | web/src/components/ui/copy.tsx | próprio | `value`, `label`; copia e anuncia | Anúncio `aria-live`, mensagem quando a cópia falha | OperationDialog, Tailscale, Sobre, Configurações | Reaproveitar para todo valor copiável |
+| QrCode | Primitive | web/src/components/ui/qr.tsx | `qrcode-generator` | `value`, `label`; SVG gerado no navegador | `role="img"` com nome; o endereço também aparece em texto | Tailscale (login por URL) | Reaproveitar para endereço lido pelo celular |
+| Telas dos módulos | Domínio | web/src/modules/ (`inventory/`, `users/`, `doctor/`, `logs/`, `tailscale/`, `machine/`, `about/`, `qemu/`, `docker/`) | próprio | Uma pasta por módulo, com a página, o modelo e as peças próprias (`CategoryList`, `InventoryGrid`, `ItemDetail`, `UserChecklist`, `AccountsGrid`, `AccountDetail`, `CreateUserForm`, `GrantSudoDialog`, `NetcheckPanel`, `VmForm`, `collections`) | Quatro estados por região; ações só por OperationDialog | As rotas de `web/src/app/App.tsx` | Estender dentro da pasta do módulo |
+| MissingModule, ofEdition | Domínio | web/src/features/modules/MissingModule.tsx | próprio | Página do módulo que a edição não tem; `ofEdition(id, Page)` protege a rota | `h1` próprio e caminho de volta | QEMU fora da Omarchy, Docker fora das quatro edições | Reaproveitar para módulo por edição |
+
+## Telas e composição
+
+| Tela ou rota | Arquivo | Componentes React usados | Dados e ações | Estados |
+| --- | --- | --- | --- | --- |
+| Primeira execução, `/setup` | web/src/features/setup/SetupPage.tsx | AuthLayout, SetupForm | `GET /api/v1/auth/session`, `POST /api/v1/setup` | Carregando, vazio, erro por campo, conta já criada |
+| Entrar, `/login` | web/src/features/auth/LoginPage.tsx | AuthLayout, LoginForm | `POST /api/v1/auth/login`; volta à rota de `next` | Vazio, erro, espera, sessão terminada |
+| Painel, `/` | web/src/features/dashboard/DashboardPage.tsx | PageHeader, Panel, LiveGauges, HistoryChart, NextStepBanner, ModuleCards | `stats/live`, `stats/history`, `overview`, WebSocket `/api/v1/live` | Carregando, vazio, erro e cheio por região |
+| Configurações, `/settings` | web/src/features/settings/SettingsPage.tsx | PageHeader, Panel, PasswordForm, AccessToggles, SecretCard, EditionCard | `settings`, `settings/password`, `settings/api-key`, `settings/mcp-url`, `operations` | Carregando, vazio, erro, sucesso, confirmação |
+| Inventário, `/inventory` | web/src/modules/inventory/InventoryPage.tsx | PageHeader, CategoryList, FilterBar, InventoryGrid (DataGrid), ItemDetail (DetailPanel), OperationDialog, RemoveAction | `GET /api/v1/inventory`; `install`, `update` e `remove` por operação | Carregando, vazio do filtro, erro, pronto; seleção com barra de ações |
+| Usuários, `/users` | web/src/modules/users/UsersPage.tsx | PageHeader, UserChecklist, AccountsGrid (DataGrid), AccountDetail, CreateUserForm, GrantSudoDialog, OperationDialog | `GET /api/v1/users` e `/users/:name`; `user create` (senha por `stdin_secret`, chave pública colada) e `user sudo` por operação | Carregando, vazio, erro, pronto; erro por campo no formulário |
+| Doctor, `/doctor` | web/src/modules/doctor/DoctorPage.tsx | PageHeader, Panel, StatusBadge, OperationDialog | `GET /api/v1/doctor`; `doctor --fix` por operação (exit 3 lido como resposta) | Carregando, erro, grupos Problemas, Avisos e Em ordem |
+| Logs, `/logs` | web/src/modules/logs/LogsPage.tsx | PageHeader, faixa das últimas execuções, lista de execuções, DataGrid de eventos | `GET /api/v1/logs` e `?run=` | Carregando, sem execução, execução sem eventos, erro |
+| Tailscale, `/tailscale` | web/src/modules/tailscale/TailscalePage.tsx | PageHeader, Panel, DataGrid, DetailPanel, NetcheckPanel, QrCode, OperationDialog | `GET /api/v1/tailscale` a cada 15 s, `/tailscale/netcheck`; `tailscale login --url-only` (Remote) e `install tailscale` por operação | Não instalado, desconectado, carregando, erro, pronto |
+| Máquina, `/machine` | web/src/modules/machine/MachinePage.tsx | PageHeader, Panel, Meter, DataGrid | `GET /api/v1/machine`, `/disks` e o tópico `stats` | Primeira leitura, leitura antiga com a hora, erro, pronto |
+| Sobre, `/about` | web/src/modules/about/AboutPage.tsx | PageHeader, Panel, CopyButton | `GET /api/v1/system` (`binary`, `update`), `overview` e `web/src/i18n/about.gen.json` | Carregando, erro, pronto |
+| QEMU, `/qemu` (Omarchy) | web/src/modules/qemu/QemuPage.tsx | PageHeader, DataGrid, DetailPanel, VmForm, OperationDialog, RemoveAction, MissingModule | `GET /api/v1/qemu`; os commands `qemu vm` e `qemu iso` por operação; o console fica no terminal | Host sem KVM, sem VM, carregando, erro, pronto |
+| Docker, `/docker` | web/src/modules/docker/DockerPage.tsx | PageHeader, abas das cinco coleções, DataGrid, DetailPanel, OperationDialog, RemoveAction | `GET /api/v1/docker/*` a cada 5 s; iniciar, parar, reiniciar e remover por operação | Acesso desligado (leva às Configurações), Docker ausente, carregando, coleção vazia, erro, pronto |
+| Módulo desconhecido, `/<id>` | web/src/features/modules/ModulePage.tsx | PageHeader, Panel | Título do módulo e caminho de volta | Módulo que a edição não tem |
+
+## Regras de composição
+
+1. Páginas e rotas coordenam dados e compõem componentes; não concentram a
+   grade, formulário, filtros, overlays ou cartões reutilizáveis.
+2. Antes de criar um componente, consulte esta tabela e reaproveite o item
+   existente quando ele atender à mesma intenção.
+3. Todo item instalado de shadcn/ui ou ReUI entra na tabela com seu arquivo,
+   origem, explicação, API, estados e consumidores reais.
+4. ReUI usa somente itens gratuitos `@reui/c-*`; use shadcn/ui para
+  primitives e ReUI para composições de produto.
+5. Para dashboards, registre a pergunta operacional, escopo, filtros,
+   indicadores, visualizações, tabela de investigação e estados. Prefira
+   blocos existentes de ReUI e primitives shadcn/ui antes de criar uma nova
+   composição.
+6. Em CRUD, reutilize o mesmo `PageHeader` nas telas de lista, detalhe,
+   criação e edição. Registre uma única implementação, suas props, variações e
+   consumidores; não duplique markup de cabeçalho por página.
+7. A listagem ocupa a largura disponível e exibe a coluna `ID`. Siga
+   `Operações:` no Contrato CRUD. Use link acessível na linha somente para
+   `consultar`, ação de edição para `editar` e ação de exclusão para `apagar`.
+   Para `listar, criar`, use linhas informativas e uma ação de criação no
+   cabeçalho. Ações internas usam `TableRowAction` ou equivalente e não
+   propagam a navegação.
+8. Formulários de criar e editar usam seções com coluna de contexto e painel
+   em duas colunas nos breakpoints largos, refluindo para uma no mobile.
+9. Toda tela renderiza `Breadcrumb` com o nome da equipe ativa, o módulo e o
+   título atual. Em Laravel, reaproveite o `Breadcrumb` ou `Breadcrumbs` do
+   layout existente e registre o componente real em vez de criar outro.
+10. Ao criar um bloco, registre-o nesta tabela na mesma tarefa. Ao alterar ou
+  remover um bloco, atualize seus consumidores e a orientação de reuso.
+
+<!-- markdownlint-enable MD013 -->

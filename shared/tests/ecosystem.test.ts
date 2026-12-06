@@ -37,6 +37,7 @@ function environment(): SkillEnvironment {
 }
 const req: SkillRequest = { action: "install", id: "test", scope: "project", agent: "codex", dryRun: false };
 
+// SPECSFY: SPEC-0023 AC-007 US-003 FR-003 NFR-001
 test("list and dry-run identify revision, agent and destination without writes", async () => {
   const env = environment();
   env.fetch = async () => { throw Error("must not execute"); };
@@ -56,6 +57,7 @@ test("list and dry-run identify revision, agent and destination without writes",
   }
 });
 
+// SPECSFY: SPEC-0023 AC-007 US-003 FR-003 NFR-001
 test("install, reuse, update and remove only the managed generation", async () => {
   const env = environment();
   const first = [base("test")], next = [base("test", "b".repeat(40))];
@@ -90,6 +92,7 @@ test("Codex and OpenCode retain shared skills while another agent owns them", as
   expect(existsSync(target)).toBe(false);
 });
 
+// SPECSFY: SPEC-0023 AC-009 US-003 FR-003
 test("group failures preserve external and modified copies", async () => {
   const env = environment();
   const local = join(env.project, ".agents", "skills", "local");
@@ -128,6 +131,7 @@ test("concurrent installations contend for the same destination", async () => {
   expect((await first).code).toBe(0);
 });
 
+// SPECSFY: SPEC-0023 AC-009 US-003 FR-003
 test("validate host, options and catalog IDs and explain guest execution", async () => {
   const env = environment();
   expect(() => requireCompatible("remote", { ...debian, system: "wsl", wsl: true })).not.toThrow();

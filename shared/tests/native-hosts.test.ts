@@ -66,6 +66,7 @@ function windows(programs: string[]) {
 
 const mutates = (cmd: Cmd) => cmd.argv.includes("install") || cmd.argv.some(arg => arg.includes("Add-WindowsCapability"));
 
+// SPECSFY: SPEC-0023 AC-013 US-005 FR-005
 test("the Windows catalog publishes only the native kit and the selection pulls the dependencies", () => {
   const data = inventory();
   expect(data.items.filter(i => i.default).map(i => i.id)).toEqual(["powershell", "openssh-client", "git", "node", "typescript", "tailscale"]);
@@ -75,6 +76,7 @@ test("the Windows catalog publishes only the native kit and the selection pulls 
   expect(selectedWindowsUnits(windowsUnits(host), ["typescript"]).map(u => u.id)).toEqual(["node", "typescript"]);
 });
 
+// SPECSFY: SPEC-0023 AC-013 US-005 FR-005
 test.each(["winget.exe", "choco.exe"])("convergence, elevation and a second run with %s", async manager => {
   const { host, calls } = windows([manager]);
   const units = windowsUnits(host);
@@ -95,6 +97,7 @@ test.each(["winget.exe", "choco.exe"])("convergence, elevation and a second run 
   expect(calls.some(mutates)).toBe(false);
 });
 
+// SPECSFY: SPEC-0023 AC-015 US-005 FR-005
 test("a broken copy and an installer without effect never report success", async () => {
   const { host, calls } = windows(["git", "node", "winget.exe"]);
   host.elevation = true;
@@ -247,6 +250,7 @@ test.skipIf(process.platform !== "darwin" && process.platform !== "win32")("the 
   }
 });
 
+// SPECSFY: SPEC-0023 AC-015 US-005 FR-005
 test("the adapter refuses the incompatible edition before creating state", async () => {
   const id = process.platform === "darwin" ? "windows" : "macos";
   for (const action of ["doctor", "init", "ssh key list"]) {
@@ -254,6 +258,7 @@ test("the adapter refuses the incompatible edition before creating state", async
   }
 });
 
+// SPECSFY: SPEC-0023 AC-014 US-005 FR-005
 test("the macOS policy prepares Starship and the profile with simulated executables on any runner", async () => {
   const home = folder();
   const inventory = edition("macos").inventory as Inventory;
@@ -277,6 +282,7 @@ test("the macOS policy prepares Starship and the profile with simulated executab
   expect(readFileSync(join(home, ".zshrc"), "utf8")).toContain("starship init zsh");
 });
 
+// SPECSFY: SPEC-0023 AC-014 US-005 FR-005
 test.skipIf(process.platform === "win32")("macOS adopts mise and Git, prepares the profile and keeps the second run unchanged", async () => {
   const home = folder();
   const bin = join(home, "bin");
@@ -401,6 +407,7 @@ test("macOS reads the closed bundle through its plist and keeps the approval pen
   }
 });
 
+// SPECSFY: SPEC-0023 AC-015 US-005 FR-005
 test("every native command declares its exit codes and ssh key create requires --name (spec 0019)", () => {
   for (const id of ["macos", "windows"] as const) {
     const walk = (commands: readonly Command[]): Command[] => commands.flatMap((c) => c.subcommands ? walk(c.subcommands) : [c]);

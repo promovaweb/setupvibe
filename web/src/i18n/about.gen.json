@@ -1,0 +1,44 @@
+{
+ "name": "setupvibe",
+ "author": "Promovaweb",
+ "site": "https://setupvibe.dev",
+ "repository": "https://github.com/promovaweb/setupvibe",
+ "license": "GPL-3.0",
+ "credits": [
+  {
+   "name": "Termfy",
+   "role": "CLI, TUI and MCP framework",
+   "url": "https://github.com/promovaweb/termfy"
+  },
+  {
+   "name": "Bun",
+   "role": "runtime, bundler and binary compiler",
+   "url": "https://bun.sh"
+  },
+  {
+   "name": "mise",
+   "role": "runtime and tool manager",
+   "url": "https://mise.jdx.dev"
+  },
+  {
+   "name": "OpenTUI",
+   "role": "terminal user interface rendering",
+   "url": "https://opentui.com"
+  },
+  {
+   "name": "MCP TypeScript SDK",
+   "role": "Model Context Protocol server over stdio",
+   "url": "https://modelcontextprotocol.io"
+  },
+  {
+   "name": "OpenCLI",
+   "role": "standard description of the command-line interface",
+   "url": "https://opencli.org"
+  },
+  {
+   "name": "Zod",
+   "role": "schema validation for MCP tools",
+   "url": "https://zod.dev"
+  }
+ ]
+}

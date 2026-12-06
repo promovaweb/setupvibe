@@ -14,9 +14,13 @@ or the `v2*.yml` workflows on the `v2` branch.
 1. Confirm the branch with `git branch --show-current`; SetupVibe 2 lives on
    `v2` only.
 2. Read `V2.md` and the matching file in `shared/docs/`.
-3. Read `CLISPEC.md` and the open specs in `specs/`. When no open spec
-   covers the change, write one with `termfy-spec` first; the Specs section
-   of `V2.md` says what needs a spec and maps the starter kit paths.
+3. Read `PROJECT.md`, `.specsfy/Spec.md` and the open specs in
+   `specs/<state>/`. When no open spec covers the change, capture the
+   request in `specs/inbox/` and write the spec with the `specsfy-*` skills
+   first; the Specs section of `V2.md` says what needs a spec, which binary
+   to use while Specsfy v2 is in beta and how the template maps to this
+   repository. A change to a TUI screen, action or datum carries the web
+   module in the same spec, and a web change carries the TUI.
 4. Code, identifiers, comments and CLI text are in English. The embedded docs
    in `linux/docs`, `server/docs`, `omarchy/docs`, `remote/docs` and
    `platforms/{macos,windows,wsl}/docs` have a Portuguese file and an `en/`
@@ -39,9 +43,8 @@ or the `v2*.yml` workflows on the `v2` branch.
   `bun run state:schemas`.
 - A new command needs examples, exit codes, a test and a line in
   `shared/docs/`.
-- Mark each task and test of the spec as you finish it. Closing a spec
-  applies its Surface to the tables of `CLISPEC.md`, sets `Status: done` in
-  the spec and in the index, and adds the dated line to the Notes.
+- Work the tasks of the spec in order, record the evidence of each one and
+  close the spec with its gates and `specsfy specs transition`.
 
 ## Validation
 

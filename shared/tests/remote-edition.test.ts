@@ -12,6 +12,7 @@ import { serveTarget } from "../commands/remote-tailscale.ts";
 const inventory = edition("remote").inventory as Inventory;
 const debian: DetectedSystem = { id: "debian", system: "debian", name: "Debian", version: "13", arch: "x64", headless: true, publicIp: false, wsl: false, variant: "remote-headless" };
 
+// SPECSFY: SPEC-0001 AC-004 US-002 FR-002 NFR-001
 test("Remote admite Debian e Ubuntu, inclusive como convidados WSL", () => {
   expect(inventory.systems).toEqual(["debian", "ubuntu", "wsl"]);
   expect(editionRefusal("remote", debian, "linux")).toBeUndefined();
@@ -22,6 +23,7 @@ test("Remote admite Debian e Ubuntu, inclusive como convidados WSL", () => {
   expect(rootRefusal(["install", "php"], true, "linux", "remote")).toBeTruthy();
 });
 
+// SPECSFY: SPEC-0017 AC-012 US-004 FR-004
 test("doctor reconhece o gerenciador que o inventário escolheu para o SO", () => {
   const item = (id: string) => inventory.items.find(i => i.id === id)!;
   const native = (cmd: string) => "/usr/bin/" + cmd;
@@ -32,6 +34,7 @@ test("doctor reconhece o gerenciador que o inventário escolheu para o SO", () =
   expect(remoteBaseFindings(native)[0]?.level).toBe("ok");
 });
 
+// SPECSFY: SPEC-0017 AC-009 US-003 FR-003
 test("doctor distingue falta do daemon, autorização pendente e conexão", () => {
   expect(remoteNetworkFinding("", true).level).toBe("fail");
   expect(remoteNetworkFinding("", false).level).toBe("warn");
@@ -40,6 +43,7 @@ test("doctor distingue falta do daemon, autorização pendente e conexão", () =
   expect(remoteNetworkFinding("Running", true).level).toBe("ok");
 });
 
+// SPECSFY: SPEC-0017 AC-010 US-004 FR-004
 test("o destino de Serve é um serviço HTTP local e a rota é validada", () => {
   expect(serveTarget("/app", "3000")).toEqual({ path: "/app", proxy: "http://127.0.0.1:3000" });
   expect(serveTarget("/app")).toEqual({ path: "/app" });

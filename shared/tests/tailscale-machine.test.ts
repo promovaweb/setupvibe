@@ -24,6 +24,7 @@ const STATUS = JSON.stringify({
 });
 
 describe("tailscale status", () => {
+  // SPECSFY: SPEC-0013 AC-001 US-001 FR-001
   test("the snapshot reads state, tailnet, this machine, health and peers", () => {
     const s = parseStatus(STATUS);
     expect(s.state).toBe("Running");
@@ -38,6 +39,7 @@ describe("tailscale status", () => {
     expect(s.peers.find((p) => p.name === "zeta")!.lastSeen).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0013 AC-001 US-001 FR-001
   test("connection: direct, relay, idle and offline", () => {
     const [phone, zeta, alpha] = parseStatus(STATUS).peers;
     expect(connection(zeta!)).toBe("direct");
@@ -46,11 +48,13 @@ describe("tailscale status", () => {
     expect(connection({ ...phone!, active: true })).toBe("relay");
   });
 
+  // SPECSFY: SPEC-0013 AC-002 US-001 FR-001
   test("summary for the Home card and a bad output", () => {
     expect(tailscaleSummary({ installed: true, serve: [], ...parseStatus(STATUS) })).toEqual({ state: tailscaleState("Running"), ok: true, online: 2, total: 3 });
     expect(parseStatus("not json").error).toContain("no JSON");
   });
 
+  // SPECSFY: SPEC-0013 AC-002 US-001 FR-001
   test("serve, netcheck and the relay map", () => {
     expect(parseServe(JSON.stringify({ Web: { "box.tail000.ts.net:443": { Handlers: { "/": { Proxy: "http://127.0.0.1:3000" } } } }, AllowFunnel: { "box.tail000.ts.net:443": true }, Services: { "svc:api": {} } }))).toEqual(["https://box.tail000.ts.net → http://127.0.0.1:3000 (Funnel)", "service api"]);
     const regions = parseDerpMap(JSON.stringify({ Regions: { "11": { RegionID: 11, RegionCode: "sao", RegionName: "São Paulo" }, "1": { RegionID: 1, RegionCode: "nyc", RegionName: "New York City" } } }));
@@ -61,6 +65,7 @@ describe("tailscale status", () => {
     expect(parseNetcheck("no json")).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0013 AC-002 US-001 FR-001
   test("bytes, time since and days until", () => {
     expect(formatBytes(512)).toBe("512 B");
     expect(formatBytes(1536)).toBe("1.5 KB");
@@ -75,6 +80,7 @@ describe("tailscale status", () => {
 });
 
 describe("machine info", () => {
+  // SPECSFY: SPEC-0013 AC-004 US-002 FR-002
   test("df, meminfo and interfaces", () => {
     const disks = parseDf("Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 1000 760 240 76% /\ntmpfs 100 0 100 0% /run\n/dev/sda1 1000 760 240 76% /\n/dev/sdb1 2000 200 1800 10% /mnt/data disk\n");
     expect(disks.map((d) => d.mount)).toEqual(["/", "/mnt/data disk"]);
@@ -85,6 +91,7 @@ describe("machine info", () => {
     expect(g.hidden).toBe(2);
   });
 
+  // SPECSFY: SPEC-0013 AC-004 US-002 FR-002
   test("cpu usage between samples and durations", () => {
     expect(cpuUsage([{ idle: 100, total: 200 }], [{ idle: 150, total: 400 }])).toBe(75);
     expect(cpuUsage([], [])).toBe(0);
@@ -95,6 +102,7 @@ describe("machine info", () => {
 });
 
 describe("home bento", () => {
+  // SPECSFY: SPEC-0013 AC-007 US-003 FR-003
   test("every module has a card and the arrows move inside the grid", () => {
     expect(BENTO.flat().map((c) => c.id).sort()).toEqual(["about", "doctor", "inventory", "logs", "machine", "tailscale", "user"]);
     expect(moveInBento(0, 0, "right")).toEqual([0, 1]);
@@ -109,6 +117,7 @@ describe("home bento", () => {
 describe("live machine readings", () => {
   const live = require("../system/live") as typeof import("../system/live");
 
+  // SPECSFY: SPEC-0013 AC-005 US-002 FR-002
   test("network, disk and process parsers", () => {
     const net = live.parseNetDev("Inter-| Receive\n face |bytes\n    lo: 10 1 0 0 0 0 0 0 10 1 0 0 0 0 0 0\n ens18: 2048 5 0 0 0 0 0 0 4096 7 0 0 0 0 0 0\n veth1: 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0\n");
     expect(net).toEqual({ ens18: { rx: 2048, tx: 4096 } });
@@ -116,6 +125,7 @@ describe("live machine readings", () => {
     expect(live.parsePs(" 123 node 12.5 3.0 40960\n 9 kworker/0:1 0.0 0.0 0\nbad line\n")).toEqual([{ pid: 123, name: "node", cpu: 12.5, mem: 3, rssKb: 40960 }, { pid: 9, name: "kworker/0:1", cpu: 0, mem: 0, rssKb: 0 }]);
   });
 
+  // SPECSFY: SPEC-0013 AC-005 US-002 FR-002
   test("sparkline, rates and a real tick", () => {
     expect(live.sparkline([0, 50, 100], 5)).toBe("  ▁▅█");
     expect(live.rate(512)).toBe("512 B/s");

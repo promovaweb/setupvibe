@@ -32,6 +32,7 @@ As seis opções abaixo valem em todos os comandos, antes ou depois do nome. `--
 | `--skill` `[topic]` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos os tópicos se usada sozinha | não | R, M, W, WS, O, L, S | Imprime os manuais embutidos. Com um tópico, imprime a seção correspondente. |
 | `--opencli` | – | flag | `false` | não | R, M, W, WS, O, L, S | Emite a descrição OpenCLI da árvore em JSON. |
 | `--no-color` | – | flag | `NO_COLOR` | não | R, M, W, WS, O, L, S | Desativa cores ANSI na saída. |
+| `--service` | – | flag | `false` | não | R, O, L, S | Sobe o serviço do SetupVibe em primeiro plano, como `service run`. |
 
 ## Disponibilidade por edição
 
@@ -141,11 +142,41 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`security`](#security) | – | – | – | – | – | ✓ | ✓ |
 | [`security apply`](#security-apply) | – | – | – | – | – | ✓ | ✓ |
 | [`security remove`](#security-remove) | – | – | – | – | – | ✓ | ✓ |
+| [`service`](#service) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service run`](#service-run) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service install`](#service-install) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service uninstall`](#service-uninstall) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service status`](#service-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service url`](#service-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service reset-password`](#service-reset-password) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service mcp-url`](#service-mcp-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service api-key`](#service-api-key) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service api-key create`](#service-api-key-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service api-key revoke`](#service-api-key-revoke) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service settings`](#service-settings) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker`](#docker) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker info`](#docker-info) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker containers`](#docker-containers) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker services`](#docker-services) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker networks`](#docker-networks) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker volumes`](#docker-volumes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker images`](#docker-images) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container`](#docker-container) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container start`](#docker-container-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container stop`](#docker-container-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container restart`](#docker-container-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container remove`](#docker-container-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker image`](#docker-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker image remove`](#docker-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker volume`](#docker-volume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker volume remove`](#docker-volume-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker network`](#docker-network) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker network remove`](#docker-network-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
 
-A Remote tem seu próprio `init` e a árvore `tailscale`. O Server acrescenta `swarm`. Linux e Server oferecem `security`. macOS e Windows registram `ssh key` e `ssh test`. A WSL registra a árvore `distro`, e `init`, `list`, `check` e `doctor` têm sentido próprio nela. No Omarchy, `shell apply` usa Bash e mantém a configuração do tmux da distribuição. Com `--preset`, o Starship usa um arquivo do SetupVibe.
+A Remote tem seu próprio `init` e a árvore `tailscale`. O Server acrescenta `swarm`. Remote, Omarchy, Linux e Server têm o serviço (`service` e a option `--service`) e a árvore `docker`. Linux e Server oferecem `security`. macOS e Windows registram `ssh key` e `ssh test`. A WSL registra a árvore `distro`, e `init`, `list`, `check` e `doctor` têm sentido próprio nela. No Omarchy, `shell apply` usa Bash e mantém a configuração do tmux da distribuição. Com `--preset`, o Starship usa um arquivo do SetupVibe.
 
 ## Códigos de saída
 
@@ -209,12 +240,24 @@ setupvibe edition set <edition> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux`, `server` | – | sim | R, M, W, WS, O, L, S | Edição usada pela TUI e pelos comandos sem prefixo. |
 
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o que mudaria sem gravar nada. |
+
+Com `--dry-run`, o comando aplica as mesmas recusas, responde `data.dryRun: true` e não grava o arquivo.
+
 Códigos de saída `0`, `1`, `2`, `11`, `12`.
 
 #### Exemplo
 
 ```bash
 setupvibe edition set linux
+```
+
+```bash
+setupvibe edition set server --dry-run --json
 ```
 
 ### `tui`
@@ -539,7 +582,7 @@ setupvibe <edição> update [options]
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | texto | – | não | W | IDs de itens do catálogo Windows. |
+| `items` | – | texto (repetível) | itens desatualizados | não | R, M, W, O, L, S | IDs dos itens a atualizar; sem eles, todos os selecionados cuja versão fixada mudou. |
 
 #### Opções
 
@@ -2542,6 +2585,616 @@ Códigos de saída `0`, `1`, `2`.
 
 ```bash
 setupvibe linux completion bash
+```
+
+### `service`
+
+Rode, instale e consulte o serviço do SetupVibe (HTTP, estatísticas e interface web).
+
+```bash
+setupvibe linux service <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux service --help
+```
+
+### `service run`
+
+Rode o serviço em primeiro plano; `--service` faz o mesmo.
+
+```bash
+setupvibe server service run [--host <address>] [--port <number>]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--host` `<address>` | – | texto | `service.host` | não | R, O, L, S | Endereço em que o serviço escuta. |
+| `--port` `<number>` | – | inteiro de 1 a 65535 | `service.port` | não | R, O, L, S | Porta TCP do serviço. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `5`, `11`, `12`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe linux service run --host 127.0.0.1 --port 8282
+```
+
+### `service install`
+
+Instale e inicie a unit `setupvibe.service` do systemd.
+
+```bash
+setupvibe server service install [--dry-run] [--yes]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra a unit e os passos sem gravar. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pede confirmação. |
+
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`, `13`.
+
+#### Exemplo
+
+```bash
+setupvibe linux service install --dry-run
+```
+
+### `service uninstall`
+
+Pare e remova a unit, mantendo `service.db`.
+
+```bash
+setupvibe server service uninstall [--dry-run] [--yes]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra os passos sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pede confirmação. |
+
+Códigos de saída `0`, `1`, `2`, `10`, `11`, `12`, `13`.
+
+#### Exemplo
+
+```bash
+setupvibe server service uninstall --dry-run
+```
+
+### `service status`
+
+Veja a unit, o endereço, as fontes e o banco do serviço.
+
+```bash
+setupvibe server service status
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server service status --json
+```
+
+### `service url`
+
+Liste os endereços do serviço, marcando o Tailscale.
+
+```bash
+setupvibe server service url
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server service url
+```
+
+### `service reset-password`
+
+Redefina pelo terminal a senha da conta do serviço e encerre todas as sessões.
+
+```bash
+setupvibe server service reset-password [--password-stdin]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--password-stdin` | – | booleano | desligado | não | R, O, L, S | Lê a nova senha da primeira linha do stdin. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+printf '%s\n' "$NOVA_SENHA" | setupvibe server service reset-password --password-stdin
+```
+
+### `service mcp-url`
+
+Mostre, gere ou revogue a URL do MCP por HTTP do serviço.
+
+```bash
+setupvibe server service mcp-url [--rotate | --revoke]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--rotate` | – | booleano | desligado | não | R, O, L, S | Gera uma URL nova e a mostra uma única vez. |
+| `--revoke` | – | booleano | desligado | não | R, O, L, S | Apaga a URL e desliga o MCP por HTTP. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server service mcp-url --rotate
+```
+
+### `service api-key`
+
+Gere ou revogue a chave da API do serviço.
+
+```bash
+setupvibe server service api-key <create|revoke>
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server service api-key create
+```
+
+### `service api-key create`
+
+Gere a chave da API e veja-a uma única vez.
+
+```bash
+setupvibe server service api-key create [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Prévia sem gravar. |
+
+Códigos de saída `0`, `1`, `3`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server service api-key create --dry-run
+```
+
+### `service api-key revoke`
+
+Revogue a chave da API do serviço.
+
+```bash
+setupvibe server service api-key revoke [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Prévia sem gravar. |
+
+Códigos de saída `0`, `1`, `3`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server service api-key revoke
+```
+
+### `service settings`
+
+Veja ou mude as permissões da API e do Docker do serviço.
+
+```bash
+setupvibe server service settings [--api <on|off>] [--docker <on|off>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--api` | – | `on`, `off` | mantém o valor atual | não | R, O, L, S | Liga ou desliga a API. |
+| `--docker` | – | `on`, `off` | mantém o valor atual | não | R, O, L, S | Liga ou desliga o acesso ao socket do Docker. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Prévia sem gravar. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server service settings --api on --dry-run
+```
+
+### `docker`
+
+Leia e opere o Docker local pela API da Engine.
+
+```bash
+setupvibe server docker <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker info
+```
+
+### `docker info`
+
+Veja a versão da Engine, as contagens e o uso de disco.
+
+```bash
+setupvibe server docker info
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker info --json
+```
+
+### `docker containers`
+
+Liste os contêineres com estado, portas, CPU e memória.
+
+```bash
+setupvibe server docker containers
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker containers --json
+```
+
+### `docker services`
+
+Liste os serviços do Swarm com modo e réplicas.
+
+```bash
+setupvibe server docker services
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker services
+```
+
+### `docker networks`
+
+Liste as redes com driver, escopo e contêineres.
+
+```bash
+setupvibe server docker networks
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker networks
+```
+
+### `docker volumes`
+
+Liste os volumes com o tamanho medido pelo serviço.
+
+```bash
+setupvibe server docker volumes
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker volumes --json
+```
+
+### `docker images`
+
+Liste as imagens com tamanho e uso.
+
+```bash
+setupvibe server docker images
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker images
+```
+
+### `docker container`
+
+Inicie, pare, reinicie ou remova um contêiner.
+
+```bash
+setupvibe server docker container <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker container stop web-1 --dry-run
+```
+
+### `docker container start`
+
+Inicie um contêiner.
+
+```bash
+setupvibe server docker container start <container> [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker container start web-1
+```
+
+### `docker container stop`
+
+Pare um contêiner em execução.
+
+```bash
+setupvibe server docker container stop <container> [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker container stop web-1 --dry-run
+```
+
+### `docker container restart`
+
+Reinicie um contêiner.
+
+```bash
+setupvibe server docker container restart <container> [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker container restart web-1
+```
+
+### `docker container remove`
+
+Remova um contêiner parado, sem forçar.
+
+```bash
+setupvibe server docker container remove <container> [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | booleano | desligado | não | R, O, L, S | Confirma a remoção sem perguntar. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker container remove web-1 --yes
+```
+
+### `docker image`
+
+Remova uma imagem.
+
+```bash
+setupvibe server docker image <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker image remove nginx:1.27 --dry-run
+```
+
+### `docker image remove`
+
+Remova uma imagem sem uso, sem forçar.
+
+```bash
+setupvibe server docker image remove <image> [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | booleano | desligado | não | R, O, L, S | Confirma a remoção sem perguntar. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker image remove nginx:1.27 --yes
+```
+
+### `docker volume`
+
+Remova um volume.
+
+```bash
+setupvibe server docker volume <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker volume remove pgdata --dry-run
+```
+
+### `docker volume remove`
+
+Remova um volume sem uso, sem forçar.
+
+```bash
+setupvibe server docker volume remove <name> [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | booleano | desligado | não | R, O, L, S | Confirma a remoção sem perguntar. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker volume remove pgdata --yes
+```
+
+### `docker network`
+
+Remova uma rede.
+
+```bash
+setupvibe server docker network <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker network remove app-net --dry-run
+```
+
+### `docker network remove`
+
+Remova uma rede sem contêineres ligados.
+
+```bash
+setupvibe server docker network remove <network> [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | booleano | desligado | não | R, O, L, S | Confirma a remoção sem perguntar. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker network remove app-net --yes
 ```
 
 ### `swarm`

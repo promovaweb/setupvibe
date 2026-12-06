@@ -48,12 +48,15 @@ Uma chave fora do schema é aceita como texto.
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | formato padrão da saída quando `--json` não é passado |
 | `output.colors` | boolean | `true` | `true`, `false` | cores ANSI no texto; `NO_COLOR` sempre desliga |
-| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu` | módulo aberto ao iniciar a TUI; `wsl` e `qemu` abrem o Início no macOS; `--tab` tem prioridade |
+| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu`, `docker`, `service` | módulo aberto ao iniciar a TUI; `wsl`, `qemu`, `docker` e `service` abrem o Início no macOS; `--tab` tem prioridade |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI; `L` e o seletor `PT · EN` gravam aqui |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font; `false` troca por símbolos comuns |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique e roda do mouse na TUI |
 | `tui.theme` | enum | `night` | `night`, `day`, `terminal` | paleta da TUI; `T` grava aqui |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | escreve `cco`, `cxo`, `oco`, `cx` e `oc`, que abrem os agentes sem confirmação; rode `{{bin}} shell apply` depois |
+| `service.host` | string | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. Só as edições Remote, Omarchy, Linux e Server usam. |
+| `service.port` | number | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
+| `service.directories` | string | `""` (vazio) | caminhos absolutos separados por vírgula | pastas cujo tamanho o serviço mede a cada 10 minutos; caminho relativo sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
 | `telemetry.enabled` | boolean | `false` | `true`, `false` | reservado; o binário não envia nada |
 
 Para boolean, o `config set` aceita `true`/`false`, `yes`/`no`, `1`/`0` e `on`/`off`. Para enum, só um valor da lista. Qualquer outro texto sai com `CONFIG` (3).
@@ -130,6 +133,7 @@ A cifra protege contra leitura casual e cópia em backup, como o Time Machine. Q
 | `SETUPVIBE_CA_FILE` | bundle PEM de CA corporativa, exportado para `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `CURL_CA_BUNDLE` e `GIT_SSL_CAINFO` |
 | `SETUPVIBE_CACHE_DIR` | pasta única de downloads, exportada para `MISE_CACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR` e `HOMEBREW_CACHE` |
 | `SETUPVIBE_VERBOSE` | `1` mostra a saída completa de cada comando, igual a `--verbose` |
+| `SETUPVIBE_SUDO_FD` | uso interno do serviço web das edições `remote`, `linux` e `omarchy` (spec 0036): número do descritor herdado que traz a senha do sudo digitada na web; o binário lê o descritor uma vez, fecha e apaga a variável, que nunca carrega a senha; aceita só 3 ou mais; não defina à mão |
 
 ### Cofre de credenciais
 

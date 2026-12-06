@@ -6,6 +6,7 @@ import { readState, writeState } from "../state/store.ts";
 import { ALL_SYSTEMS, type Inventory } from "../inventory.ts";
 import { detectSystem, hasGraphicalSession, unsupportedReason, type DetectedSystem } from "../system/detect.ts";
 import { isRoot } from "../exec/runner.ts";
+import { DRY_RUN_OPTION } from "./execute.ts";
 
 export const EDITION_REQUIRED = `Choose an edition: setupvibe <${EDITIONS.join("|")}> <command>, or run setupvibe edition set <edition>.`;
 
@@ -75,14 +76,19 @@ export function editionChange(before: EditionId | undefined, after: EditionId): 
   return `Default edition: ${before ?? "none"} → ${after}. The TUI and commands without an edition will use the ${after} inventory. Installed items and system settings stay as they are.`;
 }
 
+/** Refuses an edition this user or this host cannot run; `edition set --dry-run` stops at this check. */
+export function assertEdition(id: EditionId): void {
+  if (isRoot() && id !== "server" && process.platform !== "win32") throw new AppError(ExitCode.ROOT, `The ${id} edition does not run as root.`);
+  const refusal = editionRefusal(id, detectSystem((edition(id).inventory as Inventory).systems));
+  if (refusal) throw new AppError(ExitCode.UNSUPPORTED_SYSTEM, refusal);
+}
+
 /**
  * Saves the default edition. The root refusal does not apply on Windows,
  * where an elevated shell is not root.
  */
 export function saveEdition(id: EditionId): void {
-  if (isRoot() && id !== "server" && process.platform !== "win32") throw new AppError(ExitCode.ROOT, `The ${id} edition does not run as root.`);
-  const refusal = editionRefusal(id, detectSystem((edition(id).inventory as Inventory).systems));
-  if (refusal) throw new AppError(ExitCode.UNSUPPORTED_SYSTEM, refusal);
+  assertEdition(id);
   const previous = readState<Record<string, unknown>>("edition.json", {});
   writeState("edition.json", { ...previous, edition: id });
 }
@@ -100,12 +106,18 @@ export const editionCommand: Command = {
     name: "set",
     description: "Show what changes and save the default edition for this user.",
     arguments: [{ name: "edition", required: true, values: EDITIONS, description: "Edition used by the TUI and by commands that omit the edition." }],
+    options: [DRY_RUN_OPTION],
     exitCodes: [ExitCode.ROOT, ExitCode.UNSUPPORTED_SYSTEM],
     examples: ["setupvibe edition set remote", "setupvibe edition set macos", "setupvibe edition set windows", "setupvibe edition set omarchy", "setupvibe edition set linux", "setupvibe edition set remote --json"],
     run: (ctx) => {
       const id = ctx.args[0];
       if (!isEdition(id)) throw new AppError(ExitCode.USAGE, EDITION_REQUIRED);
       const previous = savedEdition();
+      if (ctx.options["dry-run"]) {
+        // Same refusals as the real run, nothing written: the web plans the change from this answer.
+        assertEdition(id);
+        return { data: { dryRun: true, previous: previous ?? null, edition: id }, text: `Would save the default edition: ${previous ?? "none"} → ${id}.` };
+      }
       ctx.stderr(editionChange(previous, id));
       saveEdition(id);
       return { data: { previous: previous ?? null, edition: id }, text: `Saved edition: ${id}` };

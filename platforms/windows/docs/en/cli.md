@@ -193,7 +193,11 @@ setupvibe edition set <edition...> [options]
 
 ##### Options
 
-None.
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Show what would run without changing anything. |
+
+With `--dry-run`, the command applies the same refusals, answers `data.dryRun: true` and does not write the file.
 
 #### Output
 
@@ -239,6 +243,10 @@ setupvibe edition set windows --json   # previous and new as JSON
 
 ```powershell
 setupvibe edition set wsl --no-color   # stderr notice without ANSI
+```
+
+```bash
+setupvibe edition set server --dry-run --json
 ```
 
 ### `{{bin}} tui`
@@ -3316,6 +3324,7 @@ None.
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--list` | – | flag | `false` | no | R, M, W, WS, O, L, S | Lists the catalog and exits. |
+| `--http` | – | flag | `false` | no | R, M, W, WS, O, L, S | Only with `--list`: includes the tools the MCP over HTTP of the service adds (statistics and, marked `(requires docker)`, Docker). |
 
 Without a subcommand, the group prints its help and exits with `USAGE` (2).
 
@@ -3333,6 +3342,7 @@ The same as the binary. The host check applies to each tool, not to starting the
 
 #### Refusals and exit codes
 
+- `--http` without `--list`: `USAGE` (2); the MCP over HTTP runs inside the service (`service mcp-url --rotate`).
 - `SUCCESS` (0): the operation finished.
 - `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
 - `USAGE` (2): invalid argument, option or subcommand.
@@ -3343,6 +3353,10 @@ The same as the binary. The host check applies to each tool, not to starting the
 Nothing but JSON-RPC goes to stdout. The tools are in [mcp.md](mcp.md). Works on any system, outside the startup check.
 
 #### Examples
+
+```bash
+{{bin}} mcp --list --http   # catalog of the MCP over HTTP of the service
+```
 
 ```powershell
 {{bin}} mcp   # stdio server for an MCP client

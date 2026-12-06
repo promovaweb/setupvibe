@@ -23,12 +23,15 @@ O `<GUID>` do recibo é o identificador do registro da distro em `HKCU:\Software
 | --- | --- | --- | --- | --- |
 | `output.format` | `enum` | `text` | `text`, `json` | formato padrão de saída; `json` equivale a `--json` em todo command |
 | `output.colors` | `boolean` | `true` | `true`, `false` | cores ANSI na saída de texto |
-| `tui.initialTab` | `enum` | `overview` | `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` | módulo aberto pela TUI; nesta edição, `config set` recusa `inventory`, `user`, `doctor` e `qemu` com `CONFIG` (3) |
+| `tui.initialTab` | `enum` | `overview` | `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` | módulo aberto pela TUI; nesta edição, `config set` recusa `inventory`, `user`, `doctor`, `qemu`, `docker` e `service` com `CONFIG` (3) |
 | `tui.language` | `enum` | `pt-BR` | `pt-BR`, `en` | idioma da TUI, quando `SETUPVIBE_LANG` não está definida |
 | `tui.icons` | `boolean` | `true` | `true`, `false` | ícones Nerd Font na TUI |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | clique e rolagem do mouse na TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | sem efeito no host: a edição WSL não escreve configuração de shell; vale para a Remote dentro da distro |
 | `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | paleta da TUI |
+| `service.host` | `string` | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. Só as edições Remote, Omarchy, Linux e Server usam. |
+| `service.port` | `number` | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
+| `service.directories` | `string` | `""` (vazio) | caminhos absolutos separados por vírgula | pastas cujo tamanho o serviço mede a cada 10 minutos; caminho relativo sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
 | `telemetry.enabled` | `boolean` | `false` | `true`, `false` | guardado para uso futuro; nenhum dado é enviado |
 
 Para boolean, `config set` aceita `true`/`false`, `yes`/`no`, `1`/`0` e `on`/`off`. Uma chave fora da tabela é gravada como texto, com aviso.
@@ -88,6 +91,7 @@ O cofre usa AES-256-GCM com uma chave mestra de 32 bytes. A chave vem de `SETUPV
 | `SETUPVIBE_ICONS` | `0` troca os ícones Nerd Font por símbolos simples, acima de `tui.icons` |
 | `SETUPVIBE_MASTER_KEY` | chave mestra do cofre em 64 hexadecimais; mascarada nos logs |
 | `SETUPVIBE_VERBOSE` | `1` mostra a saída completa de cada comando externo e cada conferência do host |
+| `SETUPVIBE_SUDO_FD` | uso interno do serviço web das edições `remote`, `linux` e `omarchy` (spec 0036): número do descritor herdado que traz a senha do sudo digitada na web; o binário lê o descritor uma vez, fecha e apaga a variável, que nunca carrega a senha; aceita só 3 ou mais; não defina à mão |
 | `NO_COLOR` | qualquer valor desliga as cores, como `--no-color` |
 
 ### Rede e cache

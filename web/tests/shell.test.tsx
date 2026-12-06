@@ -1,0 +1,127 @@
+/** Shell of the web: sidebar, top bar, shortcuts, theme and language (spec 0033, US-003). */
+import { afterEach, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { FakeSocket, fireEvent, mount, reset, waitFor, within, world } from "./harness.tsx";
+import { shortcutFor } from "../src/lib/shortcuts.ts";
+
+afterEach(reset);
+
+// SPECSFY: SPEC-0033 AC-007 US-003 FR-005 FR-006 NFR-003 NFR-004
+test.each([
+  ["server", true, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Máquina, Sobre, Docker, Configurações"],
+  ["omarchy", false, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Máquina, Sobre, QEMU, Docker, Configurações"],
+])("AC-007: the sidebar of %s follows the modules of the edition in the TUI order", async (edition, docker, expected) => {
+  const ui = mount("/", world({ edition, dockerEnabled: docker }));
+  const nav = within(await ui.findByRole("navigation", { name: "Módulos" }));
+  await nav.findByRole("link", { name: /Inventário/ });
+  const links = nav.getAllByRole("link");
+  expect(links.map((link) => link.querySelector("[data-label]")!.textContent).join(", ")).toBe(expected);
+  // Icon, label and key on every item; the active one is announced.
+  for (const link of links) {
+    expect(link.querySelector("svg")).not.toBeNull();
+    expect(link.querySelector("kbd")!.textContent).toMatch(/^([0-9]|Esc)$/);
+  }
+  expect(links.map((link) => link.querySelector("kbd")!.textContent).slice(1, 4)).toEqual(["1", "2", "3"]);
+  expect(nav.getByRole("link", { name: /Painel/ }).getAttribute("aria-current")).toBe("page");
+  const dockerLink = nav.getByRole("link", { name: /Docker/ });
+  expect(dockerLink.textContent!.includes("desabilitado")).toBe(!docker);
+
+  const banner = within(ui.getByRole("banner"));
+  await banner.findByText("vps-01");
+  banner.getByText(edition);
+  await banner.findByText("Conectado");
+});
+
+// SPECSFY: SPEC-0033 AC-007 US-003 FR-005 NFR-004
+test("AC-007: under 60rem the sidebar is a panel opened by the Menu button", async () => {
+  const ui = mount("/", world());
+  const menu = await ui.findByRole("button", { name: "Menu" });
+  expect(menu.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(menu);
+  const sheet = within(await ui.findByRole("dialog", { name: "Módulos" }));
+  fireEvent.click(await sheet.findByRole("link", { name: /Doctor/ }));
+  await ui.findByRole("heading", { name: "Doctor" });
+  expect(ui.queryByRole("dialog", { name: "Módulos" })).toBeNull();
+  // The page never scrolls sideways and the fixed sidebar only exists from 60rem up.
+  const css = readFileSync(new URL("../src/styles/app.css", import.meta.url), "utf8");
+  expect(css).toMatch(/html,\s*body\s*\{[^}]*overflow-x:\s*clip/);
+  expect(css).toContain("60rem");
+});
+
+// SPECSFY: SPEC-0033 AC-008 US-003 FR-005 FR-006 NFR-003 NFR-004
+test("AC-008: number keys open modules, ? opens the help and Esc closes it and returns to the dashboard", async () => {
+  const ui = mount("/", world());
+  await ui.findByRole("heading", { name: "Painel" });
+  await ui.findByRole("link", { name: /Doctor/ });
+
+  fireEvent.keyDown(document.body, { key: "3" });
+  await ui.findByRole("heading", { name: "Doctor" });
+  expect(location.pathname).toBe("/doctor");
+
+  fireEvent.keyDown(document.body, { key: "?" });
+  const help = await ui.findByRole("dialog", { name: "Atalhos de teclado" });
+  const headings = within(help).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+  expect(headings).toEqual(["Neste módulo", "Em qualquer tela"]);
+
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(ui.queryByRole("dialog", { name: "Atalhos de teclado" })).toBeNull());
+  expect(location.pathname).toBe("/doctor");
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await ui.findByRole("heading", { name: "Painel" });
+  expect(location.pathname).toBe("/");
+});
+
+// SPECSFY: SPEC-0033 AC-008 US-003 FR-005 NFR-003
+test("AC-008: keys typed in a text field belong to the field", () => {
+  const input = document.createElement("input");
+  input.type = "text";
+  expect(shortcutFor({ key: "3", ctrlKey: false, metaKey: false, altKey: false, target: input })).toBeUndefined();
+  expect(shortcutFor({ key: "?", ctrlKey: false, metaKey: false, altKey: false, target: input })).toBeUndefined();
+  expect(shortcutFor({ key: "3", ctrlKey: false, metaKey: false, altKey: false, target: document.body })).toEqual({ type: "module", number: 3 });
+  expect(shortcutFor({ key: "3", ctrlKey: true, metaKey: false, altKey: false, target: document.body })).toBeUndefined();
+});
+
+// SPECSFY: SPEC-0033 AC-009 US-003 FR-005 FR-006 NFR-003 NFR-004
+test("AC-009: theme and language start from the machine, change without a reload and stay in this browser", async () => {
+  const w = world({ tui: { language: "pt-BR", theme: "night" } });
+  const ui = mount("/", w);
+  await ui.findByRole("heading", { name: "Painel" });
+  await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("dark"));
+  expect(document.documentElement.lang).toBe("pt-BR");
+
+  fireEvent.click(ui.getByRole("button", { name: "EN" }));
+  await ui.findByRole("heading", { name: "Dashboard" });
+  const nav = within(ui.getByRole("navigation", { name: "Modules" }));
+  nav.getByRole("link", { name: /Inventory/ });
+  nav.getByRole("link", { name: /Settings/ });
+  fireEvent.change(ui.getByLabelText("Theme"), { target: { value: "light" } });
+  expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  expect(localStorage.getItem("sv.lang")).toBe("en");
+  expect(localStorage.getItem("sv.theme")).toBe("light");
+  // Nothing else is kept in the browser and the TUI settings are not written.
+  expect(localStorage.length).toBe(2);
+  expect(w.calls.filter((call) => call.method !== "GET")).toHaveLength(0);
+  expect(FakeSocket.instances.length).toBe(1);
+});
+
+// SPECSFY: SPEC-0033 AC-009 US-003 FR-006 NFR-003
+test("AC-009: the light and dark tokens keep 4.5:1 between text and background", () => {
+  const css = readFileSync(new URL("../src/styles/app.css", import.meta.url), "utf8");
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi! + 0.05) / (lo! + 0.05);
+  };
+  const block = (selector: RegExp) => css.match(selector)?.[1] ?? "";
+  const token = (source: string, name: string) => source.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? "";
+  const light = block(/@theme\s*\{([^}]*)\}/);
+  const dark = block(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/);
+  for (const mode of [light, dark]) {
+    for (const ink of ["color-ink", "color-ink-2", "color-accent"]) {
+      for (const paper of ["color-paper", "color-paper-2"]) expect(contrast(token(mode, ink), token(mode, paper))).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});

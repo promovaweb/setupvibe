@@ -30,22 +30,26 @@ function probe(files: Record<string, string>, programData?: string): V1Probe {
 }
 
 describe("detection", () => {
+  // SPECSFY: SPEC-0012 AC-001 US-001 FR-001
   test("a clean machine has no SetupVibe 1", () => {
     expect(detectV1(probe({})).found).toBe(false);
   });
 
+  // SPECSFY: SPEC-0012 AC-002 US-001 FR-001
   test("the desktop files, ssh_copy_id and Portainer are found", () => {
     const d = detectV1(probe({ "/h/.zshrc": zshrcV1, "/h/.tmux.conf": tmuxV1, "/h/.setupvibe/bin/ssh_copy_id": "#!/usr/bin/env bash", "/h/.setupvibe/portainer-compose.yml": "x" }));
     expect(d).toMatchObject({ found: true, edition: "desktop", zshrc: true, tmux: true, sshCopyId: true });
     expect(d.traces.length).toBe(4);
   });
 
+  // SPECSFY: SPEC-0012 AC-002 US-001 FR-001
   test("the server zshrc, the Omarchy block and the Windows state choose the edition", () => {
     expect(detectV1(probe({ "/h/.zshrc": V1_ZSHRC[2]! })).edition).toBe("server");
     expect(detectV1(probe({ "/h/.bashrc": "a\n# >>> SetupVibe Omarchy 4 >>>\nx\n# <<< SetupVibe Omarchy 4 <<<\n" })).edition).toBe("omarchy");
     expect(detectV1(probe({ "C:/PD/SetupVibe/openssh-firewall-state.json": "{}" }, "C:/PD")).edition).toBe("windows");
   });
 
+  // SPECSFY: SPEC-0012 AC-003 US-001 FR-001
   test("files already migrated, and an older tmux.conf, are told apart", () => {
     expect(isV1Zshrc(`${zshrcV1}\n# >>> setupvibe >>>\n`)).toBe(false);
     const older = tmuxV1.split("\n").filter((l) => !l.includes(".tmux.conf.local")).join("\n");
@@ -53,12 +57,14 @@ describe("detection", () => {
     expect(isV1Tmux("set -g @plugin 'tmux-plugins/tpm'\nmy own line 1\nmy own line 2\nmy own line 3\n")).toBe(false);
   });
 
+  // SPECSFY: SPEC-0012 AC-003 US-001 FR-001
   test("the ssh_copy_id shortcut of SetupVibe 2 is not taken for SetupVibe 1", () => {
     expect(detectV1(probe({ "/h/.setupvibe/bin/ssh_copy_id": "# kept by SetupVibe 2 as a shortcut" })).sshCopyId).toBe(false);
   });
 });
 
 describe("migration", () => {
+  // SPECSFY: SPEC-0012 AC-004 US-002 FR-002 NFR-001
   test("only the lines the person added move, and secrets are masked in the plan", () => {
     const current = `${zshrcV1}\nexport MY_TOKEN='abc123'\nalias k=kubectl\n`;
     expect(addedLines(current, V1_ZSHRC)).toEqual(["export MY_TOKEN='abc123'", "alias k=kubectl"]);
@@ -66,10 +72,12 @@ describe("migration", () => {
     expect(maskSecretLine("alias k=kubectl")).toBe("alias k=kubectl");
   });
 
+  // SPECSFY: SPEC-0012 AC-007 US-003 FR-003 NFR-001
   test("the Omarchy block is removed and the rest of .bashrc stays", () => {
     expect(withoutOmarchyBlock("before\n# >>> SetupVibe Omarchy 4 >>>\nx\n# <<< SetupVibe Omarchy 4 <<<\nafter\n")).toBe("before\nafter\n");
   });
 
+  // SPECSFY: SPEC-0012 AC-006 US-002 FR-002
   test("--remove-legacy accepts the known ids or all", () => {
     expect(parseRemoveLegacy("go,rbenv")).toEqual(["legacy-go", "legacy-rbenv"]);
     expect(parseRemoveLegacy("all").length).toBe(4);
@@ -77,11 +85,13 @@ describe("migration", () => {
     expect(parseRemoveLegacy(undefined)).toEqual([]);
   });
 
+  // SPECSFY: SPEC-0012 AC-006 US-002 FR-002
   test("Linuxbrew is never removed by SetupVibe", () => {
     expect(legacyRemoveStep("legacy-linuxbrew", "/h")).toBeUndefined();
     expect(legacyRemoveStep("legacy-go", "/h")!.commands[0]!.argv).toEqual(["rm", "-rf", "/h/.local/go"]);
   });
 
+  // SPECSFY: SPEC-0012 AC-005 US-002 FR-002 NFR-001
   test("migrate backs up, moves the personal lines and writes the shortcut", async () => {
     const home = mkdtempSync(join(tmpdir(), "sv-v1-"));
     try {
@@ -116,6 +126,7 @@ describe("migration", () => {
     }
   });
 
+  // SPECSFY: SPEC-0012 AC-005 US-002 FR-002 NFR-001
   test("the ssh_copy_id shortcut passes the SetupVibe 1 options to ssh copy-id", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sv-copyid-"));
     try {

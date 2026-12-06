@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Changelog"
+  short_description: "Registra mudanças, fecha versões e confere o changelog"
+  default_prompt: "Use $specsfy-changelog para manter o changelog e as versões do sistema: no modo registrar, escrever no bloco Não lançado os itens de uma spec entregue em linguagem de quem usa o sistema; no modo lancar, conferir a versão sugerida e fechar a versão com data, arquivo de versão e vínculo nas specs; no modo conferir, resolver divergência entre o CHANGELOG.md e o .specsfy/changelog.json e apontar spec entregue sem versão."

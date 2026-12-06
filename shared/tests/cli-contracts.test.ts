@@ -15,6 +15,7 @@ import { detectSystem } from "../system/detect.ts";
 import { ALL_SYSTEMS } from "../inventory.ts";
 import { suggestedEdition } from "../commands/edition.ts";
 
+// SPECSFY: SPEC-0019 AC-001 AC-002 US-001 FR-001 NFR-001
 test("Serve exige a opção no parser, na ajuda, na referência e no OpenCLI", () => withEdition("remote", () => {
   const tree = generateOpenCli(root).command.commands!.find(c => c.name === "tailscale")!;
   const serve = tree.commands!.find(c => c.name === "serve")!;
@@ -33,16 +34,19 @@ test("Serve exige a opção no parser, na ajuda, na referência e no OpenCLI", (
   expect(parse(root, ["tailscale", "serve", "add", "--port=3000"]).options.path).toBeUndefined();
 }));
 
+// SPECSFY: SPEC-0019 AC-004 US-002 FR-002
 test("cada subcomando Tailscale publica seus códigos de saída", () => withEdition("remote", () => {
   for (const [path, codes] of [
-    // 11 and 12 come from the startup check of the Remote edition (spec 0027).
-    [["status"], [3, 6, 11, 12]], [["netcheck"], [5, 11, 12]], [["login"], [3, 6, 11, 12]],
+    // 11 and 12 come from the startup check of the Remote edition (spec 0027);
+    // login --url-only adds 5 (no URL in time) and 13 (sudo asks for a password), spec 0034.
+    [["status"], [3, 6, 11, 12]], [["netcheck"], [5, 11, 12]], [["login"], [3, 5, 6, 11, 12, 13]],
     [["serve", "list"], [3, 11, 12]], [["serve", "add"], [3, 7, 11, 12]], [["serve", "remove"], [3, 7, 11, 12]],
   ] as const) {
     expect(parse(root, ["tailscale", ...path, "--help"]).command.exitCodes).toEqual(codes);
   }
 }));
 
+// SPECSFY: SPEC-0019 AC-007 US-003 FR-003 NFR-001
 test("install e remove oferecem --external apenas nas edições com ferramentas externas", () => {
   // A edição WSL não tem inventário: install e remove ficam com a Remote dentro da distro.
   for (const id of EDITIONS.filter((id) => id !== "wsl")) withEdition(id, () => {
@@ -61,6 +65,7 @@ test("install e remove oferecem --external apenas nas edições com ferramentas 
   });
 });
 
+// SPECSFY: SPEC-0019 AC-008 US-003 FR-003
 test("doctor --fix --dry-run mostra os reparos sem criar arquivos ou alterar permissões", () => {
   const home = mkdtempSync(join(tmpdir(), "sv-doctor-preview-"));
   const state = join(home, ".setupvibe");

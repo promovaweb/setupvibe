@@ -1,0 +1,212 @@
+/** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
+import type { AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+
+export const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq2n1Xb0pY3rT5uV7wX9zA1bC3dE5fG7hI9jK1lM3nO ana@notebook";
+
+const item = (id: string, status: string, version: string, installed?: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  name: id[0]!.toUpperCase() + id.slice(1),
+  description: { en: `${id} in English`, "pt-BR": `${id} em português` },
+  version,
+  status,
+  method: "native",
+  ...(installed ? { installed } : {}),
+  ...extra,
+});
+
+/** Server edition: 3 installed, 1 outdated and 1 failed. */
+export function inventory(): InventoryData {
+  return {
+    system: "debian",
+    categories: [
+      {
+        id: "devops",
+        title: "DevOps",
+        counts: { installed: 3, outdated: 0, failed: 1, available: 1, other: 0, markable: 5 },
+        items: [
+          item("docker", "failed", "27.1.0", "27.0.0", { homepage: "https://www.docker.com" }),
+          item("btop", "installed", "1.4.0", "1.4.0"),
+          item("kubectl", "installed", "1.31.0", "1.31.0"),
+          item("helm", "installed", "3.16.0", "3.16.0"),
+          item("jq", "available", "1.7.1"),
+        ],
+      },
+      {
+        id: "languages",
+        title: "Languages",
+        counts: { installed: 0, outdated: 1, failed: 0, available: 0, other: 0, markable: 1 },
+        items: [item("node", "outdated", "24.1.0", "22.9.0", { method: "mise node" })],
+      },
+    ],
+  };
+}
+
+export function users(): UsersData {
+  return {
+    accounts: [
+      { name: "luiz", uid: 1000, gid: 1000, gecos: "Luiz", home: "/home/luiz", shell: "/bin/zsh", groups: ["luiz", "sudo"], sudo: "nopasswd" },
+      { name: "ana", uid: 1001, gid: 1001, gecos: "Ana", home: "/home/ana", shell: "/bin/bash", groups: ["ana", "docker"], sudo: "none" },
+    ],
+    checklist: [
+      { label: "sudo or wheel group", ok: true, detail: "yes", group: "permissions" },
+      { label: "sudo without password", ok: false, detail: "unavailable without a password", group: "permissions" },
+      { label: "~/.setupvibe is 700", ok: true, detail: "yes", group: "folders" },
+      { label: "init completed", ok: false, detail: "run setupvibe init", group: "setupvibe" },
+    ],
+    pending: 2,
+  };
+}
+
+export function accountDetails(): Record<string, AccountDetails> {
+  return {
+    ana: { name: "ana", uid: 1001, gid: 1001, gecos: "Ana", home: "/home/ana", shell: "/bin/bash", primary: "ana", groups: ["ana", "docker"], rules: ["(ALL : ALL) ALL"], passwordStatus: "P", changed: "Dec 01, 2026", expires: "Mar 01, 2027", maxDays: "90", warnDays: "7" },
+  };
+}
+
+/** 1 problem, 2 warnings (one with a safe fix) and 10 passed checks. */
+export function doctor(): DoctorData {
+  return {
+    ok: false,
+    findings: [
+      { id: "web-fail", level: "fail", text: "prerequisites pending: curl, git", fix: "setupvibe init" },
+      { id: "web-safe", level: "warn", text: "the shell block is missing", fix: "setupvibe shell apply", safe: true },
+      { id: "web-choice", level: "warn", text: "two copies of node in the PATH", fix: "setupvibe remove node --external" },
+      ...Array.from({ length: 10 }, (_, index) => ({ id: `web-ok-${index}`, level: "ok" as const, text: `check ${index + 1} passed` })),
+    ],
+  };
+}
+
+/** Twenty runs, newest first, as state/log.ts names the files. */
+export function logs(): { runs: string[]; events: Record<string, LogEvent[]> } {
+  const runs = Array.from({ length: 20 }, (_, index) => `2026-12-${String(25 - index).padStart(2, "0")}T10-00-00-000Z-install.log`);
+  const events: Record<string, LogEvent[]> = {};
+  for (const run of runs) {
+    events[run] = [
+      { time: "10:00:01", item: "btop", action: "install", status: "ok" },
+      { time: "10:00:04", item: "docker", action: "install", status: "fail", message: "apt-get exited with 100" },
+    ];
+  }
+  return { runs, events };
+}
+
+const peer = (name: string, ip: string, extra: Partial<TailscalePeer> = {}): TailscalePeer => ({
+  id: name,
+  name,
+  dnsName: `${name}.tail1234.ts.net`,
+  ips: [ip],
+  os: "linux",
+  user: "luiz@example.com",
+  online: true,
+  active: true,
+  relay: "sao",
+  curAddr: "203.0.113.7:41641",
+  rxBytes: 2048,
+  txBytes: 4096,
+  exitNode: false,
+  exitNodeOption: false,
+  keyExpiry: "2027-03-01T00:00:00Z",
+  tags: [],
+  ...extra,
+});
+
+/** Client connected, with three machines in the tailnet. */
+export function tailscale(): TailscaleData {
+  return {
+    installed: true,
+    state: "Running",
+    version: "1.80.2",
+    tailnet: { name: "example.com", magicDNSSuffix: "tail1234.ts.net", magicDNSEnabled: true },
+    self: { ...peer("vps-01", "100.64.0.1", { tags: ["tag:server"] }), routes: ["10.0.0.0/24"], capabilities: ["funnel", "ssh"], certDomains: ["vps-01.tail1234.ts.net"] },
+    health: ["Tailscale SSH is not enabled"],
+    peers: [peer("notebook", "100.64.0.2", { os: "macOS" }), peer("phone", "100.64.0.3", { os: "iOS", curAddr: "" }), peer("nas", "100.64.0.4", { online: false, lastSeen: "2026-12-05T08:00:00Z" })],
+    serve: ["https://vps-01.tail1234.ts.net/ → http://127.0.0.1:7373 (Funnel)"],
+  };
+}
+
+export function netcheck(): NetcheckResult {
+  return { udp: true, ipv4: true, ipv6: false, upnp: false, pmp: false, pcp: false, captivePortal: false, hardNat: true, preferred: "São Paulo (sao)", latencies: [{ region: "sao", ms: 12 }, { region: "mia", ms: 118 }] };
+}
+
+export function machineLive(cpu = 37, temps: MachineLive["temps"] = [{ name: "cpu", celsius: 54 }]): MachineLive {
+  return {
+    cpu,
+    per_core: [cpu, 12, 80, 5],
+    mem: { used: 6 * 1024 ** 3, total: 16 * 1024 ** 3 },
+    swap: { used: 512 * 1024 ** 2, total: 2 * 1024 ** 3 },
+    load: [0.42, 0.37, 0.31],
+    net: [{ name: "eth0", rx_per_sec: 2048, tx_per_sec: 1024, rx_total: 10 * 1024 ** 2, tx_total: 5 * 1024 ** 2 }],
+    disks: [{ name: "nvme0n1", read_per_sec: 4096, write_per_sec: 8192 }],
+    temps,
+    processes: [
+      { pid: 4242, name: "bun", cpu: 61.5, mem: 3.2, rssKb: 204_800 },
+      { pid: 77, name: "postgres", cpu: 4.1, mem: 1.4, rssKb: 102_400 },
+    ],
+    process_count: 212,
+    uptime_sec: 86_400,
+    measured_at: "2026-12-06T12:00:00.000Z",
+  };
+}
+
+export function machine(): MachineData {
+  return {
+    info: {
+      hostname: "vps-01",
+      kernel: "6.12.74",
+      arch: "x64",
+      platform: "linux",
+      cpuModel: "AMD EPYC 7B13",
+      cores: 4,
+      memTotal: 16 * 1024 ** 3,
+      swapTotal: 2 * 1024 ** 3,
+      uptimeSec: 86_400,
+      disks: [{ mount: "/", filesystem: "/dev/nvme0n1p2", sizeKb: 100 * 1024 ** 2, usedKb: 41 * 1024 ** 2, availKb: 59 * 1024 ** 2, percent: 41 }],
+      interfaces: [{ name: "eth0", addresses: ["203.0.113.7"] }],
+      virtualization: "kvm",
+      user: "luiz",
+      shell: "/bin/zsh",
+      timezone: "America/Sao_Paulo",
+      locale: "pt_BR.UTF-8",
+    },
+    live: null,
+  };
+}
+
+const vm = (name: string, state: QemuVm["state"], extra: Partial<QemuVm> = {}): QemuVm => ({
+  name,
+  iso: "debian-13.1.0-amd64-netinst",
+  attached: false,
+  cpus: 2,
+  memoryMiB: 4096,
+  diskGiB: 30,
+  port: 2222,
+  pid: state === "running" ? 31337 : null,
+  state,
+  phase: "provisioned",
+  disk: `/home/luiz/.setupvibe/qemu/${name}/disk.qcow2`,
+  ...extra,
+});
+
+/** Omarchy with the VM "dev" running and "lab" stopped. */
+export function qemu(): QemuData {
+  return {
+    vms: { ok: true, data: { items: [vm("dev", "running"), vm("lab", "stopped", { port: 2223, phase: "disk-boot" })] } },
+    isos: { ok: true, data: { items: [{ name: "debian-13.1.0-amd64-netinst.iso", bytes: 700 * 1024 ** 2 }] } },
+    doctor: { ok: true, data: { kvm: true, cpus: 8, memoryMiB: 32_768, diskGiB: 400, missing: ["vncviewer"], ready: false } },
+  };
+}
+
+export const CONTAINER_ID = "3f9a1c7e5b2d4f6a8c0e1b3d5f7a9c2e3f9a1c7e5b2d4f6a8c0e1b3d5f7a9c2e";
+export const IMAGE_ID = "sha256:7a9c2e3f9a1c7e5b2d4f6a8c0e1b3d5f7a9c2e3f9a1c7e5b2d4f6a8c0e1b3d5f";
+
+export function docker() {
+  return {
+    containers: [
+      { id: CONTAINER_ID, short_id: CONTAINER_ID.slice(0, 12), name: "web-1", image: "nginx:1.27", state: "running", status: "Up 3 hours", ports: [{ ip: "0.0.0.0", private: 80, public: 8080, type: "tcp" }], cpu_percent: 1.5, mem_bytes: 64 * 1024 ** 2, created: "2026-12-06T09:00:00.000Z" },
+      { id: "b".repeat(64), short_id: "b".repeat(12), name: "db-1", image: "postgres:17", state: "exited", status: "Exited (0) 2 days ago", ports: [], cpu_percent: null, mem_bytes: null, created: "2026-12-01T09:00:00.000Z" },
+    ],
+    services: [{ id: "svc1", name: "api", mode: "replicated", replicas: 3, image: "api:2" }],
+    networks: [{ id: "net1", name: "bridge", driver: "bridge", scope: "local", containers: 2 }],
+    volumes: [{ name: "pgdata", driver: "local", mountpoint: "/var/lib/docker/volumes/pgdata/_data", size_bytes: 190_000_000, size_measured_at: "2026-12-06T11:55:00.000Z" }],
+    images: [{ id: IMAGE_ID, tags: ["nginx:1.27"], size_bytes: 190_000_000, created: "2026-11-20T09:00:00.000Z", in_use: 1 }],
+  };
+}

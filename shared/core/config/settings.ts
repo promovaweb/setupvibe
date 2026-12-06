@@ -23,6 +23,8 @@ export interface SettingDefinition {
   description: string;
   /** Accepted values when `type` is `enum`. */
   values?: readonly string[];
+  /** Extra check after the type conversion; returns the error text, or undefined when the value is valid. */
+  validate?: (value: unknown) => string | undefined;
 }
 
 /** TUI tabs every edition has. */
@@ -45,7 +47,8 @@ export function wslTabs(): string[] {
 
 /** Values of `tui.initialTab` in an edition: the WSL edition accepts only its tabs; the others keep the whole list. */
 export function initialTabValues(id: EditionId = currentEditionId()): string[] {
-  return id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...VIRTUAL_TABS];
+  // docker and service: the Docker (spec 0034) and Service (spec 0033) modules of Remote, Server, Linux and Omarchy.
+  return id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...VIRTUAL_TABS, "docker", "service"];
 }
 
 /** Schema of the keys the skeleton recognizes. */
@@ -68,7 +71,7 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     type: "enum",
     default: "overview",
     get values() { return initialTabValues(); },
-    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy; elsewhere they open the Home. The WSL edition accepts only overview, logs, tailscale, machine, about and wsl.",
+    description: "Tab opened when the TUI starts; overview is the Home tab. wsl exists on the Windows and WSL editions, qemu on Omarchy, docker on Remote, Server, Linux and Omarchy; elsewhere they open the Home. The WSL edition accepts only overview, logs, tailscale, machine, about and wsl.",
   },
   {
     key: "tui.language",
@@ -101,6 +104,30 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     default: "night",
     values: ["night", "day", "terminal"],
     description: "TUI palette. `night` is the default modern unix palette.",
+  },
+  {
+    key: "service.host",
+    type: "string",
+    default: "0.0.0.0",
+    description: "Address the service (service run) listens on. 0.0.0.0 takes every interface; 127.0.0.1 keeps it local. No TLS: put it behind Tailscale or a proxy.",
+    validate: (value) => (typeof value === "string" && value.trim() !== "" && !/\s/.test(value) ? undefined : '"service.host" takes an IP address or host name, such as 0.0.0.0 or 127.0.0.1.'),
+  },
+  {
+    key: "service.port",
+    type: "number",
+    default: 7373,
+    description: "TCP port of the service (service run), from 1 to 65535.",
+    validate: (value) => (Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 65535 ? undefined : `"service.port" takes a whole number from 1 to 65535; got ${String(value)}.`),
+  },
+  {
+    key: "service.directories",
+    type: "string",
+    default: "",
+    description: "Absolute directories, separated by commas, whose size the service measures every 10 minutes. Empty by default.",
+    validate: (value) => {
+      const relative = String(value ?? "").split(",").map((p) => p.trim()).filter((p) => p && !p.startsWith("/"));
+      return relative.length ? `"service.directories" takes absolute paths separated by commas; not absolute: ${relative.join(", ")}.` : undefined;
+    },
   },
   {
     key: "telemetry.enabled",
@@ -200,6 +227,13 @@ export function definitionOf(key: string): SettingDefinition | undefined {
 export function convertValue(key: string, text: string): unknown {
   const def = definitionOf(key);
   if (!def) return text;
+  const value = convertType(def, key, text);
+  const problem = def.validate?.(value);
+  if (problem) throw error.config(problem, { key, value: text });
+  return value;
+}
+
+function convertType(def: SettingDefinition, key: string, text: string): unknown {
   switch (def.type) {
     case "boolean": {
       const lower = text.toLowerCase();

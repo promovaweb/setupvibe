@@ -25,6 +25,7 @@ import type { Command, Context, Result } from "../core/cli/registry.ts";
 import { collectDoctorChecks } from "../core/cli/commands/doctor.ts";
 import { resolveInstall, type Inventory, type System } from "../inventory.ts";
 import { realRunner, runSteps, type Step } from "../exec/runner.ts";
+import { openRunLog } from "../state/log.ts";
 import { detectSystem } from "../system/detect.ts";
 import { ensureStateDirs, readState, statePath, writeJsonAtomic } from "../state/store.ts";
 import type { InitRecord } from "../init/plan.ts";
@@ -206,7 +207,9 @@ export const doctorCommand: Command = {
     let findings = await doctorFindings();
     const applied: string[] = [];
     if (ctx.options.fix) {
-      const results = await runSteps(doctorRepairPlan(false), realRunner());
+      // With --json each repair step is one NDJSON event before the envelope, as executePlan does (spec 0031, AC-036).
+      const log = openRunLog("doctor --fix", { json: ctx.json });
+      const results = await runSteps(doctorRepairPlan(false), realRunner(), (r) => log.event({ item: r.id, action: "doctor --fix", status: r.status, durationMs: r.durationMs, ...(r.message ? { message: r.message } : {}) }));
       if (results[0]?.status === "fail") throw new Error(results[0].message);
       applied.push(...results.filter(result => result.status !== "fail").map(result => result.id));
       runtime = collectDoctorChecks();

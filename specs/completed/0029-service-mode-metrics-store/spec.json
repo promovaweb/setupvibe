@@ -1,0 +1,698 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0029",
+  "tasks": {
+    "T001": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:48Z",
+      "time": [
+        {
+          "id": "t-20261206-192447-18",
+          "start": "2026-12-06T19:24:47Z",
+          "end": "2026-12-06T19:24:48Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T002": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:49Z",
+      "time": [
+        {
+          "id": "t-20261206-192448-28",
+          "start": "2026-12-06T19:24:48Z",
+          "end": "2026-12-06T19:24:49Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T003": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:50Z",
+      "time": [
+        {
+          "id": "t-20261206-192449-ba",
+          "start": "2026-12-06T19:24:49Z",
+          "end": "2026-12-06T19:24:50Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T004": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:50Z",
+      "time": [
+        {
+          "id": "t-20261206-192450-93",
+          "start": "2026-12-06T19:24:50Z",
+          "end": "2026-12-06T19:24:50Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T005": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:51Z",
+      "time": [
+        {
+          "id": "t-20261206-192450-1c",
+          "start": "2026-12-06T19:24:50Z",
+          "end": "2026-12-06T19:24:51Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T006": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:52Z",
+      "time": [
+        {
+          "id": "t-20261206-192451-ea",
+          "start": "2026-12-06T19:24:51Z",
+          "end": "2026-12-06T19:24:52Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T007": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:53Z",
+      "time": [
+        {
+          "id": "t-20261206-192452-87",
+          "start": "2026-12-06T19:24:52Z",
+          "end": "2026-12-06T19:24:52Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T008": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:53Z",
+      "time": [
+        {
+          "id": "t-20261206-192453-1c",
+          "start": "2026-12-06T19:24:53Z",
+          "end": "2026-12-06T19:24:53Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T009": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:54Z",
+      "time": [
+        {
+          "id": "t-20261206-192454-01",
+          "start": "2026-12-06T19:24:54Z",
+          "end": "2026-12-06T19:24:54Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T010": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:55Z",
+      "time": [
+        {
+          "id": "t-20261206-192454-95",
+          "start": "2026-12-06T19:24:54Z",
+          "end": "2026-12-06T19:24:55Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T011": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:56Z",
+      "time": [
+        {
+          "id": "t-20261206-192455-4b",
+          "start": "2026-12-06T19:24:55Z",
+          "end": "2026-12-06T19:24:56Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T012": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:57Z",
+      "time": [
+        {
+          "id": "t-20261206-192456-2d",
+          "start": "2026-12-06T19:24:56Z",
+          "end": "2026-12-06T19:24:57Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T013": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:57Z",
+      "time": [
+        {
+          "id": "t-20261206-192457-c3",
+          "start": "2026-12-06T19:24:57Z",
+          "end": "2026-12-06T19:24:57Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T014": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:58Z",
+      "time": [
+        {
+          "id": "t-20261206-192457-99",
+          "start": "2026-12-06T19:24:57Z",
+          "end": "2026-12-06T19:24:58Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T015": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:24:59Z",
+      "time": [
+        {
+          "id": "t-20261206-192458-4f",
+          "start": "2026-12-06T19:24:58Z",
+          "end": "2026-12-06T19:24:59Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T016": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:25:00Z",
+      "time": [
+        {
+          "id": "t-20261206-192459-bb",
+          "start": "2026-12-06T19:24:59Z",
+          "end": "2026-12-06T19:25:00Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T017": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:25:00Z",
+      "time": [
+        {
+          "id": "t-20261206-192500-1f",
+          "start": "2026-12-06T19:25:00Z",
+          "end": "2026-12-06T19:25:00Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T018": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:25:01Z",
+      "time": [
+        {
+          "id": "t-20261206-192500-9d",
+          "start": "2026-12-06T19:25:00Z",
+          "end": "2026-12-06T19:25:01Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T019": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:25:02Z",
+      "time": [
+        {
+          "id": "t-20261206-192501-c1",
+          "start": "2026-12-06T19:25:01Z",
+          "end": "2026-12-06T19:25:02Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T020": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:25:03Z",
+      "time": [
+        {
+          "id": "t-20261206-192502-83",
+          "start": "2026-12-06T19:25:02Z",
+          "end": "2026-12-06T19:25:03Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T021": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:25:04Z",
+      "time": [
+        {
+          "id": "t-20261206-192503-5a",
+          "start": "2026-12-06T19:25:03Z",
+          "end": "2026-12-06T19:25:04Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T022": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:25:04Z",
+      "time": [
+        {
+          "id": "t-20261206-192504-88",
+          "start": "2026-12-06T19:25:04Z",
+          "end": "2026-12-06T19:25:04Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T023": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:25:05Z",
+      "time": [
+        {
+          "id": "t-20261206-192505-53",
+          "start": "2026-12-06T19:25:05Z",
+          "end": "2026-12-06T19:25:05Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T024": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:41:52Z",
+      "time": [
+        {
+          "id": "t-20261206-194151-8f",
+          "start": "2026-12-06T19:41:51Z",
+          "end": "2026-12-06T19:41:52Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T025": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:41:52Z",
+      "time": [
+        {
+          "id": "t-20261206-194152-c6",
+          "start": "2026-12-06T19:41:52Z",
+          "end": "2026-12-06T19:41:52Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T026": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:41:53Z",
+      "time": [
+        {
+          "id": "t-20261206-194153-36",
+          "start": "2026-12-06T19:41:53Z",
+          "end": "2026-12-06T19:41:53Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "documentation",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T027": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:41:54Z",
+      "time": [
+        {
+          "id": "t-20261206-194153-64",
+          "start": "2026-12-06T19:41:53Z",
+          "end": "2026-12-06T19:41:54Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T028": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:41:55Z",
+      "time": [
+        {
+          "id": "t-20261206-194154-8b",
+          "start": "2026-12-06T19:41:54Z",
+          "end": "2026-12-06T19:41:55Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T029": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:41:56Z",
+      "time": [
+        {
+          "id": "t-20261206-194155-24",
+          "start": "2026-12-06T19:41:55Z",
+          "end": "2026-12-06T19:41:56Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T030": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:41:57Z",
+      "time": [
+        {
+          "id": "t-20261206-194156-bd",
+          "start": "2026-12-06T19:41:56Z",
+          "end": "2026-12-06T19:41:57Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T031": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:41:58Z",
+      "time": [
+        {
+          "id": "t-20261206-194157-48",
+          "start": "2026-12-06T19:41:57Z",
+          "end": "2026-12-06T19:41:58Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T032": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:41:59Z",
+      "time": [
+        {
+          "id": "t-20261206-194158-ef",
+          "start": "2026-12-06T19:41:58Z",
+          "end": "2026-12-06T19:41:59Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T033": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:42:00Z",
+      "time": [
+        {
+          "id": "t-20261206-194159-09",
+          "start": "2026-12-06T19:41:59Z",
+          "end": "2026-12-06T19:42:00Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T034": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:42:00Z",
+      "time": [
+        {
+          "id": "t-20261206-194200-b6",
+          "start": "2026-12-06T19:42:00Z",
+          "end": "2026-12-06T19:42:00Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T035": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:42:01Z",
+      "time": [
+        {
+          "id": "t-20261206-194201-03",
+          "start": "2026-12-06T19:42:01Z",
+          "end": "2026-12-06T19:42:01Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "documentation",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T036": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:42:02Z",
+      "time": [
+        {
+          "id": "t-20261206-194202-2c",
+          "start": "2026-12-06T19:42:02Z",
+          "end": "2026-12-06T19:42:02Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "documentation",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T037": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:42:03Z",
+      "time": [
+        {
+          "id": "t-20261206-194202-73",
+          "start": "2026-12-06T19:42:02Z",
+          "end": "2026-12-06T19:42:03Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "documentation",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    },
+    "T038": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-06T19:42:04Z",
+      "time": [
+        {
+          "id": "t-20261206-194203-00",
+          "start": "2026-12-06T19:42:03Z",
+          "end": "2026-12-06T19:42:04Z",
+          "agent": "claude-code",
+          "model": "claude-opus-5-5",
+          "role": "tests",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    }
+  },
+  "stages": {},
+  "reviews": [],
+  "history": [
+    {
+      "at": "2026-12-06T19:03:06Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-06T19:03:35Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-06T19:03:42Z",
+      "from": "planned",
+      "to": "defined",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-06T19:25:26Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-06T19:42:44Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-06T19:45:32Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-06T19:45:32Z",
+      "from": "review",
+      "to": "completed",
+      "by": "claude-code"
+    }
+  ]
+}

@@ -22,6 +22,9 @@ import { COMMAND_MAPS, DOC_FILES, DOC_FOLDERS, DOC_LABELS, docFolder } from "../
 
 for (const id of EDITIONS) {
   for (const language of DOCS_LANGUAGES) {
+    // SPECSFY: SPEC-0019 AC-006 US-002 FR-002
+    // SPECSFY: SPEC-0020 AC-003 US-001 FR-001 NFR-001
+    // SPECSFY: SPEC-0025 AC-001 US-001 FR-001 NFR-001
     test(`${id} documentation coverage is 100% (${language})`, () => {
       const report = measureEdition(id, language);
       const shown = report.missing.slice(0, 40).map((item) => `${item.file} · ${item.kind}: ${item.item}`);
@@ -137,6 +140,7 @@ function mutate(root: string, language: DocsLanguage, file: string, change: (tex
   return measureEdition(SAMPLE, language, { docsRoot: root }).missing;
 }
 
+// SPECSFY: SPEC-0025 AC-004 US-002 FR-002
 test("the meter measures 100% on a complete manual", () => {
   const root = writeCompleteManual(SAMPLE);
   for (const language of DOCS_LANGUAGES) {
@@ -147,6 +151,7 @@ test("the meter measures 100% on a complete manual", () => {
   }
 });
 
+// SPECSFY: SPEC-0025 AC-005 US-002 FR-002
 test("the meter reports a missing option with its command and file", () => {
   const root = writeCompleteManual(SAMPLE);
   const command = editionFacts(SAMPLE).commands.find((c) => c.options.length > 0 && c.path.includes(" "))!;
@@ -161,6 +166,7 @@ test("the meter reports a missing option with its command and file", () => {
   expect(missing).toEqual([{ kind: "option", file, item: `${command.path} ${option}` }]);
 });
 
+// SPECSFY: SPEC-0025 AC-005 US-002 FR-002
 test("the meter reports a missing command in the manual and in the map", () => {
   const root = writeCompleteManual(SAMPLE);
   const command = editionFacts(SAMPLE).commands.find((c) => c.path === "doctor")!;
@@ -173,6 +179,8 @@ test("the meter reports a missing command in the manual and in the map", () => {
   expect(missing.some((item) => item.kind === "parity-heading")).toBe(true);
 });
 
+// SPECSFY: SPEC-0019 AC-006 US-002 FR-002
+// SPECSFY: SPEC-0025 AC-006 US-002 FR-002
 test("the meter reports repeated examples, a missing exit code and a missing settings value", () => {
   const root = writeCompleteManual(SAMPLE);
   const facts = editionFacts(SAMPLE);
@@ -196,6 +204,7 @@ test("the meter reports repeated examples, a missing exit code and a missing set
   expect(after).toContainEqual({ kind: "setting-value", file: configFile, item: "tui.theme: day" });
 });
 
+// SPECSFY: SPEC-0025 AC-006 US-002 FR-002
 test("the meter reports a missing MCP field, TUI key and environment variable", () => {
   const root = writeCompleteManual(SAMPLE);
   const facts = editionFacts(SAMPLE);
@@ -219,6 +228,7 @@ test("the meter reports a missing MCP field, TUI key and environment variable", 
   expect(envMissing).toContainEqual({ kind: "env", file: configFile, item: env });
 });
 
+// SPECSFY: SPEC-0025 AC-006 US-002 FR-002
 test("the meter counts a missing folder as 0%", () => {
   const root = writeCompleteManual(SAMPLE);
   rmSync(join(root, DOC_FOLDERS[SAMPLE]), { recursive: true, force: true });

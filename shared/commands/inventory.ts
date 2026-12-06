@@ -297,13 +297,18 @@ const removeCommand: Command = {
 const updateCommand: Command = {
   name: "update",
   description: "Update the selected items whose pinned version changed in this SetupVibe's inventory.",
+  // Optional ids (spec 0034): the Inventory of the TUI and the web update only the marked items.
+  arguments: [{ name: "items", description: "Item ids to update; without them, every selected item whose pinned version changed.", variadic: true }],
   options: [DRY_RUN_OPTION, CONFIRM_SECURITY_OPTION, ...NETWORK_OPTIONS],
   get exitCodes() { return installExitCodes(); },
-  examples: [`${manifest.bin} update --dry-run`, `${manifest.bin} update`],
+  examples: [`${manifest.bin} update --dry-run`, `${manifest.bin} update`, `${manifest.bin} update node --dry-run`],
   run: async (ctx) => {
     const m = machine(true);
     if (isResult(m)) return m;
-    const outdated = outdatedItems(m.selection, m.inventory);
+    const all = outdatedItems(m.selection, m.inventory);
+    const outdated = ctx.args.length ? all.filter((o) => ctx.args.includes(o.item.id)) : all;
+    const current = ctx.args.filter((id) => !outdated.some((o) => o.item.id === id));
+    if (current.length && !ctx.json) ctx.stderr(`${color.ok("✓")} Already matching the inventory or not selected: ${current.join(", ")}`);
     if (!outdated.length) return { data: { outdated: [] }, text: `${color.ok("✓")} Every selected item matches the inventory.` };
     if (!ctx.json) for (const o of outdated) ctx.stderr(`↑ ${o.item.id}: ${o.from} → ${o.to}`);
     const result = await installItems(ctx, m, outdated.map((o) => o.item.id), true);

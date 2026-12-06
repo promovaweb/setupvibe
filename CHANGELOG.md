@@ -4,6 +4,32 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.50] - 2026-12-06
+
+O SetupVibe ganha a versão web: modo serviço com painel em tempo real, API, MCP por HTTP e todas as telas da TUI no navegador. O projeto passa a ser especificado pelo Specsfy (specs 0028 a 0036).
+
+### Adicionado
+
+- `service run|install|uninstall|status`: modo serviço com servidor HTTP, unit do systemd e coleta de métricas a cada minuto num SQLite com sete dias de histórico (CPU, memória, disco, rede, Docker e tamanhos de volumes e pastas) (spec 0029).
+- Primeira execução pela web com o código de configuração mostrado no terminal: conta com usuário e senha (argon2id), sessão por cookie e as permissões de API e de socket do Docker escolhidas na criação. `service reset-password`, `service settings --api on|off` e `--docker on|off` mudam isso depois (spec 0030).
+- API `/api/v1` com sessão ou chave (`service api-key create|revoke`): estado ao vivo por WebSocket e SSE, histórico, Docker (serviços, contêineres, redes, volumes e imagens com tamanhos), OpenAPI e operações com plano, confirmação e resultado, num catálogo derivado da tabela de paridade (spec 0031).
+- MCP por HTTP numa URL com hash (`service mcp-url --rotate|--revoke`), com as mesmas tools do MCP stdio da edição (spec 0032).
+- Interface web em React e Tailwind embutida no binário: painel ao vivo com histórico de 6 horas e 7 dias, primeira execução, entrada, configurações e uma tela por módulo da TUI (inventário, usuários, doctor, logs, Tailscale, máquina, Sobre, QEMU e Docker), com diálogo de operação, tema claro e escuro e português e inglês (specs 0033 e 0034).
+- Senha do sudo na tela: quando a operação precisa de root e o sudo do usuário do serviço pede senha, a web pede a senha e a entrega ao sudo por um canal próprio, sem gravar, com `sudo -k` no fim e aviso quando a conexão não é segura (spec 0036).
+- Módulo Docker na TUI (tecla 8) e módulo Serviço (tecla 9; na Omarchy, 9 e 0).
+- `docker` com 18 commands de leitura e as ações de iniciar, parar, reiniciar e remover contêiner e remover imagem, volume e rede.
+- `edition set --dry-run`.
+
+### Alterado
+
+- Specsfy v2 no lugar do `CLISPEC.md` e das skills `termfy-spec` e `termfy-clispec`: specs retroativas 0001 a 0027 com todos os gates, marcadores `SPECSFY:` nos testes e o `AGENTS.md` com a regra de paridade entre TUI e web (spec 0028).
+
+### Segurança
+
+- A senha do usuário novo (`stdin_secret`) e a senha do sudo (`sudo_secret`) só passam com sessão do navegador, ficam só em memória e nunca vão para banco, log, auditoria, evento ou resposta.
+- `--ssh-key` pela API aceita só o texto da chave pública, nunca um caminho no servidor.
+- Limitadores separados para entrada, chave da API, MCP e senha do sudo; cabeçalhos CSP, `X-Frame-Options: DENY` e `Referrer-Policy: no-referrer`.
+
 ## [v2.0.0-dev.49] - 2026-12-06
 
 Cada edição só mostra o que executa: saem as sobras da época em que macOS, Windows e WSL eram montadas a partir da Desktop (spec 0027).

@@ -35,6 +35,7 @@ function put(path: string, bytes: string | Buffer, mode = 0o644) {
   chmodSync(path, mode);
 }
 
+// SPECSFY: SPEC-0023 AC-008 US-003 FR-003
 test("registry exposes five verbs and embeds manifest files", async () => {
   expect(omarchyPackCommand.subcommands?.map(s => s.name)).toEqual(["list", "show", "install", "update", "remove"]);
   const show = omarchyPackCommand.subcommands!.find(s => s.name === "show")!;
@@ -285,6 +286,7 @@ linux("changed QML protects its manifest and preserves user directories", () => 
   expect(readdirSync(dirname(path))).toEqual([]);
 });
 
+// SPECSFY: SPEC-0023 AC-008 US-003 FR-003
 test("palette, widget manifest and image attribution match installed assets", () => {
   const colors = Bun.TOML.parse(String(contentsOf(component("theme")))) as Record<string, unknown>;
   expect(colors.mode).toBe("dark");

@@ -7,6 +7,8 @@ import { edition, FALLBACK_EDITION, isEdition, selectEdition, type EditionId } f
 import { ExitCode } from "./app/exit-codes.ts";
 import { commandOf, doctorPreview, HELP_VERSION_FLAGS, metadataOnly, startup } from "../startup.ts";
 import { EDITION_REQUIRED, platformEdition, savedEdition } from "../commands/edition.ts";
+import { hasService } from "../commands/service.ts";
+import { loadSudoSecret } from "../exec/sudo-secret.ts";
 
 /** Bun uses an internal script path in compiled binaries; argv0 keeps the invoked name. */
 export function legacyServerInvocation(argv0 = process.argv0): boolean {
@@ -27,6 +29,18 @@ function fail(argv: string[], error: AppError): number {
 
 /** Linux stack commands that the WSL edition sends to the Remote edition inside the distribution. */
 export const WSL_LINUX_COMMANDS = ["auto", "install", "update", "remove", "skill", "shell", "user"];
+
+/**
+ * Turns the global `--service` option into `service run` on the editions
+ * with the service (spec 0029); elsewhere argv stays and the parser refuses
+ * the unknown option with USAGE.
+ */
+export function rewriteServiceOption(argv: readonly string[], id: EditionId): string[] {
+  const end = argv.indexOf("--");
+  const at = argv.indexOf("--service");
+  if (at < 0 || (end >= 0 && at > end) || !hasService(id)) return [...argv];
+  return ["service", "run", ...argv.filter((_, i) => i !== at)];
+}
 
 /** Dispatches before parsing the edition-specific command tree. */
 export async function dispatch(argv: string[], sourceEdition?: EditionId): Promise<number> {
@@ -54,6 +68,7 @@ export async function dispatch(argv: string[], sourceEdition?: EditionId): Promi
     return fail(argv, new AppError(ExitCode.NO_TTY, "The TUI needs an interactive terminal."));
   }
   selectEdition(selected ?? FALLBACK_EDITION);
+  if (selected) argv.splice(0, argv.length, ...rewriteServiceOption(argv, selected));
   if (saved && selected === saved && !explicit && !legacy && !sourceEdition && !tui && !metadataOnly(argv, HELP_VERSION_FLAGS) && command !== "edition" && command !== "mcp") {
     output.stderr(`Using saved edition: ${saved}.\n`);
   }
@@ -73,6 +88,8 @@ export async function dispatch(argv: string[], sourceEdition?: EditionId): Promi
 }
 
 export async function run(argv: string[], sourceEdition?: EditionId): Promise<never> {
+  // The sudo password of a web operation (spec 0036): read the inherited descriptor once, before anything spawns.
+  loadSudoSecret();
   process.on("SIGINT", () => process.exit(ExitCode.INTERRUPTED));
   process.exit(await dispatch(argv, sourceEdition));
 }

@@ -27,6 +27,7 @@ const methods = new Set(schema.$defs.install.properties.method.enum);
 const policies = new Set(schema.$defs.item.properties.versionPolicy.enum);
 
 describe("installKeysFor", () => {
+  // SPECSFY: SPEC-0002 AC-003 US-001 FR-001 NFR-001
   test("orders keys from specific to general", () => {
     expect(installKeysFor("wsl")).toEqual(["wsl", "debian-family", "linux", "unix", "all"]);
     expect(installKeysFor("omarchy")).toEqual(["omarchy", "arch-family", "linux", "unix", "all"]);
@@ -41,6 +42,7 @@ for (const [name, inv] of inventories) {
     const byId = new Map(inv.items.map((i) => [i.id, i]));
     const categories = new Set(inv.categories.map((c) => c.id));
 
+    // SPECSFY: SPEC-0002 AC-001 US-001 FR-001
     test("header matches the edition", () => {
       expect(inv.schemaVersion).toBe(1);
       expect(inv.edition).toBe(name as Inventory["edition"]);
@@ -48,10 +50,12 @@ for (const [name, inv] of inventories) {
       expect(inv.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 
+    // SPECSFY: SPEC-0002 AC-001 US-001 FR-001
     test("item ids are unique", () => {
       expect(new Set(ids).size).toBe(ids.length);
     });
 
+    // SPECSFY: SPEC-0002 AC-001 US-001 FR-001
     test("items only use known fields, methods and policies", () => {
       for (const item of inv.items) {
         for (const key of Object.keys(item)) expect(itemKeys.has(key), `${item.id}.${key}`).toBe(true);
@@ -64,6 +68,7 @@ for (const [name, inv] of inventories) {
       }
     });
 
+    // SPECSFY: SPEC-0002 AC-001 US-001 FR-001
     test("categories, requirements and repositories exist", () => {
       for (const item of inv.items) {
         expect(categories.has(item.category), `${item.id} category`).toBe(true);
@@ -74,6 +79,7 @@ for (const [name, inv] of inventories) {
       }
     });
 
+    // SPECSFY: SPEC-0002 AC-001 US-001 FR-001
     test("requirements have no cycles", () => {
       const visit = (id: string, path: string[]) => {
         expect(path.includes(id), `cycle ${[...path, id].join(" -> ")}`).toBe(false);
@@ -82,6 +88,7 @@ for (const [name, inv] of inventories) {
       for (const id of ids) visit(id, []);
     });
 
+    // SPECSFY: SPEC-0002 AC-003 US-001 FR-001 NFR-001
     test("every item resolves an install entry on every supported system", () => {
       for (const item of inv.items) {
         for (const system of inv.systems) {
@@ -90,6 +97,8 @@ for (const [name, inv] of inventories) {
       }
     });
 
+    // SPECSFY: SPEC-0002 AC-003 US-001 FR-001 NFR-001
+    // SPECSFY: SPEC-0015 AC-003 US-001 FR-001
     test("unsupported entries explain why, and items are installable somewhere", () => {
       for (const item of inv.items) {
         for (const entry of Object.values(item.install)) {
@@ -100,6 +109,7 @@ for (const [name, inv] of inventories) {
       }
     });
 
+    // SPECSFY: SPEC-0002 AC-002 US-001 FR-001 NFR-001
     test("pinned versions are verifiable", () => {
       for (const item of inv.items) {
         if (item.versionPolicy === "exact") {
@@ -117,6 +127,7 @@ for (const [name, inv] of inventories) {
       }
     });
 
+    // SPECSFY: SPEC-0002 AC-002 US-001 FR-001 NFR-001
     test("mise entries name a tool", () => {
       for (const item of inv.items) {
         for (const entry of Object.values(item.install)) {
@@ -125,6 +136,7 @@ for (const [name, inv] of inventories) {
       }
     });
 
+    // SPECSFY: SPEC-0002 AC-002 US-001 FR-001 NFR-001
     test("checksums and fingerprints are well formed", () => {
       for (const repo of Object.values(inv.repositories)) {
         for (const fpr of repo.fingerprints) expect(fpr).toMatch(/^[0-9A-F]{40}$/);
@@ -138,6 +150,7 @@ for (const [name, inv] of inventories) {
       }
     });
 
+    // SPECSFY: SPEC-0002 AC-007 US-003 FR-003
     test("profiles reference existing items and resolve", () => {
       expect(inv.profiles.essencial).toBeDefined();
       for (const profile of Object.keys(inv.profiles)) {
@@ -145,11 +158,13 @@ for (const [name, inv] of inventories) {
       }
     });
 
+    // SPECSFY: SPEC-0002 AC-007 US-003 FR-003
     test("the essencial profile matches the default selection", () => {
       const defaults = inv.items.filter((i) => i.default).map((i) => i.id).sort();
       expect([...inv.profiles.essencial!.items].sort()).toEqual(defaults);
     });
 
+    // SPECSFY: SPEC-0002 AC-009 US-003 FR-003 NFR-001
     test("requirements of default items are installed by init or selected by default", () => {
       for (const item of inv.items.filter((i) => i.default)) {
         for (const req of item.requires ?? []) {
@@ -159,6 +174,7 @@ for (const [name, inv] of inventories) {
       }
     });
 
+    // SPECSFY: SPEC-0002 AC-009 US-003 FR-003 NFR-001
     test("items that open ports are flagged as services", () => {
       for (const item of inv.items) {
         const flags = item.flags ?? [];
@@ -172,32 +188,38 @@ describe("edition rules", () => {
   const d = development as Inventory;
   const s = server as Inventory;
 
+  // SPECSFY: SPEC-0002 AC-008 US-003 FR-003
   test("server runs only on Debian and Ubuntu", () => {
     expect([...s.systems].sort()).toEqual(["debian", "ubuntu"]);
   });
 
+  // SPECSFY: SPEC-0002 AC-008 US-003 FR-003
   test("server has no GUI items", () => {
     for (const item of s.items) {
       for (const system of s.systems) expect(flagsFor(item, system).includes("gui"), item.id).toBe(false);
     }
   });
 
+  // SPECSFY: SPEC-0002 AC-008 US-003 FR-003
   test("server applies the security module by default", () => {
     for (const item of s.items.filter((i) => i.securityModule)) expect(item.default, item.id).toBe(true);
   });
 
+  // SPECSFY: SPEC-0002 AC-008 US-003 FR-003
   test("the development base has the remoto profile built on essencial", () => {
     expect(d.profiles.remoto!.extends).toBe("essencial");
     const remoto = profileItems(d, "remoto");
     for (const id of ["linger", "ufw", "fail2ban", "openssh-server"]) expect(remoto).toContain(id);
   });
 
+  // SPECSFY: SPEC-0002 AC-008 US-003 FR-003
   test("the development base defaults include Node, PHP and Python", () => {
     const defaults = d.items.filter((i) => i.default).map((i) => i.id);
     for (const id of ["node", "php", "python"]) expect(defaults).toContain(id);
     for (const id of ["ruby", "go", "rust", "bun"]) expect(defaults).not.toContain(id);
   });
 
+  // SPECSFY: SPEC-0002 AC-002 US-001 FR-001 NFR-001
   test("items shared by both editions pin the same version", () => {
     const baseById = new Map(d.items.map((i) => [i.id, i]));
     for (const item of s.items) {
@@ -209,6 +231,7 @@ describe("edition rules", () => {
 
 describe("inventory topic", () => {
   const { inventoryMarkdown } = require("../inventory") as typeof import("../inventory");
+  // SPECSFY: SPEC-0002 AC-006 US-002 FR-002
   test("every item appears once, in both languages", () => {
     for (const lang of ["pt-BR", "en"] as const) {
       const md = inventoryMarkdown(development as unknown as import("../inventory").Inventory, lang);
@@ -219,11 +242,13 @@ describe("inventory topic", () => {
 });
 
 describe("install entry env", () => {
+  // SPECSFY: SPEC-0022 AC-002 US-001 FR-001
   test("the schema and the code accept the same variable names", () => {
     expect(schema.$defs.install.properties.env.propertyNames.pattern).toBe(ENV_NAME.source);
     expect(schema.$defs.install.properties.env.additionalProperties).toEqual({ type: "string" });
   });
 
+  // SPECSFY: SPEC-0022 AC-002 US-001 FR-001
   test("every inventory entry has a well-formed env", () => {
     for (const [name, inv] of inventories) {
       for (const item of inv.items) {
@@ -232,6 +257,8 @@ describe("install entry env", () => {
     }
   });
 
+  // SPECSFY: SPEC-0002 AC-003 US-001 FR-001 NFR-001
+  // SPECSFY: SPEC-0022 AC-003 US-001 FR-001
   test("accepts upper-case names with string values and refuses the rest", () => {
     expect(envProblems({ method: "mise", env: { PHP_EXTRA_CONFIGURE_OPTIONS: "--with-jpeg", _X1: "" } })).toEqual([]);
     expect(envProblems({ method: "mise" })).toEqual([]);

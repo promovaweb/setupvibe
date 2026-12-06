@@ -22,6 +22,7 @@ afterEach(() => {
   if (home === undefined) delete process.env[HOME_VARIABLE]; else process.env[HOME_VARIABLE] = home;
   if (envKey === undefined) delete process.env[MASTER_KEY_VARIABLE]; else process.env[MASTER_KEY_VARIABLE] = envKey;
 });
+// SPECSFY: SPEC-0001 AC-011 US-004 FR-004 NFR-002
 test("random rotation preserves credentials and rejects the previous key", () => {
   setCredential("test.token", "secret-value");
   const oldKey = readFileSync(paths.masterKey(), "utf8").trim();

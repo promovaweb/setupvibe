@@ -53,6 +53,7 @@ test("private access reports the POSIX mode or a missing path without changing i
   expect(privateAccess(file, 0o600)).toEqual({ ok: true, missing: false, detail: "600" });
   expect(privateAccess(file, 0o700).ok).toBe(false);
 });
+// SPECSFY: SPEC-0001 AC-012 US-004 FR-004 NFR-001 NFR-002
 test("corrupt settings and undecryptable vault fail without exposing content", async () => {
   setCredential("test.token", "private-token-value");
   const original = readFileSync(paths.credentials(), "utf8");

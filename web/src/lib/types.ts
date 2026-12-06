@@ -1,0 +1,514 @@
+/**
+ * Data the web reads from the service API. The shapes mirror the contracts of
+ * spec 0030 (account, session, settings) and spec 0031 (system, modules,
+ * stats, operations, live topics). Fields are only added by the API, so every
+ * optional field here is one a contract leaves open.
+ */
+
+/** `GET /api/v1/auth/session`. */
+export interface SessionState {
+  authenticated: boolean;
+  username?: string;
+  setupRequired: boolean;
+  apiEnabled: boolean;
+  dockerEnabled: boolean;
+}
+
+/** Public facts of a generated secret: never the value nor a digest. */
+export interface SecretInfo {
+  exists: boolean;
+  prefix?: string;
+  createdAt?: string;
+  lastUsedAt?: string;
+}
+
+/** `GET` and `PATCH /api/v1/settings`. */
+export interface SettingsView {
+  username: string;
+  apiEnabled: boolean;
+  dockerEnabled: boolean;
+  docker?: { socketAccessible: boolean; hint?: string };
+  apiKey: SecretInfo;
+  /** Present when the service manages the MCP URL over HTTP. */
+  mcpUrl?: SecretInfo;
+  /** Whether a password typed in this session travels protected (spec 0036). */
+  connection?: { secure: boolean; reason: "https" | "loopback" | "tailnet" | "plain" };
+}
+
+/** Answer of `POST /api/v1/settings/api-key`: the only place the key exists. */
+export interface CreatedApiKey {
+  key: string;
+  prefix: string;
+  createdAt: string;
+}
+
+/** Answer of `POST /api/v1/settings/mcp-url`: the only place the URL exists. */
+export interface CreatedMcpUrl {
+  url: string;
+  prefix: string;
+  createdAt: string;
+}
+
+/** `GET /api/v1/system`. */
+export interface SystemInfo {
+  version: string;
+  edition: string;
+  hostname: string;
+  os?: string;
+  os_version?: string;
+  kernel?: string;
+  arch?: string;
+  uptime_sec?: number;
+  variant?: string;
+  /** Edition saved by `edition set`, when the service reports it. */
+  default_edition?: string;
+  /** TUI preferences, the first-visit default of the web. */
+  tui?: { language?: string; theme?: string };
+  /** The binary, as the About screen shows it. */
+  binary?: { executable: string; runtime: string; platform: string; data_dir: string };
+  /** Update state from the cache of the update check. */
+  update?: { current: string; latest: string | null; updateAvailable: boolean; source: "network" | "cache" | "offline" | "unknown" };
+}
+
+/** One entry of `GET /api/v1/modules`, in the order of the TUI. */
+export interface ModuleEntry {
+  id: string;
+  title: string;
+  route: string;
+}
+
+/**
+ * Live reading: `GET /api/v1/stats/live` and the `stats` topic, in the
+ * field names of `liveData()` (shared/service/api/routes/stats.ts). Its
+ * `disks` are the activity of each device; the use of each mount point
+ * comes from `GET /api/v1/disks`.
+ */
+export type LiveStats = MachineLive;
+
+/** One mount point of `GET /api/v1/disks`. */
+export interface DiskUsage {
+  mount: string;
+  device: string;
+  size: number;
+  used: number;
+  available: number;
+  percent: number;
+}
+
+export interface DisksData {
+  measured_at: string | null;
+  disks: DiskUsage[];
+}
+
+export type HistoryMetric = "cpu" | "mem" | "disk" | "net";
+export type HistoryPeriod = "6h" | "7d";
+
+export interface HistoryPoint {
+  at: string;
+  avg: number;
+  min?: number;
+  max?: number;
+}
+
+/** `GET /api/v1/stats/history`. */
+export interface HistorySeries {
+  metric: string;
+  step: number;
+  points: HistoryPoint[];
+}
+
+export type CardState = "ok" | "warn" | "error" | "off";
+
+/** One line of a module card: a label key of the TUI texts and its value. */
+export interface CardFact {
+  label: string;
+  value: string;
+  /** Text key of the value, when the value is a word to translate. */
+  value_key?: string;
+  tone?: CardState;
+}
+
+/** Summary of one module, computed by shared/overview.ts. */
+export interface ModuleCard {
+  module: string;
+  number: number;
+  title_key: string;
+  state: CardState;
+  summary: CardFact[];
+}
+
+export interface NextStep {
+  key: string;
+  target: string;
+}
+
+/** `GET /api/v1/overview` and the `overview` topic. */
+export interface Overview {
+  at: string;
+  cards: ModuleCard[];
+  next: NextStep;
+}
+
+/** `POST /api/v1/operations` and `GET /api/v1/operations/:id`. */
+export interface Operation {
+  id: string;
+  status: "planned" | "running" | "succeeded" | "failed" | "cancelled";
+  plan?: unknown;
+  expires_at?: string;
+  result?: unknown;
+  error?: { code?: string; message?: string };
+}
+
+/** One message of the WebSocket `/api/v1/live`. */
+export interface LiveMessage {
+  topic: string;
+  at: string;
+  data: unknown;
+}
+
+export type ConnectionStatus = "idle" | "connecting" | "connected" | "reconnecting" | "disconnected";
+
+/* ───────────── Modules (spec 0034): the reads of spec 0031, field by field ───────────── */
+
+export type ItemStatus = "installed" | "outdated" | "failed" | "available" | "gui" | "system" | "init" | "unavailable" | "other";
+
+/** One item of `GET /api/v1/inventory`. */
+export interface InventoryItem {
+  id: string;
+  name: string;
+  description: { en: string; "pt-BR": string } | string;
+  /** Pinned version. */
+  version: string;
+  status: ItemStatus | (string & {});
+  method: string;
+  /** Version recorded when it was installed. */
+  installed?: string;
+  /** Path of a copy another manager installed. */
+  elsewhere?: string;
+  /** Site of the item, when the API reports it. */
+  homepage?: string;
+}
+
+export interface InventoryCategory {
+  id: string;
+  title: string;
+  counts: { installed: number; outdated: number; failed: number; available: number; other: number; markable: number };
+  items: InventoryItem[];
+}
+
+export interface InventoryData {
+  system: string | null;
+  categories: InventoryCategory[];
+}
+
+export interface LinuxAccount {
+  name: string;
+  uid: number;
+  gid: number;
+  gecos: string;
+  home: string;
+  shell: string;
+  /** Group names and the sudo answer, when the list reports them. */
+  groups?: string[];
+  sudo?: "none" | "password" | "nopasswd" | (string & {});
+}
+
+/** `GET /api/v1/users/<name>`: the account and what `id`, `sudo -l` and `chage` answer. */
+export interface AccountDetails extends LinuxAccount {
+  primary?: string;
+  /** Sudo rules; an empty list means sudo is denied, absent means unknown. */
+  rules?: string[];
+  passwordStatus?: string;
+  changed?: string;
+  expires?: string;
+  inactive?: string;
+  accountExpires?: string;
+  minDays?: string;
+  maxDays?: string;
+  warnDays?: string;
+}
+
+export interface ChecklistEntry {
+  label: string;
+  ok: boolean;
+  detail: string;
+  group?: "permissions" | "folders" | "setupvibe";
+}
+
+export interface UsersData {
+  accounts: LinuxAccount[];
+  checklist: ChecklistEntry[];
+  pending: number;
+}
+
+export interface Finding {
+  id: string;
+  level: "ok" | "warn" | "fail";
+  text: string;
+  fix?: string;
+  safe?: boolean;
+  params?: Record<string, string>;
+}
+
+export interface DoctorData {
+  ok: boolean;
+  findings: Finding[];
+}
+
+export interface LogEvent {
+  time: string;
+  item: string;
+  action: string;
+  status: "start" | "ok" | "skip" | "fail" | "info" | (string & {});
+  message?: string;
+}
+
+export interface LogsData {
+  runs: string[];
+  run: string | null;
+  events: LogEvent[];
+  failed: number;
+}
+
+export interface TailscalePeer {
+  id: string;
+  name: string;
+  dnsName: string;
+  ips: string[];
+  os: string;
+  user?: string;
+  online: boolean;
+  active: boolean;
+  lastSeen?: string;
+  relay: string;
+  /** Direct address; empty when the traffic goes through a relay. */
+  curAddr: string;
+  rxBytes: number;
+  txBytes: number;
+  exitNode: boolean;
+  exitNodeOption: boolean;
+  keyExpiry?: string;
+  tags: string[];
+}
+
+export interface TailscaleData {
+  installed: boolean;
+  state: string;
+  version: string;
+  tailnet?: { name: string; magicDNSSuffix: string; magicDNSEnabled: boolean };
+  self?: TailscalePeer & { routes: string[]; capabilities: string[]; certDomains: string[] };
+  health: string[];
+  peers: TailscalePeer[];
+  exitNodeInUse?: string;
+  serve: string[];
+  error?: string;
+}
+
+export interface NetcheckResult {
+  udp: boolean;
+  ipv4: boolean;
+  ipv6: boolean;
+  upnp: boolean;
+  pmp: boolean;
+  pcp: boolean;
+  captivePortal: boolean;
+  hardNat: boolean;
+  preferred?: string;
+  latencies: Array<{ region: string; ms: number }>;
+}
+
+export interface MachineInfo {
+  hostname: string;
+  kernel: string;
+  arch: string;
+  platform: string;
+  cpuModel: string;
+  cores: number;
+  memTotal: number;
+  swapTotal: number;
+  uptimeSec: number;
+  disks: Array<{ mount: string; filesystem: string; sizeKb: number; usedKb: number; availKb: number; percent: number }>;
+  interfaces: Array<{ name: string; addresses: string[] }>;
+  virtualization: string;
+  user: string;
+  shell: string;
+  timezone: string;
+  locale: string;
+}
+
+/** The full live reading of the `stats` topic, as the Machine module uses it. */
+export interface MachineLive {
+  cpu: number;
+  per_core?: number[];
+  mem: { used: number; total: number };
+  swap: { used: number; total: number };
+  load: [number, number, number];
+  net: Array<{ name: string; rx_per_sec: number; tx_per_sec: number; rx_total?: number; tx_total?: number }>;
+  disks: Array<{ name: string; read_per_sec: number; write_per_sec: number }>;
+  temps?: Array<{ name: string; celsius: number }>;
+  processes?: Array<{ pid: number; name: string; cpu: number; mem: number; rssKb: number }>;
+  process_count?: number;
+  uptime_sec?: number;
+  measured_at: string;
+}
+
+export interface MachineData {
+  info: MachineInfo;
+  live: MachineLive | null;
+}
+
+export interface QemuVm {
+  name: string;
+  iso: string;
+  attached: boolean;
+  cpus: number;
+  memoryMiB: number;
+  diskGiB: number;
+  /** Loopback port of the SSH of the guest. */
+  port: number;
+  pid: number | null;
+  state: "running" | "stopped" | (string & {});
+  phase: "disk-preserved" | "installer" | "provisioned" | "disk-boot" | (string & {});
+  disk: string;
+  remote?: { user: string; version: string; arch: string; provisionedAt: string };
+}
+
+type QemuPart<T> = { ok: true; data: T } | { ok: false; error: string };
+
+export interface QemuHost {
+  kvm: boolean;
+  cpus: number;
+  memoryMiB: number;
+  diskGiB: number;
+  missing: string[];
+  ready: boolean;
+}
+
+export interface QemuData {
+  vms: QemuPart<{ items: QemuVm[] }>;
+  isos: QemuPart<{ items: Array<{ name: string; bytes: number }> }>;
+  doctor: QemuPart<QemuHost>;
+}
+
+export interface DockerContainer {
+  id: string;
+  short_id: string;
+  name: string;
+  image: string;
+  state: string;
+  status: string;
+  ports: Array<{ ip: string | null; private: number | null; public: number | null; type: string }>;
+  cpu_percent: number | null;
+  mem_bytes: number | null;
+  created: string | null;
+}
+
+export interface DockerService {
+  id: string;
+  name: string;
+  mode: string | null;
+  replicas: number | null;
+  image: string | null;
+}
+
+export interface DockerNetwork {
+  id: string;
+  name: string;
+  driver: string | null;
+  scope: string | null;
+  containers: number;
+}
+
+export interface DockerVolume {
+  name: string;
+  driver: string | null;
+  mountpoint: string | null;
+  size_bytes: number | null;
+  size_measured_at: string | null;
+}
+
+export interface DockerImage {
+  id: string;
+  tags: string[];
+  size_bytes: number;
+  created: string | null;
+  in_use: number;
+}
+
+/* ───────────── Operations (spec 0031): plan, confirmation, progress and result ───────────── */
+
+/** What a module asks the service to run: the command path, its arguments and its options. */
+export interface OperationRequest {
+  command: string[];
+  args?: string[];
+  options?: Record<string, string | true>;
+  /**
+   * Hands over, once, the secret for the standard input of the command (the
+   * password of a new account). The confirmed run calls it; a second call
+   * answers undefined, so the page holds no copy after the secret was sent.
+   */
+  secret?: () => string | undefined;
+  /** Options the service always adds (`--yes` on a removal), shown in the equivalent command. */
+  fixed?: string[];
+}
+
+export interface PlanStep {
+  id: string;
+  description?: string;
+  commands?: string[];
+  action?: string;
+}
+
+/** Envelope the command printed: the plan of a dry run or the result of a run. */
+export interface CliEnvelope {
+  ok: boolean;
+  command?: string;
+  data?: { steps?: PlanStep[]; results?: Array<{ id: string; status: "ok" | "skip" | "fail"; message?: string }>; [key: string]: unknown } | null;
+  error?: { code?: number; name?: string; message?: string };
+}
+
+/** One line a running command reported. */
+export interface RunEvent {
+  time?: string;
+  item?: string;
+  action?: string;
+  status?: "start" | "ok" | "skip" | "fail" | "info" | (string & {});
+  message?: string;
+}
+
+export type OperationStatus = "planned" | "consumed" | "expired" | "running" | "succeeded" | "failed" | "cancelled" | "interrupted";
+
+/** `POST /api/v1/operations` and `GET /api/v1/operations/:id`. */
+/** What a plan says about sudo (spec 0036): whether the command needs root and whether sudo runs without a password. */
+export interface PlanSudo {
+  required: boolean;
+  passwordless: boolean;
+}
+
+export interface OperationView {
+  id: string;
+  mode?: "plan" | "run";
+  status: OperationStatus;
+  command?: string[];
+  args?: string[];
+  options?: Record<string, string | true>;
+  plan?: null | { argv?: string[]; preview?: boolean; data?: CliEnvelope["data"]; sudo?: PlanSudo };
+  /** Notes of the service about the run, such as `sudo_secret_ignored`. */
+  notices?: string[];
+  result?: null | CliEnvelope;
+  exit_code?: number | null;
+  started_at?: string | null;
+  finished_at?: string | null;
+  expires_at?: string | null;
+  events?: Array<{ seq: number; at: string; event: RunEvent }>;
+}
+
+/** One message of the `operations` topic. */
+export interface OperationMessage {
+  id: string;
+  seq: number;
+  status: OperationStatus;
+  event?: RunEvent;
+  exit_code?: number | null;
+  result?: CliEnvelope | null;
+}

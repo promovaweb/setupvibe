@@ -1,0 +1,222 @@
+/**
+ * Closed catalog of the operations the API may run (spec 0031, FR-006,
+ * FR-011, NFR-001 and NFR-004).
+ *
+ * The catalog is derived from the parity table of `shared/parity.ts` (spec
+ * 0034): one entry per command of an action with `operation: true` in the
+ * edition, with the options that action always takes (`--yes` of the
+ * removals, `--fix` of doctor, `--url-only` of the Tailscale login,
+ * `--password-stdin` of user create) added by the API. A command outside
+ * that table answers 403 `command_not_allowed`, checked with
+ * `webCommandAllowed` on the final argv. An entry counts for an edition only
+ * when `commandShape()` finds the command there (400 `not_in_catalog`
+ * otherwise), and whether its plan is a real `--dry-run` preview comes from
+ * the same shape. Commands that need a terminal (`TERMINAL_ONLY`: the
+ * graphical console of a VM) stay in the TUI.
+ *
+ * `validateOperation` turns a request into the argv of the command:
+ * arguments and options are checked against the registered tree of the
+ * edition (`unknown_option`, `invalid_argument`), an argument never starts
+ * with `-`, and options the API controls itself (`--dry-run`, `--json`) or
+ * that read files or stdin are refused unless the action always takes them.
+ *
+ * `MACHINE_COMMANDS` is not a catalog of the API: it tells the MCP over
+ * HTTP (spec 0032) which commands change the machine, so they are recorded
+ * as operations and wait for the one running.
+ */
+import type { EditionId } from "../../../core/app/edition.ts";
+import { commandShape } from "../../../core/cli/lookup.ts";
+import { webCommandAllowed, webOperations } from "../../../parity.ts";
+import { apiError } from "../errors.ts";
+
+export interface CatalogEntry {
+  /** Command path, such as ["install"] or ["qemu", "vm", "start"]. */
+  path: string[];
+  /** Options always added (remove needs --yes without a terminal). */
+  fixed?: string[];
+  /** The command reads a secret from stdin (`--password-stdin`): the run takes `stdin_secret`. */
+  stdinSecret?: boolean;
+  /** TUI modules that run this command. */
+  tui?: string[];
+  /** Only reads: the plan is the command line. */
+  readOnly?: boolean;
+}
+
+/** An entry resolved for one edition. */
+export interface EditionEntry extends CatalogEntry {
+  dryRun: boolean;
+  options: string[];
+  arguments: string[];
+}
+
+/** Commands that change the machine, for the MCP over HTTP (spec 0032); the API catalog comes from the parity table. */
+export const MACHINE_COMMANDS: readonly CatalogEntry[] = Object.freeze([
+  { path: ["install"], tui: ["inventory"] },
+  { path: ["remove"], fixed: ["--yes"], tui: ["inventory"] },
+  { path: ["update"] },
+  { path: ["check"], readOnly: true },
+  { path: ["doctor"], tui: ["doctor"] },
+  { path: ["init"] },
+  { path: ["shell", "apply"] },
+  { path: ["shell", "remove"] },
+  { path: ["migrate"] },
+  { path: ["security", "apply"] },
+  { path: ["security", "remove"] },
+  { path: ["tailscale", "serve", "add"] },
+  { path: ["tailscale", "serve", "remove"] },
+  { path: ["skill", "install"] },
+  { path: ["skill", "update"] },
+  { path: ["skill", "remove"] },
+  { path: ["user", "create"], tui: ["user"] },
+  { path: ["user", "sudo"], tui: ["user"] },
+  { path: ["user", "nopasswd"] },
+  { path: ["pack", "install"] },
+  { path: ["pack", "update"] },
+  { path: ["pack", "remove"] },
+  { path: ["qemu", "doctor"], tui: ["qemu"], readOnly: true },
+  { path: ["qemu", "init"], tui: ["qemu"] },
+  { path: ["qemu", "iso", "list"], tui: ["qemu"], readOnly: true },
+  { path: ["qemu", "iso", "fetch"], tui: ["qemu"] },
+  { path: ["qemu", "vm", "list"], tui: ["qemu"], readOnly: true },
+  { path: ["qemu", "vm", "status"], tui: ["qemu"], readOnly: true },
+  { path: ["qemu", "vm", "create"], tui: ["qemu"] },
+  { path: ["qemu", "vm", "start"], tui: ["qemu"] },
+  { path: ["qemu", "vm", "stop"], tui: ["qemu"] },
+  { path: ["qemu", "vm", "eject"], tui: ["qemu"] },
+  { path: ["qemu", "vm", "provision"], tui: ["qemu"] },
+  { path: ["qemu", "vm", "remove"], tui: ["qemu"] },
+]);
+
+/**
+ * Commands of the TUI that need a terminal (the graphical console of a VM);
+ * the API cannot drive them. The Tailscale login runs through the API only
+ * as `tailscale login --url-only` (the parity table requires the option);
+ * the interactive login with the QR code stays in the terminal.
+ */
+export const TERMINAL_ONLY: readonly string[] = Object.freeze(["qemu vm console"]);
+
+/**
+ * Command roots the catalog never holds. `edition` left this list when
+ * `edition set` gained `--dry-run` and its row of the parity table became
+ * an operation (spec 0033, FR-013); the bare `edition` stays out because
+ * the parity table does not list it.
+ */
+export const FORBIDDEN_ROOTS: readonly string[] = Object.freeze(["tui", "mcp", "service", "completion", "credentials", "config"]);
+
+/** Options the API refuses: it sets them itself, or they read stdin or local files. */
+export const BLOCKED_OPTIONS: readonly string[] = Object.freeze(["--dry-run", "--json", "--password-stdin", "--stdin", "--config", "--ca-file", "--cache-dir", "--reveal"]);
+
+const ARGUMENT = /^[^\s-][^\s\0]{0,255}$/;
+const VALUE = /^[^\r\n\0]{1,1024}$/;
+/** An OpenSSH public key line: type, base64 body and an optional comment. */
+const SSH_PUBLIC_KEY = /^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com) [A-Za-z0-9+/]{40,}={0,3}( [^\r\n\0]{0,200})?$/;
+
+/** Option that hands a secret through stdin; the API adds it when the action requires it. */
+export const STDIN_SECRET_OPTION = "--password-stdin";
+
+/** Entries of the parity table for an edition, one per command path. */
+function parityEntries(edition: EditionId): CatalogEntry[] {
+  const byPath = new Map<string, CatalogEntry>();
+  for (const action of webOperations(edition)) {
+    const key = action.command!.join(" ");
+    if (byPath.has(key)) continue;
+    const fixed = action.required ?? [];
+    byPath.set(key, { path: [...action.command!], ...(fixed.length ? { fixed: [...fixed] } : {}), ...(fixed.includes(STDIN_SECRET_OPTION) ? { stdinSecret: true } : {}), readOnly: !action.changes });
+  }
+  return [...byPath.values()];
+}
+
+/** Entries available in an edition: the parity table resolved against the registered commands. */
+export function operationCatalog(edition: EditionId): EditionEntry[] {
+  return resolve(edition, parityEntries(edition));
+}
+
+/** Commands that change the machine in an edition, for the MCP over HTTP: MACHINE_COMMANDS plus the API catalog. */
+export function machineCommands(edition: EditionId): EditionEntry[] {
+  const own = resolve(edition, MACHINE_COMMANDS);
+  const paths = new Set(own.map((e) => e.path.join(" ")));
+  return [...own, ...operationCatalog(edition).filter((e) => !paths.has(e.path.join(" ")))];
+}
+
+function resolve(edition: EditionId, entries: readonly CatalogEntry[]): EditionEntry[] {
+  return entries.flatMap((entry) => {
+    if (FORBIDDEN_ROOTS.includes(entry.path[0]!)) return [];
+    const shape = commandShape(edition, entry.path);
+    if (!shape) return [];
+    return [{ ...entry, dryRun: shape.options.includes("--dry-run"), options: shape.options, arguments: shape.arguments }];
+  });
+}
+
+export interface OperationRequest {
+  command: unknown;
+  args?: unknown;
+  options?: unknown;
+}
+
+/** A request checked against the catalog, ready to run. */
+export interface ValidOperation {
+  entry: EditionEntry;
+  command: string[];
+  args: string[];
+  /** Options with their `--` name, sorted. */
+  options: Record<string, string | true>;
+  /** argv after the binary, for the plan or the real run. */
+  argv(dryRun: boolean): string[];
+  /** Key that two equal requests share. */
+  key: string;
+}
+
+/**
+ * Checks a request against the catalog of the edition.
+ *
+ * @throws ApiError not_in_catalog, unknown_option or invalid_argument
+ */
+export function validateOperation(edition: EditionId, request: OperationRequest): ValidOperation {
+  const command = request.command;
+  if (!Array.isArray(command) || !command.length || !command.every((c) => typeof c === "string")) throw apiError("usage", "command takes a list of words, such as [\"install\"].", { field: "command" });
+  const path = command as string[];
+  if (FORBIDDEN_ROOTS.includes(path[0]!) || !webOperations(edition).some((a) => a.command!.join(" ") === path.join(" "))) {
+    throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
+  }
+  const entry = operationCatalog(edition).find((e) => e.path.join(" ") === path.join(" "));
+  if (!entry) throw apiError("not_in_catalog", "This command is not one the API runs in this edition.", { field: "command" });
+  const rawArgs = request.args ?? [];
+  if (!Array.isArray(rawArgs)) throw apiError("invalid_argument", "args takes a list of words.", { field: "args" });
+  if (rawArgs.length && !entry.arguments.length) throw apiError("invalid_argument", "This command takes no arguments.", { field: "args" });
+  rawArgs.forEach((arg, index) => {
+    if (typeof arg !== "string" || !ARGUMENT.test(arg)) throw apiError("invalid_argument", "Each argument is one word that does not start with -.", { field: "args", index });
+  });
+  const rawOptions = request.options ?? {};
+  if (typeof rawOptions !== "object" || rawOptions === null || Array.isArray(rawOptions)) throw apiError("usage", "options takes an object of option names and values.", { field: "options" });
+  const options: Record<string, string | true> = {};
+  for (const [name, value] of Object.entries(rawOptions as Record<string, unknown>)) {
+    const option = `--${name.replace(/^-+/, "")}`;
+    // An option the action always takes is added by the API; sending it too changes nothing.
+    if ((entry.fixed ?? []).includes(option)) continue;
+    if (!/^--[a-z][a-z0-9-]{0,40}$/.test(option) || BLOCKED_OPTIONS.includes(option) || !entry.options.includes(option)) {
+      throw apiError("unknown_option", "This option is not accepted for this command through the API.", { field: "options", option: /^--[a-z][a-z0-9-]{0,40}$/.test(option) ? option : "invalid" });
+    }
+    if (value === false || value === undefined || value === null) continue;
+    // `--ssh-key` takes a key or a file on the CLI; through the API only the key text, never a path on the server.
+    if (option === "--ssh-key" && !(typeof value === "string" && SSH_PUBLIC_KEY.test(value))) {
+      throw apiError("invalid_argument", "Send the SSH public key itself, not a file path.", { field: "options", option });
+    }
+    if (value === true) options[option] = true;
+    else if ((typeof value === "string" || typeof value === "number") && VALUE.test(String(value))) options[option] = String(value);
+    else throw apiError("invalid_argument", "Option values are true, false, text or a number.", { field: "options", option });
+  }
+  const sorted = Object.fromEntries(Object.entries(options).sort(([a], [b]) => a.localeCompare(b)));
+  const args = rawArgs as string[];
+  const optionArgs = Object.entries(sorted).flatMap(([name, value]) => (value === true ? [name] : [name, value]));
+  if (!webCommandAllowed(edition, [...path, ...args, ...optionArgs, ...(entry.fixed ?? [])])) {
+    throw apiError("command_not_allowed", "This command is not one the web may run: it is outside the parity table of this edition.", { field: "command" });
+  }
+  return {
+    entry,
+    command: path,
+    args,
+    options: sorted,
+    argv: (dryRun) => [edition, ...path, ...args, ...optionArgs, ...(entry.fixed ?? []), ...(dryRun ? ["--dry-run"] : []), "--json"],
+    key: JSON.stringify({ command: path, args, options: sorted }),
+  };
+}

@@ -1,0 +1,22 @@
+/*
+ * Faces of the brand (brand/fonts/). scripts/build-web.ts copies each file to
+ * assets/ under a hashed name, rewrites the two URLs below and puts this
+ * block at the top of the built stylesheet. It stays out of the bundle
+ * because the bundler would inline the fonts as data URIs, which the
+ * font-src 'self' policy of the service refuses.
+ */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/inter-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("/assets/manrope-latin.woff2") format("woff2");
+}

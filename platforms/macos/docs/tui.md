@@ -71,6 +71,7 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e com problema |
 | Inventário | `i` | instala os itens marcados, ou o item atual |
 | Inventário | `r` | remove os itens marcados, ou o item atual |
+| Inventário | `U` | atualiza os itens marcados, ou o item atual, com `update <ids>`; a primeira tecla monta o plano com `--dry-run` e a segunda executa |
 | Usuários | `n`, `s`, `↑`, `↓`, `u` | só no Linux: criar conta, conceder sudo, escolher a conta e atualizar. No macOS o módulo não tem teclas próprias |
 | Doctor | `f` | pede confirmação; o segundo `f` roda `{{bin}} doctor --fix --allow-elevation --json` |
 | Doctor | `u` | refaz a checagem |

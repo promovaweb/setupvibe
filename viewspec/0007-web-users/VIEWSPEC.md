@@ -1,0 +1,92 @@
+---
+schemaVersion: "1.0.0"
+scope: view
+id: "0007"
+slug: web-users
+title: Usuários
+summary: Quem administra a máquina confere as contas Linux, cria um usuário e concede sudo.
+status: in_progress
+kind: table
+surface: webapp
+framework: react
+route: /users
+createdAt: 2026-12-06T21:00:00-03:00
+updatedAt: 2026-12-06T21:00:00-03:00
+skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
+components: [PageHeader, UserChecklist, FilterBar, DataGrid, StatusBadge, DetailPanel, Facts, CreateUserForm, GrantSudoDialog, OperationDialog, RegionState, EmptyNote]
+relatedFiles:
+  - web/src/modules/users/UsersPage.tsx
+  - web/src/modules/users/AccountsGrid.tsx
+  - web/src/modules/users/AccountDetail.tsx
+  - web/src/modules/users/UserChecklist.tsx
+  - web/src/modules/users/CreateUserForm.tsx
+  - web/src/modules/users/GrantSudoDialog.tsx
+  - web/tests/modules/users.test.tsx
+guideRules: [v002, c002, c003, y002, k004, t001, t002, d001]
+priority: high
+trackedBy:
+  - system: specsfy
+    id: "0034"
+    path: specs/in-progress/0034-web-interface-tui-parity-modules/spec.md
+source: spec 0034 do Specsfy, com design pela skill Hallmark
+---
+
+<!-- markdownlint-disable MD013 MD041 -->
+
+## Objetivo
+
+A pessoa quer ver quem tem conta e sudo na máquina e preparar o usuário de trabalho. A ação principal é Criar usuário.
+
+## Conteúdo
+
+- Contas com UID, nome, shell, grupos e sudo, e a checklist do usuário de trabalho: `GET /api/v1/users`.
+- Ficha com grupos, home, shell, regras sudo e prazos da senha: `GET /api/v1/users/<nome>`.
+- Criar usuário e conceder sudo: `user create` e `user sudo` por `POST /api/v1/operations`; a senha vai em `stdin_secret` e nunca aparece no plano.
+- Filtro e painéis na URL: `?q=`, `?item=`, `?new=1`.
+
+## Estrutura
+
+1. Cabeçalho: `PageHeader` "Usuários" com "Criar usuário" (ação principal) e "Reler".
+2. Checklist do usuário de trabalho, em faixa: cada item com símbolo, palavra e texto.
+3. Filtro de texto e contagem.
+4. Tabela: UID, nome, shell, grupos e sudo; a linha é link para a ficha.
+5. Ficha à direita com "Conceder sudo".
+6. Criar usuário: painel lateral com Nome, Permissão, Senha, Confirmação e Chave pública SSH; "Revisar plano".
+
+## Estados
+
+- Carregando: esqueleto com o número real de colunas e linhas da tabela, com `aria-busy`.
+- Vazio: "Nenhuma conta com esse filtro." com "Limpar filtro".
+- Erro: a frase do que não carregou e "Tentar de novo", por região; uma releitura que falha mantém a última leitura na tela.
+- Cheio: a tabela e, com um item aberto, o painel de detalhe.
+
+## Responsivo
+
+- Celular (390): a tabela rola de lado dentro da própria caixa, colunas secundárias somem, o detalhe abre como folha sobre a página. A checklist empilha os itens.
+- Tablet (820): mesma disposição do celular com todas as colunas.
+- Desktop (1440): tabela e ficha lado a lado; o formulário abre como painel à direita.
+
+## Movimento
+
+- Entrada: nenhuma.
+- Rolagem: nenhuma.
+- Hover e foco: fundo da linha e dos botões em 120 ms.
+- Movimento reduzido: o esqueleto fica parado e as barras mudam sem transição.
+
+## Acessibilidade
+
+- Marcos e títulos: `h1` "Usuários"; região "Usuário de trabalho"; grade "Contas".
+- Foco e teclado: `/` foca o filtro, `n` abre Criar usuário, `s` abre Conceder sudo com a ficha aberta, Enter abre a linha.
+- Leitor de tela: erros dos campos ligados por `aria-describedby`; a senha usa `autocomplete="new-password"`.
+
+## Checklist
+
+- [x] Estrutura, estados e conteúdo implementados com os componentes de `web/src/components` `#designfy-components` {#c007}
+- [x] Testes de componente da tela verdes em `web/tests/modules` `#designfy-systems` {#t007}
+- [x] Marcos, rótulos, foco e teclado conferidos pelos testes de papel e nome acessível `#designfy-accessibility` {#a007}
+- [x] Capturas em 390 e 1440 px, claro e escuro, revisadas com o servidor de pré-visualização `#designfy-responsive` {#r007}
+- [x] Revisão de ponta a ponta no navegador contra o serviço real (T051 e T052 da spec 0034) `#designfy-review` {#z007}
+
+## Notas
+
+- Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.

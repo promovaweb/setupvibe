@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "specsfy": {
+      "command": "specsfy",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

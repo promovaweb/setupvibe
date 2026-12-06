@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "skills": {
+    "designfy": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "d0994b04704bcf3e5dd119a9cd12c57e9d3e99b574349d1e39c3f0f1b1bfe208"
+    },
+    "designfy-accessibility": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "4b42fbb63db25b0b71f0423bd7e46cb07cec7e0e2fcf0037bf65d916812744c9"
+    },
+    "designfy-components": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "78ba36f50f498e7f58d0ae1b7f174312c38bfb6de1efe3bbc17cb708506f5085"
+    },
+    "designfy-content": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "499a9344ec684d757995e859d090ac90281190e325ea1cacb9650308bcceea24"
+    },
+    "designfy-design-system": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "b65a99b5be9cb4c11f5af3a0387cd6eef9eea0ff335fbe0fa31d24bd99f8940b"
+    },
+    "designfy-motion": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "ce713950cedbc03740822d780189a404e2055cc06b88f871a84817af1a9c13fa"
+    },
+    "designfy-responsive": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "a40fb2eefbf3ef8b3ad7326ffbd451309f435c7647c2e4cc3a3e7601ca0ee04a"
+    },
+    "designfy-review": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "d7bfa7526a1bc36087fa9b410ff9632317783c577e24ec6a19195c1a0f79d1c3"
+    },
+    "designfy-systems": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "8dfefdbf1fccd186104d9d19e5ead5b7e99ea23969a881699636016ce7e9734d"
+    },
+    "designfy-viewspec": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "2607b38bfb96d6c26b566cbd485a280c24179f50007b8d50627fd968d44021de"
+    },
+    "designfy-websites": {
+      "source": "../../../../tmp/specsfy-install-qHUVT5/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "fcebeecaa25a8b68970b692406995172335d6c98557ab417d69dc1daa1fe31fe"
+    },
+    "specsfy-00-mvp": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "ff0d8744ee6c4d6c0995755de25dbf60a8ff6bfb3302c0a06276c6e4ba8e990b"
+    },
+    "specsfy-01-inbox": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "17e63fbcaed8c94e80ce1dde149e5a9bd2fabf32db411dc99644d1c231610535"
+    },
+    "specsfy-02-backlog": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "d8faf3f1c5b572efee606b346dab05368f3d3f4a4ffade91eba99a47cae5746d"
+    },
+    "specsfy-03-specify": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "a9f29723956c206b847221d47137794d7f738183d6acc14602a58e9398c38f9f"
+    },
+    "specsfy-04-validate": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "e9d491180a30db3e5bee84847ecda720afd5fc098c8f6ea7bf5a0171f706402d"
+    },
+    "specsfy-05-tasks": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "9f613de2fb7e7af4ddb74ede677ea173bfcebfd6d87bbd66a8480e4e933c9b74"
+    },
+    "specsfy-06-implement": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "577d875ec37da2ebea2ab2a5881d27023950ec7d034508e8e1d31e301c395c19"
+    },
+    "specsfy-changelog": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "00add64cc1e0445f12bffd509aa029762883b646f088bb34b61a614354164c6d"
+    },
+    "specsfy-documentator": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "e033ce4f9d2f846961d86b3f67cee8438792c725aa039aff0cfe8ff27603f5cd"
+    },
+    "specsfy-interviewer": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "ec16465c0ee1e613ce015e75418e0ec1d064e69f6dbec70420691913db1a1ae2"
+    },
+    "specsfy-milestones": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "bd498a839218cdbae4689166cac75291aeed6fe9da82c736c88e35fdfe02ed81"
+    },
+    "specsfy-mockup-review": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "8ee6ffeebc472e106af9a52743257425d787b79b7724fa8225b8ecb4b0f8c566"
+    },
+    "specsfy-setup": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "0030eec323df3e964106c3b79369d2a8c60548bcf97d465b5aa150d0e1d5cc06"
+    },
+    "specsfy-update-spec": {
+      "source": "../../../../tmp/specsfy-install-U0vfxz/checkout/skills",
+      "sourceType": "local",
+      "computedHash": "2cc2924cba8682155f0fb9384a76546969306c268a0f3e2d8313d79cb01cbac6"
+    }
+  }
+}

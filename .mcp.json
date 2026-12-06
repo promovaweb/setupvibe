@@ -14,6 +14,12 @@
         "--list",
         "1400510000002240"
       ]
+    },
+    "specsfy": {
+      "command": "specsfy",
+      "args": [
+        "mcp"
+      ]
     }
   }
 }

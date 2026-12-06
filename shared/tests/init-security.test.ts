@@ -28,6 +28,8 @@ const HOME = "/home/test";
 const debianDistro = { distro: "debian", codename: "trixie" };
 
 describe("runner", () => {
+  // SPECSFY: SPEC-0003 AC-013 NFR-001
+  // SPECSFY: SPEC-0015 AC-007 US-003 FR-003
   test("a failure keeps the real error line ahead of a generic footer", () => {
     const mise = [
       "checking for libcurl >= 7.61.0... no",
@@ -43,6 +45,7 @@ describe("runner", () => {
     expect(failureOutput("one\ntwo\nthree")).toBe("one two three");
   });
 
+  // SPECSFY: SPEC-0003 AC-013 NFR-001
   test("adds sudo -n with a non-interactive environment when not root", () => {
     const argv = finalArgv({ argv: ["apt-get", "update"], sudo: true }, false);
     if (process.platform === "win32") expect(argv).toEqual(["apt-get", "update"]);
@@ -54,6 +57,7 @@ describe("runner", () => {
     expect(finalArgv({ argv: ["ls"] }, false)).toEqual(["ls"]);
   });
 
+  // SPECSFY: SPEC-0003 AC-013 NFR-001
   test("a failed step does not stop the next ones; optional commands do not fail", async () => {
     const runner = dryRunner({ "false-cmd": { code: 1, stderr: "boom" } });
     const results = await runSteps(
@@ -69,12 +73,15 @@ describe("runner", () => {
 });
 
 describe("install methods", () => {
+  // SPECSFY: SPEC-0005 AC-010 US-004 FR-004
   test("native packages per system", () => {
     expect(describeCmd(nativeInstallCmd("ubuntu", ["zsh"])[0]!)).toContain("sudo apt-get install -y");
     expect(describeCmd(nativeInstallCmd("omarchy", ["zsh"])[0]!)).toBe("omarchy pkg add zsh");
     expect(describeCmd(nativeInstallCmd("macos", ["tmux"])[0]!)).toBe("brew install tmux");
   });
 
+  // SPECSFY: SPEC-0005 AC-010 US-004 FR-004
+  // SPECSFY: SPEC-0015 AC-001 US-001 FR-001 NFR-001
   test("mise items pin the inventory version", () => {
     const ctx = { arch: "x64", inventory: development, home: HOME };
     expect(itemSteps(item(development, "node"), "ubuntu", ctx).flatMap((s) => s.commands.map((c) => c.argv))).toEqual([
@@ -85,12 +92,15 @@ describe("install methods", () => {
     expect(commands(itemSteps(item(development, "bandwhich"), "debian", ctx))[0]).toEndWith("github:imsnif/bandwhich@0.23.1");
   });
 
+  // SPECSFY: SPEC-0005 AC-010 US-004 FR-004
+  // SPECSFY: SPEC-0015 AC-003 US-001 FR-001
   test("preinstalled and unsupported items have no steps", () => {
     const ctx = { arch: "x64", inventory: development, home: HOME };
     expect(itemSteps(item(omarchy, "herdr"), "omarchy", { ...ctx, inventory: omarchy })).toEqual([]);
     expect(itemSteps(item(development, "php"), "windows", ctx)).toEqual([]);
   });
 
+  // SPECSFY: SPEC-0005 AC-011 US-004 FR-004 NFR-001
   test("native items with a repository add it first, pinned to the key", () => {
     const steps = itemSteps(item(development, "docker"), "debian", { arch: "x64", inventory: development, distro: debianDistro, home: HOME });
     expect(steps[0]!.id).toBe("repository:docker");
@@ -99,12 +109,14 @@ describe("install methods", () => {
     expect(commands([steps[1]!]).join("\n")).toContain("apt-get remove -y docker.io");
   });
 
+  // SPECSFY: SPEC-0005 AC-012 US-004 FR-004
   test("Mint uses its Ubuntu base for the Docker repository", () => {
     const steps = itemSteps(item(development, "docker"), "mint", { arch: "x64", inventory: development, distro: { distro: "ubuntu", codename: "noble", ubuntuCodename: "noble" }, home: HOME });
     expect(steps[0]!.id).toBe("repository:docker");
     expect(steps[0]!.commands.map(describeCmd)[0]).toContain("https://download.docker.com/linux/ubuntu/gpg");
   });
 
+  // SPECSFY: SPEC-0015 AC-001 US-001 FR-001 NFR-001
   test("PHP comes from mise, with its build libraries as a separate item", () => {
     const php = item(development, "php");
     expect(php.requires).toEqual(["build-deps", "php-build-deps"]);
@@ -121,6 +133,7 @@ describe("install methods", () => {
     expect(Object.keys(development.repositories)).not.toContain("ondrej");
   });
 
+  // SPECSFY: SPEC-0005 AC-011 US-004 FR-004 NFR-001
   test("Git items check out the pinned commit, including tmux plugins", () => {
     const steps = itemSteps(item(development, "tpm"), "ubuntu", { arch: "x64", inventory: development, home: HOME });
     expect(steps.length).toBe(1 + Object.keys(item(development, "tpm").plugins!).length);
@@ -128,6 +141,7 @@ describe("install methods", () => {
     expect(commands(steps).join("\n")).toContain(join(HOME, ".tmux", "plugins", "tmux-resurrect"));
   });
 
+  // SPECSFY: SPEC-0005 AC-011 US-004 FR-004 NFR-001
   test("archives and installers are verified downloads, previewed in dry runs", () => {
     const fonts = itemSteps(item(development, "nerd-fonts"), "ubuntu", { arch: "x64", inventory: development, home: HOME });
     expect(fonts).toHaveLength(2);
@@ -136,6 +150,8 @@ describe("install methods", () => {
     expect(claude[0]!.actionDescription).toContain("https://claude.ai/install.sh");
   });
 
+  // SPECSFY: SPEC-0005 AC-012 US-004 FR-004
+  // SPECSFY: SPEC-0011 AC-003 US-001 FR-001
   test("WinGet items skip what is already installed", () => {
     const steps = itemSteps(item(development, "windows-essentials"), "windows", { arch: "x64", inventory: development, home: HOME });
     expect(steps.map((s) => s.skipIf && describeCmd(s.skipIf))).toEqual([
@@ -145,6 +161,7 @@ describe("install methods", () => {
     ]);
   });
 
+  // SPECSFY: SPEC-0005 AC-008 US-003 FR-003
   test("verify expectations: substring, regex and minimum", () => {
     expect(verifyOutputMatches(item(development, "node"), "v24.22.3\n")).toBe(true);
     expect(verifyOutputMatches(item(development, "node"), "v24.22.2\n")).toBe(false);
@@ -157,6 +174,8 @@ describe("install methods", () => {
     expect(verifyOutputMatches(item(development, "claude-code"), "2.0.9 (Claude Code)")).toBe(false);
   });
 
+  // SPECSFY: SPEC-0003 AC-003 US-001 FR-001
+  // SPECSFY: SPEC-0024 AC-001 US-001 FR-001 NFR-001
   test("mise asset names match the release", () => {
     expect(miseAsset("2026.11.6", "debian", "x64")).toBe("mise-v2026.11.6-linux-x64");
     expect(miseAsset("2026.11.6", "macos", "arm64")).toBe("mise-v2026.11.6-macos-arm64");
@@ -164,32 +183,40 @@ describe("install methods", () => {
 });
 
 describe("init", () => {
+  // SPECSFY: SPEC-0003 AC-001 US-001 FR-001
   test("Debian: package index, build dependencies, mise", () => {
     const steps = initPlan({ inventory: development, system: "debian", arch: "x64", home: HOME });
     expect(steps.map((s) => s.id)).toEqual(["package-index", "build-deps", "mise"]);
   });
 
+  // SPECSFY: SPEC-0003 AC-001 US-001 FR-001
   test("Omarchy keeps its mise and installs build dependencies with omarchy pkg", () => {
     const steps = initPlan({ inventory: omarchy, system: "omarchy", arch: "x64", home: HOME });
     expect(steps.map((s) => s.id)).toEqual(["build-deps"]);
     expect(commands(steps)[0]).toStartWith("omarchy pkg add base-devel");
   });
 
+  // SPECSFY: SPEC-0003 AC-001 US-001 FR-001
+  // SPECSFY: SPEC-0011 AC-013 US-004 FR-004
   test("macOS installs the Command Line Tools without the dialog", () => {
     const steps = initPlan({ inventory: development, system: "macos", arch: "arm64", home: HOME });
     expect(steps[0]!.description).toContain("without the GUI dialog");
     expect(commands(steps).join("\n")).toContain("softwareupdate");
   });
 
+  // SPECSFY: SPEC-0003 AC-001 US-001 FR-001
+  // SPECSFY: SPEC-0011 AC-002 US-001 FR-001
   test("Windows installs Git and mise with WinGet", () => {
     const steps = initPlan({ inventory: development, system: "windows", arch: "x64", home: HOME });
     expect(commands(steps).every((c) => c.startsWith("winget install"))).toBe(true);
   });
 
+  // SPECSFY: SPEC-0003 AC-001 US-001 FR-001
   test("the server init is the same set of prerequisites", () => {
     expect(initPlan({ inventory: server, system: "ubuntu", arch: "arm64", home: HOME }).map((s) => s.id)).toEqual(["package-index", "build-deps", "mise"]);
   });
 
+  // SPECSFY: SPEC-0003 AC-002 US-001 FR-001 NFR-001
   test("new prerequisites are reported after an old init", () => {
     expect(missingPrerequisites(development, undefined)).toEqual(["build-deps", "mise"]);
     expect(missingPrerequisites(development, { done: true, at: "", version: "2.0.0-dev.1", system: "debian", prerequisites: ["build-deps"] })).toEqual(["mise"]);
@@ -197,6 +224,7 @@ describe("init", () => {
 });
 
 describe("requirements", () => {
+  // SPECSFY: SPEC-0003 AC-002 US-001 FR-001 NFR-001
   test("disk, memory, locale, clock, root and edition", () => {
     expect(checkDisk(12, "linux").status).toBe("ok");
     expect(checkDisk(8, "linux")).toMatchObject({ status: "fail", code: ExitCode.DISK_SPACE });
@@ -214,6 +242,7 @@ describe("requirements", () => {
 });
 
 describe("user create", () => {
+  // SPECSFY: SPEC-0003 AC-004 US-002 FR-002
   test("validates names, keys and systems", () => {
     expect(() => validateUserOptions({ name: "Deploy", system: "debian" })).toThrow("Invalid user name");
     expect(() => validateUserOptions({ name: "root", system: "debian" })).toThrow("cannot be root");
@@ -221,6 +250,8 @@ describe("user create", () => {
     expect(() => validateUserOptions({ name: "deploy", system: "macos" })).toThrow("not available on macos");
   });
 
+  // SPECSFY: SPEC-0003 AC-005 US-002 FR-002
+  // SPECSFY: SPEC-0018 AC-004 US-002 FR-002
   test("creates an ordinary account by default and installs SSH keys as the account", () => {
     const key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBy4x test@laptop";
     const steps = userCreatePlan({ name: "deploy", system: "ubuntu", sshKey: key });
@@ -231,6 +262,8 @@ describe("user create", () => {
     expect(steps[1]!.commands[0]!.input).toBe(key + "\n");
   });
 
+  // SPECSFY: SPEC-0003 AC-005 US-002 FR-002
+  // SPECSFY: SPEC-0018 AC-007 US-003 FR-003
   test("uses the distro group for ordinary and passwordless sudo", () => {
     for (const system of ["ubuntu", "debian", "mint", "zorin", "wsl", "omarchy"] as const) {
       const group = system === "omarchy" ? "wheel" : "sudo";
@@ -244,6 +277,8 @@ describe("user create", () => {
     }
   });
 
+  // SPECSFY: SPEC-0003 AC-006 US-002 FR-002 NFR-001
+  // SPECSFY: SPEC-0018 AC-006 US-002 FR-002 NFR-001
   test("stops before changing permissions when account creation or group assignment fails", async () => {
     for (const plan of [userCreatePlan({ name: "ana", system: "ubuntu", nopasswd: true }), userSudoPlan("ana", "ubuntu", true)]) {
       const runner = dryRunner({ [describeCmd(plan[0]!.commands[0]!)]: { code: 1 } });
@@ -252,6 +287,8 @@ describe("user create", () => {
     }
   });
 
+  // SPECSFY: SPEC-0003 AC-005 US-002 FR-002
+  // SPECSFY: SPEC-0018 AC-008 US-003 FR-003
   test("adopting the working account preserves its password and group memberships", () => {
     const plan = userCreatePlan({ name: "deploy", system: "debian", nopasswd: true, adoptExisting: true });
     expect(plan[0]!.commands[0]!.argv).toEqual(["id", "-u", "deploy"]);
@@ -262,6 +299,7 @@ describe("user create", () => {
     expect(rule.step.commands[0]?.argv.at(-1)).toBe(rule.path);
   });
 
+  // SPECSFY: SPEC-0018 AC-006 US-002 FR-002 NFR-001
   test.skipIf(process.platform !== "linux")("a recusa do PAM desfaz apenas a criação desta execução", () => {
     const folder = mkdtempSync(join(tmpdir(), "sv-account-rollback-"));
     const trace = join(folder, "trace");
@@ -285,6 +323,8 @@ describe("user create", () => {
     } finally { rmSync(folder, { recursive: true, force: true }); }
   });
 
+  // SPECSFY: SPEC-0003 AC-006 US-002 FR-002 NFR-001
+  // SPECSFY: SPEC-0018 AC-009 US-003 FR-003
   test("validates the temporary sudo rule before installing it", () => {
     const command = nopasswdStep("deploy").commands[0]!;
     expect(command.argv[2]).toMatch(/visudo -cf[^]*mv -f/);
@@ -297,6 +337,7 @@ describe("user create", () => {
 describe("security module", () => {
   const base = { user: "deploy", userHasKey: true } as const;
 
+  // SPECSFY: SPEC-0003 AC-007 US-003 FR-003 NFR-001
   test("server opens the Swarm ports; linux does not", () => {
     const serverPlan = commands(securityPlan({ ...base, system: "ubuntu", edition: "server", swarm: true }).steps).join("\n");
     for (const p of SWARM_PORTS) expect(serverPlan).toContain(`ufw allow ${p}`);
@@ -304,6 +345,7 @@ describe("security module", () => {
     expect(linuxPlan).not.toContain("2377/tcp");
   });
 
+  // SPECSFY: SPEC-0003 AC-008 US-003 FR-003
   test("SSH hardening only with an authorized key, validated with sshd -t", () => {
     const withKey = securityPlan({ ...base, system: "debian", edition: "server" });
     const ssh = withKey.steps.find((s) => s.id === "ssh-hardening")!;
@@ -315,6 +357,7 @@ describe("security module", () => {
     expect(noKey.skipped[0]!.part).toBe("ssh-hardening");
   });
 
+  // SPECSFY: SPEC-0003 AC-008 US-003 FR-003
   test("never turns password authentication on", () => {
     for (const userHasKey of [true, false]) {
       const plan = securityPlan({ ...base, userHasKey, system: "ubuntu", edition: "linux" });
@@ -322,12 +365,14 @@ describe("security module", () => {
     }
   });
 
+  // SPECSFY: SPEC-0003 AC-009 US-003 FR-003
   test("Omarchy preserves its security settings, like macOS and Windows", () => {
     const omarchyPlan = securityPlan({ ...base, system: "omarchy", edition: "linux" });
     expect(omarchyPlan.steps).toEqual([]);
     expect(securityPlan({ ...base, system: "macos", edition: "linux" }).steps).toEqual([]);
   });
 
+  // SPECSFY: SPEC-0003 AC-007 US-003 FR-003 NFR-001
   test("time zone is set when given", () => {
     const plan = securityPlan({ ...base, system: "ubuntu", edition: "server", timezone: "America/Sao_Paulo" });
     expect(commands(plan.steps)).toContain("sudo timedatectl set-timezone America/Sao_Paulo");
@@ -341,6 +386,7 @@ describe("commands", () => {
     return { code: p.exitCode, stdout: p.stdout.toString(), stderr: p.stderr.toString() };
   };
 
+  // SPECSFY: SPEC-0003 AC-002 US-001 FR-001 NFR-001
   test("init --dry-run lists the plan and changes nothing", () => {
     const r = run(["init", "--dry-run", "--skip-network-check", "--json"]);
     expect(r.code).toBe(0);
@@ -349,10 +395,12 @@ describe("commands", () => {
     expect(data.steps.map((s: { id: string }) => s.id)).toContain("build-deps");
   });
 
+  // SPECSFY: SPEC-0003 AC-004 US-002 FR-002
   test("user create rejects an invalid name with USAGE", () => {
     expect(run(["user", "create", "Bad Name", "--dry-run"]).code).toBe(process.platform === "linux" ? ExitCode.USAGE : ExitCode.UNSUPPORTED_SYSTEM);
   });
 
+  // SPECSFY: SPEC-0003 AC-007 US-003 FR-003 NFR-001
   test("security apply --dry-run previews the module", () => {
     const r = run(["security", "apply", "--dry-run", "--json"]);
     expect(r.code).toBe(0);
@@ -365,6 +413,7 @@ describe("commands", () => {
 });
 
 describe("network retries", () => {
+  // SPECSFY: SPEC-0004 AC-012 US-004 FR-004
   test("retries a failing command with a growing wait, then succeeds", async () => {
     const { execWithRetries, retryDelayMs } = await import("../exec/runner");
     let calls = 0;
@@ -377,6 +426,7 @@ describe("network retries", () => {
     expect(waits).toEqual([2000, 4000]);
   });
 
+  // SPECSFY: SPEC-0004 AC-012 US-004 FR-004
   test("commands without retries run once; dry runs never retry", async () => {
     const { execWithRetries } = await import("../exec/runner");
     let calls = 0;
@@ -388,6 +438,7 @@ describe("network retries", () => {
     expect(calls).toBe(1);
   });
 
+  // SPECSFY: SPEC-0004 AC-012 US-004 FR-004
   test("network install commands carry retries", () => {
     const ctx = { arch: "x64", inventory: development, home: HOME };
     expect(itemSteps(item(development, "node"), "ubuntu", ctx)[0]!.commands[0]!.retries).toBe(3);
@@ -397,6 +448,8 @@ describe("network retries", () => {
 });
 
 describe("mise release checksums", () => {
+  // SPECSFY: SPEC-0003 AC-003 US-001 FR-001
+  // SPECSFY: SPEC-0024 AC-001 US-001 FR-001 NFR-001
   test("a versão do inventário tem SHA-256 local nos seis alvos", () => {
     const mise = item(development, "mise");
     for (const system of ["debian", "macos", "windows"] as const) {
@@ -407,6 +460,8 @@ describe("mise release checksums", () => {
     }
   });
 
+  // SPECSFY: SPEC-0003 AC-003 US-001 FR-001
+  // SPECSFY: SPEC-0024 AC-002 US-001 FR-001 NFR-001
   test("uma versão sem hash local usa a lista da própria release", () => {
     const mise = { ...item(development, "mise"), version: "2000.1.0" };
     const step = miseSteps(mise, "debian", "x64", HOME)[0];
@@ -415,6 +470,7 @@ describe("mise release checksums", () => {
 });
 
 describe("windows paths", () => {
+  // SPECSFY: SPEC-0011 AC-001 US-001 FR-001 NFR-001
   test("mise comes from the release .exe and lives in ~/.local/bin/mise.exe", async () => {
     const { miseCmd, miseSteps, miseAsset } = await import("../install/methods");
     expect(miseAsset("2026.11.6", "windows", "x64")).toBe("mise-v2026.11.6-windows-x64.exe");
@@ -424,6 +480,7 @@ describe("windows paths", () => {
     expect(steps[0]!.actionDescription).toContain("mise-v2026.11.6-windows-x64.exe");
   });
 
+  // SPECSFY: SPEC-0011 AC-001 US-001 FR-001 NFR-001
   test("checks run through cmd with a ; separated PATH on Windows", async () => {
     const { verifyCmd } = await import("../install/methods");
     const cmd = verifyCmd(item(development, "node"), "C:/Users/u", true);
@@ -432,6 +489,7 @@ describe("windows paths", () => {
     expect(verifyCmd(item(development, "node"), "/home/u", false).argv[0]).toBe("sh");
   });
 
+  // SPECSFY: SPEC-0011 AC-001 US-001 FR-001 NFR-001
   test("no Windows, a conferência com aspas internas segue literal para o cmd", async () => {
     const { verifyCmd } = await import("../install/methods");
     const playwright = item(development, "playwright-chromium");
@@ -441,6 +499,7 @@ describe("windows paths", () => {
     expect(verifyCmd(playwright, "/home/u", false).verbatim).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0011 AC-002 US-001 FR-001
   test("the wsl item installs the WSL base", () => {
     const sel = { items: [item(development, "wsl")], skipped: [] };
     const plan = autoPlan({ inventory: development, edition: "linux", system: "windows", arch: "x64", variant: "local", user: "u", userHasKey: false, initDone: true, memoryGb: 8, answers: resolveAnswers({}, {}), selection: sel, createdNopasswd: false, home: "C:/Users/u" });
@@ -456,6 +515,7 @@ describe("windows fixes from the first real run", () => {
     expect(env.Path).toBe("C:/bin");
   });
 
+  // SPECSFY: SPEC-0011 AC-003 US-001 FR-001
   test("Windows installers run a downloaded .ps1 with -File", () => {
     const steps = itemSteps(item(development, "claude-code"), "windows", { arch: "x64", inventory: development, home: "C:/Users/u" });
     expect(steps[0]!.commands).toEqual([]);
@@ -463,6 +523,7 @@ describe("windows fixes from the first real run", () => {
     expect(steps[0]!.actionDescription).toContain("https://claude.ai/install.ps1");
   });
 
+  // SPECSFY: SPEC-0011 AC-003 US-001 FR-001
   test("single-package WinGet items skip when their check passes", () => {
     const steps = itemSteps(item(development, "build-deps"), "windows", { arch: "x64", inventory: development, home: "C:/Users/u" });
     expect(steps[0]!.skipIf!.argv.slice(0, 4)).toEqual(["cmd", "/d", "/s", "/c"]);
@@ -475,11 +536,13 @@ describe("security remove", () => {
   const { SSHD_DROPIN, securityPlan } = require("../security/plan") as typeof import("../security/plan");
   const { describeCmd, dryRunner } = require("../exec/runner") as typeof import("../exec/runner");
 
+  // SPECSFY: SPEC-0003 AC-010 US-004 FR-004
   test("the module records the previous state first", () => {
     const plan = securityPlan({ system: "debian", edition: "server", user: "dev", userHasKey: true });
     expect(plan.steps[0]!.id).toBe("security-record");
   });
 
+  // SPECSFY: SPEC-0003 AC-011 US-004 FR-004
   test("on a clean machine everything SetupVibe made is undone", () => {
     const steps = securityRemovePlan({ schemaVersion: 1, at: "", ufwActive: false, fail2banActive: false, existed: [] }, "/h/.setupvibe/state/security.json");
     const cmds = steps.flatMap((s) => s.commands.map(describeCmd));
@@ -492,6 +555,7 @@ describe("security remove", () => {
     expect(cmds.at(-1)).toBe("rm -f /h/.setupvibe/state/security.json");
   });
 
+  // SPECSFY: SPEC-0003 AC-011 US-004 FR-004
   test("what existed before stays", () => {
     const steps = securityRemovePlan({ schemaVersion: 1, at: "", ufwActive: true, fail2banActive: true, existed: [SSHD_DROPIN, FAIL2BAN_JAIL, AUTO_UPGRADES] });
     const cmds = steps.flatMap((s) => s.commands.map(describeCmd));
@@ -500,6 +564,7 @@ describe("security remove", () => {
     expect(cmds.some((c) => c.includes("disable --now fail2ban"))).toBe(false);
   });
 
+  // SPECSFY: SPEC-0003 AC-010 US-004 FR-004
   test("the probe reads UFW, fail2ban and the files", async () => {
     const runner = dryRunner({ "sudo ufw status": { stdout: "Status: active\n" }, "systemctl is-active fail2ban": { code: 3, stdout: "inactive\n" } });
     const r = await probeSecurity(runner, (p) => p === AUTO_UPGRADES);
@@ -536,6 +601,7 @@ describe("PHP with complete GD and memory_limit (spec 0022)", () => {
   const GD = "--with-jpeg --with-webp --with-freetype";
   const ctx = { arch: "x64", inventory: development, distro: debianDistro, home: HOME };
 
+  // SPECSFY: SPEC-0022 AC-001 US-001 FR-001 NFR-001
   test("Linux and WSL pass the GD options to mise; macOS keeps the plugin defaults", () => {
     const php = item(development, "php");
     for (const system of ["debian", "ubuntu", "mint", "zorin", "wsl"] as const) {
@@ -551,12 +617,15 @@ describe("PHP with complete GD and memory_limit (spec 0022)", () => {
     expect(arch[1]!.description).toContain(join(HOME, ".setupvibe", "omarchy", "mise", "installs", "php", "8.6.0", "conf.d", "php.ini"));
   });
 
+  // SPECSFY: SPEC-0015 AC-005 US-002 FR-002
+  // SPECSFY: SPEC-0022 AC-003 US-001 FR-001
   test("other mise items get no php.ini step, and an entry cannot drop MISE_LOCKFILE", () => {
     expect(itemSteps(item(development, "node"), "debian", ctx).map((s) => s.id)).toEqual(["node"]);
     expect(miseEnv({ method: "mise", env: { MISE_LOCKFILE: "true", FOO: "1" } }, "debian", HOME)).toEqual({ MISE_LOCKFILE: "false", FOO: "1" });
     expect(miseEnv({ method: "mise" }, "macos", HOME)).toEqual({ MISE_LOCKFILE: "false" });
   });
 
+  // SPECSFY: SPEC-0022 AC-007 US-003 FR-003
   test("the php check runs the GD probe after the version", () => {
     const desk = item(development, "php").verify.command;
     expect(desk.startsWith("php --version && php -r ")).toBe(true);
@@ -565,12 +634,14 @@ describe("PHP with complete GD and memory_limit (spec 0022)", () => {
     expect(item(development, "php").verify.expect).toBe(item(development, "php").version);
   });
 
+  // SPECSFY: SPEC-0022 AC-007 US-003 FR-003
   test("the GD probe result lists the missing features", () => {
     expect(parseGdProbe(0, "GD with JPEG, WebP and FreeType")).toEqual([]);
     expect(parseGdProbe(1, "PHP 8.6.0 (cli)\nGD without JPEG, WebP\n")).toEqual(["JPEG", "WebP"]);
     expect(parseGdProbe(255, "php: error while loading shared libraries")).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0022 AC-004 US-002 FR-002 NFR-001
   test("memory_limit: appended once, managed line rewritten, a line set by hand kept", () => {
     const fresh = "; PHP configuration added by vfox-php\n";
     const once = withMemoryLimit(fresh);
@@ -584,6 +655,7 @@ describe("PHP with complete GD and memory_limit (spec 0022)", () => {
     expect(withMemoryLimit(";memory_limit = 128M\n")).toBe(`;memory_limit = 128M\nmemory_limit = 2G ${PHP_INI_MARK}\n`);
   });
 
+  // SPECSFY: SPEC-0022 AC-006 US-002 FR-002 NFR-001
   test("the php.ini step edits only the managed line in the installation", async () => {
     const home = mkdtempSync(join(tmpdir(), "sv-php-"));
     try {
@@ -603,12 +675,14 @@ describe("PHP with complete GD and memory_limit (spec 0022)", () => {
     }
   });
 
+  // SPECSFY: SPEC-0022 AC-005 US-002 FR-002
   test("phpInstallDir follows MISE_DATA_DIR outside Omarchy", () => {
     expect(phpInstallDir(HOME, "debian", "8.6.0", {})).toBe(join(HOME, ".local", "share", "mise", "installs", "php", "8.6.0"));
     expect(phpInstallDir(HOME, "debian", "8.6.0", { MISE_DATA_DIR: "/data/mise" })).toBe(join("/data/mise", "installs", "php", "8.6.0"));
     expect(phpInstallDir(HOME, "omarchy", "8.6.0", { MISE_DATA_DIR: "/data/mise" })).toBe(join(HOME, ".setupvibe", "omarchy", "mise", "installs", "php", "8.6.0"));
   });
 
+  // SPECSFY: SPEC-0022 AC-009 US-003 FR-003
   test("the rebuild forces mise to compile the installed version again, then writes php.ini", () => {
     const steps = phpRebuildSteps(item(development, "php"), "debian", "8.6.0", HOME);
     expect(steps.map((s) => s.id)).toEqual(["php:rebuild", "php:ini"]);

@@ -12,6 +12,8 @@ interface Entry { file: string; edition: string; screen: string; state: string; 
 const manifest = async (kind: "tui" | "cli"): Promise<Entry[]> => JSON.parse(await readFile(join(images, kind, "manifest.json"), "utf8"));
 const pngs = (kind: "tui" | "cli") => [...new Bun.Glob("**/*.png").scanSync({ cwd: join(images, kind) })].sort();
 
+// SPECSFY: SPEC-0014 AC-007 US-003 FR-003
+// SPECSFY: SPEC-0025 AC-009 US-003 FR-003
 test("local images of the Markdown files exist, including the English guides and the embedded manuals", async () => {
   const files = ["README.md", ...new Bun.Glob("docs/**/*.md").scanSync({ cwd: root }),
     ...new Bun.Glob("{remote,omarchy,linux,server}/docs/**/*.md").scanSync({ cwd: root }),
@@ -34,6 +36,8 @@ test("local images of the Markdown files exist, including the English guides and
 });
 
 for (const kind of ["tui", "cli"] as const) {
+  // SPECSFY: SPEC-0014 AC-008 US-003 FR-003
+  // SPECSFY: SPEC-0025 AC-007 US-003 FR-003 NFR-001
   test(`the ${kind} manifest lists exactly the PNGs of docs/images/${kind}`, async () => {
     const entries = await manifest(kind);
     expect(pngs(kind).length).toBeGreaterThan(0);
@@ -41,6 +45,8 @@ for (const kind of ["tui", "cli"] as const) {
   });
 }
 
+// SPECSFY: SPEC-0014 AC-008 US-003 FR-003
+// SPECSFY: SPEC-0025 AC-007 US-003 FR-003 NFR-001
 test("each TUI screenshot records edition, screen, state, language, size and hash, with the English copy beside it", async () => {
   const entries = await manifest("tui");
   for (const entry of entries) {
@@ -68,6 +74,8 @@ test("each TUI screenshot records edition, screen, state, language, size and has
   }
 });
 
+// SPECSFY: SPEC-0014 AC-009 US-003 FR-003
+// SPECSFY: SPEC-0025 AC-009 US-003 FR-003
 test("screenshots use indexed PNG and docs/images fits in 24 MiB", async () => {
   let bytes = 0;
   for (const name of new Bun.Glob("**/*").scanSync({ cwd: images, onlyFiles: true })) {

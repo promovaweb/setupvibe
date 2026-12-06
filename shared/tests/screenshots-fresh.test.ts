@@ -24,6 +24,7 @@ async function current(): Promise<CapturedFrame[]> {
 }
 
 for (const kind of ["tui", "cli"] as const) {
+  // SPECSFY: SPEC-0025 AC-008 US-003 FR-003
   test(`docs/images/${kind}: every image matches the frame the TUI draws today`, async () => {
     const manifest = new Map((await readManifest(kind)).map((entry) => [entry.file, entry.hash]));
     const drawn = (await current()).filter((frame) => frame.kind === kind);

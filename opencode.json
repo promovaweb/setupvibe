@@ -16,6 +16,14 @@
         "1400510000002240"
       ],
       "enabled": true
+    },
+    "specsfy": {
+      "type": "local",
+      "command": [
+        "specsfy",
+        "mcp"
+      ],
+      "enabled": true
     }
   }
 }

@@ -25,10 +25,12 @@ afterAll(() => {
 });
 
 describe("state files", () => {
+  // SPECSFY: SPEC-0001 AC-007 US-003 FR-003
   test("missing files return the fallback with the current schema", () => {
     expect(readState<Record<string, unknown>>("selection.json", { items: [] })).toEqual({ items: [], schemaVersion: SCHEMA_VERSIONS["selection.json"] });
   });
 
+  // SPECSFY: SPEC-0001 AC-007 US-003 FR-003
   test("writes are atomic and carry schemaVersion", () => {
     writeState("config.json", { user: "deploy" });
     const data = JSON.parse(readFileSync(statePath("config.json"), "utf8"));
@@ -36,6 +38,7 @@ describe("state files", () => {
     expect(readdirSync(dir).some((f) => f.includes(".tmp-"))).toBe(false);
   });
 
+  // SPECSFY: SPEC-0001 AC-007 US-003 FR-003
   test("older files are migrated and backed up", () => {
     writeFileSync(statePath("external.json"), JSON.stringify({ schemaVersion: 0, apps: ["jq"] }));
     registerMigration("external.json", 0, (d) => ({ apps: (d.apps as string[]).map((tool) => ({ tool })) }));
@@ -43,6 +46,7 @@ describe("state files", () => {
     expect(readdirSync(statePath("backups")).some((f) => f.startsWith("external.json.schema-0"))).toBe(true);
   });
 
+  // SPECSFY: SPEC-0001 AC-009 US-003 FR-003
   test("newer files are refused", () => {
     writeFileSync(statePath("selection.json"), JSON.stringify({ schemaVersion: 99 }));
     expect(() => readState("selection.json", {})).toThrow("newer than this SetupVibe");
@@ -50,6 +54,7 @@ describe("state files", () => {
 });
 
 describe("run log", () => {
+  // SPECSFY: SPEC-0001 AC-008 US-003 FR-003 NFR-002
   test("writes NDJSON events and masks secrets", () => {
     const log = openRunLog("auto", { now: () => new Date("2026-11-12T10:00:00Z") });
     process.env.TAILSCALE_AUTHKEY = "tskey-secret-1234";
@@ -60,18 +65,21 @@ describe("run log", () => {
     expect(line).toMatchObject({ item: "tailscale", action: "install", status: "ok", message: "joined with ***" });
   });
 
+  // SPECSFY: SPEC-0001 AC-008 US-003 FR-003 NFR-002
   test("maskSecrets leaves text without secrets unchanged", () => {
     expect(maskSecrets("nothing here", {})).toBe("nothing here");
   });
 });
 
 describe("checksums", () => {
+  // SPECSFY: SPEC-0001 AC-008 US-003 FR-003 NFR-002
   test("digests and verification", () => {
     expect(digest("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     expect(() => verify("abc", "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD", "sha256", "abc")).not.toThrow();
     expect(() => verify("abd", digest("abc"), "sha256", "abd")).toThrow(ChecksumMismatch);
   });
 
+  // SPECSFY: SPEC-0001 AC-008 US-003 FR-003 NFR-002
   test("finds a file in a checksum list", () => {
     const list = `${"a".repeat(64)}  node-v24.tar.gz\n${"b".repeat(64)} *other.zip\n${"c".repeat(64)}  ./mise-v1-linux-x64\n`;
     expect(findInChecksumList(list, "other.zip")).toBe("b".repeat(64));
@@ -93,12 +101,14 @@ describe("update check", () => {
     throw new Error("offline");
   }) as unknown as typeof fetch;
 
+  // SPECSFY: SPEC-0001 AC-006 US-002 FR-002
   test("compares prereleases", () => {
     expect(compareSemver("2.0.0-dev.2", "2.0.0-dev.10")).toBeLessThan(0);
     expect(compareSemver("2.0.0-dev.10", "2.0.0")).toBeLessThan(0);
     expect(compareSemver("v2.0.0", "2.0.0")).toBe(0);
   });
 
+  // SPECSFY: SPEC-0001 AC-006 US-002 FR-002
   test("reports available and required updates, then serves the cache", async () => {
     const now = new Date("2026-11-12T10:00:00Z");
     const first = await checkForUpdate("2.0.0-dev.1", "stable", { now, fetcher, force: true });
@@ -108,6 +118,7 @@ describe("update check", () => {
     expect(cached).toMatchObject({ latest: "2.1.0-beta.1", updateAvailable: true, updateRequired: false, source: "cache" });
   });
 
+  // SPECSFY: SPEC-0001 AC-006 US-002 FR-002
   test("carries on offline when the cache is stale", async () => {
     const status = await checkForUpdate("2.0.0", "stable", { now: new Date("2026-11-13T10:00:00Z"), fetcher: failing });
     expect(status).toMatchObject({ updateAvailable: false, source: "offline" });
@@ -131,6 +142,7 @@ describe("state file schemas", () => {
   const { readFileSync } = require("node:fs") as typeof import("node:fs");
   const { join } = require("node:path") as typeof import("node:path");
 
+  // SPECSFY: SPEC-0001 AC-005 US-002 FR-002
   test("the published JSON Schemas match the zod source", () => {
     for (const file of ["config.json", "selection.json", "external.json"] as const) {
       const published = JSON.parse(readFileSync(join(import.meta.dir, "..", "schemas", file.replace(".json", ".schema.json")), "utf8"));
@@ -138,6 +150,7 @@ describe("state file schemas", () => {
     }
   });
 
+  // SPECSFY: SPEC-0001 AC-005 US-002 FR-002
   test("valid files pass and broken ones name the field", () => {
     expect(stateProblems("selection.json", { items: [{ id: "go", version: "1.0", status: "ok" }] })).toEqual([]);
     expect(stateProblems("config.json", { edition: "linux", network: { caFile: "/ca.pem" }, future: 1 })).toEqual([]);

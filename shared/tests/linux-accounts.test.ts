@@ -13,6 +13,7 @@ import * as model from "../tui/model";
 import { sudoCommand } from "../commands/user";
 import * as execution from "../commands/execute";
 
+// SPECSFY: SPEC-0018 AC-001 US-001 FR-001 NFR-001
 test("a enumeração conserva root, serviços e contas externas sem expor campos de senha", () => {
   const users = parseAccounts("root:x:0:0::/root:/bin/bash\ndaemon:*:1:1::/usr/sbin:/usr/sbin/nologin\nana@example:x:53000:300::/home/ana:/bin/bash\n");
   expect(users.map(u => u.name)).toEqual(["root", "daemon", "ana@example"]);
@@ -20,6 +21,7 @@ test("a enumeração conserva root, serviços e contas externas sem expor campos
 });
 
 for (const [width, height] of [[80, 24], [100, 30], [130, 40], [200, 60]] as const) {
+  // SPECSFY: SPEC-0018 AC-003 US-001 FR-001
   test.skipIf(process.platform !== "linux")(`as contas e os três modos cabem em ${width}×${height}`, async () => {
     const previous = process.env.SETUPVIBE_LANG;
     process.env.SETUPVIBE_LANG = "pt-BR";
@@ -92,6 +94,7 @@ for (const [width, height] of [[80, 24], [100, 30], [130, 40], [200, 60]] as con
 }
 
 for (const [width, height] of [[80, 24], [130, 40]] as const) {
+  // SPECSFY: SPEC-0018 AC-003 US-001 FR-001
   test(`quadro de referência do painel de contas em ${width}×${height}`, async () => {
     const ui = await createTestRenderer({ width, height });
     const previous = process.env.SETUPVIBE_LANG;
@@ -128,6 +131,7 @@ for (const [width, height] of [[80, 24], [130, 40]] as const) {
 }
 
 for (const [width, height] of [[80, 24], [130, 40]] as const) {
+  // SPECSFY: SPEC-0018 AC-010 US-004 FR-004
   test(`modal de criação em ${width}×${height}`, async () => {
     const ui = await createTestRenderer({ width, height });
     const previous = process.env.SETUPVIBE_LANG;
@@ -149,6 +153,7 @@ for (const [width, height] of [[80, 24], [130, 40]] as const) {
   });
 }
 
+// SPECSFY: SPEC-0018 AC-005 US-002 FR-002 NFR-001
 test("o modal exige senha e confirmação em cada modalidade e preserva caracteres digitados", async () => {
   const ui = await createTestRenderer({ width: 80, height: 24 });
   try {
@@ -192,6 +197,7 @@ test("o modal exige senha e confirmação em cada modalidade e preserva caracter
   } finally { ui.renderer.destroy(); }
 });
 
+// SPECSFY: SPEC-0018 AC-002 US-001 FR-001
 test("política sudo distingue negação de consulta indisponível e omite Defaults", async () => {
   const { sudoRules } = await import("../users/accounts");
   expect(sudoRules("ana", "User ana is not allowed to run sudo on host.")).toEqual([]);
@@ -200,6 +206,7 @@ test("política sudo distingue negação de consulta indisponível e omite Defau
     .toEqual(["(ALL) ALL", "(root) NOPASSWD: /bin/id"]);
 });
 
+// SPECSFY: SPEC-0018 AC-011 US-004 FR-004
 test("a concessão pela TUI aguarda confirmação, mostra progresso e permite repetir após falha", async () => {
   const ui = await createTestRenderer({ width: 80, height: 24 });
   const users = parseAccounts("ana:x:1001:100::/home/ana:/bin/sh");
@@ -243,6 +250,7 @@ test("a concessão pela TUI aguarda confirmação, mostra progresso e permite re
 });
 
 for (const [width, height] of [[80, 24], [100, 30], [130, 40], [200, 60]] as const) {
+  // SPECSFY: SPEC-0018 AC-003 US-001 FR-001
   test(`duplo clique abre a conta apontada e Esc preserva filtro e seleção em ${width}×${height}`, async () => {
     const previous = process.env.SETUPVIBE_LANG;
     process.env.SETUPVIBE_LANG = "pt-BR";
@@ -307,6 +315,7 @@ for (const [width, height] of [[80, 24], [100, 30], [130, 40], [200, 60]] as con
   });
 }
 
+// SPECSFY: SPEC-0018 AC-012 US-004 FR-004
 test("fechar durante a consulta cancela a leitura sem sobrescrever outra ficha", async () => {
   const ui = await createTestRenderer({ width: 80, height: 24 });
   const users = parseAccounts("one:x:1:1::/home/one:/bin/sh\ntwo:x:2:2::/home/two:/bin/sh");

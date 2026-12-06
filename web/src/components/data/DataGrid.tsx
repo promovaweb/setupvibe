@@ -1,0 +1,242 @@
+/**
+ * The table of every list of the web (spec 0034, FR-002 and NFR-003), on
+ * `@tanstack/react-table`: sorting by column, selection with a checkbox per
+ * row and one for the visible rows, and the keyboard of a grid.
+ *
+ * Keyboard: the arrows move between rows, `Home` and `End` go to the ends,
+ * `Enter` opens the row and the space bar marks it. One row at a time is in
+ * the tab order. A row with `href` is a link: the cell of the `link` column
+ * holds the anchor, and a click anywhere on the row follows it.
+ *
+ * The table scrolls sideways inside its own box, so a narrow screen never
+ * scrolls the page. The lists of the product stay in the hundreds of rows,
+ * so every row is rendered and the header stays fixed while the box scrolls.
+ */
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { cn } from "../../lib/cn.ts";
+import { Skeleton } from "../ui/misc.tsx";
+
+export type GridColumn<T> = ColumnDef<T, any> & {
+  /** Right-aligned, tabular figures. */
+  numeric?: boolean;
+  /** Hidden below 40rem. */
+  wide?: boolean;
+};
+
+export interface GridSelection {
+  selected: ReadonlySet<string>;
+  onChange(next: Set<string>): void;
+  /** Accessible name of the checkbox of a row. */
+  rowLabel(id: string): string;
+  allLabel: string;
+}
+
+interface DataGridProps<T> {
+  label: string;
+  columns: ReadonlyArray<GridColumn<T>>;
+  rows: readonly T[];
+  rowId(row: T): string;
+  /** Row whose detail is open. */
+  activeId?: string;
+  /** Address of the row; the whole row follows it. */
+  href?(row: T): string;
+  /** Id of the column whose cell holds the anchor of the row. */
+  link?: string;
+  selection?: GridSelection;
+  /** Cell at the end of each row, for its menu of actions. */
+  actions?(row: T): ReactNode;
+  actionsLabel?: string;
+  /** Extra line under a row, such as the error of a failed event. */
+  detail?(row: T): ReactNode;
+  className?: string;
+}
+
+const box = "size-4 shrink-0 cursor-pointer rounded-sm border border-muted accent-accent";
+
+export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link, selection, actions, actionsLabel, detail, className }: DataGridProps<T>) {
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [, navigate] = useLocation();
+  const body = useRef<HTMLTableSectionElement>(null);
+  const [focused, setFocused] = useState<string>();
+  const data = useMemo(() => [...rows], [rows]);
+  const table = useReactTable({
+    data,
+    columns: columns as ColumnDef<T, any>[],
+    state: { sorting },
+    onSortingChange: setSorting,
+    getRowId: rowId,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+  const model = table.getRowModel().rows;
+  const ids = model.map((row) => row.id);
+  const tabStop = focused && ids.includes(focused) ? focused : activeId && ids.includes(activeId) ? activeId : ids[0];
+  const allMarked = !!selection && ids.length > 0 && ids.every((id) => selection.selected.has(id));
+  const someMarked = !!selection && ids.some((id) => selection.selected.has(id));
+
+  const toggle = (id: string) => {
+    if (!selection) return;
+    const next = new Set(selection.selected);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    selection.onChange(next);
+  };
+  const toggleAll = () => {
+    if (!selection) return;
+    const next = new Set(selection.selected);
+    for (const id of ids) {
+      if (allMarked) next.delete(id);
+      else next.add(id);
+    }
+    selection.onChange(next);
+  };
+
+  const focusRow = (index: number) => {
+    const row = body.current?.querySelectorAll<HTMLTableRowElement>("tr[data-row]")[Math.max(0, Math.min(ids.length - 1, index))];
+    row?.focus();
+  };
+  const onKey = (event: KeyboardEvent<HTMLTableRowElement>, index: number, row: T, id: string) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "ArrowDown") focusRow(index + 1);
+    else if (event.key === "ArrowUp") focusRow(index - 1);
+    else if (event.key === "Home") focusRow(0);
+    else if (event.key === "End") focusRow(ids.length - 1);
+    else if (event.key === "Enter" && href) navigate(href(row));
+    else if (event.key === " " && selection) toggle(id);
+    else return;
+    event.preventDefault();
+  };
+
+  const count = columns.length + (selection ? 1 : 0) + (actions ? 1 : 0);
+  return (
+    <div className={cn("relative max-w-full overflow-x-auto rounded-md border border-rule", className)}>
+      <table role="grid" aria-label={label} aria-rowcount={ids.length + 1} className="w-full border-collapse text-left text-sm">
+        <thead>
+          {table.getHeaderGroups().map((group) => (
+            <tr key={group.id} className="border-b border-rule bg-paper-2">
+              {selection ? (
+                <th scope="col" className="w-10 px-3 py-2">
+                  <input
+                    type="checkbox"
+                    aria-label={selection.allLabel}
+                    className={box}
+                    checked={allMarked}
+                    ref={(element) => {
+                      if (element) element.indeterminate = someMarked && !allMarked;
+                    }}
+                    onChange={toggleAll}
+                  />
+                </th>
+              ) : null}
+              {group.headers.map((header) => {
+                const column = header.column.columnDef as GridColumn<T>;
+                const sorted = header.column.getIsSorted();
+                const title = flexRender(column.header, header.getContext());
+                return (
+                  <th
+                    key={header.id}
+                    scope="col"
+                    aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : header.column.getCanSort() ? "none" : undefined}
+                    className={cn("h-10 px-3 font-medium whitespace-nowrap text-ink-2", column.numeric && "text-right", column.wide && "hidden sm:table-cell")}
+                  >
+                    {header.column.getCanSort() ? (
+                      <button type="button" onClick={header.column.getToggleSortingHandler()} className={cn("inline-flex min-h-0 items-center gap-1 rounded-sm font-medium hover:text-ink", column.numeric && "flex-row-reverse")}>
+                        {title}
+                        {sorted === "asc" ? <ArrowUp size={14} aria-hidden="true" /> : sorted === "desc" ? <ArrowDown size={14} aria-hidden="true" /> : <ChevronsUpDown size={14} aria-hidden="true" className="text-muted" />}
+                      </button>
+                    ) : (
+                      title
+                    )}
+                  </th>
+                );
+              })}
+              {actions ? (
+                <th scope="col" className="sticky right-0 w-12 border-l border-rule bg-paper-2 px-3">
+                  <span className="sr-only">{actionsLabel}</span>
+                </th>
+              ) : null}
+            </tr>
+          ))}
+        </thead>
+        <tbody ref={body}>
+          {model.map((row, index) => {
+            const marked = selection?.selected.has(row.id) ?? false;
+            const active = row.id === activeId;
+            const extra = detail?.(row.original);
+            return [
+              <tr
+                key={row.id}
+                data-row={row.id}
+                tabIndex={row.id === tabStop ? 0 : -1}
+                aria-selected={selection ? marked : undefined}
+                aria-current={active ? "true" : undefined}
+                onFocus={(event) => {
+                  if (event.target === event.currentTarget) setFocused(row.id);
+                }}
+                onKeyDown={(event) => onKey(event, index, row.original, row.id)}
+                onClick={(event) => {
+                  if (!href || (event.target as HTMLElement).closest("a,button,input,label,[role=menu]")) return;
+                  navigate(href(row.original));
+                }}
+                className={cn(
+                  "border-b border-rule bg-paper outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) last:border-b-0 focus-visible:outline-focus",
+                  href && "cursor-pointer hover:bg-paper-2",
+                  active && "bg-paper-3 hover:bg-paper-3",
+                  extra && "border-b-0",
+                )}
+              >
+                {selection ? (
+                  <td className="w-10 px-3">
+                    <input type="checkbox" aria-label={selection.rowLabel(row.id)} className={box} checked={marked} onChange={() => toggle(row.id)} />
+                  </td>
+                ) : null}
+                {row.getVisibleCells().map((cell) => {
+                  const column = cell.column.columnDef as GridColumn<T>;
+                  const content = flexRender(column.cell, cell.getContext());
+                  return (
+                    <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle", column.numeric && "num text-right whitespace-nowrap", column.wide && "hidden sm:table-cell")}>
+                      {href && cell.column.id === link ? (
+                        <Link href={href(row.original)} tabIndex={-1} className="font-medium text-ink no-underline hover:underline">
+                          {content}
+                        </Link>
+                      ) : (
+                        content
+                      )}
+                    </td>
+                  );
+                })}
+                {actions ? <td className="sticky right-0 w-12 border-l border-rule bg-inherit px-1 text-right">{actions(row.original)}</td> : null}
+              </tr>,
+              extra ? (
+                <tr key={`${row.id}-detail`} className="border-b border-rule last:border-b-0">
+                  <td colSpan={count} className="px-3 pb-2 text-sm">
+                    {extra}
+                  </td>
+                </tr>
+              ) : null,
+            ];
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Outline of a table that is loading: the real number of columns over a few rows. */
+export function GridSkeleton({ columns, rows = 6 }: { columns: number; rows?: number }) {
+  return (
+    <div aria-hidden="true" className="overflow-hidden rounded-md border border-rule">
+      <div className="h-10 border-b border-rule bg-paper-2" />
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="flex h-10 items-center gap-4 border-b border-rule px-3 last:border-b-0">
+          {Array.from({ length: columns }, (_, column) => (
+            <Skeleton key={column} className={cn("h-3", column === 1 ? "flex-[2]" : "flex-1")} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

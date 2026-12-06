@@ -98,6 +98,9 @@ function examples(body: string, label: string): string[] {
 
 for (const edition of editions) {
   for (const doc of edition.docs) {
+    // SPECSFY: SPEC-0014 AC-005 US-002 FR-002 NFR-001
+    // SPECSFY: SPEC-0021 AC-002 US-001 FR-001 NFR-001
+    // SPECSFY: SPEC-0025 AC-002 US-001 FR-001 NFR-001
     test(`${edition.id} mcp.md documents every tool, resource and prompt (${doc.language})`, () => {
       const catalog = catalogOf(edition);
       expect(existsSync(join(repo, doc.file)), doc.file + " exists").toBe(true);

@@ -123,7 +123,7 @@ Mostra a mudança e grava a edição padrão do usuário. Com `wsl`, `setupvibe 
 #### Sintaxe
 
 ```text
-setupvibe edition set <edition>
+setupvibe edition set <edition> [options]
 ```
 
 #### Argumentos e options
@@ -136,7 +136,11 @@ setupvibe edition set <edition>
 
 ##### Opções
 
-Nenhuma.
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o que mudaria sem gravar nada. |
+
+Com `--dry-run`, o comando aplica as mesmas recusas, responde `data.dryRun: true` e não grava o arquivo.
 
 #### Saída
 
@@ -178,6 +182,10 @@ setupvibe edition set remote   # no Windows, recusa com 11: a Remote roda dentro
 
 ```powershell
 setupvibe edition set wsl --no-color   # aviso da mudança sem cores
+```
+
+```bash
+setupvibe edition set server --dry-run --json
 ```
 
 ### `{{bin}} tui`
@@ -1461,7 +1469,7 @@ Inicia o servidor Model Context Protocol sobre stdio, com a edição WSL como pa
 #### Sintaxe
 
 ```text
-{{bin}} mcp [--list]
+{{bin}} mcp [--list [--http]]
 ```
 
 #### Argumentos e options
@@ -1475,6 +1483,7 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--list` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lista tools, resources e prompts e encerra, sem iniciar o servidor. |
+| `--http` | – | flag | `false` | não | R, M, W, WS, O, L, S | Só com `--list`: inclui as tools que o MCP por HTTP do serviço acrescenta (estatísticas e, com `(requires docker)`, Docker). |
 
 #### Saída
 
@@ -1490,6 +1499,8 @@ As mesmas do binário. A tool `wsl_distro` com `init` pode exigir PowerShell ele
 
 #### Recusas e exit codes
 
+`--http` sem `--list`: `USAGE` (2); o MCP por HTTP roda dentro do serviço (`service mcp-url --rotate`).
+
 Falha ao iniciar ou perda do transporte: `MCP` (9). Uma tool com falha devolve o erro na resposta, sem derrubar o servidor. Roda em qualquer sistema; as tools recusam com 11 fora do Windows cliente x64. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
 
 #### Limites
@@ -1497,6 +1508,10 @@ Falha ao iniciar ou perda do transporte: `MCP` (9). Uma tool com falha devolve o
 Nada além de JSON-RPC vai para stdout. Com o prefixo `wsl`, as tools usam a edição WSL quando a chamada não traz `edition`. As tools e os campos estão em [mcp.md](mcp.md).
 
 #### Exemplos
+
+```bash
+{{bin}} mcp --list --http   # catálogo do MCP por HTTP do serviço
+```
 
 ```powershell
 {{bin}} mcp   # inicia o servidor para o cliente MCP

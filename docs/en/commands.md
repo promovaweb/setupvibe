@@ -32,6 +32,7 @@ The six options below work before or after any command. `--lang` belongs to `doc
 | `--skill` `[topic]` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all topics if used alone | no | R, M, W, WS, O, L, S | Print the full documentation embedded in the binary, written for AI agents. With a topic, print only that section. |
 | `--opencli` | – | flag | `false` | no | R, M, W, WS, O, L, S | Print the OpenCLI description (JSON) of the whole command tree. |
 | `--no-color` | – | flag | `NO_COLOR` | no | R, M, W, WS, O, L, S | Disable ANSI colors in text output. Same as `NO_COLOR=1`. |
+| `--service` | – | flag | `false` | no | R, O, L, S | Start the SetupVibe service in the foreground, the same as `service run`. |
 
 ## Availability by edition
 
@@ -141,6 +142,36 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`security`](#security) | – | – | – | – | – | ✓ | ✓ |
 | [`security apply`](#security-apply) | – | – | – | – | – | ✓ | ✓ |
 | [`security remove`](#security-remove) | – | – | – | – | – | ✓ | ✓ |
+| [`service`](#service) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service run`](#service-run) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service install`](#service-install) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service uninstall`](#service-uninstall) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service status`](#service-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service url`](#service-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service reset-password`](#service-reset-password) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service mcp-url`](#service-mcp-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service api-key`](#service-api-key) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service api-key create`](#service-api-key-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service api-key revoke`](#service-api-key-revoke) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service settings`](#service-settings) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker`](#docker) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker info`](#docker-info) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker containers`](#docker-containers) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker services`](#docker-services) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker networks`](#docker-networks) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker volumes`](#docker-volumes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker images`](#docker-images) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container`](#docker-container) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container start`](#docker-container-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container stop`](#docker-container-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container restart`](#docker-container-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker container remove`](#docker-container-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker image`](#docker-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker image remove`](#docker-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker volume`](#docker-volume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker volume remove`](#docker-volume-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker network`](#docker-network) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker network remove`](#docker-network-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
@@ -209,12 +240,24 @@ setupvibe edition set <edition> [options]
 | --- | --- | --- | --- | --- | --- | --- |
 | `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux`, `server` | – | yes | R, M, W, WS, O, L, S | Edition used by the TUI and by commands that omit the edition. |
 
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Show what would run without changing anything. |
+
+With `--dry-run`, the command applies the same refusals, answers `data.dryRun: true` and does not write the file.
+
 Exit codes `0`, `1`, `2`, `11`, `12`.
 
 #### Example
 
 ```bash
 setupvibe edition set linux
+```
+
+```bash
+setupvibe edition set server --dry-run --json
 ```
 
 ### `tui`
@@ -539,7 +582,7 @@ setupvibe <edition> update [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text | – | no | W | IDs of the Windows catalog. |
+| `items` | – | text (repeatable) | outdated items | no | R, M, W, O, L, S | IDs of the items to update; without them, every selected item whose pinned version changed. |
 
 #### Options
 
@@ -2542,6 +2585,616 @@ Exit codes `0`, `1`, `2`.
 
 ```bash
 setupvibe linux completion bash
+```
+
+### `service`
+
+Run, install and inspect the SetupVibe service (HTTP, statistics and web interface).
+
+```bash
+setupvibe linux service <subcommand> [options]
+```
+
+Accepts only the global options.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe linux service --help
+```
+
+### `service run`
+
+Run the service in the foreground; `--service` does the same.
+
+```bash
+setupvibe server service run [--host <address>] [--port <number>]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--host` `<address>` | – | text | `service.host` | no | R, O, L, S | Address the service listens on. |
+| `--port` `<number>` | – | integer from 1 to 65535 | `service.port` | no | R, O, L, S | TCP port of the service. |
+
+Exit codes `0`, `1`, `2`, `3`, `5`, `11`, `12`, `30`.
+
+#### Example
+
+```bash
+setupvibe linux service run --host 127.0.0.1 --port 8282
+```
+
+### `service install`
+
+Install and start the `setupvibe.service` systemd unit.
+
+```bash
+setupvibe server service install [--dry-run] [--yes]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the unit and the steps without writing. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask for confirmation. |
+
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`.
+
+#### Example
+
+```bash
+setupvibe linux service install --dry-run
+```
+
+### `service uninstall`
+
+Stop and remove the unit, keeping `service.db`.
+
+```bash
+setupvibe server service uninstall [--dry-run] [--yes]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the steps without changing anything. |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Does not ask for confirmation. |
+
+Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`.
+
+#### Example
+
+```bash
+setupvibe server service uninstall --dry-run
+```
+
+### `service status`
+
+Show the unit, the address, the sources and the database of the service.
+
+```bash
+setupvibe server service status
+```
+
+Accepts only the global options.
+
+Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server service status --json
+```
+
+### `service url`
+
+List the addresses of the service, marking Tailscale.
+
+```bash
+setupvibe server service url
+```
+
+Accepts only the global options.
+
+Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server service url
+```
+
+### `service reset-password`
+
+Reset the service account password from the terminal and end every session.
+
+```bash
+setupvibe server service reset-password [--password-stdin]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--password-stdin` | – | boolean | off | no | R, O, L, S | Reads the new password from the first line of stdin. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+printf '%s\n' "$NOVA_SENHA" | setupvibe server service reset-password --password-stdin
+```
+
+### `service mcp-url`
+
+Show, generate or revoke the URL of the MCP over HTTP of the service.
+
+```bash
+setupvibe server service mcp-url [--rotate | --revoke]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--rotate` | – | boolean | off | no | R, O, L, S | Generates a new URL and shows it once. |
+| `--revoke` | – | boolean | off | no | R, O, L, S | Deletes the URL and turns the MCP over HTTP off. |
+
+Exit codes `0`, `1`, `2`, `3`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server service mcp-url --rotate
+```
+
+### `service api-key`
+
+Generate or revoke the API key of the service.
+
+```bash
+setupvibe server service api-key <create|revoke>
+```
+
+Accepts only the global options.
+
+Exit codes `0`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server service api-key create
+```
+
+### `service api-key create`
+
+Generate the API key and see it once.
+
+```bash
+setupvibe server service api-key create [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Preview without saving. |
+
+Exit codes `0`, `1`, `3`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server service api-key create --dry-run
+```
+
+### `service api-key revoke`
+
+Revoke the API key of the service.
+
+```bash
+setupvibe server service api-key revoke [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Preview without saving. |
+
+Exit codes `0`, `1`, `3`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server service api-key revoke
+```
+
+### `service settings`
+
+See or change the API and Docker permissions of the service.
+
+```bash
+setupvibe server service settings [--api <on|off>] [--docker <on|off>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--api` | – | `on`, `off` | keeps the current value | no | R, O, L, S | Turns the API on or off. |
+| `--docker` | – | `on`, `off` | keeps the current value | no | R, O, L, S | Turns the access to the Docker socket on or off. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Preview without saving. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server service settings --api on --dry-run
+```
+
+### `docker`
+
+Read and operate the local Docker through the Engine API.
+
+```bash
+setupvibe server docker <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker info
+```
+
+### `docker info`
+
+See the Engine version, the counts and the disk use.
+
+```bash
+setupvibe server docker info
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker info --json
+```
+
+### `docker containers`
+
+List the containers with state, ports, CPU and memory.
+
+```bash
+setupvibe server docker containers
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker containers --json
+```
+
+### `docker services`
+
+List the Swarm services with mode and replicas.
+
+```bash
+setupvibe server docker services
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker services
+```
+
+### `docker networks`
+
+List the networks with driver, scope and containers.
+
+```bash
+setupvibe server docker networks
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker networks
+```
+
+### `docker volumes`
+
+List the volumes with the size measured by the service.
+
+```bash
+setupvibe server docker volumes
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker volumes --json
+```
+
+### `docker images`
+
+List the images with size and use.
+
+```bash
+setupvibe server docker images
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker images
+```
+
+### `docker container`
+
+Start, stop, restart or remove a container.
+
+```bash
+setupvibe server docker container <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker container stop web-1 --dry-run
+```
+
+### `docker container start`
+
+Start a container.
+
+```bash
+setupvibe server docker container start <container> [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker container start web-1
+```
+
+### `docker container stop`
+
+Stop a running container.
+
+```bash
+setupvibe server docker container stop <container> [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker container stop web-1 --dry-run
+```
+
+### `docker container restart`
+
+Restart a container.
+
+```bash
+setupvibe server docker container restart <container> [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker container restart web-1
+```
+
+### `docker container remove`
+
+Remove a stopped container, without force.
+
+```bash
+setupvibe server docker container remove <container> [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | boolean | off | no | R, O, L, S | Confirms the removal without asking. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker container remove web-1 --yes
+```
+
+### `docker image`
+
+Remove an image.
+
+```bash
+setupvibe server docker image <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker image remove nginx:1.27 --dry-run
+```
+
+### `docker image remove`
+
+Remove an unused image, without force.
+
+```bash
+setupvibe server docker image remove <image> [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | boolean | off | no | R, O, L, S | Confirms the removal without asking. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker image remove nginx:1.27 --yes
+```
+
+### `docker volume`
+
+Remove a volume.
+
+```bash
+setupvibe server docker volume <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker volume remove pgdata --dry-run
+```
+
+### `docker volume remove`
+
+Remove an unused volume, without force.
+
+```bash
+setupvibe server docker volume remove <name> [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | boolean | off | no | R, O, L, S | Confirms the removal without asking. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker volume remove pgdata --yes
+```
+
+### `docker network`
+
+Remove a network.
+
+```bash
+setupvibe server docker network <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker network remove app-net --dry-run
+```
+
+### `docker network remove`
+
+Remove a network without attached containers.
+
+```bash
+setupvibe server docker network remove <network> [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | boolean | off | no | R, O, L, S | Confirms the removal without asking. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker network remove app-net --yes
 ```
 
 ### `swarm`

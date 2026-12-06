@@ -30,6 +30,8 @@ const manuals = ["README.md", "configuration.md", "exit-codes.md", "tui.md", "tr
 /** Text of a manual; a missing file reads as empty and fails the first test with its name. */
 const read = (folder: string, file: string) => (existsSync(join(repo, folder, file)) ? readFileSync(join(repo, folder, file), "utf8") : "");
 
+// SPECSFY: SPEC-0014 AC-006 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0025 AC-002 US-001 FR-001
 test("every folder publishes the six reference manuals", () => {
   for (const folder of folders) {
     const missing = manuals.filter((file) => !existsSync(join(repo, folder, file)));
@@ -37,6 +39,8 @@ test("every folder publishes the six reference manuals", () => {
   }
 });
 
+// SPECSFY: SPEC-0014 AC-006 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0021 AC-003 US-001 FR-001 NFR-001
 test("every settings key appears in the configuration manuals", () => {
   for (const folder of folders) {
     const markdown = read(folder, "configuration.md");
@@ -45,6 +49,9 @@ test("every settings key appears in the configuration manuals", () => {
   }
 });
 
+// SPECSFY: SPEC-0014 AC-006 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0021 AC-003 US-001 FR-001 NFR-001
+// SPECSFY: SPEC-0025 AC-002 US-001 FR-001
 test("every settings type, default and accepted value is documented", () => {
   for (const folder of folders) {
     const markdown = read(folder, "configuration.md");
@@ -59,6 +66,8 @@ test("every settings type, default and accepted value is documented", () => {
   }
 });
 
+// SPECSFY: SPEC-0014 AC-006 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0025 AC-002 US-001 FR-001
 test("configuration manuals keep five distinct examples of set, get and unset", () => {
   for (const folder of folders) {
     const markdown = read(folder, "configuration.md");
@@ -69,6 +78,8 @@ test("configuration manuals keep five distinct examples of set, get and unset", 
   }
 });
 
+// SPECSFY: SPEC-0014 AC-006 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0025 AC-003 US-001 FR-001
 test("every exit code appears with its name in the exit-code tables", () => {
   for (const folder of folders) {
     const markdown = read(folder, "exit-codes.md");
@@ -79,6 +90,8 @@ test("every exit code appears with its name in the exit-code tables", () => {
   }
 });
 
+// SPECSFY: SPEC-0014 AC-006 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0025 AC-003 US-001 FR-001
 test("each README links to every manual of its folder", () => {
   for (const folder of folders) {
     const markdown = read(folder, "README.md");
@@ -88,6 +101,8 @@ test("each README links to every manual of its folder", () => {
   }
 });
 
+// SPECSFY: SPEC-0014 AC-006 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0025 AC-003 US-001 FR-001
 test("relative links of the reference manuals resolve", () => {
   for (const folder of folders) {
     for (const file of manuals) {

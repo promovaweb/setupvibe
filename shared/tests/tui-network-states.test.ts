@@ -251,6 +251,7 @@ for (const edition of ["macos", "windows"] as const) {
   });
 }
 
+// SPECSFY: SPEC-0013 AC-003 US-001 FR-001 NFR-001
 test("Status and Serve show the machine, targets, warnings and details of the selected peer", async () => {
   using now = spyOn(Date, "now").mockReturnValue(Date.UTC(2030, 0, 1));
   const direct = peer("direct", {
@@ -299,6 +300,7 @@ test("Status and Serve show the machine, targets, warnings and details of the se
   });
 });
 
+// SPECSFY: SPEC-0013 AC-003 US-001 FR-001 NFR-001
 test("Netcheck shows progress, avoids a duplicate query and allows repeating the check", async () => {
   await onScreen("remote", status("Running"), async (screen) => {
     const request = Promise.withResolvers<NetcheckResult | undefined>();

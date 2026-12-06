@@ -13,6 +13,7 @@ import { findAgent, mcpInstallPlan, mergeOpenCodeConfig, serverCommand } from ".
 import { describeCmd } from "../exec/runner";
 
 describe("helpers", () => {
+  // SPECSFY: SPEC-0008 AC-005 US-002 FR-002
   test("the last envelope wins over NDJSON events", () => {
     const out = `{"time":"t","action":"install","status":"ok"}\n{"ok":true,"command":"setupvibe install","data":{"x":1}}\n`;
     expect(lastEnvelope(out)).toEqual({ ok: true, command: "setupvibe install", data: { x: 1 } } as never);
@@ -20,16 +21,19 @@ describe("helpers", () => {
     expect(lastEnvelope("garbage")).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0008 AC-011 US-004 FR-004
   test("server command for compiled and source runs", () => {
     expect(serverCommand(["/usr/local/bin/setupvibe"], "setupvibe", "linux")).toEqual(["/usr/local/bin/setupvibe", "linux", "mcp"]);
     expect(serverCommand(["/usr/bin/bun", "/repo/linux/src/main.ts"], "setupvibe", "linux")).toEqual(["setupvibe", "linux", "mcp"]);
   });
 
+  // SPECSFY: SPEC-0008 AC-010 US-004 FR-004
   test("OpenCode config keeps other servers and settings", () => {
     const merged = mergeOpenCodeConfig({ theme: "x", mcp: { other: { type: "remote" } } }, ["setupvibe", "mcp"]);
     expect(merged).toEqual({ theme: "x", mcp: { other: { type: "remote" }, setupvibe: { type: "local", command: ["setupvibe", "mcp"], enabled: true } } });
   });
 
+  // SPECSFY: SPEC-0008 AC-010 US-004 FR-004
   test("only installed agents get a step, each skipped when already configured", () => {
     const plan = mcpInstallPlan({ claude: "/home/test/.local/bin/claude", opencode: "/usr/bin/opencode" }, ["setupvibe", "mcp"], "/home/test");
     expect(plan.steps.map((s) => s.id)).toEqual(["claude-code", "opencode"]);
@@ -38,6 +42,7 @@ describe("helpers", () => {
     expect(describeCmd(plan.steps[0]!.skipIf!)).toBe("/home/test/.local/bin/claude mcp get setupvibe");
   });
 
+  // SPECSFY: SPEC-0008 AC-011 US-004 FR-004
   test("agents are found in ~/.local/bin even outside PATH", () => {
     const home = mkdtempSync(join(tmpdir(), "sv-agent-"));
     mkdirSync(join(home, ".local", "bin"), { recursive: true });
@@ -77,28 +82,33 @@ describe("tools over stdio", () => {
     return { isError: Boolean(r.isError), data: r.structuredContent as { exitCode: number; ok: boolean; data?: Record<string, unknown>; error?: unknown; findings?: unknown[] } };
   };
 
+  // SPECSFY: SPEC-0008 AC-001 US-001 FR-001
   test("the SetupVibe tools are registered", async () => {
     const names = (await client.listTools()).tools.map((t) => t.name);
     for (const n of ["system", "list", "check", "install", "remove", "update", "health"]) expect(names).toContain(n);
   });
 
+  // SPECSFY: SPEC-0008 AC-004 US-002 FR-002
   test("list returns the inventory", async () => {
     const r = await call("list", { category: "ai" });
     expect(r.isError).toBe(false);
     expect((r.data.data!.items as { id: string }[]).map((i) => i.id)).toContain("claude-code");
   });
 
+  // SPECSFY: SPEC-0008 AC-007 US-003 FR-003 NFR-001
   test("install defaults to a dry run and needs init", async () => {
     const r = await call("install", { items: ["go"] });
     expect(r.data.exitCode).toBe(3);
   });
 
+  // SPECSFY: SPEC-0008 AC-008 US-003 FR-003 NFR-001
   test("a real removal needs confirm", async () => {
     const r = await call("remove", { items: ["go"], dry_run: false });
     expect(r.isError).toBe(true);
     expect(String(r.data.error)).toContain("confirm: true");
   });
 
+  // SPECSFY: SPEC-0008 AC-005 US-002 FR-002
   test("health reports pending init", async () => {
     const r = await call("health");
     expect(r.data.ok).toBe(false);
@@ -106,6 +116,8 @@ describe("tools over stdio", () => {
   });
 });
 
+// SPECSFY: SPEC-0008 AC-012 US-004 FR-004
+// SPECSFY: SPEC-0016 AC-013 AC-014 US-005 FR-005
 test("unified MCP reads the saved edition and keeps per-request overrides independent", async () => {
   const home = mkdtempSync(join(tmpdir(), "sv-mcp-edition-"));
   const client = new Client({ name: "test", version: "0.0.0" });
@@ -158,17 +170,21 @@ describe("tool handlers (task 16)", () => {
     return { exitCode: 0, envelope: { ok: true, data: { args } } };
   });
 
+  // SPECSFY: SPEC-0008 AC-001 US-001 FR-001
+  // SPECSFY: SPEC-0013 AC-008 US-003 FR-003
   test("every tool is registered and listed in the catalog", () => {
     expect(Object.keys(handlers).sort()).toEqual(["check", "doctor", "health", "init", "install", "list", "logs", "machine", "migrate", "remove", "report", "system", "tailscale", "update"]);
     expect(catalog.tools.length).toBe(14);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 
+  // SPECSFY: SPEC-0008 AC-007 US-003 FR-003 NFR-001
   test("install with external passes the tool and its version", async () => {
     await handlers.install!({ items: ["terraform@1.13.4"], dry_run: true, force: false, external: true });
     expect(calls.at(-1)).toEqual(["linux", "install", "--external", "terraform@1.13.4", "--dry-run"]);
   });
 
+  // SPECSFY: SPEC-0008 AC-009 US-003 FR-003 NFR-001
   test("doctor, report and init run the CLI; init and migrate default to a dry run", async () => {
     await handlers.doctor!({});
     await handlers.report!({});
@@ -177,6 +193,8 @@ describe("tool handlers (task 16)", () => {
     expect(calls.slice(-4)).toEqual([["linux", "doctor"], ["linux", "report"], ["linux", "init", "--dry-run"], ["linux", "migrate", "--dry-run"]]);
   });
 
+  // SPECSFY: SPEC-0008 AC-008 US-003 FR-003 NFR-001
+  // SPECSFY: SPEC-0012 AC-006 US-002 FR-002
   test("a real migrate needs confirm: true and passes the leftovers to remove", async () => {
     const refused = await handlers.migrate!({ dry_run: false, confirm: false });
     expect(refused.isError).toBe(true);
@@ -184,6 +202,8 @@ describe("tool handlers (task 16)", () => {
     expect(calls.at(-1)).toEqual(["linux", "migrate", "--remove-legacy", "go,rbenv"]);
   });
 
+  // SPECSFY: SPEC-0002 AC-012 US-004 FR-004
+  // SPECSFY: SPEC-0008 AC-006 US-002 FR-002
   test("logs lists the runs and refuses an unknown one; the resources return JSON", async () => {
     const r = await handlers.logs!({});
     expect(Array.isArray(r.structuredContent.runs)).toBe(true);
@@ -195,6 +215,7 @@ describe("tool handlers (task 16)", () => {
     expect(sel).toHaveProperty("items");
   });
 
+  // SPECSFY: SPEC-0008 AC-004 US-002 FR-002
   test("read-only tools pass their filters to the CLI", async () => {
     await handlers.system!({});
     await handlers.list!({ category: "ai" });
@@ -202,6 +223,7 @@ describe("tool handlers (task 16)", () => {
     expect(calls.slice(-3)).toEqual([["linux", "system", "--no-update-check"], ["linux", "list", "--category", "ai"], ["linux", "check", "node"]]);
   });
 
+  // SPECSFY: SPEC-0008 AC-007 US-003 FR-003 NFR-001
   test("install and update default to a dry run; force and dry_run false are passed", async () => {
     await handlers.install!({ items: ["go"], dry_run: true, force: false });
     await handlers.install!({ items: ["go"], dry_run: false, force: true });
@@ -209,6 +231,7 @@ describe("tool handlers (task 16)", () => {
     expect(calls.slice(-3)).toEqual([["linux", "install", "go", "--dry-run"], ["linux", "install", "go", "--force"], ["linux", "update", "--dry-run"]]);
   });
 
+  // SPECSFY: SPEC-0008 AC-008 US-003 FR-003 NFR-001
   test("a real removal needs confirm; the dry run does not", async () => {
     const refused = await handlers.remove!({ items: ["go"], dry_run: false, confirm: false, include_native: false });
     expect(refused.isError).toBe(true);
@@ -216,6 +239,7 @@ describe("tool handlers (task 16)", () => {
     expect(calls.at(-1)).toEqual(["linux", "remove", "go", "--yes", "--dry-run", "--include-native"]);
   });
 
+  // SPECSFY: SPEC-0008 AC-005 US-002 FR-002
   test("health returns the doctor findings without running the CLI", async () => {
     const before = calls.length;
     const r = await handlers.health!({});

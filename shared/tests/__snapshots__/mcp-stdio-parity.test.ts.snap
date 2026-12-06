@@ -1,0 +1,127 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`mcp --list the stdio listing keeps its snapshot and --http adds the statistics and Docker tools 1`] = `
+{
+  "name": "setupvibe",
+  "prompts": [
+    {
+      "description": "Guides the agent to read the documentation and run a task through the CLI.",
+      "name": "operate",
+    },
+  ],
+  "resources": [
+    {
+      "description": "The edition inventory (items, versions, install methods) as JSON.",
+      "name": "inventory",
+      "uri": "setupvibe://inventory",
+    },
+    {
+      "description": "Items this machine selected, with the installed version and status, as JSON.",
+      "name": "selection",
+      "uri": "setupvibe://selection",
+    },
+    {
+      "description": "Binary identity and runtime as JSON.",
+      "name": "about",
+      "uri": "setupvibe://about",
+    },
+    {
+      "description": "Exit-code table as JSON.",
+      "name": "exit-codes",
+      "uri": "setupvibe://exit-codes",
+    },
+    {
+      "description": "Full documentation in Markdown.",
+      "name": "skill",
+      "uri": "setupvibe://skill",
+    },
+    {
+      "description": "One documentation section. Topics: cli, tui, mcp, config, exit-codes, troubleshooting, migration, inventory, reference.",
+      "name": "skill-topic",
+      "uri": "setupvibe://skill/{topic}",
+    },
+  ],
+  "tools": [
+    {
+      "description": "Version, executable, runtime, platform and credits of the binary.",
+      "name": "about",
+    },
+    {
+      "description": "Process exit-code table.",
+      "name": "exit_codes",
+    },
+    {
+      "description": "Embedded documentation, whole or by topic.",
+      "name": "skill",
+    },
+    {
+      "description": "Every settings.json key with its effective value.",
+      "name": "config_list",
+    },
+    {
+      "description": "Value of a settings.json key.",
+      "name": "config_get",
+    },
+    {
+      "description": "Saved names and master key source, without values.",
+      "name": "credentials_status",
+    },
+    {
+      "description": "Detected system, version, architecture, WSL, headless and public IP flags, and the machine variant.",
+      "name": "system",
+    },
+    {
+      "description": "Inventory items with their status on this system.",
+      "name": "list",
+    },
+    {
+      "description": "Verifies installed items against their pinned versions.",
+      "name": "check",
+    },
+    {
+      "description": "Installs inventory items; a dry run unless dry_run is false.",
+      "name": "install",
+    },
+    {
+      "description": "Removes inventory items; needs confirm: true unless it is a dry run.",
+      "name": "remove",
+    },
+    {
+      "description": "Updates selected items whose pinned version changed; a dry run unless dry_run is false.",
+      "name": "update",
+    },
+    {
+      "description": "Only the SetupVibe findings of doctor (prerequisites, items, shell, leftovers), without the runtime checks.",
+      "name": "health",
+    },
+    {
+      "description": "Runtime checks and SetupVibe findings, each with the command that fixes it; the same as setupvibe doctor.",
+      "name": "doctor",
+    },
+    {
+      "description": "Markdown report of this machine for a GitHub issue, without secrets.",
+      "name": "report",
+    },
+    {
+      "description": "Checks requirements and installs the prerequisites; a dry run unless dry_run is false.",
+      "name": "init",
+    },
+    {
+      "description": "Moves a SetupVibe 1 machine to SetupVibe 2; a dry run unless dry_run is false and confirm is true.",
+      "name": "migrate",
+    },
+    {
+      "description": "Recent SetupVibe runs and the events of one of them.",
+      "name": "logs",
+    },
+    {
+      "description": "Local Tailscale client: this machine, tailnet, peers with connection type, serve and health.",
+      "name": "tailscale",
+    },
+    {
+      "description": "System, CPU, memory, swap, disks, network rates and the processes using the most CPU.",
+      "name": "machine",
+    },
+  ],
+}
+`;

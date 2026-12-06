@@ -7,7 +7,7 @@
     "lang": "en",
     "cols": 80,
     "rows": 24,
-    "hash": "47d66aa786d489c3ca6ced6618a1b6df187e360f92f60fd1089d081137db9f1f"
+    "hash": "40cac820fdd126e62559ef181616ab85e0d610f2e80a2486d2cca9b31019d8de"
   },
   {
     "file": "en/linux-ajuda.png",
@@ -17,7 +17,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0a909e579608687bcd11949ec30a844b17303bb814299265423776212c09c949"
+    "hash": "972b6cadb767d301cfaad4e33794d676f75df85d46bac5863e7224339eb1084b"
   },
   {
     "file": "en/linux-criar-usuario.png",
@@ -30,6 +30,36 @@
     "hash": "1232d4cc2633ea140ff05dafcfb234e9bd3224d7bf275fecae6ea14a27960576"
   },
   {
+    "file": "en/linux-docker-desligado.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "off",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d5b94a364decc5ef800e09eb2dea30f973d0f384b4e8f45cabd395f6a13108b7"
+  },
+  {
+    "file": "en/linux-docker-plano.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b67c92f7a8d88cd3d065a28008c0bd3a8a0f9e5c8c02b10e044537a73faf45e8"
+  },
+  {
+    "file": "en/linux-docker.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "318608bac9cb2f944842b8007b44d2aae918a84b60b9630a8e5eefebb1e3730f"
+  },
+  {
     "file": "en/linux-doctor.png",
     "edition": "linux",
     "screen": "doctor",
@@ -37,7 +67,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "30f3459857c19b4ea7a2ef0f930dc4aad259184d235e6e4cdcb3174a340cd0d2"
+    "hash": "b3e0b245c1dc372e8d662769dbc909b260f93916e70798e982c02b3a8622ff50"
   },
   {
     "file": "en/linux-edicao.png",
@@ -47,7 +77,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "cdcbe732c8547ffbdeb37e10fcecd2ff2b9bdfaf666b4f77886d616ab1d70866"
+    "hash": "6f4a04c68f8c00e8cb636b5071ba32a591f6ac5895a655fc517e054624aa56e9"
   },
   {
     "file": "en/linux-ficha.png",
@@ -67,7 +97,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8faf41d2228b60fd2de8e3f0b3997868982dfa70163a1dbb933781d846b49e78"
+    "hash": "fbce8d9138ad5fad7c7428fccbbc004ec145f3d5380b16b55ffd54fd01b2a79c"
   },
   {
     "file": "en/linux-inicio.png",
@@ -77,7 +107,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "c5d582c69a95b92fc870a67453e8597140afe0dd810649bb91b91ad62ef5695f"
+    "hash": "243169acaa5baf5c898fd6226964c7b62338ce412215530a6c75eb490f019fb7"
   },
   {
     "file": "en/linux-inventario-categorias.png",
@@ -87,7 +117,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "f64a16cbb82e70057e10a0279122316b27fd6d3b0cee7670d15df6cdd035d077"
+    "hash": "a98a2031f8ec21c4f73ff7debd6b8aee32ce076385222751a59ac46609e2581e"
   },
   {
     "file": "en/linux-inventario-filtro.png",
@@ -97,7 +127,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "78eb9e11a8791a07852473e4fa144765cfae1c4bd7402c1a5d441d12e978a6e7"
+    "hash": "d3ae4961846f40f9f60b3cb96a27575d982ddd5418db86d4d6b18e2ef0355fcd"
   },
   {
     "file": "en/linux-inventario.png",
@@ -107,7 +137,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "560c6f88dc9e3cc0b4a8e3e2b81e1a056511a51ab9329318bd59a01ef9ddaf03"
+    "hash": "4cef9b7ff00780d36fb122045aa03c07a0660e7959309fa27dcf1e92f76051bb"
   },
   {
     "file": "en/linux-logs.png",
@@ -117,7 +147,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8deb20d12184f1a61bfcda1e2b7d006cd8ac5fa334644b1bec50ca030fe53f5a"
+    "hash": "f883eb2efac5485d14c740f29397dfcb77d24282783e42cf96058b0db198abf7"
   },
   {
     "file": "en/linux-maquina.png",
@@ -127,7 +157,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "799d73ffaa91500c69fc1a2996decc4fd830b3f3f98dd40c4c6f1338fb6c97ee"
+    "hash": "44c820a679749eb7dd371a3a5c9d1cfded27f00c5491eda7718dda18698f66eb"
   },
   {
     "file": "en/linux-plano.png",
@@ -137,7 +167,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "9be48937680acf29db87f96d55181437b674c0b14141dc3b736ee61dadf48436"
+    "hash": "532e5277840bb504338f57527f66d553652e21ac4a43366207c30b849ebad354"
   },
   {
     "file": "en/linux-progresso.png",
@@ -147,7 +177,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8e800ded772b60308dca17accc61356873f6830af9d4acb7e0be806b6e0db7b9"
+    "hash": "2335d2eacf80cfc7c42e305655d14028cc856152f652e8d8f202270a07e60d34"
   },
   {
     "file": "en/linux-resultado.png",
@@ -157,7 +187,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "37f6bbbd6f107cf6da11e0f128192bf8d0367d82a7a38397d1d0120f4c560e61"
+    "hash": "2fff3e29d1e43b4b015b81975c819a85d58a9ec63c185777b70a5b9daa9b5548"
   },
   {
     "file": "en/linux-seguranca.png",
@@ -167,7 +197,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "66986051185d83964ee24eb07ebbd922d467ef10b656697931e398f3c0d53ec9"
+    "hash": "ea68e6bfdd080988345d8e848340370d3d1d46058d407e525e3ca36a83bd1631"
   },
   {
     "file": "en/linux-shell.png",
@@ -177,7 +207,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a2e129f05ac16097cfafd7aa2e300ac56d04d5cd8923e6119acc7690d08a0ec5"
+    "hash": "d35a27b29cd19e547f35c3faea2878d6244f37185c4451761452f6412486e750"
   },
   {
     "file": "en/linux-sobre.png",
@@ -187,7 +217,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "80dbbc0d2d340b4e78a4647e24c9b2d62a2ce49d622657ecc760c8eb1c6e2fc4"
+    "hash": "b3755fe48792c07cec711590665d2513df3ad249e872b6c1935dbc5a157af78a"
   },
   {
     "file": "en/linux-tailscale.png",
@@ -197,7 +227,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "bb7714ca46612ba63c80154d2915287583f21f6b4936f141b9923fc393cac8e4"
+    "hash": "1457ef256433863b432c4cd6363d90ab33c2c51d2e1d60959b2f288841d67b42"
   },
   {
     "file": "en/linux-usuarios.png",
@@ -217,7 +247,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "fbe466c3b894abad4c38ceae4681c18f73763f37e20b2b63d47666a5bd35e665"
+    "hash": "3d032c97ee46efbb90a8ea368786f70e371909b2db8a8f9f00f4d89168ededa2"
   },
   {
     "file": "en/macos-criar-usuario.png",
@@ -287,7 +317,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "48ddec455a001daa79e3931eba6749ed93ea5119f42fc99c0d94dbcd2b136f0b"
+    "hash": "cb53699292a43f9c5aa7717aaee84461eeea6fcc6ec216e748a4d95a38927b8a"
   },
   {
     "file": "en/macos-inventario-filtro.png",
@@ -297,7 +327,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d1c2966c3dc8c556f7e0f50bf89c9f8a721ebaffd3a648496a0e475f3bef3f24"
+    "hash": "98a5150c8bf4f2d2eb04e5e0c499f8cbe1146a34596d730d6dbfac78c4bfdd93"
   },
   {
     "file": "en/macos-inventario.png",
@@ -307,7 +337,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2fff3656b452ddbf422251aa0fdb8451b6f76dd4cddc09bd62b0bc1b718d7ac3"
+    "hash": "cead16113d60349366e28041f898194a14dc2b5ad19f0586b4c998055ba01912"
   },
   {
     "file": "en/macos-logs.png",
@@ -337,7 +367,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "39f4f5743430b19af886cad453588e40b4ffb92a0f0dd826b2a5661c84f75555"
+    "hash": "776f8bc57d5577d71761e4db580dae6cfa735217c2c637c9623b583a8b6a5f19"
   },
   {
     "file": "en/macos-progresso.png",
@@ -347,7 +377,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "b03eebac8e834cf153fc9ad407e8eba15680da7f24273bcc960ed8437a02637a"
+    "hash": "9dc714895753360d0b3d1a471fcc2df9a92285d9deaff11a7406dbde55bbdf93"
   },
   {
     "file": "en/macos-resultado.png",
@@ -357,7 +387,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "aee617903ba791d28f326dba00d176640c0e51074048f90526f6b09e230b7437"
+    "hash": "f2fcf1d295ec4d406edbcb1e6f960d2b3de70c70f08d87babeca6000a70d4a70"
   },
   {
     "file": "en/macos-shell.png",
@@ -367,7 +397,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "b825ee2213aedd0406c7ece42d3501ef94a92a13d0aab497eac96e921c89ee99"
+    "hash": "0dce3b317e52e2c90d5c79d64d8946c2f575da172110d379f6e46b328af09283"
   },
   {
     "file": "en/macos-sobre.png",
@@ -407,7 +437,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "9a4e2d3bee9a68327c1b63b67676fa70a1030135c74619290d832d19b99fc1ad"
+    "hash": "e6d37371135291783a075a68600a86f07b5d6e1076fe6b0b5c58a2e8b8dc0846"
   },
   {
     "file": "en/omarchy-criar-usuario.png",
@@ -420,6 +450,36 @@
     "hash": "7dcbb78b053f7f68a64e5ad5784f65dfb7af3afa79154fa175f5b36a309b98a8"
   },
   {
+    "file": "en/omarchy-docker-desligado.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "off",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "49952342a016de4b0bcbc192a2b5ca706c27fe5ef102d3cdf804666afcd90cf7"
+  },
+  {
+    "file": "en/omarchy-docker-plano.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8d6dfddb06fa2a5a10c8663294f6e2663822d1d7d308aa152566bff6a2e96a98"
+  },
+  {
+    "file": "en/omarchy-docker.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "57747648b64cec4c5a424e1511321a1202931ad2b430d2aed7fb5ff645ff4a68"
+  },
+  {
     "file": "en/omarchy-doctor.png",
     "edition": "omarchy",
     "screen": "doctor",
@@ -427,7 +487,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d2a9435ddc4a83867a871e52bdce763b0160706093e455b5ee2e23f374cdb11d"
+    "hash": "7857055ca937079d881b833df412810d4db1eafc6276d678536d03f3c24c0a62"
   },
   {
     "file": "en/omarchy-edicao.png",
@@ -437,7 +497,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "e2b01d31916f523465d0943a27d8ca502661732c66c624b4b48c3216db47e613"
+    "hash": "0925d2937c2125953bbd70621d99a1ed51f1d720ef621867604d9db27aa66931"
   },
   {
     "file": "en/omarchy-ficha.png",
@@ -457,7 +517,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "b8194d985e1d4fcc645ee575661e50ed8c23ff4617da8341c5577b4b58d18406"
+    "hash": "53d9cdf8e40adddc38ee48ae646b869e33b49b579edffa0445865da9d4e08240"
   },
   {
     "file": "en/omarchy-inicio.png",
@@ -467,7 +527,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d2fbfc954d3a9f430b57d9295027f7763a04b94122f9b08ed12b02260ca06a0a"
+    "hash": "8fe1212411fb71d5334a4494719b88acd6220d4e33462b0bebf1c118293d2130"
   },
   {
     "file": "en/omarchy-inventario-categorias.png",
@@ -477,7 +537,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "63eb3d528a3e77083cc1ed23b6aa71f2a2eca7b30f333b78c2d1d5b31a552c5d"
+    "hash": "59aae900b18a66ab27abab8b079f048e603a6001d7a955f745d1a83ebf7bd7ed"
   },
   {
     "file": "en/omarchy-inventario-filtro.png",
@@ -487,7 +547,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "fd768dd8d692e6ee79bb42f4a0246839e93d12e06fbfd8e3cbafd3ba41e4478b"
+    "hash": "ab8433754c261828ae8b71bddf4d7d3d047cdbd5169284f854a81a82934882f5"
   },
   {
     "file": "en/omarchy-inventario.png",
@@ -497,7 +557,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a67f28c7579a40ed34fc029c2ab2b16a01335daa1b8ba67c6c3a40e4ed655361"
+    "hash": "50f6a87ae8ce12084734347a48ae3c10c8dcbcfba183f4e6108471e71538c578"
   },
   {
     "file": "en/omarchy-logs.png",
@@ -507,7 +567,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "706a56c5c2299f34a397a83e58c596c645e43a554a7fc49c69d6ec3d572028df"
+    "hash": "cb4cec2a282c284d0ecc7bc247ce869c49fafadf7332fc2b0ee9944f6f67513d"
   },
   {
     "file": "en/omarchy-maquina.png",
@@ -517,7 +577,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "f8fa201544efed01d94cc662d80436358bdda10dbe54db1b5083d3a2367f942f"
+    "hash": "5c587161397d56a635681cf62aedb538077ff6eb03f21e2c2bb778c6a0bf012e"
   },
   {
     "file": "en/omarchy-plano.png",
@@ -527,7 +587,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "9fcdb224e9eaacd7cd3eccbdd95652c27446efc684ba7622a66cb968d4e87ddd"
+    "hash": "3d4ebfb9c1c5cf29f4b7ef695deb2f8abbbd358fb769415b5a6eff03f2992a72"
   },
   {
     "file": "en/omarchy-progresso.png",
@@ -537,7 +597,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "fd9313fc929920a75b604e09cdf83ea42fa4736e95ea666e6c0b26dddefa6357"
+    "hash": "07b63ed90049d60cd15909d3e91dd2e07d707aa4126398062ace08b4e8679c9d"
   },
   {
     "file": "en/omarchy-qemu-acoes.png",
@@ -557,7 +617,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8d9caf3a7864a0bf755e2574c20bc531a90a5971eebea40ff1be08a32754edb1"
+    "hash": "cd50ee213c115fff056b7f9149d9a5218aa8b7519fe343802cae15e22ae8719c"
   },
   {
     "file": "en/omarchy-qemu-confirmacao.png",
@@ -567,7 +627,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "007d24b39d0fae1aeae54bdaddfaa9a7c75f0f9e1069861e260e6975532a29f3"
+    "hash": "c5db89ab4a7c91eaf68ae6c8d10b72612362e11975b97db6121bc5a03a2e642a"
   },
   {
     "file": "en/omarchy-qemu-criar.png",
@@ -577,7 +637,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d12daa587c25e3b856d2570c349aefbf7fee1dbe5800d1298f5e74b8296bf0eb"
+    "hash": "19afe66b541bed0ef800ca3d1a07af7f20313ba3540d12625139c79f3c4984fb"
   },
   {
     "file": "en/omarchy-qemu-erro.png",
@@ -607,7 +667,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "45aafde0b34391e25274f626643b361c1ea154244eca858d0d10ae1b9924a2ad"
+    "hash": "c241b7d2896acbb24fcb66c27e8aee22bce39cd8e613f8d083efc5699def791d"
   },
   {
     "file": "en/omarchy-qemu-progresso.png",
@@ -617,7 +677,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "80c1c2411831dd1fa77aae4a4cd04a88afc2657d5f47ce2ce3b3ae2a0c83e492"
+    "hash": "2cefb691af769ca39e1c38922809ce66d243046d3f5b68a77fb8a41b9818a7f4"
   },
   {
     "file": "en/omarchy-qemu-resultado.png",
@@ -627,7 +687,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "ef9a9e34a1bdd7d05bcb02f7f4753abc743ab1beec4eb19b9b4131070aeec1ac"
+    "hash": "709536cc5cf93c248b1a54935f65bc596c5e18bad91e649a8017dbba5f679856"
   },
   {
     "file": "en/omarchy-qemu-vazio.png",
@@ -657,7 +717,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8b0899c79ce759b7d5fe5cd1e9e57c43184043a8b3d29389d43ab28cab7c19df"
+    "hash": "f7b529f29ed447712b50731eee973f6713a0151ff7398fb35b6ead324277b9b4"
   },
   {
     "file": "en/omarchy-shell.png",
@@ -667,7 +727,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "9dcaf6ee938b77ba2a0c5e39bf1dcd7033ead71e924b9bff02c4d6a8775c44f6"
+    "hash": "67a98ab5b06587e4f1766e9413e753dfa4b0cccb9ca23c04fd397b1856ac9584"
   },
   {
     "file": "en/omarchy-sobre.png",
@@ -677,7 +737,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d2fe1f271b3e1b869957c847688ba1a99fb4dc331e524e5de72f127a4cec414e"
+    "hash": "97dc0b372a4411067a0a734f763b01d9b2ffb522368439b75a342025682d3b06"
   },
   {
     "file": "en/omarchy-tailscale.png",
@@ -687,7 +747,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "7b74b04694d0f7d688a5abf705ad96f030a5cb3b336c6c2aa499c6d6de9815c5"
+    "hash": "1feb48f3b8646b16a7811904dd4759d16a2d54817196a41f5739f40723516940"
   },
   {
     "file": "en/omarchy-usuarios.png",
@@ -707,7 +767,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "072f78bcdc29d80abbf54a7e5a47a1499f2f21d3203c352d703c665a2637cfe6"
+    "hash": "ecca5276b5cc668881380b2b5f471fd2078d3c222dcd8ab40dc750adf7a6618a"
   },
   {
     "file": "en/remote-criar-usuario.png",
@@ -720,6 +780,36 @@
     "hash": "fe19a02a7eddb8b38d2f747dba9016a4673c3408e291e61050012fa22610330e"
   },
   {
+    "file": "en/remote-docker-desligado.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "off",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "74102cf481c9b99d354b8048e89655f1b77dcccd88b905cf7758a5c0e0da88fc"
+  },
+  {
+    "file": "en/remote-docker-plano.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "191cbdf3c01c504bdb6146f5e520a9142fc3b8c7e98c98765359ff9ee660bfa4"
+  },
+  {
+    "file": "en/remote-docker.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e97125fba95a6997250a3b9df75b2feb28ed7812a9802e5a61bdabcda22478be"
+  },
+  {
     "file": "en/remote-doctor.png",
     "edition": "remote",
     "screen": "doctor",
@@ -727,7 +817,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2c6ce8efb210d28cf3e476fe4fc5357c6e576ace2d6e92c94516f7795e80c895"
+    "hash": "cc20d0b0779acd7e24841b40fd64e724b15e5b183f68d964926b80b4718d1fd0"
   },
   {
     "file": "en/remote-edicao.png",
@@ -737,7 +827,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "c8b2290eb9f1240f24d775871c2601a9f705bed751f4aff9053201fa42d8ee9c"
+    "hash": "62b90500d4c7f5439d4b1321496ed0b73866333125b48e4d55faf4b7bd12e565"
   },
   {
     "file": "en/remote-ficha.png",
@@ -757,7 +847,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "59055f32dc1d41ec2086976e14da8614998069577bbb188385fecd1528aecd11"
+    "hash": "b20a0e69dcdf98e9a4a56ac0bc8e3a277af957a70d884f4e186be0325ab3c017"
   },
   {
     "file": "en/remote-inicio.png",
@@ -767,7 +857,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2fd993b7cfaee4f9ff4769058f690e2f8c228eac6a6e7ead118922c359784d5f"
+    "hash": "e812f15ff147ef28b30c468d4fa570b5fbbfc6baec132be235a371999b340a7e"
   },
   {
     "file": "en/remote-inventario-categorias.png",
@@ -777,7 +867,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "36f49ea719905c36b0b65f5b641c252cf9b0db96ee024db880ded4e2a1424f72"
+    "hash": "2f58d5fccc01af4136e09fe68c6bcdec6a620e3b8ee188b13ca6457b2c4b17b0"
   },
   {
     "file": "en/remote-inventario-filtro.png",
@@ -787,7 +877,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "90d0c5b3dc62050af6b5905da3d9e1e3c9ed50b1339b7fe761295f27b5dee122"
+    "hash": "24b0c93dff828eea27480872b6950faefc82d3d72bca17ac43ae4ba5de7ed043"
   },
   {
     "file": "en/remote-inventario.png",
@@ -797,7 +887,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "7099b96bf41fb61bfa74fe06081362fa826057900855b8fffd3747dad436b127"
+    "hash": "c635af1f75b34a1f6adf78f35890bf01bfffec932ca24872174d6b99f98ee64f"
   },
   {
     "file": "en/remote-logs.png",
@@ -807,7 +897,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "c0f8b9965b81397cdc32abeac4343896dbb7f2bbcaf3d0ddd1f920245b78ddf9"
+    "hash": "2ea8b559ce673a24adcabd8f2532b515b15c46c48e2952e6e22ba4dd1b7c217b"
   },
   {
     "file": "en/remote-maquina.png",
@@ -817,7 +907,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "9e810507c1be23e9d9ea65d12239e3a3df045b3f8e1357978b2d435ffc47bf3a"
+    "hash": "c428a471c03f7d561326581fc29e96ad9e4b51d9198fbd1d9a157685e3c4a0f7"
   },
   {
     "file": "en/remote-plano.png",
@@ -827,7 +917,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "60eec1df87ae63212c6fd4a064a37371f8f338d9aaaca084eefd7d6729e616cc"
+    "hash": "7a74909f850b8b2182c2ea35e982c735a51d307e25d51e8ff269208cf2f9a0a3"
   },
   {
     "file": "en/remote-progresso.png",
@@ -837,7 +927,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "220dd964ed289850bfb208a17394a113334e170c85d648505e423b9e75416ccc"
+    "hash": "c59122ebe2cc85fa8ab69343d2b293045ceb1a6ea5fdc37e0f41df504bd5c215"
   },
   {
     "file": "en/remote-resultado.png",
@@ -847,7 +937,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "2768d95117094827bfea98ef97f36d572263540c266c6db78459eb5458f3e3ff"
+    "hash": "565b90767c20d7c3909e608fcce417246a80e54f21d6df36bbd094e3f66ac33a"
   },
   {
     "file": "en/remote-shell.png",
@@ -857,7 +947,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "ffe49feffcbb299eaf4ef270c59659a01ee368356dae1d9dce7ecf4607692dfd"
+    "hash": "c2507b178f4d5d8c5aadb97dacd2cfac00611e1cf79f7ed00c7c90121521b8f5"
   },
   {
     "file": "en/remote-sobre.png",
@@ -867,7 +957,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d8298e808686891cf303b2e9d22fe6cfe2e096f84eb036f55aff2d204e19d162"
+    "hash": "cdae6b9dc4cb513c937d6aa6742649e662a98cc39bcda9703eabe2b1129868c2"
   },
   {
     "file": "en/remote-tailscale.png",
@@ -877,7 +967,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d54b0db3497ee877c31cff17ac33ee28c26f9239c8fc902295f40d6d903bdf01"
+    "hash": "698399c789abab7e88e95a5184f5a313044735d525f8fa9f29b92e442d886bd8"
   },
   {
     "file": "en/remote-usuarios.png",
@@ -897,7 +987,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "7434890c6d67c5684d72e27d520713d2d61d7ab36e26948f4651872dbb0d2502"
+    "hash": "3a5b4a24195b9fb4ce073d16a1744897c236f5e36ff779d96017256aa8d67670"
   },
   {
     "file": "en/server-criar-usuario.png",
@@ -910,6 +1000,36 @@
     "hash": "8ef11c7c37ff6fd4bf53e3e26a49c1ce7bbe1d0c8acb5fd0611bdd90ce37de05"
   },
   {
+    "file": "en/server-docker-desligado.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "off",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "60cee53c083662fd8484833267a2bd4155f1e5c1571de825b1e0dc334ee09956"
+  },
+  {
+    "file": "en/server-docker-plano.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "77aee1280aa7e5b38b0acb1cd350f9367bebed6f7369c97f332600d858e3ebd4"
+  },
+  {
+    "file": "en/server-docker.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "6ed8e1eff9c8d3371dcccaf3977a5d25dbcab3882d345680f1e8e5714aa4402a"
+  },
+  {
     "file": "en/server-doctor.png",
     "edition": "server",
     "screen": "doctor",
@@ -917,7 +1037,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "f169adac340320e8d15de1f8f16eb1ca6a51096d499b1ca7421f76e033d07ef9"
+    "hash": "29229130f4a4d92cf8e302d5cef58d4914e8c63b280d593fe60b53b70efdd784"
   },
   {
     "file": "en/server-edicao.png",
@@ -927,7 +1047,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "53ad820a25268ee6fc35390e624c4841ab2047180ccab58e33cf985a96f08cad"
+    "hash": "caea7be07b8380efad4f5b13c5979f1d70da74b60429927fe0b585b33a7073d0"
   },
   {
     "file": "en/server-ficha.png",
@@ -947,7 +1067,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "f44da20acf841492148df38d50cbe8dd528c7bd145cd5094b746e22affd6ebaf"
+    "hash": "35598f6b43f8e380de57c674fc8a3bc997379fc20ec4018bceeef84c0fd55a3b"
   },
   {
     "file": "en/server-inicio.png",
@@ -957,7 +1077,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "161fa2dc79efa4ecc085986173ce684e04a74f4d3e0181dfb13d0b0618eb9b8e"
+    "hash": "757202e1b8fb9e608c461a590fe13cbaa26663197d423f3e50a901351263728b"
   },
   {
     "file": "en/server-inventario-categorias.png",
@@ -967,7 +1087,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a6f6de479a8b918e07018397dcb1464ceecc3505b7f5661ba7919aac312683ef"
+    "hash": "2e1eca37baded7b54d434e417daa5712e135f5a0726944cf406e0a20a730831a"
   },
   {
     "file": "en/server-inventario-filtro.png",
@@ -977,7 +1097,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "ed209483ffd8bc46ea49907570299c965cb69101e6ec604b735b0f77b1725096"
+    "hash": "449321a21c70839ecd91ec110f66866f42f8144cd48e35b55de3845fcf8e74b9"
   },
   {
     "file": "en/server-inventario.png",
@@ -987,7 +1107,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d82e79c80c5e6c995e2ca4e09e6e2c8ff3796c18ac04df3cfd4539f6ccb4d5dd"
+    "hash": "535e384424c4e29acf8e5a5cda1bdb9f3465cb852d6f402a9f73d2d1884468a8"
   },
   {
     "file": "en/server-logs.png",
@@ -997,7 +1117,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "36d4386ed42621d63ecef0f3896dd0707058c7900b90f8e0f46e52e564571f2f"
+    "hash": "31bd907fa0ddd230dc4a68e5c5fd0ae818222ae0e4b7fa1b4664f19a2faf628b"
   },
   {
     "file": "en/server-maquina.png",
@@ -1007,7 +1127,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "346df462a104f570b069c55f8ed58c9027a0e66b9a97bbed568e9ffdcfb3fee3"
+    "hash": "d2ef140d3731d1af36172d807beb7b97cc26784534cfb4bc000f34c01b685ecd"
   },
   {
     "file": "en/server-plano.png",
@@ -1017,7 +1137,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "b0461cccc0bb9e3046b96dadc180ae2d0223ba292388d0b916bf2eaa3cd11c84"
+    "hash": "1c6f14fa273c392ae52ed000dfcbdb7bc8d10b6f71b52b5ef0263dc917d462e6"
   },
   {
     "file": "en/server-progresso.png",
@@ -1027,7 +1147,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a57799e7b8f129646b8afdfdf0373de449dffb1ef14c66819f129c7ced4a761a"
+    "hash": "043a8cea7d073c4c9554cebfcbd82d1fe026a1aff5181243f187e4f30f198fb3"
   },
   {
     "file": "en/server-resultado.png",
@@ -1037,7 +1157,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "575c4a06e734dbba92ff201df6bec028783e60d5cd32a6141953a6acd606dac5"
+    "hash": "eb1a13cf303f42ccad50d783ba4f3b8ac8b6960343120e60732cf61f0550bc25"
   },
   {
     "file": "en/server-seguranca.png",
@@ -1047,7 +1167,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "124e6feba51c4ee5ec9bd5d6a5a3843dcbf94644d697a79dacb570484856c4ff"
+    "hash": "5bdd2a6faec543776a1408bf5c4688b1b4f5e6d3e51b20a1044dfdc11903ad5e"
   },
   {
     "file": "en/server-shell.png",
@@ -1057,7 +1177,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "09c322e89cd84831c25ca2383dba469ad70c32e215655aede96f1764dbb07092"
+    "hash": "8e1aa5d400aa7aad44937eca3860b491a0d8309298d3a0977795df736456d1a5"
   },
   {
     "file": "en/server-sobre.png",
@@ -1067,7 +1187,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "85a36fc516be9141ec4f69b67696eb9a0e4ff154a5b54fe02bd2b0e0d2dd6524"
+    "hash": "9be07520173ba05d5a3fbe7fdc4cef3176ee1dcf82e7f564187904551d8684f7"
   },
   {
     "file": "en/server-tailscale.png",
@@ -1077,7 +1197,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "7b3ba1a6edaf3eae4315e1639cfb0e1184a7dccb034a0a6754616b098eeb92c8"
+    "hash": "1025903d9ab08c32418dd7a0db628837fddc223891cbd938649f8af5b258e072"
   },
   {
     "file": "en/server-usuarios.png",
@@ -1097,7 +1217,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "04511557452926cbc91c8df53a5aa30f5c9fd72a004c60fa19b1d957d6e73d35"
+    "hash": "38986e5bc4b6733714dfd22343839c5f9229351b925777cea45cb93711a5132f"
   },
   {
     "file": "en/windows-criar-usuario.png",
@@ -1167,7 +1287,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "79eadb50f92d36c318902dc1e137fe3846934fe1ddd6263ae37d6094c291e699"
+    "hash": "59740d477baad0e57140d222714cf6ed40cd12e85300753eee10f723d7b2423c"
   },
   {
     "file": "en/windows-inventario-filtro.png",
@@ -1177,7 +1297,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "250adfb7d8dc1693981cc9789bf5e7fee269038d6822a1a63c71668f79925a42"
+    "hash": "9308c7b4d4408caeb2e1b2cea7d296bbb3f5094ff83f3ea353dadcb7aeacf317"
   },
   {
     "file": "en/windows-inventario.png",
@@ -1187,7 +1307,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "01bdc24d4980007a754531d24a8cf98625531831e5fff6dfccd9c3051c75adc8"
+    "hash": "8e8e04c7a3e879e838c47bfb6bf9277f5a02d6aa9d505ac91c65200db46128a6"
   },
   {
     "file": "en/windows-logs.png",
@@ -1217,7 +1337,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "61c95a28f6560cfd3bdafe9e17c1123296d1172c08ad9b059e8ff54c4602adc3"
+    "hash": "5a2d979038b41e21f2f430a2566f9d30f8b344dea9e18420418d565615263209"
   },
   {
     "file": "en/windows-progresso.png",
@@ -1227,7 +1347,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "400e8f1483ddeafa09f9b42a1654a6c35f07bac0ecf799da13870c6d1fb9ae6f"
+    "hash": "3a52d96a066156f5f4f43a97b70efc9224f9779f17d95e47b02db18e4cb8e3a1"
   },
   {
     "file": "en/windows-resultado.png",
@@ -1237,7 +1357,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "768bf7010bc8c00b02a0dfcce51c5d4f13e1cdcfa7c99db42ef218ea1566bbbf"
+    "hash": "890e5c84396f99a8f0e3d965c7502bfc1b04eeabb16d820ed9cf9eccef009afc"
   },
   {
     "file": "en/windows-sobre.png",
@@ -1547,7 +1667,7 @@
     "lang": "pt-BR",
     "cols": 80,
     "rows": 24,
-    "hash": "f40bd4c161ea2880268e2d47032cd5bfc0b437afde968cceca2152b794493d32"
+    "hash": "5aae2639b9bdeea63757c1a69203208e239a413fc70e024f7e2b562e3881c94d"
   },
   {
     "file": "linux-ajuda.png",
@@ -1557,7 +1677,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "e297c1d27784e0b31a3dc701e8d028a660883dc994eb3f8249641416fd7ca15a"
+    "hash": "65a6b55cad7d5d692d1487863b8dde69c67a761fb81300c846d11490288b1c98"
   },
   {
     "file": "linux-criar-usuario.png",
@@ -1570,6 +1690,36 @@
     "hash": "5c016ba6e601161185bd70f58ef54175fc0a094922621d5839e101b3331d161d"
   },
   {
+    "file": "linux-docker-desligado.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "off",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c1d2823a15210d44d19856d5fc11714c77e542e1b6bda100d6234d00a28450cb"
+  },
+  {
+    "file": "linux-docker-plano.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ccf174e48d3f9d6e4b8d29fe549138a6f57fb7393c6063daf4cce42e605f8e58"
+  },
+  {
+    "file": "linux-docker.png",
+    "edition": "linux",
+    "screen": "docker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "40d94ccb547c48dbdad93bac63dd02787457b474d2a2e8076821367b9a5690ce"
+  },
+  {
     "file": "linux-doctor.png",
     "edition": "linux",
     "screen": "doctor",
@@ -1577,7 +1727,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b2b340dc536c98785594d71ac00c28f209829ca329fb5e661b408c257e61f2eb"
+    "hash": "44f52b7603ab130df766053a075eb541e44c8ded7da0cdec54fe2f4aa6984506"
   },
   {
     "file": "linux-edicao.png",
@@ -1587,7 +1737,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "589c0fc19c37962b04f3bf138412af1ceb76f0d839406b08d90ef7a560d4dab5"
+    "hash": "dacd5bd09e08497cc8fcd6232b79041286da7a091e5c1a0f6dac5b8672fbceda"
   },
   {
     "file": "linux-ficha.png",
@@ -1607,7 +1757,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "2fe81662f29226d27fa86e3f06d38f1316763fda6f311c8be967a83591998f6a"
+    "hash": "ff3f5808f512654ebc33ea156e5aaad1f9ca4491e945a6df84daebeab2eb01f5"
   },
   {
     "file": "linux-inicio.png",
@@ -1617,7 +1767,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c44a20c1cbc6777713a621f7c8a00aaaaa55706193f68ce24f22b4ef595199f4"
+    "hash": "a37ad121a3eee316780d81059b3c485605f282baace22c7bde2b0647031bc667"
   },
   {
     "file": "linux-inventario-categorias.png",
@@ -1627,7 +1777,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f6508a03cec9004b6f0542ca8d2688a185b0d34dad3d94daf2c6f943a00b13f1"
+    "hash": "d7e75e9a64b48cd54e3151ddee8dbbb53223ef5d520ab9ba24133d8e33e9840c"
   },
   {
     "file": "linux-inventario-filtro.png",
@@ -1637,7 +1787,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "43f831f33b68ad8da916b2e00f3dd8ae59a90ec6ecc65325f9494ec515e8295c"
+    "hash": "75d80688c5bbac3f1c4db8069eac37134affd80bda2b3d2f9f9876e83a96f8b0"
   },
   {
     "file": "linux-inventario.png",
@@ -1647,7 +1797,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "7d473b9bbd988b836465d7c5c1d3861e97295b807586479d20f5bc7a45a1c351"
+    "hash": "1e3778b6a851eeeace37c57b07e6e6385544fc695c3b8cae86716140fa10ed0c"
   },
   {
     "file": "linux-logs.png",
@@ -1657,7 +1807,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0959726849d885e58c385abf4fa14da1a3b056f41a65be930e3ee06d0f9f2ea4"
+    "hash": "ec12d42258162793a40e83318a39c9ce03522464a7f92ac7235e74174a1d616e"
   },
   {
     "file": "linux-maquina.png",
@@ -1667,7 +1817,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "57ddc003fa454c828da33db67fe48cb94e22abacb591e3356fefcf906564dfb1"
+    "hash": "37bc6ef36423f1446b11dd974217eae7b4abcd497b9b2e1043ad743724cb0c5a"
   },
   {
     "file": "linux-plano.png",
@@ -1677,7 +1827,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a7bd820a5d3f3b6ef853467d70702ecb6966e090de86c22e1df06d12da4bbeea"
+    "hash": "e9fd5b0d4ffb4672568015d15372efec4cb18622e4cfd577077f381b574569bf"
   },
   {
     "file": "linux-progresso.png",
@@ -1687,7 +1837,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a8bbc0158de976634ce9bea5bb615e024efe07b6e6dde703463853b1b2f7e51f"
+    "hash": "1a63c6018ae04c7b211ea80e3516de0707271142821cf4b34a030552bb1dcc2f"
   },
   {
     "file": "linux-resultado.png",
@@ -1697,7 +1847,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c9683eb1449e1958caa424593b5c485e7b295c388c42bff8bfa71a4642ef84dc"
+    "hash": "afc5705c051e24e46a6feafecd4177d8fbc6659be21c582ddb521f8ef7173225"
   },
   {
     "file": "linux-seguranca.png",
@@ -1707,7 +1857,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ab8943baf957db074f44400ade3991d4bdfbb3b5bf68260434f3ee49cd309110"
+    "hash": "f3863e817e8cbe817ddef29cb2bfb6b4d68d4a201430c348aa6d727818724d0a"
   },
   {
     "file": "linux-shell.png",
@@ -1717,7 +1867,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "5b446d20eabbe366e214700960e6dea7faf81d782d2a2a62da16f7c5e3848dc9"
+    "hash": "3fe80421f053ccc34b78adfb18bf79ff6fd93beb1e8d40c0c5fe7198bfacd983"
   },
   {
     "file": "linux-sobre.png",
@@ -1727,7 +1877,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "eb4208d124931c3bb1028b24acab2338c02620a89d1f5e0c3ab19b0fa43d1e4e"
+    "hash": "3a050e96d780191ef93951d75f52e35f7bad9f1762d1bc04bd50b9bd57993777"
   },
   {
     "file": "linux-tailscale.png",
@@ -1737,7 +1887,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0d62a2a71b7962fabec585df8c5316553a99761d926be5012c6067d10a9dffdb"
+    "hash": "aae8e6af9f20d957f873c2cb0af79b97ddacacbf11fe24ca39f4aea790f980e8"
   },
   {
     "file": "linux-usuarios.png",
@@ -1757,7 +1907,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a81385c2bf95dcaf2b890f84a0e23b7e50ffdfc56b31edf7a6f00a77708453a7"
+    "hash": "68ee2867e5b744afd07b874605b725575fd1c0283839a123ed6ed691f5d88c4f"
   },
   {
     "file": "macos-criar-usuario.png",
@@ -1827,7 +1977,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a84e0b99e8cca0392bbcdceeddecd886b4a42ac6b0b2fcb723eca06e2fcbca15"
+    "hash": "493ae3d8870efd068eb5b652112d4057914560c0f51e61f98b6e2a121c6e473d"
   },
   {
     "file": "macos-inventario-filtro.png",
@@ -1837,7 +1987,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ebf18d4f510f2a44ecaa6eb4aa755b7ca6e53e0f7ff427b7db8fa0e71c6489fc"
+    "hash": "67a07e18cc3129731b8e05dad51b86001fffdf357c429e0f97ec68fa55e28ead"
   },
   {
     "file": "macos-inventario.png",
@@ -1847,7 +1997,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "971549f6698b11c4d77b4c314a61d86cda60957b9d5f7b573f2f52e51b266ea4"
+    "hash": "3528d829421d5e7bfd3198f7117c377bd3d400036d02fe89bd2525639bbf16b4"
   },
   {
     "file": "macos-logs.png",
@@ -1877,7 +2027,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "4e0a3bf73b525fe40ff5c36035e541203cf9126d24386522bdd701f0df8e1b7e"
+    "hash": "9e2131252fef071e7de5a2bb7b052db1e7340d7aade3bd28b81aade80e1ed693"
   },
   {
     "file": "macos-progresso.png",
@@ -1887,7 +2037,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "2872dcc35e55e764258bf5e0904224d15610f5ee3be8e8d20e0eac058cb0c008"
+    "hash": "0ef69862f23f6c1673ed72dfdfccf039fcca5407fdde61d4343cd919bf78932b"
   },
   {
     "file": "macos-resultado.png",
@@ -1897,7 +2047,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "60fb24ce36e144aed73bfe16eb827ded752dfbba1e700e5c71d53e487b817e05"
+    "hash": "5504ae10e1bda9c449405cdc12f5442632119ef9d2a6249eee9683db0ab3fd9e"
   },
   {
     "file": "macos-shell.png",
@@ -1907,7 +2057,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "641f08fa00ed79d7c8bb843a41f790b80e4b4e518b73ef45a6a7f7ca3f0c9fd6"
+    "hash": "96a3193e849ec96df39910dd1c455e46c10963686139f6086f2f47db4f4b97cd"
   },
   {
     "file": "macos-sobre.png",
@@ -1947,7 +2097,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "063616b75b50abad6453f8eefe3e9caa88f714424c5c6e98616047fcae1442a8"
+    "hash": "dce08319b19eabb8287dbea62d33d948d91f90f89671b63b9d515c357eaefb28"
   },
   {
     "file": "omarchy-criar-usuario.png",
@@ -1960,6 +2110,36 @@
     "hash": "1d6acccf67c039a1255155aaec38f9e454a5d0bd65fb7e4719d68234c29bad22"
   },
   {
+    "file": "omarchy-docker-desligado.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "off",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4dd12df1516d6f764b9824592e8f7223c3001f86ef135b5ae69987d3a5ac7b68"
+  },
+  {
+    "file": "omarchy-docker-plano.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "75a2c51512af2172e43fa876909dc3c28610534655edc90b971af30ceaf8ae43"
+  },
+  {
+    "file": "omarchy-docker.png",
+    "edition": "omarchy",
+    "screen": "docker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e504cab1f52eedb1fff98d4527c215c449b1fbcfd8c220f1acf10ba1fcd3b7bd"
+  },
+  {
     "file": "omarchy-doctor.png",
     "edition": "omarchy",
     "screen": "doctor",
@@ -1967,7 +2147,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "7d79b32fcac318d96b486d44b14484e676ad922dfeb5b5d336d17084e6f556c8"
+    "hash": "22746b15381fdaa72d994865ff3b8ca7783940870a8f18012e84a06581954c1a"
   },
   {
     "file": "omarchy-edicao.png",
@@ -1977,7 +2157,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b45fb74bd6d8528fc2f9fef5c095ce0e8fa1eddb0e03a5cc31f021bdebccae3d"
+    "hash": "372cbee0fcca145d7e278d006e65829a1b422ac66acf1b9c3287d8546a3e0680"
   },
   {
     "file": "omarchy-ficha.png",
@@ -1997,7 +2177,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "6a813620209be542ab0512ddff8f752cadb7f75e9d658cd5e7f11122ebba27dc"
+    "hash": "212c3229c684493721483af83f47bf83ef9642b70cc58a94cdc13f650d11652c"
   },
   {
     "file": "omarchy-inicio.png",
@@ -2007,7 +2187,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a2eb709038e189fccdad76cb67270c958305dc7734734a7bf2129df0bee933f5"
+    "hash": "75f753112325dcd68bc82ffcb754ba8fb7c5a430cf23355ee689e735b4989d03"
   },
   {
     "file": "omarchy-inventario-categorias.png",
@@ -2017,7 +2197,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "878253f528d692140e106d3f8a50e298b04ba270fb6c43c9ca0161f8389c47fc"
+    "hash": "52dd99389cbd8e9d3fbb9b9d9c724f2a197f42c473654f9548d5197f5f5262c6"
   },
   {
     "file": "omarchy-inventario-filtro.png",
@@ -2027,7 +2207,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "9e84d98a08a0fa45168fe446cc8d2d06dd598b4284c7ac934d0ada9ca2e03269"
+    "hash": "e6e539af2b2183a718723dea171f411cd64c9d9fab14f4272dc5eb4342761e6e"
   },
   {
     "file": "omarchy-inventario.png",
@@ -2037,7 +2217,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "180e87748dc04d126de5d544dfe2c1805bec5484c9a8c25fc43ee4536a4302d4"
+    "hash": "d9b2041ae416fabf9393a99355ebcacbe354789a60808f751b03d66e3b89312a"
   },
   {
     "file": "omarchy-logs.png",
@@ -2047,7 +2227,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b1aa95b8eb96baedcc1bf9c6526a62360cb0d41cd75c3d654f8d7b65565f2bc6"
+    "hash": "e5d180e6c1c391f99e9455a40ab259cfc257cd0ce68e55593ea0ddb013301f41"
   },
   {
     "file": "omarchy-maquina.png",
@@ -2057,7 +2237,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "4f3462e98baa7b2c5a2aa4f3bad83d465594b21bb81ee6228f0dde9dd2cca4d4"
+    "hash": "71c1216b4c7efd7dcdbd946d52064a35c337b7c9bf8a2d77aae93acf9346bf9c"
   },
   {
     "file": "omarchy-plano.png",
@@ -2067,7 +2247,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "d4ac729716218cbe8f21fd66c0334a221123f45c40c268fc9d9d7db1e65c798a"
+    "hash": "969ea6c2cfa734cf579394c1d19da795760dc7641ae8f9816c2d163e5a44379b"
   },
   {
     "file": "omarchy-progresso.png",
@@ -2077,7 +2257,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c128594d4a3d82913188c20e45c1c07c4639df6256fda4ffbcb2ea82a29eecdd"
+    "hash": "eb274fac4ad29c0ae2d67eacd465d51500d828b1963889da5145bae2eeb0f563"
   },
   {
     "file": "omarchy-qemu-acoes.png",
@@ -2097,7 +2277,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "1a977840514c3ffc6d2d274f840227c7649cc3dc00274eb96ef50bf29a91fec1"
+    "hash": "718897901b38fb055b41ec73d1550ab67a0f40f60c639ee969de94aa8fc5a82d"
   },
   {
     "file": "omarchy-qemu-confirmacao.png",
@@ -2107,7 +2287,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ebbb2e78095300668a060b11ecbf0c0f5d9c9c41ab37a5707730df076d6f1386"
+    "hash": "8d1ce6eeb39e25e10e48a0e29efc1e6d31a11bffc3a1b7bef14e64f86890e4d4"
   },
   {
     "file": "omarchy-qemu-criar.png",
@@ -2117,7 +2297,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "cf878242f5e8273c9a0e2d30168f32e8d49bce5e33eac74a5f80ab95a90ecce0"
+    "hash": "d721f0b72b180c909130685fb4a7e1e999ba9b4168b5bf32c8371101269aaab2"
   },
   {
     "file": "omarchy-qemu-erro.png",
@@ -2147,7 +2327,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b0f32517f4e7d15e625a7a454aa76568bf014f2c8d2334db9f9e8e44eb97e8d8"
+    "hash": "f3ca85265fdfa6d58387275d3bebfe71f0baaf63c55625896c006562a4070c8a"
   },
   {
     "file": "omarchy-qemu-progresso.png",
@@ -2157,7 +2337,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "1271c8bd6c35c9a4b49adf2de2cb2fd5470b405825eec2daf99eb63d64457e8f"
+    "hash": "28c7aa929a67657453d29b30b88feb15c60f0fdf8a2b87fd057228b8876b2381"
   },
   {
     "file": "omarchy-qemu-resultado.png",
@@ -2167,7 +2347,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "9f6971c73795b98b92ad626250ef61681ff479564e0c23cd32705ed2be8214d4"
+    "hash": "9c98ae81c3061618bfc9467787b57877794821d12255db53d8f7894fd5c66b35"
   },
   {
     "file": "omarchy-qemu-vazio.png",
@@ -2197,7 +2377,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "bd5eba008ae58032998a4559a180c39c77805061fc72480373633d2c054f8195"
+    "hash": "60d0c0c59d8972f6fad3c4a98d2f31b3e082c3d98bf465609832dd93be0278d6"
   },
   {
     "file": "omarchy-shell.png",
@@ -2207,7 +2387,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "9287e7372bdcaa80a32c584820d133fa155099dc4a9b11eae679107866d09320"
+    "hash": "c5e526a6ec17472efd1550b6b32b0ba33c3fbb256a74a860900892c322519316"
   },
   {
     "file": "omarchy-sobre.png",
@@ -2217,7 +2397,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b7ffebd4346cc2d2b654b1ad945cc00fb1152fbe36967e65f1ec77f3468ca150"
+    "hash": "196b70b69776b3143dde7b7ecf2262ebf7d9270b19d7f945067da4559518701e"
   },
   {
     "file": "omarchy-tailscale.png",
@@ -2227,7 +2407,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "553527176d8c4f7afa4dcfe552dd4f9d4eb79997dcffcd1867d66449f6fe495c"
+    "hash": "ab732fe66cee1b084e36d94dc4facc40e88601f1deff08cd4ec7c553e2bbe8e0"
   },
   {
     "file": "omarchy-usuarios.png",
@@ -2247,7 +2427,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "7d9c3305e6a469451991a5f5573665911b94c06875c1a1cf4e959de7199330a8"
+    "hash": "f23c61f644ff039b13e5c04025a71991ccaaebfb79faf5f9f049eaae1ea4849a"
   },
   {
     "file": "remote-criar-usuario.png",
@@ -2260,6 +2440,36 @@
     "hash": "218266fb70618a2082dfd30d5e7905aa9a97e2a5b0ace39b63f18842d487f725"
   },
   {
+    "file": "remote-docker-desligado.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "off",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a8dc68421cb4fd911aac33f194242bc33727629d9e7034c2206b6ac611c875d8"
+  },
+  {
+    "file": "remote-docker-plano.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fbc8ae19baae3b73387b7a2b73d69fb678c5279e396b0717a5f63aa5042e11cc"
+  },
+  {
+    "file": "remote-docker.png",
+    "edition": "remote",
+    "screen": "docker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8a2b0aeaf6950d224e7ed09a297fead2f7c2605841acd2fd92401a62338b0af9"
+  },
+  {
     "file": "remote-doctor.png",
     "edition": "remote",
     "screen": "doctor",
@@ -2267,7 +2477,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0d529515bdbf5b066372d38c620283247c3b5b01dcdf216a954337da01241552"
+    "hash": "382ebd40ecd9b799e3f35255289198c2570e2dc3276da3a1568ddfdaf8f007ee"
   },
   {
     "file": "remote-edicao.png",
@@ -2277,7 +2487,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "6247cb12ae7d5598da9ed31822c9afcfd90165aa8ef4bf91f4ac38d99c5e6eaa"
+    "hash": "8ca90f59906d4a9bb25298a5e51d089333d4f3b8dfe232394c6d5cc092aee26c"
   },
   {
     "file": "remote-ficha.png",
@@ -2297,7 +2507,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "44e8f96767c16c0efed6deb70bbad36687010c12151fd6bdd855145fa5d99262"
+    "hash": "4dd9adace0cdee6c712e331d92d818646ab6e9d3f84d619bdae8222c8925f44f"
   },
   {
     "file": "remote-inicio.png",
@@ -2307,7 +2517,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "3b54207424059d9c1f79a5e08ebe2f854f93793459fd4808cef0f7383b7816d0"
+    "hash": "3cb857ba313cca9382b271039b1d11f5d5eb41e8683dbfaf62011dab2ed2c3a4"
   },
   {
     "file": "remote-inventario-categorias.png",
@@ -2317,7 +2527,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "26b5fe0ff3f72e78a64dbf3c3930a35a5947681688d37d1671e611c51541f35a"
+    "hash": "75190007b1f9dc5674c0c7d95fccb913ce4e138929b54fb52ecaf89adfd8d264"
   },
   {
     "file": "remote-inventario-filtro.png",
@@ -2327,7 +2537,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "32659df06304d780a4010bf9abee80c18d08b41f8f9e04988def108b9334c76d"
+    "hash": "b4c79678bf9524deb4aeeb2232775ec29cb4b6b9603a3d9ff8957622d88755d8"
   },
   {
     "file": "remote-inventario.png",
@@ -2337,7 +2547,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "83fb90fb278d68632240566f36793a7bec7e5a919d905f2c015cbbff68049f89"
+    "hash": "a7d0bb641182ac27864a75cc8863cfb7b299a45517caa58a9a5f9594217bab46"
   },
   {
     "file": "remote-logs.png",
@@ -2347,7 +2557,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "8cd0bbd8d8fe0ce8eaf6f5897c9a5a1ff34859814387c5947291d0ba1c8b85e7"
+    "hash": "80f3901718034c190c475bd5cda18fd23a7eb1c65fa225698fdf3e24c2da863c"
   },
   {
     "file": "remote-maquina.png",
@@ -2357,7 +2567,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "d132fce2e59f17bcff826501c2ad3a769a39d5b083f15b7c25abdffbc3cba3c8"
+    "hash": "fc8efe55a588758ac212acc125e6153daed12bc5d4298c5393f29093c789cd3d"
   },
   {
     "file": "remote-plano.png",
@@ -2367,7 +2577,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "412a2e479d8feda089d5740213a5c834704723460344abfca005634d788e6f63"
+    "hash": "74c4c454b6d4575267ff9c492be472dbfc79d54cb2d69314b040f5e3273a2909"
   },
   {
     "file": "remote-progresso.png",
@@ -2377,7 +2587,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "51efe16cb50c75ad05c8dde3de29f98acb33d9ed0e54f55e2ea21dbf12d19176"
+    "hash": "f70f4f354a04a32051f8a9cf4c02cebdc9349e690e73638b61058e6c863f8c41"
   },
   {
     "file": "remote-resultado.png",
@@ -2387,7 +2597,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "928cd8581d6320b90e5f754733de1e5dea52ed3c6b411538612c7a37e037b1c1"
+    "hash": "58eb50bff25a5fbdf3c02a9df63d442bf17f5260d5c4ab24e43fa1108865f0e2"
   },
   {
     "file": "remote-shell.png",
@@ -2397,7 +2607,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "df8697f022a741a00b7846d8fb8a65ac2cf7a60b3553eff0f4828bb62d0672db"
+    "hash": "a8ae0d4b95d50240460839143af9ebb57f06627f8279dab3722be16fdd40ec98"
   },
   {
     "file": "remote-sobre.png",
@@ -2407,7 +2617,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "fa65e08b6f1dbced823dcb0f6dd54a67b3c26e5bc1beb0a85d53576487b67e4d"
+    "hash": "5f71a0782b36fb7303395c3b3158a175a918240bae1d2aba5df6b5fb139a03b9"
   },
   {
     "file": "remote-tailscale.png",
@@ -2417,7 +2627,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "2898947cc7ff8828331627a748f314334f3f54429de4e15e00ac4ecb03e156cc"
+    "hash": "2c87ef422fa57f0eab72b4176c4e20a9f54e6567a29e9d27fc0cce1ef09830b3"
   },
   {
     "file": "remote-usuarios.png",
@@ -2437,7 +2647,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a75826aa0fb3dbb09c51f7286954104bc71ff91a9cf975fffad0bf3b61a8af82"
+    "hash": "f595aa7497923186dce9c1bf68a07567f939c1f3480e758d222eb297d3221979"
   },
   {
     "file": "server-criar-usuario.png",
@@ -2450,6 +2660,36 @@
     "hash": "6e2dc14bb49dcd7d1bc855c19e95358ab0752b080bd876289409a873aa064e0f"
   },
   {
+    "file": "server-docker-desligado.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "off",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fd0eaf28dead2a97b1efddc7a34f4de2b78a831b074a05e3a8c5a7f056b4495c"
+  },
+  {
+    "file": "server-docker-plano.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c2e3e6644cebe4ae00b97aa162b30b6deea6538f48abcc17b888fb9ecd19bb0d"
+  },
+  {
+    "file": "server-docker.png",
+    "edition": "server",
+    "screen": "docker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "779bab490b6d75ae40090fdc5833b8e4d70223086b334f34b0b78140e721ea36"
+  },
+  {
     "file": "server-doctor.png",
     "edition": "server",
     "screen": "doctor",
@@ -2457,7 +2697,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f1515932c1472a9860161f334dc6b4ca3ee4998b2cd910b8b7fea02192b3876f"
+    "hash": "902dfb432821bc7c978c82489273929bcfd0d7fb951c5d30fa5dbb125f9cb643"
   },
   {
     "file": "server-edicao.png",
@@ -2467,7 +2707,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "71d257d844858f0c7e014627cc1c21708fb84f3b639fd3214b4bda440080e805"
+    "hash": "a6a5e25866833f29f41e6fe9e2cf051706302ea89d8140c854ed96d23be497d4"
   },
   {
     "file": "server-ficha.png",
@@ -2487,7 +2727,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "5b6a97cfdc2e07f0f1e9c6fbec6bc160296544749a4c4311e150f638f874acb6"
+    "hash": "86cbd615ae21ded00ed36c61818139b016e71b334434049f56ddbe1c8d9a9001"
   },
   {
     "file": "server-inicio.png",
@@ -2497,7 +2737,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "e190a8a951073cc5ed2a5c3113605ebf679d2fc28880a9be7ee7ab96e2f0ae7d"
+    "hash": "13c0489fdc35293c366f9e90fb717280a224f41047409473a4f56d569b3cdba2"
   },
   {
     "file": "server-inventario-categorias.png",
@@ -2507,7 +2747,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "90f7036a15cca518e9a83d4a7c400575da3f03a9fe235b182330421ca7c13bb9"
+    "hash": "946f0672291eb6ce51b6fdc63013e4a6e4db0adb56f7e58ce5fad67e7d056bd7"
   },
   {
     "file": "server-inventario-filtro.png",
@@ -2517,7 +2757,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "02dde20ce89789755f02777d329dafab0e56c22921960314a33753aa58e6085a"
+    "hash": "7148577d7ac40a0e27cc3ab95ffd8c5c00a806cb52771f0e462ffc1003a2243e"
   },
   {
     "file": "server-inventario.png",
@@ -2527,7 +2767,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a445935101ab73344a9f8411fb7001217dbd06cc58af51715820ef653361b81b"
+    "hash": "706ed1ffbfb099facf3635d9b4776bbb335bf2a7b733a83d27c3c6683f8ceaea"
   },
   {
     "file": "server-logs.png",
@@ -2537,7 +2777,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "8390feb2d672ac277322fac4ee07ec655b26266a597de1491443644fae8732e6"
+    "hash": "85b5346e36fa864193f9bdf54b8a0351b6cf1a29bbc86cf6d92f73bab833bfe0"
   },
   {
     "file": "server-maquina.png",
@@ -2547,7 +2787,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "389039066ac72fbd6c049bcba419680b0a445edd2f0bbdfdb5f9c58a48a16061"
+    "hash": "9d21b63764212f3fd58060309f9e78d24e8b770f6b67b5f76c65e1b2173d9315"
   },
   {
     "file": "server-plano.png",
@@ -2557,7 +2797,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "2079250fbcc18bc23a8d99f80e79a808e741cf5843aed778cc8c8d4fc91c18ec"
+    "hash": "3647b0ce49cb88b95b06ca31b3bedccee30aaaa7f8c8007869c96459705e11c5"
   },
   {
     "file": "server-progresso.png",
@@ -2567,7 +2807,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "38b6c567c74ad8242acd3f8312a1713dfacbe65e913fc1d10911a0a04e900ccc"
+    "hash": "b53bdec721ddea94c8c3a64d088a17ae729e3040cd632973cbc7ff0a8f76f033"
   },
   {
     "file": "server-resultado.png",
@@ -2577,7 +2817,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0463679bd1da6b8507dcb2acb463d59a9905483e408f29c617ea654a27b0057b"
+    "hash": "f7e1eec8b08c580046291de023d7e73b277c12be41623d97144b34cc384ec6e8"
   },
   {
     "file": "server-seguranca.png",
@@ -2587,7 +2827,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c691310dee72a9689aee853e2bfac71a0c91dd2f5ce20f7c69864c1bca7d16e5"
+    "hash": "1e41b600e1aa61345239d614aa230c71c4142cddadc22814176243d162a12a1e"
   },
   {
     "file": "server-shell.png",
@@ -2597,7 +2837,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "bc26a26731e6af40b6e3924e02d6167e3738356d6793b573cd7ef69132f12464"
+    "hash": "37a51c94a9a9b463fdc163f5c6d06280d36ad706d3e7aebf19f6eba8566529ce"
   },
   {
     "file": "server-sobre.png",
@@ -2607,7 +2847,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0a74ada32cc1169ee8adc26207f72b560a65c0fa0268a517f6832f15990a2f52"
+    "hash": "5bf4257564f4b4e13ed2638be4c68577f7e8c0be6ea120d3fd49c1ea9a4c230c"
   },
   {
     "file": "server-tailscale.png",
@@ -2617,7 +2857,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "3f257a99f021a45dffd8e636aff5048e048cd9ffcf3e97ab6841b93450bcd786"
+    "hash": "530146b2cc56b9cb3d954f3e709d1d59c6e9e30fe8a7c4a542fa1491e54d8215"
   },
   {
     "file": "server-usuarios.png",
@@ -2637,7 +2877,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "afd4d99ce62ece26f3e6bd34e863841b655821ac590e6d75d215939f832f4130"
+    "hash": "e7e74673614c2287eab779aa4b575904d2c7775f9dfdc3120804b9da4fdac119"
   },
   {
     "file": "windows-criar-usuario.png",
@@ -2707,7 +2947,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "70b8fd01b83e6989fc62b37d2c28499a5b84dd3b3f544b1ec5c6d50fc2245cc4"
+    "hash": "b2fc4aa59c5a1015e128b27fd4fd931ae9ab0b833d5a73609e15bfe63cf41c4e"
   },
   {
     "file": "windows-inventario-filtro.png",
@@ -2717,7 +2957,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "709956146de60fed96222cd33b8bfbf638c7453fb413d3308ec5f6ee8f0c3cf4"
+    "hash": "1ee931e09ad84ffe0d938e3e57e90f4ada6c56a146c706992c1e7576478d86b2"
   },
   {
     "file": "windows-inventario.png",
@@ -2727,7 +2967,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "64ca3966332e44e928ddcd98dc6d7ccbbe95d99282b0d9ce0ac0149ee67e6027"
+    "hash": "7b64e1d56414cff8ac96793d087c8aa37c3311ac1de5634f953d6b7558a7340b"
   },
   {
     "file": "windows-logs.png",
@@ -2757,7 +2997,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "4ea4832cf57bd579d3321905210abd91295fa807ae053b108d08e6c386fc832d"
+    "hash": "a7b7816058e349cba315cc579f7f38842a9b970eb674d7f40577994ac46f917b"
   },
   {
     "file": "windows-progresso.png",
@@ -2767,7 +3007,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f743a91709718e5c42f28a2d27e385f6b5c2c8d3c57af206b59545427a397a2b"
+    "hash": "4de68d848af5e7ff56b0e7bdc3619ca7ca3b00155ec7de8abdb3ce6dbae109a4"
   },
   {
     "file": "windows-resultado.png",
@@ -2777,7 +3017,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "fb7f7f4b98e4827325423994fd0b51bbf271b73308a604f479655ca245c4b55d"
+    "hash": "1599dca5db129866127162b75ff053403cfa55770c1725775ee1bc77f9623732"
   },
   {
     "file": "windows-sobre.png",

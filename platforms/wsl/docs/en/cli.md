@@ -123,7 +123,7 @@ Show the change and save the user's default edition. With `wsl`, `setupvibe dist
 #### Syntax
 
 ```text
-setupvibe edition set <edition>
+setupvibe edition set <edition> [options]
 ```
 
 #### Arguments and options
@@ -136,7 +136,11 @@ setupvibe edition set <edition>
 
 ##### Options
 
-None.
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Show what would run without changing anything. |
+
+With `--dry-run`, the command applies the same refusals, answers `data.dryRun: true` and does not write the file.
 
 #### Output
 
@@ -178,6 +182,10 @@ setupvibe edition set remote   # on Windows, refused with 11: Remote runs inside
 
 ```powershell
 setupvibe edition set wsl --no-color   # change notice without colors
+```
+
+```bash
+setupvibe edition set server --dry-run --json
 ```
 
 ### `{{bin}} tui`
@@ -1461,7 +1469,7 @@ Start the Model Context Protocol server over stdio, with the WSL edition as the 
 #### Syntax
 
 ```text
-{{bin}} mcp [--list]
+{{bin}} mcp [--list [--http]]
 ```
 
 #### Arguments and options
@@ -1475,6 +1483,7 @@ None.
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--list` | – | flag | `false` | no | R, M, W, WS, O, L, S | Lists tools, resources and prompts and exits, without starting the server. |
+| `--http` | – | flag | `false` | no | R, M, W, WS, O, L, S | Only with `--list`: includes the tools the MCP over HTTP of the service adds (statistics and, marked `(requires docker)`, Docker). |
 
 #### Output
 
@@ -1490,6 +1499,8 @@ The same as the binary. The `wsl_distro` tool with `init` may need an elevated P
 
 #### Refusals and exit codes
 
+`--http` without `--list`: `USAGE` (2); the MCP over HTTP runs inside the service (`service mcp-url --rotate`).
+
 Failure to start or loss of the transport: `MCP` (9). A failing tool returns the error in its response without stopping the server. Runs on any system; tools refuse with 11 outside a Windows x64 client. Unclassified failure: `GENERIC_ERROR` (1). Invalid argument, option or subcommand: `USAGE` (2).
 
 #### Limits
@@ -1497,6 +1508,10 @@ Failure to start or loss of the transport: `MCP` (9). A failing tool returns the
 Nothing but JSON-RPC goes to stdout. With the `wsl` prefix, tools use the WSL edition when a call has no `edition`. Tools and fields are in [mcp.md](mcp.md).
 
 #### Examples
+
+```bash
+{{bin}} mcp --list --http   # catalog of the MCP over HTTP of the service
+```
 
 ```powershell
 {{bin}} mcp   # starts the server for the MCP client

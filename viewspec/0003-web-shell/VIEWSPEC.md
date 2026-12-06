@@ -1,0 +1,95 @@
+---
+schemaVersion: "1.0.0"
+scope: view
+id: "0003"
+slug: web-shell
+title: Estrutura da aplicação
+summary: Quem administra a máquina navega pelos módulos da edição com as teclas da TUI.
+status: in_progress
+kind: other
+surface: webapp
+framework: react
+route: /
+createdAt: 2026-12-06T17:30:00-03:00
+updatedAt: 2026-12-06T17:30:00-03:00
+skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
+components: [AppShell, AppSidebar, TopBar, PageHeader, ShortcutsDialog, ConnectionBadge, DropdownMenu, Dialog]
+relatedFiles:
+  - web/src/components/shell/AppShell.tsx
+  - web/src/components/shell/AppSidebar.tsx
+  - web/src/components/shell/TopBar.tsx
+  - web/src/components/shell/PageHeader.tsx
+  - web/src/components/shell/ShortcutsDialog.tsx
+  - web/src/components/shell/ConnectionBadge.tsx
+  - web/src/app/modules.ts
+  - web/src/features/modules/ModulePage.tsx
+  - web/tests/shell.test.tsx
+guideRules: [v003, l001, c002, c003, a002, r001, w003]
+priority: high
+trackedBy:
+  - system: specsfy
+    id: "0033"
+    path: specs/in-progress/0033-web-interface-shell-dashboard/spec.md
+source: spec 0033 do Specsfy, com design pela skill Hallmark
+---
+
+<!-- markdownlint-disable MD013 MD041 -->
+
+## Objetivo
+
+Quem entrou precisa saber em que máquina e edição está, se a conexão ao vivo segue de pé, e chegar a qualquer módulo por clique ou pela mesma tecla da TUI. A casca não tem ação principal: ela leva às telas.
+
+## Conteúdo
+
+- Módulos da edição, na ordem da TUI: `GET /api/v1/modules` (spec 0031); títulos e descrições de `tab.<id>` e `sub.<id>`.
+- Máquina, edição e versão: `GET /api/v1/system`.
+- Estado da conexão ao vivo: WebSocket `/api/v1/live`.
+- Docker: listado com "desabilitado" enquanto `dockerEnabled` é falso.
+- Idioma e tema: escolha guardada no navegador (`sv.lang`, `sv.theme`); sem ela vale a preferência da TUI, quando o serviço a informa.
+- Telas dos módulos: chegam na spec 0034; até lá cada rota mostra o título, a descrição e o comando do terminal.
+
+## Estrutura
+
+1. Faixa superior: `TopBar` com botão Menu, trilha (máquina, tela), edição, conexão, idioma, tema e conta.
+2. Barra lateral: `AppSidebar` com ícone, rótulo e tecla; Painel com `Esc`, módulos de 1 a 9 e 0, depois Docker e Configurações.
+3. Conteúdo: `PageHeader` e a tela, com largura máxima de 90rem.
+4. Ajuda de atalhos: `ShortcutsDialog`, com as teclas do módulo antes das globais.
+
+## Estados
+
+- Carregando: contorno da casca com esqueleto enquanto a sessão é lida.
+- Vazio: uma edição sem módulos mostra só Painel, Docker e Configurações.
+- Erro: "Não foi possível falar com o serviço." com `setupvibe service status` e "Tentar de novo".
+- Conexão: "Conectado", "Conectando", "Reconectando" e "Sem conexão", com símbolo, cor e palavra.
+
+## Responsivo
+
+- Celular (390): a barra lateral vira painel aberto pelo botão Menu e fecha ao escolher; idioma, tema e edição saem da faixa.
+- Tablet (820): igual ao celular, com idioma, tema e edição visíveis.
+- Desktop (1440): barra lateral fixa, recolhível para ícones.
+
+## Movimento
+
+- Entrada: nenhuma.
+- Rolagem: a faixa e a barra ficam fixas.
+- Hover e foco: cor do item em 120 ms; item ativo com `aria-current`.
+- Movimento reduzido: as transições param.
+
+## Acessibilidade
+
+- Marcos e títulos: `banner`, `navigation` "Módulos", `main` e link "Ir para o conteúdo".
+- Foco e teclado: 1 a 9 e 0 abrem módulos, `?` abre a ajuda, `Esc` fecha o diálogo e depois volta ao Painel; nada dispara em campo de texto.
+- Leitor de tela: a conexão é anunciada em `role="status"`; o menu do celular é um `dialog` com nome.
+
+## Checklist
+
+- [x] Estrutura, estados e conteúdo implementados com os componentes de `web/src/components` `#designfy-components` {#c003}
+- [x] Testes de componente da tela verdes em `web/tests` `#designfy-systems` {#t003}
+- [x] Marcos, rótulos, foco e teclado conferidos pelos testes de papel e nome acessível `#designfy-accessibility` {#a003}
+- [x] Capturas em 390 e 1440 px, claro e escuro, revisadas com o servidor de pré-visualização `#designfy-responsive` {#r003}
+- [x] Revisão de ponta a ponta no navegador contra o serviço real (T037 e T038 da spec 0033) `#designfy-review` {#z003}
+
+## Notas
+
+- Gates da Hallmark: `sloplint.mjs --render --scope app` com 0 FAIL, 0 REFLEX e 0 WARN em 2026-12-06.
+- O estado fica `in_progress` até a conferência de ponta a ponta contra o serviço real.

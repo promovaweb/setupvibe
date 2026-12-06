@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "skills": {
+    "specsfy-setup": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.113Z",
+      "content_sha256": "5b191af68676a12c3d8c27450b08f2e7424b25570a3b58d83814eef189a1fe8b"
+    },
+    "specsfy-documentator": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.113Z",
+      "content_sha256": "92d9e139e71f9852280c38f87e6395f301faa5c041411dfef5c70c0f68e42db2"
+    },
+    "specsfy-00-mvp": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.114Z",
+      "content_sha256": "2dd30c91aef63546960456e67ac6897a92e962c3744b3c1b0100f848af1aa1df"
+    },
+    "specsfy-01-inbox": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.114Z",
+      "content_sha256": "b4a05801f20214e9ce68d96646809bfb360931c207e9d6a7106b032f8a3044e6"
+    },
+    "specsfy-02-backlog": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.115Z",
+      "content_sha256": "8bc1790d78731a8864d68576f0bc1d9f1c35d233366fbfcda59d7df41b1a9d80"
+    },
+    "specsfy-03-specify": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.115Z",
+      "content_sha256": "76e17ccf68d6b55a5d756a49f65bba8e993194f338b5831b01eb5080c0f77099"
+    },
+    "specsfy-04-validate": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.116Z",
+      "content_sha256": "42e0645d8a13767cb9fba37709ef48983619e632b564ca938072dcf0a36f2161"
+    },
+    "specsfy-05-tasks": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.116Z",
+      "content_sha256": "ab9ead29be681698b1d3cd46afb26d2679f254660d100a1857b31cc315a509dd"
+    },
+    "specsfy-06-implement": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.117Z",
+      "content_sha256": "7fe470d71108aafd84cc64293ea91e9adc1db290ac919c44947be256592a05d5"
+    },
+    "specsfy-update-spec": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.118Z",
+      "content_sha256": "6624c47baada2c5f8b8c4506c4e4e3fe536c8d0c36165fa9314523b0618fa0bc"
+    },
+    "specsfy-interviewer": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.118Z",
+      "content_sha256": "7eb20e49e144eb61e970184fb0063ee7653c079f8da832e490ebd5ea737929f6"
+    },
+    "specsfy-milestones": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.118Z",
+      "content_sha256": "5fefa496e3ec65d26a77de32249b7ed499e1385afd0ced6eb41185ad0ffee03b"
+    },
+    "specsfy-mockup-review": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.119Z",
+      "content_sha256": "939d5e7e04560399972ae55d74244a7f98ee7686d5969fb0e8295742a39e379f"
+    },
+    "specsfy-changelog": {
+      "source": "base",
+      "installed_at": "2026-12-06T18:50:14.119Z",
+      "content_sha256": "ba2bfb619e45d6ebe34524936821c7f39c90617190763b280ac2dce45fb50e73"
+    },
+    "designfy": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.856Z",
+      "content_sha256": "dddc4ebb2104605c16a61be437b5a2ce8ed44dfd2337dcbc65493876becb6e0f"
+    },
+    "designfy-accessibility": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.857Z",
+      "content_sha256": "85e00fe74451d05ff379930a8fba56522bcb50ab7e092bc2b9d29ef5f7f23b7f"
+    },
+    "designfy-components": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.858Z",
+      "content_sha256": "039a4c95cbc43de6209f8e2ac85943a2087f031ff849e2311723118afa186049"
+    },
+    "designfy-content": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.858Z",
+      "content_sha256": "4eeebbb0b2ddbdd713ac7077fc563f6fe21544f9b2ad8c2793d18bb794e7439a"
+    },
+    "designfy-design-system": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.860Z",
+      "content_sha256": "a5594ead3b1f535d3a02a4e43df7671ed1b14ca5b2bd19ad944ca403128fd3ca"
+    },
+    "designfy-motion": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.860Z",
+      "content_sha256": "150e4daed7342a128c1b113919e13295551923952c695e1a3049c65088c7be4f"
+    },
+    "designfy-responsive": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.861Z",
+      "content_sha256": "8526fb49eb07d290ba0e17176cf7e8a332833af47814c33451b98bb51f0e7c37"
+    },
+    "designfy-review": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.861Z",
+      "content_sha256": "2c3d15f9e92644e9ebd1129200e1387c920f4efa9ffe8d77f7cd75e1b24f925c"
+    },
+    "designfy-systems": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.862Z",
+      "content_sha256": "a4980cca1c34b64324d57d432a6be63fd3fd546e0693b90a6fdf6ebce4333d53"
+    },
+    "designfy-viewspec": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.863Z",
+      "content_sha256": "effde20b2f58592b15405b8e87251c4213e53fe7d76a256c8b1088a25586c0a7"
+    },
+    "designfy-websites": {
+      "source": "designfy@v0.1.4",
+      "installed_at": "2026-12-06T18:50:15.864Z",
+      "content_sha256": "bc0c2a0e215249ce6b4707989fc7cb1f10aa8b73c2c74d936d90f3cea52d5822"
+    }
+  },
+  "framework": {
+    "source": "base",
+    "spec_sha256": "cee99e5aa7c1bfd8e6a73c429981c36bccf50be007c75a4842022aa221abb63c",
+    "template_sha256": "5f803bb1a86a947519f6419a0c29e695919d174efbc45bb4d31dba09313a397b",
+    "templates_sha256": {
+      "Inbox.md": "a3651a304cafc09c074b556f69f98fa539b0617201d55c6ce81a2128c1c0e89b",
+      "Backlog.md": "6579ade9637e1d96fe5c6dd95b8f2e7f47387b3006236aba0f2a97f75ea6005e",
+      "Spec.md": "5f803bb1a86a947519f6419a0c29e695919d174efbc45bb4d31dba09313a397b",
+      "Tasks.md": "b9c63397aa248a13f5d7f9d95bfc83b08c1c98274018f74a395d151d5bb9381e",
+      "Project.md": "13a1d10d8cac322ce2dc26931696e99b4586d6c7265f4beb7adf77d315aeda1c",
+      "Stack.md": "15e716554aabd183a18dd1752fcb1b57e931ef285d398e1ac6ee9c33571e476d",
+      "Rules.md": "c9bb19ebc5622b99891da62d02fb5237ff281f61b5f1e17879047a65e2e80304",
+      "Database.md": "ad8099e88883d5f1af6519c4ca6b524505e8b9cba435958f5c2bab34e013ab23",
+      "UserProfile.md": "fcc1c75b90328cd81b1be930147d4c9b4c5f7c83594836557dae2b19f076ab5a",
+      "Interface.md": "8cc306a3e40c91a156b3f71f517a186a46e81772535474c842ebfa3488b309f9",
+      "DESIGNSYSTEM.MD": "1bc65bdcc0317f682bcd051ef5b73278eb89439f54d7efb43c70a9e82a1885b2"
+    },
+    "example_sha256": "8dfa2cf359b80e7ba37de7c75d45b16caca698cf80b02bd61f4225f7f764f525",
+    "agents_sha256": "43919000ed326b14a26cec0319fe85c21203fe93e60c53bc258fcca84ebec29b",
+    "claude_sha256": "ddd02f4166dbe49fce5e0444bd0ab9fac8dabbf47fd9d38c1539a56efc8bec28"
+  }
+}

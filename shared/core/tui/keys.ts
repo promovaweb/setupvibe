@@ -10,7 +10,8 @@ import type { ScreenKey } from "./screen.ts";
 export function GLOBAL_KEY_HINTS(modules: number, onHome: boolean): ScreenKey[] {
   return [
     ...(onHome ? [] : [{ key: "esc", action: tr("global.back"), press: "escape" }]),
-    { key: `1-${modules}`, action: tr("global.go") },
+    // Ten modules (the Omarchy edition): 1 to 9 open the first nine and 0 opens the tenth.
+    { key: modules > 9 ? "0-9" : `1-${modules}`, action: tr("global.go") },
     { key: "E", action: tr("global.edition"), press: "E" },
     { key: "L", action: tr("global.language"), press: "L" },
     { key: "T", action: tr("global.theme"), press: "T" },

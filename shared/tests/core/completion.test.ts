@@ -9,6 +9,7 @@ const root: Command = { name: "demo", description: "Demo", subcommands: [
   { name: "hidden", description: "Hidden", hidden: true },
 ] };
 
+// SPECSFY: SPEC-0001 AC-010 US-004 FR-004
 test("all scripts include nested commands, globals and enum values without hidden commands", () => {
   for (const shell of COMPLETION_SHELLS) {
     const script = generateCompletion(root, shell);
@@ -26,6 +27,7 @@ function complete(words: string[]): string[] {
   expect(result.exitCode).toBe(0);
   return result.stdout.toString().trim().split("\n").filter(Boolean);
 }
+// SPECSFY: SPEC-0011 AC-010 US-004 FR-004
 test("completion follows command depth and option or argument enums", () => {
   expect(complete(["demo", "config", ""])).toContain("get");
   expect(complete(["demo", "config", ""])).not.toContain("--mode");
@@ -36,6 +38,7 @@ test("completion follows command depth and option or argument enums", () => {
 });
 
 for (const shell of COMPLETION_SHELLS) {
+  // SPECSFY: SPEC-0011 AC-010 US-004 FR-004
   test.skipIf(!Bun.which(shell))(`${shell} accepts the generated script syntax`, () => {
     const result = Bun.spawnSync([shell, "-n"], { stdin: Buffer.from(generateCompletion(root, shell)) });
     expect(result.stderr.toString()).toBe("");

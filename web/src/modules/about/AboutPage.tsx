@@ -1,0 +1,103 @@
+/**
+ * About of the web (spec 0034, US-006): what the About screen of the TUI
+ * says. The binary (name, version, edition, pending updates, host and
+ * language), the project (author, license, site, repository), the credits
+ * and the standards the binary follows. Project and credits come from
+ * about.gen.json, written by scripts/build-web.ts from the manifest; the
+ * texts follow the language chosen in the top bar.
+ */
+import { useApp } from "../../app/state.tsx";
+import { Facts } from "../../components/data/DetailPanel.tsx";
+import { PageHeader } from "../../components/shell/PageHeader.tsx";
+import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
+import { useResource } from "../../features/dashboard/useResource.ts";
+import about from "../../i18n/about.gen.json";
+import { api } from "../../lib/api.ts";
+import { useI18n } from "../../lib/i18n.tsx";
+
+const STANDARDS = [
+  ["about.std.interface", ["about.std.opencli", "about.std.mcp", "about.std.exit"]],
+  ["about.std.data", ["about.std.settings", "about.std.credentials", "about.std.key"]],
+] as const;
+
+const External = ({ href }: { href: string }) => (
+  <a href={href} target="_blank" rel="noreferrer" className="break-all text-accent">
+    {href.replace(/^https:\/\//, "")}
+  </a>
+);
+
+export function AboutPage() {
+  const { t, language } = useI18n();
+  const { system } = useApp();
+  // The count of outdated items is the one the Dashboard shows; without it the row says nothing.
+  const overview = useResource(api.overview, []);
+  const state = system?.update;
+  const update = !state ? undefined : state.updateAvailable && state.latest ? t("home.updateAvailable", { version: state.latest }) : state.source === "offline" || state.source === "unknown" ? t("home.updateOffline") : t("home.updateCurrent");
+  const outdated = Number(overview.data?.cards.flatMap((card) => card.summary).find((fact) => fact.label === "summary.outdated")?.value ?? 0);
+  return (
+    <>
+      <PageHeader title={t("tab.about")} description={t("about.description")} />
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Panel aria-labelledby="sv-about-binary">
+          <PanelHeader id="sv-about-binary" title={t("about.binary")} />
+          <div className="p-4">
+            <Facts
+              rows={[
+                [t("about.executable"), <span className="font-mono break-all">{system?.binary?.executable ?? about.name}</span>],
+                [t("about.c.version"), system ? <span className="num">{system.version}</span> : undefined],
+                [t("about.c.edition"), system?.edition],
+                [t("about.c.update"), [update, overview.data ? (outdated ? t("home.itemsOutdated", { n: outdated }) : t("about.c.current")) : undefined].filter(Boolean).join(" · ") || undefined],
+                [t("about.runtime"), system?.binary?.runtime],
+                [t("about.platform"), system?.binary?.platform],
+                [t("about.data"), system?.binary ? <span className="font-mono text-sm break-all">{system.binary.data_dir}</span> : undefined],
+                [t("about.system"), system ? [system.os, system.hostname].filter(Boolean).join(" · ") : undefined],
+                [t("about.c.language"), language === "pt-BR" ? "português" : "English"],
+              ]}
+            />
+          </div>
+        </Panel>
+        <Panel aria-labelledby="sv-about-project">
+          <PanelHeader id="sv-about-project" title={t("about.project")} />
+          <div className="p-4">
+            <Facts
+              rows={[
+                [t("about.author"), about.author],
+                [t("about.license"), about.license],
+                [t("about.site"), <External href={about.site} />],
+                [t("about.repository"), <External href={about.repository} />],
+              ]}
+            />
+          </div>
+        </Panel>
+        <Panel aria-labelledby="sv-about-credits">
+          <PanelHeader id="sv-about-credits" title={t("about.credits")} />
+          <ul className="flex flex-col gap-2 p-4">
+            {about.credits.map((credit) => (
+              <li key={credit.name} className="flex flex-wrap items-baseline gap-x-3">
+                <a href={credit.url} target="_blank" rel="noreferrer" className="font-medium text-accent">
+                  {credit.name}
+                </a>
+                <span className="text-sm text-ink-2">{credit.role}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel aria-labelledby="sv-about-standards">
+          <PanelHeader id="sv-about-standards" title={t("about.standards")} />
+          <div className="grid gap-4 p-4 sm:grid-cols-2">
+            {STANDARDS.map(([title, lines]) => (
+              <div key={title} className="flex flex-col gap-1">
+                <p className="text-sm text-ink-2">{t(title)}</p>
+                <ul className="flex flex-col gap-1">
+                  {lines.map((line) => (
+                    <li key={line}>{t(line)}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </div>
+    </>
+  );
+}

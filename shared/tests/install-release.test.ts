@@ -6,6 +6,7 @@ import { join } from "node:path";
 
 const version = "2.0.0-dev.35";
 
+// SPECSFY: SPEC-0006 AC-005 US-002 FR-002 NFR-001
 test.skipIf(process.platform === "win32")("instalador fixa a release, verifica o checksum e preserva o executável em caso de falha", () => {
   const dir = mkdtempSync(join(tmpdir(), "sv-installer-"));
   const bin = join(dir, "bin");

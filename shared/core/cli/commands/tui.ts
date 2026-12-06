@@ -10,6 +10,8 @@
  */
 import type { EditionId } from "../../app/edition.ts";
 import { STANDARD_TABS, wslTabs } from "../../config/settings.ts";
+import { hasDocker } from "../../../commands/docker.ts";
+import { PARITY_EDITIONS } from "../../../parity.ts";
 import { manifest } from "../../app/manifest.ts";
 import { ExitCode } from "../../app/exit-codes.ts";
 import { error } from "../../app/errors.ts";
@@ -24,11 +26,12 @@ export function virtualTabs(id: EditionId): string[] {
 
 /** Builds the `tui` command with the tabs of the edition `id`. */
 export function createTuiCommand(id: EditionId): Command {
-  const extra = virtualTabs(id);
+  // The Docker module (spec 0034) and the Service module (spec 0033) close the list on the editions with the service.
+  const extra = [...virtualTabs(id), ...(hasDocker(id) ? ["docker"] : []), ...(PARITY_EDITIONS.includes(id) ? ["service"] : [])];
   const tabs = id === "wsl" ? wslTabs() : [...STANDARD_TABS, ...extra];
   const modules = id === "wsl"
     ? ["Logs", "Tailscale", "Machine", "About", "WSL"]
-    : ["Inventory", "User", "Doctor", "Logs", "Tailscale", "Machine", "About", ...(extra.includes("wsl") ? ["WSL"] : extra.includes("qemu") ? ["QEMU"] : [])];
+    : ["Inventory", "User", "Doctor", "Logs", "Tailscale", "Machine", "About", ...(extra.includes("wsl") ? ["WSL"] : extra.includes("qemu") ? ["QEMU"] : []), ...(extra.includes("service") ? ["Docker", "Service"] : extra.includes("docker") ? ["Docker"] : [])];
   return {
     name: "tui",
     description: `Open the terminal interface: the Home with one card per module (${modules.join(", ")}). Requires a TTY.`,

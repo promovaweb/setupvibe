@@ -1,0 +1,85 @@
+/**
+ * Frame of every signed-in screen: the top bar, the sidebar and the content.
+ *
+ * From 60rem up the sidebar is fixed and collapses to icons; under that it
+ * opens as a panel from the Menu button and closes when an item is chosen.
+ * The shell owns the keyboard shortcuts of the TUI: digits open the numbered
+ * modules, `?` opens the help, `Esc` closes the open dialog or returns to the
+ * dashboard. The content is capped and centred, so at wide screens only the
+ * gutters grow.
+ */
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useLocation } from "wouter";
+import { itemForPath, navItems } from "../../app/modules.ts";
+import { useApp } from "../../app/state.tsx";
+import { useI18n } from "../../lib/i18n.tsx";
+import { shortcutFor } from "../../lib/shortcuts.ts";
+import { Button } from "../ui/button.tsx";
+import { Dialog, closeTopDialog } from "../ui/dialog.tsx";
+import { AppSidebar } from "./AppSidebar.tsx";
+import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
+import { Preferences, TopBar } from "./TopBar.tsx";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const { modules, session } = useApp();
+  const [path, navigate] = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [help, setHelp] = useState(false);
+  const items = useMemo(() => navItems(modules, session?.dockerEnabled ?? false), [modules, session?.dockerEnabled]);
+  const current = itemForPath(items, path);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const action = shortcutFor(event);
+      if (!action) return;
+      if (action.type === "escape") {
+        if (closeTopDialog()) return;
+        if (path !== "/") navigate("/");
+        return;
+      }
+      if (action.type === "help") {
+        event.preventDefault();
+        setHelp(true);
+        return;
+      }
+      const target = items.find((item) => item.key === String(action.number));
+      if (target) navigate(target.route);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [items, navigate, path]);
+
+  return (
+    <div className="min-h-dvh">
+      <a href="#sv-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-600 focus:rounded-sm focus:bg-paper focus:px-3 focus:py-2">
+        {t("app.skip")}
+      </a>
+      <TopBar current={current ? t(current.labelKey) : ""} menuOpen={menu} onMenu={() => setMenu(true)} onShortcuts={() => setHelp(true)} onSettings={() => navigate("/settings")} />
+      <div className={`grid grid-cols-1 ${collapsed ? "lg:grid-cols-[var(--sidebar-collapsed)_minmax(0,1fr)]" : "lg:grid-cols-[var(--sidebar)_minmax(0,1fr)]"}`}>
+        <aside className="sticky top-(--topbar) hidden h-[calc(100dvh-var(--topbar))] flex-col justify-between overflow-y-auto border-r border-rule bg-paper-2 lg:flex">
+          <AppSidebar items={items} collapsed={collapsed} />
+          <div className="flex justify-end border-t border-rule p-2">
+            <Button variant="ghost" size="icon" aria-label={t(collapsed ? "nav.expand" : "nav.collapse")} aria-pressed={collapsed} onClick={() => setCollapsed((value) => !value)}>
+              {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+            </Button>
+          </div>
+        </aside>
+        <main id="sv-content" tabIndex={-1} className="min-w-0 outline-none">
+          <div className="mx-auto flex w-full max-w-(--container) flex-col gap-6 p-4 lg:p-6">{children}</div>
+        </main>
+      </div>
+      {menu ? (
+        <Dialog variant="sheet" title={t("nav.modules")} onClose={() => setMenu(false)} closeLabel={t("nav.closeMenu")}>
+          <div id="sv-menu" className="-m-4">
+            <AppSidebar items={items} onNavigate={() => setMenu(false)} />
+            <Preferences className="flex border-t border-rule p-4 sm:hidden" />
+          </div>
+        </Dialog>
+      ) : null}
+      {help ? <ShortcutsDialog items={items} current={current?.id} onClose={() => setHelp(false)} /> : null}
+    </div>
+  );
+}

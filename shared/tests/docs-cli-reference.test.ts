@@ -73,6 +73,10 @@ for (const id of EDITIONS) {
   for (const language of ["pt-BR", "en"] as const) {
     const labels = DOC_LABELS[language].command;
     const doc = { language, file: docFolder(id, language) + "/cli.md", map: COMMAND_MAPS[language], examples: "#### " + labels[7], labels: labels.slice(0, 7) };
+    // SPECSFY: SPEC-0014 AC-004 US-002 FR-002 NFR-001
+    // SPECSFY: SPEC-0020 AC-003 US-001 FR-001 NFR-001
+    // SPECSFY: SPEC-0021 AC-001 US-001 FR-001 NFR-001
+    // SPECSFY: SPEC-0025 AC-002 US-001 FR-001 NFR-001
     test(`${id} cli.md documents every public command (${doc.language})`, () => {
       const mapLines = readFileSync(join(repo, doc.map), "utf8").split("\n");
       const markdown = readManual(doc.file);
@@ -109,6 +113,8 @@ for (const id of EDITIONS) {
       expect(repeated).toEqual([]);
     });
 
+    // SPECSFY: SPEC-0014 AC-004 US-002 FR-002 NFR-001
+    // SPECSFY: SPEC-0025 AC-002 US-001 FR-001 NFR-001
     test(`${id} cli.md lists every --skill topic (${doc.language})`, () => {
       const topics = SKILL_TOPICS;
       const markdown = readManual(doc.file);

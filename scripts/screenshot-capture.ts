@@ -128,12 +128,14 @@ function screenTitle(screen: string, state: string): string {
     overview: ["Início", "Home"], picker: ["Escolha de edição", "Edition picker"], inventory: ["Inventário", "Inventory"],
     user: ["Usuários", "Users"], doctor: ["Doctor", "Doctor"], logs: ["Logs", "Logs"], tailscale: ["Tailscale", "Tailscale"],
     machine: ["Máquina", "Machine"], about: ["Sobre", "About"], wsl: ["WSL", "WSL"], qemu: ["QEMU", "QEMU"],
+    docker: ["Docker", "Docker"],
   };
   const states: Record<string, [string, string]> = {
     help: ["ajuda", "help"], filter: ["filtro", "filter"], plan: ["plano", "plan"], confirm: ["confirmação", "confirmation"],
     progress: ["em andamento", "in progress"], result: ["resultado", "result"], empty: ["vazio", "empty"], error: ["erro", "error"],
     actions: ["ações", "actions"], details: ["ficha", "details"], create: ["criar", "create"], shell: ["shell", "shell"],
     security: ["segurança", "security"], marked: ["marcado", "marked"], narrow: ["80×24", "80×24"],
+    off: ["acesso desligado", "access off"],
   };
   const name = names[screen]?.[en ? 1 : 0] ?? screen;
   const extra = states[state]?.[en ? 1 : 0];
@@ -315,6 +317,40 @@ async function virtualFlow(ui: Driver, provider: "wsl" | "qemu") {
   ui.save(`${provider}-filtro`, provider, "filter", "1/2");
 }
 
+/** Docker (spec 0034): the containers, the plan of a stop and the warning with the access off, from fixed collections. */
+async function dockerFlow(ui: Driver) {
+  const { dockerTuiDeps } = await import("../shared/tui/docker.ts");
+  const saved = { ...dockerTuiDeps };
+  const collections: Record<string, unknown[]> = {
+    containers: [
+      { id: "a1b2c3d4e5f6a7b8c9d0", short_id: "a1b2c3d4e5f6", name: "web-1", image: "nginx:1.27", state: "running", status: "Up 2 hours", ports: [{ ip: "0.0.0.0", private: 80, public: 8080, type: "tcp" }], cpu_percent: 1.5, mem_bytes: 52_428_800, created: "2026-06-01T10:00:00.000Z" },
+      { id: "b2c3d4e5f6a7b8c9d0e1", short_id: "b2c3d4e5f6a7", name: "api-1", image: "node:24-alpine", state: "running", status: "Up 2 hours", ports: [{ ip: "0.0.0.0", private: 3000, public: 3000, type: "tcp" }], cpu_percent: 0.4, mem_bytes: 94_371_840, created: "2026-06-01T10:00:00.000Z" },
+      { id: "f6e5d4c3b2a1f6e5d4c3", short_id: "f6e5d4c3b2a1", name: "db-1", image: "postgres:17", state: "exited", status: "Exited (0) 3 days ago", ports: [], cpu_percent: null, mem_bytes: null, created: "2026-05-20T10:00:00.000Z" },
+    ],
+    services: [], networks: [{ id: "net0000000000aa", name: "bridge", driver: "bridge", scope: "local", containers: 2 }],
+    volumes: [{ name: "pgdata", driver: "local", mountpoint: "/var/lib/docker/volumes/pgdata/_data", size_bytes: 268_435_456, size_measured_at: "2026-06-15T09:00:00.000Z" }],
+    images: [{ id: "sha256:img1", tags: ["nginx:1.27"], size_bytes: 190_000_000, created: "2026-05-01T10:00:00.000Z", in_use: 1 }],
+  };
+  dockerTuiDeps.access = () => true;
+  dockerTuiDeps.read = async (collection) => collections[collection] as never;
+  dockerTuiDeps.run = async (args) => ({ code: 0, out: JSON.stringify({ ok: true, data: { dryRun: true, steps: [{ id: "docker", description: (lang === "en" ? "Stop container " : "Parar o contêiner ") + "web-1 (a1b2c3d4e5f6)" }] } }) });
+  try {
+    await open(ui, "docker");
+    await ui.wait(frame => frame.includes("db-1"), "the container list");
+    ui.save("docker", "docker", "main", ["web-1", "nginx:1.27"]);
+    await ui.key("s");
+    await ui.wait(frame => frame.includes(tr("dk.plan")), "the stop plan");
+    ui.save("docker-plano", "docker", "plan", tr("dk.plan"));
+    await ui.key("k");
+    dockerTuiDeps.access = () => false;
+    await open(ui, "docker");
+    await ui.wait(frame => frame.includes(tr("dk.off")), "the access warning");
+    ui.save("docker-desligado", "docker", "off", tr("dk.off"));
+  } finally {
+    Object.assign(dockerTuiDeps, saved);
+  }
+}
+
 await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
   ui.save("inicio", "overview", "main", "oficina-" + id);
   await ui.key("?");
@@ -337,6 +373,7 @@ await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
   }
   if (availableScreens().some(screen => screen.id === "wsl")) await virtualFlow(ui, "wsl");
   if (availableScreens().some(screen => screen.id === "qemu")) await virtualFlow(ui, "qemu");
+  if (has("docker")) await dockerFlow(ui);
 });
 // The narrowest reference size, kept for the Linux guide.
 if (id === "linux") await capture(80, 24, async ui => {

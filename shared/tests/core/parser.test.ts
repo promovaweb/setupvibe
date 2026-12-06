@@ -36,10 +36,12 @@ describe("parser", () => {
     }
   });
 
+  // SPECSFY: SPEC-0019 AC-003 US-001 FR-001 NFR-001
   test("rejects a missing required argument", () => {
     expect(() => parse(root, ["config", "get"])).toThrow(/Missing arguments/);
   });
 
+  // SPECSFY: SPEC-0019 AC-003 US-001 FR-001 NFR-001
   test("rejects a value outside the accepted list", () => {
     expect(() => parse(root, ["tui", "--tab", "nothing"])).toThrow(/Accepted/);
     expect(() => parse(root, ["docs", "nothing"])).toThrow(/Accepted/);

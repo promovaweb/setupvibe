@@ -6,7 +6,7 @@
  * - Inventory: categories with counts on the left, the items of the category
  *   in columns on the right (status, pinned and installed version), details
  *   or the plan below. `h`/`l` change category, `j`/`k` move, `space` marks,
- *   `i` installs and `r` removes. The first press shows the plan; the second
+ *   `i` installs, `r` removes and `U` updates (spec 0034). The first press shows the plan; the second
  *   runs it. Actions run the CLI in a subprocess, so the TUI and the CLI share
  *   one code path.
  * - User: the working user and the checklist, grouped.
@@ -150,6 +150,10 @@ export function passesFilter(r: InventoryRow, filter: InventoryFilter): boolean 
   return true;
 }
 
+/** Actions of the Inventory and the key that plans and confirms each one (U: update, spec 0034). */
+type InventoryVerb = "install" | "remove" | "update";
+const VERB_KEY: Record<InventoryVerb, string> = { install: "i", remove: "r", update: "U" };
+
 /** Which list of the Inventory takes j/k: categories or tools (c, f or Tab switch). */
 type InventoryFocus = "categories" | "items";
 
@@ -243,10 +247,10 @@ export const inventoryScreen: Screen = (() => {
   let busy = false;
   let message: { text: string; level: "info" | "ok" | "error" } | undefined;
   /** Plan shown by the first key press; the second press of the same key runs it. */
-  let pending: { verb: "install" | "remove"; ids: string[] } | undefined;
+  let pending: { verb: InventoryVerb; ids: string[] } | undefined;
   let planLines: string[] = [];
   /** Live progress of a running install or remove, read from its run log. */
-  let progress: { verb: "install" | "remove"; ids: string[]; total: number; events: LogEvent[]; startedAt: number; done?: number } | undefined;
+  let progress: { verb: InventoryVerb; ids: string[]; total: number; events: LogEvent[]; startedAt: number; done?: number } | undefined;
   let progressTimer: ReturnType<typeof setInterval> | undefined;
   /** Status filter of the tool list (s cycles it). */
   let filter: InventoryFilter = "all";
@@ -265,13 +269,13 @@ export const inventoryScreen: Screen = (() => {
     refresh();
   };
 
-  const run = (verb: "install" | "remove") => {
+  const run = (verb: InventoryVerb) => {
     if (busy) return;
     const current = shown(categories[cat])[row];
     const ids = marked.size ? [...marked] : current && markable(current) ? [current.item.id] : [];
     if (!ids.length) return say(tr("inv.nothing"));
     const confirmed = pending && pending.verb === verb && pending.ids.join(" ") === ids.join(" ");
-    const base = verb === "remove" ? ["remove", ...ids, "--yes"] : ["install", ...ids];
+    const base = verb === "remove" ? ["remove", ...ids, "--yes"] : [verb, ...ids];
     const verbText = tr(`verb.${verb}`);
     busy = true;
     if (!confirmed) {
@@ -282,7 +286,7 @@ export const inventoryScreen: Screen = (() => {
         planLines = planFromEnvelope(out);
         pending = { verb, ids };
         const elevation = declaresElevation([verb]) ? ` · ${tr("inv.elevation")}` : "";
-        say(`${tr("inv.steps", { n: planLines.length })} · ${tr("inv.planHint", { key: verb === "install" ? "i" : "r", verb: verbText })}${elevation}`);
+        say(`${tr("inv.steps", { n: planLines.length })} · ${tr("inv.planHint", { key: VERB_KEY[verb], verb: verbText })}${elevation}`);
       });
       return;
     }
@@ -336,6 +340,7 @@ export const inventoryScreen: Screen = (() => {
         { key: "s", action: tr("key.filter"), press: "s" },
         { key: "i", action: tr("key.install"), press: "i" },
         { key: "r", action: tr("key.remove"), press: "r" },
+        { key: "U", action: tr("key.update"), press: "U" },
       ];
     },
     mount: ({ renderer, theme }) => {
@@ -431,6 +436,7 @@ export const inventoryScreen: Screen = (() => {
       const actions = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 1, flexShrink: 0, marginTop: short ? 0 : 1 });
       actions.add(button(renderer, theme, `i  ${tr("btn.install")}`, theme.keyBackground, () => run("install")));
       actions.add(button(renderer, theme, `r  ${tr("btn.remove")}`, theme.border, () => run("remove")));
+      actions.add(button(renderer, theme, `U  ${tr("btn.update")}`, theme.border, () => run("update")));
       // The five facts fill a short panel, so there the buttons go under the description.
       if (short) {
         detailLeft.add(new BoxRenderable(renderer, { flexGrow: 1, minHeight: 0 }));
@@ -507,7 +513,7 @@ export const inventoryScreen: Screen = (() => {
           detail.borderColor = theme.warn;
           detailTitle.content = t`${fg(theme.warn)(tr("inv.steps", { n: planLines.length }))}`;
           detailText.content = planLines.slice(0, 5).join("\n") + (planLines.length > 5 ? `\n… +${planLines.length - 5}` : "");
-          detailFacts.content = t`${fg(theme.textStrong)(tr("inv.planHint", { key: pending.verb === "install" ? "i" : "r", verb: tr(`verb.${pending.verb}`) }))}`;
+          detailFacts.content = t`${fg(theme.textStrong)(tr("inv.planHint", { key: VERB_KEY[pending.verb], verb: tr(`verb.${pending.verb}`) }))}`;
         } else if (r) {
           detail.title = ` ${icon("details")}  ${tr("inv.details")} `;
           detail.borderColor = theme.border;
@@ -548,6 +554,10 @@ export const inventoryScreen: Screen = (() => {
       }
       if (name === "r") {
         run("remove");
+        return true;
+      }
+      if (name === "U") {
+        run("update");
         return true;
       }
       // Any other key cancels a plan waiting for confirmation and clears old messages.
@@ -613,7 +623,8 @@ export const inventoryScreen: Screen = (() => {
 /* ------------------------------------------------------------------ User */
 
 /** Portuguese text of the checklist labels and fixed details (the model stays in English). */
-const CHECKLIST_PT: Record<string, string> = {
+/** Portuguese text of each checklist label and detail; the web reads it through scripts/build-web.ts. */
+export const CHECKLIST_PT: Record<string, string> = {
   "sudo or wheel group": "grupo sudo ou wheel",
   "sudo without password": "sudo sem senha",
   "~/.setupvibe is 700": "~/.setupvibe com modo 700",

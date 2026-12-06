@@ -1,7 +1,8 @@
-import { error } from "../core/app/errors.ts";
+import { AppError, error } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Command, Context } from "../core/cli/registry.ts";
 import { realRunner } from "../exec/runner.ts";
+import { activeSudoSecret, SUDO_SECRET_FLAGS } from "../exec/sudo-secret.ts";
 import { collect, parseServe, runNetcheck } from "../tailscale/status.ts";
 import { DRY_RUN_OPTION, ensureSudo } from "./execute.ts";
 
@@ -11,6 +12,57 @@ export async function loginWithQr(): Promise<number> {
   const argv = ["tailscale", "up", "--qr", "--timeout=2m"];
   if (process.getuid?.() !== 0) argv.unshift("sudo", "--");
   return Bun.spawn(argv, { stdin: "inherit", stdout: "inherit", stderr: "inherit" }).exited;
+}
+
+/** Replaceable parts of the URL login, for tests: elevation of the argv, its stdin and how long to wait for the URL. */
+export const tailscaleLoginDeps = {
+  /**
+   * Without root, sudo that never asks: a password prompt would hang a run
+   * without a terminal. With the sudo password handed over by the service
+   * (spec 0036), sudo reads it from stdin instead.
+   */
+  elevate: (argv: string[]): string[] => (process.getuid?.() === 0 ? argv : activeSudoSecret() !== undefined ? ["sudo", ...SUDO_SECRET_FLAGS, "--", ...argv] : ["sudo", "-n", "--", ...argv]),
+  /** stdin of the elevated argv: the password line when sudo reads it, nothing otherwise. */
+  input: (argv: string[]): string | undefined => {
+    const secret = activeSudoSecret();
+    return argv[0] === "sudo" && argv[1] === "-S" && secret !== undefined ? `${secret}\n` : undefined;
+  },
+  waitMs: 20_000,
+};
+
+/**
+ * Starts the pairing without a QR and without waiting for the approval
+ * (spec 0034, FR-007): runs `tailscale up --json`, reads the login URL the
+ * client prints and stops the client. The pairing stays open in tailscaled,
+ * so the URL works until it is approved or expires; the web draws the QR.
+ * A connected device returns its state without a URL.
+ */
+export async function loginUrl(): Promise<{ auth_url?: string; state?: string }> {
+  const argv = tailscaleLoginDeps.elevate([Bun.which("tailscale", { PATH: process.env.PATH ?? "" }) ?? "tailscale", "up", "--json", "--timeout=2m"]);
+  const input = tailscaleLoginDeps.input(argv);
+  const child = Bun.spawn(argv, { stdin: input === undefined ? "ignore" : new TextEncoder().encode(input), stdout: "pipe", stderr: "pipe" });
+  let out = "";
+  const found = (async () => {
+    const decoder = new TextDecoder();
+    for await (const chunk of child.stdout) {
+      out += decoder.decode(chunk, { stream: true });
+      const url = /"AuthURL"\s*:\s*"(https:\/\/[^"\s]+)"/.exec(out)?.[1];
+      if (url) return { auth_url: url };
+      if (/"BackendState"\s*:\s*"Running"/.test(out)) return { state: "Running" };
+    }
+    return undefined;
+  })();
+  const timer = Bun.sleep(tailscaleLoginDeps.waitMs).then(() => "timeout" as const);
+  try {
+    const result = await Promise.race([found, child.exited.then(async () => (await found) ?? ("exited" as const)), timer]);
+    if (result && typeof result === "object") return result;
+    if (result === "timeout") throw error.network("Tailscale did not print a login URL in time. Check tailscale status.");
+    const stderr = (await new Response(child.stderr).text()).trim();
+    if (/password is required|a terminal is required/i.test(stderr)) throw new AppError(ExitCode.SUDO_PASSWORD, "sudo asks for a password: run setupvibe remote tailscale login in a terminal, or allow sudo without a password.");
+    throw error.config(stderr ? `Tailscale refused the login: ${stderr.split("\n").at(-1)}` : "Tailscale ended without a login URL. Check tailscale status.");
+  } finally {
+    child.kill();
+  }
 }
 
 type ServeConfig = {
@@ -76,9 +128,14 @@ export const remoteTailscaleCommand: Command = {
       const data = await runNetcheck();
       return { code: data ? ExitCode.SUCCESS : ExitCode.NETWORK_OR_API, data, text: data ? JSON.stringify(data, null, 2) : "Sem diagnóstico de conectividade." };
     } },
-    { name: "login", exitCodes: [ExitCode.CONFIG, ExitCode.NOT_FOUND], description: "Abre o pareamento com URL e QR no terminal.", run: async ctx => {
+    { name: "login", exitCodes: [ExitCode.CONFIG, ExitCode.NETWORK_OR_API, ExitCode.NOT_FOUND, ExitCode.SUDO_PASSWORD], description: "Abre o pareamento com URL e QR no terminal.", options: [{ name: "--url-only", description: "Start the pairing and return only the login URL, without QR and without waiting for the approval (used by the web)." }], run: async ctx => {
       const { state, installed } = await collect();
       if (!installed) throw error.notFound("Execute setupvibe remote init.");
+      if (ctx.options["url-only"]) {
+        if (state === "Running") return { data: { state, next: "Dispositivo conectado." }, text: "Dispositivo conectado." };
+        const answer = await loginUrl();
+        return answer.auth_url ? { data: { auth_url: answer.auth_url }, text: answer.auth_url } : { data: { state: answer.state }, text: "Dispositivo conectado." };
+      }
       if (state === "Running" || state === "NeedsMachineAuth" || !ctx.interactive || ctx.json) {
         const next = state === "Running" ? "Dispositivo conectado." : state === "NeedsMachineAuth" ? "Aguardando aprovação na tailnet." : "Em uma sessão SSH com terminal, execute setupvibe remote tailscale login.";
         return { data: { state, next }, text: next };

@@ -52,4 +52,4 @@ Cada pasta tem `README.md`, `cli.md`, `tui.md`, `mcp.md`, `configuration.md`, `e
 
 ## Regra de mudança
 
-Um command novo ou alterado passa por: seção em `cli.md` de cada edição que o registra (dois idiomas), linha no mapa, guia quando muda o caminho do usuário, e `CLISPEC.md` pela skill `termfy-clispec`. Um command removido sai dos mesmos lugares.
+Um command novo ou alterado passa por: seção em `cli.md` de cada edição que o registra (dois idiomas), linha no mapa, guia quando muda o caminho do usuário, e a spec do Specsfy que cobre a mudança (`specs/<estado>/NNNN-slug/spec.md`, com as skills `specsfy-*`). Um command removido sai dos mesmos lugares.

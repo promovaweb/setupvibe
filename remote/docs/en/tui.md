@@ -32,6 +32,8 @@ TUI runs where the binary runs.
 | 5 Tailscale | device, IP, tailnet, published services and network check |
 | 6 Machine | CPU, memory, disk, network, load and processes |
 | 7 About | version, edition, update, system and language |
+| 8 Docker | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
+| 9 Service | state of the web service, its addresses, the API and Docker accesses, the API key and the MCP URL by prefix |
 
 The Home card summarises the state and the recommended next step. A click or
 `Enter` opens the matching module.
@@ -44,7 +46,7 @@ The Home card summarises the state and the recommended next step. A click or
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | move between the Home cards; `u` reloads the cards |
 | `Enter`, `space` | open the selected card |
-| `1` to `7` | open the module with that number |
+| `1` to `9` | open the module with that number |
 | `Esc`, `Backspace` | back to the Home; on the Home, `Esc` quits |
 | `L` | switch the language between Portuguese and English |
 | `T` | switch the `night`, `day` and `terminal` palettes |
@@ -64,12 +66,24 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Inventory | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move in the panel, switch category, first and last item |
 | Inventory | `space`, `a`, `s` | mark the item, mark the visible ones, cycle the filter |
 | Inventory | `i`, `r` | install or remove; the first key builds the plan and the second runs it |
+| Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |
 | Users | `↑` `↓`, `/`, `n`, `s`, `u` | select, filter, create an account, grant sudo and reload |
 | Doctor | `f`, `u` | apply the safe fixes and run the check again |
 | Logs | `j` `k`, `↓` `↑` | switch the run shown |
 | Tailscale | `j` `k`, `n`, `u` | choose the machine, run `netcheck` and reload the state |
 | Machine | `u` | read the system again |
 | About | none | read-only module |
+| Docker | `Tab` | switches the collection: containers, services, networks, volumes and images |
+| Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
+| Docker | `s` | stops the selected container; the first press builds the plan and the second runs it |
+| Docker | `S` | starts the selected container, with plan and confirmation |
+| Docker | `R` | restarts the selected container, with plan and confirmation |
+| Docker | `x` | removes the selected container, image, volume or network, without force, with plan and confirmation |
+| Docker | `u` | reads the collections again; the module also reads them every 5 seconds |
+| Service | `k` | creates a new API key: the first key shows the plan, `s` runs it and the key appears once |
+| Service | `m` | creates a new MCP URL, with the same plan and confirmation; the URL appears once |
+| Service | `p` | changes the password of the account: typed twice, sent by standard input, and every session ends |
+| Service | `u` | reads the state of the service again |
 
 ![Remote Inventory help, with the screen keys](../../../docs/images/tui/en/remote-ajuda.png)
 
@@ -100,6 +114,20 @@ connection, `l` opens the login with URL and QR. Approval in the tailnet is
 still an administration step.
 
 ![Remote Tailscale: tailnet state and online machines](../../../docs/images/tui/en/remote-tailscale.png)
+
+Open card 9 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses, whether the account exists (with the setup code while it does not), the API and Docker accesses, and the API key and the MCP URL by their prefix only. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new password twice and hands it to `{{bin}} service reset-password --password-stdin` by standard input, never on the command line. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`).
+
+Open card 8 or run `{{bin}} tui --tab docker`. The module shows the local Docker in five collections, switched with `Tab`: **Containers** (short ID, name, image, state with a symbol, status, ports, CPU, memory and creation), Swarm **Services** (mode, replicas and image), **Networks** (driver, scope and containers), **Volumes** (driver, mount point and the size measured by the service, or `measuring`) and **Images** (tags, size, creation and use). The bottom panel shows the fields of the selected item.
+
+Actions follow the Inventory pattern: the first press (`s`, `S`, `R` or `x`) runs the `docker` command with `--dry-run` and shows the plan; the same key again runs it; any other key cancels. Start, stop and restart apply to containers; `x` removes a container, image, volume or network, never with force. Swarm services have no actions here. Actions run the CLI in another process, the same path as the web and `{{bin}} docker`.
+
+With the Docker access off in the service settings, the module shows the warning of the web and does not open the socket. Without Docker on the machine, it shows the `{{bin}} install docker` command of the edition. The web has the same module, at `/docker`, with the same data and actions.
+
+![Docker module of the Remote edition: containers with state, ports and the details of the selected one](../../../docs/images/tui/en/remote-docker.png)
+
+![Plan to stop a container in the Docker module of the Remote edition, before confirming](../../../docs/images/tui/en/remote-docker-plano.png)
+
+![Docker module of the Remote edition with the Docker access off in the service](../../../docs/images/tui/en/remote-docker-desligado.png)
 
 ## Linux accounts
 

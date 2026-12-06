@@ -1,0 +1,4 @@
+{
+  "apply": ["service-[a-z-]+\\.test\\.ts"],
+  "status": ["service status --json", "openServiceDb", "schemaVersion"]
+}

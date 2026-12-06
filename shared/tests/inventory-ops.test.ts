@@ -25,17 +25,20 @@ const item = (id: string) => development.items.find((i) => i.id === id) as Item;
 const HOME = "/home/test";
 
 describe("selection.json helpers", () => {
+  // SPECSFY: SPEC-0005 AC-009 US-003 FR-003
   test("merge replaces items with the same id and keeps the list sorted", () => {
     const merged = mergeSelection([{ id: "node", version: "1" }, { id: "bat", version: "1" }], [{ id: "node", version: "2" }, { id: "go", version: "3" }]);
     expect(merged).toEqual([{ id: "bat", version: "1" }, { id: "go", version: "3" }, { id: "node", version: "2" }]);
     expect(dropFromSelection(merged, ["go"]).map((s) => s.id)).toEqual(["bat", "node"]);
   });
 
+  // SPECSFY: SPEC-0005 AC-007 US-003 FR-003
   test("outdated items are those whose inventory version changed", () => {
     const out = outdatedItems([{ id: "node", version: "24.0.0" }, { id: "go", version: item("go").version }], development);
     expect(out.map((o) => [o.item.id, o.from, o.to])).toEqual([["node", "24.0.0", item("node").version]]);
   });
 
+  // SPECSFY: SPEC-0005 AC-005 US-002 FR-002 NFR-001
   test("dependents block removal", () => {
     expect(dependentsOf("php", ["php", "composer", "laravel-installer"], development)).toEqual(["composer"]);
     expect(dependentsOf("go", ["go", "node"], development)).toEqual([]);
@@ -43,6 +46,7 @@ describe("selection.json helpers", () => {
 });
 
 describe("explicit selection", () => {
+  // SPECSFY: SPEC-0005 AC-001 US-001 FR-001
   test("install <items> pulls requirements in order", () => {
     const s = selectItems({ inventory: development, system: "ubuntu", headless: false, ids: ["laravel-installer"] });
     expect(s.items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer"]);
@@ -50,6 +54,7 @@ describe("explicit selection", () => {
 });
 
 describe("remove plan", () => {
+  // SPECSFY: SPEC-0005 AC-004 US-002 FR-002
   test("mise, Git, Composer and gem items are removed in the user's space", () => {
     const plan = removePlan([item("go"), item("tpm"), item("laravel-installer"), item("rails")], "ubuntu", { home: HOME });
     const cmds = plan.steps.map((s) => describeCmd(s.commands[0]!));
@@ -61,11 +66,13 @@ describe("remove plan", () => {
     expect(plan.refused).toEqual([]);
   });
 
+  // SPECSFY: SPEC-0005 AC-004 US-002 FR-002
   test("scoped npm tools lose only the version", () => {
     const plan = removePlan([item("codex")], "debian", { home: HOME });
     expect(describeCmd(plan.steps[0]!.commands[0]!)).toEndWith("unuse --global --yes npm:@openai/codex");
   });
 
+  // SPECSFY: SPEC-0005 AC-005 US-002 FR-002 NFR-001
   test("system packages need --include-native", () => {
     expect(removePlan([item("docker")], "debian").refused[0]!.reason).toContain("--include-native");
     const native = removePlan([item("docker")], "debian", { includeNative: true });
@@ -74,6 +81,7 @@ describe("remove plan", () => {
     expect(removePlan([sshpass], "omarchy", { includeNative: true }).refused[0]!.reason).toContain("Omarchy owns");
   });
 
+  // SPECSFY: SPEC-0005 AC-005 US-002 FR-002 NFR-001
   test("init items, preinstalled items and vendor installers are refused", () => {
     const plan = removePlan((omarchyJson as Inventory).items.filter((i) => ["mise", "herdr", "claude-code"].includes(i.id)), "omarchy");
     expect(plan.steps).toEqual([]);
@@ -82,6 +90,7 @@ describe("remove plan", () => {
 });
 
 describe("apps outside the inventory", () => {
+  // SPECSFY: SPEC-0005 AC-002 US-001 FR-001
   test("tool specs", () => {
     expect(splitToolSpec("terraform@1.13.4")).toEqual({ tool: "terraform", version: "1.13.4" });
     expect(splitToolSpec("terraform")).toEqual({ tool: "terraform" });
@@ -91,12 +100,14 @@ describe("apps outside the inventory", () => {
     expect(MISE_TOOL.test("rm -rf /")).toBe(false);
   });
 
+  // SPECSFY: SPEC-0005 AC-002 US-001 FR-001
   test("external installs pin the version", () => {
     expect(describeCmd(externalInstallStep("terraform", "1.13.4", HOME).commands[0]!)).toBe(`${HOME}/.local/bin/mise use --global --yes terraform@1.13.4`);
   });
 });
 
 describe("status", () => {
+  // SPECSFY: SPEC-0002 AC-005 US-002 FR-002
   test("per system, selection and headless", () => {
     expect(itemStatus((omarchyJson as Inventory).items.find((i) => i.id === "herdr")!, "omarchy", false, [])).toBe("system");
     expect(itemStatus(item("php"), "windows", false, [])).toBe("unavailable");
@@ -115,6 +126,7 @@ describe("commands", () => {
     return { code: p.exitCode, stdout: p.stdout.toString() };
   };
 
+  // SPECSFY: SPEC-0002 AC-004 US-002 FR-002
   test("list --json returns every item with a status", () => {
     const r = run(["list", "--json"]);
     expect(r.code).toBe(0);
@@ -123,14 +135,17 @@ describe("commands", () => {
     expect(items.every((i) => i.status)).toBe(true);
   });
 
+  // SPECSFY: SPEC-0005 AC-003 US-001 FR-001 NFR-001
   test("install refuses to run before init", () => {
     expect(run(["install", "go", "--dry-run"]).code).toBe(ExitCode.CONFIG);
   });
 
+  // SPECSFY: SPEC-0005 AC-006 US-002 FR-002
   test("remove asks for --yes when there is no terminal", () => {
     expect(run(["remove", "go"]).code).toBe(ExitCode.USAGE);
   });
 
+  // SPECSFY: SPEC-0005 AC-006 US-002 FR-002
   test("remove refuses unknown items", () => {
     expect(run(["remove", "nope", "--yes"]).code).toBe(ExitCode.USAGE);
   });

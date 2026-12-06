@@ -38,6 +38,7 @@ describe("mouse and language", () => {
     delete process.env[HOME_VARIABLE];
   });
 
+  // SPECSFY: SPEC-0007 AC-010 US-004 FR-004
   test("Portuguese is the default and the header switch changes the language", async () => {
     expect(setup.captureCharFrame()).toContain("1 Inventário");
     expect(setup.captureCharFrame()).toContain("[PT]");
@@ -47,6 +48,7 @@ describe("mouse and language", () => {
     expect(readFileSync(join(dir, "settings.json"), "utf8")).toContain('"language": "en"');
   });
 
+  // SPECSFY: SPEC-0007 AC-010 US-004 FR-004
   test("L switches back and keeps the open module", async () => {
     setup.mockInput.pressKey("2");
     await setup.renderOnce();
@@ -56,6 +58,7 @@ describe("mouse and language", () => {
     expect(setup.captureCharFrame()).toContain("Checklist");
   });
 
+  // SPECSFY: SPEC-0007 AC-002 US-001 FR-001 NFR-001
   test("Esc goes back to the Home and a click on a card opens it", async () => {
     setup.mockInput.pressEscape();
     await Bun.sleep(60);
@@ -68,6 +71,7 @@ describe("mouse and language", () => {
     expect(setup.captureCharFrame()).toContain("Categorias");
   });
 
+  // SPECSFY: SPEC-0007 AC-012 US-004 FR-004
   test("clicks select a category and mark an item on the marker column", async () => {
     await click("Linguagens");
     expect(setup.captureCharFrame()).toContain("Node.js");
@@ -81,6 +85,7 @@ describe("mouse and language", () => {
     expect(setup.captureCharFrame()).toContain("i  Instalar");
   });
 
+  // SPECSFY: SPEC-0007 AC-012 US-004 FR-004
   test("a key in the status bar acts like the key; a click outside closes the help", async () => {
     await click(" ? ", 1, true);
     expect(setup.captureCharFrame()).toContain("Teclas");

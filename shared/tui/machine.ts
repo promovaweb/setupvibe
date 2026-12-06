@@ -8,11 +8,20 @@
  *   ├ Disks ────────────┤├ Processes ────────────────────────────┤
  *   │ usage, read/write ││ the ones using the most CPU           │
  *
+ * On the editions with the service, the second row gains History: CPU and
+ * memory of 6 hours and 7 days, read from `service.db` with the same query
+ * the web uses (`statsHistory`), or how to install the service.
+ *
  * Everything refreshes every second while the module is open (processes
  * every two seconds), from a `LiveSampler`. Nothing calls the network.
  */
 import { BoxRenderable, TextRenderable, bold, fg, t, type CliRenderer, type StyledText } from "@opentui/core";
+import { existsSync } from "node:fs";
 import { edition } from "../core/app/edition.ts";
+import { manifest } from "../core/app/manifest.ts";
+import { hasService } from "../commands/service.ts";
+import { openServiceDb, serviceDbPath } from "../service/db.ts";
+import { statsHistory } from "../service/api/routes/stats.ts";
 import { panel } from "../core/tui/components.ts";
 import type { Theme } from "../core/tui/theme.ts";
 import type { Screen } from "../core/tui/screen.ts";
@@ -38,7 +47,43 @@ function lines(renderer: CliRenderer, parent: BoxRenderable, color: Theme["text"
   };
 }
 
+/** One series of the History panel: averages per step, oldest first. */
+export interface HistorySeries {
+  cpu: number[];
+  /** Memory in use, in percent of the total of each reading. */
+  mem: number[];
+}
+
+/** History kept by the service; `undefined` when `service.db` does not exist or cannot be read. */
+export interface MachineHistory {
+  hours6: HistorySeries;
+  days7: HistorySeries;
+}
+
+/** Reads the 6 hours (one point per minute) and the 7 days (one per hour) the web charts show. */
+export function readMachineHistory(memTotal: number, nowMs = Date.now()): MachineHistory | undefined {
+  const path = serviceDbPath();
+  if (!existsSync(path)) return undefined;
+  try {
+    const db = openServiceDb({ readonly: true, path });
+    try {
+      const series = (seconds: number, step: number): HistorySeries => {
+        const from = String(nowMs - seconds * 1000);
+        const avg = (metric: string) => statsHistory(db, { metric, from, step }, nowMs).points.map((point) => point.avg);
+        return { cpu: avg("cpu").map(Math.round), mem: avg("mem_used").map((used) => (memTotal ? Math.round((used / memTotal) * 100) : 0)) };
+      };
+      return { hours6: series(6 * 3600, 60), days7: series(7 * 86_400 - 60, 3600) };
+    } finally {
+      db.close();
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 export const machineScreen: Screen = (() => {
+  let history: MachineHistory | undefined;
+  let historyAt = 0;
   let info: MachineInfo | undefined;
   let detected: ReturnType<typeof detectSystem> | undefined;
   let sampler = new LiveSampler();
@@ -73,6 +118,7 @@ export const machineScreen: Screen = (() => {
       const cpu = box("mc.cpuTitle", 3, r1, false, "cpu");
       const mem = box("mc.memory", 2, r2, false, "memory");
       const net = box("mc.network", 3, r2, false, "network");
+      const hist = hasService() ? box("mc.history", 3, r2, false, "logs") : undefined;
       const disk = box("mc.disks", 2, r3, false, "disk");
       const proc = box("mc.processes", 3, r3, false, "process");
       root.add(r1);
@@ -148,6 +194,27 @@ export const machineScreen: Screen = (() => {
           ...addresses,
         ]);
 
+        if (hist) {
+          // The service writes one reading per minute: reading the file again each second would be waste.
+          if (Date.now() - historyAt > 60_000) {
+            history = readMachineHistory(l.memTotal);
+            historyAt = Date.now();
+          }
+          // Width of the History panel: 3 of the 8 parts of the row, minus border, padding and the two labels.
+          const width = Math.max(6, Math.floor(((renderer.width - 8) * 3) / 8) - 22);
+          const spark = (values: number[], color: Theme["accent"]) => (values.length ? fg(color)(sparkline(values, width)) : dim(tr("mc.historyNoData")));
+          const last = (values: number[]) => (values.length ? pct(values[values.length - 1]!) : "");
+          if (!history) hist([t`${dim(tr("mc.historyInstall"))}`, t`${fg(theme.accent)(`${manifest.bin} ${edition().id} service install`)}`]);
+          else
+            hist([
+              t`${k("mc.cpu", 7)}${dim(fit(tr("mc.h6"), 9))}${spark(history.hours6.cpu, theme.accent)} ${last(history.hours6.cpu)}`,
+              t`${dim(" ".repeat(7))}${dim(fit(tr("mc.d7"), 9))}${spark(history.days7.cpu, theme.accent)}`,
+              t`${k("mc.ram", 7)}${dim(fit(tr("mc.h6"), 9))}${spark(history.hours6.mem, theme.accentSecondary)} ${last(history.hours6.mem)}`,
+              t`${dim(" ".repeat(7))}${dim(fit(tr("mc.d7"), 9))}${spark(history.days7.mem, theme.accentSecondary)}`,
+              ...(history.hours6.cpu.length ? [] : ["", t`${dim(tr("mc.historyEmpty"))}`]),
+            ]);
+        }
+
         disk([
           ...m.disks.slice(0, 3).map((d) => {
             const [on, off] = meter(theme, d.percent, 100, 14);
@@ -171,6 +238,7 @@ export const machineScreen: Screen = (() => {
       detected = undefined;
       sampler = new LiveSampler();
       live = undefined;
+      historyAt = 0;
       refresh();
       if (timer) clearInterval(timer);
       // Live while the module is open: one reading per second.
@@ -187,6 +255,7 @@ export const machineScreen: Screen = (() => {
     onKey: (name) => {
       if (name !== "u") return false;
       info = machineInfo();
+      historyAt = 0;
       live = sampler.tick();
       refresh();
       return true;

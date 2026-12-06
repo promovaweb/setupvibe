@@ -1,0 +1,201 @@
+/**
+ * Parity table between the TUI and the web (spec 0034, FR-016, NFR-001 and
+ * NFR-005), kept as data.
+ *
+ * Each row is one screen of the TUI (or one global feature: Home, edition
+ * picker, help, language and theme) with its web module, the editions that
+ * have it, the data it shows and its actions. An action names the command it
+ * runs (`command`, the words of the command path after the edition) or the
+ * route of the API it calls (`route`). Actions with `operation: true` are the
+ * ones the web asks through `POST /api/v1/operations` (spec 0031): that set
+ * is the closed list `webCommandAllowed` checks, so a stolen session or a bug
+ * in the web cannot run `self uninstall`, `skill install` or anything else
+ * outside the table.
+ *
+ * `shared/tests/parity.test.ts` fails when a screen of `availableScreens()`
+ * has no row, a module row has no screen, or an action points at a command
+ * missing from the registry of the edition. A row with `owner` belongs to
+ * another spec (the Service module of spec 0033): its screen is checked once
+ * that spec registers it.
+ */
+import type { EditionId } from "./core/app/edition.ts";
+
+/** Editions with the web and the parity: the four editions with the service. */
+export const PARITY_EDITIONS: readonly EditionId[] = Object.freeze(["remote", "server", "linux", "omarchy"]);
+
+export interface ParityAction {
+  /** Short name of the action, as the web and the TUI show it. */
+  label: string;
+  /** TUI key that runs it, when there is one. */
+  key?: string;
+  /** Command path after the edition, such as ["docker", "container", "stop"]. */
+  command?: string[];
+  /** Options the command always takes when the web runs it (["--url-only"]). */
+  required?: string[];
+  /** Route of the API that serves the action when it is not a command. */
+  route?: string;
+  /** True when the web asks for it through POST /api/v1/operations. */
+  operation?: boolean;
+  /** True when the action changes the machine (plan, confirmation, progress and result). */
+  changes: boolean;
+  /** Only on these editions (the login of the Remote edition, for example). */
+  editions?: readonly EditionId[];
+  /** Terminal only: the web shows the command with Copy (DEC-004). */
+  terminalOnly?: boolean;
+}
+
+export interface ParityRow {
+  /** Id of the TUI screen (availableScreens) or of the global feature. */
+  tui: string;
+  /** `module` for a screen of availableScreens, `global` for Home, picker, help, language and theme. */
+  kind: "module" | "global";
+  /** Route of the web module. */
+  web: string;
+  editions: readonly EditionId[];
+  data: readonly string[];
+  actions: readonly ParityAction[];
+  /** Spec that delivers the row, when it is not spec 0034. */
+  owner?: string;
+}
+
+const ALL = PARITY_EDITIONS;
+const op = (label: string, key: string | undefined, command: string[], extra: Partial<ParityAction> = {}): ParityAction => ({ label, ...(key ? { key } : {}), command, operation: true, changes: true, ...extra });
+const read = (label: string, key: string | undefined, route: string): ParityAction => ({ label, ...(key ? { key } : {}), route, changes: false });
+
+/** The parity table of section 10 of spec 0034, one row per line. */
+const ROWS: readonly ParityRow[] = Object.freeze([
+  {
+    tui: "overview", kind: "global", web: "/", editions: ALL, owner: "SPEC-0033",
+    data: ["cards per module with summary", "next step"],
+    actions: [read("open module", "enter", "GET /api/v1/modules"), read("reload", "u", "GET /api/v1/overview")],
+  },
+  {
+    tui: "edition", kind: "global", web: "/settings#edicao", editions: ALL, owner: "SPEC-0033",
+    data: ["edition of the service", "default edition"],
+    actions: [op("save default edition", "E", ["edition", "set"])],
+  },
+  { tui: "help", kind: "global", web: "dialog:shortcuts", editions: ALL, owner: "SPEC-0033", data: ["keys of the module", "global keys"], actions: [] },
+  { tui: "preferences", kind: "global", web: "topbar", editions: ALL, owner: "SPEC-0033", data: ["language", "theme"], actions: [] },
+  {
+    tui: "inventory", kind: "module", web: "/inventory", editions: ALL,
+    data: ["categories with installed/total", "items with mark, id, name, status, versions, method, site and other copy", "filters all, actionable, installed, problems"],
+    actions: [
+      read("list", undefined, "GET /api/v1/inventory"),
+      op("install", "i", ["install"]),
+      op("remove", "r", ["remove"], { required: ["--yes"] }),
+      op("update", "U", ["update"]),
+    ],
+  },
+  {
+    tui: "user", kind: "module", web: "/users", editions: ALL,
+    data: ["accounts with UID, name, shell, groups and sudo", "details with groups, home, shell, sudo rules and password dates", "checklist of the working user"],
+    actions: [
+      read("list", undefined, "GET /api/v1/users"),
+      read("details", "enter", "GET /api/v1/users/:name"),
+      op("create user", "n", ["user", "create"], { required: ["--password-stdin"] }),
+      op("grant sudo", "s", ["user", "sudo"]),
+    ],
+  },
+  {
+    tui: "doctor", kind: "module", web: "/doctor", editions: ALL,
+    data: ["problems, warnings and passed checks", "command that fixes each one", "safe fix mark", "state of init"],
+    actions: [read("check again", "u", "GET /api/v1/doctor"), op("apply safe fixes", "f", ["doctor"], { required: ["--fix"] })],
+  },
+  {
+    tui: "logs", kind: "module", web: "/logs", editions: ALL,
+    data: ["runs newest first", "strip of the last 16", "events with time, status, item, action and error"],
+    actions: [read("list runs", undefined, "GET /api/v1/logs"), read("choose run", "j/k", "GET /api/v1/logs/:id")],
+  },
+  {
+    tui: "tailscale", kind: "module", web: "/tailscale", editions: ALL,
+    data: ["this machine", "serve and Funnel", "health warnings", "machines of the tailnet and details"],
+    actions: [
+      read("reload", "u", "GET /api/v1/tailscale"),
+      read("network check", "n", "GET /api/v1/tailscale/netcheck"),
+      op("login with URL and QR", "l", ["tailscale", "login"], { required: ["--url-only"], editions: ["remote"] }),
+      op("install Tailscale", undefined, ["install"]),
+    ],
+  },
+  {
+    tui: "machine", kind: "module", web: "/machine", editions: ALL,
+    data: ["system", "CPU total, 60 s, load, temperature, cores", "RAM and swap", "network per interface", "disks", "processes"],
+    actions: [read("reload", "u", "GET /api/v1/machine")],
+  },
+  {
+    tui: "about", kind: "module", web: "/about", editions: ALL,
+    data: ["binary, version, edition", "update and outdated items", "system, language, project, license, credits and standards"],
+    actions: [read("read", undefined, "GET /api/v1/system")],
+  },
+  {
+    tui: "qemu", kind: "module", web: "/qemu", editions: ["omarchy"],
+    data: ["host (KVM, tools, init)", "VMs with state, vCPUs and memory", "details with phase, ISO, disk, PID and SSH"],
+    actions: [
+      read("list", "u", "GET /api/v1/qemu"),
+      op("status", undefined, ["qemu", "vm", "status"], { changes: false }),
+      op("start", undefined, ["qemu", "vm", "start"]),
+      op("stop", undefined, ["qemu", "vm", "stop"]),
+      { label: "console", command: ["qemu", "vm", "console"], changes: false, terminalOnly: true },
+      op("provision", undefined, ["qemu", "vm", "provision"]),
+      op("eject ISO", undefined, ["qemu", "vm", "eject"]),
+      op("remove", undefined, ["qemu", "vm", "remove"]),
+      op("create VM", undefined, ["qemu", "vm", "create"]),
+      op("host doctor", undefined, ["qemu", "doctor"], { changes: false }),
+      op("host init", undefined, ["qemu", "init"]),
+      op("list ISOs", undefined, ["qemu", "iso", "list"], { changes: false }),
+      op("download ISO", undefined, ["qemu", "iso", "fetch"]),
+    ],
+  },
+  {
+    tui: "docker", kind: "module", web: "/docker", editions: ALL,
+    data: ["containers with short ID, name, image, state, status, ports, CPU, memory and creation", "services with mode, replicas and image", "networks with driver, scope and containers", "volumes with driver, mount point, size and measurement time", "images with tags, size, creation and use"],
+    actions: [
+      read("collections", "tab", "GET /api/v1/docker/containers"),
+      op("stop", "s", ["docker", "container", "stop"]),
+      op("start", "S", ["docker", "container", "start"]),
+      op("restart", "R", ["docker", "container", "restart"]),
+      op("remove container", "x", ["docker", "container", "remove"], { required: ["--yes"] }),
+      op("remove image", "x", ["docker", "image", "remove"], { required: ["--yes"] }),
+      op("remove volume", "x", ["docker", "volume", "remove"], { required: ["--yes"] }),
+      op("remove network", "x", ["docker", "network", "remove"], { required: ["--yes"] }),
+      op("install Docker", undefined, ["install"]),
+    ],
+  },
+  {
+    tui: "service", kind: "module", web: "/settings", editions: ALL, owner: "SPEC-0033",
+    data: ["state of the service", "URL", "API, Docker, key and MCP URL"],
+    actions: [
+      { label: "state", command: ["service", "status"], changes: false },
+      { label: "addresses", command: ["service", "url"], changes: false },
+      { label: "turn accesses on and off", command: ["service", "settings"], route: "PATCH /api/v1/settings", changes: true },
+      { label: "API key", command: ["service", "api-key", "create"], route: "POST /api/v1/settings/api-key", changes: true },
+      { label: "MCP URL", command: ["service", "mcp-url"], changes: true },
+      { label: "change password", command: ["service", "reset-password"], changes: true },
+    ],
+  },
+]);
+
+/** Rows of an edition; empty outside the four editions with the web. */
+export function parityRows(edition: EditionId): ParityRow[] {
+  if (!PARITY_EDITIONS.includes(edition)) return [];
+  return ROWS.filter((row) => row.editions.includes(edition)).map((row) => ({ ...row, actions: row.actions.filter((a) => !a.editions || a.editions.includes(edition)) }));
+}
+
+/** Command actions the web may ask through the operations route in an edition. */
+export function webOperations(edition: EditionId): ParityAction[] {
+  return parityRows(edition).flatMap((row) => row.actions.filter((a) => a.operation && a.command && !a.terminalOnly));
+}
+
+/**
+ * True when `argv` (the words after the edition) is a command of the table
+ * for that edition: it starts with the command path of an operation action
+ * and carries the options that action always takes. Anything else, such as
+ * `self uninstall`, is refused.
+ */
+export function webCommandAllowed(edition: EditionId, argv: readonly string[]): boolean {
+  if (!argv.length) return false;
+  return webOperations(edition).some((action) => {
+    const path = action.command!;
+    if (argv.length < path.length || !path.every((word, i) => argv[i] === word)) return false;
+    return (action.required ?? []).every((option) => argv.includes(option));
+  });
+}

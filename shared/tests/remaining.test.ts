@@ -19,6 +19,7 @@ const server = serverJson as Inventory;
 const item = (inv: Inventory, id: string) => inv.items.find((i) => i.id === id) as Item;
 
 describe("network settings", () => {
+  // SPECSFY: SPEC-0004 AC-010 US-004 FR-004
   test("proxy variables get both cases; CA and cache reach every tool", () => {
     const env = networkEnv({ HTTPS_PROXY: "http://proxy:3128", no_proxy: "localhost", SETUPVIBE_CA_FILE: "/etc/ca.pem", SETUPVIBE_CACHE_DIR: "/cache" });
     expect(env.https_proxy).toBe("http://proxy:3128");
@@ -31,6 +32,7 @@ describe("network settings", () => {
     expect(networkEnv({})).toEqual({});
   });
 
+  // SPECSFY: SPEC-0004 AC-010 US-004 FR-004
   test("commands, including sudo ones, carry the proxy", () => {
     const previous = process.env.HTTPS_PROXY;
     process.env.HTTPS_PROXY = "http://proxy:3128";
@@ -71,6 +73,7 @@ function ctx(overrides: Partial<AutoContext> = {}): AutoContext {
 }
 
 describe("docker daemon", () => {
+  // SPECSFY: SPEC-0004 AC-008 US-003 FR-003
   test("log rotation everywhere, live-restore only on the Linux edition, existing keys kept", () => {
     expect(daemonSettings("linux")).toEqual({ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" }, "live-restore": true });
     expect(daemonSettings("server")["live-restore"]).toBeUndefined();
@@ -79,6 +82,7 @@ describe("docker daemon", () => {
     expect(merged["log-opts"]).toEqual({ "max-size": "50m", "max-file": "3" });
   });
 
+  // SPECSFY: SPEC-0004 AC-008 US-003 FR-003
   test("a native Docker install adds the daemon step", () => {
     const selection = selectItems({ inventory: server, system: "ubuntu", headless: true });
     const plan = autoPlan(ctx({ inventory: server, edition: "server", system: "ubuntu", selection }));
@@ -87,12 +91,14 @@ describe("docker daemon", () => {
 });
 
 describe("swarm and pm2 options", () => {
+  // SPECSFY: SPEC-0004 AC-007 US-003 FR-003 NFR-001
   test("--encrypted-network encrypts the overlay network", () => {
     const steps = swarmSteps(resolveAnswers({ manager: true, "encrypted-network": true }, {}));
     expect(describeCmd(steps[1]!.commands[0]!)).toContain("--opt encrypted");
     expect(describeCmd(swarmSteps(resolveAnswers({ manager: true }, {}))[1]!.commands[0]!)).not.toContain("encrypted");
   });
 
+  // SPECSFY: SPEC-0004 AC-009 US-003 FR-003
   test("--pm2-autostart adds the systemd startup step", () => {
     const selection = selectItems({ inventory: development, system: "debian", headless: false, ids: ["pm2"] });
     const on = autoPlan(ctx({ selection, answers: resolveAnswers({ "pm2-autostart": true }, {}) }));
@@ -100,6 +106,8 @@ describe("swarm and pm2 options", () => {
     expect(autoPlan(ctx({ selection })).steps.some((s) => s.id === "pm2-autostart")).toBe(false);
   });
 
+  // SPECSFY: SPEC-0004 AC-009 US-003 FR-003
+  // SPECSFY: SPEC-0015 AC-004 US-002 FR-002
   test("mise tools are locked once after their installs", () => {
     const plan = autoPlan(ctx());
     const ids = plan.steps.map((s) => s.id);
@@ -112,6 +120,8 @@ describe("swarm and pm2 options", () => {
 });
 
 describe("inventory bump", () => {
+  // SPECSFY: SPEC-0002 AC-010 US-004 FR-004
+  // SPECSFY: SPEC-0015 AC-006 US-002 FR-002 NFR-001
   test("queries exact mise items, keeping series lines", () => {
     expect(bumpTool(item(development, "node"))).toBe("node@24");
     expect(bumpTool(item(development, "go"))).toBe("go");
@@ -120,6 +130,8 @@ describe("inventory bump", () => {
     expect(bumpTool(item(development, "spec-kit"))).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0002 AC-010 US-004 FR-004
+  // SPECSFY: SPEC-0015 AC-006 US-002 FR-002 NFR-001
   test("a new version updates the check expectation", () => {
     const next = applyVersion(item(development, "go"), "1.28.0");
     expect(next.version).toBe("1.28.0");
@@ -128,6 +140,7 @@ describe("inventory bump", () => {
 });
 
 describe("sbom and health helpers", () => {
+  // SPECSFY: SPEC-0006 AC-009 US-003 FR-003
   test("CycloneDX components for both editions", () => {
     const doc = sbom("2.0.0", [development, server], new Date("2026-11-12T00:00:00Z"));
     expect(doc.bomFormat).toBe("CycloneDX");
@@ -135,6 +148,7 @@ describe("sbom and health helpers", () => {
     expect(doc.components.find((c) => c["bom-ref"] === "linux:node")!.version).toBe(item(development, "node").version);
   });
 
+  // SPECSFY: SPEC-0002 AC-012 US-004 FR-004
   test("repository URLs are filled per distribution", () => {
     expect(fillRepoUrl("https://download.docker.com/linux/{distro}/gpg", "debian", "trixie")).toBe("https://download.docker.com/linux/debian/gpg");
   });
@@ -144,11 +158,13 @@ describe("windows restart and saved network settings", () => {
   const auto = require("../commands/auto") as typeof import("../commands/auto");
   const net = require("../exec/network") as typeof import("../exec/network");
 
+  // SPECSFY: SPEC-0011 AC-004 US-002 FR-002 NFR-001
   test("a pending restart on Windows comes from the registry", () => {
     expect(auto.rebootRequired("win32", (k) => k.endsWith("RebootPending"))).toBe(true);
     expect(auto.rebootRequired("win32", () => false)).toBe(false);
   });
 
+  // SPECSFY: SPEC-0011 AC-005 US-002 FR-002
   test("Windows resumes through a self-deleting logon task", () => {
     const [step] = auto.windowsRebootSteps(["C:\\Program Files\\setupvibe.exe", "auto", "--profile", "essencial"]);
     const create = step!.commands[0]!.argv;
@@ -158,6 +174,7 @@ describe("windows restart and saved network settings", () => {
     expect(step!.commands[1]!.argv[0]).toBe("shutdown");
   });
 
+  // SPECSFY: SPEC-0004 AC-011 US-004 FR-004
   test("CA and cache fall back to config.json network", () => {
     const keep = { ca: process.env.SETUPVIBE_CA_FILE, cache: process.env.SETUPVIBE_CACHE_DIR, node: process.env.NODE_EXTRA_CA_CERTS };
     delete process.env.SETUPVIBE_CA_FILE;
@@ -182,12 +199,14 @@ describe("inventory bump for release archives", () => {
   const inv = require("../../linux/inventory.json") as import("../inventory").Inventory;
   const fonts = inv.items.find((i) => i.id === "nerd-fonts")!;
 
+  // SPECSFY: SPEC-0002 AC-011 US-004 FR-004
   test("the repository and URL templates come from the archive entries", () => {
     expect(bump.archiveRepo(fonts)).toBe("ryanoasis/nerd-fonts");
     expect(bump.archiveUrls(fonts).length).toBe(2);
     expect(bump.archiveRepo(inv.items.find((i) => i.id === "go")!)).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0002 AC-011 US-004 FR-004
   test("a new version replaces every checksum on every system", () => {
     const [a, b] = bump.archiveUrls(fonts);
     const next = bump.applyArchiveVersion(fonts, "9.9.9", { [a!]: "aa", [b!]: "bb" });
@@ -198,6 +217,7 @@ describe("inventory bump for release archives", () => {
 
 describe("coverage minimum", () => {
   const { totals, MINIMUM } = require("../../scripts/coverage-check") as typeof import("../../scripts/coverage-check");
+  // SPECSFY: SPEC-0006 AC-001 US-001 FR-001
   test("the All files row is read and compared with the minimum", () => {
     const t = totals("File | % Funcs | % Lines | Uncovered\n---\nAll files                                |   87.80 |   90.36 |\n shared/x.ts | 10 | 20 | 3-4");
     expect(t).toEqual({ functions: 87.8, lines: 90.36 });

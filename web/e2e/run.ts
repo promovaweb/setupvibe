@@ -1,0 +1,55 @@
+/**
+ * Runner of the browser journeys: `bun run web/e2e/run.ts [name ...]`.
+ *
+ * Builds the web, starts the real service on the port of
+ * web/playwright.config.ts (refusing a busy port), runs the journeys in
+ * order and puts the empty web manifest back. With names, runs only those
+ * journeys; `first-run` and `settings` always run, because the others need
+ * the account and the accesses they create. Exit code 1 when a check fails.
+ */
+import { existsSync } from "node:fs";
+import { buildWeb, restoreManifest } from "../../scripts/build-web.ts";
+import { config } from "../playwright.config.ts";
+import { journey, openBrowser, startService, type Check, type Journey } from "./harness.ts";
+
+const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules"] as const;
+const REQUIRED = ["first-run", "settings"];
+
+const wanted = process.argv.slice(2);
+const names = ORDER.filter((name) => wanted.length === 0 || wanted.includes(name) || REQUIRED.includes(name));
+
+if (existsSync(`${config.home}/.setupvibe`)) {
+  console.error(`The folder ${config.home} already holds a SetupVibe state. Point SV_E2E_HOME at an empty folder: the first-run journey needs a service without an account.`);
+  process.exit(2);
+}
+try {
+  await fetch(`http://${config.host}:${config.port}/`);
+  console.error(`Port ${config.port} is busy. Pick a free one with SV_E2E_PORT.`);
+  process.exit(2);
+} catch {
+  // free
+}
+
+const checks: Check[] = [];
+const state: Journey["state"] = {};
+await buildWeb();
+let service: Awaited<ReturnType<typeof startService>> | undefined;
+let browser: Awaited<ReturnType<typeof openBrowser>> | undefined;
+try {
+  service = await startService();
+  browser = await openBrowser();
+  for (const name of names) {
+    console.log(`\n${name}`);
+    const run = (await import(`./${name}.e2e.ts`)).default as (journey: Journey) => Promise<void>;
+    await run(journey(browser, checks, name, state));
+  }
+} finally {
+  await browser?.close();
+  await service?.stop();
+  await restoreManifest();
+}
+
+const failed = checks.filter((check) => !check.ok);
+const pending = checks.filter((check) => check.pending);
+console.log(`\n${checks.length - failed.length - pending.length} pass, ${pending.length} pending, ${failed.length} fail`);
+process.exit(failed.length ? 1 : 0);

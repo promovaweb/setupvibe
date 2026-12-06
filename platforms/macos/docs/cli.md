@@ -106,7 +106,7 @@ Grava a edição usada pela TUI e pelos commands sem prefixo, depois de mostrar 
 #### Sintaxe
 
 ```bash
-setupvibe edition set <edition>
+setupvibe edition set <edition> [options]
 ```
 
 #### Argumentos e options
@@ -119,7 +119,11 @@ setupvibe edition set <edition>
 
 ##### Opções
 
-Nenhuma.
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o que mudaria sem gravar nada. |
+
+Com `--dry-run`, o comando aplica as mesmas recusas, responde `data.dryRun: true` e não grava o arquivo.
 
 #### Saída
 
@@ -163,6 +167,10 @@ setupvibe edition set remote --json   # no Mac, sai com 11 e o motivo no envelop
 
 ```bash
 setupvibe edition set macos && setupvibe edition   # grava e confere a escolha
+```
+
+```bash
+setupvibe edition set server --dry-run --json
 ```
 
 ### `{{bin}} tui`
@@ -686,14 +694,16 @@ Atualiza os itens selecionados cuja versão fixada mudou no inventário deste bi
 #### Sintaxe
 
 ```bash
-{{bin}} update [--dry-run] [--verbose] [--cache-dir <dir>] [--ca-file <file>]
+{{bin}} update [items...] [--dry-run] [--verbose] [--cache-dir <dir>] [--ca-file <file>]
 ```
 
 #### Argumentos e options
 
 ##### Argumentos posicionais
 
-Nenhum.
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto, um ou mais | todos os itens desatualizados | não | R, M, W, O, L, S | IDs dos itens a atualizar; sem eles, atualiza todos os selecionados cuja versão fixada mudou. Um ID já em dia ou fora da seleção é informado e ignorado. A TUI e a web usam esta forma com os itens marcados. |
 
 ##### Opções
 
@@ -3438,7 +3448,7 @@ Sobe o servidor Model Context Protocol por stdio, com tools, resources e prompts
 #### Sintaxe
 
 ```bash
-{{bin}} mcp [--list]
+{{bin}} mcp [--list [--http]]
 {{bin}} mcp install [--dry-run]
 ```
 
@@ -3453,6 +3463,7 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--list` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lista tools, resources e prompts e sai, sem subir o servidor. |
+| `--http` | – | flag | `false` | não | R, M, W, WS, O, L, S | Só com `--list`: inclui as tools que o MCP por HTTP do serviço acrescenta (estatísticas e, com `(requires docker)`, Docker). |
 
 #### Saída
 
@@ -3468,6 +3479,8 @@ As do binário. Roda em qualquer sistema, porque não passa pela verificação d
 
 #### Recusas e exit codes
 
+`--http` sem `--list`: `USAGE` (2); o MCP por HTTP roda dentro do serviço (`service mcp-url --rotate`).
+
 Falha ao subir ou transporte perdido: `MCP` (9). Uma tool com falha devolve erro JSON-RPC sem derrubar o servidor.
 
 Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
@@ -3477,6 +3490,10 @@ Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma fa
 Nada além de JSON-RPC vai para o stdout. O catálogo está em [mcp.md](mcp.md). Nenhuma tool devolve valor de credencial.
 
 #### Exemplos
+
+```bash
+{{bin}} mcp --list --http   # catálogo do MCP por HTTP do serviço
+```
 
 ```bash
 {{bin}} mcp --list   # catálogo da edição

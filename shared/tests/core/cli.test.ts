@@ -29,12 +29,15 @@ async function run(args: string[], stdin?: string) {
 }
 
 describe("cli", () => {
+  // SPECSFY: SPEC-0001 AC-010 US-004 FR-004
   test("--version", async () => {
     const r = await run(["--version"]);
     expect(r.code).toBe(0);
     expect(r.stdout.trim()).toBe(`${manifest.bin} ${manifest.version}`);
   });
 
+  // SPECSFY: SPEC-0001 AC-010 US-004 FR-004
+  // SPECSFY: SPEC-0019 AC-005 US-002 FR-002
   test("--help lists commands and exit codes", async () => {
     const r = await run(["--help"]);
     expect(r.code).toBe(0);
@@ -49,12 +52,14 @@ describe("cli", () => {
     expect(names).toEqual(["about", "completion", "config", "credentials", "doctor", "mcp", "skill", "tui"]);
   });
 
+  // SPECSFY: SPEC-0007 AC-003 US-001 FR-001
   test("no arguments and no TTY prints help and exits with 2", async () => {
     const r = await run([]);
     expect(r.code).toBe(2);
     expect(r.stdout).toContain("Usage");
   });
 
+  // SPECSFY: SPEC-0001 AC-010 US-004 FR-004
   test("about --json returns the envelope", async () => {
     const r = await run(["about", "--json"]);
     expect(r.code).toBe(0);
@@ -64,6 +69,7 @@ describe("cli", () => {
     expect(json.data.version).toBe(manifest.version);
   });
 
+  // SPECSFY: SPEC-0001 AC-011 US-004 FR-004 NFR-002
   test("config set/get and a config error as JSON", async () => {
     expect((await run(["config", "set", "tui.theme", "day"])).code).toBe(0);
     const get = await run(["config", "get", "tui.theme"]);
@@ -73,6 +79,7 @@ describe("cli", () => {
     expect(JSON.parse(errorJson.stdout).error.name).toBe("CONFIG");
   });
 
+  // SPECSFY: SPEC-0001 AC-011 US-004 FR-004 NFR-002
   test("credentials set via stdin, list and masked get", async () => {
     const set = await run(["credentials", "set", "github.token", "--stdin"], "ghp_abcdefghijklmnop\n");
     expect(set.code).toBe(0);
@@ -86,12 +93,14 @@ describe("cli", () => {
     expect(missing.code).toBe(4);
   });
 
+  // SPECSFY: SPEC-0001 AC-012 US-004 FR-004 NFR-001 NFR-002
   test("an unknown option exits with 2", async () => {
     const r = await run(["about", "--nothing"]);
     expect(r.code).toBe(2);
     expect(r.stderr).toContain("Unknown option");
   });
 
+  // SPECSFY: SPEC-0007 AC-003 US-001 FR-001
   test("tui without a TTY exits with 8", async () => {
     const r = await run(["tui"]);
     expect(r.code).toBe(8);
@@ -107,6 +116,7 @@ describe("cli", () => {
     expect(JSON.parse(topic.stdout).data.topic).toBe("exit-codes");
   });
 
+  // SPECSFY: SPEC-0019 AC-002 US-001 FR-001
   test("--opencli returns a valid document", async () => {
     const r = await run(["--opencli"]);
     const doc = JSON.parse(r.stdout);
@@ -116,6 +126,7 @@ describe("cli", () => {
     expect(doc.command.exitCodes.find((e: { code: number }) => e.code === 0)).toBeTruthy();
   });
 
+  // SPECSFY: SPEC-0008 AC-002 US-001 FR-001
   test("mcp --list enumerates tools, resources and prompts", async () => {
     const r = await run(["mcp", "--list", "--json"]);
     expect(r.code).toBe(0);

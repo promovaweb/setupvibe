@@ -200,6 +200,7 @@ describe("Remote package and enrollment branches", () => {
     expect(await checkSshServer(true, false, fake(() => fail()).runner)).toMatchObject({ state: "activation-pending" });
   });
 
+  // SPECSFY: SPEC-0017 AC-009 US-003 FR-003
   test("pairRemote espera o daemon sair de Starting antes de declarar conexão", async () => {
     let statuses = 0;
     const { runner } = fake(cmd => {
@@ -214,6 +215,7 @@ describe("Remote package and enrollment branches", () => {
 });
 
 describe("Remote init command", () => {
+  // SPECSFY: SPEC-0017 AC-001 US-001 FR-001 NFR-001
   test("recusa uma edição que não é Remote antes de detectar ou alterar a máquina", async () => {
     await expect(withEdition("server", () => remoteInitCommand.run!(ctx()))).rejects.toMatchObject({ code: ExitCode.UNSUPPORTED_SYSTEM });
   });

@@ -26,6 +26,8 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 | 5 Tailscale | segunda linha | estado, IP, tailnet e as máquinas online, atualizados a cada 15 segundos |
 | 6 Máquina | primeira linha, à direita | CPU, RAM, disco raiz, carga, rede por segundo e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | segunda linha, à direita | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
+| 8 Docker | segunda linha, à direita | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
+| 9 Serviço | primeira linha, à direita | estado do serviço da web, endereços, acessos da API e do Docker, chave da API e URL do MCP pelo prefixo |
 
 Acima dos cartões, o **próximo passo** recomendado: migrar o SetupVibe 1,
 concluir o `init`, corrigir itens com falha, atualizar versões ou instalar o
@@ -66,7 +68,7 @@ completo.
 
 A TUI abre no Início, ou no módulo de `tui.initialTab` no `settings.json` ou de
 `--tab` (`overview` é o Início; `inventory`, `user`, `doctor`, `logs`,
-`tailscale`, `machine` ou `about`). Num terminal com menos de 110 colunas ou 32
+`tailscale`, `machine`, `about` ou `docker`). Num terminal com menos de 110 colunas ou 32
 linhas, o Inventário estreita as colunas, encurta o painel de detalhes e reduz
 os espaços; as listas rolam quando não cabem.
 
@@ -78,7 +80,7 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | no Início, move entre os cartões |
 | `Enter`, `espaço` | abre o cartão selecionado |
-| `1` a `7` | abre o módulo de mesmo número, de qualquer lugar |
+| `1` a `9` | abre o módulo de mesmo número, de qualquer lugar |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `E` | abre o menu de edições para trocar a edição salva |
 | `L` | troca o idioma (PT · EN) |
@@ -107,6 +109,7 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
 | Inventário | `i` | instala os itens marcados, ou o item atual quando nada está marcado |
 | Inventário | `r` | remove os itens marcados, ou o item atual quando nada está marcado |
+| Inventário | `U` | atualiza os itens marcados, ou o item atual, com `update <ids>`; a primeira tecla monta o plano com `--dry-run` e a segunda executa |
 | Usuários | `j` `k`, `↓` `↑` | seleciona um usuário (só no Linux) |
 | Usuários | `Enter` | abre os detalhes da conta selecionada (só no Linux) |
 | Usuários | `/` | filtra a lista por nome ou UID (só no Linux) |
@@ -121,6 +124,17 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Tailscale | `u` | recarrega o estado do cliente local |
 | Máquina | `u` | recarrega a leitura do sistema |
 | Sobre | nenhuma | módulo de leitura |
+| Docker | `Tab` | troca a coleção: contêineres, serviços, redes, volumes e imagens |
+| Docker | `j` `k`, `↓` `↑` | escolhe o item da coleção |
+| Docker | `s` | para o contêiner selecionado; a primeira tecla monta o plano e a segunda executa |
+| Docker | `S` | inicia o contêiner selecionado, com plano e confirmação |
+| Docker | `R` | reinicia o contêiner selecionado, com plano e confirmação |
+| Docker | `x` | remove o contêiner, a imagem, o volume ou a rede selecionada, sem forçar, com plano e confirmação |
+| Docker | `u` | relê as coleções; o módulo também relê sozinho a cada 5 segundos |
+| Serviço | `k` | gera uma chave nova da API: a primeira tecla mostra o plano, `s` executa e a chave aparece uma vez |
+| Serviço | `m` | gera uma URL nova do MCP, com o mesmo plano e confirmação; a URL aparece uma vez |
+| Serviço | `p` | troca a senha da conta: digitada duas vezes, enviada pela entrada padrão, e todas as sessões são encerradas |
+| Serviço | `u` | relê o estado do serviço |
 
 ![Ajuda do Inventário da edição Linux, com as teclas da tela](../../docs/images/tui/linux-ajuda.png)
 
@@ -214,6 +228,10 @@ enviado por segundo, totais e endereços); discos com uso, espaço livre e leitu
 e escrita por segundo; os processos que mais usam CPU (PID, nome, CPU, memória e
 RSS). O cartão do Início atualiza a cada 2 segundos; o módulo, a cada segundo.
 
+O painel Histórico mostra a CPU e a memória das últimas 6 horas e dos últimos
+7 dias, lidas do `service.db` com os mesmos pontos dos gráficos da web. Sem o
+serviço instalado, o painel mostra o comando `setupvibe linux service install`.
+
 ![Máquina na edição Linux: CPU, memória, discos e rede ao vivo](../../docs/images/tui/linux-maquina.png)
 
 **Sobre.** Binário, projeto, licença, créditos em duas linhas (nome e link; a
@@ -222,6 +240,22 @@ fixos, formato dos arquivos de dados). A descrição e os padrões seguem o idio
 da TUI.
 
 ![Sobre na edição Linux: versão, executável e créditos](../../docs/images/tui/linux-sobre.png)
+
+### Docker
+
+Abra o cartão 9 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços, se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, e a chave da API e a URL do MCP só pelo prefixo. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede a senha nova duas vezes e a entrega a `{{bin}} service reset-password --password-stdin` pela entrada padrão, nunca na linha de comando. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`).
+
+Abra o cartão 8 ou execute `{{bin}} tui --tab docker`. O módulo mostra o Docker local em cinco coleções, trocadas com `Tab`: **Contêineres** (ID curto, nome, imagem, estado com símbolo, situação, portas, CPU, memória e criação), **Serviços** do Swarm (modo, réplicas e imagem), **Redes** (driver, escopo e contêineres), **Volumes** (driver, montagem e o tamanho medido pelo serviço, ou `medindo`) e **Imagens** (tags, tamanho, criação e uso). O painel de baixo mostra os campos do item selecionado.
+
+As ações seguem o padrão do Inventário: a primeira tecla (`s`, `S`, `R` ou `x`) roda o command `docker` com `--dry-run` e mostra o plano; a mesma tecla de novo executa; qualquer outra tecla cancela. Iniciar, parar e reiniciar valem para contêineres; `x` remove contêiner, imagem, volume ou rede, sempre sem forçar. Os serviços do Swarm não têm ações aqui. As ações rodam o CLI em outro processo, o mesmo caminho da web e do `{{bin}} docker`.
+
+Com o acesso ao Docker desligado nas configurações do serviço, o módulo mostra o aviso da web e não abre o socket. Sem Docker na máquina, mostra o comando `{{bin}} install docker` da edição. A web tem o mesmo módulo, em `/docker`, com os mesmos dados e ações.
+
+![Módulo Docker da edição Linux: contêineres com estado, portas e detalhes do selecionado](../../docs/images/tui/linux-docker.png)
+
+![Plano de parar um contêiner no módulo Docker da edição Linux, antes de confirmar](../../docs/images/tui/linux-docker-plano.png)
+
+![Módulo Docker da edição Linux com o acesso ao Docker desligado no serviço](../../docs/images/tui/linux-docker-desligado.png)
 
 ## Tema
 

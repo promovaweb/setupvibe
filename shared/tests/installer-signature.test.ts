@@ -105,6 +105,8 @@ function installer(options: { bundle?: boolean; hash?: string; cosign?: boolean 
 const installed = (fixture: Fixture) => existsSync(join(fixture.target, "setupvibe"));
 const calls = (fixture: Fixture) => existsSync(fixture.log) ? readFileSync(fixture.log, "utf8") : "";
 
+// SPECSFY: SPEC-0006 AC-004 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0023 AC-001 US-001 FR-001 NFR-002
 test.skipIf(process.platform === "win32")("cosign checks the exact tag and the issuer before moving the executable", () => {
   const fixture = installer();
   try {
@@ -122,6 +124,8 @@ test.skipIf(process.platform === "win32")("cosign checks the exact tag and the i
   } finally { rmSync(fixture.dir, { recursive: true, force: true }); }
 });
 
+// SPECSFY: SPEC-0006 AC-005 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0023 AC-003 US-001 FR-001 NFR-002
 test.skipIf(process.platform === "win32")("a missing bundle for a signed version fails without falling back to the checksum", () => {
   const fixture = installer({ bundle: false });
   try {
@@ -133,6 +137,8 @@ test.skipIf(process.platform === "win32")("a missing bundle for a signed version
   } finally { rmSync(fixture.dir, { recursive: true, force: true }); }
 });
 
+// SPECSFY: SPEC-0006 AC-005 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0023 AC-003 US-001 FR-001 NFR-002
 test.skipIf(process.platform === "win32")("a signature for another tag or issuer is refused before installing", () => {
   const fixture = installer();
   try {
@@ -147,6 +153,8 @@ test.skipIf(process.platform === "win32")("a signature for another tag or issuer
   } finally { rmSync(fixture.dir, { recursive: true, force: true }); }
 });
 
+// SPECSFY: SPEC-0006 AC-006 US-002 FR-002
+// SPECSFY: SPEC-0023 AC-002 US-001 FR-001
 test.skipIf(process.platform === "win32")("tags dev.1 to dev.12 proceed without a bundle and check the hash", () => {
   for (const version of ["2.0.0-dev.1", "2.0.0-dev.10", "2.0.0-dev.12"]) {
     const fixture = installer({ bundle: false });
@@ -160,6 +168,7 @@ test.skipIf(process.platform === "win32")("tags dev.1 to dev.12 proceed without 
   }
 });
 
+// SPECSFY: SPEC-0006 AC-006 US-002 FR-002
 test.skipIf(process.platform === "win32")("every tag outside the closed list requires the bundle", () => {
   for (const version of ["2.0.0-dev.13", "2.0.0-dev.14", "2.0.0-dev.99", "2.0.0-beta.1", "2.0.0", "2.1.0"]) {
     const fixture = installer({ bundle: false });
@@ -193,6 +202,9 @@ test.skipIf(process.platform === "win32" || !noCosign)("without cosign the insta
   } finally { rmSync(fixture.dir, { recursive: true, force: true }); }
 });
 
+// SPECSFY: SPEC-0006 AC-004 US-002 FR-002 NFR-001
+// SPECSFY: SPEC-0011 AC-012 US-004 FR-004
+// SPECSFY: SPEC-0023 AC-002 US-001 FR-001
 test("both installers share the closed legacy list, the exact identity and the issuer", () => {
   const shell = readFileSync(script, "utf8");
   const powershell = readFileSync(powershellScript, "utf8");
@@ -279,6 +291,7 @@ function runPowerShell(fixture: Fixture, options: { version?: string } = {}) {
   return { code: result.exitCode ?? -1, output: result.stdout.toString() + result.stderr.toString() };
 }
 
+// SPECSFY: SPEC-0011 AC-012 US-004 FR-004
 test.skipIf(!pwsh)("install.ps1 installs after checking the exact tag in a real pwsh", () => {
   const fixture = installer();
   try {

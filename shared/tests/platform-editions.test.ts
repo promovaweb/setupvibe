@@ -25,6 +25,8 @@ const mac: DetectedSystem = { ...debian, system: "macos", id: "darwin", name: "m
 const commands = (id: EditionId) => withEdition(id, () => root.subcommands!.map((c) => c.name));
 const main = join(import.meta.dir, "../../main.ts");
 
+// SPECSFY: SPEC-0023 AC-004 US-002 FR-002
+// SPECSFY: SPEC-0026 AC-002 US-001 FR-001
 test("the seven editions are registered in order, with the core capabilities", () => {
   expect([...EDITIONS]).toEqual(["remote", "macos", "windows", "wsl", "omarchy", "linux", "server"]);
   for (const id of EDITIONS) {
@@ -35,6 +37,7 @@ test("the seven editions are registered in order, with the core capabilities", (
   expect(edition("wsl").capabilities).toEqual(["wsl"]);
 });
 
+// SPECSFY: SPEC-0023 AC-006 US-002 FR-002
 test("Windows and WSL require a Windows x64 client even when the guest is Debian", () => {
   for (const id of ["windows", "wsl"] as const) {
     expect(editionRefusal(id, windows, "win32")).toBeUndefined();
@@ -49,6 +52,8 @@ test("Windows and WSL require a Windows x64 client even when the guest is Debian
   expect(editionRefusal("macos", debian, "linux")).toContain("Debian");
 });
 
+// SPECSFY: SPEC-0011 AC-011 US-004 FR-004
+// SPECSFY: SPEC-0026 AC-002 US-001 FR-001
 test("the suggested edition: native on Windows and macOS, Omarchy, Linux with a graphical session, Remote or Server headless", () => {
   expect(platformEdition("win32")).toBe("windows");
   expect(platformEdition("darwin")).toBe("macos");
@@ -65,6 +70,7 @@ test("the suggested edition: native on Windows and macOS, Omarchy, Linux with a 
   expect(suggestedEdition({ ...debian, system: "mint", id: "linuxmint" }, "linux")).toBe("server");
 });
 
+// SPECSFY: SPEC-0026 AC-003 US-001 FR-001
 test("the Linux edition runs on Linux and points macOS, Windows, Omarchy and WSL to their editions", () => {
   const graphical: DetectedSystem = { ...debian, headless: false, variant: "local" };
   expect(editionRefusal("linux", graphical, "linux")).toBeUndefined();
@@ -113,6 +119,7 @@ test("filtered inventories only reference available items", () => {
   for (const id of extra) expect(remote.items.find((item) => item.id === id)!.category).toBe("promovaweb");
 });
 
+// SPECSFY: SPEC-0023 AC-008 US-003 FR-003
 test("the Promovaweb catalog enters Remote, macOS, Omarchy and the Windows kit only", () => {
   const promovaweb = (id: EditionId) => {
     const inventory = edition(id).inventory as Inventory;
@@ -133,6 +140,7 @@ test("the Promovaweb catalog enters Remote, macOS, Omarchy and the Windows kit o
   expect(windows.find((item) => item.id === "stacksfy")?.install.windows?.method).toBe("unsupported");
 });
 
+// SPECSFY: SPEC-0023 AC-004 US-002 FR-002
 test("the command tree follows the capabilities of each edition", () => {
   const tree = Object.fromEntries(EDITIONS.map((id) => [id, commands(id)]));
   const common = ["edition", "tui", "system", "upgrade", "report", "about", "config", "credentials", "mcp", "docs", "completion"];
@@ -159,6 +167,8 @@ test("the command tree follows the capabilities of each edition", () => {
   expect(tree.wsl).not.toContain("skill");
 });
 
+// SPECSFY: SPEC-0023 AC-005 US-002 FR-002
+// SPECSFY: SPEC-0026 AC-006 US-002 FR-002 NFR-001
 test("MCP, schemas and commands share the edition of each concurrent request, with WSL state apart", async () => {
   const schema = JSON.stringify(jsonSchemaFor("edition.json"));
   const reads = (id: EditionId) => withEdition(mcpEdition(editionInput.parse(id), "server"), async () => {
@@ -180,6 +190,7 @@ test("MCP, schemas and commands share the edition of each concurrent request, wi
   expect(editionInput.safeParse("desktop").success).toBe(false);
 });
 
+// SPECSFY: SPEC-0023 AC-006 US-002 FR-002
 test("the CLI refuses an incompatible edition before touching the saved choice and reports the host", () => {
   const home = mkdtempSync(join(tmpdir(), "sv-platform-"));
   try {
@@ -221,6 +232,7 @@ test.skipIf(process.platform !== "linux")("edition shows only the saved edition,
   }
 });
 
+// SPECSFY: SPEC-0023 AC-005 US-002 FR-002
 test("the WSL edition sends the Linux stack commands to setupvibe remote inside the distribution", async () => {
   const { dispatch } = await import("../core/run.ts");
   const { spyOn } = await import("bun:test");

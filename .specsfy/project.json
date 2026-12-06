@@ -1,0 +1,23 @@
+{
+  "schema": "specsfy.project/1",
+  "flow": "classic",
+  "phase": null,
+  "origin": "existing",
+  "stack": {
+    "backend": null,
+    "frontend": null,
+    "styling": null,
+    "kits": []
+  },
+  "mvp": {
+    "mode": "skipped",
+    "file": "MVP.md",
+    "completedAt": null
+  },
+  "mockup": {
+    "approvedAt": null,
+    "approvedBy": null,
+    "note": null
+  },
+  "history": []
+}

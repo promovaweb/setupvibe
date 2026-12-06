@@ -82,6 +82,7 @@ describe("plans per edition", () => {
     }
   });
 
+  // SPECSFY: SPEC-0011 AC-013 US-004 FR-004
   test("Homebrew tells cask from formula when installing and removing", () => {
     using dir = profile();
     const items = [item("docker"), item("media-tools")];
@@ -105,6 +106,7 @@ describe("plans per edition", () => {
     expect(() => nativeInstallCmd("windows", ["git"])).toThrow("No native package manager for windows");
   });
 
+  // SPECSFY: SPEC-0015 AC-002 US-001 FR-001 NFR-001
   test("Omarchy installs and removes the same PHP in the isolated mise folder", () => {
     using dir = profile();
     const php = item("php", omarchy);
@@ -237,6 +239,7 @@ describe("downloads with a local transport and a simulated runner", () => {
     expect(network).toHaveBeenCalledTimes(1);
   });
 
+  // SPECSFY: SPEC-0024 AC-002 US-001 FR-001 NFR-001
   test("mise without an embedded hash needs the binary name and digest in the release list", async () => {
     using dir = profile();
     const mise = { ...item("mise"), version: "2099.1.0" };
@@ -261,6 +264,7 @@ describe("downloads with a local transport and a simulated runner", () => {
     expect(network.mock.calls.map(c => c[0])).toEqual([`${base}/${name}`, list, `${base}/${name}`, list]);
   });
 
+  // SPECSFY: SPEC-0015 AC-008 US-003 FR-003
   test("Composer checks SHA-384, expands the arguments and reports the last PHP error line", async () => {
     using dir = profile();
     const composer = item("composer");
@@ -287,6 +291,7 @@ describe("downloads with a local transport and a simulated runner", () => {
     expect(existsSync(join(dir.home, "cache", "downloads", sha384))).toBe(false);
   });
 
+  // SPECSFY: SPEC-0015 AC-009 US-003 FR-003
   test("a Unix installer without a digest uses bash when the interpreter lookup fails", async () => {
     using dir = profile();
     using noCache = withEnv("SETUPVIBE_CACHE_DIR");
@@ -325,6 +330,7 @@ describe("downloads with a local transport and a simulated runner", () => {
     expect(commands).toEqual([{ argv: [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script], unsetEnv: ["PSModulePath"] }]);
   });
 
+  // SPECSFY: SPEC-0024 AC-003 US-001 FR-001 NFR-001
   test("the download retries a transport error and HTTP 503 before returning the content", async () => {
     const url = "https://example.invalid/package";
     let attempts = 0;
@@ -340,6 +346,7 @@ describe("downloads with a local transport and a simulated runner", () => {
     expect(network.mock.calls.map(c => c[0])).toEqual([url, url, url]);
   });
 
+  // SPECSFY: SPEC-0024 AC-003 US-001 FR-001 NFR-001
   test("HTTP 404 ends at once and HTTP 502 keeps the status after the last attempt", async () => {
     const url = "https://example.invalid/installer";
     let status = 404;
@@ -354,6 +361,7 @@ describe("downloads with a local transport and a simulated runner", () => {
   });
 });
 
+// SPECSFY: SPEC-0011 AC-001 US-001 FR-001 NFR-001
 test("the Windows check adds the user and machine PATH and expands only known variables", () => {
   using dir = profile();
   using local = withEnv("LOCALAPPDATA");
@@ -398,6 +406,7 @@ test("the plan uses the session profile for default targets and keeps absolute p
   ]);
 });
 
+// SPECSFY: SPEC-0015 AC-009 US-003 FR-003
 test("the Unix check keeps both managed folders even without an inherited PATH", () => {
   using dir = profile();
   using noPath = withEnv("PATH");

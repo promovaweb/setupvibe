@@ -175,7 +175,7 @@ passarão a usar. Depois grava a nova preferência.
 #### Sintaxe
 
 ```bash
-setupvibe edition set <edition>
+setupvibe edition set <edition> [options]
 ```
 
 #### Argumentos e options
@@ -188,7 +188,11 @@ setupvibe edition set <edition>
 
 ##### Opções
 
-Nenhuma.
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o que mudaria sem gravar nada. |
+
+Com `--dry-run`, o comando aplica as mesmas recusas, responde `data.dryRun: true` e não grava o arquivo.
 
 #### Saída
 
@@ -235,6 +239,10 @@ setupvibe edition set linux --json
 
 ```bash
 setupvibe edition set server --json
+```
+
+```bash
+setupvibe edition set server --dry-run --json
 ```
 
 ### `{{bin}} tui`
@@ -844,14 +852,16 @@ versão do SetupVibe.
 #### Sintaxe
 
 ```bash
-{{bin}} update [--dry-run] [--verbose] [--cache-dir <dir>] [--ca-file <file>]
+{{bin}} update [items...] [--dry-run] [--verbose] [--cache-dir <dir>] [--ca-file <file>]
 ```
 
 #### Argumentos e options
 
 ##### Argumentos posicionais
 
-Nenhum.
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto, um ou mais | todos os itens desatualizados | não | R, M, W, O, L, S | IDs dos itens a atualizar; sem eles, atualiza todos os selecionados cuja versão fixada mudou. Um ID já em dia ou fora da seleção é informado e ignorado. A TUI e a web usam esta forma com os itens marcados. |
 
 ##### Opções
 
@@ -2557,6 +2567,2012 @@ TOKEN=$({{bin}} swarm token) && ssh worker {{bin}} auto --join "$TOKEN" --advert
 {{bin}} swarm token --json   # envelope com papel e token
 ```
 
+### `{{bin}} service`
+
+Agrupa o serviço do SetupVibe: um processo de longa duração com servidor HTTP em `service.host:service.port` (padrão `0.0.0.0:7373`), coleta de estatísticas do sistema a cada minuto (e do Docker quando o acesso estiver ligado), sete dias de histórico em `service.db` e a base da interface web. `run` sobe o serviço em primeiro plano, `install` e `uninstall` cuidam da unit do systemd, `status` e `url` mostram o estado e os endereços. Só existe nas edições Remote, Server, Linux e Omarchy.
+
+#### Sintaxe
+
+```bash
+{{bin}} service <run|install|uninstall|status|url> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
+
+#### Saída
+
+Depende do subcommand. Consulte `service run`, `service install`, `service uninstall`, `service status` e `service url`.
+
+#### Efeitos persistentes
+
+`service run` grava `~/.setupvibe/service.db`, `~/.setupvibe/service.lock` e `~/.setupvibe/logs/service.log`; `service install` grava `/etc/systemd/system/setupvibe.service`.
+
+#### Permissões
+
+`run`, `status` e `url` rodam como o usuário da edição. `install` e `uninstall` mexem no systemd. Na Server o processo já é root e os passos rodam sem sudo.
+
+#### Recusas e exit codes
+
+Subcommand inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Sem TLS próprio: use o serviço atrás do Tailscale ou de um proxy, ou grave `service.host` como `127.0.0.1` para acesso só local. macOS, Windows e WSL não têm o serviço. A unit do systemd só é conferida por completo numa máquina real com systemd.
+
+#### Exemplos
+
+```bash
+{{bin}} service run --port 8282   # sobe o serviço em primeiro plano numa porta escolhida
+```
+
+```bash
+{{bin}} service install --dry-run   # mostra a unit e os passos sem gravar
+```
+
+```bash
+{{bin}} service status --json   # unit, endereço, fontes e banco em JSON
+```
+
+```bash
+{{bin}} service url   # endereços para abrir no navegador
+```
+
+```bash
+{{bin}} service uninstall --yes   # para e remove a unit, mantendo o histórico
+```
+
+### `{{bin}} service run`
+
+Roda o serviço em primeiro plano: servidor HTTP, coletor de estatísticas e banco. A option global `--service` faz o mesmo (`{{bin}} --service`). É o command que a unit do systemd executa.
+
+#### Sintaxe
+
+```bash
+{{bin}} service run [--host <address>] [--port <number>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--host` `<address>` | – | texto | chave `service.host` (`0.0.0.0`) | não | R, O, L, S | Endereço em que o serviço escuta; vence a chave `service.host`. |
+| `--port` `<number>` | – | inteiro de 1 a 65535 | chave `service.port` (`7373`) | não | R, O, L, S | Porta TCP; vence a chave `service.port`. |
+
+#### Saída
+
+Avisa no stderr o endereço em que escuta e grava uma linha JSON por evento no stdout (para o journald) e em `logs/service.log`. `GET /healthz` responde `{"ok":true,"data":{"status":"ok"}}` sem versão, edição, máquina ou caminho; rota não registrada responde 404 com `{"ok":false,"error":{"code":"not_found","message":"Not found."}}`. Ao parar, `data` traz `stopped`, `host` e `port`. A API HTTP fica em `/api/v1/` (spec 0031), toda atrás da sessão ou da chave de API: leitura do sistema (`/system`), dos módulos da TUI da edição (`/modules`, `/inventory`, `/users`, `/doctor`, `/logs`, `/tailscale`, `/machine`, `/qemu` só na Omarchy, `/tailscale/netcheck` e a ficha de uma conta em `/users/:name`), resumo (`/overview`), estatísticas (`/stats/live`, `/stats/history` com `metric`, `from`, `to` e `step`, `/disks`, `/directories`), Docker (`/docker/info`, `/docker/containers`, `/docker/services`, `/docker/networks`, `/docker/volumes`, `/docker/images`, só com o acesso ao Docker ligado) e operações (`POST /operations` planeja com `--dry-run` e executa com `confirm` e o `plan_id` do plano, `GET /operations`, `GET` e `DELETE /operations/:id`; só os commands com ação na tabela de paridade entre a TUI e a web passam, os demais recebem 403 `command_not_allowed`, e a senha de `user create` vai no campo `stdin_secret`, só com sessão, direto ao stdin do command, sem ser gravada). As Configurações ficam em `/api/v1/settings`, com a chave da API em `/settings/api-key` e a URL do MCP em `/settings/mcp-url`, só com sessão. Os tópicos `stats`, `docker`, `operations` e `overview` saem pelo WebSocket `/api/v1/live` e pelo SSE `/api/v1/events`. `GET /api/v1/openapi.json` traz o documento OpenAPI 3.1 das rotas da edição. Toda resposta usa o envelope `{"ok":true,"data":...}` ou `{"ok":false,"error":{"code","message","details"}}`.
+
+Senha do sudo pela web (spec 0036): nesta edição o serviço roda como root, então o plano traz `plan.sudo.passwordless` igual a `true` (`required` diz se o plano roda algo com sudo; no `--dry-run --json` dos commands, o campo `sudoRequired`) e a web não pede senha. Um `sudo_secret` enviado é ignorado sem validação, com `notices: ["sudo_secret_ignored"]` na resposta; com a chave da API ou pelo MCP, o campo recebe 403 `session_required`. `GET /api/v1/settings` traz `connection` com `secure` e `reason` (`https` por proxy local, `loopback`, `tailnet` ou `plain`).
+
+#### Efeitos persistentes
+
+Cria `~/.setupvibe/service.db` (SQLite em WAL, modo 0600, migrations em `schema_migrations`), grava uma amostra por minuto em `samples`, `disk_samples` e `net_samples`, os dados do Docker em `docker_samples` e `container_samples` quando o acesso estiver ligado, tamanhos a cada 10 minutos em `size_measurements` (volumes, imagens e cache do Docker e os diretórios de `service.directories`) e as transições das fontes em `collector_events`. As operações pedidas pela API ficam em `operations` e seus eventos em `operation_events` (migration 0003), com o ator (`session`, `key:<prefixo>` ou `mcp`), e cada passo grava `operation_planned`, `operation_started`, `operation_finished` ou `operation_refused` no log, sem argumentos nem credenciais. Apaga sozinho o que passa de 7 dias. Segura `~/.setupvibe/service.lock` enquanto roda e grava `~/.setupvibe/logs/service.log` (0600, gira aos 10 MiB mantendo 3 arquivos).
+
+#### Permissões
+
+Roda como root (a Server roda como root). Não pede sudo. O socket do Docker só é aberto com o acesso habilitado.
+
+#### Recusas e exit codes
+
+Chave `service.host`, `service.port` ou `service.directories` inválida, banco de esquema mais novo que o binário ou banco corrompido: `CONFIG` (3). Porta ocupada ou endereço que não existe na máquina: `NETWORK_OR_API` (5), com host e porta na mensagem. Outro serviço vivo segura `service.lock`: `LOCKED` (30), com o PID dono. SIGTERM ou Ctrl+C param o serviço com checkpoint do banco e saída 0.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A API só executa os commands do catálogo fechado da edição, um por vez, sempre pelo próprio binário com `--json`; `tui`, `mcp`, `service`, `completion`, `credentials`, `config` e `edition` ficam fora, e `tailscale login` e `qemu vm console` ficam só no terminal. Atende até 32 clientes ao vivo; plano vale 10 minutos; histórico de 7 dias. Sem TLS próprio. O serviço nunca apaga o banco: para zerar o histórico, pare o serviço e remova `service.db` à mão.
+
+#### Exemplos
+
+```bash
+{{bin}} service run   # escuta no endereço das chaves (padrão 0.0.0.0:7373)
+```
+
+```bash
+{{bin}} service run --host 127.0.0.1 --port 8282   # só local, numa porta escolhida
+```
+
+```bash
+{{bin}} --service   # mesmo efeito de service run
+```
+
+```bash
+{{bin}} service run --json   # resultado final em JSON ao parar
+```
+
+```bash
+{{bin}} service run --host 0.0.0.0 --port 7474   # escuta em todas as interfaces na porta 7474
+```
+
+### `{{bin}} service install`
+
+Instala a unit `setupvibe.service` do systemd, habilita no boot e inicia o serviço.
+
+#### Sintaxe
+
+```bash
+{{bin}} service install [--dry-run] [--yes]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra a unit e os passos sem gravar nada nem rodar `systemctl`. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pede confirmação; obrigatório sem terminal. |
+
+#### Saída
+
+Com `--dry-run`, o conteúdo de `/etc/systemd/system/setupvibe.service` e os passos numerados; `data` traz `dryRun`, `unit` (`path`, `content`), `user`, `address`, `urls` e `steps`. Na execução, cada passo com ✓ ou ✗ e os endereços de `service url`; `data` traz `log` e `results`.
+
+#### Efeitos persistentes
+
+Grava `/etc/systemd/system/setupvibe.service` com modo 0644 (por arquivo temporário e `mv`, sem unit pela metade): `User=` é root (a Server roda como root), `ExecStart=` é o caminho absoluto do binário seguido de `<edição> service run`, `Restart=always`, `RestartSec=5` e `WantedBy=multi-user.target`. Roda `systemctl daemon-reload` e `systemctl enable --now setupvibe.service`. A unit não carrega segredo.
+
+#### Permissões
+
+Na Server o processo já é root e os passos rodam sem sudo.
+
+#### Recusas e exit codes
+
+Sistema sem systemd (sem `/run/systemd/system`, como um contêiner ou o WSL 1): `UNSUPPORTED_SYSTEM` (11), com a sugestão de `service run` em primeiro plano. Sudo com senha sem terminal: `SUDO_PASSWORD` (13), antes de gravar qualquer arquivo. Passo com falha: `PARTIAL` (10). Sem `--yes` fora de um terminal: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Uma unit por máquina. Depois de `upgrade` no mesmo caminho, basta reiniciar o serviço (`sudo systemctl restart setupvibe.service`). O teste automático não tem systemd como PID 1: confira a instalação numa máquina real.
+
+#### Exemplos
+
+```bash
+{{bin}} service install --dry-run   # mostra a unit e os passos
+```
+
+```bash
+{{bin}} service install --dry-run --json   # plano no envelope JSON
+```
+
+```bash
+{{bin}} service install   # pergunta antes de instalar
+```
+
+```bash
+{{bin}} service install --yes   # instala e inicia sem perguntar
+```
+
+```bash
+{{bin}} service install --yes && {{bin}} service status   # instala e confere o estado
+```
+
+### `{{bin}} service uninstall`
+
+Para e remove a unit do systemd. `service.db`, a conta e as chaves continuam no diretório de estado.
+
+#### Sintaxe
+
+```bash
+{{bin}} service uninstall [--dry-run] [--yes]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra os passos sem mudar nada. |
+| `--yes` | `-y` | flag | `false` | não | R, O, L, S | Não pede confirmação; obrigatório sem terminal. |
+
+#### Saída
+
+Cada passo com ✓ ou ✗ e o caminho do banco preservado. Sem unit, avisa que não havia o que remover. `data` traz `unit`, `installed` e `database`; na execução, `log` e `results`.
+
+#### Efeitos persistentes
+
+Roda `systemctl disable --now setupvibe.service`, apaga `/etc/systemd/system/setupvibe.service` e roda `systemctl daemon-reload`. Não apaga `~/.setupvibe/service.db` nem os dados da conta.
+
+#### Permissões
+
+Na Server o processo já é root e os passos rodam sem sudo.
+
+#### Recusas e exit codes
+
+Sem unit instalada: sai com 0 sem rodar nenhum `systemctl` que muda estado. Sistema sem systemd: `UNSUPPORTED_SYSTEM` (11). Sudo com senha sem terminal: `SUDO_PASSWORD` (13). Passo com falha: `PARTIAL` (10).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Para zerar o histórico, remova `~/.setupvibe/service.db` à mão depois de desinstalar.
+
+#### Exemplos
+
+```bash
+{{bin}} service uninstall --dry-run   # mostra o que seria desfeito
+```
+
+```bash
+{{bin}} service uninstall --yes   # para e remove a unit
+```
+
+```bash
+{{bin}} service uninstall --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} service uninstall   # pergunta antes de remover
+```
+
+```bash
+{{bin}} service uninstall --yes && {{bin}} service status   # remove e confere que a unit sumiu
+```
+
+### `{{bin}} service status`
+
+Mostra a unit, o endereço, o último ciclo de coleta, o estado de cada fonte e o banco.
+
+#### Sintaxe
+
+```bash
+{{bin}} service status
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto em seções: serviço, fontes (`✓ ok`, `! unavailable`, `- disabled`, `✗ error`) e banco. `data` traz `unit` (`installed`, `active`, `enabled`, `pid`, `path`), `running` (PID do processo que segura `service.lock`), `address` (`host`, `port`), `lastCollectionAt`, `schemaVersion`, `sources` (`system`, `docker`, `sizes`, `database`, cada uma com `status` e `message`) e `database` (`path`, `exists`, `sizeBytes`, `tables` com as linhas de cada tabela). Enquanto a conta do serviço não existe, `data` traz também `setupRequired: true` e `setupCode` (o código de configuração em dois grupos); com a conta criada, `setupRequired` vale `false` e `setupCode` some. Com a conta criada, `data` traz também `api.enabled`, `docker.enabled`, `apiKey` (`exists` e o `prefix` de 8 caracteres) e `mcpUrl` (`enabled` e `prefix`); nem a chave nem o hash da URL aparecem.
+
+#### Efeitos persistentes
+
+Nenhum. Abre `service.db` só para leitura.
+
+#### Permissões
+
+Nenhuma especial; consulta o systemd sem sudo.
+
+#### Recusas e exit codes
+
+Chave `service.host` ou `service.port` inválida, ou banco corrompido: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O estado das fontes vem do último evento gravado pelo serviço; com o serviço parado, mostra o que valia quando ele parou.
+
+#### Exemplos
+
+```bash
+{{bin}} service status   # resumo em texto
+```
+
+```bash
+{{bin}} service status --json   # estado completo em JSON
+```
+
+```bash
+{{bin}} service status --json | jq .data.sources   # só o estado das fontes
+```
+
+```bash
+{{bin}} service status --no-color   # texto sem cores
+```
+
+```bash
+{{bin}} service status --json | jq .data.database.sizeBytes   # tamanho do banco
+```
+
+### `{{bin}} service url`
+
+Lista os endereços para abrir o serviço: um por interface útil, marcando o do Tailscale.
+
+#### Sintaxe
+
+```bash
+{{bin}} service url
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Uma linha por endereço `http://<ip>:<porta>` com o nome da interface e `Tailscale` quando for o caso. Nunca lista `0.0.0.0`, loopback ou interfaces de contêiner (`docker*`, `br-*`, `veth*`). Com `service.host` específico, lista só esse endereço. `data` traz `address` e `urls` (`url`, `interface`, `tailscale`).
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma especial.
+
+#### Recusas e exit codes
+
+Chave `service.host` ou `service.port` inválida: `CONFIG` (3).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Lista só IPv4. Não confere se o serviço está de pé: use `service status`.
+
+#### Exemplos
+
+```bash
+{{bin}} service url   # endereços em texto
+```
+
+```bash
+{{bin}} service url --json   # endereços em JSON
+```
+
+```bash
+{{bin}} service url --json | jq -r '.data.urls[] | select(.tailscale) | .url'   # só o endereço do Tailscale
+```
+
+```bash
+{{bin}} config set service.port 8080 && {{bin}} service url   # troca a porta e lista de novo
+```
+
+```bash
+{{bin}} service url --no-color   # texto sem cores
+```
+
+### `{{bin}} service reset-password`
+
+Define uma nova senha para a conta do serviço pelo terminal da máquina e encerra todas as sessões abertas na interface web. É a recuperação de acesso quando a senha foi esquecida.
+
+#### Sintaxe
+
+```bash
+{{bin}} service reset-password [--password-stdin]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--password-stdin` | – | booleano | desligado | não | R, O, L, S | Lê a nova senha da primeira linha do stdin, em vez de perguntar duas vezes no terminal. |
+
+#### Saída
+
+Num terminal, pergunta a nova senha duas vezes, sem eco. Ao terminar, mostra quantas sessões foram encerradas. `data` traz `sessionsRevoked`. A senha nunca aparece na saída, no log nem em `--json`.
+
+#### Efeitos persistentes
+
+Grava o novo hash argon2id em `~/.setupvibe/service.db` (tabela `account`), apaga todas as linhas de `sessions` e registra `password_reset_cli` em `auth_events` e em `~/.setupvibe/logs/service.log`. Estatísticas, configurações do serviço e a chave da API continuam como estavam.
+
+#### Permissões
+
+Rode como o usuário que roda o serviço, dono de `service.db` (root na edição Server). O terminal da máquina é a prova de posse: não há pergunta pela senha antiga.
+
+#### Recusas e exit codes
+
+- Nenhuma conta criada ainda (ou `service.db` ausente): `NOT_FOUND` (6). Suba o serviço e crie a conta com o código de configuração.
+- Sem terminal e sem `--password-stdin`, as duas senhas digitadas diferentes ou senha fora da regra de 12 a 256 caracteres: `USAGE` (2). Nada muda.
+- `service.db` sem permissão de escrita para o usuário: `PERMISSION` (7).
+- `service.db` com esquema mais novo que o binário ou corrompido: `CONFIG` (3). O arquivo não é alterado.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Há uma única conta por instalação; o command não troca o nome de usuário. Com o serviço rodando, a troca vale na hora (o banco usa WAL) e a próxima requisição de qualquer sessão recebe 401.
+
+#### Exemplos
+
+```bash
+{{bin}} service reset-password   # pede a nova senha duas vezes, sem eco
+```
+
+```bash
+printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin   # lê a senha de uma linha do stdin
+```
+
+```bash
+printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin --json   # envelope com data.sessionsRevoked
+```
+
+```bash
+{{bin}} service reset-password && {{bin}} service status   # troca a senha e confere o serviço
+```
+
+```bash
+{{bin}} service reset-password --help   # options e exit codes
+```
+
+### `{{bin}} service mcp-url`
+
+Mostra, gera ou revoga a URL do MCP por HTTP, o endereço `/mcp/<hash>` em que o serviço atende clientes MCP remotos com as mesmas tools do `mcp` por stdio, mais estatísticas e, com o acesso ao Docker ligado, Docker. O hash da URL é a única credencial.
+
+#### Sintaxe
+
+```bash
+{{bin}} service mcp-url [--rotate | --revoke]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--rotate` | – | booleano | desligado | não | R, O, L, S | Gera uma URL nova e a mostra uma única vez; a anterior deixa de funcionar na requisição seguinte. |
+| `--revoke` | – | booleano | desligado | não | R, O, L, S | Apaga a URL; todo endereço `/mcp/` responde 404 até uma nova ser gerada. |
+
+#### Saída
+
+Sem options, mostra se o MCP por HTTP está ligado, os 8 primeiros caracteres do hash, quando a URL foi gerada e quando foi usada pela última vez. `data` traz `enabled`, `prefix`, `created_at` e `last_used_at`. Com `--rotate`, mostra a URL completa (`http://<endereço>:<porta>/mcp/<hash de 43 caracteres>`, com o endereço do Tailscale quando houver) e `data.url`. Essa é a única vez que o hash aparece. Com `--revoke`, `data.revoked` diz se havia URL. O digest nunca aparece.
+
+#### Efeitos persistentes
+
+`--rotate` grava em `~/.setupvibe/service.db` (tabela `credentials`, tipo `mcp_url`) o digest SHA-256 de 32 bytes aleatórios, os 8 primeiros caracteres e a data; o hash não é gravado. `--revoke` apaga essa linha. O serviço lê a linha a cada requisição, então a troca e a revogação valem na hora, com o serviço rodando. Sem options, nada muda.
+
+#### Permissões
+
+Rode como o usuário que roda o serviço, dono de `service.db` (root na edição Server). Quem tem a URL tem o controle da máquina pelas tools do MCP: guarde-a como uma senha.
+
+#### Recusas e exit codes
+
+- `--rotate` junto com `--revoke`: `USAGE` (2). Nada muda.
+- `service.db` sem permissão de escrita para o usuário: `PERMISSION` (7).
+- `service.db` com esquema mais novo que o binário ou corrompido: `CONFIG` (3). O arquivo não é alterado.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Há uma URL por instalação. O MCP por HTTP só responde enquanto o serviço roda (`service run` ou a unidade do systemd) e só `POST`, sem sessão. Cinco hashes errados do mesmo IP em 15 minutos fazem esse IP receber 429 em `/mcp/`, sem afetar o login da web. Uma tool que instala ou remove algo segue o contrato `dry_run` e `confirm` do stdio e fica registrada como operação com o ator `mcp`. O log de acesso mostra `/mcp/***`.
+
+#### Exemplos
+
+```bash
+{{bin}} service mcp-url   # mostra se o MCP por HTTP está ligado e o prefixo da URL
+```
+
+```bash
+{{bin}} service mcp-url --rotate   # gera a URL e a mostra uma única vez
+```
+
+```bash
+{{bin}} service mcp-url --rotate --json | jq -r .data.url   # só a URL, para colar no cliente MCP
+```
+
+```bash
+{{bin}} service mcp-url --revoke   # desliga o MCP por HTTP
+```
+
+```bash
+{{bin}} service mcp-url --json   # estado em JSON, sem o hash
+```
+
+### `{{bin}} service api-key`
+
+Agrupa a chave da API do serviço: `create` gera a chave `svk_...` e a mostra uma única vez, `revoke` a apaga. É o mesmo par de ações das Configurações da TUI e da interface web, pelo terminal da máquina.
+
+#### Sintaxe
+
+```bash
+{{bin}} service api-key <create|revoke> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
+
+#### Saída
+
+Depende do subcommand. Consulte `service api-key create` e `service api-key revoke`.
+
+#### Efeitos persistentes
+
+Os subcommands gravam a tabela `credentials` de `~/.setupvibe/service.db` e os eventos `api_key_created` e `api_key_revoked` em `auth_events` e em `~/.setupvibe/logs/service.log`.
+
+#### Permissões
+
+Rode como o usuário que roda o serviço, dono de `service.db` (root na edição Server).
+
+#### Recusas e exit codes
+
+Subcommand inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Há uma única chave por instalação. A API só aceita a chave enquanto a permissão da API estiver ligada (`service settings --api on`).
+
+#### Exemplos
+
+```bash
+{{bin}} service api-key create   # gera a chave e a mostra uma vez
+```
+
+```bash
+{{bin}} service api-key create --dry-run   # diz se haveria troca, sem gravar
+```
+
+```bash
+{{bin}} service api-key revoke   # revoga a chave atual
+```
+
+```bash
+{{bin}} service api-key create --json | jq -r .data.key   # só a chave, para guardar num cofre
+```
+
+```bash
+{{bin}} service api-key --help   # lista os subcommands
+```
+
+### `{{bin}} service api-key create`
+
+Gera a chave da API do serviço (`svk_` seguido de 32 bytes aleatórios) e a mostra uma única vez. A chave anterior para de funcionar na hora.
+
+#### Sintaxe
+
+```bash
+{{bin}} service api-key create [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra se haveria troca de chave e o prefixo da atual, sem gravar. |
+
+#### Saída
+
+Em texto, mostra a chave, o aviso de que ela não aparece de novo e o command para revogá-la. `data` traz `key`, `prefix` (8 caracteres), `createdAt` e `replaced`. Com `--dry-run`, `data` traz `dryRun` e `replaces` (o prefixo da chave atual ou `null`). A chave aparece só nesta saída: nunca no log, em `service status` nem nas Configurações.
+
+#### Efeitos persistentes
+
+Grava em `credentials` de `~/.setupvibe/service.db` só o SHA-256 da chave e os 8 primeiros caracteres, apagando a chave anterior, e registra `api_key_created` com o prefixo em `auth_events` e em `~/.setupvibe/logs/service.log`. `--dry-run` não grava nada.
+
+#### Permissões
+
+Rode como o usuário que roda o serviço, dono de `service.db` (root na edição Server). O terminal da máquina é a prova de posse: não há pergunta pela senha.
+
+#### Recusas e exit codes
+
+- Nenhuma conta criada ainda (ou `service.db` ausente): `NOT_FOUND` (6). Suba o serviço e crie a conta com o código de configuração.
+- `service.db` sem permissão de escrita para o usuário: `PERMISSION` (7).
+- `service.db` com esquema mais novo que o binário ou corrompido: `CONFIG` (3). O arquivo não é alterado.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Guarde a chave como uma senha: não há como mostrá-la de novo, só gerar outra. Com o serviço rodando, a troca vale na próxima requisição (o banco usa WAL). Cinco chaves erradas do mesmo IP em 15 minutos levam a 429 `too_many_attempts` por um limite próprio, separado do login.
+
+#### Exemplos
+
+```bash
+{{bin}} service api-key create   # gera e mostra a chave
+```
+
+```bash
+{{bin}} service api-key create --dry-run   # prévia sem gravar
+```
+
+```bash
+{{bin}} service api-key create --json   # envelope com data.key e data.prefix
+```
+
+```bash
+{{bin}} service api-key create --json | jq -r .data.key   # só a chave
+```
+
+```bash
+{{bin}} service api-key create && {{bin}} service settings --api on   # gera a chave e liga a API
+```
+
+### `{{bin}} service api-key revoke`
+
+Revoga a chave da API do serviço. Requisições com a chave antiga passam a receber 401 `invalid_key` na hora. Repetir o command não muda nada.
+
+#### Sintaxe
+
+```bash
+{{bin}} service api-key revoke [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra se há chave a revogar e o prefixo dela, sem apagar. |
+
+#### Saída
+
+Em texto, confirma a revogação ou avisa que não havia chave. `data` traz `revoked` (`true` quando apagou, `false` quando não havia chave). Com `--dry-run`, `data` traz `dryRun` e `revokes` (o prefixo ou `null`).
+
+#### Efeitos persistentes
+
+Apaga a linha `api_key` de `credentials` em `~/.setupvibe/service.db` e registra `api_key_revoked` em `auth_events` e em `~/.setupvibe/logs/service.log`, só quando havia chave. `--dry-run` não grava nada.
+
+#### Permissões
+
+Rode como o usuário que roda o serviço, dono de `service.db` (root na edição Server). O terminal da máquina é a prova de posse: não há pergunta pela senha.
+
+#### Recusas e exit codes
+
+- Nenhuma conta criada ainda (ou `service.db` ausente): `NOT_FOUND` (6). Suba o serviço e crie a conta com o código de configuração.
+- `service.db` sem permissão de escrita para o usuário: `PERMISSION` (7).
+- `service.db` com esquema mais novo que o binário ou corrompido: `CONFIG` (3). O arquivo não é alterado.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Revogar não desliga a permissão da API: a interface web segue pela sessão e uma chave nova volta a funcionar logo depois de criada.
+
+#### Exemplos
+
+```bash
+{{bin}} service api-key revoke   # revoga a chave
+```
+
+```bash
+{{bin}} service api-key revoke --dry-run   # mostra o prefixo que seria revogado
+```
+
+```bash
+{{bin}} service api-key revoke --json   # envelope com data.revoked
+```
+
+```bash
+{{bin}} service api-key revoke && {{bin}} service status   # revoga e confere o estado
+```
+
+```bash
+{{bin}} service api-key revoke --help   # options e exit codes
+```
+
+### `{{bin}} service settings`
+
+Mostra ou muda as duas permissões do serviço, as mesmas das Configurações da TUI e da interface web: se a API aceita a chave e se o serviço pode abrir o socket do Docker. Também diz se o socket abre para o usuário do serviço.
+
+#### Sintaxe
+
+```bash
+{{bin}} service settings [--api <on|off>] [--docker <on|off>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--api` | – | `on`, `off` | mantém o valor atual | não | R, O, L, S | Liga ou desliga a API (requisições com a chave). |
+| `--docker` | – | `on`, `off` | mantém o valor atual | não | R, O, L, S | Liga ou desliga o acesso ao socket do Docker. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o resultado e o que mudaria, sem gravar. |
+
+#### Saída
+
+Em texto, mostra a tabela com API, acesso ao Docker e socket do Docker. `data` traz `apiEnabled`, `dockerEnabled`, `docker.socketAccessible` (com `docker.hint` quando o socket não abre) e `changed`, a lista dos campos alterados. Com `--dry-run`, `data` traz também `dryRun`.
+
+#### Efeitos persistentes
+
+Com `--api` ou `--docker`, grava `api.enabled` e `docker.enabled` em `service_settings` de `~/.setupvibe/service.db` e registra um `settings_changed` por campo em `auth_events` e em `~/.setupvibe/logs/service.log`. Sem essas options ou com `--dry-run`, só lê.
+
+#### Permissões
+
+Rode como o usuário que roda o serviço, dono de `service.db` (root na edição Server). O terminal da máquina é a prova de posse: não há pergunta pela senha.
+
+#### Recusas e exit codes
+
+- Valor de `--api` ou `--docker` diferente de `on` e `off`: `USAGE` (2). Nada muda.
+- Nenhuma conta criada ainda (ou `service.db` ausente): `NOT_FOUND` (6). Suba o serviço e crie a conta com o código de configuração.
+- `service.db` sem permissão de escrita para o usuário: `PERMISSION` (7).
+- `service.db` com esquema mais novo que o binário ou corrompido: `CONFIG` (3). O arquivo não é alterado.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O serviço em execução aplica a mudança na próxima requisição; as estatísticas do Docker voltam na próxima coleta. Ligar o Docker sem o socket acessível grava a escolha, e `socketAccessible` fica falso até o usuário do serviço entrar no grupo `docker`.
+
+#### Exemplos
+
+```bash
+{{bin}} service settings   # mostra as permissões
+```
+
+```bash
+{{bin}} service settings --api on --dry-run   # prévia de ligar a API
+```
+
+```bash
+{{bin}} service settings --api on --docker off   # liga a API e desliga o Docker
+```
+
+```bash
+{{bin}} service settings --docker on --json   # envelope com data.docker.socketAccessible
+```
+
+```bash
+{{bin}} service settings --json | jq .data.apiEnabled   # só o estado da API
+```
+
+### `{{bin}} docker`
+
+Reúne a leitura e as ações do Docker local pela API da Engine, sem o CLI `docker`: `info`, `containers`, `services`, `networks`, `volumes`, `images` e os grupos `container`, `image`, `volume` e `network`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O grupo em si não lê a Engine; veja os subcommands.
+
+#### Exemplos
+
+```bash
+{{bin}} docker info   # leitura da Engine
+```
+
+```bash
+{{bin}} docker containers --json   # contêineres em JSON
+```
+
+```bash
+{{bin}} docker volumes   # volumes e tamanhos
+```
+
+```bash
+{{bin}} docker container stop web-1 --dry-run   # plano sem parar
+```
+
+```bash
+{{bin}} docker image remove nginx:1.27 --dry-run   # plano sem remover
+```
+
+### `{{bin}} docker info`
+
+Mostra a versão da Engine, as contagens de contêineres, imagens e volumes e o uso de disco medido pelo serviço.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker info
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto com a versão da Engine e da API negociada, os contêineres por estado (rodando, pausados, parados), as imagens, os volumes e o uso de disco. `data` traz `version`, `api_version`, `containers` (`running`, `paused`, `stopped`), `images`, `volumes` e `disk` com os tamanhos da última medição do serviço.
+
+#### Efeitos persistentes
+
+Nenhum. Lê a Engine pelo socket e, para os tamanhos, o banco do serviço só para leitura.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os dados valem para o momento da leitura. CPU e memória vêm da última amostra do serviço; sem o serviço rodando, aparecem como `-`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker info   # resumo da Engine
+```
+
+```bash
+{{bin}} docker info --json   # resumo em JSON
+```
+
+```bash
+{{bin}} docker info --json | jq .data.version   # só a versão
+```
+
+```bash
+{{bin}} docker info --json | jq .data.containers   # contêineres por estado
+```
+
+```bash
+{{bin}} docker info --no-color   # texto sem cores
+```
+
+### `{{bin}} docker containers`
+
+Lista os contêineres com ID curto, nome, imagem, estado, situação, portas, CPU, memória e criação.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker containers
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Tabela com `ID`, `NAME`, `IMAGE`, `STATE`, `STATUS`, `PORTS` (`8080→80/tcp`), `CPU`, `MEMORY` e `CREATED`. `data` é a lista com `id`, `short_id`, `name`, `image`, `state`, `status`, `ports` (`ip`, `private`, `public`, `type`), `cpu_percent`, `mem_bytes` e `created`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê a Engine pelo socket e, para os tamanhos, o banco do serviço só para leitura.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os dados valem para o momento da leitura. CPU e memória vêm da última amostra do serviço; sem o serviço rodando, aparecem como `-`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker containers   # todos os contêineres
+```
+
+```bash
+{{bin}} docker containers --json   # lista em JSON
+```
+
+```bash
+{{bin}} docker containers --json | jq -r '.data[] | select(.state == "running") | .name'   # só os que estão rodando
+```
+
+```bash
+{{bin}} docker containers --json | jq '.data | length'   # quantos contêineres
+```
+
+```bash
+{{bin}} docker containers --no-color   # tabela sem cores
+```
+
+### `{{bin}} docker services`
+
+Lista os serviços do Swarm com modo, réplicas e imagem; fora de um manager do Swarm, a lista sai vazia.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker services
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Tabela com `NAME`, `MODE`, `REPLICAS` e `IMAGE`. `data` é a lista com `id`, `name`, `mode` (`replicated` ou `global`), `replicas` (`null` no modo global) e `image`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê a Engine pelo socket e, para os tamanhos, o banco do serviço só para leitura.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Fora de um manager do Swarm a lista sai vazia, sem erro. Os serviços não têm ações por aqui.
+
+#### Exemplos
+
+```bash
+{{bin}} docker services   # serviços do Swarm
+```
+
+```bash
+{{bin}} docker services --json   # lista em JSON
+```
+
+```bash
+{{bin}} docker services --json | jq -r '.data[] | "\(.name) \(.replicas)"'   # nome e réplicas
+```
+
+```bash
+{{bin}} docker services --json | jq '[.data[] | select(.mode == "global")]'   # só os globais
+```
+
+```bash
+{{bin}} docker services --no-color   # tabela sem cores
+```
+
+### `{{bin}} docker networks`
+
+Lista as redes com driver, escopo e contêineres ligados.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker networks
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Tabela com `ID`, `NAME`, `DRIVER`, `SCOPE` e `CONTAINERS`. `data` é a lista com `id`, `name`, `driver`, `scope` e `containers` (quantidade).
+
+#### Efeitos persistentes
+
+Nenhum. Lê a Engine pelo socket e, para os tamanhos, o banco do serviço só para leitura.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os dados valem para o momento da leitura. CPU e memória vêm da última amostra do serviço; sem o serviço rodando, aparecem como `-`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker networks   # redes da Engine
+```
+
+```bash
+{{bin}} docker networks --json   # lista em JSON
+```
+
+```bash
+{{bin}} docker networks --json | jq -r '.data[] | select(.containers == 0) | .name'   # redes sem contêineres
+```
+
+```bash
+{{bin}} docker networks --json | jq -r '.data[] | select(.driver == "overlay") | .name'   # redes overlay
+```
+
+```bash
+{{bin}} docker networks --no-color   # tabela sem cores
+```
+
+### `{{bin}} docker volumes`
+
+Lista os volumes com driver, ponto de montagem e o tamanho da última medição do serviço.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker volumes
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Tabela com `NAME`, `DRIVER`, `MOUNTPOINT`, `SIZE` e `MEASURED`. Sem medição, o tamanho aparece como `measuring`. `data` é a lista com `name`, `driver`, `mountpoint`, `size_bytes` (`null` sem medição) e `size_measured_at`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê a Engine pelo socket e, para os tamanhos, o banco do serviço só para leitura.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O tamanho vem da medição periódica do serviço (`du` dos volumes); sem o serviço instalado, os tamanhos ficam como `measuring`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker volumes   # volumes e tamanhos
+```
+
+```bash
+{{bin}} docker volumes --json   # lista em JSON
+```
+
+```bash
+{{bin}} docker volumes --json | jq -r '.data[] | select(.size_bytes == null) | .name'   # volumes ainda sem medição
+```
+
+```bash
+{{bin}} docker volumes --json | jq '[.data[].size_bytes // 0] | add'   # soma dos tamanhos medidos
+```
+
+```bash
+{{bin}} docker volumes --no-color   # tabela sem cores
+```
+
+### `{{bin}} docker images`
+
+Lista as imagens com tags, tamanho, criação e quantos contêineres usam cada uma.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker images
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Tabela com `ID`, `TAGS`, `SIZE`, `CREATED` e `IN USE`. `data` é a lista com `id`, `tags`, `size_bytes`, `created` e `in_use` (contêineres que usam a imagem, parados incluídos).
+
+#### Efeitos persistentes
+
+Nenhum. Lê a Engine pelo socket e, para os tamanhos, o banco do serviço só para leitura.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os dados valem para o momento da leitura. CPU e memória vêm da última amostra do serviço; sem o serviço rodando, aparecem como `-`.
+
+#### Exemplos
+
+```bash
+{{bin}} docker images   # imagens locais
+```
+
+```bash
+{{bin}} docker images --json   # lista em JSON
+```
+
+```bash
+{{bin}} docker images --json | jq -r '.data[] | select(.in_use == 0) | .tags[0]'   # imagens sem uso
+```
+
+```bash
+{{bin}} docker images --json | jq '[.data[].size_bytes] | add'   # espaço total das imagens
+```
+
+```bash
+{{bin}} docker images --no-color   # tabela sem cores
+```
+
+### `{{bin}} docker container`
+
+Reúne as ações sobre um contêiner: `start`, `stop`, `restart` e `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker container <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O grupo em si não lê a Engine; veja os subcommands.
+
+#### Exemplos
+
+```bash
+{{bin}} docker container start web-1   # inicia o contêiner
+```
+
+```bash
+{{bin}} docker container stop web-1 --dry-run   # plano sem parar
+```
+
+```bash
+{{bin}} docker container restart web-1 --json   # reinício com resultado em JSON
+```
+
+```bash
+{{bin}} docker container remove web-1 --yes --dry-run   # plano da remoção
+```
+
+```bash
+{{bin}} docker containers --json   # contêineres em JSON
+```
+
+### `{{bin}} docker container start`
+
+Inicia um contêiner parado.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker container start <container> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do contêiner. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano (item, estado atual e passo) sem chamar a Engine para a ação. |
+
+#### Saída
+
+Texto com `✓`, a ação, o nome, o ID curto e o estado depois da ação (`running`). `data` traz `kind`, `action`, `target`, `name`, `state` e `log` (caminho do registro da execução). Com `--dry-run`, `data` traz `dryRun: true` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine. Ctrl+C durante a ação: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+
+#### Exemplos
+
+```bash
+{{bin}} docker container start web-1 --dry-run   # plano sem executar
+```
+
+```bash
+{{bin}} docker container start web-1   # executa a ação
+```
+
+```bash
+{{bin}} docker container start web-1 --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker container start web-1 && {{bin}} docker containers   # acompanha o estado depois
+```
+
+```bash
+{{bin}} docker container start a1b2c3d4e5f6 --dry-run --json   # pelo ID curto
+```
+
+### `{{bin}} docker container stop`
+
+Para um contêiner em execução, com o tempo de parada padrão da Engine.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker container stop <container> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do contêiner. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano (item, estado atual e passo) sem chamar a Engine para a ação. |
+
+#### Saída
+
+Texto com `✓`, a ação, o nome, o ID curto e o estado depois da ação (`exited`). `data` traz `kind`, `action`, `target`, `name`, `state` e `log` (caminho do registro da execução). Com `--dry-run`, `data` traz `dryRun: true` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine. Ctrl+C durante a ação: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou. A ação espera a Engine por até 60 s.
+
+#### Exemplos
+
+```bash
+{{bin}} docker container stop web-1 --dry-run   # plano sem executar
+```
+
+```bash
+{{bin}} docker container stop web-1   # executa a ação
+```
+
+```bash
+{{bin}} docker container stop web-1 --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker container stop web-1 && {{bin}} docker containers   # acompanha o estado depois
+```
+
+```bash
+{{bin}} docker container stop a1b2c3d4e5f6 --dry-run --json   # pelo ID curto
+```
+
+### `{{bin}} docker container restart`
+
+Reinicia um contêiner: para e inicia de novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker container restart <container> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do contêiner. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano (item, estado atual e passo) sem chamar a Engine para a ação. |
+
+#### Saída
+
+Texto com `✓`, a ação, o nome, o ID curto e o estado depois da ação (`running`). `data` traz `kind`, `action`, `target`, `name`, `state` e `log` (caminho do registro da execução). Com `--dry-run`, `data` traz `dryRun: true` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine. Ctrl+C durante a ação: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou. A ação espera a Engine por até 60 s.
+
+#### Exemplos
+
+```bash
+{{bin}} docker container restart web-1 --dry-run   # plano sem executar
+```
+
+```bash
+{{bin}} docker container restart web-1   # executa a ação
+```
+
+```bash
+{{bin}} docker container restart web-1 --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker container restart web-1 && {{bin}} docker containers   # acompanha o estado depois
+```
+
+```bash
+{{bin}} docker container restart a1b2c3d4e5f6 --dry-run --json   # pelo ID curto
+```
+
+### `{{bin}} docker container remove`
+
+Remove um contêiner parado, sem forçar; um contêiner rodando é recusado.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker container remove <container> [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | – | texto | – | sim | R, O, L, S | Item da ação: o ID completo, o ID curto ou o nome do contêiner. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | flag | `false` | não | R, O, L, S | Confirma a remoção sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano (item, estado atual e passo) sem chamar a Engine para a ação. |
+
+#### Saída
+
+Texto com `✓`, a ação, o nome, o ID curto e o estado depois da ação (removido). `data` traz `kind`, `action`, `target`, `name`, `state` e `log` (caminho do registro da execução). Com `--dry-run`, `data` traz `dryRun: true` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, contêiner rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+
+#### Exemplos
+
+```bash
+{{bin}} docker container remove web-1 --dry-run   # plano sem executar
+```
+
+```bash
+{{bin}} docker container remove web-1 --yes   # remove com confirmação
+```
+
+```bash
+{{bin}} docker container remove web-1 --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker container remove web-1   # pergunta antes de remover (terminal interativo)
+```
+
+```bash
+{{bin}} docker container remove web-1 --yes --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} docker image`
+
+Reúne a ação sobre uma imagem: `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker image <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O grupo em si não lê a Engine; veja os subcommands.
+
+#### Exemplos
+
+```bash
+{{bin}} docker image remove nginx:1.27 --dry-run   # plano sem remover
+```
+
+```bash
+{{bin}} docker image remove nginx:1.27 --yes   # remoção confirmada
+```
+
+```bash
+{{bin}} docker image remove nginx:1.27 --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker images   # imagens para conferir
+```
+
+```bash
+{{bin}} docker images --json   # imagens em JSON
+```
+
+### `{{bin}} docker image remove`
+
+Remove uma imagem que nenhum contêiner usa, sem forçar.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker image remove <image> [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `image` | – | texto | – | sim | R, O, L, S | Item da ação: a referência da imagem (`nginx:1.27`) ou o ID. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | flag | `false` | não | R, O, L, S | Confirma a remoção sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano (item, estado atual e passo) sem chamar a Engine para a ação. |
+
+#### Saída
+
+Texto com `✓`, a ação, o nome, o ID curto e o estado depois da ação (removida). `data` traz `kind`, `action`, `target`, `name`, `state` e `log` (caminho do registro da execução). Com `--dry-run`, `data` traz `dryRun: true` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, contêiner rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+
+#### Exemplos
+
+```bash
+{{bin}} docker image remove nginx:1.27 --dry-run   # plano sem executar
+```
+
+```bash
+{{bin}} docker image remove nginx:1.27 --yes   # remove com confirmação
+```
+
+```bash
+{{bin}} docker image remove nginx:1.27 --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker image remove nginx:1.27   # pergunta antes de remover (terminal interativo)
+```
+
+```bash
+{{bin}} docker image remove nginx:1.27 --yes --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} docker volume`
+
+Reúne a ação sobre um volume: `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker volume <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O grupo em si não lê a Engine; veja os subcommands.
+
+#### Exemplos
+
+```bash
+{{bin}} docker volume remove pgdata --dry-run   # plano sem remover
+```
+
+```bash
+{{bin}} docker volume remove pgdata --yes   # remoção confirmada
+```
+
+```bash
+{{bin}} docker volume remove pgdata --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker volumes   # volumes e tamanhos
+```
+
+```bash
+{{bin}} docker volumes --json   # volumes em JSON
+```
+
+### `{{bin}} docker volume remove`
+
+Remove um volume que nenhum contêiner usa, sem forçar; os dados do volume se perdem.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker volume remove <name> [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, O, L, S | Item da ação: o nome do volume. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | flag | `false` | não | R, O, L, S | Confirma a remoção sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano (item, estado atual e passo) sem chamar a Engine para a ação. |
+
+#### Saída
+
+Texto com `✓`, a ação, o nome, o ID curto e o estado depois da ação (removido). `data` traz `kind`, `action`, `target`, `name`, `state` e `log` (caminho do registro da execução). Com `--dry-run`, `data` traz `dryRun: true` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, contêiner rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+
+#### Exemplos
+
+```bash
+{{bin}} docker volume remove pgdata --dry-run   # plano sem executar
+```
+
+```bash
+{{bin}} docker volume remove pgdata --yes   # remove com confirmação
+```
+
+```bash
+{{bin}} docker volume remove pgdata --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker volume remove pgdata   # pergunta antes de remover (terminal interativo)
+```
+
+```bash
+{{bin}} docker volume remove pgdata --yes --dry-run --json   # plano em JSON
+```
+
+### `{{bin}} docker network`
+
+Reúne a ação sobre uma rede: `remove`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker network <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem subcommand, a ajuda do grupo com a lista de subcommands.
+
+#### Efeitos persistentes
+
+Nenhum. Cada subcommand descreve o que grava.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Sem subcommand, imprime a ajuda do grupo e sai com `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+O grupo em si não lê a Engine; veja os subcommands.
+
+#### Exemplos
+
+```bash
+{{bin}} docker network remove app-net --dry-run   # plano sem remover
+```
+
+```bash
+{{bin}} docker network remove app-net --yes   # remoção confirmada
+```
+
+```bash
+{{bin}} docker network remove app-net --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker networks   # redes para conferir
+```
+
+```bash
+{{bin}} docker networks --json   # redes em JSON
+```
+
+### `{{bin}} docker network remove`
+
+Remove uma rede sem contêineres ligados.
+
+#### Sintaxe
+
+```bash
+{{bin}} docker network remove <network> [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `network` | – | texto | – | sim | R, O, L, S | Item da ação: o ID ou o nome da rede. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | – | flag | `false` | não | R, O, L, S | Confirma a remoção sem perguntar. Obrigatória fora de um terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, O, L, S | Mostra o plano (item, estado atual e passo) sem chamar a Engine para a ação. |
+
+#### Saída
+
+Texto com `✓`, a ação, o nome, o ID curto e o estado depois da ação (removida). `data` traz `kind`, `action`, `target`, `name`, `state` e `log` (caminho do registro da execução). Com `--dry-run`, `data` traz `dryRun: true` e `steps`.
+
+#### Efeitos persistentes
+
+Grava o registro da execução em `~/.setupvibe/logs/` com os eventos de início e fim, que a aba Logs da TUI e a web mostram. Com `--dry-run`, nada é gravado.
+
+#### Permissões
+
+Acesso ao socket do Docker (`/var/run/docker.sock`, ou o caminho de `DOCKER_HOST` com `unix://`): root ou um usuário do grupo `docker`. Com uma conta do serviço neste home, o acesso ao Docker das configurações do serviço precisa estar ligado.
+
+#### Recusas e exit codes
+
+Acesso ao Docker desligado nas configurações do serviço: `PERMISSION` (7), sem abrir o socket. Socket sem permissão de leitura: `PERMISSION` (7). Docker ausente (socket inexistente): `NOT_FOUND` (6), com o comando `install docker` da edição. Engine que não responde ou responde com erro: `NETWORK_OR_API` (5).
+
+Item inexistente: `NOT_FOUND` (6). A Engine recusou a ação: `NETWORK_OR_API` (5), com a mensagem da Engine (item em uso, contêiner rodando). Sem `--yes` fora de um terminal interativo: `USAGE` (2). Confirmação recusada ou Ctrl+C na pergunta: `INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nunca força: a ação equivale à da Engine sem `force`. O SetupVibe não reinicia o serviço do Docker nem mexe em contêineres que você não nomeou.
+
+#### Exemplos
+
+```bash
+{{bin}} docker network remove app-net --dry-run   # plano sem executar
+```
+
+```bash
+{{bin}} docker network remove app-net --yes   # remove com confirmação
+```
+
+```bash
+{{bin}} docker network remove app-net --yes --json   # resultado em JSON
+```
+
+```bash
+{{bin}} docker network remove app-net   # pergunta antes de remover (terminal interativo)
+```
+
+```bash
+{{bin}} docker network remove app-net --yes --dry-run --json   # plano em JSON
+```
+
 ### `{{bin}} about`
 
 Mostra versão, executável, runtime, plataforma e credits.
@@ -3863,7 +5879,7 @@ prompts para agentes.
 #### Sintaxe
 
 ```bash
-{{bin}} mcp [--list]
+{{bin}} mcp [--list [--http]]
 ```
 
 #### Argumentos e options
@@ -3877,6 +5893,7 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--list` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lista as tools, os resources e os prompts registrados e sai, sem iniciar o servidor. |
+| `--http` | – | flag | `false` | não | R, M, W, WS, O, L, S | Só com `--list`: inclui as tools que o MCP por HTTP do serviço acrescenta (estatísticas e, com `(requires docker)`, Docker). |
 
 #### Saída
 
@@ -3897,6 +5914,8 @@ sudo e exigem init, como no CLI.
 
 #### Recusas e exit codes
 
+`--http` sem `--list`: `USAGE` (2); o MCP por HTTP roda dentro do serviço (`service mcp-url --rotate`).
+
 Falha ao iniciar ou perda do transporte: `MCP` (9).
 Tool com falha devolve erro no JSON-RPC, sem derrubar o servidor.
 
@@ -3907,6 +5926,10 @@ stderr. O cliente configura `{ "command": "setupvibe", "args": ["mcp"] }`.
 Nenhuma tool devolve o valor de uma credencial.
 
 #### Exemplos
+
+```bash
+{{bin}} mcp --list --http   # catálogo do MCP por HTTP do serviço
+```
 
 ```bash
 {{bin}} mcp   # inicia o servidor para o cliente MCP

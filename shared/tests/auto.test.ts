@@ -22,6 +22,7 @@ const server = serverJson as Inventory;
 const ids = (items: { id: string }[]) => items.map((i) => i.id);
 
 describe("answers", () => {
+  // SPECSFY: SPEC-0004 AC-001 US-001 FR-001
   test("options win over variables, variables over the file", () => {
     const a = resolveAnswers({ user: "opt" }, { SETUPVIBE_USER: "env", SETUPVIBE_PROFILE: "remoto" }, { user: "file", profile: "essencial", git: { name: "File Name" } });
     expect(a.user).toBe("opt");
@@ -29,6 +30,7 @@ describe("answers", () => {
     expect(a.gitName).toBe("File Name");
   });
 
+  // SPECSFY: SPEC-0004 AC-001 US-001 FR-001
   test("lists, flags and secrets", () => {
     const a = resolveAnswers({ exclude: "docker, go", reboot: true }, { SETUPVIBE_KEEP_NOPASSWD: "1", TAILSCALE_AUTHKEY: "tskey-x", GH_TOKEN: "ghp" });
     expect(a.exclude).toEqual(["docker", "go"]);
@@ -38,6 +40,7 @@ describe("answers", () => {
     expect(a.manager).toBe(false);
   });
 
+  // SPECSFY: SPEC-0004 AC-002 US-001 FR-001 NFR-001
   test("the answers file refuses secrets", () => {
     const dir = mkdtempSync(join(tmpdir(), "sv-answers-"));
     const ok = join(dir, "ok.json");
@@ -51,6 +54,7 @@ describe("answers", () => {
 });
 
 describe("selection", () => {
+  // SPECSFY: SPEC-0004 AC-003 US-001 FR-001
   test("without a profile, everything installable on the system", () => {
     const s = selectItems({ inventory: development, system: "debian", headless: false });
     expect(ids(s.items)).toContain("docker");
@@ -66,18 +70,21 @@ describe("selection", () => {
     expect(ids(s.items).length).toBeLessThan(5);
   });
 
+  // SPECSFY: SPEC-0004 AC-003 US-001 FR-001
   test("headless machines drop GUI items", () => {
     const s = selectItems({ inventory: development, system: "debian", headless: true });
     expect(ids(s.items)).not.toContain("nerd-fonts");
     expect(s.skipped.find((x) => x.id === "nerd-fonts")?.reason).toContain("headless");
   });
 
+  // SPECSFY: SPEC-0016 AC-007 US-003 FR-003
   test("Omarchy skips what it already ships", () => {
     const s = selectItems({ inventory: omarchyJson as Inventory, system: "omarchy", headless: false });
     for (const id of ["herdr", "starship", "bat", "docker"]) expect(ids(s.items)).not.toContain(id);
     expect(s.skipped.find((x) => x.id === "herdr")?.reason).toBe("already part of omarchy");
   });
 
+  // SPECSFY: SPEC-0004 AC-003 US-001 FR-001
   test("profiles, --only, --exclude and requirements", () => {
     const s = selectItems({ inventory: development, system: "ubuntu", headless: false, profile: "essencial", only: ["laravel-installer"], exclude: ["nerd-fonts"] });
     expect(ids(s.items)).toContain("laravel-installer");
@@ -87,6 +94,7 @@ describe("selection", () => {
     expect(() => selectItems({ inventory: development, system: "ubuntu", headless: false, only: ["nope"] })).toThrow("Unknown inventory item");
   });
 
+  // SPECSFY: SPEC-0004 AC-003 US-001 FR-001
   test("requirements come first", () => {
     const s = selectItems({ inventory: development, system: "ubuntu", headless: false, profile: "essencial", only: ["rails"] });
     const order = ids(s.items);
@@ -95,6 +103,7 @@ describe("selection", () => {
     expect(order.indexOf("php")).toBeLessThan(order.indexOf("composer"));
   });
 
+  // SPECSFY: SPEC-0004 AC-003 US-001 FR-001
   test("cycles are reported", () => {
     const a = { id: "a", requires: ["b"] } as never;
     const b = { id: "b", requires: ["a"] } as never;
@@ -139,11 +148,13 @@ describe("plan", () => {
     }
   });
 
+  // SPECSFY: SPEC-0004 AC-004 US-002 FR-002
   test("starts with init when it was not done, and refreshes the index otherwise", () => {
     expect(autoPlan(ctx()).steps.map((s) => s.id).slice(0, 3)).toEqual(["package-index", "build-deps", "mise"]);
     expect(autoPlan(ctx({ initDone: true })).steps.map((s) => s.id).slice(0, 2)).toEqual(["package-index", "sshpass"]);
   });
 
+  // SPECSFY: SPEC-0016 AC-012 US-004 FR-004
   test("security module: always on the server, on exposed Linux machines, or when selected", () => {
     const sel = selectItems({ inventory: development, system: "debian", headless: true, profile: "essencial" });
     expect(securityApplies("server", "local", sel)).toBe(true);
@@ -164,6 +175,8 @@ describe("plan", () => {
     expect(swapSizeGb(3)).toBe(4);
   });
 
+  // SPECSFY: SPEC-0004 AC-006 US-002 FR-002 NFR-001
+  // SPECSFY: SPEC-0018 AC-009 US-003 FR-003
   test("Git identity, Tailscale login and the temporary sudo rule", () => {
     const selection = selectItems({ inventory: development, system: "debian", headless: false, profile: "essencial", only: ["tailscale"] });
     const plan = autoPlan(ctx({ selection, answers: resolveAnswers({ "git-name": "Ana", "git-email": "ana@example.com" }, { TAILSCALE_AUTHKEY: "tskey-1" }), createdNopasswd: true }));
@@ -218,6 +231,7 @@ describe("plan", () => {
       }
     };
 
+    // SPECSFY: SPEC-0012 AC-008 US-003 FR-003
     test("without a portainer container, nothing is touched", () => {
       const r = run(null, true, []);
       expect(r.code).toBe(0);
@@ -225,6 +239,7 @@ describe("plan", () => {
       expect(r.db).toBeNull();
     });
 
+    // SPECSFY: SPEC-0012 AC-008 US-003 FR-003
     test("the SetupVibe 2 container is kept", () => {
       const r = run("portainer", true, []);
       expect(r.code).toBe(0);
@@ -232,6 +247,7 @@ describe("plan", () => {
       expect(r.calls).not.toContain("rm -f");
     });
 
+    // SPECSFY: SPEC-0012 AC-008 US-003 FR-003
     test("the SetupVibe 1 container is replaced and its data copied", () => {
       const r = run("setupvibe", true, []);
       expect(r.code).toBe(0);
@@ -240,6 +256,7 @@ describe("plan", () => {
       expect(r.db).toBe("v1");
     });
 
+    // SPECSFY: SPEC-0012 AC-009 US-003 FR-003
     test("data already in the new folder is never overwritten", () => {
       const r = run("setupvibe", true, ["portainer.db"]);
       expect(r.code).toBe(0);
@@ -248,6 +265,7 @@ describe("plan", () => {
     });
   });
 
+  // SPECSFY: SPEC-0004 AC-007 US-003 FR-003 NFR-001
   test("server: Swarm init or join, with the token kept out of the argv", () => {
     const init = swarmSteps(resolveAnswers({ manager: true, "advertise-addr": "10.0.0.5" }, {}));
     expect(init.map((s) => s.id)).toEqual(["swarm-init", "swarm-network"]);
@@ -258,6 +276,8 @@ describe("plan", () => {
     expect(swarmSteps(resolveAnswers({}, {}))).toEqual([]);
   });
 
+  // SPECSFY: SPEC-0004 AC-007 US-003 FR-003 NFR-001
+  // SPECSFY: SPEC-0016 AC-012 US-004 FR-004
   test("the server plan applies security and opens the Swarm ports for a manager", () => {
     const selection = selectItems({ inventory: server, system: "ubuntu", headless: true });
     const plan = autoPlan(ctx({ inventory: server, edition: "server", system: "ubuntu", selection, answers: resolveAnswers({ manager: true }, {}) }));
@@ -268,10 +288,12 @@ describe("plan", () => {
 });
 
 describe("re-run helpers", () => {
+  // SPECSFY: SPEC-0004 AC-006 US-002 FR-002 NFR-001
   test("child arguments drop the root-only options", () => {
     expect(childArgs(["auto", "--user", "deploy", "--ssh-key=ssh-ed25519 AAAA", "--profile", "remoto", "--json"])).toEqual(["auto", "--profile", "remoto", "--json"]);
   });
 
+  // SPECSFY: SPEC-0004 AC-006 US-002 FR-002 NFR-001
   test("self argv from source and compiled", () => {
     expect(selfArgv(["bun", "/repo/linux/src/main.ts", "auto"], "/usr/bin/bun")).toEqual(["/usr/bin/bun", "/repo/linux/src/main.ts"]);
     expect(selfArgv(["bun", "/$bunfs/root/setupvibe", "auto"], "/usr/local/bin/setupvibe")).toEqual(["/usr/local/bin/setupvibe"]);
@@ -291,6 +313,7 @@ describe("lock", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  // SPECSFY: SPEC-0004 AC-005 US-002 FR-002
   test("a live owner blocks a second run; a dead one is taken over", () => {
     const release = acquireLock();
     expect(release).toBeDefined();
@@ -311,6 +334,7 @@ describe("command", () => {
     return { code: p.exitCode, stdout: p.stdout.toString() };
   };
 
+  // SPECSFY: SPEC-0004 AC-004 US-002 FR-002
   test("auto --dry-run lists the whole plan", () => {
     const r = run("linux/src/main.ts", ["auto", "--dry-run", "--json"]);
     expect(r.code).toBe(0);
@@ -319,18 +343,21 @@ describe("command", () => {
     expect(data.items).toContain("node");
   });
 
+  // SPECSFY: SPEC-0004 AC-004 US-002 FR-002
   test("auto --plan writes the plan to a file", () => {
     const file = join(root, "node_modules", ".tmp-setupvibe-plan.json");
     expect(run("server/src/main.ts", ["auto", "--plan", file, "--manager"]).code).toBe(0);
     expect(JSON.parse(readFileSync(file, "utf8")).steps.map((s: { id: string }) => s.id)).toContain("swarm-init");
   });
 
+  // SPECSFY: SPEC-0004 AC-002 US-001 FR-001 NFR-001
   test("unknown items are a usage error", () => {
     expect(run("linux/src/main.ts", ["auto", "--dry-run", "--only", "nope"]).code).toBe(ExitCode.USAGE);
   });
 });
 
 describe("docker and time sync fixes from the container tests", () => {
+  // SPECSFY: SPEC-0004 AC-008 US-003 FR-003
   test("the working user joins the docker group after a native Docker install", () => {
     const selection = selectItems({ inventory: server, system: "ubuntu", headless: true });
     const plan = autoPlan(ctx({ inventory: server, edition: "server", system: "ubuntu", selection }));
@@ -361,6 +388,7 @@ describe("remote access and docker on exposed Linux machines", () => {
     expect(daemonSettings("server", {}, "remote-exposed").ip).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0004 AC-009 US-003 FR-003
   test("--tailscale-ssh comes from the option or the environment", () => {
     expect(resolveAnswers({ "tailscale-ssh": true }, {}).tailscaleSsh).toBe(true);
     expect(resolveAnswers({}, { SETUPVIBE_TAILSCALE_SSH: "1" }).tailscaleSsh).toBe(true);

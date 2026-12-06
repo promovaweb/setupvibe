@@ -1,0 +1,178 @@
+/**
+ * History of one metric over 6 hours (one point a minute) or 7 days (one
+ * point an hour), from `GET /stats/history` (spec 0033, FR-008). The period
+ * and the metric live in the URL (`?period=7d&metric=mem`).
+ *
+ * The service keeps memory and disk in bytes and the network per interface
+ * (`mem_used`, `disk_used:<mount>`, `net_rx:<interface>`). The chart asks
+ * for the root mount point and the busiest interface, and turns memory and
+ * disk into a share of their totals, read once from the live reading and
+ * from `GET /api/v1/disks`.
+ *
+ * The chart is drawn for the data: one series in the accent colour over
+ * five hairlines, in an SVG stretched to the width, with the scale on the
+ * left and the time of each tick, in the time zone of the browser, as text. Percent metrics run
+ * from 0 to 100; the network scales to its largest reading. A text summary
+ * carries the same reading to a screen reader.
+ *
+ * States: skeleton while loading, a sentence while there is no reading yet,
+ * an error with a retry, and the chart.
+ */
+import { useEffect, useMemo, useRef } from "react";
+import { useLocation, useSearch } from "wouter";
+import { ErrorNote, Segmented, Skeleton } from "../../components/ui/misc.tsx";
+import { api } from "../../lib/api.ts";
+import { clock, dayMonth, percent, rate } from "../../lib/format.ts";
+import { useI18n, type Language } from "../../lib/i18n.tsx";
+import { useLive } from "../../lib/live.ts";
+import type { DisksData, HistoryMetric, HistoryPeriod, HistoryPoint, HistorySeries, LiveStats } from "../../lib/types.ts";
+import { useResource } from "./useResource.ts";
+
+export const PERIODS: Record<HistoryPeriod, { spanMs: number; stepSeconds: number }> = {
+  "6h": { spanMs: 6 * 3600_000, stepSeconds: 60 },
+  "7d": { spanMs: 7 * 86_400_000, stepSeconds: 3600 },
+};
+const METRICS: readonly HistoryMetric[] = ["cpu", "mem", "disk", "net"];
+const REFRESH_MS = 60_000;
+
+const isPeriod = (value: string | null): value is HistoryPeriod => value === "6h" || value === "7d";
+const isMetric = (value: string | null): value is HistoryMetric => METRICS.includes(value as HistoryMetric);
+
+/** Name of the metric in the service and the total that turns its bytes into a share. */
+export function historySource(metric: HistoryMetric, live: LiveStats | undefined, disks: DisksData | undefined): { name: string; total?: number } | undefined {
+  if (metric === "cpu") return { name: "cpu" };
+  if (metric === "mem") return live?.mem.total ? { name: "mem_used", total: live.mem.total } : undefined;
+  if (metric === "disk") {
+    const root = disks?.disks.find((disk) => disk.mount === "/") ?? disks?.disks[0];
+    return root?.size ? { name: `disk_used:${root.mount}`, total: root.size } : undefined;
+  }
+  const busiest = [...(live?.net ?? [])].filter((item) => item.name !== "lo").sort((a, b) => (b.rx_total ?? b.rx_per_sec) - (a.rx_total ?? a.rx_per_sec))[0];
+  return busiest ? { name: `net_rx:${busiest.name}` } : undefined;
+}
+
+const share = (point: HistoryPoint, total: number): HistoryPoint => ({ ...point, avg: (point.avg / total) * 100, ...(point.min === undefined ? {} : { min: (point.min / total) * 100 }), ...(point.max === undefined ? {} : { max: (point.max / total) * 100 }) });
+
+/** The plot is a 100 by 100 box stretched to the element; strokes keep their width. */
+const BOX = 100;
+
+interface Drawn {
+  path: string;
+  /** Scale labels, top to bottom. */
+  ticksY: string[];
+  /** Time labels, left to right. */
+  ticksX: string[];
+  min: string;
+  max: string;
+  last: string;
+}
+
+/** Geometry and labels of the chart for a series. */
+export function drawSeries(points: readonly HistoryPoint[], metric: HistoryMetric, period: HistoryPeriod, language: Language): Drawn {
+  const values = points.map((point) => point.avg);
+  const format = (value: number) => (metric === "net" ? rate(value, language) : percent(value));
+  const top = metric === "net" ? Math.max(1024, ...values) : 100;
+  const times = points.map((point) => Date.parse(point.at));
+  const start = times[0] ?? 0;
+  const span = Math.max(1, (times.at(-1) ?? 0) - start);
+  const x = (time: number) => ((time - start) / span) * BOX;
+  const y = (value: number) => (1 - Math.min(value, top) / top) * BOX;
+  const path = points.map((point, index) => `${index ? "L" : "M"}${x(times[index]!).toFixed(2)} ${y(point.avg).toFixed(2)}`).join(" ");
+  const label = (time: number) => (period === "7d" ? dayMonth(time, language) : clock(time, language));
+  return {
+    path,
+    ticksY: [1, 0.75, 0.5, 0.25, 0].map((part) => format(top * part)),
+    ticksX: [0, 0.5, 1].map((part) => label(start + span * part)),
+    min: format(Math.min(...values)),
+    max: format(Math.max(...values)),
+    last: format(values.at(-1) ?? 0),
+  };
+}
+
+export function HistoryChart({ headingId }: { headingId: string }) {
+  const { t, language } = useI18n();
+  const [, navigate] = useLocation();
+  const params = new URLSearchParams(useSearch());
+  const period: HistoryPeriod = isPeriod(params.get("period")) ? (params.get("period") as HistoryPeriod) : "6h";
+  const metric: HistoryMetric = isMetric(params.get("metric")) ? (params.get("metric") as HistoryMetric) : "cpu";
+  const choose = (key: "period" | "metric", value: string) => {
+    const next = new URLSearchParams(params);
+    next.set(key, value);
+    navigate(`/?${next.toString()}`, { replace: true });
+  };
+
+  // Totals and names the metrics other than the CPU need; a failure here leaves those metrics empty.
+  const context = useResource(async () => {
+    const [live, disks] = await Promise.all([api.liveStats().catch(() => undefined), api.disks().catch(() => undefined)]);
+    return { live, disks };
+  }, []);
+  // A service that just started has no reading to answer with (503): the first one pushed by the live topic fills the gap.
+  const pushed = useLive<LiveStats>("stats");
+  const firstLive = useRef<LiveStats | undefined>(undefined);
+  firstLive.current ??= context.data?.live ?? pushed?.data;
+  const source = metric === "cpu" || context.data ? historySource(metric, firstLive.current, context.data?.disks) : undefined;
+  const pending = metric !== "cpu" && context.loading && !context.data;
+  const series = useResource<HistorySeries | undefined>(async () => {
+    if (!source) return undefined;
+    const to = new Date();
+    const answer = await api.history(source.name, new Date(to.getTime() - PERIODS[period].spanMs), to, PERIODS[period].stepSeconds);
+    return source.total ? { ...answer, points: answer.points.map((point) => share(point, source.total!)) } : answer;
+  }, [source?.name, source?.total, period]);
+  const { reload } = series;
+  useEffect(() => {
+    const timer = setInterval(reload, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [reload]);
+
+  const points = series.data?.points ?? [];
+  const drawn = useMemo(() => (points.length > 1 ? drawSeries(points, metric, period, language) : undefined), [points, metric, period, language]);
+  const first = pending || (series.loading && !series.data);
+
+  return (
+    <div role="region" aria-labelledby={headingId} aria-busy={first} className="border-t border-rule">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        <h2 id={headingId} className="text-base font-semibold">
+          {t("dash.history")}
+        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label={t("dash.metric")} value={metric} onChange={(value) => choose("metric", value)} options={METRICS.map((value) => ({ value, label: t(`dash.metric.${value}`) }))} />
+          <Segmented label={t("dash.period")} value={period} onChange={(value) => choose("period", value)} options={(["6h", "7d"] as const).map((value) => ({ value, label: t(`dash.period.${value}`) }))} />
+        </div>
+      </div>
+      <div className="px-4 pb-4">
+        {first ? (
+          <Skeleton className="h-52 w-full lg:h-68" />
+        ) : series.failed ? (
+          <ErrorNote message={t("dash.historyError")} retryLabel={t("app.retry")} onRetry={reload} className="py-6" />
+        ) : !drawn ? (
+          <p className="py-10 text-ink-2">{t("dash.historyEmpty")}</p>
+        ) : (
+          <div
+            role="img"
+            aria-label={t("dash.chartLabel", { metric: t(`dash.metric.${metric}`), period: t(`dash.period.${period}`), min: drawn.min, max: drawn.max, last: drawn.last })}
+            className="num grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-3 pt-2 text-xs text-ink-2"
+          >
+            {/* Zero-height rows spread over the chart height put each label on its hairline. */}
+            <div className="flex h-48 flex-col justify-between lg:h-64">
+              {drawn.ticksY.map((label, index) => (
+                <span key={index} className="flex h-0 items-center justify-end leading-none">
+                  {label}
+                </span>
+              ))}
+            </div>
+            <svg viewBox={`0 0 ${BOX} ${BOX}`} preserveAspectRatio="none" aria-hidden="true" className="h-48 w-full overflow-visible lg:h-64">
+              {[0, 25, 50, 75, 100].map((line) => (
+                <line key={line} x1="0" x2={BOX} y1={line} y2={line} className="stroke-rule" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              ))}
+              <path data-series={metric} d={drawn.path} fill="none" className="stroke-accent" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <div className="col-start-2 flex justify-between leading-none">
+              {drawn.ticksX.map((label, index) => (
+                <span key={index}>{label}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

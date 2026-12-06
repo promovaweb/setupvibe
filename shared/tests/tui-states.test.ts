@@ -206,6 +206,7 @@ describe("inventory: row states, selection and details", () => {
 
 describe("inventory: empty filter and blocked actions", () => {
   let h: Harness;
+  // SPECSFY: SPEC-0007 AC-006 US-002 FR-002 NFR-001
   test("a filter without items, an item that cannot be marked and install without a selection run nothing", async () => {
     spyOn(detection, "detectSystem").mockReturnValue(DEBIAN);
     const fake = fakeCli(() => ({ code: 0, out: "{}" }));
@@ -263,6 +264,7 @@ describe("inventory: empty filter and blocked actions", () => {
 
 describe("inventory: plan, confirmation and result", () => {
   let h: Harness;
+  // SPECSFY: SPEC-0007 AC-005 US-002 FR-002
   test("the first i shows the plan, the second runs it; sudo and failure come back as a message", async () => {
     spyOn(detection, "detectSystem").mockReturnValue(DEBIAN);
     const dry = JSON.stringify({ data: { steps: [{ description: "Install Node.js" }, { description: "Verify node" }, { id: "link" }] } });
@@ -366,6 +368,7 @@ describe("inventory: completed category in English", () => {
 
 describe("user: checklist, PATH and sudo", () => {
   let h: Harness;
+  // SPECSFY: SPEC-0007 AC-007 US-003 FR-003
   test("the checklist reads PATH and sudo from the probes, without asking the host", () => {
     spyOn(accessSystem, "privateAccess").mockReturnValue({ ok: true, missing: false, detail: "mock" });
     const home = mkdtempSync(join(tmpdir(), "sv-checklist-"));
@@ -395,6 +398,7 @@ describe("user: checklist, PATH and sudo", () => {
     }
   });
 
+  // SPECSFY: SPEC-0007 AC-007 US-003 FR-003
   test("the screen shows all good with the full checklist and the pending items with sudo and empty groups", async () => {
     const groups = spyOn(model, "currentGroups").mockReturnValue(["sudo"]);
     const sudo = spyOn(model, "sudoWithoutPassword").mockReturnValue(true);
@@ -448,6 +452,7 @@ describe("user: checklist, PATH and sudo", () => {
 
 describe("doctor: applying the fixes", () => {
   let h: Harness;
+  // SPECSFY: SPEC-0007 AC-008 US-003 FR-003
   test("f applies the fixes, u clears the notice and a failure shows the code", async () => {
     const codes = [10, 5];
     let exec = 0;
@@ -479,6 +484,7 @@ describe("doctor: applying the fixes", () => {
 });
 
 describe("logs: empty and with a failure", () => {
+  // SPECSFY: SPEC-0007 AC-009 US-003 FR-003
   test("without runs it explains what will show; with a failure it shows the event and the error", async () => {
     const empty = await harness({ language: "en", initialTab: "logs" });
     try {
@@ -531,6 +537,7 @@ describe("logs: empty and with a failure", () => {
 });
 
 describe("portability: simulation and environment restored", () => {
+  // SPECSFY: SPEC-0006 AC-002 US-001 FR-001 NFR-001
   test("the system spy is local and the host is detected again after the test", () => {
     const sentinel: DetectedSystem = { ...DEBIAN, id: "simulated", system: undefined };
     const spy = spyOn(detection, "detectSystem").mockReturnValue(sentinel);
@@ -539,6 +546,7 @@ describe("portability: simulation and environment restored", () => {
     expect(detection.detectSystem(inventory.systems).id).not.toBe("simulated");
   });
 
+  // SPECSFY: SPEC-0006 AC-002 US-001 FR-001 NFR-001
   test("the snapshot gives back the previous HOME_VARIABLE, SETUPVIBE_LANG and PATH", () => {
     process.env[HOME_VARIABLE] = join(tmpdir(), "sv-other");
     process.env.SETUPVIBE_LANG = "en";

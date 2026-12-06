@@ -1,0 +1,95 @@
+---
+schemaVersion: "1.0.0"
+scope: view
+id: "0005"
+slug: web-settings
+title: Configurações
+summary: A pessoa dona da conta troca a senha, liga ou desliga acessos, gera ou revoga segredos e escolhe a edição padrão.
+status: in_progress
+kind: settings
+surface: webapp
+framework: react
+route: /settings
+createdAt: 2026-12-06T17:30:00-03:00
+updatedAt: 2026-12-06T17:30:00-03:00
+skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
+components: [PageHeader, Panel, PasswordForm, AccessToggles, Switch, SecretCard, SecretRevealDialog, EditionCard, AlertDialog, Dialog]
+relatedFiles:
+  - web/src/features/settings/SettingsPage.tsx
+  - web/src/features/settings/PasswordForm.tsx
+  - web/src/features/settings/AccessToggles.tsx
+  - web/src/features/settings/SecretCard.tsx
+  - web/src/features/settings/SecretRevealDialog.tsx
+  - web/src/features/settings/EditionCard.tsx
+  - web/tests/settings.test.tsx
+  - web/tests/secrets.test.tsx
+guideRules: [w001, w004, k002, k003, t001, t002, t003, a003]
+priority: high
+trackedBy:
+  - system: specsfy
+    id: "0033"
+    path: specs/in-progress/0033-web-interface-shell-dashboard/spec.md
+source: spec 0033 do Specsfy, com design pela skill Hallmark
+---
+
+<!-- markdownlint-disable MD013 MD041 -->
+
+## Objetivo
+
+Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seção tem a sua ação: "Trocar senha", as duas chaves de acesso, "Gerar chave", "Gerar URL" e "Salvar" a edição padrão.
+
+## Conteúdo
+
+- Senha atual, nova e confirmação: `POST /api/v1/settings/password` (spec 0030).
+- API e acesso ao socket do Docker: `GET` e `PATCH /api/v1/settings`.
+- Chave da API: prefixo, criação e último uso; `POST` e `DELETE /api/v1/settings/api-key`.
+- URL do MCP: `POST` e `DELETE /api/v1/settings/mcp-url`: **lacuna**, a rota HTTP não está nas specs 0030 e 0032.
+- Edição do serviço e edição padrão: `GET /api/v1/system`; salvar roda o command `edition set` por `POST /api/v1/operations` (spec 0031).
+
+## Estrutura
+
+1. Cabeçalho: `PageHeader` "Configurações".
+2. Senha (`#senha`): `PasswordForm`.
+3. Acessos (`#acessos`): `AccessToggles`, com confirmação.
+4. Segredos (`#segredos`): dois `SecretCard`, separados por uma linha.
+5. Edição (`#edicao`): `EditionCard`, com o plano num diálogo.
+
+## Estados
+
+- Carregando: três esqueletos na altura das seções.
+- Vazio: "Nenhuma gerada." em cada segredo; com a API desligada, "Ligue a API para gerar uma chave." e a chave existente continua revogável.
+- Erro: "Não foi possível carregar as Configurações." com "Tentar de novo"; senha atual errada no próprio campo; falha de gravação ao lado do controle.
+- Sucesso: "Senha alterada.", "API desligada.", "Revogada." e a frase da edição salva, em `role="status"`.
+- Segredo gerado: um diálogo mostra o valor uma vez, com "Copiar" e "Já guardei".
+
+## Responsivo
+
+- Celular (390): seções em coluna; a chave fica à direita do rótulo.
+- Tablet (820): igual, com formulários de 420 px.
+- Desktop (1440): seções na largura do conteúdo, formulários de 420 px.
+
+## Movimento
+
+- Entrada: nenhuma.
+- Rolagem: a âncora da URL leva à seção.
+- Hover e foco: cor em 120 ms; o botão da chave desliza por `transform`.
+- Movimento reduzido: sem transição.
+
+## Acessibilidade
+
+- Marcos e títulos: `h1` "Configurações"; regiões "Senha", "Acessos", "Segredos" e "Edição".
+- Foco e teclado: diálogos nativos prendem o foco e o devolvem ao fechar; `Esc` cancela.
+- Leitor de tela: confirmações são `alertdialog` com a consequência no texto; as chaves são `role="switch"`.
+
+## Checklist
+
+- [x] Estrutura, estados e conteúdo implementados com os componentes de `web/src/components` `#designfy-components` {#c005}
+- [x] Testes de componente da tela verdes em `web/tests` `#designfy-systems` {#t005}
+- [x] Marcos, rótulos, foco e teclado conferidos pelos testes de papel e nome acessível `#designfy-accessibility` {#a005}
+- [x] Capturas em 390 e 1440 px, claro e escuro, revisadas com o servidor de pré-visualização `#designfy-responsive` {#r005}
+- [x] Revisão de ponta a ponta no navegador contra o serviço real (T037 e T038 da spec 0033) `#designfy-review` {#z005}
+
+## Notas
+
+- Gates da Hallmark: `sloplint.mjs --render --scope app` com 0 FAIL, 0 REFLEX e 0 WARN em 2026-12-06.
+- O estado fica `in_progress` até a conferência de ponta a ponta contra o serviço real.

@@ -1,0 +1,280 @@
+/**
+ * Module reads of the API (spec 0031, FR-003 and NFR-004).
+ *
+ * `GET /api/v1/modules` lists the modules of the running edition (the ids
+ * of `screenIds`, the same list `availableScreens()` maps), in the order of the TUI, each with the route that reads
+ * it. Each module route uses the same functions as the TUI module:
+ * Inventory (`inventoryModel` over the selection), User (Linux accounts and
+ * the checklist), Doctor (`doctorFindings`), Logs (`logFiles`, `logEvents`,
+ * with `run` limited to the names `logFiles()` returns), Tailscale
+ * (`collect`, without the interactive login URL), Machine (`machineInfo` and
+ * the last live reading) and, on Omarchy, QEMU (`executeVirtual` reads). A
+ * module the edition does not have has no route, so it answers 404. The
+ * data functions are exported for the MCP tools of spec 0032.
+ *
+ * Two reads follow the keys of the TUI modules: `GET
+ * /api/v1/tailscale/netcheck` (key `n` of Tailscale, `runNetcheck`; null
+ * without a running client) and `GET /api/v1/users/:name` (Enter on an
+ * account, `readAccountDetails` plus the account, as `user list <name>
+ * --json` answers in `data.account`; 404 for a name outside NSS). Each
+ * inventory item carries its `homepage`. `moduleDeps` holds what the tests
+ * replace.
+ */
+import { z } from "zod";
+import { edition as editionOf, withEdition, type EditionId } from "../../../core/app/edition.ts";
+// Ids from ids.ts, not the screens: importing the TUI here closes a cycle through commands.ts and service.ts.
+import { screenIds } from "../../../core/tui/screens/ids.ts";
+import { tr, type TextKey } from "../../../tui/i18n.ts";
+import type { Inventory } from "../../../inventory.ts";
+import { doctorFindings } from "../../../commands/maintenance.ts";
+import { agentAliasesEnabled } from "../../../shell/config.ts";
+import { readState } from "../../../state/store.ts";
+import { machineInfo } from "../../../system/info.ts";
+import { collect, runNetcheck } from "../../../tailscale/status.ts";
+import { currentGroups, inventoryModel, logEvents, logFiles, statusCounts, sudoWithoutPassword, userChecklist } from "../../../tui/model.ts";
+import { listAccounts, readAccountDetails } from "../../../users/accounts.ts";
+import { apiError } from "../errors.ts";
+import type { ApiRoute, ApiRuntime } from "../runtime.ts";
+import { liveData } from "./stats.ts";
+import { detectedSystem } from "./system.ts";
+
+/** Reads replaced in tests: the netcheck of the client, the NSS accounts and the details of one account. */
+export const moduleDeps = {
+  netcheck: () => runNetcheck(),
+  listAccounts: () => listAccounts(),
+  accountDetails: (name: string, signal: AbortSignal) => readAccountDetails(name, signal),
+};
+
+/** Shape of a Linux account name accepted by the details route. */
+const ACCOUNT_NAME = /^[a-z_][a-z0-9_.-]{0,31}\$?$/;
+
+/** Details of one account, as `user list <name> --json` returns them in `data.account`. */
+export async function accountData(name: string) {
+  if (!ACCOUNT_NAME.test(name)) throw apiError("usage", "Invalid account name.", { field: "name" });
+  // getent is missing outside Linux: no account, so 404.
+  const accounts = await moduleDeps.listAccounts().catch(() => []);
+  const user = accounts.find((a) => a.name === name);
+  if (!user) throw apiError("not_found", "Account not found in NSS.", { field: "name" });
+  const { password: passwordStatus, ...details } = await moduleDeps.accountDetails(user.name, AbortSignal.timeout(10_000));
+  return { ...user, ...details, passwordStatus };
+}
+
+/** Read route of each TUI module; About is the system read. */
+export const MODULE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
+  inventory: "/api/v1/inventory",
+  user: "/api/v1/users",
+  doctor: "/api/v1/doctor",
+  logs: "/api/v1/logs",
+  tailscale: "/api/v1/tailscale",
+  machine: "/api/v1/machine",
+  about: "/api/v1/system",
+  qemu: "/api/v1/qemu",
+  // Docker module of the TUI (spec 0034): its collections come from the docker routes.
+  docker: "/api/v1/docker/info",
+  // Service module of the TUI (spec 0033): the web shows it in Settings, read by the route of the account routes.
+  service: "/api/v1/settings",
+  wsl: "/api/v1/wsl",
+});
+
+export interface ModuleEntry {
+  id: string;
+  title: string;
+  route: string;
+}
+
+/** Ids of the TUI modules of an edition. */
+export function moduleIds(edition: EditionId): string[] {
+  return screenIds(edition);
+}
+
+/** Modules of the edition in the TUI order, each with its read route. */
+export function modulesData(edition: EditionId): ModuleEntry[] {
+  return screenIds(edition).map((id) => ({ id, title: tr(`tab.${id}` as TextKey), route: MODULE_ROUTES[id] ?? `/api/v1/${id}` }));
+}
+
+const has = (id: string) => (edition: EditionId) => moduleIds(edition).includes(id);
+
+/** Inventory categories with the status of each item, optionally one category. */
+export function inventoryData(edition: EditionId, category?: string) {
+  return withEdition(edition, () => {
+    const inventory = editionOf(edition).inventory as Inventory;
+    const detected = detectedSystem(edition);
+    const selection = readState<{ items?: Parameters<typeof inventoryModel>[3] }>("selection.json", {}, { readOnly: true }).items ?? [];
+    const categories = detected.system ? inventoryModel(inventory, detected.system, detected.headless, selection, "en") : [];
+    const shaped = categories.map((c) => ({
+      id: c.id,
+      title: c.title,
+      counts: statusCounts(c.rows),
+      items: c.rows.map((r) => ({
+        id: r.item.id,
+        name: r.item.name,
+        description: r.item.description,
+        version: r.item.version,
+        homepage: r.item.homepage,
+        status: r.status,
+        method: r.method,
+        ...(r.installed ? { installed: r.installed } : {}),
+        ...(r.elsewhere ? { elsewhere: r.elsewhere } : {}),
+      })),
+    }));
+    if (category === undefined) return { system: detected.system ?? null, categories: shaped };
+    const found = shaped.find((c) => c.id === category);
+    if (!found) throw apiError("not_found", `Unknown category: ${category}.`, { field: "category", accepted: shaped.map((c) => c.id) });
+    return { system: detected.system ?? null, categories: [found] };
+  });
+}
+
+/** Findings of the Doctor module. */
+export async function doctorData(edition: EditionId) {
+  const findings = await withEdition(edition, () => doctorFindings());
+  return { ok: findings.every((f) => f.level === "ok"), findings };
+}
+
+/** Snapshot of the local Tailscale client, without the interactive login URL. */
+export async function tailscaleData() {
+  const { authUrl: _interactive, ...snapshot } = await collect();
+  return snapshot;
+}
+
+/** Machine facts and the last live reading of the service. */
+export function machineData(runtime: ApiRuntime) {
+  const reading = runtime.live.latest();
+  return { info: machineInfo(), live: reading ? liveData(reading) : null };
+}
+
+/** Accounts and checklist of the User module (accounts only on Linux). */
+export async function usersData(edition: EditionId) {
+  const accounts = process.platform === "linux" ? await listAccounts().catch(() => []) : [];
+  return withEdition(edition, () => {
+    const config = readState<Record<string, unknown>>("config.json", {}, { readOnly: true });
+    const init = config.init as { done?: boolean } | undefined;
+    const checklist = userChecklist({ groups: currentGroups(), sudoNoPassword: sudoWithoutPassword(), initDone: Boolean(init?.done), agentAliases: agentAliasesEnabled(config) });
+    return { accounts, checklist, pending: checklist.filter((e) => !e.ok).length };
+  });
+}
+
+/** Run logs, newest first, and the events of one run (the newest by default). */
+export function logsData(run?: string) {
+  const runs = logFiles();
+  if (run !== undefined && (run.includes("/") || run.includes("\\") || run.includes("..") || !runs.includes(run))) {
+    throw apiError("usage", "Unknown run; pick a name from runs.", { field: "run" });
+  }
+  const file = run ?? runs[0];
+  const events = file ? logEvents(file) : [];
+  return { runs, run: file ?? null, events, failed: events.filter((e) => e.status === "fail").length };
+}
+
+/** QEMU reads of Omarchy: definitions, cached media and the host check. */
+export async function qemuData(edition: EditionId) {
+  const { executeVirtual } = await import("../../../commands/virtualization.ts");
+  const read = async (path: string[]) => {
+    try {
+      const result = await withEdition(edition, () => executeVirtual("qemu", path, [], {}, { interactive: false }));
+      return result.code ? { ok: false, error: typeof result.text === "string" ? result.text : result.text() } : { ok: true, data: result.data };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    }
+  };
+  const [vms, isos, doctor] = await Promise.all([read(["vm", "list"]), read(["iso", "list"]), read(["doctor"])]);
+  return { vms, isos, doctor };
+}
+
+const moduleSchema = z.object({ id: z.string(), title: z.string(), route: z.string() });
+const any = z.record(z.string(), z.unknown());
+
+export const moduleRoutes: ApiRoute[] = [
+  {
+    method: "GET",
+    path: "/api/v1/modules",
+    summary: "Modules of the TUI of this edition, in order, each with its read route.",
+    tag: "modules",
+    data: z.array(moduleSchema),
+    handler: ({ runtime }) => modulesData(runtime.edition),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/inventory",
+    summary: "Inventory categories and items with status and versions, as the Inventory module shows them.",
+    tag: "modules",
+    available: has("inventory"),
+    query: z.object({ category: z.string().optional().describe("Category id; every category when left out.") }),
+    data: any,
+    errors: [404],
+    handler: ({ runtime, query }) => inventoryData(runtime.edition, query.category as string | undefined),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/doctor",
+    summary: "Findings of the Doctor module.",
+    tag: "modules",
+    available: has("doctor"),
+    data: any,
+    handler: ({ runtime }) => doctorData(runtime.edition),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/tailscale",
+    summary: "Local Tailscale client: this machine, tailnet, peers and serve.",
+    tag: "modules",
+    available: has("tailscale"),
+    data: any,
+    handler: () => tailscaleData(),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/tailscale/netcheck",
+    summary: "Network check of the Tailscale client (UDP, IPv4, IPv6, NAT, relays and latencies), as the key n of the TUI; null without a running client.",
+    tag: "modules",
+    available: has("tailscale"),
+    data: any.nullable(),
+    handler: async () => (await moduleDeps.netcheck()) ?? null,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/machine",
+    summary: "Machine facts and the last live reading.",
+    tag: "modules",
+    available: has("machine"),
+    data: any,
+    handler: ({ runtime }) => machineData(runtime),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/users",
+    summary: "Accounts and checklist of the User module.",
+    tag: "modules",
+    available: has("user"),
+    data: any,
+    handler: ({ runtime }) => usersData(runtime.edition),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/users/:name",
+    summary: "Details of one account: groups, home, shell, sudo rules and password dates (Enter on an account in the TUI).",
+    tag: "modules",
+    available: has("user"),
+    data: any,
+    errors: [400, 404],
+    handler: ({ params }) => accountData(params.name ?? ""),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/logs",
+    summary: "Run logs, newest first, and the events of one run.",
+    tag: "modules",
+    available: has("logs"),
+    query: z.object({ run: z.string().optional().describe("Log file name from runs; the newest when left out.") }),
+    data: any,
+    errors: [400],
+    handler: ({ query }) => logsData(query.run as string | undefined),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/qemu",
+    summary: "QEMU virtual machines, cached media and host check (Omarchy).",
+    tag: "modules",
+    available: has("qemu"),
+    data: any,
+    handler: ({ runtime }) => qemuData(runtime.edition),
+  },
+];

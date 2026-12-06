@@ -23,6 +23,8 @@ code envolvido.
 | `Run: <bin> upgrade` ao ler um arquivo de estado | [Estado de versão mais nova](#estado-de-versão-mais-nova) |
 | ferramenta MCP com `isError: true` | [Ferramenta MCP devolve isError](#ferramenta-mcp-devolve-iserror) |
 | comando em pipe imprime a ajuda e sai com 2 | [Sem terminal](#sem-terminal) |
+| `Wrong username or password.` ou HTTP 429 na entrada do serviço | [Senha do serviço esquecida](#senha-do-serviço-esquecida) |
+| a primeira tela do serviço pede um código de configuração | [Código de configuração do serviço](#código-de-configuração-do-serviço) |
 
 ## Sudo sem senha
 
@@ -374,3 +376,45 @@ exec $SHELL -l
 
 **Exit code.** 0 quando o bloco é reaplicado; 10 (`PARTIAL`) quando algum passo
 do plano falha.
+
+## Senha do serviço esquecida
+
+**Sintoma.** A tela de entrada do serviço responde `Wrong username or
+password.` e, depois de 5 tentativas do mesmo endereço em 15 minutos, `Too
+many failed attempts from this address` (HTTP 429).
+
+**Causa.** A senha não confere, ou o limite de tentativas foi atingido. O
+limite conta juntas as falhas de login, de código de configuração e de senha
+atual, e libera quando a falha mais antiga sai da janela de 15 minutos.
+
+**Comando.** No terminal da máquina, como o usuário que roda o serviço (root na
+edição Server), defina uma nova senha. Todas as sessões são encerradas;
+estatísticas, configurações e a chave da API continuam:
+
+```bash
+{{bin}} service reset-password
+printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin
+```
+
+**Exit code.** 6 (`NOT_FOUND`) sem conta criada, 2 (`USAGE`) sem terminal e
+sem `--password-stdin` ou com senhas diferentes, 7 (`PERMISSION`) sem
+permissão de escrita em `service.db`.
+
+## Código de configuração do serviço
+
+**Sintoma.** A primeira tela do serviço pede um código de configuração, ou a
+API responde 409 `setup_required`.
+
+**Causa.** A conta ainda não foi criada. O código é mostrado só no terminal da
+máquina, para que ninguém na rede crie a conta antes de você.
+
+**Comando.** Leia o código na saída de `service run` (ou no journal da unit) ou
+peça de novo:
+
+```bash
+{{bin}} service status
+{{bin}} service status --json | jq -r .data.setupCode
+```
+
+**Exit code.** Nenhum: `service status` sai com 0. Um código errado na tela
+conta no limite de 5 tentativas por endereço em 15 minutos.

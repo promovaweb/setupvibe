@@ -1,0 +1,126 @@
+/**
+ * Dialog, AlertDialog and Sheet, in the shape of the shadcn/ui primitives, on
+ * the native `<dialog>` opened with `showModal()`: the browser traps the
+ * focus, makes the page behind inert and returns the focus to the control
+ * that opened it. Nothing is injected into the page, which the
+ * `style-src 'self'` policy of the service would refuse.
+ *
+ * A dialog is mounted only while open. `Esc` closes the top one: the native
+ * `cancel` event and the shell shortcut both end in `closeTopDialog()`.
+ */
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { cn } from "../../lib/cn.ts";
+import { Button } from "./button.tsx";
+
+const stack: Array<() => void> = [];
+
+/** Closes the dialog opened last; false when none is open. */
+export function closeTopDialog(): boolean {
+  const close = stack.at(-1);
+  if (!close) return false;
+  close();
+  return true;
+}
+
+interface DialogProps {
+  title: string;
+  onClose(): void;
+  children: ReactNode;
+  /** `alertdialog` for a confirmation the person must answer. */
+  role?: "dialog" | "alertdialog";
+  /** `sheet` docks the dialog to the left edge (the menu of small screens), `side` to the right (a detail or a form) and `wide` is a centred dialog for a plan. */
+  variant?: "center" | "sheet" | "side" | "wide";
+  /** Text of the close button; without it the dialog closes by its own actions. */
+  closeLabel?: string;
+  footer?: ReactNode;
+}
+
+export function Dialog({ title, onClose, children, role = "dialog", variant = "center", closeLabel, footer }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const entry = () => close.current();
+    stack.push(entry);
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      stack.splice(stack.indexOf(entry), 1);
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      role={role}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (role === "dialog" && event.target === ref.current) onClose();
+      }}
+      className={cn(
+        "fixed border border-rule bg-paper p-0 text-ink",
+        variant === "center" && "inset-0 m-auto h-fit max-h-[min(80dvh,40rem)] w-[min(32rem,calc(100vw-2rem))] rounded-md",
+        variant === "wide" && "inset-0 m-auto h-fit max-h-[min(86dvh,46rem)] w-[min(42rem,calc(100vw-2rem))] rounded-md",
+        variant === "sheet" && "inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(18rem,calc(100vw-3rem))] border-y-0 border-l-0",
+        variant === "side" && "inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(28rem,100vw)] border-y-0 border-r-0",
+      )}
+    >
+      <div className="flex max-h-[inherit] flex-col">
+        <div className="flex items-center justify-between gap-4 border-b border-rule px-4 py-3">
+          <h2 id={titleId} className="text-lg font-semibold">
+            {title}
+          </h2>
+          {closeLabel ? (
+            <Button variant="ghost" size="icon" aria-label={closeLabel} onClick={onClose}>
+              <X size={18} aria-hidden="true" />
+            </Button>
+          ) : null}
+        </div>
+        <div className="min-h-0 overflow-y-auto p-4">{children}</div>
+        {footer ? <div className="flex flex-wrap justify-end gap-2 border-t border-rule px-4 py-3">{footer}</div> : null}
+      </div>
+    </dialog>
+  );
+}
+
+interface ConfirmProps {
+  title: string;
+  body: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  busy?: boolean;
+  /** True when confirming revokes or turns something off. */
+  destructive?: boolean;
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+/** Confirmation of an action that changes what the installation exposes. */
+export function AlertDialog({ title, body, confirmLabel, cancelLabel, busy, destructive, onConfirm, onCancel }: ConfirmProps) {
+  return (
+    <Dialog
+      role="alertdialog"
+      title={title}
+      onClose={onCancel}
+      footer={
+        <>
+          <Button onClick={onCancel}>{cancelLabel}</Button>
+          <Button variant={destructive ? "danger" : "primary"} busy={busy} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-ink-2">{body}</p>
+    </Dialog>
+  );
+}

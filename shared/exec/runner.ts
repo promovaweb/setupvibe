@@ -3,13 +3,16 @@
  *
  * Everything that changes the machine is described as a list of `Step`s and
  * executed by a `Runner`. The real runner spawns processes, adding `sudo -n`
- * to privileged commands when SetupVibe is not root. The dry-run runner only
+ * to privileged commands when SetupVibe is not root, or `sudo -S -k -p `
+ * with the password first on stdin when the service handed one over (spec
+ * 0036, `sudo-secret.ts`). The dry-run runner only
  * records what would run, which backs `--dry-run` and the tests.
  *
  * Steps never build shell strings: each command is an argv array, so values
  * such as user names and keys are never interpreted by a shell.
  */
 import { networkEnv } from "./network.ts";
+import { activeSudoSecret, SUDO_SECRET_FLAGS } from "./sudo-secret.ts";
 
 /** One command, as an argv array. */
 export interface Cmd {
@@ -99,12 +102,26 @@ export function isRoot(): boolean {
   return typeof process.getuid === "function" && process.getuid() === 0;
 }
 
-/** argv actually executed, with `sudo -n` when needed. */
-export function finalArgv(cmd: Cmd, root: boolean): string[] {
+/**
+ * argv actually executed: `sudo -n` when needed, or `sudo -S -k -p ` when
+ * the password goes on stdin (`secret`).
+ */
+export function finalArgv(cmd: Cmd, root: boolean, secret = false): string[] {
   if (!cmd.sudo || root || process.platform === "win32") return cmd.argv;
   // sudo drops the environment: pass the non-interactive, proxy, CA and cache settings explicitly.
   const envArgs = Object.entries({ ...NON_INTERACTIVE_ENV, ...networkEnv(), ...cmd.env }).map(([k, v]) => `${k}=${v}`);
-  return ["sudo", "-n", "env", ...envArgs, ...cmd.argv];
+  return ["sudo", ...(secret ? SUDO_SECRET_FLAGS : ["-n"]), "env", ...envArgs, ...cmd.argv];
+}
+
+/**
+ * argv and stdin of one command. With a sudo password (spec 0036) and a
+ * privileged command, sudo reads the first line of stdin byte by byte and
+ * leaves the rest, the input of the step, to the command.
+ */
+export function spawnPlan(cmd: Cmd, root: boolean, secret: string | undefined): { argv: string[]; input: string | undefined } {
+  const elevated = Boolean(cmd.sudo) && !root && process.platform !== "win32";
+  if (!elevated || secret === undefined) return { argv: finalArgv(cmd, root), input: cmd.input };
+  return { argv: finalArgv(cmd, root, true), input: `${secret}\n${cmd.input ?? ""}` };
 }
 
 /** Human-readable form of a command, for plans and logs. */
@@ -120,10 +137,11 @@ export function realRunner(options: { verbose?: boolean } = {}): Runner {
   return {
     dryRun: false,
     async exec(cmd) {
-      const proc = Bun.spawn(finalArgv(cmd, root), {
+      const plan = spawnPlan(cmd, root, cmd.sudo && !root ? activeSudoSecret() : undefined);
+      const proc = Bun.spawn(plan.argv, {
         env: commandEnv(cmd),
         windowsVerbatimArguments: cmd.verbatim === true,
-        stdin: cmd.input === undefined ? "ignore" : new Response(cmd.input),
+        stdin: plan.input === undefined ? "ignore" : new Response(plan.input),
         stdout: "pipe",
         stderr: "pipe",
       });

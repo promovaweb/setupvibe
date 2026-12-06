@@ -2,9 +2,14 @@
  * Compile SetupVibe for this platform, or every target with --all.
  * Cross builds need the OpenTUI packages from a frozen install with
  * --os="*" --cpu="*" --libc="*".
+ *
+ * The web interface is built first (scripts/build-web.ts): its manifest
+ * module makes `bun build --compile` embed the page, the scripts, the
+ * stylesheet and the fonts. The empty manifest of Git is put back at the end.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { buildWeb, restoreManifest } from "./build-web.ts";
 
 interface Target {
   target: string;
@@ -51,15 +56,21 @@ if (all) {
   }
 }
 
-if (all) {
-  for (const { target, suffix } of targets) {
-    const outfile = `dist/setupvibe-${suffix}${suffix.startsWith("windows") ? ".exe" : ""}`;
-    await compile(outfile, externals, target);
-    if (suffix.startsWith("linux")) {
-      // Old Server binaries still fetch this name during upgrade.
-      copyFileSync(outfile, `dist/setupvibe-server-${suffix}`);
+const web = await buildWeb();
+console.log(`web: ${web.files.length} files, ${(web.gzipBytes / 1024).toFixed(1)} KB with gzip`);
+try {
+  if (all) {
+    for (const { target, suffix } of targets) {
+      const outfile = `dist/setupvibe-${suffix}${suffix.startsWith("windows") ? ".exe" : ""}`;
+      await compile(outfile, externals, target);
+      if (suffix.startsWith("linux")) {
+        // Old Server binaries still fetch this name during upgrade.
+        copyFileSync(outfile, `dist/setupvibe-server-${suffix}`);
+      }
     }
+  } else {
+    await compile("dist/setupvibe", externals);
   }
-} else {
-  await compile("dist/setupvibe", externals);
+} finally {
+  await restoreManifest();
 }

@@ -4,7 +4,8 @@
  * `home` is the bento grid shown at start; `screens` are the modules every
  * edition has, in the order of their number keys. `availableScreens()` adds
  * the screen of the edition: `wsl` (distributions) on Windows and WSL, `qemu`
- * (virtual machines) on Omarchy, as the eighth module. The WSL edition keeps
+ * (virtual machines) on Omarchy, as the eighth module. Remote, Server, Linux
+ * and Omarchy end with `docker` (spec 0034), after About and QEMU. The WSL edition keeps
  * only Logs, Tailscale, Machine and About next to its WSL screen. The SetupVibe screens
  * live in shared/tui/; About comes from the core, with its title in the TUI
  * language.
@@ -13,12 +14,14 @@ import { edition } from "../../app/edition.ts";
 import { aboutScreen } from "./about.ts";
 import { doctorScreen, inventoryScreen, logsScreen, userScreen } from "../../../tui/screens.ts";
 import { tailscaleScreen } from "../../../tui/tailscale.ts";
+import { dockerScreen } from "../../../tui/docker.ts";
+import { serviceScreen } from "../../../tui/service.ts";
 import { machineScreen } from "../../../tui/machine.ts";
 import { createHomeScreen } from "../../../tui/home.ts";
 import { createVirtualScreen } from "../../../tui/virtual.ts";
 import { tr } from "../../../tui/i18n.ts";
 import type { Screen } from "../screen.ts";
-import { WSL_HIDDEN_TABS } from "../../config/settings.ts";
+import { BASE_SCREEN_IDS, screenIds } from "./ids.ts";
 
 /** About with its title read at mount time, in the TUI language. */
 const about: Screen = Object.defineProperty({ ...aboutScreen }, "title", { get: () => tr("tab.about"), enumerable: true });
@@ -30,17 +33,16 @@ const qemu = createVirtualScreen("qemu");
 
 /** Modules of the active edition. Windows and WSL manage the same distributions of the host. */
 export function availableScreens(): readonly Screen[] {
-  switch (edition().id) {
-    case "windows":
-      return [...screens, wsl];
-    case "wsl":
-      // Inventory, User and Doctor run Linux stack commands that the WSL host edition lacks.
-      return [...screens.filter((screen) => !WSL_HIDDEN_TABS.includes(screen.id)), wsl];
-    case "omarchy":
-      return [...screens, qemu];
-    default:
-      return screens;
-  }
+  // The ids and their order come from ids.ts, which the overview reads without the TUI.
+  const ids = screenIds(edition().id);
+  // A screen pushed into `screens` (tests register one this way) wins over the built-in one of the same id.
+  const byId = new Map<string, Screen>([wsl, qemu, dockerScreen, serviceScreen, ...screens].map((screen) => [screen.id, screen]));
+  const list = ids.map((id) => byId.get(id)!);
+  const extra = screens.filter((screen) => !BASE_SCREEN_IDS.includes(screen.id) && !ids.includes(screen.id));
+  // Extra screens join right after the shared modules, as when `screens` was the list itself.
+  const at = list.findIndex((screen) => !BASE_SCREEN_IDS.includes(screen.id));
+  if (extra.length) list.splice(at < 0 ? list.length : at, 0, ...extra);
+  return list;
 }
 
 export const home: Screen = createHomeScreen(availableScreens);

@@ -27,6 +27,7 @@ describe("os-release", () => {
     expect(f).toEqual({ ID: "ubuntu", VERSION_ID: "24.04", PRETTY_NAME: "Ubuntu 24.04 LTS" });
   });
 
+  // SPECSFY: SPEC-0001 AC-001 US-001 FR-001
   test("maps supported distributions", () => {
     expect(linuxSystemFromOsRelease(osRelease("ubuntu", "24.04"), plain)).toBe("ubuntu");
     expect(linuxSystemFromOsRelease(osRelease("debian", "12"), plain)).toBe("debian");
@@ -35,12 +36,14 @@ describe("os-release", () => {
     expect(linuxSystemFromOsRelease(osRelease("arch"), plain)).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0001 AC-002 US-001 FR-001
   test("recognizes Omarchy and WSL", () => {
     expect(linuxSystemFromOsRelease(osRelease("arch"), { wsl: false, omarchy: true })).toBe("omarchy");
     expect(linuxSystemFromOsRelease(osRelease("ubuntu", "24.04"), { wsl: true, omarchy: false })).toBe("wsl");
     expect(linuxSystemFromOsRelease(osRelease("debian", "12"), { wsl: true, omarchy: false })).toBe("wsl");
   });
 
+  // SPECSFY: SPEC-0001 AC-003 US-001 FR-001 NFR-001
   test("rejects other distributions", () => {
     expect(linuxSystemFromOsRelease(osRelease("pop", "24.04"), plain)).toBeUndefined();
     expect(linuxSystemFromOsRelease(osRelease("fedora", "41"), plain)).toBeUndefined();
@@ -48,12 +51,14 @@ describe("os-release", () => {
 });
 
 describe("WSL, headless and public IP", () => {
+  // SPECSFY: SPEC-0001 AC-002 US-001 FR-001
   test("WSL from variables or the kernel", () => {
     expect(isWsl({ WSL_DISTRO_NAME: "Ubuntu" }, "")).toBe(true);
     expect(isWsl({}, "Linux version 6.6.36.6-microsoft-standard-WSL2")).toBe(true);
     expect(isWsl({}, "Linux version 6.12.74+deb13-amd64")).toBe(false);
   });
 
+  // SPECSFY: SPEC-0001 AC-002 US-001 FR-001
   test("headless on Linux without a graphical session", () => {
     expect(isHeadless({}, "linux", true)).toBe(true);
     expect(isHeadless({ DISPLAY: ":0" }, "linux", true)).toBe(false);
@@ -61,12 +66,14 @@ describe("WSL, headless and public IP", () => {
     expect(isHeadless({ XDG_SESSION_TYPE: "wayland" }, "linux", true)).toBe(false);
   });
 
+  // SPECSFY: SPEC-0001 AC-002 US-001 FR-001
   test("headless on macOS and Windows over SSH or without a terminal", () => {
     expect(isHeadless({}, "darwin", true)).toBe(false);
     expect(isHeadless({ SSH_CONNECTION: "1 2 3 4" }, "darwin", true)).toBe(true);
     expect(isHeadless({}, "win32", false)).toBe(true);
   });
 
+  // SPECSFY: SPEC-0001 AC-002 US-001 FR-001
   test("public addresses", () => {
     for (const a of ["10.0.0.1", "172.16.5.1", "192.168.1.10", "127.0.0.1", "169.254.1.1", "100.100.1.1", "::1", "fe80::1", "fd00::1"]) {
       expect(isPublicAddress(a), a).toBe(false);
@@ -74,6 +81,7 @@ describe("WSL, headless and public IP", () => {
     for (const a of ["8.8.8.8", "172.32.0.1", "2001:db8::1", "45.10.20.30"]) expect(isPublicAddress(a), a).toBe(true);
   });
 
+  // SPECSFY: SPEC-0001 AC-002 US-001 FR-001
   test("variants", () => {
     expect(variantOf(false, true)).toBe("local");
     expect(variantOf(true, false)).toBe("remote-headless");
@@ -90,6 +98,7 @@ describe("support rules", () => {
     expect(compareVersions("13", "12")).toBeGreaterThan(0);
   });
 
+  // SPECSFY: SPEC-0001 AC-001 US-001 FR-001
   test("the development base accepts its systems at the minimum versions", () => {
     expect(unsupportedReason("ubuntu", "24.04", "x64", linuxSystems)).toBeUndefined();
     expect(unsupportedReason("debian", "13", "arm64", linuxSystems)).toBeUndefined();
@@ -97,6 +106,7 @@ describe("support rules", () => {
     expect(unsupportedReason("windows", "26100", "x64", linuxSystems)).toBeUndefined();
   });
 
+  // SPECSFY: SPEC-0001 AC-003 US-001 FR-001 NFR-001
   test("the development base rejects old versions, unknown systems and unsupported architectures", () => {
     expect(unsupportedReason("ubuntu", "22.04", "x64", linuxSystems)).toContain("older than");
     expect(unsupportedReason(undefined, "", "x64", linuxSystems)).toContain("not supported");
@@ -104,6 +114,7 @@ describe("support rules", () => {
     expect(unsupportedReason("mint", "22", "arm64", linuxSystems)).toContain("arm64");
   });
 
+  // SPECSFY: SPEC-0001 AC-003 US-001 FR-001 NFR-001
   test("server accepts only Ubuntu and Debian", () => {
     expect(unsupportedReason("ubuntu", "24.04", "arm64", serverSystems)).toBeUndefined();
     expect(unsupportedReason("macos", "15.1", "arm64", serverSystems)).toContain("not supported by this edition");

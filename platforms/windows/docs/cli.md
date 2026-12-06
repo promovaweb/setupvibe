@@ -189,7 +189,11 @@ setupvibe edition set <edition...> [options]
 
 ##### Opções
 
-Nenhuma.
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o que mudaria sem gravar nada. |
+
+Com `--dry-run`, o comando aplica as mesmas recusas, responde `data.dryRun: true` e não grava o arquivo.
 
 #### Saída
 
@@ -235,6 +239,10 @@ setupvibe edition set windows --json   # anterior e nova em JSON
 
 ```powershell
 setupvibe edition set wsl --no-color   # aviso em stderr sem ANSI
+```
+
+```bash
+setupvibe edition set server --dry-run --json
 ```
 
 ### `{{bin}} tui`
@@ -3312,6 +3320,7 @@ Nenhum.
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
 | `--list` | – | flag | `false` | não | R, M, W, WS, O, L, S | Lista o catálogo e sai. |
+| `--http` | – | flag | `false` | não | R, M, W, WS, O, L, S | Só com `--list`: inclui as tools que o MCP por HTTP do serviço acrescenta (estatísticas e, com `(requires docker)`, Docker). |
 
 Sem subcommand, o grupo imprime a ajuda e sai com `USAGE` (2).
 
@@ -3329,6 +3338,7 @@ As mesmas do binário. A checagem do host vale para cada tool, não para iniciar
 
 #### Recusas e exit codes
 
+- `--http` sem `--list`: `USAGE` (2); o MCP por HTTP roda dentro do serviço (`service mcp-url --rotate`).
 - `SUCCESS` (0): a operação terminou.
 - `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
 - `USAGE` (2): argumento, option ou subcommand inválido.
@@ -3339,6 +3349,10 @@ As mesmas do binário. A checagem do host vale para cada tool, não para iniciar
 Nada além de JSON-RPC vai para stdout. As tools estão em [mcp.md](mcp.md). Funciona em qualquer sistema, fora da checagem de início.
 
 #### Exemplos
+
+```bash
+{{bin}} mcp --list --http   # catálogo do MCP por HTTP do serviço
+```
 
 ```powershell
 {{bin}} mcp   # servidor stdio para um cliente MCP

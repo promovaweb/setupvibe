@@ -1,0 +1,53 @@
+/**
+ * Categories of the Inventory (spec 0034, FR-001): name, installed over
+ * total and a bar, one link per category, with the chosen one in the address
+ * (`?category=`). Below 60rem the list becomes a select above the table.
+ */
+import { Link } from "wouter";
+import { Select } from "../../components/ui/field.tsx";
+import { Meter } from "../../components/ui/misc.tsx";
+import { cn } from "../../lib/cn.ts";
+import { useI18n } from "../../lib/i18n.tsx";
+import type { InventoryCategory } from "../../lib/types.ts";
+import { useUrlState } from "../../lib/url.ts";
+import { installedOf } from "./model.ts";
+
+export function CategoryList({ categories, current }: { categories: readonly InventoryCategory[]; current: string | null }) {
+  const { t } = useI18n();
+  const url = useUrlState();
+  const installed = categories.reduce((sum, category) => sum + category.counts.installed, 0);
+  const total = categories.reduce((sum, category) => sum + category.items.length, 0);
+  const entries = [{ id: "", title: t("inv.allCategories"), count: `${installed}/${total}`, part: total ? (installed / total) * 100 : 0 }, ...categories.map((category) => ({ id: category.id, title: category.title, count: installedOf(category), part: category.items.length ? (category.counts.installed / category.items.length) * 100 : 0 }))];
+  return (
+    <>
+      <nav aria-label={t("inv.categories")} className="hidden w-60 shrink-0 flex-col lg:flex">
+        {entries.map((entry) => {
+          const active = (current ?? "") === entry.id;
+          return (
+            <Link
+              key={entry.id}
+              href={url.href({ category: entry.id, item: null })}
+              aria-current={active ? "true" : undefined}
+              className={cn("flex flex-col gap-1.5 rounded-sm px-3 py-2 text-ink no-underline transition-colors duration-(--dur-micro) hover:bg-paper-2", active && "bg-paper-3 hover:bg-paper-3")}
+            >
+              <span className="flex items-baseline justify-between gap-3 text-sm">
+                <span className={cn("min-w-0 break-words", active && "font-semibold")}>{entry.title}</span>
+                <span className="num text-ink-2">{entry.count}</span>
+              </span>
+              <Meter value={entry.part} label={t("inv.installedOf", { name: entry.title })} />
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="lg:hidden">
+        <Select aria-label={t("inv.categories")} value={current ?? ""} onChange={(event) => url.set({ category: event.target.value, item: null })}>
+          {entries.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.title} ({entry.count})
+            </option>
+          ))}
+        </Select>
+      </div>
+    </>
+  );
+}

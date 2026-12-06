@@ -23,6 +23,8 @@ cause, the command and the exit code involved.
 | `Run: <bin> upgrade` when reading a state file | [Newer state version](#newer-state-version) |
 | MCP tool with `isError: true` | [MCP tool returns isError](#mcp-tool-returns-iserror) |
 | a command in a pipe prints the help and exits with 2 | [No terminal](#no-terminal) |
+| `Wrong username or password.` or HTTP 429 on the service sign-in | [Forgotten service password](#forgotten-service-password) |
+| the first screen of the service asks for a setup code | [Service setup code](#service-setup-code) |
 
 ## Sudo without a password
 
@@ -376,3 +378,46 @@ exec $SHELL -l
 
 **Exit code.** 0 when the block is reapplied; 10 (`PARTIAL`) when a plan step
 fails.
+
+## Forgotten service password
+
+**Symptom.** The service sign-in screen answers `Wrong username or
+password.` and, after 5 attempts from the same address in 15 minutes, `Too
+many failed attempts from this address` (HTTP 429).
+
+**Cause.** The password does not match, or the attempt limit was reached. The
+limit counts login, setup code and current password failures together, and
+frees the address once the oldest failure leaves the 15-minute window.
+
+**Command.** On the terminal of the machine, as the user that runs the service
+(root on the Server edition), set a new password. Every session ends;
+statistics, settings and the API key stay:
+
+```bash
+{{bin}} service reset-password
+printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin
+```
+
+**Exit code.** 6 (`NOT_FOUND`) without an account, 2 (`USAGE`) without a
+terminal and without `--password-stdin` or with different passwords, 7
+(`PERMISSION`) when `service.db` is not writable.
+
+## Service setup code
+
+**Symptom.** The first screen of the service asks for a setup code, or the API
+answers 409 `setup_required`.
+
+**Cause.** The account does not exist yet. The code is shown only on the
+terminal of the machine, so nobody on the network creates the account before
+you.
+
+**Command.** Read the code in the output of `service run` (or in the unit
+journal) or ask for it again:
+
+```bash
+{{bin}} service status
+{{bin}} service status --json | jq -r .data.setupCode
+```
+
+**Exit code.** None: `service status` exits with 0. A wrong code on the screen
+counts in the limit of 5 attempts per address in 15 minutes.

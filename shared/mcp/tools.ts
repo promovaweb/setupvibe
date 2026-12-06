@@ -59,6 +59,7 @@ import { machineInfo } from "../system/info.ts";
 import { LiveSampler } from "../system/live.ts";
 import { registerEditionOperations } from "./edition-operations.ts";
 import { commandShape } from "../core/cli/lookup.ts";
+import { lastEnvelope as finalEnvelope } from "../core/cli/envelope.ts";
 import { declaresElevation, elevationArgs, ELEVATION_NOTICE } from "../commands/elevation.ts";
 
 /** Result of a CLI run with `--json`. */
@@ -75,24 +76,9 @@ export async function runCliJson(args: string[]): Promise<CliRun> {
   return { exitCode, envelope: lastEnvelope(stdout) };
 }
 
-/** Last JSON object with `ok` in the output (NDJSON events come before it). */
+/** Last envelope in the output (NDJSON events come before it): the shared reader of core/cli/envelope.ts. */
 export function lastEnvelope(stdout: string): CliRun["envelope"] {
-  const text = stdout.trim();
-  try {
-    const whole = JSON.parse(text);
-    if (whole && typeof whole === "object" && "ok" in whole) return whole;
-  } catch {
-    // Not a single JSON document: look for the last envelope line.
-  }
-  for (const line of text.split("\n").reverse()) {
-    try {
-      const value = JSON.parse(line);
-      if (value && typeof value === "object" && "ok" in value) return value;
-    } catch {
-      // Skip non-JSON lines.
-    }
-  }
-  return undefined;
+  return finalEnvelope(stdout);
 }
 
 function reply(run: CliRun) {

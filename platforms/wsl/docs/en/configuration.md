@@ -23,12 +23,15 @@ The receipt `<GUID>` is the identifier of the distribution registration in `HKCU
 | --- | --- | --- | --- | --- |
 | `output.format` | `enum` | `text` | `text`, `json` | default output format; `json` equals `--json` on every command |
 | `output.colors` | `boolean` | `true` | `true`, `false` | ANSI colors in the text output |
-| `tui.initialTab` | `enum` | `overview` | `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` | module the TUI opens; in this edition, `config set` refuses `inventory`, `user`, `doctor` and `qemu` with `CONFIG` (3) |
+| `tui.initialTab` | `enum` | `overview` | `overview`, `logs`, `tailscale`, `machine`, `about`, `wsl` | module the TUI opens; in this edition, `config set` refuses `inventory`, `user`, `doctor`, `qemu`, `docker` and `service` with `CONFIG` (3) |
 | `tui.language` | `enum` | `pt-BR` | `pt-BR`, `en` | TUI language, when `SETUPVIBE_LANG` is not set |
 | `tui.icons` | `boolean` | `true` | `true`, `false` | Nerd Font icons in the TUI |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | mouse clicks and scrolling in the TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | no effect on the host: the WSL edition writes no shell configuration; it applies to Remote inside the distribution |
 | `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | TUI palette |
+| `service.host` | `string` | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. Used only by the Remote, Omarchy, Linux and Server editions. |
+| `service.port` | `number` | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
+| `service.directories` | `string` | `""` (empty) | absolute paths separated by commas | folders whose size the service measures every 10 minutes; a relative path exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
 | `telemetry.enabled` | `boolean` | `false` | `true`, `false` | kept for future use; no data is sent |
 
 For booleans, `config set` accepts `true`/`false`, `yes`/`no`, `1`/`0` and `on`/`off`. A key outside the table is stored as text, with a notice.
@@ -88,6 +91,7 @@ The vault uses AES-256-GCM with a 32-byte master key. The key comes from `SETUPV
 | `SETUPVIBE_ICONS` | `0` replaces Nerd Font icons with plain symbols, above `tui.icons` |
 | `SETUPVIBE_MASTER_KEY` | vault master key in 64 hex characters; masked in logs |
 | `SETUPVIBE_VERBOSE` | `1` shows the full output of every external command and every host check |
+| `SETUPVIBE_SUDO_FD` | internal to the web service of the `remote`, `linux` and `omarchy` editions (spec 0036): number of the inherited descriptor that carries the sudo password typed in the web; the binary reads it once, closes it and removes the variable, which never carries the password; only 3 or higher is accepted; do not set it by hand |
 | `NO_COLOR` | any value turns colors off, like `--no-color` |
 
 ### Network and cache

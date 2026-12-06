@@ -26,6 +26,8 @@ module. The numbers follow the module order, not the grid position.
 | 6 Machine | first row, right | CPU, RAM, root disk, load, network per second and CPU history, refreshed every 2 seconds |
 | 7 About | second row, right | version, edition, update status, outdated items, system and language |
 | 8 QEMU | first row, right | host, meter of running VMs, running and stopped counts and up to five names, refreshed every 15 seconds |
+| 9 Docker | second row, right | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
+| 0 Service | second row, right | state of the web service, its addresses, the API and Docker accesses, the API key and the MCP URL by prefix |
 
 Above the cards, the recommended **next step**: migrate SetupVibe 1, finish
 `init`, fix items with a failure, update versions or install what is missing. A
@@ -65,7 +67,7 @@ hold `Shift` while dragging. The keyboard stays complete.
 
 The TUI opens on the Home, or on the module of `tui.initialTab` in
 `settings.json` or of `--tab` (`overview` is the Home; `inventory`, `user`,
-`doctor`, `logs`, `tailscale`, `machine`, `about` or `qemu`). In a terminal
+`doctor`, `logs`, `tailscale`, `machine`, `about`, `qemu` or `docker`). In a terminal
 with fewer than 110 columns or 32 rows, the Inventory narrows the columns, shortens the
 detail panel and reduces the spacing; the lists scroll when they do not fit.
 
@@ -77,7 +79,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | --- | --- |
 | `←` `↑` `↓` `→`, `h` `j` `k` `l` | on the Home, move between the cards |
 | `Enter`, `space` | open the selected card |
-| `1` to `8` | open the module with that number, from anywhere |
+| `1` to `9`, `0` | open the module with that number; `0` opens the tenth, Service, from anywhere |
 | `Esc`, `Backspace` | go back to the Home; on the Home, `Esc` quits |
 | `L` | switch the language (PT · EN) |
 | `T` | switch between the `night`, `day` and `terminal` palettes |
@@ -110,6 +112,7 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | Inventory | `s` | cycle the filter: all, actionable, installed, problems |
 | Inventory | `i` | install the marked items, or the current item when nothing is marked |
 | Inventory | `r` | remove the marked items, or the current item when nothing is marked |
+| Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |
 | Users | ↑/↓, n, s, u | select an account, create a user, grant sudo and refresh the list |
 | Doctor | `f` | apply the safe fixes |
 | Doctor | `u` | run the check again |
@@ -129,6 +132,17 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | QEMU | `Enter`, `Esc` | in a field or the filter, confirm or cancel |
 | QEMU | `Enter`, `Esc`, `u` | in the result, go back to the list |
 | QEMU | `PgUp` `PgDn` | scroll the detail panel |
+| Docker | `Tab` | switches the collection: containers, services, networks, volumes and images |
+| Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
+| Docker | `s` | stops the selected container; the first press builds the plan and the second runs it |
+| Docker | `S` | starts the selected container, with plan and confirmation |
+| Docker | `R` | restarts the selected container, with plan and confirmation |
+| Docker | `x` | removes the selected container, image, volume or network, without force, with plan and confirmation |
+| Docker | `u` | reads the collections again; the module also reads them every 5 seconds |
+| Service | `k` | creates a new API key: the first key shows the plan, `s` runs it and the key appears once |
+| Service | `m` | creates a new MCP URL, with the same plan and confirmation; the URL appears once |
+| Service | `p` | changes the password of the account: typed twice, sent by standard input, and every session ends |
+| Service | `u` | reads the state of the service again |
 
 ![Omarchy Inventory help, with the screen keys](../../../docs/images/tui/en/omarchy-ajuda.png)
 
@@ -220,6 +234,11 @@ sent per second, totals and addresses); disks with usage, free space and read an
 write per second; the processes using the most CPU (PID, name, CPU, memory and
 RSS). The Home card refreshes every 2 seconds; the module, every second.
 
+The History panel shows the CPU and the memory of the last 6 hours and of the
+last 7 days, read from `service.db` with the same points as the web charts.
+Without the service installed, the panel shows the command
+`setupvibe omarchy service install`.
+
 ![Omarchy Machine: live CPU, memory, disks and network](../../../docs/images/tui/en/omarchy-maquina.png)
 
 **About.** Binary, project, license, credits in two lines (name and link; the
@@ -228,6 +247,22 @@ codes, data file format). The description and the standards follow the TUI
 language.
 
 ![Omarchy About: version, executable and credits](../../../docs/images/tui/en/omarchy-sobre.png)
+
+### Docker
+
+Open card 0 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses, whether the account exists (with the setup code while it does not), the API and Docker accesses, and the API key and the MCP URL by their prefix only. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new password twice and hands it to `{{bin}} service reset-password --password-stdin` by standard input, never on the command line. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`).
+
+Open card 9 or run `{{bin}} tui --tab docker`. The module shows the local Docker in five collections, switched with `Tab`: **Containers** (short ID, name, image, state with a symbol, status, ports, CPU, memory and creation), Swarm **Services** (mode, replicas and image), **Networks** (driver, scope and containers), **Volumes** (driver, mount point and the size measured by the service, or `measuring`) and **Images** (tags, size, creation and use). The bottom panel shows the fields of the selected item.
+
+Actions follow the Inventory pattern: the first press (`s`, `S`, `R` or `x`) runs the `docker` command with `--dry-run` and shows the plan; the same key again runs it; any other key cancels. Start, stop and restart apply to containers; `x` removes a container, image, volume or network, never with force. Swarm services have no actions here. Actions run the CLI in another process, the same path as the web and `{{bin}} docker`.
+
+With the Docker access off in the service settings, the module shows the warning of the web and does not open the socket. Without Docker on the machine, it shows the `{{bin}} install docker` command of the edition. The web has the same module, at `/docker`, with the same data and actions.
+
+![Docker module of the Omarchy edition: containers with state, ports and the details of the selected one](../../../docs/images/tui/en/omarchy-docker.png)
+
+![Plan to stop a container in the Docker module of the Omarchy edition, before confirming](../../../docs/images/tui/en/omarchy-docker-plano.png)
+
+![Docker module of the Omarchy edition with the Docker access off in the service](../../../docs/images/tui/en/omarchy-docker-desligado.png)
 
 ## Virtual machines
 
