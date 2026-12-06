@@ -42,6 +42,25 @@ export function legacyFindings(exists: (p: string) => boolean, home = homedir())
   return checks.filter(([, path]) => exists(path)).map(([id, , text]) => ({ id, level: "warn" as const, text }));
 }
 
+/** PHP installed by mise whose GD lacks some of JPEG, WebP and FreeType (spec 0022). */
+export interface PhpGdState {
+  version: string;
+  missing: string[];
+}
+
+/** Finding for a PHP build with incomplete GD; `doctor --fix` rebuilds it. */
+export function phpGdFinding(state: PhpGdState): Finding {
+  const list = state.missing.join(", ");
+  return {
+    id: "php-gd",
+    level: "warn",
+    text: `PHP ${state.version} was built without ${list} in GD`,
+    params: { version: state.version, list },
+    fix: "setupvibe doctor --fix",
+    safe: true,
+  };
+}
+
 /** SetupVibe findings for doctor. */
 export function setupvibeFindings(input: {
   inventory: Inventory;
@@ -70,6 +89,8 @@ export function setupvibeFindings(input: {
   windowsHealth?: Finding;
   /** SetupVibe aliases skipped because a command has the same name. */
   skippedAliases?: Array<{ name: string; path: string }>;
+  /** Installed PHP with incomplete GD; only set when something is missing. */
+  phpGd?: PhpGdState;
 }): Finding[] {
   const home = input.home ?? homedir();
   const exists = input.exists ?? existsSync;
@@ -85,7 +106,10 @@ export function setupvibeFindings(input: {
   for (const e of input.elsewhere ?? []) out.push({ id: `other-${e.id}`, level: "warn", text: `${e.id}: the command in PATH comes from ${e.path}, not from mise`, params: { id: e.id, path: e.path }, fix: "remove the other copy or put the mise shims first in PATH" });
   const missing = missingPrerequisites(input.inventory, input.init);
   out.push(missing.length ? { id: "init", level: "fail", text: `prerequisites pending: ${missing.join(", ")}`, params: { list: missing.join(", ") }, fix: "setupvibe init" } : { id: "init", level: "ok", text: "init completed" });
-  const failed = input.selection.filter((s) => s.status === "fail").map((s) => s.id);
+  const phpGd = input.phpGd?.missing.length ? input.phpGd : undefined;
+  if (phpGd) out.push(phpGdFinding(phpGd));
+  // install --force keeps an installed PHP; the php-gd finding carries the rebuild instead.
+  const failed = input.selection.filter((s) => s.status === "fail" && !(phpGd && s.id === "php")).map((s) => s.id);
   out.push(failed.length ? { id: "items", level: "warn", text: `items failing their check: ${failed.join(", ")}`, params: { list: failed.join(", ") }, fix: `setupvibe install ${failed.join(" ")} --force` } : { id: "items", level: "ok", text: "selected items pass their checks" });
   const outdated = input.selection.filter((s) => input.inventory.items.find((i) => i.id === s.id)?.version !== s.version).map((s) => s.id);
   out.push(outdated.length ? { id: "outdated", level: "warn", text: `outdated items: ${outdated.join(", ")}`, params: { list: outdated.join(", ") }, fix: "setupvibe update" } : { id: "outdated", level: "ok", text: "selected items match the inventory" });

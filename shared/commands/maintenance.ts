@@ -23,7 +23,7 @@ import { blocks, color, section } from "../core/cli/format.ts";
 import { confirm } from "../core/cli/input.ts";
 import type { Command, Context, Result } from "../core/cli/registry.ts";
 import { collectDoctorChecks } from "../core/cli/commands/doctor.ts";
-import type { Inventory } from "../inventory.ts";
+import { resolveInstall, type Inventory, type System } from "../inventory.ts";
 import { realRunner, runSteps, type Step } from "../exec/runner.ts";
 import { detectSystem } from "../system/detect.ts";
 import { ensureStateDirs, readState, statePath, writeJsonAtomic } from "../state/store.ts";
@@ -31,7 +31,8 @@ import type { InitRecord } from "../init/plan.ts";
 import { readAnswersFile } from "../auto/answers.ts";
 import { checkForUpdate, compareSemver, type Channel } from "../state/update.ts";
 import { cosignVerifyArgv, RELEASES_BASE } from "../repo.ts";
-import { fetchWithRetries } from "../install/methods.ts";
+import { fetchWithRetries, phpRebuildSteps } from "../install/methods.ts";
+import { phpInstallDir, probePhpGd } from "../install/php.ts";
 import { findInChecksumList, verify } from "../state/checksum.ts";
 import { shellRemoveSteps, shellSteps, agentAliasesEnabled, skippedAliases } from "../shell/config.ts";
 import { logTail } from "../tui/model.ts";
@@ -55,6 +56,7 @@ import {
   SSH_TARGET,
   upgradeAsset,
   type Finding,
+  type PhpGdState,
 } from "../ops/maintenance.ts";
 import { collect as tailscaleStatus } from "../tailscale/status.ts";
 import { remoteBaseFindings, remoteNetworkFinding, verifyRemoteBase } from "../ops/remote-doctor.ts";
@@ -67,6 +69,20 @@ function context() {
   const selection = readState<{ items?: SelectedItem[] }>("selection.json", {}).items ?? [];
   const external = readState<{ apps?: ExternalApp[] }>("external.json", {}).apps ?? [];
   return { inventory, detected, config, selection, external, init: config.init as InitRecord | undefined };
+}
+
+/**
+ * GD state of the PHP that SetupVibe installed with mise, read by running the
+ * GD probe with the binary of the selected version. Undefined when PHP is not
+ * selected, not installed by mise, missing, or GD is complete.
+ */
+export function phpGdState(inventory: Inventory, system: System | undefined, selection: SelectedItem[], home = homedir()): PhpGdState | undefined {
+  if (!system || system === "windows") return undefined;
+  const selected = selection.find((s) => s.id === "php");
+  const item = inventory.items.find((i) => i.id === "php");
+  if (!selected || !item || resolveInstall(item, system)?.method !== "mise") return undefined;
+  const missing = probePhpGd(join(phpInstallDir(home, system, selected.version), "bin", "php"));
+  return missing?.length ? { version: selected.version, missing } : undefined;
 }
 
 function rcFile(system: string | undefined): string {
@@ -91,6 +107,7 @@ export function machineFindings(): Finding[] {
     ...(c.detected.system && c.detected.system !== "windows" && c.init?.done ? { skippedAliases: skippedAliases(undefined, agentAliasesEnabled(c.config)) } : {}),
     ...(process.platform === "win32" ? { windowsHealth: windowsHealthFinding(windowsHealth()) } : {}),
     wslOnWindows: c.detected.system === "windows" && c.selection.some((s) => s.id === "wsl"),
+    phpGd: phpGdState(c.inventory, c.detected.system, c.selection),
     elsewhere: c.selection
       .map((s) => c.inventory.items.find((i) => i.id === s.id))
       .filter((i): i is NonNullable<typeof i> => Boolean(i))
@@ -150,9 +167,15 @@ function doctorRepairPlan(readOnly: boolean): Step[] {
   const home = homedir();
   const bin = join(home, ".local", "bin");
   if (!existsSync(bin)) steps.push({ id: "local-bin", description: "Create ~/.local/bin", commands: [{ argv: ["mkdir", "-p", bin] }] });
+  const inventory = edition().inventory as Inventory;
+  const { system } = detectSystem(inventory.systems);
+  // PHP built without JPEG, WebP or FreeType in GD: rebuild it (spec 0022).
+  const selection = readState<{ items?: SelectedItem[] }>("selection.json", {}, { readOnly }).items ?? [];
+  const php = inventory.items.find((i) => i.id === "php");
+  const gd = phpGdState(inventory, system, selection, home);
+  if (gd && php && system) steps.push(...phpRebuildSteps(php, system, gd.version, home));
   const config = readState<Record<string, unknown>>("config.json", {}, { readOnly });
   if (!(config.init as InitRecord | undefined)?.done) return steps;
-  const { system } = detectSystem((edition().inventory as Inventory).systems);
   const rc = rcFile(system);
   if (!system || (existsSync(rc) && hasBlock(readFileSync(rc, "utf8")))) return steps;
   const legacy = detectV1Here(home);

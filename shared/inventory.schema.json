@@ -356,6 +356,16 @@
         "interpreter": {
           "type": "string",
           "description": "Program that runs a downloaded installer, such as php. bash when omitted."
+        },
+        "env": {
+          "type": "object",
+          "description": "Environment variables for the install command, read by the mise method, such as PHP_EXTRA_CONFIGURE_OPTIONS on Linux. Names are upper case.",
+          "propertyNames": {
+            "pattern": "^[A-Z_][A-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       }
     },

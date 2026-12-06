@@ -14,6 +14,7 @@ import {
   exportAnswers,
   legacyFindings,
   MANAGED_DATA,
+  phpGdFinding,
   reportMarkdown,
   selfUninstallSteps,
   setupvibeFindings,
@@ -22,7 +23,7 @@ import {
 } from "../ops/maintenance";
 import { currentUserName } from "../system/user";
 import { ExitCode } from "../core/app/exit-codes";
-import { parseExposed } from "../commands/maintenance";
+import { parseExposed, phpGdState } from "../commands/maintenance";
 
 const desktop = desktopJson as Inventory;
 
@@ -250,5 +251,54 @@ describe("windows and migration details", () => {
     const f = setupvibeFindings({ inventory: desktop, supported: undefined, init: undefined, selection: [], home: "/h", path: "", exists: () => true, rcHasBlock: true, rebootPending: true, wslOnWindows: true });
     expect(f.find((x) => x.id === "reboot")!.level).toBe("warn");
     expect(f.find((x) => x.id === "wsl-firewall")!.fix).toContain("New-NetFirewallHyperVRule");
+  });
+});
+
+describe("doctor: PHP with incomplete GD (spec 0022)", () => {
+  test("the finding names what is missing and points to doctor --fix", () => {
+    const f = phpGdFinding({ version: "8.6.0", missing: ["JPEG", "WebP"] });
+    expect(f).toMatchObject({ id: "php-gd", level: "warn", fix: "setupvibe doctor --fix", safe: true, params: { version: "8.6.0", list: "JPEG, WebP" } });
+    expect(f.text).toBe("PHP 8.6.0 was built without JPEG, WebP in GD");
+  });
+
+  test("setupvibeFindings shows php-gd and leaves php out of the reinstall list", () => {
+    const base = { inventory: desktop, supported: undefined, init: undefined, home: "/h", path: "", exists: () => true, rcHasBlock: true };
+    const selection = [{ id: "php", version: "8.6.0", status: "fail" as const }, { id: "go", version: "1.0.0", status: "fail" as const }];
+    const f = setupvibeFindings({ ...base, selection, phpGd: { version: "8.6.0", missing: ["JPEG"] } });
+    expect(f.find((x) => x.id === "php-gd")!.text).toContain("JPEG");
+    expect(f.find((x) => x.id === "items")!.fix).toBe("setupvibe install go --force");
+    const complete = setupvibeFindings({ ...base, selection });
+    expect(complete.find((x) => x.id === "php-gd")).toBeUndefined();
+    expect(complete.find((x) => x.id === "items")!.fix).toBe("setupvibe install php go --force");
+  });
+
+  test("phpGdState runs the probe with the PHP that mise installed", () => {
+    const home = mkdtempSync(join(tmpdir(), "sv-gd-"));
+    const saved = process.env.MISE_DATA_DIR;
+    delete process.env.MISE_DATA_DIR;
+    try {
+      const selection = [{ id: "php", version: "8.6.0" }];
+      expect(phpGdState(desktop, "debian", selection, home)).toBeUndefined();
+      const bin = join(home, ".local", "share", "mise", "installs", "php", "8.6.0", "bin");
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, "php"), "#!/bin/sh\necho 'GD without JPEG, WebP' >&2\nexit 1\n");
+      chmodSync(join(bin, "php"), 0o755);
+      expect(phpGdState(desktop, "debian", selection, home)).toEqual({ version: "8.6.0", missing: ["JPEG", "WebP"] });
+      expect(phpGdState(desktop, "debian", [], home)).toBeUndefined();
+      expect(phpGdState(desktop, "windows", selection, home)).toBeUndefined();
+      writeFileSync(join(bin, "php"), "#!/bin/sh\necho 'GD with JPEG, WebP and FreeType'\n");
+      expect(phpGdState(desktop, "debian", selection, home)).toBeUndefined();
+    } finally {
+      if (saved !== undefined) process.env.MISE_DATA_DIR = saved;
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("doctor: php-gd in the TUI", () => {
+  test("the finding text is translated and the fix command stays as is", async () => {
+    const { tr } = await import("../tui/i18n");
+    expect(tr("finding.php-gd.warn", { version: "8.6.0", list: "JPEG" }, "pt-BR")).toBe("o PHP 8.6.0 foi compilado sem JPEG no GD");
+    expect(tr("finding.php-gd.warn", { version: "8.6.0", list: "JPEG" }, "en")).toBe("PHP 8.6.0 was built without JPEG in GD");
   });
 });

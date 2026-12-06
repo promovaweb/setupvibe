@@ -12,7 +12,7 @@ import schema from "../inventory.schema.json";
 import desktop from "../../desktop/inventory.json";
 import omarchy from "../../omarchy/inventory.json";
 import server from "../../server/inventory.json";
-import { flagsFor, installKeysFor, profileItems, resolveInstall, type Inventory, type Item } from "../inventory";
+import { ENV_NAME, envProblems, flagsFor, installKeysFor, profileItems, resolveInstall, type InstallEntry, type Inventory, type Item } from "../inventory";
 
 const inventories: [string, Inventory][] = [
   ["desktop", desktop as Inventory],
@@ -215,5 +215,30 @@ describe("inventory topic", () => {
       for (const i of desktop.items) expect(md).toContain(`| \`${i.id}\``);
       expect(md).toContain(lang === "pt-BR" ? "## Perfis" : "## Profiles");
     }
+  });
+});
+
+describe("install entry env", () => {
+  test("the schema and the code accept the same variable names", () => {
+    expect(schema.$defs.install.properties.env.propertyNames.pattern).toBe(ENV_NAME.source);
+    expect(schema.$defs.install.properties.env.additionalProperties).toEqual({ type: "string" });
+  });
+
+  test("every inventory entry has a well-formed env", () => {
+    for (const [name, inv] of inventories) {
+      for (const item of inv.items) {
+        for (const [key, entry] of Object.entries(item.install)) expect(envProblems(entry!), `${name} ${item.id}.${key}`).toEqual([]);
+      }
+    }
+  });
+
+  test("accepts upper-case names with string values and refuses the rest", () => {
+    expect(envProblems({ method: "mise", env: { PHP_EXTRA_CONFIGURE_OPTIONS: "--with-jpeg", _X1: "" } })).toEqual([]);
+    expect(envProblems({ method: "mise" })).toEqual([]);
+    expect(envProblems({ method: "mise", env: { "php-options": "x" } })).toHaveLength(1);
+    expect(envProblems({ method: "mise", env: { "1ABC": "x" } })).toHaveLength(1);
+    expect(envProblems({ method: "mise", env: { "A B": "x" } })).toHaveLength(1);
+    expect(envProblems({ method: "mise", env: { OK: 1 } } as unknown as InstallEntry)).toEqual(["env OK must be a string"]);
+    expect(envProblems({ method: "mise", env: ["A=1"] } as unknown as InstallEntry)).toEqual(["env must be an object"]);
   });
 });

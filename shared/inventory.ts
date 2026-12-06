@@ -41,6 +41,12 @@ export interface InstallEntry {
   checksumAlgorithm?: "sha256" | "sha384" | "sha512";
   /** Program that runs a downloaded installer; bash when omitted. */
   interpreter?: string;
+  /**
+   * Environment variables for the install command of this entry, such as
+   * PHP_EXTRA_CONFIGURE_OPTIONS for PHP built by mise on Linux. Read by the
+   * mise method; names follow ENV_NAME.
+   */
+  env?: Record<string, string>;
   files?: { url: string; sha256: string }[];
   repo?: string;
   path?: string;
@@ -150,6 +156,22 @@ export function profileItems(inventory: Inventory, name: string, seen: string[] 
   if (seen.includes(name)) throw new Error(`Profile loop: ${[...seen, name].join(" -> ")}`);
   const base = profile.extends ? profileItems(inventory, profile.extends, [...seen, name]) : [];
   return [...new Set([...base, ...profile.items])];
+}
+
+/** Shape of a variable name accepted in an install entry's `env`, as in the JSON Schema. */
+export const ENV_NAME = /^[A-Z_][A-Z0-9_]*$/;
+
+/** Problems in an install entry's `env`: names outside ENV_NAME and values that are not strings. */
+export function envProblems(entry: InstallEntry): string[] {
+  const env: unknown = entry.env;
+  if (env === undefined) return [];
+  if (typeof env !== "object" || env === null || Array.isArray(env)) return ["env must be an object"];
+  const out: string[] = [];
+  for (const [name, value] of Object.entries(env)) {
+    if (!ENV_NAME.test(name)) out.push(`env name ${name} does not match ${ENV_NAME.source}`);
+    if (typeof value !== "string") out.push(`env ${name} must be a string`);
+  }
+  return out;
 }
 
 /** Replaces {version} in a string with the item version. */

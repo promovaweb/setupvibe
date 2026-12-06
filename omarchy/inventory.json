@@ -282,11 +282,14 @@
       "install": {
         "omarchy": {
           "method": "mise",
-          "tool": "php@{version}"
+          "tool": "php@{version}",
+          "env": {
+            "PHP_EXTRA_CONFIGURE_OPTIONS": "--with-jpeg --with-webp --with-freetype"
+          }
         }
       },
       "verify": {
-        "command": "\"$HOME/.setupvibe/omarchy/mise/installs/php/{version}/bin/php\" --version",
+        "command": "p=\"$HOME/.setupvibe/omarchy/mise/installs/php/{version}/bin/php\"; \"$p\" --version && \"$p\" -r '$g = function_exists(\"gd_info\") ? gd_info() : []; $m = array_keys(array_filter([\"JPEG\" => \"JPEG Support\", \"WebP\" => \"WebP Support\", \"FreeType\" => \"FreeType Support\"], fn ($k) => empty($g[$k]))); if ($m) { fwrite(STDERR, \"GD without \" . implode(\", \", $m) . \"\\n\"); exit(1); } echo \"GD with JPEG, WebP and FreeType\\n\";'",
         "expect": "8.6.0"
       },
       "requires": [

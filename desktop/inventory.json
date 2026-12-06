@@ -475,7 +475,14 @@
       "versionPolicy": "exact",
       "default": true,
       "install": {
-        "unix": {
+        "linux": {
+          "method": "mise",
+          "tool": "php",
+          "env": {
+            "PHP_EXTRA_CONFIGURE_OPTIONS": "--with-jpeg --with-webp --with-freetype"
+          }
+        },
+        "macos": {
           "method": "mise",
           "tool": "php"
         },
@@ -485,7 +492,7 @@
         }
       },
       "verify": {
-        "command": "php --version",
+        "command": "php --version && php -r '$g = function_exists(\"gd_info\") ? gd_info() : []; $m = array_keys(array_filter([\"JPEG\" => \"JPEG Support\", \"WebP\" => \"WebP Support\", \"FreeType\" => \"FreeType Support\"], fn ($k) => empty($g[$k]))); if ($m) { fwrite(STDERR, \"GD without \" . implode(\", \", $m) . \"\\n\"); exit(1); } echo \"GD with JPEG, WebP and FreeType\\n\";'",
         "expect": "8.6.0"
       },
       "requires": [

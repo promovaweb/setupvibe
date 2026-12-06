@@ -17,6 +17,7 @@ import { resolveInstall, withVersion } from "../inventory.ts";
 import type { Cmd, Step } from "../exec/runner.ts";
 import { findInChecksumList, verify } from "../state/checksum.ts";
 import { downloadCacheDir } from "../exec/network.ts";
+import { phpIniStep } from "./php.ts";
 
 const DEBIAN_FAMILY: System[] = ["ubuntu", "debian", "mint", "zorin", "wsl"];
 const ARCH_FAMILY: System[] = ["omarchy"];
@@ -210,6 +211,42 @@ export function omarchyMiseEnv(home: string): Record<string, string> {
 }
 
 /**
+ * Environment of a mise install command: the entry's `env` (such as
+ * PHP_EXTRA_CONFIGURE_OPTIONS) plus the variables SetupVibe always sets, which
+ * the entry cannot override (MISE_LOCKFILE, and MISE_DATA_DIR on Omarchy).
+ */
+export function miseEnv(entry: InstallEntry, system: System, home: string): Record<string, string> {
+  return { ...(entry.env ?? {}), ...(system === "omarchy" ? omarchyMiseEnv(home) : { MISE_LOCKFILE: "false" }) };
+}
+
+/** Entry variables shown in a step description, such as " (PHP_EXTRA_CONFIGURE_OPTIONS=--with-jpeg ...)". */
+function envNote(entry: InstallEntry): string {
+  const pairs = Object.entries(entry.env ?? {}).map(([k, v]) => `${k}=${v}`);
+  return pairs.length ? ` (${pairs.join(", ")})` : "";
+}
+
+/**
+ * Steps that rebuild an installed PHP version from source with the options of
+ * its install entry, then write the managed php.ini line again: the rebuild
+ * recreates the version folder. Used by `doctor --fix` when GD is incomplete.
+ */
+export function phpRebuildSteps(item: Item, system: System, version: string, home = homedir()): Step[] {
+  const entry = resolveInstall(item, system);
+  if (!entry || entry.method !== "mise") return [];
+  const v = version.replace(/^v/, "");
+  const spec = `${(entry.tool ?? item.id).replace(/@.*$/, "")}@${v}`;
+  const mise = system === "omarchy" ? "mise" : miseCmd(home, system);
+  return [
+    {
+      id: "php:rebuild",
+      description: `Rebuild ${spec} with mise${envNote(entry)}; this takes a few minutes`,
+      commands: [{ argv: [mise, "install", "--force", "--yes", spec], env: miseEnv(entry, system, home), retries: 1 }],
+    },
+    phpIniStep(home, system, v),
+  ];
+}
+
+/**
  * mise platform name of this machine, such as linux-x64 or macos-arm64. The
  * lockfile lists only this platform: with more, every later `mise use` resolves
  * each tool for all of them, and PHP, compiled from source, has no Windows build.
@@ -293,13 +330,15 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
     case "mise": {
       const tool = withVersion(entry.tool ?? id, item);
       const spec = tool.includes("@v") || /@[\w.]+$/.test(tool.split(":").pop() ?? "") ? tool : `${tool}@${v}`;
+      // The PHP build gets the managed memory_limit line once mise is done.
+      const after: Step[] = id === "php" ? [phpIniStep(home, system, v)] : [];
       if (system === "omarchy") {
-        return [{ id, description: `Install ${spec} with mise in SetupVibe's directory`, commands: [{ argv: ["mise", "install", "--yes", spec], env: omarchyMiseEnv(home), retries: 3 }] }];
+        return [{ id, description: `Install ${spec} with mise in SetupVibe's directory${envNote(entry)}`, commands: [{ argv: ["mise", "install", "--yes", spec], env: miseEnv(entry, system, home), retries: 3 }] }, ...after];
       }
       // MISE_LOCKFILE=false: an older lockfile that lists other platforms makes
       // mise resolve every tool for each of them, and tools built from source
       // (PHP) refuse Windows. The mise-lock step writes the lockfile at the end.
-      return [{ id, description: `Install ${spec} with mise`, commands: [{ argv: [miseCmd(home, system), "use", "--global", "--yes", spec], env: { MISE_LOCKFILE: "false" }, retries: 3 }] }];
+      return [{ id, description: `Install ${spec} with mise${envNote(entry)}`, commands: [{ argv: [miseCmd(home, system), "use", "--global", "--yes", spec], env: miseEnv(entry, system, home), retries: 3 }] }, ...after];
     }
     case "git": {
       const path = expandHome(entry.path ?? "", home);

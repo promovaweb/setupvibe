@@ -130,6 +130,8 @@ try {
       ["migrate --dry-run lists the shortcut", ["sh", "-c", `${cli.join(" ")} migrate --dry-run | grep -q 'ssh_copy_id'`]],
       ["migrate --remove-legacy go", [...cli, "migrate", "--remove-legacy", "go"]],
       ["Go from SetupVibe 1 removed, ssh_copy_id is the shortcut", ["sh", "-c", "[ ! -e ~/.local/go ] && grep -q 'kept by SetupVibe 2' ~/.setupvibe/bin/ssh_copy_id"]],
+      ["php GD has JPEG, WebP and FreeType", ["sh", "-lc", `PATH=$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH php -r 'foreach (["imagejpeg", "imagewebp", "imagettftext"] as $f) if (!function_exists($f)) { fwrite(STDERR, "missing $f\\n"); exit(1); }'`]],
+      ["php memory_limit is 2G", ["sh", "-lc", `PATH=$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH php -r 'exit(ini_get("memory_limit") === "2G" ? 0 : 1);'`]],
       ["install go", [...cli, "install", "go"]],
       ["check go", [...cli, "check", "go"]],
       ["update (nothing to do)", [...cli, "update"]],

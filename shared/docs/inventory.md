@@ -64,13 +64,23 @@ key present in this order:
 4. `unix` (every system except Windows);
 5. `all`.
 
+Any entry can carry `env`, a map of upper-case variable names to strings
+that the mise method adds to the install command. The `php` item uses it on
+Linux for `PHP_EXTRA_CONFIGURE_OPTIONS="--with-jpeg --with-webp --with-freetype"`,
+so GD has JPEG, WebP and FreeType; macOS keeps the plugin defaults.
+`MISE_LOCKFILE=false` (and `MISE_DATA_DIR` on Omarchy) always win over the
+entry. After mise, the `php` item writes `memory_limit = 2G ; managed by
+SetupVibe` in the `conf.d/php.ini` of the installation, keeping the other lines
+and a `memory_limit` set by hand, and its `verify` runs a `gd_info()` test
+after `php --version`.
+
 Every item must resolve an entry for every system of its edition. Use
 `preinstalled` when the system already ships the tool (Omarchy, macOS) and
 `unsupported` with a `reason` when it does not apply.
 
 | Method | Fields |
 | --- | --- |
-| `mise` | `tool` (registry name or `backend:tool`) |
+| `mise` | `tool` (registry name or `backend:tool`), optional `env` |
 | `native` | `packages`, optional `repository`, `optional`, `conflicts` |
 | `brew` | `formula` or `cask` (macOS only) |
 | `winget` | `id` |

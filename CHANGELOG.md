@@ -4,6 +4,16 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.42] - 2026-12-05
+
+- O PHP do Linux passa a ser compilado com JPEG, WebP e FreeType no GD ([issue #68](https://github.com/promovaweb/setupvibe/issues/68)). Antes, `imagejpeg()` e `imagewebp()` não existiam e o item aparecia como instalado. A entrada `install` do inventário ganha o campo `env`, repassado ao mise, e o item `php` usa `PHP_EXTRA_CONFIGURE_OPTIONS` no Debian, Ubuntu, Mint, Zorin, WSL e Omarchy. A edição Remote usa o mesmo item.
+- O passo `php:ini` grava `memory_limit = 2G` no `conf.d/php.ini` da instalação, para a linha de comando e o FPM. Uma linha `memory_limit` escrita pela pessoa é mantida.
+- `check php` falha quando o GD não tem JPEG, WebP ou FreeType. Numa máquina que já tem o PHP sem essas opções, o `doctor` mostra o achado `php-gd` e `doctor --fix` recompila o PHP, o que leva alguns minutos. O `update` não recompila sozinho.
+- O teste em contêiner confere o GD e o `memory_limit` do PHP instalado.
+- Validação: `bun run validate` com 542 testes aprovados e `scripts/container-test.ts --system debian:13` aprovado, com o PHP compilado.
+
+---
+
 ## [v2.0.0-dev.41] - 2026-12-05
 
 - O repositório adota o mecanismo de especificação do Termfy: `CLISPEC.md` na raiz, com os públicos, os limites e a superfície entregue (53 commands, 8 screens, 20 tools, 6 resources, 1 prompt e 9 settings das quatro edições), e uma spec por evolução em `specs/`. As skills `termfy-clispec` e `termfy-spec` entram em `.agents/skills/`, com os links do Claude e do Codex.

@@ -9,7 +9,8 @@ import desktopJson from "../../desktop/inventory.json";
 import serverJson from "../../server/inventory.json";
 import type { Inventory, Item } from "../inventory";
 import { describeCmd, dryRunner, failureOutput, finalArgv, runSteps, type Step } from "../exec/runner";
-import { itemSteps, miseAsset, misePlatform, nativeInstallCmd, verifyOutputMatches } from "../install/methods";
+import { itemSteps, miseAsset, miseEnv, misePlatform, nativeInstallCmd, phpRebuildSteps, verifyOutputMatches } from "../install/methods";
+import { applyMemoryLimit, parseGdProbe, PHP_GD_PROBE, PHP_INI_MARK, phpIniPath, phpIniStep, phpInstallDir, withMemoryLimit } from "../install/php";
 import { initPlan, missingPrerequisites } from "../init/plan";
 import { checkClock, checkDisk, checkLocale, checkMemory, checkRoot, exitCodeOf } from "../init/requirements";
 import { nopasswdStep, sudoersPath, temporarySudoRule, userCreatePlan, userSudoPlan, validateUserOptions } from "../users/create";
@@ -102,10 +103,10 @@ describe("install methods", () => {
     const php = item(desktop, "php");
     expect(php.requires).toEqual(["build-deps", "php-build-deps"]);
     const steps = itemSteps(php, "debian", { arch: "x64", inventory: desktop, distro: debianDistro, home: HOME });
-    expect(steps.map((s) => s.id)).toEqual(["php"]);
+    expect(steps.map((s) => s.id)).toEqual(["php", "php:ini"]);
     expect(steps[0]!.commands[0]!.argv.slice(-1)).toEqual([`php@${php.version}`]);
-    // An older lockfile listing other platforms must not break the build.
-    expect(steps[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false" });
+    // An older lockfile listing other platforms must not break the build; GD gets JPEG, WebP and FreeType.
+    expect(steps[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false", PHP_EXTRA_CONFIGURE_OPTIONS: "--with-jpeg --with-webp --with-freetype" });
     expect(misePlatform("debian", "x64")).toBe("linux-x64");
     expect(misePlatform("omarchy", "x64")).toBe("linux-x64");
     expect(misePlatform("macos", "arm64")).toBe("macos-arm64");
@@ -496,5 +497,93 @@ describe("sudo check before a plan", () => {
     expect(calls.at(-1)).toBe("-v");
     expect(ensureSudo(false, () => 1)).toContain("no terminal");
     expect(ensureSudo(true, () => 1)).toContain("did not accept");
+  });
+});
+
+describe("PHP with complete GD and memory_limit (spec 0022)", () => {
+  const GD = "--with-jpeg --with-webp --with-freetype";
+  const ctx = { arch: "x64", inventory: desktop, distro: debianDistro, home: HOME };
+
+  test("Linux and WSL pass the GD options to mise; macOS keeps the plugin defaults", () => {
+    const php = item(desktop, "php");
+    for (const system of ["debian", "ubuntu", "mint", "zorin", "wsl"] as const) {
+      expect(itemSteps(php, system, ctx)[0]!.commands[0]!.env?.PHP_EXTRA_CONFIGURE_OPTIONS, system).toBe(GD);
+    }
+    const mac = itemSteps(php, "macos", ctx);
+    expect(mac[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false" });
+    expect(itemSteps(php, "debian", ctx)[0]!.description).toBe(`Install php@8.6.0 with mise (PHP_EXTRA_CONFIGURE_OPTIONS=${GD})`);
+    expect(mac[0]!.description).toBe("Install php@8.6.0 with mise");
+    expect(mac.map((s) => s.id)).toEqual(["php", "php:ini"]);
+    const arch = itemSteps(item(omarchy, "php"), "omarchy", { ...ctx, inventory: omarchy });
+    expect(arch[0]!.commands[0]!.env).toEqual({ PHP_EXTRA_CONFIGURE_OPTIONS: GD, MISE_DATA_DIR: join(HOME, ".setupvibe", "omarchy", "mise"), MISE_LOCKFILE: "false" });
+    expect(arch[1]!.description).toContain(join(HOME, ".setupvibe", "omarchy", "mise", "installs", "php", "8.6.0", "conf.d", "php.ini"));
+  });
+
+  test("other mise items get no php.ini step, and an entry cannot drop MISE_LOCKFILE", () => {
+    expect(itemSteps(item(desktop, "node"), "debian", ctx).map((s) => s.id)).toEqual(["node"]);
+    expect(miseEnv({ method: "mise", env: { MISE_LOCKFILE: "true", FOO: "1" } }, "debian", HOME)).toEqual({ MISE_LOCKFILE: "false", FOO: "1" });
+    expect(miseEnv({ method: "mise" }, "macos", HOME)).toEqual({ MISE_LOCKFILE: "false" });
+  });
+
+  test("the php check runs the GD probe after the version", () => {
+    const desk = item(desktop, "php").verify.command;
+    expect(desk.startsWith("php --version && php -r ")).toBe(true);
+    expect(desk).toContain(`'${PHP_GD_PROBE}'`);
+    expect(item(omarchy, "php").verify.command).toContain(`'${PHP_GD_PROBE}'`);
+    expect(item(desktop, "php").verify.expect).toBe(item(desktop, "php").version);
+  });
+
+  test("the GD probe result lists the missing features", () => {
+    expect(parseGdProbe(0, "GD with JPEG, WebP and FreeType")).toEqual([]);
+    expect(parseGdProbe(1, "PHP 8.6.0 (cli)\nGD without JPEG, WebP\n")).toEqual(["JPEG", "WebP"]);
+    expect(parseGdProbe(255, "php: error while loading shared libraries")).toBeUndefined();
+  });
+
+  test("memory_limit: appended once, managed line rewritten, a line set by hand kept", () => {
+    const fresh = "; PHP configuration added by vfox-php\n";
+    const once = withMemoryLimit(fresh);
+    expect(once).toBe(`${fresh}memory_limit = 2G ${PHP_INI_MARK}\n`);
+    expect(withMemoryLimit(once)).toBe(once);
+    expect(withMemoryLimit("")).toBe(`memory_limit = 2G ${PHP_INI_MARK}\n`);
+    expect(withMemoryLimit("display_errors = On")).toBe(`display_errors = On\nmemory_limit = 2G ${PHP_INI_MARK}\n`);
+    expect(withMemoryLimit(`a = 1\nmemory_limit = 1G ${PHP_INI_MARK}\nb = 2\n`)).toBe(`a = 1\nmemory_limit = 2G ${PHP_INI_MARK}\nb = 2\n`);
+    const own = "memory_limit = 512M\nupload_max_filesize = 64M\n";
+    expect(withMemoryLimit(own)).toBe(own);
+    expect(withMemoryLimit(";memory_limit = 128M\n")).toBe(`;memory_limit = 128M\nmemory_limit = 2G ${PHP_INI_MARK}\n`);
+  });
+
+  test("the php.ini step edits only the managed line in the installation", async () => {
+    const home = mkdtempSync(join(tmpdir(), "sv-php-"));
+    try {
+      const step = phpIniStep(home, "omarchy", "8.6.0");
+      await expect(step.action!(dryRunner())).rejects.toThrow("not installed");
+      const file = phpIniPath(home, "omarchy", "8.6.0");
+      expect(file).toBe(join(phpInstallDir(home, "omarchy", "8.6.0"), "conf.d", "php.ini"));
+      const { mkdirSync } = await import("node:fs");
+      mkdirSync(join(phpInstallDir(home, "omarchy", "8.6.0"), "conf.d"), { recursive: true });
+      writeFileSync(file, "; edited by me\nopcache.enable_cli = 1\n");
+      await step.action!(dryRunner());
+      await step.action!(dryRunner());
+      expect(readFileSync(file, "utf8")).toBe(`; edited by me\nopcache.enable_cli = 1\nmemory_limit = 2G ${PHP_INI_MARK}\n`);
+      expect(applyMemoryLimit(file)).toBe(false);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test("phpInstallDir follows MISE_DATA_DIR outside Omarchy", () => {
+    expect(phpInstallDir(HOME, "debian", "8.6.0", {})).toBe(join(HOME, ".local", "share", "mise", "installs", "php", "8.6.0"));
+    expect(phpInstallDir(HOME, "debian", "8.6.0", { MISE_DATA_DIR: "/data/mise" })).toBe(join("/data/mise", "installs", "php", "8.6.0"));
+    expect(phpInstallDir(HOME, "omarchy", "8.6.0", { MISE_DATA_DIR: "/data/mise" })).toBe(join(HOME, ".setupvibe", "omarchy", "mise", "installs", "php", "8.6.0"));
+  });
+
+  test("the rebuild forces mise to compile the installed version again, then writes php.ini", () => {
+    const steps = phpRebuildSteps(item(desktop, "php"), "debian", "8.6.0", HOME);
+    expect(steps.map((s) => s.id)).toEqual(["php:rebuild", "php:ini"]);
+    expect(steps[0]!.commands[0]!.argv).toEqual([join(HOME, ".local", "bin", "mise"), "install", "--force", "--yes", "php@8.6.0"]);
+    expect(steps[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false", PHP_EXTRA_CONFIGURE_OPTIONS: GD });
+    const arch = phpRebuildSteps(item(omarchy, "php"), "omarchy", "8.6.0", HOME);
+    expect(arch[0]!.commands[0]!.argv).toEqual(["mise", "install", "--force", "--yes", "php@8.6.0"]);
+    expect(phpRebuildSteps(item(desktop, "php"), "windows", "8.6.0", HOME)).toEqual([]);
   });
 });

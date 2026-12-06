@@ -250,6 +250,30 @@ exec $SHELL -l
 
 **Exit code.** 0, porque o achado é aviso.
 
+## PHP sem JPEG ou WebP no GD
+
+**Sintoma.** `imagejpeg()` ou `imagewebp()` não existem, o `check php` falha
+com `GD without JPEG, WebP` e o `doctor` avisa
+`PHP 8.6.0 was built without JPEG, WebP in GD`.
+
+**Causa.** O PHP foi compilado antes de o SetupVibe passar
+`PHP_EXTRA_CONFIGURE_OPTIONS="--with-jpeg --with-webp --with-freetype"` ao
+mise no Linux. O `update` não recompila uma versão já instalada.
+
+**Comando.** O `doctor --fix` recompila a versão instalada com as três opções,
+o que leva alguns minutos, e grava de novo `memory_limit = 2G` no
+`conf.d/php.ini` da instalação. Uma linha `memory_limit` escrita por você
+nesse arquivo continua valendo.
+
+```bash
+{{bin}} doctor --fix --dry-run
+{{bin}} doctor --fix
+"$HOME/.setupvibe/omarchy/mise/installs/php/8.6.0/bin/php" -r 'var_dump(function_exists("imagejpeg"), function_exists("imagewebp"));'
+```
+
+**Exit code.** 10 (`PARTIAL`) no `check php` enquanto o GD estiver incompleto;
+0 no `doctor`, porque o achado é aviso.
+
 ## settings.json inválido
 
 **Sintoma.** `✗ ~/.setupvibe/settings.json does not contain valid JSON.` ou

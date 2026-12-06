@@ -270,6 +270,30 @@ exec $SHELL -l
 
 **Exit code.** 0, because the finding is a warning.
 
+## PHP without JPEG or WebP in GD
+
+**Symptom.** `imagejpeg()` or `imagewebp()` do not exist, `check php` fails
+with `GD without JPEG, WebP` and `doctor` warns
+`PHP 8.6.0 was built without JPEG, WebP in GD`.
+
+**Cause.** PHP was built before SetupVibe passed
+`PHP_EXTRA_CONFIGURE_OPTIONS="--with-jpeg --with-webp --with-freetype"` to mise
+on Linux. `update` does not rebuild a version that is already installed.
+
+**Command.** `doctor --fix` rebuilds the installed version with the three
+options, which takes a few minutes, and writes `memory_limit = 2G` again in the
+`conf.d/php.ini` of the installation. A `memory_limit` line you wrote in that
+file keeps its value.
+
+```bash
+{{bin}} doctor --fix --dry-run
+{{bin}} doctor --fix
+php -r 'var_dump(function_exists("imagejpeg"), function_exists("imagewebp"));'
+```
+
+**Exit code.** 10 (`PARTIAL`) from `check php` while GD is incomplete; 0 from
+`doctor`, because the finding is a warning.
+
 ## Windows
 
 **Symptom.** `init` or `auto` stops because a restart is pending, or `doctor`

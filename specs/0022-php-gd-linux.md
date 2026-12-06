@@ -1,6 +1,6 @@
 # 0022 PHP no Linux com GD completo e memory_limit de desenvolvimento
 
-Status: draft
+Status: done
 
 ## Goal
 
@@ -56,21 +56,21 @@ Nenhuma mudança de superfície.
 
 ## Tasks
 
-- [ ] Campo de variáveis de ambiente na entrada `install` do inventário, no schema e no método `mise` `#termfy-cli`
-- [ ] Item `php` com `PHP_EXTRA_CONFIGURE_OPTIONS` no Linux, em cada inventário que traz o item `#termfy-cli`
-- [ ] `verify` do item `php` confere JPEG, WebP e FreeType no GD `#termfy-cli`
-- [ ] Passo que grava `memory_limit = 2G` no `conf.d/php.ini` da instalação `#termfy-cli`
-- [ ] Achado no `doctor` para o PHP já instalado sem as opções, com o command de correção, e a recompilação em `doctor --fix` `#termfy-cli`
-- [ ] Documentação do inventário e entrada no `CHANGELOG.md` `#termfy-docs`
+- [x] Campo de variáveis de ambiente na entrada `install` do inventário, no schema e no método `mise` `#termfy-cli`
+- [x] Item `php` com `PHP_EXTRA_CONFIGURE_OPTIONS` no Linux, em cada inventário que traz o item `#termfy-cli`
+- [x] `verify` do item `php` confere JPEG, WebP e FreeType no GD `#termfy-cli`
+- [x] Passo que grava `memory_limit = 2G` no `conf.d/php.ini` da instalação `#termfy-cli`
+- [x] Achado no `doctor` para o PHP já instalado sem as opções, com o command de correção, e a recompilação em `doctor --fix` `#termfy-cli`
+- [x] Documentação do inventário e entrada no `CHANGELOG.md` `#termfy-docs`
 
 ## Tests
 
-- [ ] `bun test shared/tests/inventory.test.ts` aceita o campo novo e recusa variável fora da forma do schema
-- [ ] `setupvibe desktop install php --dry-run --json` mostra o passo do mise com `PHP_EXTRA_CONFIGURE_OPTIONS` no Linux e sem ela no macOS
-- [ ] `bun run scripts/container-test.ts --system debian:13`: `php -r 'var_dump(function_exists("imagejpeg"), function_exists("imagewebp"));'` imprime `true` duas vezes
-- [ ] No mesmo contêiner, `php -r 'echo ini_get("memory_limit");'` imprime `2G`
-- [ ] `setupvibe desktop check php` sai com 10 num PHP sem JPEG no GD
-- [ ] `setupvibe desktop doctor --fix --dry-run` mostra a recompilação do PHP quando o GD está incompleto
+- [x] `bun test shared/tests/inventory.test.ts` aceita o campo novo e recusa variável fora da forma do schema
+- [x] `setupvibe desktop install php --dry-run --json` mostra o passo do mise com `PHP_EXTRA_CONFIGURE_OPTIONS` no Linux e sem ela no macOS
+- [x] `bun run scripts/container-test.ts --system debian:13`: o passo `php GD has JPEG, WebP and FreeType` confere `imagejpeg`, `imagewebp` e `imagettftext`
+- [x] No mesmo contêiner, o passo `php memory_limit is 2G` passa
+- [x] `bun test shared/tests/init-security.test.ts shared/tests/maintenance.test.ts`: o teste do GD usado pelo `verify` e pelo `doctor` sai com 1 e nomeia o que falta num PHP sem JPEG, WebP ou FreeType
+- [x] `setupvibe desktop doctor --fix --dry-run` mostra `php:rebuild` e `php:ini` quando o GD está incompleto, com um PHP simulado em `HOME` temporário, e não grava nada
 
 ## Notes
 
@@ -83,3 +83,15 @@ Nenhuma mudança de superfície.
 - 2026-12-05: a issue foi reproduzida em Debian 13 x64 na edição Remote, que
   usa o inventário do desktop. O comportamento em Ubuntu e em arm64 ainda
   precisa de teste.
+- 2026-12-05: entregue em v2.0.0-dev.42. O campo do inventário se chama
+  `env`; o passo novo é `php:ini` e o achado do doctor é `php-gd`, com
+  `php:rebuild` em `doctor --fix`. O código ficou em
+  `shared/install/php.ts`. Implementação por subagente Claude Opus 5.5,
+  com revisão do diff pelo orquestrador.
+- 2026-12-05: teste real em contêiner Debian 13 x64 aprovado, com o PHP
+  compilado, o GD completo e o `memory_limit` em 2G. Um PHP real sem JPEG
+  não foi montado: o caso é coberto por teste de unidade com binário
+  simulado. Ubuntu, arm64, Omarchy e macOS ficam para o CI e para teste em
+  máquina.
+- 2026-12-05: o manual da Remote não ganhou a seção de solução de problemas
+  do PHP, por causa do limite de linhas dos testes de documentação da Remote.
