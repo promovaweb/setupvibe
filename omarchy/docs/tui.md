@@ -31,6 +31,8 @@ Acima dos cartões, o **próximo passo** recomendado: migrar o SetupVibe 1,
 concluir o `init`, corrigir itens com falha, atualizar versões ou instalar o
 que falta. Um clique nele abre o módulo onde o passo se resolve.
 
+![Início da TUI da edição Omarchy: cartões dos módulos com o resumo de cada um e o próximo passo](../../docs/images/tui/omarchy-inicio.png)
+
 **Cabeçalho.** A primeira linha é uma faixa com o selo `▲ SetupVibe`, a versão,
 onde você está (`Início` ou `› módulo`, com o ícone dele), o sistema detectado,
 o seletor `PT · EN`, o botão de tema (lua ou sol) e um relógio atualizado a
@@ -80,8 +82,17 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `L` | troca o idioma (PT · EN) |
 | `T` | troca entre as paletas `night`, `day` e `terminal` |
+| `E` | abre o menu de edições: `↑` `↓` escolhem, `Enter` salva e `Esc` ou `Backspace` fecha |
 | `?` | mostra ou esconde a ajuda de teclas |
 | `q`, `Ctrl+C` | sai |
+
+![Escolha de edição aberta com a tecla E, com a edição Omarchy sugerida](../../docs/images/tui/omarchy-edicao.png)
+
+Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
+A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
+`Enter` e `Esc`; no plano, a tecla de confirmação, `Esc` e `PgUp/Dn`.
+
+![Ajuda aberta no Início da edição Omarchy, com as teclas globais](../../docs/images/tui/omarchy-inicio-ajuda.png)
 
 ## Teclas por módulo
 
@@ -115,13 +126,23 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | QEMU | `/` | filtra as VMs pelo nome |
 | QEMU | `u` | relê a lista de VMs |
 | QEMU | `s` | no plano, confirma a ação |
-| QEMU | `Esc`, `n` | no plano, cancela |
+| QEMU | `Esc`, `n`, `Backspace` | no plano, cancela |
+| QEMU | `Enter`, `Esc` | num campo ou no filtro, confirma ou cancela |
+| QEMU | `Enter`, `Esc`, `u` | no resultado, volta à lista |
 | QEMU | `PgUp` `PgDn` | rola o painel de detalhes |
+
+![Ajuda do Inventário da edição Omarchy, com as teclas da tela](../../docs/images/tui/omarchy-ajuda.png)
 
 No Inventário, a primeira tecla `i` ou `r` monta o plano com `--dry-run` e
 mostra os passos; a segunda executa. Qualquer outra tecla cancela o plano. As
 ações rodam o CLI em outro processo, então a TUI e o CLI seguem um único
 caminho de código.
+
+![Plano de instalação na edição Omarchy: passos do --dry-run antes de confirmar](../../docs/images/tui/omarchy-plano.png)
+
+![Instalação em andamento na edição Omarchy, com o medidor e os passos do log](../../docs/images/tui/omarchy-progresso.png)
+
+![Resultado da instalação na edição Omarchy, concluída](../../docs/images/tui/omarchy-resultado.png)
 
 ## Dentro de cada módulo
 
@@ -143,6 +164,14 @@ segundos decorridos, os últimos passos com `✓` (ok), `✗` (falha) e `↷` (p
 e a mensagem de erro de cada falha, lida do log da execução. Ao terminar, a
 borda fica verde ou vermelha; qualquer tecla volta aos detalhes.
 
+![Inventário da edição Omarchy: categorias à esquerda, ferramentas e detalhes do item](../../docs/images/tui/omarchy-inventario-categorias.png)
+
+![Inventário da edição Omarchy com um item marcado para instalar](../../docs/images/tui/omarchy-inventario.png)
+
+![Inventário da edição Omarchy com o filtro de status em para instalar](../../docs/images/tui/omarchy-inventario-filtro.png)
+
+![Categoria Shell do Inventário da edição Omarchy](../../docs/images/tui/omarchy-shell.png)
+
 **Usuários.** No Linux, use `/` para filtrar por nome ou UID. A tecla `n` abre
 o modal **Criar usuário**. Informe o nome, escolha entre **Sem sudo**,
 **Sudo com senha** e **Sudo sem senha**, digite a senha local e repita-a. Para autorizar o login por SSH, cole a chave pública no campo opcional.
@@ -152,17 +181,27 @@ existente, selecione o nome e tecle `s`.
 Dê um duplo clique no nome ou pressione Enter para ver os dados da conta,
 os grupos e as regras sudo. Esc fecha os detalhes e volta à seleção.
 
+![Usuários na edição Omarchy: contas Linux e checklist do usuário de trabalho](../../docs/images/tui/omarchy-usuarios.png)
+
+![Ficha da conta ana na edição Omarchy: grupos, sudo e senha](../../docs/images/tui/omarchy-ficha.png)
+
+![Diálogo Criar usuário na edição Omarchy](../../docs/images/tui/omarchy-criar-usuario.png)
+
 **Doctor.** Os mesmos achados do `doctor`, agrupados em problemas, avisos e
 itens aprovados, com o comando que resolve cada um. O texto dos achados e das
 correções segue o idioma da TUI. `f` aplica as correções
 seguras (pastas e bloco do shell) e deixa as demais para você decidir; um `[f]`
 ao lado do comando indica que a correção é segura.
 
+![Doctor na edição Omarchy: problemas, avisos e o comando que corrige cada um](../../docs/images/tui/omarchy-doctor.png)
+
 **Logs.** As execuções em `~/.setupvibe/logs`, da mais nova para a mais antiga,
 e os eventos de cada uma, com tempo, status, item e ação. A mensagem de erro
 aparece abaixo de cada falha. Sem execução, o painel de eventos explica que
 cada execução que muda a máquina grava um log com um evento por passo e pede
 para escolher uma execução à esquerda.
+
+![Logs na edição Omarchy: execuções e eventos da selecionada](../../docs/images/tui/omarchy-logs.png)
 
 **Tailscale.** Esta máquina (estado traduzido, nome, DNS, IPs, tailnet, MagicDNS, versão,
 expiração da chave, exit node, tags, rotas e recursos); serviços publicados com
@@ -172,6 +211,8 @@ tailnet com sistema, IP, conexão direta ou por relay e último contato; detalhe
 da máquina escolhida (IPs, usuário, endereço direto, tráfego e expiração).
 Tudo vem do cliente local, sem a API da Tailscale.
 
+![Tailscale na edição Omarchy: estado da tailnet e máquinas online](../../docs/images/tui/omarchy-tailscale.png)
+
 **Máquina.** Ao vivo, a cada segundo: sistema (host, distribuição, kernel,
 virtualização, variação, tempo ligado, usuário, shell, fuso e processos); CPU
 total, histórico dos últimos 60 segundos, carga, temperatura quando há sensor e
@@ -180,10 +221,14 @@ enviado por segundo, totais e endereços); discos com uso, espaço livre e leitu
 e escrita por segundo; os processos que mais usam CPU (PID, nome, CPU, memória e
 RSS). O cartão do Início atualiza a cada 2 segundos; o módulo, a cada segundo.
 
+![Máquina na edição Omarchy: CPU, memória, discos e rede ao vivo](../../docs/images/tui/omarchy-maquina.png)
+
 **Sobre.** Binário, projeto, licença, créditos em duas linhas (nome e link; a
 função embaixo) e os padrões que o binário segue (OpenCLI, MCP, exit codes
 fixos, formato dos arquivos de dados). A descrição e os padrões seguem o idioma
 da TUI.
+
+![Sobre na edição Omarchy: versão, executável e créditos](../../docs/images/tui/omarchy-sobre.png)
 
 ## Máquinas virtuais
 
@@ -192,6 +237,8 @@ edição Omarchy; nas edições Windows e WSL, o mesmo módulo aparece como **WS
 com as distribuições do host, e abre com `--tab wsl`. Nas outras edições,
 `--tab qemu` abre o Início.
 
+![Tela QEMU da edição Omarchy: lista à esquerda e detalhes da instância selecionada](../../docs/images/tui/omarchy-qemu.png)
+
 A linha de estado mostra o host: KVM disponível, ferramentas que faltam ou o
 comando `init` que prepara a máquina. Abaixo, dois painéis com o título dentro
 da borda. À esquerda, as VMs em blocos de duas linhas: nome em negrito, estado
@@ -199,19 +246,39 @@ com símbolo, cor e palavra (`● ativa`, `○ parada`), vCPUs e memória. À
 direita, os detalhes da VM escolhida: fase, vCPUs, memória, ISO, disco, PID e a
 porta SSH local. O painel com foco tem a borda de destaque.
 
+![Tela QEMU da edição Omarchy sem instâncias](../../docs/images/tui/omarchy-qemu-vazio.png)
+
+![Tela QEMU da edição Omarchy filtrada por nome](../../docs/images/tui/omarchy-qemu-filtro.png)
+
 `Tab` ou `Enter` abre as ações da VM: status, iniciar, parar, console,
 provisionar, ejetar a ISO, remover a VM e remover a VM com o disco, seguidas de
 doctor, `init`, listar e baixar ISOs e criar uma VM. As leituras rodam na
 hora. As ações que mudam a máquina pedem os campos necessários e mostram o
 **plano**: os passos reais do `--dry-run`, o comando equivalente e o aviso da
 ação. `s` confirma; `Esc` ou `n` cancela sem executar nada. Durante a
-execução, o painel mostra o progresso com o tempo decorrido; ao terminar, o
+execução, só as teclas globais agem e o painel mostra o progresso com o tempo decorrido; ao terminar, o
 resultado com `✓` ou `✗` e a lista é relida. O console suspende a TUI e volta
 a ela quando você sai.
+
+![Ações da instância parada na tela QEMU da edição Omarchy](../../docs/images/tui/omarchy-qemu-acoes.png)
+
+![Formulário Criar VM na tela QEMU da edição Omarchy, campo 1 de 5](../../docs/images/tui/omarchy-qemu-criar.png)
+
+![Plano do --dry-run de uma ação na tela QEMU da edição Omarchy, antes de confirmar](../../docs/images/tui/omarchy-qemu-plano.png)
+
+![Ação em andamento na tela QEMU da edição Omarchy](../../docs/images/tui/omarchy-qemu-progresso.png)
+
+![Resultado da ação na tela QEMU da edição Omarchy](../../docs/images/tui/omarchy-qemu-resultado.png)
+
+![Ajuda da tela QEMU da edição Omarchy](../../docs/images/tui/omarchy-qemu-ajuda.png)
 
 Remover a VM conserva o disco. Apagar o disco é uma ação separada, com aviso
 próprio. Sem permissão, com outra execução em andamento ou com reinício
 pendente, o painel explica o motivo e o que fazer.
+
+![Confirmação da remoção na tela QEMU da edição Omarchy, com o aviso e --confirm](../../docs/images/tui/omarchy-qemu-confirmacao.png)
+
+![Tela QEMU da edição Omarchy com permissão insuficiente](../../docs/images/tui/omarchy-qemu-erro.png)
 
 ```text
  ╭─ VMs · 2/2 ──────────────────╮ ╭─ Detalhes · dev ───────────────────╮

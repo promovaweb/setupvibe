@@ -35,33 +35,82 @@ binário roda.
 O cartão do Início resume o estado e o próximo passo recomendado. Um clique ou
 `Enter` abre o módulo correspondente.
 
+![Início da TUI da edição Remote: cartões dos módulos com o resumo de cada um e o próximo passo](../../docs/images/tui/remote-inicio.png)
+
 ## Teclas
 
 | Tecla | Ação |
 | --- | --- |
-| `←` `↑` `↓` `→` | move entre os cartões do Início |
+| `←` `↑` `↓` `→`, `h` `j` `k` `l` | move entre os cartões do Início; `u` relê os cartões |
 | `Enter`, `espaço` | abre o cartão selecionado |
 | `1` a `7` | abre o módulo de mesmo número |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `L` | troca o idioma entre português e inglês |
 | `T` | troca as paletas `night`, `day` e `terminal` |
+| `E` | abre o menu de edições: `↑` `↓` escolhem, `Enter` salva, `Esc` fecha |
 | `?` | mostra ou esconde a ajuda |
 | `q`, `Ctrl+C` | sai |
 
-No Inventário, `c` e `f` mudam o foco entre categorias e ferramentas, `espaço`
-marca o item, `a` marca todos os visíveis, `s` alterna o filtro, `i` instala e
-`r` remove. A primeira tecla monta o plano; a segunda executa.
+![Escolha de edição aberta com a tecla E, com a edição Remote sugerida](../../docs/images/tui/remote-edicao.png)
 
-No Tailscale, `j` e `k` escolhem a máquina da tailnet, `n` roda o `netcheck` e
-`u` recarrega o estado. Quando o cliente está instalado e o dispositivo aguarda
-conexão, `l` abre o login com URL e QR. A aprovação na tailnet continua sendo
-uma etapa da administração.
+Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
+
+![Ajuda aberta no Início da edição Remote, com as teclas globais](../../docs/images/tui/remote-inicio-ajuda.png)
+
+| Módulo | Teclas | Ação |
+| --- | --- | --- |
+| Inventário | `c`, `f`, `Tab` | foco nas categorias, nas ferramentas ou alternado |
+| Inventário | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move no painel, troca de categoria, primeiro e último item |
+| Inventário | `espaço`, `a`, `s` | marca o item, marca os visíveis, alterna o filtro |
+| Inventário | `i`, `r` | instala ou remove; a primeira tecla monta o plano e a segunda executa |
+| Usuários | `↑` `↓`, `/`, `n`, `s`, `u` | seleciona, filtra, cria conta, concede sudo e relê |
+| Doctor | `f`, `u` | aplica as correções seguras e refaz a checagem |
+| Logs | `j` `k`, `↓` `↑` | troca a execução mostrada |
+| Tailscale | `j` `k`, `n`, `u` | escolhe a máquina, roda o `netcheck` e relê o estado |
+| Máquina | `u` | relê o sistema |
+| Sobre | nenhuma | módulo de leitura |
+
+![Ajuda do Inventário da edição Remote, com as teclas da tela](../../docs/images/tui/remote-ajuda.png)
+
+![Inventário da edição Remote: categorias à esquerda, ferramentas e detalhes do item](../../docs/images/tui/remote-inventario-categorias.png)
+
+![Inventário da edição Remote com um item marcado para instalar](../../docs/images/tui/remote-inventario.png)
+
+![Inventário da edição Remote com o filtro de status em para instalar](../../docs/images/tui/remote-inventario-filtro.png)
+
+![Categoria Shell do Inventário da edição Remote](../../docs/images/tui/remote-shell.png)
+
+![Plano de instalação na edição Remote: passos do --dry-run antes de confirmar](../../docs/images/tui/remote-plano.png)
+
+![Instalação em andamento na edição Remote, com o medidor e os passos do log](../../docs/images/tui/remote-progresso.png)
+
+![Resultado da instalação na edição Remote, concluída](../../docs/images/tui/remote-resultado.png)
+
+![Doctor na edição Remote: problemas, avisos e o comando que corrige cada um](../../docs/images/tui/remote-doctor.png)
+
+![Logs na edição Remote: execuções e eventos da selecionada](../../docs/images/tui/remote-logs.png)
+
+![Máquina na edição Remote: CPU, memória, discos e rede ao vivo](../../docs/images/tui/remote-maquina.png)
+
+![Sobre na edição Remote: versão, executável e créditos](../../docs/images/tui/remote-sobre.png)
+
+No Tailscale, quando o cliente está instalado e o dispositivo aguarda conexão,
+`l` abre o login com URL e QR. A aprovação na tailnet continua sendo uma etapa
+da administração.
+
+![Tailscale na edição Remote: estado da tailnet e máquinas online](../../docs/images/tui/remote-tailscale.png)
 
 ## Contas Linux
 
 Use `/` para filtrar por nome ou UID. Um clique ou as setas selecionam a conta. Enter ou um duplo clique abre a ficha com grupos, home, shell, regras sudo e prazos da senha que o Linux permite consultar. Esc fecha a ficha e preserva o filtro e a seleção.
 
+![Usuários na edição Remote: contas Linux e checklist do usuário de trabalho](../../docs/images/tui/remote-usuarios.png)
+
+![Ficha da conta ana na edição Remote: grupos, sudo e senha](../../docs/images/tui/remote-ficha.png)
+
 Pressione `n` para criar uma conta. Preencha nome, permissão, senha local e confirmação. Se quiser, cole a chave pública SSH. Tab muda de campo e Enter em **Criar usuário** confirma. Para conceder sudo a uma conta existente, pressione `s`, selecione sudo comum ou sem senha e confirme. Use `u` para recarregar.
+
+![Diálogo Criar usuário na edição Remote](../../docs/images/tui/remote-criar-usuario.png)
 
 ## Idioma, tema e ícones
 

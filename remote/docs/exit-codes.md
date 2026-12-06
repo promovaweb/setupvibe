@@ -76,10 +76,10 @@ porque `$?` passa a ser o resultado da negação.
 {{bin}} doctor --json > /tmp/doctor.json
 code=$?
 case $code in
-  0) echo "base conforme" ;;
-  3) echo "há achado de configuração; veja /tmp/doctor.json" ;;
-  10) echo "parte dos itens falhou; veja o log" ;;
-  *) echo "falhou com $code" ;;
+  0) echo "base conforms" ;;
+  3) echo "there is a configuration finding; see /tmp/doctor.json" ;;
+  10) echo "part of the items failed; see the log" ;;
+  *) echo "failed with $code" ;;
 esac
 ```
 
@@ -89,9 +89,9 @@ Um provisionamento que aceita falha parcial testa 10 antes de 1:
 {{bin}} auto --json --user deploy
 code=$?
 if [ "$code" -eq 10 ]; then
-  echo "parte dos itens falhou; o log está em ~/.setupvibe/logs"
+  echo "part of the items failed; the log is in ~/.setupvibe/logs"
 elif [ "$code" -ne 0 ]; then
-  echo "auto parou com $code"
+  echo "auto stopped with $code"
 fi
 ```
 

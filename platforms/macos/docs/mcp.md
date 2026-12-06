@@ -1,0 +1,604 @@
+# Servidor MCP
+
+`{{bin}} mcp` sobe um servidor Model Context Protocol por stdio. Na edição macOS, o catálogo tem 22 tools, 6 resources e 1 prompt, listados por `{{bin}} mcp --list --json`. `{{bin}} mcp install` registra o servidor no Claude Code, no Codex e no OpenCode.
+
+## Configuração do cliente
+
+```json
+{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["macos", "mcp"] } } }
+```
+
+As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelope dele. As escritas começam por dry run; aplicar exige `dry_run: false` e, nas remoções e migrações, `confirm: true` depois de mostrar o plano ao usuário. Nenhuma tool devolve valor de credencial nem pede senha: o servidor não tem terminal, então o sudo só funciona com uma regra sem senha.
+
+## Tools
+
+### Tool `about`
+
+**Finalidade.** Versão, executável, runtime, plataforma e créditos do binário, como `{{bin}} about`.
+
+**Entrada.** `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Objeto com `bin`, `version`, `executable`, `runtime`, `platform` (`darwin`), `dataDir` e `credits`.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Nenhuma recusa própria.
+
+**Exemplos.**
+
+- `{}`: identidade do binário
+- `{"edition":"macos"}`: edição explícita
+- `{"edition":"desktop"}`: mesma resposta pela Desktop
+- `{"edition":"omarchy"}`: a identidade não depende da edição
+- `{"edition":"remote"}`: funciona em qualquer sistema, sem conferir a máquina
+
+### Tool `exit_codes`
+
+**Finalidade.** Tabela de exit codes do processo.
+
+**Entrada.** `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Lista com `code`, `name` e `description` de cada código.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Nenhuma recusa própria. A descrição de `EDITION_REQUIRED` cita só quatro edições.
+
+**Exemplos.**
+
+- `{}`: tabela completa
+- `{"edition":"macos"}`: edição explícita
+- `{"edition":"remote"}`: a mesma tabela na Remote
+- `{"edition":"desktop"}`: a tabela é a mesma em todas as edições
+- `{"edition":"windows"}`: também responde fora do Windows
+
+### Tool `skill`
+
+**Finalidade.** Documentação embutida, inteira ou por tópico, como `{{bin}} docs`.
+
+**Entrada.** `topic`: opcional, um de `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` ou `reference`. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Markdown do tópico ou da documentação inteira.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Tópico fora da lista é recusado pela validação da entrada.
+
+**Exemplos.**
+
+- `{}`: documentação inteira
+- `{"topic":"cli"}`: referência dos commands
+- `{"topic":"inventory"}`: inventário do macOS
+- `{"topic":"troubleshooting"}`: guia de diagnóstico
+- `{"topic":"mcp","edition":"macos"}`: este catálogo
+
+### Tool `config_list`
+
+**Finalidade.** Todas as chaves de `settings.json` com o valor efetivo.
+
+**Entrada.** `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Objeto `file`, `exists` e `values`.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** `settings.json` inválido: `CONFIG` (3).
+
+**Exemplos.**
+
+- `{}`: todas as chaves
+- `{"edition":"macos"}`: edição explícita
+- `{"edition":"omarchy"}`: o arquivo é o mesmo na Omarchy
+- `{"edition":"desktop"}`: o arquivo é o mesmo em todas as edições
+- `{"edition":"remote"}`: responde fora do Linux
+
+### Tool `config_get`
+
+**Finalidade.** Valor efetivo de uma chave de `settings.json`.
+
+**Entrada.** `key`: obrigatório, chave em notação de ponto. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Objeto `key` e `value`.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Chave ausente: `CONFIG` (3).
+
+**Exemplos.**
+
+- `{"key":"tui.theme"}`: paleta da TUI
+- `{"key":"output.format"}`: formato padrão
+- `{"key":"tui.language"}`: idioma da TUI
+- `{"key":"shell.agentAliases"}`: aliases de agentes
+- `{"key":"tui.initialTab","edition":"macos"}`: módulo inicial
+
+### Tool `credentials_status`
+
+**Finalidade.** Nomes salvos e origem da chave mestra, sem valores.
+
+**Entrada.** `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Objeto `file`, `exists`, `masterKeySource`, `count` e `names`.
+
+**Efeitos e permissões.** Só leitura. Nenhuma tool devolve valor de credencial.
+
+**Recusas e limites.** Nenhuma recusa própria; cofre ilegível aparece como lista vazia.
+
+**Exemplos.**
+
+- `{}`: estado do cofre
+- `{"edition":"macos"}`: edição explícita
+- `{"edition":"omarchy"}`: o cofre é o mesmo na Omarchy
+- `{"edition":"desktop"}`: o cofre é o mesmo em todas as edições
+- `{"edition":"remote"}`: responde fora do Linux
+
+### Tool `edition_skills`
+
+**Finalidade.** Skills e grupos do catálogo por agente e escopo, como `{{bin}} skill`. As escritas começam por um dry run.
+
+**Entrada.** `operation`: objeto com `action` igual a `list`, `install`, `update` ou `remove`; `id` (skill do catálogo ou grupo `promovaweb` ou `recommended`, obrigatório em `install` e `remove`); `agent` (`codex`, `claude-code`, `opencode` ou `antigravity-cli`, padrão `codex`); `scope` (`project` ou `user`, padrão `project`); nas escritas, `dry_run` (padrão `true`) e `confirm` (padrão `false`). `edition`: opcional, só as edições com catálogo.
+
+**Saída.** O envelope do `{{bin}} skill` correspondente: relatório por skill ou o plano.
+
+**Efeitos e permissões.** `install`, `update` e `remove` com `dry_run: false` gravam em `.agents/skills` ou `.claude/skills`, no projeto do servidor ou no home.
+
+**Recusas e limites.** `dry_run: false` sem `confirm: true`: `USAGE` (2). Os outros códigos são os do `skill` no CLI. Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{"operation":{"action":"list"}}`: skills do Codex no projeto
+- `{"operation":{"action":"install","id":"herdrfy"}}`: plano de instalação
+- `{"operation":{"action":"install","id":"herdrfy","dry_run":false,"confirm":true}}`: instala depois do aceite
+- `{"operation":{"action":"update","agent":"claude-code","scope":"user"}}`: plano de atualização no Claude Code
+- `{"operation":{"action":"remove","id":"recommended","agent":"opencode"}}`: plano de remoção
+
+### Tool `edition_ecosystem`
+
+**Finalidade.** Catálogo de CLIs da Promovaweb da edição e a instalação de um CLI. A instalação começa por um dry run.
+
+**Entrada.** `operation`: objeto com `action` igual a `list` ou `install`; em `install`, `id` (`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`, `astrofy`, `ebookfy`, `mvpfy` ou `stacksfy`), `dry_run` (padrão `true`) e `confirm` (padrão `false`). `edition`: opcional, só as edições com catálogo.
+
+**Saída.** Em `list`, o envelope de `{{bin}} list --category promovaweb`; em `install`, o de `{{bin}} install <id>`.
+
+**Efeitos e permissões.** `install` com `dry_run: false` instala o CLI pelo mise na versão do catálogo.
+
+**Recusas e limites.** `dry_run: false` sem `confirm: true`: `USAGE` (2). Sem `init`: `CONFIG` (3). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{"operation":{"action":"list"}}`: CLIs do catálogo
+- `{"operation":{"action":"install","id":"specsfy"}}`: plano do Specsfy
+- `{"operation":{"action":"install","id":"specsfy","dry_run":false,"confirm":true}}`: instala depois do aceite
+- `{"operation":{"action":"install","id":"clickupfy"}}`: plano do ClickUpfy
+- `{"operation":{"action":"list"},"edition":"macos"}`: edição explícita
+
+### Tool `system`
+
+**Finalidade.** O que o SetupVibe detectou neste Mac, como `{{bin}} system`.
+
+**Entrada.** `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** `edition`, `system`, `name`, `version`, `arch`, `headless`, `variant` e `setupvibe1`.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Fora de um Mac com a edição macOS: `UNSUPPORTED_SYSTEM` (11). Servidor rodando como root: `ROOT` (12). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: sistema detectado
+- `{"edition":"macos"}`: edição explícita
+- `{"edition":"windows"}`: num Mac, sai com exitCode 11
+- `{"edition":"desktop"}`: leitura pela Desktop
+- `{"edition":"remote"}`: num Mac, sai com exitCode 11
+
+### Tool `list`
+
+**Finalidade.** Itens do inventário com o status neste Mac, como `{{bin}} list`.
+
+**Entrada.** `category`: opcional, uma categoria (`system`, `languages`, `terminal`, `shell`, `devops`, `network`, `ai`, `promovaweb`). `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Lista de itens com `id`, `name`, `category`, `version` e `status`.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Fora de um Mac com a edição macOS: `UNSUPPORTED_SYSTEM` (11). Servidor rodando como root: `ROOT` (12). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: inventário inteiro
+- `{"category":"ai"}`: agentes de IA
+- `{"category":"languages"}`: linguagens
+- `{"category":"promovaweb"}`: CLIs da Promovaweb
+- `{"category":"devops","edition":"macos"}`: DevOps com edição explícita
+
+### Tool `check`
+
+**Finalidade.** Confere itens instalados contra as versões fixadas, como `{{bin}} check`.
+
+**Entrada.** `items`: opcional, IDs a conferir; sem eles, a seleção. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Envelope de `{{bin}} check`, com `results`.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Item ausente ou fora da versão: `PARTIAL` (10). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: toda a seleção
+- `{"items":["node"]}`: um item
+- `{"items":["node","php"]}`: dois itens
+- `{"items":["starship"]}`: o prompt
+- `{"items":["docker"],"edition":"macos"}`: edição explícita
+
+### Tool `install`
+
+**Finalidade.** Instala itens do inventário; é dry run salvo `dry_run: false`.
+
+**Entrada.** `items`: obrigatório, IDs do inventário; com `external`, uma ferramenta do mise. `dry_run`: padrão `true`. `force`: reinstala o que já passa. `confirm_security`: aceito, sem efeito no macOS. `external`: `items` traz uma ferramenta fora do inventário. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Envelope de `{{bin}} install <items>`.
+
+**Efeitos e permissões.** Com `dry_run: false`, instala e atualiza `selection.json`. Usa sudo quando o método exige; sem terminal, só com regra sem senha.
+
+**Recusas e limites.** Sem `init`: `CONFIG` (3). Passo com falha: `PARTIAL` (10). sudo que pede senha: `SUDO_PASSWORD` (13). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{"items":["docker"]}`: plano
+- `{"items":["docker"],"dry_run":false}`: instala
+- `{"items":["terraform@1.13.4"],"external":true}`: plano de ferramenta externa
+- `{"items":["node"],"force":true,"dry_run":false}`: reinstala
+- `{"items":["go","rust"],"edition":"macos"}`: plano com edição explícita
+
+### Tool `remove`
+
+**Finalidade.** Remove itens do inventário; precisa de `confirm: true` fora do dry run.
+
+**Entrada.** `items`: obrigatório. `dry_run`: padrão `true`. `confirm`: o usuário aceitou a remoção. `include_native`: remove também os pacotes do Homebrew. `force`: remove item adotado ou exigido por outro. `external`: `items` traz uma ferramenta de `install --external`. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Envelope de `{{bin}} remove <items>`.
+
+**Efeitos e permissões.** Com `dry_run: false` e `confirm: true`, remove e atualiza `selection.json`.
+
+**Recusas e limites.** Remoção real sem `confirm: true`: `USAGE` (2). Passo com falha: `PARTIAL` (10). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{"items":["go"]}`: plano
+- `{"items":["go"],"dry_run":false,"confirm":true}`: remove depois do aceite
+- `{"items":["imagemagick"],"include_native":true}`: plano com Homebrew
+- `{"items":["terraform"],"external":true,"dry_run":false,"confirm":true}`: remove ferramenta externa
+- `{"items":["node"],"force":true}`: plano forçado
+
+### Tool `update`
+
+**Finalidade.** Atualiza itens cuja versão fixada mudou; é dry run salvo `dry_run: false`.
+
+**Entrada.** `dry_run`: padrão `true`. `confirm_security`: aceito, sem efeito no macOS. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Envelope de `{{bin}} update`, com `outdated`.
+
+**Efeitos e permissões.** Com `dry_run: false`, reinstala os desatualizados.
+
+**Recusas e limites.** Sem `init`: `CONFIG` (3). Passo com falha: `PARTIAL` (10). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: plano
+- `{"dry_run":false}`: atualiza
+- `{"edition":"macos"}`: plano com edição explícita
+- `{"dry_run":true}`: plano explícito
+- `{"dry_run":false,"edition":"macos"}`: atualiza com edição explícita
+
+### Tool `health`
+
+**Finalidade.** Só os achados do SetupVibe (pré-requisitos, itens, shell, restos do SetupVibe 1), sem as checagens de runtime.
+
+**Entrada.** `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Objeto `ok` e `findings` (`id`, `level`, `text`, `fix`).
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Fora de um Mac com a edição macOS: `UNSUPPORTED_SYSTEM` (11). Servidor rodando como root: `ROOT` (12). No macOS, os achados são os compartilhados com a Desktop, não as unidades nativas do `doctor`. Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: achados
+- `{"edition":"macos"}`: edição explícita
+- `{"edition":"windows"}`: num Mac, sai com exitCode 11
+- `{"edition":"desktop"}`: mesmos achados pela Desktop
+- `{"edition":"server"}`: num Mac, sai com exitCode 11
+
+### Tool `doctor`
+
+**Finalidade.** Roda `{{bin}} doctor`: no macOS, as unidades nativas (Command Line Tools, Git, Zsh, mise, Starship, perfil do Zsh, Tailscale e sessão).
+
+**Entrada.** `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Envelope de `{{bin}} doctor`, com `findings` e `nextAction`.
+
+**Efeitos e permissões.** Só leitura: nunca passa `--fix`.
+
+**Recusas e limites.** Unidade pendente: o código dela ou `PARTIAL` (10). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: unidades nativas
+- `{"edition":"macos"}`: edição explícita
+- `{"edition":"windows"}`: num Mac, sai com exitCode 11
+- `{"edition":"desktop"}`: doctor da Desktop no Mac
+- `{"edition":"remote"}`: num Mac, sai com exitCode 11
+
+### Tool `report`
+
+**Finalidade.** Relatório em Markdown deste Mac para uma issue, sem segredos.
+
+**Entrada.** `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Envelope com `data.markdown`.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: relatório
+- `{"edition":"macos"}`: edição explícita
+- `{"edition":"windows"}`: num Mac, sai com exitCode 11
+- `{"edition":"desktop"}`: relatório pela Desktop
+- `{"edition":"remote"}`: num Mac, sai com exitCode 11
+
+### Tool `init`
+
+**Finalidade.** Confere e prepara o kit nativo; é dry run salvo `dry_run: false`.
+
+**Entrada.** `dry_run`: padrão `true`. `user`, `ssh_key` e `nopasswd`: campos da Remote; no macOS, viram options que o `init` nativo recusa com `USAGE` (2), então deixe-os de fora. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Envelope de `{{bin}} init`, com `findings`, `steps` e `nextAction`.
+
+**Efeitos e permissões.** Com `dry_run: false`, repara as unidades sem sudo (mise, Starship, perfil do Zsh). A tool não passa `--allow-elevation`; as etapas de sistema saem com `SUDO_PASSWORD` (13).
+
+**Recusas e limites.** Unidade pendente: `PARTIAL` (10). Trava ocupada: `LOCKED` (30). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: plano
+- `{"dry_run":false}`: repara o que não exige sudo
+- `{"edition":"macos"}`: plano com edição explícita
+- `{"user":"ana"}`: no macOS, sai com exitCode 2
+- `{"dry_run":true,"edition":"macos"}`: plano explícito
+
+### Tool `migrate`
+
+**Finalidade.** Leva um Mac do SetupVibe 1 para o 2; é dry run salvo `dry_run: false` com `confirm: true`.
+
+**Entrada.** `dry_run`: padrão `true`. `confirm`: o usuário aceitou. `remove_legacy`: lista com `go`, `rbenv`, `npm-global`, `nodesource` ou `all`. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Envelope de `{{bin}} migrate`.
+
+**Efeitos e permissões.** Com `dry_run: false` e `confirm: true`, converte os arquivos e remove as duplicidades listadas.
+
+**Recusas e limites.** Execução real sem `confirm: true`: `USAGE` (2). Passo com falha: `PARTIAL` (10). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: plano
+- `{"dry_run":false,"confirm":true}`: converte depois do aceite
+- `{"dry_run":false,"confirm":true,"remove_legacy":["go"]}`: converte e remove o Go antigo
+- `{"remove_legacy":["all"]}`: plano com todas as duplicidades
+- `{"dry_run":false}`: sem confirm, sai com exitCode 2
+
+### Tool `logs`
+
+**Finalidade.** Execuções recentes e os eventos de uma delas.
+
+**Entrada.** `run`: opcional, nome do arquivo de log; sem ele, a mais nova. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Objeto `runs`, `run`, `events` (`item`, `action`, `status`, `message`) e `failed`.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Execução desconhecida: `ok: false` com a lista `runs`. Fora de um Mac com a edição macOS: `UNSUPPORTED_SYSTEM` (11). Servidor rodando como root: `ROOT` (12).
+
+**Exemplos.**
+
+- `{}`: a execução mais nova
+- `{"run":"2026-12-06T10-00-00-auto.log"}`: uma execução
+- `{"edition":"macos"}`: edição explícita
+- `{"run":"2026-12-05T09-30-00-install.log"}`: outra execução
+- `{"run":"nao-existe.log"}`: devolve a lista runs
+
+### Tool `tailscale`
+
+**Finalidade.** Cliente local do Tailscale: esta máquina, tailnet, pares com tipo de conexão, serve e saúde.
+
+**Entrada.** `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Objeto com `installed`, o estado, os pares e os avisos; `installed: false` sem o CLI do app.
+
+**Efeitos e permissões.** Só leitura, sem a API da Tailscale.
+
+**Recusas e limites.** Fora de um Mac com a edição macOS: `UNSUPPORTED_SYSTEM` (11). Servidor rodando como root: `ROOT` (12). Falha devolve `{ ok: false, exitCode, error }`, com o mesmo código do CLI.
+
+**Exemplos.**
+
+- `{}`: estado da tailnet
+- `{"edition":"macos"}`: edição explícita
+- `{"edition":"windows"}`: num Mac, sai com exitCode 11
+- `{"edition":"desktop"}`: leitura pela Desktop
+- `{"edition":"server"}`: num Mac, sai com exitCode 11
+
+### Tool `machine`
+
+**Finalidade.** Uma leitura deste Mac: host, kernel, CPU em um segundo, carga, memória, discos e processos.
+
+**Entrada.** `processes`: inteiro de 0 a 50, padrão 8. `edition`: opcional, uma das sete edições; o padrão é a edição usada ao subir o MCP, depois a salva, depois a nativa (`macos` num Mac).
+
+**Saída.** Objeto `info` e `live`. No macOS, swap, rede e disco por segundo e temperatura ficam vazios.
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** Fora de um Mac com a edição macOS: `UNSUPPORTED_SYSTEM` (11). Servidor rodando como root: `ROOT` (12).
+
+**Exemplos.**
+
+- `{}`: leitura com 8 processos
+- `{"processes":0}`: sem processos
+- `{"processes":20}`: 20 processos
+- `{"processes":50,"edition":"macos"}`: máximo
+- `{"edition":"macos"}`: edição explícita
+
+## Resources
+
+### Resource `setupvibe://inventory`
+
+**Finalidade.** Inventário da edição (itens, versões e métodos de instalação) em JSON.
+
+**Entrada.** Nenhuma; a URI é fixa.
+
+**Saída.** JSON (`application/json`).
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** A leitura usa a edição com que o servidor subiu. Tópico fora da lista é recusado.
+
+**Exemplos.**
+
+- `setupvibe://inventory`: inventário inteiro, leitura direta
+- `setupvibe://inventory`: inventário inteiro, pelo cliente MCP antes de chamar uma tool
+- `setupvibe://inventory`: inventário inteiro, para guardar no contexto do agente
+- `setupvibe://inventory`: inventário inteiro, para comparar com a saída do CLI
+- `setupvibe://inventory`: inventário inteiro, depois de uma instalação
+
+### Resource `setupvibe://selection`
+
+**Finalidade.** Itens selecionados neste Mac, com versão instalada e status, em JSON.
+
+**Entrada.** Nenhuma; a URI é fixa.
+
+**Saída.** JSON (`application/json`).
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** A leitura usa a edição com que o servidor subiu. Tópico fora da lista é recusado.
+
+**Exemplos.**
+
+- `setupvibe://selection`: seleção, leitura direta
+- `setupvibe://selection`: seleção, pelo cliente MCP antes de chamar uma tool
+- `setupvibe://selection`: seleção, para guardar no contexto do agente
+- `setupvibe://selection`: seleção, para comparar com a saída do CLI
+- `setupvibe://selection`: seleção, depois de uma instalação
+
+### Resource `setupvibe://about`
+
+**Finalidade.** Identidade do binário e runtime em JSON.
+
+**Entrada.** Nenhuma; a URI é fixa.
+
+**Saída.** JSON (`application/json`).
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** A leitura usa a edição com que o servidor subiu. Tópico fora da lista é recusado.
+
+**Exemplos.**
+
+- `setupvibe://about`: identidade, leitura direta
+- `setupvibe://about`: identidade, pelo cliente MCP antes de chamar uma tool
+- `setupvibe://about`: identidade, para guardar no contexto do agente
+- `setupvibe://about`: identidade, para comparar com a saída do CLI
+- `setupvibe://about`: identidade, depois de uma instalação
+
+### Resource `setupvibe://exit-codes`
+
+**Finalidade.** Tabela de exit codes em JSON.
+
+**Entrada.** Nenhuma; a URI é fixa.
+
+**Saída.** JSON (`application/json`).
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** A leitura usa a edição com que o servidor subiu. Tópico fora da lista é recusado.
+
+**Exemplos.**
+
+- `setupvibe://exit-codes`: tabela, leitura direta
+- `setupvibe://exit-codes`: tabela, pelo cliente MCP antes de chamar uma tool
+- `setupvibe://exit-codes`: tabela, para guardar no contexto do agente
+- `setupvibe://exit-codes`: tabela, para comparar com a saída do CLI
+- `setupvibe://exit-codes`: tabela, depois de uma instalação
+
+### Resource `setupvibe://skill`
+
+**Finalidade.** Documentação inteira em Markdown.
+
+**Entrada.** Nenhuma; a URI é fixa.
+
+**Saída.** Markdown (`text/markdown`).
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** A leitura usa a edição com que o servidor subiu. Tópico fora da lista é recusado.
+
+**Exemplos.**
+
+- `setupvibe://skill`: documentação, leitura direta
+- `setupvibe://skill`: documentação, pelo cliente MCP antes de chamar uma tool
+- `setupvibe://skill`: documentação, para guardar no contexto do agente
+- `setupvibe://skill`: documentação, para comparar com a saída do CLI
+- `setupvibe://skill`: documentação, depois de uma instalação
+
+### Resource `setupvibe://skill/{topic}`
+
+**Finalidade.** Um tópico da documentação: `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` ou `reference`.
+
+**Entrada.** `topic` na URI.
+
+**Saída.** Markdown (`text/markdown`).
+
+**Efeitos e permissões.** Só leitura. Não exige sudo.
+
+**Recusas e limites.** A leitura usa a edição com que o servidor subiu. Tópico fora da lista é recusado.
+
+**Exemplos.**
+
+- `setupvibe://skill/cli`: tópico cli
+- `setupvibe://skill/tui`: tópico tui
+- `setupvibe://skill/inventory`: tópico inventory
+- `setupvibe://skill/troubleshooting`: tópico troubleshooting
+- `setupvibe://skill/reference`: tópico reference
+
+## Prompts
+
+### Prompt `operate`
+
+**Finalidade.** Orienta o agente a ler a documentação e executar uma tarefa pelo CLI da edição macOS.
+
+**Entrada.** `task`: a tarefa em texto livre.
+
+**Saída.** Mensagens que pedem a leitura de `setupvibe://skill` e o uso das tools com dry run antes das escritas.
+
+**Efeitos e permissões.** Nenhum; o prompt só monta texto.
+
+**Recusas e limites.** O agente continua sujeito às recusas de cada tool.
+
+**Exemplos.**
+
+- `task`: instalar o Docker
+- `task`: conferir por que o init ficou pendente
+- `task`: migrar do SetupVibe 1
+- `task`: instalar a skill herdrfy no Claude Code
+- `task`: listar os itens desatualizados
+
+## Limites
+
+- A tool `init` não passa `--allow-elevation`: Command Line Tools, Homebrew e o app Tailscale ficam para o terminal.
+- A tool `health` mostra os achados compartilhados com a Desktop; a tool `doctor` mostra as unidades nativas.
+- Os campos `user`, `ssh_key` e `nopasswd` da tool `init` e `confirm_security` de `install` e `update` vêm de outras edições.
+- Aprovação de permissões do macOS e login no Tailscale não passam pelo MCP e só se confirmam no Mac.

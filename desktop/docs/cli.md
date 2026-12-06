@@ -11,7 +11,7 @@ A referência gerada do registry, que acompanha `--skill cli`, repete a mesma
 Execute `setupvibe <edition> <command>` para escolher a edição naquela
 execução. Sem o prefixo, o CLI usa a edição salva e a informa em stderr.
 Sem edição explícita ou salva, os comandos da edição saem com código 15
-(`EDITION_REQUIRED`). No Windows e no macOS, onde só a Desktop roda, o comando sem edição usa a Desktop. Rode `setupvibe edition set <edition>` para gravar a
+(`EDITION_REQUIRED`). No Windows e no macOS, sem edição salva, o comando usa a edição nativa (`windows` ou `macos`). Rode `setupvibe edition set <edition>` para gravar a
 escolha. Na TUI, use `E` para abrir o menu de edições.
 
 - `{{bin}} <command> [subcommand] [arguments] [options]`.
@@ -96,7 +96,7 @@ Os comandos que só agrupam subcommands (`config`, `credentials`, `shell`,
 quando chamados sem subcommand. As seções deles mostram a finalidade do grupo
 e exemplos que combinam os subcommands.
 
-Nas tabelas de parâmetros, D indica Desktop, S indica Server, O indica Omarchy e R indica Remote. A coluna de padrão¹ mostra o valor ou a fonte consultada.
+Nas tabelas de parâmetros, a coluna Edições usa uma letra por edição: R (Remote), M (macOS), W (Windows), L (WSL), O (Omarchy), D (Desktop) e S (Server). A coluna de padrão¹ mostra o valor ou a fonte consultada.
 
 ## Commands
 
@@ -112,12 +112,21 @@ setupvibe edition
 
 #### Argumentos e options
 
-Aceita as opções globais.
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
 Mostra a edição salva em texto e em `data.edition` ao usar `--json`. A
-ausência de uma escolha aparece como `null` em JSON.
+ausência de uma escolha aparece como `null` em JSON. Com a Desktop salva, o
+texto sugere a edição que a substitui neste sistema e `data.successor` traz
+essa edição, ou `null` quando não há sugestão. Nada migra sozinho e a Desktop
+continua funcionando.
 
 #### Efeitos persistentes
 
@@ -130,6 +139,7 @@ Exige acesso de leitura ao estado do usuário.
 #### Recusas e exit codes
 
 Sai com 0 quando o estado pode ser lido, mesmo sem edição salva.
+`~/.setupvibe/edition.json` ilegível ou com JSON inválido: `CONFIG` (3).
 
 #### Limites
 
@@ -175,7 +185,11 @@ setupvibe edition set <edition>
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `edition` | – | `desktop`, `server`, `omarchy`, `remote` | – | sim | D | Edição usada pela TUI e pelos comandos sem prefixo. |
+| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop`, `server` | – | sim | R, M, W, L, O, D, S | Edição usada pela TUI e pelos comandos sem prefixo. |
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -184,16 +198,21 @@ A mudança prevista aparece em stderr. Em JSON, `data.previous` e
 
 #### Efeitos persistentes
 
-Grava `~/.setupvibe/edition.json` para o usuário atual.
+Grava `~/.setupvibe/edition.json` para o usuário atual. Ao trocar a Desktop
+por outra edição, guarda uma cópia da escolha anterior em
+`~/.setupvibe/backups/` com o nome `edition.desktop.*`.
 
 #### Permissões
 
-Grava o arquivo na conta atual. Apenas a edição Server aceita salvar a escolha como root.
+Grava o arquivo na conta atual. Como root, só a edição Server pode ser
+salva. No Windows, o terminal elevado não conta como root.
 
 #### Recusas e exit codes
 
-Edição inválida sai com 2. Edição incompatível com o sistema sai com 11.
-Desktop e Omarchy recusam root com código 12.
+Edição ausente ou fora da lista: `USAGE` (2). Edição incompatível com o
+sistema, como `remote` fora de Debian ou Ubuntu: `UNSUPPORTED_SYSTEM` (11).
+Como root, qualquer edição diferente de `server` é recusada fora do Windows:
+`ROOT` (12).
 
 #### Limites
 
@@ -234,9 +253,15 @@ User, Doctor, Logs, Tailscale, Machine e About.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--tab` | enum | não | `tui.initialTab`, ou `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | `tui.initialTab`, ou `overview` | não | R, M, W, L, O, D, S | Abre a TUI nesta aba. Substitui `tui.initialTab` do `settings.json`. |
 
 #### Saída
 
@@ -298,9 +323,15 @@ os restos do SetupVibe 1.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--no-update-check` | flag | não | ausente | presente ou ausente |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--no-update-check` | – | flag | `false` | não | R, M, W, L, O, D, S | Pula a consulta de versão nova do SetupVibe. |
 
 #### Saída
 
@@ -365,15 +396,19 @@ mise. Também registra o init e a primeira seleção.
 
 #### Argumentos e options
 
+##### Argumentos posicionais
+
+Nenhum.
+
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | D | Exibe a saída completa das etapas. |
-| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | D | Reutiliza downloads do diretório indicado. |
-| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | D | Carrega o arquivo PEM de certificados adicionais. |
-| `--skip-network-check` | – | flag | `false` | não | D | Uso interno. Pula a verificação de rede e relógio. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o plano antes da execução. |
+| `--skip-network-check` | – | flag | `false` | não | O, D, S | Uso interno. Pula a verificação de rede e relógio. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | O, D, S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | O, D, S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | O, D, S | Carrega o arquivo PEM de certificados adicionais. |
 
 #### Saída
 
@@ -445,36 +480,40 @@ arquivo `--config`.
 
 #### Argumentos e options
 
+##### Argumentos posicionais
+
+Nenhum.
+
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | D (efeito em S) | Escolhe a conta de trabalho para a fase iniciada por root. |
-| `--password-stdin` | – | flag | `false` | não | D (efeito em S) | Lê do pipe uma linha com a senha local da nova conta. |
-| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | D (efeito em S) | Lê a chave pública OpenSSH como texto ou de um arquivo. |
-| `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | D | Define o nome na identidade Git. |
-| `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | D | Define o e-mail na identidade Git. |
-| `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / lista completa | não | D | Seleciona um perfil da lista de itens. |
-| `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | D | Adiciona os IDs indicados, separados por vírgulas. |
-| `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | D | Retira os IDs indicados, separados por vírgulas. |
-| `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | D | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | D (efeito em S) | Inicia o Swarm como manager na edição Server. |
-| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | D (efeito em S) | Usa o token de ingresso no Swarm na edição Server. |
-| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | com `--join` no Server | D (efeito em S) | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. |
-| `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | D | Define o fuso horário, como `America/Sao_Paulo`. |
-| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | D | Reinicia quando necessário e agenda a retomada. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | D (efeito em S) | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | D (efeito em S) | Ativa a cifragem de tráfego da rede overlay do Swarm. |
-| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | D | Inicia o PM2 e as aplicações salvas durante o boot. |
-| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | D | Ativa o Tailscale SSH após conectar à tailnet. |
-| `--config` `<file>` | – | texto | – | não | D | Lê as respostas do arquivo JSON sem segredos. |
-| `--plan` `<file>` | – | texto | – | não | D | Grava o plano em JSON no arquivo indicado e encerra antes da instalação. |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | D (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | D | Exibe a saída completa das etapas. |
-| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | D | Reutiliza downloads do diretório indicado. |
-| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | D | Carrega o arquivo PEM de certificados adicionais. |
-| `--skip-network-check` | – | flag | `false` | não | D | Uso interno. Pula a verificação de rede e relógio. |
+| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R, M, O, D, S | Escolhe a conta de trabalho para a fase iniciada por root. |
+| `--password-stdin` | – | flag | `false` | não | R, M, O, D, S | Lê do pipe uma linha com a senha local da nova conta. |
+| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R, M, O, D, S | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R, M, O, D, S | Define o nome na identidade Git. |
+| `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R, M, O, D, S | Define o e-mail na identidade Git. |
+| `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / lista completa | não | R, M, W, O, D, S | Seleciona um perfil da lista de itens. |
+| `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | R, M, W, O, D, S | Adiciona os IDs indicados, separados por vírgulas. |
+| `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | R, M, W, O, D, S | Retira os IDs indicados, separados por vírgulas. |
+| `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R, M, O, D, S | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, M, O, D, S | Inicia o Swarm como manager na edição Server. |
+| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, M, O, D, S | Usa o token de ingresso no Swarm na edição Server. |
+| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | não | R, M, O, D, S | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. Obrigatório com `--join` no Server. |
+| `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R, M, O, D, S | Define o fuso horário, como `America/Sao_Paulo`. |
+| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | R, M, O, D, S | Reinicia quando necessário e agenda a retomada. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, M, O, D, S | Mantém a regra de sudo sem senha criada na fase de preparação da conta. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, M, O, D, S | Ativa a cifragem de tráfego da rede overlay do Swarm. |
+| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | R, M, O, D, S | Inicia o PM2 e as aplicações salvas durante o boot. |
+| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | R, M, O, D, S | Ativa o Tailscale SSH após conectar à tailnet. |
+| `--config` `<file>` | – | texto | – | não | R, M, W, O, D, S | Lê as respostas do arquivo JSON sem segredos. |
+| `--plan` `<file>` | – | texto | – | não | R, M, W, O, D, S | Grava o plano em JSON no arquivo indicado e encerra antes da instalação. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, O, D, S | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--skip-network-check` | – | flag | `false` | não | R, M, O, D, S | Uso interno. Pula a verificação de rede e relógio. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, D, S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, D, S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, D, S | Carrega o arquivo PEM de certificados adicionais. |
 
 #### Saída
 
@@ -509,7 +548,8 @@ Root no Desktop ou Omarchy: `ROOT` (12). Sudo com senha:
 insuficiente: `DISK_SPACE` (14). Rede ou relógio fora do esperado:
 `NETWORK_OR_API` (5). Itens com falha: `PARTIAL` (10). Reinício pendente:
 `REBOOT_PENDING` (20). Outra execução em andamento: `LOCKED` (30). Arquivo
-`--config` inválido: `USAGE` (2).
+`--config` inválido: `USAGE` (2). Ctrl+C durante a execução ou uma pergunta
+cancelada: `INTERRUPTED` (130).
 
 #### Limites
 
@@ -541,7 +581,7 @@ inventory inteiro.
 ```
 
 ```bash
-{{bin}} auto --plan /tmp/plano.json   # grava o plano em JSON e encerra sem mudanças
+{{bin}} auto --plan /tmp/plan.json   # grava o plano em JSON e encerra sem mudanças
 ```
 
 ### `{{bin}} list`
@@ -556,10 +596,16 @@ Mostra o inventory com o status de cada item nesta máquina.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--category` | texto | não | todas | id de categoria do inventory |
-| `--check` | flag | não | ausente | presente ou ausente |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--category` `<id>` | – | texto | todas | não | R, M, W, O, D, S | Mostra só a categoria indicada do inventory. |
+| `--check` | – | flag | `false` | não | R, M, W, O, D, S | Executa também a verificação de cada item selecionado. |
 
 #### Saída
 
@@ -627,19 +673,19 @@ Instala itens do inventory e as dependências, ou um app fora do inventory com
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | texto (repetível) | – | sim | D | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
+| `items` | – | texto (repetível) | – | sim | R, M, W, O, D, S | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | não | D | Usa um item externo gerenciado pelo mise. |
-| `--force` | – | flag | `false` | não | D | Reinstala itens que já passaram na verificação. |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | D (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | D | Exibe a saída completa das etapas. |
-| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | D | Reutiliza downloads do diretório indicado. |
-| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | D | Carrega o arquivo PEM de certificados adicionais. |
+| `--external` | – | flag | `false` | não | R, M, D, S | Usa um item externo gerenciado pelo mise. |
+| `--force` | – | flag | `false` | não | R, M, O, D, S | Reinstala itens que já passaram na verificação. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, O, D, S | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, D, S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, D, S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, D, S | Carrega o arquivo PEM de certificados adicionais. |
 
 #### Saída
 
@@ -718,17 +764,17 @@ Remove itens do inventory, ou um app instalado com `install --external`.
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | texto (repetível) | – | sim | D | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
+| `items` | – | texto (repetível) | – | sim | R, M, W, O, D, S | IDs dos itens. Com `--external`, use uma ferramenta do mise. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | não | D | Usa um item externo gerenciado pelo mise. |
-| `--include-native` | – | flag | `false` | não | D | Inclui os pacotes instalados pelo gerenciador do sistema na remoção. |
-| `--force` | – | flag | `false` | não | D | Permite remover um item adotado ou exigido por outro item selecionado. |
-| `--yes` | `-y` | flag | `false` | sem confirmação interativa ao aplicar | D | Confirma a operação sem perguntar. |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
+| `--external` | – | flag | `false` | não | R, M, W, D, S | Usa um item externo gerenciado pelo mise. |
+| `--include-native` | – | flag | `false` | não | R, M, W, O, D, S | Inclui os pacotes instalados pelo gerenciador do sistema na remoção. |
+| `--force` | – | flag | `false` | não | R, M, W, O, D, S | Permite remover um item adotado ou exigido por outro item selecionado. |
+| `--yes` | `-y` | flag | `false` | não | R, M, W, O, D, S | Confirma a operação sem perguntar. Obrigatório para aplicar sem terminal interativo. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -748,13 +794,12 @@ terminal; sem terminal, exige `--yes`.
 
 #### Recusas e exit codes
 
-Se o sudo exigir senha e não conseguir obtê-la, o comando retorna 13.
-
 Sem `--yes` e sem terminal: `USAGE` (2). Resposta
 negativa ou Ctrl+C: `INTERRUPTED` (130). Item desconhecido ou dependente
 selecionado sem `--force`: `USAGE` (2). Ferramenta externa desconhecida:
 `NOT_FOUND` (6). Etapa com falha: `PARTIAL` (10). Sistema sem suporte:
-`UNSUPPORTED_SYSTEM` (11).
+`UNSUPPORTED_SYSTEM` (11). Sudo pede senha e não há como obtê-la:
+`SUDO_PASSWORD` (13).
 
 #### Limites
 
@@ -798,15 +843,19 @@ versão do SetupVibe.
 
 #### Argumentos e options
 
+##### Argumentos posicionais
+
+Nenhum.
+
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | D (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | D | Exibe a saída completa das etapas. |
-| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | D | Reutiliza downloads do diretório indicado. |
-| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | D | Carrega o arquivo PEM de certificados adicionais. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, W, O, D, S | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, W, O, D, S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, W, O, D, S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, W, O, D, S | Carrega o arquivo PEM de certificados adicionais. |
 
 #### Saída
 
@@ -873,9 +922,15 @@ Verifica se os itens selecionados estão instalados nas versões fixadas.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `items` | texto, variádico | não | `selection.json`, ou o profile `essencial` | ids do inventory |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto (repetível) | `selection.json`, ou o profile `essencial` | não | R, M, W, O, D, S | IDs dos itens a verificar. Sem IDs, verifica a seleção. |
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -921,7 +976,7 @@ sistema não entram na verificação.
 ```
 
 ```bash
-{{bin}} check node || echo "rode: {{bin}} install node"   # trata a falha em um script
+{{bin}} check node || echo "run: {{bin}} install node"   # trata a falha em um script
 ```
 
 ### `{{bin}} shell`
@@ -937,9 +992,13 @@ Agrupa a configuração do ambiente do terminal. `apply` escreve os blocos e
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
@@ -1003,10 +1062,16 @@ encontra.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
-| `--preset` | texto | não | ausente | nome listado por `starship preset --list` |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, O, D, S | Mostra o plano antes da execução. |
+| `--preset` `<name>` | – | texto | ausente | não | R, M, O, D, S | Aplica um preset listado por `starship preset --list`. |
 
 #### Saída
 
@@ -1076,9 +1141,15 @@ mantendo o restante dos arquivos.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, O, D, S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -1138,10 +1209,16 @@ as configurações.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
-| `--remove-legacy` | texto | não | - | `go`, `rbenv`, `npm-global`, `nodesource` ou `all` |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, D, S | Mostra o plano antes da execução. |
+| `--remove-legacy` `<items>` | – | texto | – | não | R, M, W, D, S | Sem terminal, remove as duplicidades do SetupVibe 1 indicadas: `go`, `rbenv`, `npm-global`, `nodesource` ou `all`, separadas por vírgulas. |
 
 #### Saída
 
@@ -1212,10 +1289,16 @@ Substitui o binário pela release mais nova do canal, conferida pelo
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--check` | flag | não | ausente | só informa se há versão nova |
-| `--channel` | enum | não | `stable` | `stable`, `beta` |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--check` | – | flag | `false` | não | R, M, W, L, O, D, S | Só informa se há versão nova, sem baixar. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `stable` | não | R, M, W, L, O, D, S | Canal de releases consultado. |
 
 #### Saída
 
@@ -1284,9 +1367,15 @@ de `--`.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `args` | texto, variádico | não | - | argumentos do skills CLI |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `args` | – | texto (repetível) | – | não | D, S | Argumentos repassados ao skills CLI depois de `--`, como `-- add owner/repo -g`. |
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -1349,9 +1438,15 @@ segredos.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--output` | caminho | não | stdout | arquivo de saída |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--output` `<file>` | – | caminho | stdout | não | R, M, W, L, O, D, S | Grava o relatório no arquivo indicado em vez do stdout. |
 
 #### Saída
 
@@ -1413,9 +1508,13 @@ Agrupa os comandos que gerenciam a própria instalação do SetupVibe.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
@@ -1476,12 +1575,18 @@ e volumes do Portainer ficam.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--items` | flag | não | ausente | remove também os itens do espaço do usuário |
-| `--keep-data` | flag | não | ausente | mantém `~/.setupvibe/` |
-| `--yes` | flag | não | ausente | não pede confirmação (`-y`) |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--items` | – | flag | `false` | não | R, M, W, O, D, S | Remove também os itens selecionados instalados no espaço do usuário. |
+| `--keep-data` | – | flag | `false` | não | R, M, W, O, D, S | Mantém `~/.setupvibe/` (estado, logs e backups). |
+| `--yes` | `-y` | flag | `false` | não | R, M, W, O, D, S | Confirma a remoção sem perguntar. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -1546,9 +1651,13 @@ Agrupa os utilitários de SSH.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
@@ -1609,12 +1718,19 @@ seguros.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `target` | texto | sim | - | `user@host` ou `host` |
-| `--port` | inteiro | não | `22` | 1 a 65535 |
-| `--key` | caminho | não | primeira de `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub`, `id_rsa.pub` | chave pública |
-| `--password-stdin` | flag | não | ausente | lê a senha do stdin e usa `sshpass` |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `target` | – | texto | – | sim | R, M, W, O, D, S | Destino no formato `user@host` ou `host`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--port` `<port>` | – | inteiro de 1 a 65535 | `22` | não | R, M, W, O, D, S | Porta SSH do destino. |
+| `--key` `<file>` | – | caminho | primeira de `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub`, `id_rsa.pub` | não | R, M, W, O, D, S | Arquivo da chave pública copiada. |
+| `--password-stdin` | – | flag | `false` | não | R, O, D, S | Lê a senha remota do stdin e responde com `sshpass`. |
 
 #### Saída
 
@@ -1678,6 +1794,14 @@ Administra usuários Linux no Desktop, Server, Omarchy e Remote.
 
 #### Argumentos e options
 
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
 Escolha o subcomando conforme a operação.
 
 #### Saída
@@ -1740,7 +1864,11 @@ criados fora do SetupVibe.
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | todas as contas | não | D | Nome da conta Linux. |
+| `name` | – | texto | todas as contas | não | R, O, D, S | Nome da conta Linux. |
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -1756,7 +1884,8 @@ Qualquer usuário pode consultar.
 
 #### Recusas e exit codes
 
-Conta ausente retorna 6. Falha na consulta retorna 1. Plataforma incompatível retorna 11.
+Conta indicada inexistente: `NOT_FOUND` (6). Falha na consulta das contas:
+`GENERIC_ERROR` (1). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
 
 #### Limites
 
@@ -1800,17 +1929,17 @@ Cria um usuário Linux sem sudo por padrão.
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | prompt em TTY | fora do prompt | D | Nome da conta Linux. |
+| `name` | – | texto | prompt em TTY | não | R, O, D, S | Nome da conta Linux. Obrigatório fora do prompt interativo. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--ssh-key` `<key-or-file>` | – | texto | – | não | D | Lê a chave pública OpenSSH como texto ou de um arquivo. |
-| `--sudo` | – | flag | `false` | não | D | Concede sudo com senha. |
-| `--nopasswd` | – | flag | `false` | não | D | Concede sudo sem senha. |
-| `--password-stdin` | – | flag | `false` | não | D | Lê do pipe uma linha com a senha local da nova conta. |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
+| `--ssh-key` `<key-or-file>` | – | texto | – | não | R, O, D, S | Lê a chave pública OpenSSH como texto ou de um arquivo. |
+| `--sudo` | – | flag | `false` | não | R, O, D, S | Concede sudo com senha. |
+| `--nopasswd` | – | flag | `false` | não | R, O, D, S | Concede sudo sem senha. |
+| `--password-stdin` | – | flag | `false` | não | R, O, D, S | Lê do pipe uma linha com a senha local da nova conta. |
+| `--dry-run` | – | flag | `false` | não | R, O, D, S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -1829,10 +1958,10 @@ sudo ou, no Server, root.
 
 #### Recusas e exit codes
 
-Argumentos inválidos retornam 2, falha de etapa retorna 10, plataforma incompatível
-retorna 11 e falha de autenticação do operador retorna 13.
-
-Cancelar a leitura da senha com Ctrl+C retorna 130.
+Nome inválido, conta existente ou options incompatíveis: `USAGE` (2). Etapa
+com falha: `PARTIAL` (10). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+Sudo pede senha em execução sem terminal: `SUDO_PASSWORD` (13). Ctrl+C na
+leitura da senha: `INTERRUPTED` (130).
 
 #### Limites
 
@@ -1879,14 +2008,14 @@ Concede sudo a um usuário Linux existente.
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | D | Nome da conta Linux. |
+| `name` | – | texto | – | sim | R, O, D, S | Nome da conta Linux. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--nopasswd` | – | flag | `false` | não | D | Concede sudo sem senha. |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
+| `--nopasswd` | – | flag | `false` | não | R, O, D, S | Concede sudo sem senha. |
+| `--dry-run` | – | flag | `false` | não | R, O, D, S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -1904,8 +2033,9 @@ sudo ou, no Server, root.
 
 #### Recusas e exit codes
 
-Argumentos inválidos retornam 2, falha de etapa retorna 10, plataforma incompatível
-retorna 11 e falha de autenticação do operador retorna 13.
+Nome inválido ou conta inexistente: `USAGE` (2). Etapa com falha: `PARTIAL`
+(10). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11). Sudo pede senha em
+execução sem terminal: `SUDO_PASSWORD` (13).
 
 #### Limites
 
@@ -1949,14 +2079,14 @@ Acrescenta ou remove a regra de sudo sem senha do SetupVibe para um usuário.
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | texto | – | sim | D | Nome da conta Linux. |
+| `name` | – | texto | – | sim | R, O, D, S | Nome da conta Linux. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--remove` | – | flag | `false` | não | D | Retira a regra de sudo sem senha criada pelo SetupVibe. |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
+| `--remove` | – | flag | `false` | não | R, O, D, S | Retira a regra de sudo sem senha criada pelo SetupVibe. |
+| `--dry-run` | – | flag | `false` | não | R, O, D, S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -1975,7 +2105,8 @@ Exige root ou sudo.
 
 #### Recusas e exit codes
 
-Etapa com falha: `PARTIAL` (10). Sudo com senha:
+Nome inválido ou conta inexistente: `USAGE` (2). Etapa com falha: `PARTIAL`
+(10). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11). Sudo com senha:
 `SUDO_PASSWORD` (13).
 
 #### Limites
@@ -2019,9 +2150,13 @@ atualizações automáticas, login SSH só por chave e sincronização de horár
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
@@ -2085,14 +2220,18 @@ por chave e a sincronização de horário.
 
 #### Argumentos e options
 
+##### Argumentos posicionais
+
+Nenhum.
+
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--timezone` `<zone>` | – | texto | – | não | D | Define o fuso horário, como `America/Sao_Paulo`. |
-| `--swarm` | – | flag | `false` | não | D (efeito em S) | Abre no firewall as portas usadas pelo Docker Swarm no Server. |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | D (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--timezone` `<zone>` | – | texto | – | não | D, S | Define o fuso horário, como `America/Sao_Paulo`. |
+| `--swarm` | – | flag | `false` | não | D, S | Abre no firewall as portas usadas pelo Docker Swarm no Server. |
+| `--dry-run` | – | flag | `false` | não | D, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | D, S | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
 
 #### Saída
 
@@ -2121,6 +2260,7 @@ funcionar sem senha.
 
 Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
 Parte com falha: `PARTIAL` (10). Sudo com senha: `SUDO_PASSWORD` (13).
+Resposta negativa à confirmação ou Ctrl+C: `INTERRUPTED` (130).
 
 #### Limites
 
@@ -2165,9 +2305,15 @@ Os pacotes continuam instalados.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | D, S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -2230,9 +2376,13 @@ Mostra versão, executável, runtime, plataforma e credits.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -2292,9 +2442,13 @@ Lê e grava preferências em `~/.setupvibe/settings.json`.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
@@ -2316,7 +2470,8 @@ extensões de projeto.
 
 JSON inválido no arquivo: `CONFIG` (3). Falha de
 leitura ou escrita: `PERMISSION` (7). Chave inexistente em `get`: `CONFIG`
-(3). Subcommand inválido: `USAGE` (2).
+(3). Caminho de `~/.setupvibe/` que some durante o acesso: `NOT_FOUND` (6).
+Subcommand inválido: `USAGE` (2).
 
 #### Limites
 
@@ -2357,9 +2512,13 @@ Lista cada chave com o valor efetivo, juntando o arquivo com os padrões.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 O alias `ls` tem o mesmo efeito.
 
@@ -2379,7 +2538,7 @@ Nenhuma.
 #### Recusas e exit codes
 
 JSON inválido: `CONFIG` (3). Arquivo ilegível:
-`PERMISSION` (7).
+`PERMISSION` (7). Caminho que some durante a leitura: `NOT_FOUND` (6).
 
 #### Limites
 
@@ -2420,9 +2579,15 @@ Mostra o valor de uma chave.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `key` | texto | sim | - | chave em notação de ponto, como `output.format` |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto | – | sim | R, M, W, L, O, D, S | Chave em notação de ponto, como `output.format`. |
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -2441,7 +2606,7 @@ Nenhuma.
 
 Chave inexistente: `CONFIG` (3), com a sugestão de
 `config schema`. JSON inválido: `CONFIG` (3). Arquivo ilegível: `PERMISSION`
-(7).
+(7). Caminho que some durante a leitura: `NOT_FOUND` (6).
 
 #### Limites
 
@@ -2464,7 +2629,7 @@ gravado de valor padrão; para isso, leia o arquivo ou use `list --json` com
 ```
 
 ```bash
-{{bin}} config get chave.inexistente; echo "exit=$?"   # confirma o exit code 3
+{{bin}} config get missing.key; echo "exit=$?"   # confirma o exit code 3
 ```
 
 ```bash
@@ -2483,10 +2648,16 @@ Grava um valor em `settings.json`, convertendo o tipo conforme o schema.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `key` | texto | sim | - | chave em notação de ponto |
-| `value` | texto | sim | - | texto; booleanos aceitam `true`, `false`, `yes`, `no`, `1`, `0`, `on`, `off` |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto | – | sim | R, M, W, L, O, D, S | Chave em notação de ponto, listada por `config schema`. |
+| `value` | – | texto | – | sim | R, M, W, L, O, D, S | Valor como texto. Booleanos aceitam `true`, `false`, `yes`, `no`, `1`, `0`, `on` e `off`. |
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -2505,7 +2676,8 @@ Nenhuma.
 #### Recusas e exit codes
 
 Valor fora do tipo ou da lista aceita: `CONFIG` (3).
-Falha de escrita: `PERMISSION` (7).
+Falha de escrita: `PERMISSION` (7). Caminho que some durante a escrita:
+`NOT_FOUND` (6).
 
 #### Limites
 
@@ -2532,7 +2704,7 @@ formato padrão de todos os comandos.
 ```
 
 ```bash
-{{bin}} config set minha.chave valor --json   # chave fora do schema, gravada como texto
+{{bin}} config set my.key value --json   # chave fora do schema, gravada como texto
 ```
 
 ### `{{bin}} config unset`
@@ -2547,9 +2719,15 @@ Remove uma chave do arquivo. A chave volta ao padrão, quando existe.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `key` | texto | sim | - | chave em notação de ponto |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto | – | sim | R, M, W, L, O, D, S | Chave em notação de ponto que volta ao padrão. |
+
+##### Opções
+
+Nenhuma.
 
 O alias `rm` tem o mesmo efeito.
 
@@ -2570,7 +2748,7 @@ Nenhuma.
 #### Recusas e exit codes
 
 JSON inválido: `CONFIG` (3). Falha de escrita:
-`PERMISSION` (7).
+`PERMISSION` (7). Caminho que some durante a escrita: `NOT_FOUND` (6).
 
 #### Limites
 
@@ -2592,7 +2770,7 @@ voltar ao padrão, remova a chave em vez de gravar o valor padrão.
 ```
 
 ```bash
-{{bin}} config unset minha.chave; echo "exit=$?"   # chave ausente também retorna 0
+{{bin}} config unset my.key; echo "exit=$?"   # chave ausente também retorna 0
 ```
 
 ```bash
@@ -2611,9 +2789,13 @@ Imprime o diretório de estado e os caminhos dos arquivos.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -2671,9 +2853,13 @@ Lista as chaves conhecidas com tipo, padrão e descrição.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -2733,9 +2919,15 @@ e `auto --config`.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `file` | caminho | não | stdout | arquivo de saída |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | caminho | stdout | não | R, M, W, O, D, S | Arquivo de saída. Sem ele, o JSON vai para o stdout. |
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -2802,14 +2994,14 @@ máquina.
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | texto | – | sim | D | Caminho do arquivo de respostas exportado. |
+| `file` | – | texto | – | sim | R, M, W, O, D, S | Caminho do arquivo de respostas exportado. |
 
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | não | D | Mostra o plano antes da execução. |
-| `--confirm-security` | – | flag | `false` | não | D (efeito em S) | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, W, O, D, S | Confirma as alterações de firewall e SSH do Server quando há sessão gráfica. |
 
 #### Saída
 
@@ -2832,11 +3024,9 @@ Exige init concluído. Usa sudo quando o método exige.
 
 #### Recusas e exit codes
 
-Um sistema sem suporte retorna 11.
-
 JSON inválido ou arquivo com segredo: `USAGE` (2).
-Sem init: `CONFIG` (3). Etapa com falha: `PARTIAL` (10). Sudo com senha:
-`SUDO_PASSWORD` (13).
+Sem init: `CONFIG` (3). Etapa com falha: `PARTIAL` (10). Sistema sem
+suporte: `UNSUPPORTED_SYSTEM` (11). Sudo com senha: `SUDO_PASSWORD` (13).
 
 #### Limites
 
@@ -2879,9 +3069,13 @@ Agrupa o cofre de segredos cifrado com AES-256-GCM em
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 O alias `cred` tem o mesmo efeito. Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
 
@@ -2903,7 +3097,8 @@ Nenhuma além da escrita em `~/.setupvibe/`.
 
 Cofre ilegível ou credencial ausente: `CREDENTIALS`
 (4). Falha de escrita: `PERMISSION` (7). Entrada cancelada: `INTERRUPTED`
-(130). Nome inválido: `USAGE` (2).
+(130). Caminho do cofre que some durante o acesso: `NOT_FOUND` (6). Nome
+inválido: `USAGE` (2).
 
 #### Limites
 
@@ -2945,10 +3140,17 @@ Grava ou substitui uma credencial. O valor é lido sem eco ou pelo stdin.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `name` | texto | sim | - | letras minúsculas, dígitos, ponto, hífen e `_`, até 64 caracteres |
-| `--stdin` | flag | não | ausente | lê a primeira linha do stdin mesmo em terminal |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, W, L, O, D, S | Identificador da credencial: letras minúsculas, dígitos, ponto, hífen e `_`, até 64 caracteres, como `openai.api_key`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--stdin` | – | flag | `false` | não | R, M, W, L, O, D, S | Lê o valor da primeira linha do stdin, mesmo em terminal interativo. |
 
 #### Saída
 
@@ -2968,11 +3170,10 @@ Exige terminal para digitar sem eco; sem terminal ou com
 
 #### Recusas e exit codes
 
-Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.Uma falha ao preparar a pasta do cofre pode retornar 3.
-
 Nome inválido: `USAGE` (2). Valor vazio no stdin: `USAGE` (2). Ctrl+C:
 `INTERRUPTED` (130). Falha de chave ou de cofre: `CREDENTIALS` (4). Falha de
-escrita: `PERMISSION` (7).
+escrita: `PERMISSION` (7). Falha ao criar a pasta do cofre: `CONFIG` (3).
+Arquivo que some durante o acesso: `NOT_FOUND` (6).
 
 #### Limites
 
@@ -3014,10 +3215,17 @@ Mostra uma credencial mascarada. Use `--reveal` para o valor completo.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `name` | texto | sim | - | nome da credencial |
-| `--reveal` | flag | não | ausente | imprime o valor completo |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, W, L, O, D, S | Identificador da credencial. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | flag | `false` | não | R, M, W, L, O, D, S | Imprime o valor completo. Em `--json`, o campo passa a ser `value`. |
 
 #### Saída
 
@@ -3035,10 +3243,10 @@ histórico de saída.
 
 #### Recusas e exit codes
 
-Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.
-
 Nome inválido: `USAGE` (2). Credencial ausente:
-`CREDENTIALS` (4). Cofre ilegível: `CREDENTIALS` (4).
+`CREDENTIALS` (4). Cofre ilegível: `CREDENTIALS` (4). Arquivo do cofre sem
+permissão de leitura: `PERMISSION` (7). Arquivo que some durante o acesso:
+`NOT_FOUND` (6). Ctrl+C: `INTERRUPTED` (130).
 
 #### Limites
 
@@ -3061,7 +3269,7 @@ que precisa dele. Não existe opção para copiar para a área de transferência
 ```
 
 ```bash
-{{bin}} credentials get credencial.ausente; echo "exit=$?"   # confirma o exit code 4
+{{bin}} credentials get missing.credential; echo "exit=$?"   # confirma o exit code 4
 ```
 
 ```bash
@@ -3080,9 +3288,13 @@ Lista os nomes salvos. Nunca mostra valores.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 O alias `ls` tem o mesmo efeito.
 
@@ -3101,9 +3313,9 @@ Nenhuma.
 
 #### Recusas e exit codes
 
-Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.
-
-Cofre ilegível: `CREDENTIALS` (4).
+Cofre ilegível: `CREDENTIALS` (4). Arquivo do cofre sem permissão de
+leitura: `PERMISSION` (7). Arquivo que some durante o acesso: `NOT_FOUND`
+(6). Ctrl+C: `INTERRUPTED` (130).
 
 #### Limites
 
@@ -3144,9 +3356,15 @@ Remove uma credencial do cofre.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `name` | texto | sim | - | nome da credencial |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, W, L, O, D, S | Identificador da credencial removida. |
+
+##### Opções
+
+Nenhuma.
 
 O alias `rm` tem o mesmo efeito.
 
@@ -3165,10 +3383,10 @@ Nenhuma além da escrita no cofre.
 
 #### Recusas e exit codes
 
-Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.Uma falha ao preparar a pasta do cofre pode retornar 3.
-
 Nome inválido: `USAGE` (2). Falha de cofre:
-`CREDENTIALS` (4). Falha de escrita: `PERMISSION` (7).
+`CREDENTIALS` (4). Falha de escrita: `PERMISSION` (7). Falha ao criar a
+pasta do cofre: `CONFIG` (3). Arquivo que some durante o acesso: `NOT_FOUND`
+(6). Ctrl+C: `INTERRUPTED` (130).
 
 #### Limites
 
@@ -3186,7 +3404,7 @@ chave mestra não é trocada.
 ```
 
 ```bash
-{{bin}} credentials remove antiga.chave; echo "exit=$?"   # nome ausente retorna 0
+{{bin}} credentials remove old.key; echo "exit=$?"   # nome ausente retorna 0
 ```
 
 ```bash
@@ -3209,9 +3427,13 @@ Mostra o arquivo, a origem da chave mestra e a quantidade de credenciais.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| (nenhum) | - | - | - | - |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 
@@ -3272,9 +3494,15 @@ em terminal.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--yes` | flag | não | ausente | não pede confirmação (`-y`) |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R, M, W, L, O, D, S | Apaga o cofre sem pedir confirmação. |
 
 #### Saída
 
@@ -3293,10 +3521,9 @@ considera a resposta negativa.
 
 #### Recusas e exit codes
 
-Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.
-
 Resposta negativa ou sem `--yes` fora de terminal:
-`INTERRUPTED` (130). Falha de escrita: `PERMISSION` (7).
+`INTERRUPTED` (130). Falha de escrita: `PERMISSION` (7). Falha ao apagar o
+cofre: `CREDENTIALS` (4). Arquivo que some durante o acesso: `NOT_FOUND` (6).
 
 #### Limites
 
@@ -3338,9 +3565,15 @@ Recifra o cofre com uma chave mestra nova e grava `master.key` com modo 0600.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--from-env` | flag | não | ausente | usa `SETUPVIBE_MASTER_KEY` como chave nova |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--from-env` | – | flag | `false` | não | R, M, W, L, O, D, S | Usa `SETUPVIBE_MASTER_KEY` (64 caracteres hexadecimais) como chave nova e lê a atual de `master.key`. |
 
 #### Saída
 
@@ -3359,11 +3592,10 @@ Nenhuma além da escrita no cofre.
 
 #### Recusas e exit codes
 
-Se um arquivo desaparecer durante o acesso, o comando pode retornar 6.
-
 Cofre inexistente: `CREDENTIALS` (4). Variável
 ausente ou fora do formato: `CREDENTIALS` (4). Falha de escrita:
-`PERMISSION` (7).
+`PERMISSION` (7). Arquivo que some durante o acesso: `NOT_FOUND` (6).
+Ctrl+C: `INTERRUPTED` (130).
 
 #### Limites
 
@@ -3406,9 +3638,15 @@ prompts para agentes.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--list` | flag | não | ausente | só lista o que o servidor registra |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--list` | – | flag | `false` | não | R, M, W, L, O, D, S | Lista as tools, os resources e os prompts registrados e sai, sem iniciar o servidor. |
 
 #### Saída
 
@@ -3472,9 +3710,15 @@ Configura o servidor MCP do SetupVibe no Claude Code, no Codex e no OpenCode.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | não | ausente | presente ou ausente |
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o plano antes da execução. |
 
 #### Saída
 
@@ -3538,10 +3782,17 @@ Imprime a documentação embutida, inteira ou por topic. Tem o mesmo efeito de
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `topic` | enum | não | tudo | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` |
-| `--lang` | enum | não | `SETUPVIBE_LANG`, depois `LANG` | `pt-BR`, `en` |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | tudo | não | R, M, W, L, O, D, S | Tópico impresso. Sem ele, imprime a documentação inteira. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG`, depois `LANG` | não | R, M, W, L, O, D, S | Língua da documentação. |
 
 #### Saída
 
@@ -3604,13 +3855,17 @@ itens e os restos do SetupVibe 1. Com `--fix`, aplica as correções seguras.
 
 #### Argumentos e options
 
+##### Argumentos posicionais
+
+Nenhum.
+
 ##### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--fix` | – | flag | `false` | não | D | Aplica as correções automáticas e lista os ajustes que exigem intervenção. |
-| `--repair-windows` | – | flag | `false` | não | D (executa no Windows) | Executa o reparo do Windows em PowerShell elevado. |
-| `--dry-run` | – | flag | `false` | não | D | Mostra as etapas de `--fix` ou `--repair-windows` sem aplicá-las. |
+| `--fix` | – | flag | `false` | não | R, M, W, O, D, S | Aplica as correções automáticas e lista os ajustes que exigem intervenção. |
+| `--repair-windows` | – | flag | `false` | não | R, W, O, D, S | Executa o reparo do Windows em PowerShell elevado. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra as etapas de `--fix` ou `--repair-windows` sem aplicá-las. |
 
 #### Saída
 
@@ -3683,9 +3938,15 @@ PowerShell.
 
 #### Argumentos e options
 
-| Nome | Tipo | Obrigatório | Padrão | Valores |
-| --- | --- | --- | --- | --- |
-| `shell` | enum | sim | - | `bash`, `zsh`, `fish`, `powershell` |
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R, M, W, L, O, D, S | Shell para o qual o script de completion é gerado. |
+
+##### Opções
+
+Nenhuma.
 
 #### Saída
 

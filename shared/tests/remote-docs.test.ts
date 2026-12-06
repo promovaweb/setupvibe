@@ -198,9 +198,10 @@ test("cada pasta publica exatamente os oito tópicos", () => {
   }
 });
 
-test("os sete tópicos de orientação respeitam os limites individuais e o total de linhas", () => {
+test("os seis tópicos de orientação respeitam os limites individuais e o total de linhas", () => {
   for (const folder of folders) {
-    const lines = guideTopics.map((file) => ({ file, count: read(folder, file).split("\n").length }));
+    // mcp.md is a per-tool reference since spec 0025 and has no line limit.
+    const lines = guideTopics.filter((file) => file !== "mcp.md").map((file) => ({ file, count: read(folder, file).split("\n").length }));
     const long = lines.filter((entry) => entry.count > 260);
     expect({ folder, long }).toEqual({ folder, long: [] });
     const total = lines.reduce((sum, entry) => sum + entry.count, 0);

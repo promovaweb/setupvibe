@@ -1,34 +1,57 @@
-# SetupVibe Omarchy
+# Omarchy edition guide
 
-Install development tools on an Omarchy workstation running Arch Linux x64. Use your regular account. The edition detects Omarchy through `/usr/share/omarchy`.
+This guide adds the SetupVibe tools to an Omarchy workstation, applies the
+Promovaweb pack and creates Debian VMs in QEMU. Omarchy keeps ownership of the
+shell, the prompt, Tmux, Docker and the mise configuration. Each step shows
+the command and links to its section in the [Omarchy
+reference](../../../omarchy/docs/en/README.md), which lists the options, the
+output and the exit codes.
 
-## Install and save the edition
+## Requirements
 
-Download the v2 installer. Set `SETUPVIBE_CHANNEL` to `stable` (the default) or `beta`. To reproduce an installation, pin a published release with `SETUPVIBE_VERSION`, for example `2.0.0-dev.36`. Set the variable on the `sh` command.
+- Omarchy on Arch Linux x64. The edition recognizes Omarchy by the
+  `/usr/share/omarchy` directory.
+- A regular account. The edition refuses root.
+- For VMs: KVM available and accessible to your account.
+
+## Install the binary
+
+Download the v2 installer and review the preview. `SETUPVIBE_CHANNEL` accepts
+`stable` (the default) and `beta`; `SETUPVIBE_VERSION` pins a published
+release, such as `2.0.0-dev.46`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh -o install.sh
+curl --proto '=https' --tlsv1.2 -fL -o install.sh https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh
+SETUPVIBE_INSTALL_DRY_RUN=1 sh install.sh --edition omarchy
 SETUPVIBE_CHANNEL=beta sh install.sh --edition omarchy
+setupvibe --version
 ```
 
-The installer verifies the SHA-256 checksum and writes the binary to `~/.local/bin` for a regular account or `/usr/local/bin` for root. Add that directory to `PATH` if the shell cannot find `setupvibe`.
+The installer verifies the SHA-256 checksum and writes the binary to
+`~/.local/bin`. If the shell cannot find `setupvibe`, use the printed path or
+`export PATH="$HOME/.local/bin:$PATH"`.
 
-Save the edition under the account that will use the tool. The choice persists between sessions. An explicit prefix applies to a single invocation.
+![Omarchy CLI help with usage and edition commands](../../images/cli/omarchy-help.png)
+
+## Save the edition
+
+Save the edition in the account that will use the tool. Once it is saved,
+commands without a prefix use Omarchy.
 
 ```bash
 setupvibe edition set omarchy
 setupvibe edition
 ```
 
-![Omarchy home screen with seven module cards and the suggested next step](../../images/tui/omarchy-inicio.png)
+![Edition picker opened with E, with Omarchy suggested](../../images/tui/en/omarchy-edicao.png)
 
-| View CLI help | Check the version in About |
-| --- | --- |
-| ![Omarchy CLI help with usage and edition commands](../../images/cli/omarchy-help.png) | ![About screen with the Omarchy version, executable and credits](../../images/tui/omarchy-sobre.png) |
+Reference: [`edition set`](../../../omarchy/docs/en/cli.md#setupvibe-edition-set),
+[how the edition is chosen](../README.md#how-the-edition-is-chosen).
 
-## Prepare the environment
+## Prepare the machine
 
-Inspect the detected system and the prerequisite plan. Run `init` to install dependencies before selecting individual items.
+Check the detected system and the prerequisite plan. `init` installs the build
+dependencies and the SetupVibe mise before the items.
 
 ```bash
 setupvibe omarchy system
@@ -36,141 +59,213 @@ setupvibe omarchy init --dry-run
 setupvibe omarchy init
 ```
 
-To install a set of tools, preview the `essencial` profile and apply the selection. Open the TUI in an interactive terminal to inspect items and logs.
+Reference: [`system`](../../../omarchy/docs/en/cli.md#bin-system),
+[`init`](../../../omarchy/docs/en/cli.md#bin-init).
+
+## Install the tools
+
+Preview the `essencial` profile and apply it. Tools that Omarchy already
+provides show as preinstalled in `list`. Packages come from
+`omarchy pkg add`, and runtimes from mise in a SetupVibe folder.
 
 ```bash
 setupvibe omarchy auto --profile essencial --dry-run
 setupvibe omarchy auto --profile essencial
-setupvibe omarchy tui --tab inventory
+setupvibe omarchy list
+setupvibe omarchy install php --dry-run
+setupvibe omarchy install php
+setupvibe omarchy check php
 ```
 
-![Omarchy inventory filtered to installable tools, with one language selected](../../images/tui/omarchy-inventario.png)
-
-| View inventory shortcuts | Review the plan |
-| --- | --- |
-| ![Inventory help with selection, filter and navigation keys](../../images/tui/omarchy-ajuda.png) | ![Installation plan with the proposed steps and confirmation key](../../images/tui/omarchy-plano.png) |
-
-| Follow the steps | Check the result |
-| --- | --- |
-| ![Installation in progress with the first completed step in the log](../../images/tui/omarchy-progresso.png) | ![Completed installation with the step count and final log entries](../../images/tui/omarchy-resultado.png) |
-
-## Choose items, configure the shell and inspect accounts
-
-Read the edition’s list before installing. `check` compares the installed binary with its pinned version. `update` uses the versions in the embedded list.
+The SetupVibe PHP lives in the mise of the SetupVibe folder, so the versions
+you already use stay in place. Select that version when you run PHP:
 
 ```bash
-setupvibe omarchy list
-setupvibe omarchy install node --dry-run
-setupvibe omarchy install node
-setupvibe omarchy check node
-setupvibe omarchy update --dry-run
-setupvibe omarchy remove node --dry-run
+MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --version
 ```
 
 ![Omarchy tool list with versions and status by category](../../images/cli/omarchy-list.png)
 
-Omarchy manages the global mise configuration. For tools outside the list, use the distribution’s mise. `shell apply` writes the SetupVibe block to `~/.bashrc`. The distribution retains its tmux and login shell configuration. An explicit preset goes in `~/.setupvibe/shell/starship.toml`.
+![Omarchy Inventory with one item marked to install](../../images/tui/en/omarchy-inventario.png)
+
+Reference: [`auto`](../../../omarchy/docs/en/cli.md#bin-auto),
+[`list`](../../../omarchy/docs/en/cli.md#bin-list),
+[`install`](../../../omarchy/docs/en/cli.md#bin-install),
+[`check`](../../../omarchy/docs/en/cli.md#bin-check).
+
+## Integrate the shell
+
+`shell apply` writes the SetupVibe block to `~/.bashrc`, with aliases and
+completion. Omarchy's Tmux and prompt stay as they are. An explicit Starship
+preset goes to `~/.setupvibe/shell/starship.toml`.
 
 ```bash
 setupvibe omarchy shell apply --dry-run
 setupvibe omarchy shell apply
 ```
 
-![Shell category in the Omarchy inventory with available tools and versions](../../images/tui/omarchy-shell.png)
+![Shell category of the Omarchy inventory with the available tools and versions](../../images/tui/en/omarchy-shell.png)
 
-On Linux, inspect the account by name. To prepare another account, review its creation plan. Creating it requires a local password. Add `--sudo` if the new account needs to administer the machine.
+Reference: [`shell apply`](../../../omarchy/docs/en/cli.md#bin-shell-apply),
+[`shell remove`](../../../omarchy/docs/en/cli.md#bin-shell-remove).
+
+## Apply the Promovaweb pack
+
+The `promovaweb` pack brings menu shortcuts, a theme, a wallpaper, a bar
+plugin and a tmux extension. Inspect the components, files, authorship and
+license, review the plan and the conflicts, and install all of them or only
+the components listed in `--component`. `--backup-existing` backs up and
+replaces files already at the destination; `pack remove` restores the
+backups.
 
 ```bash
-setupvibe omarchy user list
-setupvibe omarchy user create dev --dry-run
+setupvibe omarchy pack list
+setupvibe omarchy pack show promovaweb
+setupvibe omarchy pack install promovaweb --dry-run
+setupvibe omarchy pack install promovaweb --component theme,wallpaper
+setupvibe omarchy pack remove promovaweb --dry-run
 ```
 
-![Linux accounts ana and deploy with their UIDs and permissions checklist](../../images/tui/omarchy-usuarios.png)
+Reference: [`pack list`](../../../omarchy/docs/en/cli.md#bin-pack-list),
+[`pack show`](../../../omarchy/docs/en/cli.md#bin-pack-show),
+[`pack install`](../../../omarchy/docs/en/cli.md#bin-pack-install),
+[`pack update`](../../../omarchy/docs/en/cli.md#bin-pack-update),
+[`pack remove`](../../../omarchy/docs/en/cli.md#bin-pack-remove).
 
-| Open account details | View the account creation form | Inspect accounts in the CLI |
+## Create a Debian VM in QEMU
+
+Check KVM, the required programs, memory and disk, install the virtualization
+programs and download the Debian medium, verified by its signature and
+SHA-256.
+
+```bash
+setupvibe omarchy qemu doctor
+setupvibe omarchy qemu init --dry-run
+setupvibe omarchy qemu init
+setupvibe omarchy qemu iso fetch debian
+```
+
+Create the definition with a persistent disk, start the VM and install Debian
+through the graphical console. After the installation, eject the medium and
+boot the VM from its disk.
+
+```bash
+setupvibe omarchy qemu vm create dev --memory 4G --disk 30G --dry-run
+setupvibe omarchy qemu vm create dev --memory 4G --disk 30G
+setupvibe omarchy qemu vm start dev
+setupvibe omarchy qemu vm console dev
+setupvibe omarchy qemu vm eject dev
+```
+
+![Omarchy QEMU screen: list on the left and details of the selected instance](../../images/tui/en/omarchy-qemu.png)
+
+![Create VM form on the Omarchy QEMU screen, field 1 of 5](../../images/tui/en/omarchy-qemu-criar.png)
+
+![--dry-run plan of an action on the Omarchy QEMU screen, before confirming](../../images/tui/en/omarchy-qemu-plano.png)
+
+Reference: [`qemu doctor`](../../../omarchy/docs/en/cli.md#bin-qemu-doctor),
+[`qemu init`](../../../omarchy/docs/en/cli.md#bin-qemu-init),
+[`qemu iso fetch`](../../../omarchy/docs/en/cli.md#bin-qemu-iso-fetch),
+[`qemu vm create`](../../../omarchy/docs/en/cli.md#bin-qemu-vm-create),
+[`qemu vm start`](../../../omarchy/docs/en/cli.md#bin-qemu-vm-start),
+[`qemu vm console`](../../../omarchy/docs/en/cli.md#bin-qemu-vm-console),
+[`qemu vm eject`](../../../omarchy/docs/en/cli.md#bin-qemu-vm-eject).
+
+## Prepare Remote inside the VM
+
+`qemu vm provision` checks the pinned SSH host identity of the VM, given in
+`--host-key` with the public key read on the console, and prepares the Remote
+edition in the guest for the `--user` account. Then sign in to the VM over SSH
+and follow the [Remote guide](remote.md).
+
+```bash
+setupvibe omarchy qemu vm status dev
+setupvibe omarchy qemu vm provision dev --user ana --host-key ./ssh_host_ed25519_key.pub --dry-run
+setupvibe omarchy qemu vm provision dev --user ana --host-key ./ssh_host_ed25519_key.pub
+```
+
+To stop or remove the VM, use `qemu vm stop` and `qemu vm remove`. The disk is
+kept unless you pass `--delete-disk`.
+
+```bash
+setupvibe omarchy qemu vm stop dev
+setupvibe omarchy qemu vm remove dev --confirm dev --dry-run
+```
+
+Reference: [`qemu vm status`](../../../omarchy/docs/en/cli.md#bin-qemu-vm-status),
+[`qemu vm provision`](../../../omarchy/docs/en/cli.md#bin-qemu-vm-provision),
+[`qemu vm stop`](../../../omarchy/docs/en/cli.md#bin-qemu-vm-stop),
+[`qemu vm remove`](../../../omarchy/docs/en/cli.md#bin-qemu-vm-remove).
+
+## Use the TUI
+
+In an interactive terminal, the TUI shows the inventory, the accounts, the
+Doctor, the logs, the tailnet, the machine resources and the virtual machines
+screen.
+
+```bash
+setupvibe omarchy tui
+setupvibe omarchy tui --tab qemu
+```
+
+![Omarchy home screen with seven module cards and the suggested next step](../../images/tui/en/omarchy-inicio.png)
+
+| Review the plan | Follow the steps | Check the result |
 | --- | --- | --- |
-| ![Account details for ana, including UID, home directory, groups and sudo rules](../../images/tui/omarchy-ficha.png) | ![Create user form with account name, access level, password confirmation and SSH public key](../../images/tui/omarchy-criar-usuario.png) | ![User list output with UID, GID, home directory and shell for each account](../../images/cli/omarchy-user-list.png) |
+| ![Installation plan with the proposed steps and confirmation key](../../images/tui/en/omarchy-plano.png) | ![Installation in progress with the first completed step in the log](../../images/tui/en/omarchy-progresso.png) | ![Completed installation with the step count and final log entries](../../images/tui/en/omarchy-resultado.png) |
 
-## Connect agents and maintain the installation
+Reference: [`tui`](../../../omarchy/docs/en/cli.md#bin-tui), [screens and
+keys](../../../omarchy/docs/en/tui.md).
 
-Preview which agent clients will be configured. Apply the plan to register the MCP server and list the available tools.
+## Connect agents
+
+Configure the MCP server in the clients found on the machine and install the
+catalog skills for the agent you use.
 
 ```bash
 setupvibe omarchy mcp install --dry-run
 setupvibe omarchy mcp install
-setupvibe omarchy mcp --list
+setupvibe omarchy skill install promovaweb --dry-run
 ```
 
-Inspect the machine with `doctor` and save a diagnostic report with `report`. Check your installation channel. To update the binary, repeat `upgrade` on the same channel without `--check`. Before uninstalling, inspect the files in the `self uninstall` plan.
+Reference: [`mcp install`](../../../omarchy/docs/en/cli.md#bin-mcp-install),
+[`skill install`](../../../omarchy/docs/en/cli.md#bin-skill-install), [MCP
+tools](../../../omarchy/docs/en/mcp.md).
+
+## Maintain the installation
+
+`update` applies the versions pinned in the current binary. `upgrade --check`
+queries the channel. Before uninstalling, review the `self uninstall` plan.
 
 ```bash
+setupvibe omarchy update --dry-run
 setupvibe omarchy doctor
-setupvibe omarchy doctor --fix --dry-run
 setupvibe omarchy report --output setupvibe-report.md
-setupvibe omarchy upgrade --channel beta --check
+setupvibe omarchy upgrade --check
 setupvibe omarchy self uninstall --dry-run
 ```
 
-![CLI diagnostics showing runtime and environment checks](../../images/cli/omarchy-doctor.png)
+![CLI diagnosis with runtime and working environment checks](../../images/cli/omarchy-doctor.png)
 
-| Open Doctor in the TUI | Inspect the logs |
+![Omarchy Doctor: problems, warnings and the command that fixes each](../../images/tui/en/omarchy-doctor.png)
+
+![Omarchy Logs: runs and the events of the selected one](../../images/tui/en/omarchy-logs.png)
+
+Reference: [`update`](../../../omarchy/docs/en/cli.md#bin-update),
+[`doctor`](../../../omarchy/docs/en/cli.md#bin-doctor),
+[`report`](../../../omarchy/docs/en/cli.md#bin-report),
+[`upgrade`](../../../omarchy/docs/en/cli.md#bin-upgrade),
+[`self uninstall`](../../../omarchy/docs/en/cli.md#bin-self-uninstall).
+
+## Common problems
+
+| Symptom | What to do |
 | --- | --- |
-| ![Doctor showing the missing shell block and the command to apply it](../../images/tui/omarchy-doctor.png) | ![Events for the selected installation in the Logs module](../../images/tui/omarchy-logs.png) |
+| Exit code 11 | The system has no `/usr/share/omarchy` or the CPU is not x64. Check with `setupvibe omarchy system`. |
+| Exit code 12 | You ran as root. Use your regular account. |
+| `qemu doctor` reports KVM missing or not accessible | Enable virtualization in the firmware and check your account's access to `/dev/kvm`. |
+| Conflict in `pack install` | Review the files in the plan and run it again with `--backup-existing` to keep the originals. |
+| The system PHP answers instead of the SetupVibe one | Use `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php`. |
 
-| Inspect machine resources | Inspect the tailnet |
-| --- | --- |
-| ![Omarchy machine dashboard with CPU, memory and disk usage](../../images/tui/omarchy-maquina.png) | ![Local machine and tailnet peer with their Tailscale addresses](../../images/tui/omarchy-tailscale.png) |
-
-## All edition commands
-
-| Command | Purpose |
-| --- | --- |
-| [`edition`](../commands.md#edition) | Show the edition saved for your account. |
-| [`edition set`](../commands.md#edition-set) | Choose the edition for the TUI and commands without a prefix. |
-| [`tui`](../commands.md#tui) | Open the terminal interface at the module you need. |
-| [`system`](../commands.md#system) | Inspect the detected system and check for a newer release. |
-| [`init`](../commands.md#init) | Check the requirements and install build dependencies and mise. |
-| [`auto`](../commands.md#auto) | Install a profile and its dependencies using answers from the command line, environment or a file. |
-| [`list`](../commands.md#list) | List available items and their status on this machine. |
-| [`install`](../commands.md#install) | Install selected items and dependencies. |
-| [`remove`](../commands.md#remove) | Remove selected items. |
-| [`update`](../commands.md#update) | Update selected items whose pinned version has changed in this edition. |
-| [`check`](../commands.md#check) | Check installed items against their pinned versions. |
-| [`shell`](../commands.md#shell) | Manage the shell configuration written by SetupVibe. |
-| [`shell apply`](../commands.md#shell-apply) | Apply shell blocks and prompt settings supported by the edition. |
-| [`shell remove`](../commands.md#shell-remove) | Remove SetupVibe blocks from shell and tmux startup files. |
-| [`upgrade`](../commands.md#upgrade) | Check the release channel or replace the binary with a verified release. |
-| [`skill`](../commands.md#skill) | Run the Vercel skills CLI. Pass its arguments after `--`. |
-| [`report`](../commands.md#report) | Generate a Markdown machine report with secrets redacted. |
-| [`self`](../commands.md#self) | Manage SetupVibe itself. |
-| [`self uninstall`](../commands.md#self-uninstall) | Remove the SetupVibe binary, shell blocks and state files. |
-| [`ssh`](../commands.md#ssh) | Manage SSH public key access. |
-| [`ssh copy-id`](../commands.md#ssh-copy-id) | Authorize your OpenSSH public key on the target account. |
-| [`user`](../commands.md#user) | Inspect Linux accounts and manage their privileges. |
-| [`user list`](../commands.md#user-list) | List NSS accounts or inspect one by its exact name. |
-| [`user create`](../commands.md#user-create) | Create a Linux account and choose how it can access the machine. |
-| [`user sudo`](../commands.md#user-sudo) | Grant sudo privileges to an existing account. |
-| [`user nopasswd`](../commands.md#user-nopasswd) | Add or remove the SetupVibe passwordless sudo rule. |
-| [`about`](../commands.md#about) | Inspect the version, executable, runtime, platform and credits. |
-| [`config`](../commands.md#config) | Read or change user preferences. |
-| [`config list`](../commands.md#config-list) | List effective settings after merging saved values with defaults. |
-| [`config get`](../commands.md#config-get) | Read one setting. |
-| [`config set`](../commands.md#config-set) | Write a value to `settings.json` using the type of the key. |
-| [`config unset`](../commands.md#config-unset) | Remove a saved setting to restore its default, if any. |
-| [`config path`](../commands.md#config-path) | Locate the data directory, settings and vault files. |
-| [`config schema`](../commands.md#config-schema) | Look up known keys, types and defaults. |
-| [`config export`](../commands.md#config-export) | Export item selection and Git identity as an answers file. |
-| [`config import`](../commands.md#config-import) | Install items and apply Git identity from an exported file. |
-| [`credentials`](../commands.md#credentials) | Manage secrets in the local AES-256-GCM vault. |
-| [`credentials set`](../commands.md#credentials-set) | Save or replace a credential read from the terminal or stdin. |
-| [`credentials get`](../commands.md#credentials-get) | Read a masked credential or request its full value. |
-| [`credentials list`](../commands.md#credentials-list) | List names stored in the vault. |
-| [`credentials remove`](../commands.md#credentials-remove) | Remove one credential by name. |
-| [`credentials status`](../commands.md#credentials-status) | Inspect the vault path, master key source and credential count. |
-| [`credentials clear`](../commands.md#credentials-clear) | Delete the vault. The master key remains on disk. |
-| [`credentials rotate-key`](../commands.md#credentials-rotate-key) | Re-encrypt the vault with a new master key. |
-| [`mcp`](../commands.md#mcp) | Start the stdio MCP server or inspect the agent catalog. |
-| [`mcp install`](../commands.md#mcp-install) | Register the MCP server with detected Claude Code, Codex and OpenCode clients. |
-| [`docs`](../commands.md#docs) | Read the embedded documentation or one topic in your chosen language. |
-| [`doctor`](../commands.md#doctor) | Inspect the runtime, state, selected items and files left by the previous version. |
-| [`completion`](../commands.md#completion) | Generate the completion script for your shell. |
+More symptoms in [troubleshooting](../../../omarchy/docs/en/troubleshooting.md)
+and every code in [exit codes](../../../omarchy/docs/en/exit-codes.md).

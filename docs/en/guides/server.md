@@ -1,34 +1,57 @@
-# SetupVibe Server
+# Server edition guide
 
-Prepare an application server or Docker Swarm node on Ubuntu 24.04+ or Debian 12+, on x64 or arm64. You can start provisioning as root and continue under a working account.
+This guide prepares an application server or a Docker Swarm node on Ubuntu or
+Debian. Server is the only edition where every command accepts root: you can
+start as root and continue in the working account. Each step shows the
+command and links to its section in the [Server
+reference](../../../server/docs/en/README.md), which lists the options, the
+output and the exit codes.
 
-## Install and save the edition
+## Requirements
 
-Download the v2 installer. Set `SETUPVIBE_CHANNEL` to `stable` (the default) or `beta`. To reproduce an installation, pin a published release with `SETUPVIBE_VERSION`, for example `2.0.0-dev.36`. Set the variable on the `sh` command.
+- Ubuntu 24.04 or later, or Debian 12 or later, on x64 or arm64.
+- SSH or provider console access.
+- For Swarm: the Swarm ports open between the nodes.
+
+## Install the binary
+
+Download the v2 installer and review the preview. `SETUPVIBE_CHANNEL` accepts
+`stable` (the default) and `beta`; `SETUPVIBE_VERSION` pins a published
+release, such as `2.0.0-dev.46`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh -o install.sh
+curl --proto '=https' --tlsv1.2 -fL -o install.sh https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh
+SETUPVIBE_INSTALL_DRY_RUN=1 sh install.sh --edition server
 SETUPVIBE_CHANNEL=beta sh install.sh --edition server
+setupvibe --version
 ```
 
-The installer verifies the SHA-256 checksum and writes the binary to `~/.local/bin` for a regular account or `/usr/local/bin` for root. Add that directory to `PATH` if the shell cannot find `setupvibe`.
+The installer verifies the SHA-256 checksum and writes the binary to
+`/usr/local/bin` as root or to `~/.local/bin` for a regular account. For the
+Server edition, it also creates the `setupvibe-server` link, which runs Server
+without a prefix.
 
-Save the edition under the account that will use the tool. The choice persists between sessions. An explicit prefix applies to a single invocation.
+![Server CLI help with usage and edition commands](../../images/cli/server-help.png)
+
+## Save the edition
+
+Save the edition in the account that will use the tool. Once it is saved,
+commands without a prefix use Server.
 
 ```bash
 setupvibe edition set server
 setupvibe edition
 ```
 
-![Server home screen with seven module cards and the suggested next step](../../images/tui/server-inicio.png)
+![Edition picker opened with E, with Server suggested](../../images/tui/en/server-edicao.png)
 
-| View CLI help | Check the version in About |
-| --- | --- |
-| ![Server CLI help with usage and edition commands](../../images/cli/server-help.png) | ![About screen with the Server version, executable and credits](../../images/tui/server-sobre.png) |
+Reference: [`edition set`](../../../server/docs/en/cli.md#setupvibe-edition-set),
+[how the edition is chosen](../README.md#how-the-edition-is-chosen).
 
-## Prepare the environment
+## Prepare the machine
 
-Inspect the detected system and the prerequisite plan. Run `init` to install dependencies before selecting individual items.
+Check the detected system and the prerequisite plan. `init` installs the build
+dependencies and mise before the items.
 
 ```bash
 setupvibe server system
@@ -36,89 +59,122 @@ setupvibe server init --dry-run
 setupvibe server init
 ```
 
-To install a set of tools, preview the `essencial` profile and apply the selection. Open the TUI in an interactive terminal to inspect items and logs.
+Reference: [`system`](../../../server/docs/en/cli.md#bin-system),
+[`init`](../../../server/docs/en/cli.md#bin-init).
+
+## Install the tools
+
+Preview the `essencial` profile and apply it. As root, `--user` creates the
+working account with sudo and `auto` continues as that account; `--ssh-key`
+authorizes your public key for it.
 
 ```bash
 setupvibe server auto --profile essencial --dry-run
-setupvibe server auto --profile essencial
-setupvibe server tui --tab inventory
-```
-
-![Server inventory filtered to installable tools, with one language selected](../../images/tui/server-inventario.png)
-
-| View inventory shortcuts | Review the plan |
-| --- | --- |
-| ![Inventory help with selection, filter and navigation keys](../../images/tui/server-ajuda.png) | ![Installation plan with the proposed steps and confirmation key](../../images/tui/server-plano.png) |
-
-| Follow the steps | Check the result |
-| --- | --- |
-| ![Installation in progress with the first completed step in the log](../../images/tui/server-progresso.png) | ![Completed installation with the step count and final log entries](../../images/tui/server-resultado.png) |
-
-## Choose items, configure the shell and inspect accounts
-
-Read the edition’s list before installing. `check` compares the installed binary with its pinned version. `update` uses the versions in the embedded list.
-
-```bash
+setupvibe server auto --profile essencial --user deploy --ssh-key ./deploy.pub
 setupvibe server list
 setupvibe server install node --dry-run
-setupvibe server install node
 setupvibe server check node
-setupvibe server update --dry-run
-setupvibe server remove node --dry-run
 ```
 
 ![Server tool list with versions and status by category](../../images/cli/server-list.png)
 
-Review the shell files in the plan and apply the desired blocks. Open a new terminal to load the environment. Use `shell remove --dry-run` to see which blocks can be removed.
+![Server Inventory with one item marked to install](../../images/tui/en/server-inventario.png)
+
+![Server install plan: --dry-run steps before confirming](../../images/tui/en/server-plano.png)
+
+![Server install result, done](../../images/tui/en/server-resultado.png)
+
+Reference: [`auto`](../../../server/docs/en/cli.md#bin-auto),
+[`list`](../../../server/docs/en/cli.md#bin-list),
+[`install`](../../../server/docs/en/cli.md#bin-install),
+[`check`](../../../server/docs/en/cli.md#bin-check).
+
+## Configure the shell and the accounts
+
+Review and apply the shell blocks. List the accounts and review the plan to
+create another one.
 
 ```bash
 setupvibe server shell apply --dry-run
 setupvibe server shell apply
-```
-
-![Shell category in the Server inventory with available tools and versions](../../images/tui/server-shell.png)
-
-On Linux, inspect the account by name. To prepare another account, review its creation plan. Creating it requires a local password. Add `--sudo` if the new account needs to administer the machine.
-
-```bash
 setupvibe server user list
-setupvibe server user create dev --dry-run
+setupvibe server user create ana --sudo --dry-run
 ```
 
-![Linux accounts ana and deploy with their UIDs and permissions checklist](../../images/tui/server-usuarios.png)
+![Linux accounts ana and deploy with their UIDs and the permission checklist](../../images/tui/en/server-usuarios.png)
 
-| Open account details | View the account creation form | Inspect accounts in the CLI |
-| --- | --- | --- |
-| ![Account details for ana, including UID, home directory, groups and sudo rules](../../images/tui/server-ficha.png) | ![Create user form with account name, access level, password confirmation and SSH public key](../../images/tui/server-criar-usuario.png) | ![User list output with UID, GID, home directory and shell for each account](../../images/cli/server-user-list.png) |
+Reference: [`shell apply`](../../../server/docs/en/cli.md#bin-shell-apply),
+[`user list`](../../../server/docs/en/cli.md#bin-user-list),
+[`user create`](../../../server/docs/en/cli.md#bin-user-create).
 
-## Review the security module
+## Apply the security module
 
-Review the machine-specific plan before applying firewall or SSH changes. On Server with a graphical session, applying the plan requires confirmation. To undo changes, inspect the removal plan based on the saved state.
+The module applies the firewall, fail2ban, automatic updates, key-only SSH
+login and time sync. Review the plan first. On a machine with a graphical
+session, applying it needs `--confirm-security`. `security remove` undoes it
+from the state saved before it was applied; the packages stay installed.
 
 ```bash
 setupvibe server security apply --dry-run
-setupvibe server security apply
+setupvibe server security apply --timezone America/Sao_Paulo
 setupvibe server security remove --dry-run
 ```
 
-![Security category with the protection tools available in Server](../../images/tui/server-seguranca.png)
+![security apply help with the options to review the plan](../../images/cli/server-security.png)
 
-![Security apply help with options for reviewing the plan](../../images/cli/server-security.png)
+![Security category of the Server Inventory](../../images/tui/en/server-seguranca.png)
 
-## Prepare a Swarm manager
+Reference: [`security apply`](../../../server/docs/en/cli.md#bin-security-apply),
+[`security remove`](../../../server/docs/en/cli.md#bin-security-remove).
 
-Review the step that initializes the manager. After applying the plan, run `swarm token worker` on the manager to obtain a worker join token. The command prints the secret to stdout.
+## Build a Docker Swarm cluster
+
+On the manager, start Swarm through `auto` with `--manager` and print the join
+token. The token goes to stdout. On each worker, join the swarm with
+`--join`, giving the manager address in `--advertise-addr`. Open the Swarm
+ports in the firewall with `security apply --swarm`.
 
 ```bash
 setupvibe server auto --profile essencial --manager --dry-run
-setupvibe server swarm token --help
+setupvibe server auto --profile essencial --manager
+setupvibe server swarm token worker
+setupvibe server security apply --swarm --dry-run
 ```
 
-![Swarm token help with the worker and manager roles](../../images/cli/server-swarm.png)
+On the worker, pass the token in the `SETUPVIBE_SWARM_TOKEN` variable, which
+`auto` reads in place of `--join` and which does not show in the process
+list:
 
-## Connect agents and maintain the installation
+```bash
+read -rs SETUPVIBE_SWARM_TOKEN && export SETUPVIBE_SWARM_TOKEN
+setupvibe server auto --profile essencial --advertise-addr 10.0.0.1:2377
+```
 
-Preview which agent clients will be configured. Apply the plan to register the MCP server and list the available tools.
+![swarm token help with the worker and manager roles](../../images/cli/server-swarm.png)
+
+Reference: [`auto`](../../../server/docs/en/cli.md#bin-auto),
+[`swarm token`](../../../server/docs/en/cli.md#bin-swarm-token).
+
+## Use the TUI
+
+In an interactive terminal, the TUI shows the inventory, the accounts, the
+Doctor, the logs, the tailnet and the machine resources.
+
+```bash
+setupvibe server tui
+setupvibe server tui --tab doctor
+```
+
+![Server home screen with seven module cards and the suggested next step](../../images/tui/en/server-inicio.png)
+
+![Server Tailscale: tailnet state and online machines](../../images/tui/en/server-tailscale.png)
+
+Reference: [`tui`](../../../server/docs/en/cli.md#bin-tui), [screens and
+keys](../../../server/docs/en/tui.md).
+
+## Connect agents
+
+Configure the MCP server in the clients found on the server.
 
 ```bash
 setupvibe server mcp install --dry-run
@@ -126,82 +182,45 @@ setupvibe server mcp install
 setupvibe server mcp --list
 ```
 
-Inspect the machine with `doctor` and save a diagnostic report with `report`. Check your installation channel. To update the binary, repeat `upgrade` on the same channel without `--check`. Before uninstalling, inspect the files in the `self uninstall` plan.
+Reference: [`mcp`](../../../server/docs/en/cli.md#bin-mcp),
+[`mcp install`](../../../server/docs/en/cli.md#bin-mcp-install), [MCP
+tools](../../../server/docs/en/mcp.md).
+
+## Maintain the installation
+
+`update` applies the versions pinned in the current binary. `upgrade --check`
+queries the channel. If you come from SetupVibe 1, preview the conversion with
+`migrate --dry-run`.
 
 ```bash
+setupvibe server update --dry-run
 setupvibe server doctor
-setupvibe server doctor --fix --dry-run
 setupvibe server report --output setupvibe-report.md
-setupvibe server upgrade --channel beta --check
+setupvibe server upgrade --check
 setupvibe server self uninstall --dry-run
 ```
 
-![CLI diagnostics showing runtime and environment checks](../../images/cli/server-doctor.png)
+![CLI diagnosis with runtime and working environment checks](../../images/cli/server-doctor.png)
 
-| Open Doctor in the TUI | Inspect the logs |
+![Server Doctor: problems, warnings and the command that fixes each](../../images/tui/en/server-doctor.png)
+
+![Server Logs: runs and the events of the selected one](../../images/tui/en/server-logs.png)
+
+Reference: [`update`](../../../server/docs/en/cli.md#bin-update),
+[`doctor`](../../../server/docs/en/cli.md#bin-doctor),
+[`report`](../../../server/docs/en/cli.md#bin-report),
+[`upgrade`](../../../server/docs/en/cli.md#bin-upgrade),
+[`migrate`](../../../server/docs/en/cli.md#bin-migrate),
+[`self uninstall`](../../../server/docs/en/cli.md#bin-self-uninstall).
+
+## Common problems
+
+| Symptom | What to do |
 | --- | --- |
-| ![Doctor showing the missing shell block and the command to apply it](../../images/tui/server-doctor.png) | ![Events for the selected installation in the Logs module](../../images/tui/server-logs.png) |
+| Exit code 11 | The system is not Ubuntu 24.04+ or Debian 12+. Check with `setupvibe server system`. |
+| `security apply` does not apply on a machine with a graphical session | Review the plan and run it again with `--confirm-security`. |
+| A worker does not join the swarm | Check the token with `setupvibe server swarm token` on the manager, the address in `--advertise-addr` and the ports opened by `security apply --swarm`. |
+| Exit code 20 | The machine needs a restart. Restart and repeat the command, or use `auto --reboot` to resume on its own. |
 
-| Inspect machine resources | Inspect the tailnet |
-| --- | --- |
-| ![Server machine dashboard with CPU, memory and disk usage](../../images/tui/server-maquina.png) | ![Local machine and tailnet peer with their Tailscale addresses](../../images/tui/server-tailscale.png) |
-
-## All edition commands
-
-| Command | Purpose |
-| --- | --- |
-| [`edition`](../commands.md#edition) | Show the edition saved for your account. |
-| [`edition set`](../commands.md#edition-set) | Choose the edition for the TUI and commands without a prefix. |
-| [`tui`](../commands.md#tui) | Open the terminal interface at the module you need. |
-| [`system`](../commands.md#system) | Inspect the detected system and check for a newer release. |
-| [`init`](../commands.md#init) | Check the requirements and install build dependencies and mise. |
-| [`auto`](../commands.md#auto) | Install a profile and its dependencies using answers from the command line, environment or a file. |
-| [`list`](../commands.md#list) | List available items and their status on this machine. |
-| [`install`](../commands.md#install) | Install selected items and dependencies, or an external tool through mise. |
-| [`remove`](../commands.md#remove) | Remove selected items or an external tool installed through mise. |
-| [`update`](../commands.md#update) | Update selected items whose pinned version has changed in this edition. |
-| [`check`](../commands.md#check) | Check installed items against their pinned versions. |
-| [`shell`](../commands.md#shell) | Manage the shell configuration written by SetupVibe. |
-| [`shell apply`](../commands.md#shell-apply) | Apply shell blocks and prompt settings supported by the edition. |
-| [`shell remove`](../commands.md#shell-remove) | Remove SetupVibe blocks from shell and tmux startup files. |
-| [`migrate`](../commands.md#migrate) | Migrate a SetupVibe 1 environment to SetupVibe 2. |
-| [`upgrade`](../commands.md#upgrade) | Check the release channel or replace the binary with a verified release. |
-| [`skill`](../commands.md#skill) | Run the Vercel skills CLI. Pass its arguments after `--`. |
-| [`report`](../commands.md#report) | Generate a Markdown machine report with secrets redacted. |
-| [`self`](../commands.md#self) | Manage SetupVibe itself. |
-| [`self uninstall`](../commands.md#self-uninstall) | Remove the SetupVibe binary, shell blocks and state files. |
-| [`ssh`](../commands.md#ssh) | Manage SSH public key access. |
-| [`ssh copy-id`](../commands.md#ssh-copy-id) | Authorize your OpenSSH public key on the target account. |
-| [`user`](../commands.md#user) | Inspect Linux accounts and manage their privileges. |
-| [`user list`](../commands.md#user-list) | List NSS accounts or inspect one by its exact name. |
-| [`user create`](../commands.md#user-create) | Create a Linux account and choose how it can access the machine. |
-| [`user sudo`](../commands.md#user-sudo) | Grant sudo privileges to an existing account. |
-| [`user nopasswd`](../commands.md#user-nopasswd) | Add or remove the SetupVibe passwordless sudo rule. |
-| [`security`](../commands.md#security) | Manage the edition’s security module. |
-| [`security apply`](../commands.md#security-apply) | Apply the firewall, SSH, fail2ban, update and time synchronization plan. |
-| [`security remove`](../commands.md#security-remove) | Restore security settings from the recorded state. Installed packages stay in place. |
-| [`swarm`](../commands.md#swarm) | Manage Docker Swarm join tokens. |
-| [`swarm token`](../commands.md#swarm-token) | Read a join token on a Swarm manager. |
-| [`about`](../commands.md#about) | Inspect the version, executable, runtime, platform and credits. |
-| [`config`](../commands.md#config) | Read or change user preferences. |
-| [`config list`](../commands.md#config-list) | List effective settings after merging saved values with defaults. |
-| [`config get`](../commands.md#config-get) | Read one setting. |
-| [`config set`](../commands.md#config-set) | Write a value to `settings.json` using the type of the key. |
-| [`config unset`](../commands.md#config-unset) | Remove a saved setting to restore its default, if any. |
-| [`config path`](../commands.md#config-path) | Locate the data directory, settings and vault files. |
-| [`config schema`](../commands.md#config-schema) | Look up known keys, types and defaults. |
-| [`config export`](../commands.md#config-export) | Export item selection and Git identity as an answers file. |
-| [`config import`](../commands.md#config-import) | Install items and apply Git identity from an exported file. |
-| [`credentials`](../commands.md#credentials) | Manage secrets in the local AES-256-GCM vault. |
-| [`credentials set`](../commands.md#credentials-set) | Save or replace a credential read from the terminal or stdin. |
-| [`credentials get`](../commands.md#credentials-get) | Read a masked credential or request its full value. |
-| [`credentials list`](../commands.md#credentials-list) | List names stored in the vault. |
-| [`credentials remove`](../commands.md#credentials-remove) | Remove one credential by name. |
-| [`credentials status`](../commands.md#credentials-status) | Inspect the vault path, master key source and credential count. |
-| [`credentials clear`](../commands.md#credentials-clear) | Delete the vault. The master key remains on disk. |
-| [`credentials rotate-key`](../commands.md#credentials-rotate-key) | Re-encrypt the vault with a new master key. |
-| [`mcp`](../commands.md#mcp) | Start the stdio MCP server or inspect the agent catalog. |
-| [`mcp install`](../commands.md#mcp-install) | Register the MCP server with detected Claude Code, Codex and OpenCode clients. |
-| [`docs`](../commands.md#docs) | Read the embedded documentation or one topic in your chosen language. |
-| [`doctor`](../commands.md#doctor) | Inspect the runtime, state, selected items and files left by the previous version. |
-| [`completion`](../commands.md#completion) | Generate the completion script for your shell. |
+More symptoms in [troubleshooting](../../../server/docs/en/troubleshooting.md)
+and every code in [exit codes](../../../server/docs/en/exit-codes.md).

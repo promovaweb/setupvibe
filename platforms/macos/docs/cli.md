@@ -1,0 +1,3782 @@
+# Referência do CLI da edição macOS
+
+Esta página descreve cada command da edição macOS do SetupVibe 2 como ele se comporta num Mac. Nos títulos e nos exemplos, `{{bin}}` vale `setupvibe macos`; num Mac com a edição salva, o prefixo pode ser omitido.
+
+## Convenções
+
+- `<valor>` é obrigatório, `[valor]` é opcional e `...` aceita repetição.
+- Options aceitam `--nome valor` e `--nome=valor`. `--` encerra as options.
+- Commands, options, caminhos e variáveis aparecem como o binário os escreve, em inglês.
+- A edição macOS deriva da Desktop: `init`, `doctor` e `ssh` são nativos do macOS; os outros commands vêm da Desktop e esta página registra o que eles fazem no Mac.
+
+## Options globais
+
+Valem em qualquer command e em qualquer posição.
+
+| Option | Alias | Efeito |
+| --- | --- | --- |
+| `--help` | `-h` | Mostra a ajuda do command atual e sai com 0, sem passar pela verificação de início. |
+| `--version` | `-V` | Imprime a versão e sai com 0. |
+| `--json` | – | Saída no envelope `{ ok, command, data }` ou `{ ok, command, error }`. Erros também saem em JSON. |
+| `--skill [topic]` | – | Imprime a documentação embutida, escrita para agentes. Com um tópico, só aquela parte. |
+| `--opencli` | – | Imprime a descrição OpenCLI (JSON) da árvore inteira de commands. |
+| `--no-color` | – | Desliga as cores ANSI no texto. Igual a `NO_COLOR=1`. |
+
+Topics: `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference`.
+
+## Saída em texto e em JSON
+
+Sem `--json`, o resultado sai em texto no stdout e os avisos no stderr. Com `--json` (ou `output.format json`), o stdout recebe um único envelope; `ok: false` traz `error.code`, `error.name` e `error.message`. Commands que executam etapas também imprimem os eventos do run log como linhas JSON antes do envelope. O exit code é o mesmo nos dois formatos e está em [exit-codes.md](exit-codes.md).
+
+## Como ler as seções
+
+Cada command tem Sintaxe, Argumentos e options, Saída, Efeitos persistentes, Permissões, Recusas e exit codes, Limites e cinco Exemplos. A coluna Edições das tabelas usa as letras R (Remote), M (macOS), W (Windows), L (WSL), O (Omarchy), D (Desktop) e S (Server) para as edições que aceitam o mesmo parâmetro. `{{bin}} --skill reference` imprime a mesma árvore a partir do registro, `{{bin}} <command> --help` mostra a ajuda de um command e `{{bin}} docs inventory` lista os itens do inventário do macOS.
+
+## Commands
+
+### `setupvibe edition`
+
+Mostra a edição salva para o usuário atual. Com o subcommand `set`, troca essa preferência.
+
+#### Sintaxe
+
+```bash
+setupvibe edition
+setupvibe edition set <edition>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: `Saved edition: macos`, ou o aviso de que não há edição salva com a forma de escolher uma. Com `--json`, `data.edition` traz a edição ou `null`.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê `~/.setupvibe/edition.json`.
+
+#### Permissões
+
+Leitura da pasta `~/.setupvibe/` da conta atual. Roda em qualquer sistema, porque não passa pela verificação de início.
+
+#### Recusas e exit codes
+
+`edition.json` ilegível ou com JSON inválido: `CONFIG` (3).
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+No macOS, sem edição salva, os commands sem prefixo usam a edição macOS. O campo `edition` de `config.json` registra quem rodou o `init`; a preferência de uso fica em `edition.json`.
+
+#### Exemplos
+
+```bash
+setupvibe edition   # mostra a edição salva
+```
+
+```bash
+setupvibe edition --json   # edição salva em data.edition
+```
+
+```bash
+setupvibe edition --no-color   # texto sem cores ANSI
+```
+
+```bash
+setupvibe edition --json | jq -r '.data.edition'   # só o nome da edição, para um script
+```
+
+```bash
+setupvibe edition --help   # ajuda do grupo e do subcommand set
+```
+
+### `setupvibe edition set`
+
+Grava a edição usada pela TUI e pelos commands sem prefixo, depois de mostrar o que muda.
+
+#### Sintaxe
+
+```bash
+setupvibe edition set <edition>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop`, `server` | – | sim | R, M, W, L, O, D, S | Edição gravada para o usuário atual. No Mac, só `macos` passa na conferência do sistema. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Em stderr, a linha `Default edition: <antes> → <depois>` e o aviso de que os itens instalados ficam. Com `--json`, `data.previous` e `data.edition`.
+
+#### Efeitos persistentes
+
+Grava `~/.setupvibe/edition.json`. Quando a escolha anterior era `desktop`, guarda uma cópia em `~/.setupvibe/backups/`.
+
+#### Permissões
+
+Conta comum. Não usa sudo.
+
+#### Recusas e exit codes
+
+Edição fora da lista: `USAGE` (2). Edição que não roda neste sistema, como `remote` ou `windows` num Mac: `UNSUPPORTED_SYSTEM` (11). Gravar `macos` como root: `ROOT` (12).
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Não instala nem remove nada: a troca vale para as próximas execuções. Um prefixo explícito, como `setupvibe macos`, sempre vence a preferência salva.
+
+#### Exemplos
+
+```bash
+setupvibe edition set macos   # grava a edição macOS para esta conta
+```
+
+```bash
+setupvibe edition set macos --json   # grava e devolve previous e edition
+```
+
+```bash
+setupvibe edition set desktop   # volta à Desktop, que segue funcionando no Mac
+```
+
+```bash
+setupvibe edition set remote --json   # no Mac, sai com 11 e o motivo no envelope
+```
+
+```bash
+setupvibe edition set macos && setupvibe edition   # grava e confere a escolha
+```
+
+### `{{bin}} tui`
+
+Abre a interface de terminal no Início, com um cartão por módulo: Inventário, Usuário, Doctor, Logs, Tailscale, Máquina e Sobre.
+
+#### Sintaxe
+
+```bash
+{{bin}} tui [--tab <tab>]
+{{bin}}
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | `tui.initialTab` / `overview` | não | R, M, W, L, O, D, S | Módulo aberto ao iniciar, só nesta execução. `overview` é o Início. |
+
+#### Saída
+
+A interface ocupa o terminal. Ao fechar, nada é impresso; com `--json`, o envelope final traz `data.closed: true`.
+
+#### Efeitos persistentes
+
+A primeira escolha de edição grava `edition.json`. As teclas de idioma e tema gravam `tui.language` e `tui.theme` em `settings.json`. As ações do Inventário e do Doctor rodam o CLI e gravam o que ele grava.
+
+#### Permissões
+
+Exige stdin e stdout em um TTY. Não usa sudo para abrir.
+
+#### Recusas e exit codes
+
+Sem TTY: `NO_TTY` (8).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+`--tab` aceita os oito valores da lista. `wsl` e `qemu`, válidos em `tui.initialTab`, abrem o Início no macOS. As teclas e os painéis estão em [tui.md](tui.md).
+
+#### Exemplos
+
+```bash
+{{bin}} tui   # abre no módulo de tui.initialTab
+```
+
+```bash
+{{bin}} tui --tab inventory   # começa no Inventário, com a lista de itens
+```
+
+```bash
+{{bin}} tui --tab doctor   # começa no Doctor, com os achados da máquina
+```
+
+```bash
+{{bin}} tui --tab tailscale   # começa no Tailscale, com o estado do app
+```
+
+```bash
+{{bin}} tui --tab about   # começa no Sobre, com versão e créditos
+```
+
+### `{{bin}} system`
+
+Mostra o sistema detectado, a variante da máquina, o estado da atualização e os restos do SetupVibe 1.
+
+#### Sintaxe
+
+```bash
+{{bin}} system [--no-update-check]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--no-update-check` | – | flag | `false` | não | R, M, W, L, O, D, S | Não consulta a versão mais nova na rede. |
+
+#### Saída
+
+Texto: as tabelas `System` e `Update`. Com `--json`, `data` traz `edition`, `system`, `id`, `name`, `version`, `arch` (`x64` ou `arm64`), `wsl`, `headless`, `publicIp`, `variant`, `setupvibe1` e, quando a consulta roda, `update` com `current`, `latest`, `minimum`, `changelog`, `updateAvailable`, `updateRequired`, `checkedAt` e `source` (`network`, `cache` ou `offline`).
+
+#### Efeitos persistentes
+
+A consulta de versão grava o cache de seis horas em `~/.setupvibe/state/update-check.json`.
+
+#### Permissões
+
+Conta comum. Não usa sudo.
+
+#### Recusas e exit codes
+
+macOS anterior ao 12 ou arquitetura sem suporte: `UNSUPPORTED_SYSTEM` (11), com o motivo no texto.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+A consulta tem timeout curto e nunca interrompe o command. Sem rede, `source` fica `offline` e `latest` some.
+
+#### Exemplos
+
+```bash
+{{bin}} system   # sistema, variante e atualização
+```
+
+```bash
+{{bin}} system --no-update-check   # leitura sem consultar a rede
+```
+
+```bash
+{{bin}} system --json   # resultado completo para um agente
+```
+
+```bash
+{{bin}} system --json | jq -r '.data.arch'   # x64 num Intel, arm64 num Apple Silicon
+```
+
+```bash
+{{bin}} system --json --no-update-check | jq '.data.setupvibe1'   # restos do SetupVibe 1 antes do migrate
+```
+
+### `{{bin}} init`
+
+Prepara a conta da sessão e confere o kit nativo do macOS: Command Line Tools, Git, Zsh, mise, Starship, os blocos do perfil do Zsh, Homebrew com o app Tailscale e a sessão do Tailscale.
+
+#### Sintaxe
+
+```bash
+{{bin}} init [--dry-run] [--non-interactive] [--yes] [--allow-elevation] [--config <file>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Só roda as sondagens de cada unidade e devolve o plano. Sai com 0 mesmo com pendências. |
+| `--non-interactive` | – | flag | `false` | não | R, M, W | Não abre diálogos: sem `--allow-elevation`, o Command Line Tools não abre a janela do `xcode-select --install`. |
+| `--yes` | – | flag | `false` | não | R, M, W | Aceita pelo parser. Sem efeito no `init` do macOS nesta versão; a elevação depende só de `--allow-elevation`. |
+| `--allow-elevation` | – | flag | `false` | não | M, W | Permite as etapas que usam sudo: Command Line Tools por `softwareupdate`, Homebrew e o cask do Tailscale. |
+| `--config` `<file>` | – | texto | – | não | R, M, W | Arquivo JSON de respostas. Lê `git.name` e `git.email` e grava cada um no Git global quando ele está vazio. |
+
+#### Saída
+
+Texto: uma linha por unidade, `✓` pronta ou `·` pendente, com o detalhe e, embaixo, a ação que resolve. Com `--json`, `data` traz `code`, `edition`, `system`, `provider: "native"`, `action: "init"`, `target` (`host`, `user`, `arch`, `home`), `dryRun`, `ready`, `items`, `steps` (`id`, `description`), `findings` (`id`, `ok`, `detail`, `path`, `action`, `changed`, `code`) e `nextAction`.
+
+#### Efeitos persistentes
+
+Sem `--dry-run`, toma a trava `run.lock`, repara as unidades ausentes e confere cada uma de novo: cria `~/.local/bin/mise` (link para um mise do catálogo já presente ou download verificado), instala o Starship pelo mise, escreve os blocos do SetupVibe em `.zshenv` e `.zshrc` (respeita `ZDOTDIR`) e, com `--allow-elevation`, instala o Command Line Tools, o Homebrew (instalador oficial conferido por SHA-256) e o cask do Tailscale. Grava `selection.json`, com os itens prontos marcados como adotados quando já existiam, e `config.json` com `edition`, `system`, `user`, `init` e `nativeHost`.
+
+#### Permissões
+
+Conta comum da sessão do macOS. As etapas de sistema exigem `--allow-elevation` e um sudo que aceite a senha no terminal ou uma regra sem senha. O app Tailscale pede aprovação das permissões do sistema na interface gráfica.
+
+#### Recusas e exit codes
+
+`--config` ilegível, com credenciais ou com `git` inválido: `CONFIG` (3), antes de qualquer sondagem. Sem `--dry-run`, uma unidade que segue pendente depois do reparo faz o command sair com o código da falha, quando ela tem um, ou com `PARTIAL` (10). Etapa de sistema sem `--allow-elevation`, ou sudo que pede senha sem terminal: `SUDO_PASSWORD` (13). Outra execução com a trava: `LOCKED` (30). O registro também declara `NETWORK_OR_API` (5), `NOT_FOUND` (6) e `REBOOT_PENDING` (20); nesta versão, uma falha de download do mise ou do Homebrew aparece como unidade pendente com `PARTIAL` (10), e o `init` do macOS não pede reinício.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Sem `--allow-elevation` e com terminal, o Command Line Tools abre o diálogo do `xcode-select --install`; termine a instalação e rode o `init` de novo. A unidade `tailscale-session` não tem reparo: abra o app, aprove as permissões e entre na tailnet. Um executável que existe mas falha fica como está, com o caminho no detalhe, para você adotar ou corrigir. Instalação gráfica, aprovação de extensão de sistema e login no Tailscale só se confirmam em máquina real.
+
+#### Exemplos
+
+```bash
+{{bin}} init --dry-run   # sonda o kit e mostra o que falta
+```
+
+```bash
+{{bin}} init   # repara o que não exige sudo: mise, Starship e perfil do Zsh
+```
+
+```bash
+{{bin}} init --allow-elevation   # inclui Command Line Tools, Homebrew e Tailscale
+```
+
+```bash
+{{bin}} init --config respostas.json --dry-run   # mostra se git.name e git.email do arquivo entrariam
+```
+
+```bash
+{{bin}} init --non-interactive --json   # execução sem diálogos para um script
+```
+
+### `{{bin}} auto`
+
+Instala a seleção do inventário sem perguntas, com as respostas vindas de options, de variáveis `SETUPVIBE_*` ou de um arquivo `--config`.
+
+#### Sintaxe
+
+```bash
+{{bin}} auto [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<name>` | – | texto | `SETUPVIBE_USER` | não | R, M, O, D, S | Conta de trabalho criada na fase iniciada por root. No macOS, root é recusado antes. Aceita pelo parser. Sem efeito no macOS. |
+| `--password-stdin` | – | flag | `false` | não | R, M, O, D, S | Lê do pipe a senha da conta nova criada na fase de root. Aceita pelo parser. Sem efeito no macOS. |
+| `--ssh-key` `<key-or-file>` | – | texto | `SETUPVIBE_SSH_KEY` | não | R, M, O, D, S | Chave pública OpenSSH da conta criada na fase de root, em texto ou arquivo. Aceita pelo parser. Sem efeito no macOS. |
+| `--git-name` `<name>` | – | texto | `SETUPVIBE_GIT_NAME` | não | R, M, O, D, S | Grava `user.name` no Git global. |
+| `--git-email` `<email>` | – | texto | `SETUPVIBE_GIT_EMAIL` | não | R, M, O, D, S | Grava `user.email` no Git global. |
+| `--profile` `<name>` | – | texto | `SETUPVIBE_PROFILE` / inventário inteiro | não | R, M, W, O, D, S | Perfil do inventário: `essencial` ou `remoto`. `none` parte de uma base vazia. |
+| `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` | não | R, M, W, O, D, S | IDs acrescentados à seleção, separados por vírgula. |
+| `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` | não | R, M, W, O, D, S | IDs retirados da seleção, separados por vírgula. |
+| `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R, M, O, D, S | Chave para entrar na tailnet depois de instalar o Tailscale. Prefira a variável, que o log mascara. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, M, O, D, S | Inicia o Docker Swarm como manager na edição Server. Aceita pelo parser. Sem efeito no macOS. |
+| `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, M, O, D, S | Token de ingresso no Swarm da edição Server. Aceita pelo parser. Sem efeito no macOS. |
+| `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | não | R, M, O, D, S | Endereço anunciado pelo Swarm da edição Server. Aceita pelo parser. Sem efeito no macOS. |
+| `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R, M, O, D, S | Fuso horário aplicado pelo módulo de segurança da Server. Aceita pelo parser. Sem efeito no macOS. |
+| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | não | R, M, O, D, S | Reinicia e retoma quando a máquina pede reinício. No macOS o pedido é lido de `/var/run/reboot-required`, que o sistema não cria, então a option não reinicia o Mac. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | não | R, M, O, D, S | Mantém a regra de sudo sem senha criada na fase de root. Aceita pelo parser. Sem efeito no macOS. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | não | R, M, O, D, S | Cifra a rede overlay do Swarm da Server. Aceita pelo parser. Sem efeito no macOS. |
+| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | não | R, M, O, D, S | Registra o PM2 no systemd para subir no boot; o plano pula essa etapa no macOS. Aceita pelo parser. Sem efeito no macOS. |
+| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | não | R, M, O, D, S | Acrescenta `--ssh` ao `tailscale up` feito com a chave de ingresso. |
+| `--config` `<file>` | – | texto | – | não | R, M, W, O, D, S | Arquivo de respostas no formato de `config export`, sem segredos. |
+| `--plan` `<file>` | – | texto | – | não | R, M, W, O, D, S | Grava o plano em JSON no arquivo e sai sem alterar a máquina. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano sem alterar a máquina. |
+| `--confirm-security` | – | flag | `false` | não | R, M, O, D, S | Confirma as mudanças de firewall, fail2ban e SSH do módulo de segurança. Aceita pelo parser. Sem efeito no macOS, que não tem esse módulo. |
+| `--skip-network-check` | – | flag | `false` | não | R, M, O, D, S | Uso interno, fora do `--help`. Pula a checagem de rede e relógio. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, D, S | Mostra a saída completa de cada comando durante a execução. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, D, S | Reaproveita downloads desta pasta entre execuções e máquinas. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, D, S | Carrega um bundle PEM de CA adicional, para redes corporativas. |
+
+#### Saída
+
+Texto: cada etapa com `✓`, `-` ou `✗`, o resumo, as partes puladas e o caminho do log. No plano, `data` traz `dryRun`, `system`, `items`, `skipped`, `security` e `steps`. Na execução, `version`, `finishedAt`, `log`, `system`, `items`, `skipped`, `security`, `results` e `checks`. Com `--json`, cada evento do run log sai como uma linha JSON antes do envelope.
+
+#### Efeitos persistentes
+
+Instala os itens pelo método do inventário no macOS (Homebrew, mise, instalador oficial, Git ou arquivo verificado), escreve os blocos do shell e do tmux, grava a identidade do Git, entra na tailnet quando há chave, grava `selection.json`, `last-run.json`, `config.json` (com o registro do `init` quando os pré-requisitos passam), `~/.config/mise/mise.lock` e o run log em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+Conta comum com sudo sem senha: fora do `--dry-run`, o `auto` roda `sudo -n true` antes de começar. Não precisa de TTY.
+
+#### Recusas e exit codes
+
+`--config` inválido, perfil ou ID desconhecido: `USAGE` (2). sudo que pede senha: `SUDO_PASSWORD` (13). Menos espaço livre que o exigido: `DISK_SPACE` (14). Rede, locale ou relógio fora do esperado: `NETWORK_OR_API` (5). Itens ou verificações com falha: `PARTIAL` (10). Reinício pendente: `REBOOT_PENDING` (20). Outra execução com a trava: `LOCKED` (30). Ctrl+C: `INTERRUPTED` (130). Sistema que o inventário não reconhece: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O `auto` herdado da Desktop não usa as unidades nativas do `init` do macOS: para Command Line Tools, Homebrew e o app Tailscale com diálogos e aprovação, rode `init --allow-elevation` antes. Uma etapa com falha não interrompe as seguintes. `--only` e `--exclude` não tiram dependências. `profile: "none"` no arquivo vale como base vazia; sem `profile`, entra o inventário inteiro. O resultado das instalações gráficas só se confirma em máquina real.
+
+#### Exemplos
+
+```bash
+{{bin}} auto --dry-run   # plano completo sem alterar o Mac
+```
+
+```bash
+{{bin}} auto --profile essencial --dry-run   # plano do perfil essencial
+```
+
+```bash
+{{bin}} auto --profile essencial --exclude docker --json   # recorte do perfil com saída para automação
+```
+
+```bash
+{{bin}} auto --config setupvibe.json --git-name Ana --git-email ana@example.com   # repete a seleção de outra máquina com a identidade do Git
+```
+
+```bash
+{{bin}} auto --plan plano.json   # grava o plano em JSON e sai sem mudanças
+```
+
+### `{{bin}} list`
+
+Mostra o inventário da edição macOS com o status de cada item nesta máquina, incluindo o catálogo Promovaweb.
+
+#### Sintaxe
+
+```bash
+{{bin}} list [--category <id>] [--check]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--category` `<id>` | – | texto | todas | não | R, M, W, O, D, S | Mostra só uma categoria: `system`, `languages`, `terminal`, `shell`, `devops`, `network`, `ai` ou `promovaweb`. |
+| `--check` | – | flag | `false` | não | R, M, W, O, D, S | Roda também a verificação de cada item selecionado. |
+
+#### Saída
+
+Texto: uma seção por categoria, com marcador, ID, versão e status. Com `--json`, `data` traz `system` e `items`; cada item tem `id`, `name`, `category`, `version`, `default`, `status`, `elsewhere` quando a cópia veio de outro gerenciador e `check` com `--check`. Com `--category promovaweb`, `data` ganha `projects`, `distributions` e `notice`.
+
+#### Efeitos persistentes
+
+Nenhum. `--check` roda os comandos de verificação, sem instalar nem remover.
+
+#### Permissões
+
+Conta comum. Não exige `init`.
+
+#### Recusas e exit codes
+
+`--category promovaweb` em sistema sem suporte ao catálogo: `UNSUPPORTED_SYSTEM` (11). O registro também declara `CONFIG` (3) e `NOT_FOUND` (6), herdados da camada do catálogo Promovaweb; o `list` não os produz nesta versão.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O inventário do macOS tem 85 itens; `docs inventory` imprime a tabela completa. O status `other` indica uma cópia fora das pastas do mise, com o caminho ao lado. Uma categoria desconhecida devolve a lista vazia.
+
+#### Exemplos
+
+```bash
+{{bin}} list   # inventário completo com o status de cada item
+```
+
+```bash
+{{bin}} list --category ai   # só os agentes de IA
+```
+
+```bash
+{{bin}} list --check   # status e verificação dos itens selecionados
+```
+
+```bash
+{{bin}} list --category promovaweb --json   # CLIs da Promovaweb com distribuições e aviso
+```
+
+```bash
+{{bin}} list --json | jq -r '.data.items[] | select(.status=="outdated") | .id'   # IDs com versão fixada nova
+```
+
+### `{{bin}} install`
+
+Instala itens do inventário e as dependências, ou uma ferramenta do mise fora do inventário com `--external`.
+
+#### Sintaxe
+
+```bash
+{{bin}} install <items>... [options]
+{{bin}} install --external <tool[@version]> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto (repetível) | – | sim | R, M, W, O, D, S | IDs do inventário ou do catálogo Promovaweb. Com `--external`, uma ferramenta do mise, como `terraform` ou `terraform@1.13.4`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--external` | – | flag | `false` | não | R, M, D, S | Instala uma ferramenta do mise fora do inventário, fixa a versão resolvida e grava em `external.json`. |
+| `--force` | – | flag | `false` | não | R, M, O, D, S | Reinstala itens que já passam na verificação. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano sem alterar a máquina. |
+| `--confirm-security` | – | flag | `false` | não | R, M, O, D, S | Confirma as mudanças de firewall, fail2ban e SSH do módulo de segurança. Aceita pelo parser. Sem efeito no macOS, que não tem esse módulo. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, D, S | Mostra a saída completa de cada comando durante a execução. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, D, S | Reaproveita downloads desta pasta entre execuções e máquinas. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, D, S | Carrega um bundle PEM de CA adicional, para redes corporativas. |
+
+#### Saída
+
+Texto: cada etapa e, na execução, o caminho do log. Com `--json`, `data` traz `dryRun`, `items` e `skipped` no plano; `log` e `results` na execução, com `checks` quando alguma verificação falha. Com `--external`, `tool` e `version`.
+
+#### Efeitos persistentes
+
+Instala pelo método do item no macOS (Homebrew, mise, instalador oficial, Git ou arquivo verificado) e atualiza `selection.json` com versão e status. Com `--external`, grava a ferramenta em `external.json`.
+
+#### Permissões
+
+Conta comum com `init` concluído. Usa sudo quando o método exige; sem terminal, o sudo precisa de regra sem senha.
+
+#### Recusas e exit codes
+
+Sem `init` concluído, ou item do catálogo ausente do inventário: `CONFIG` (3). ID desconhecido ou `--external` com mais de uma ferramenta: `USAGE` (2). Projeto distribuído só como skill (`brandfy`, `companify`, `termfy`, `herdrfy`) ou ferramenta que o mise não conhece: `NOT_FOUND` (6). CLI do catálogo sem suporte ao sistema: `UNSUPPORTED_SYSTEM` (11). Etapa ou verificação com falha: `PARTIAL` (10). sudo que pede senha sem terminal: `SUDO_PASSWORD` (13).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Item aprovado na verificação é pulado, salvo `--force`. Dependências entram mesmo sem serem citadas. Uma cópia de outro gerenciador é preservada e o aviso mostra o caminho. Os CLIs da Promovaweb entram pelo mise na versão exata do catálogo, com `node` como dependência.
+
+#### Exemplos
+
+```bash
+{{bin}} install docker   # instala o Docker e as dependências
+```
+
+```bash
+{{bin}} install go rust --dry-run   # mostra as etapas sem instalar
+```
+
+```bash
+{{bin}} install --external terraform@1.13.4   # fixa uma ferramenta fora do inventário
+```
+
+```bash
+{{bin}} install specsfy --json   # instala um CLI da Promovaweb pelo mise
+```
+
+```bash
+{{bin}} install node --force --cache-dir /tmp/setupvibe-cache   # reinstala reaproveitando downloads
+```
+
+### `{{bin}} remove`
+
+Remove itens do inventário, ou uma ferramenta instalada com `install --external`.
+
+#### Sintaxe
+
+```bash
+{{bin}} remove <items>... [options]
+{{bin}} remove --external <tool> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto (repetível) | – | sim | R, M, W, O, D, S | IDs dos itens. Com `--external`, uma ferramenta registrada em `external.json`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--external` | – | flag | `false` | não | R, M, W, D, S | Remove uma ferramenta instalada fora do inventário. |
+| `--include-native` | – | flag | `false` | não | R, M, W, O, D, S | Remove também os pacotes do Homebrew, com `brew uninstall`. |
+| `--force` | – | flag | `false` | não | R, M, W, O, D, S | Remove item adotado pelo `init` ou exigido por outro item selecionado. |
+| `--yes` | `-y` | flag | `false` | sem terminal, ao aplicar | R, M, W, O, D, S | Confirma sem perguntar. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano sem alterar a máquina. |
+
+#### Saída
+
+Texto: cada etapa e os itens recusados com o motivo. Com `--json`, `data` traz `dryRun` e `refused` no plano; `log` e `results` na execução.
+
+#### Efeitos persistentes
+
+Remove o que o SetupVibe instalou no espaço do usuário e atualiza `selection.json`. Com `--external`, tira a ferramenta de `external.json`. Pacotes do Homebrew só saem com `--include-native`.
+
+#### Permissões
+
+Pede confirmação no terminal; sem terminal, exige `--yes`. Usa sudo quando a remoção exige.
+
+#### Recusas e exit codes
+
+Sem `--yes` e sem terminal, ID desconhecido ou dependente selecionado sem `--force`: `USAGE` (2). Resposta negativa ou Ctrl+C: `INTERRUPTED` (130). Ferramenta externa desconhecida: `NOT_FOUND` (6). Etapa com falha: `PARTIAL` (10). Sistema que o inventário não reconhece: `UNSUPPORTED_SYSTEM` (11). sudo que pede senha sem terminal: `SUDO_PASSWORD` (13).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Item que o `init` encontrou na máquina fica, salvo `--force`. `--dry-run` mostra o plano e não pede confirmação. As unidades do kit nativo (Command Line Tools, Homebrew, app Tailscale) não são desinstaladas por este command.
+
+#### Exemplos
+
+```bash
+{{bin}} remove go --yes   # remove o Go instalado pelo SetupVibe
+```
+
+```bash
+{{bin}} remove imagemagick --include-native --dry-run   # mostra a remoção do pacote do Homebrew
+```
+
+```bash
+{{bin}} remove --external terraform --yes   # remove uma ferramenta de install --external
+```
+
+```bash
+{{bin}} remove node --force --yes   # remove mesmo com outro item dependendo dele
+```
+
+```bash
+{{bin}} remove go rust --yes --json   # remove dois itens e devolve o resultado em JSON
+```
+
+### `{{bin}} update`
+
+Atualiza os itens selecionados cuja versão fixada mudou no inventário deste binário.
+
+#### Sintaxe
+
+```bash
+{{bin}} update [--dry-run] [--verbose] [--cache-dir <dir>] [--ca-file <file>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano sem alterar a máquina. |
+| `--confirm-security` | – | flag | `false` | não | R, M, W, O, D, S | Confirma as mudanças de firewall, fail2ban e SSH do módulo de segurança. Aceita pelo parser. Sem efeito no macOS, que não tem esse módulo. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, W, O, D, S | Mostra a saída completa de cada comando durante a execução. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, W, O, D, S | Reaproveita downloads desta pasta entre execuções e máquinas. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, W, O, D, S | Carrega um bundle PEM de CA adicional, para redes corporativas. |
+
+#### Saída
+
+Texto: cada item que muda, de qual versão para qual, e as etapas. Com `--json`, `data` traz `outdated` (`id`, `from`, `to`) e, na execução, `log` e `results`, com `checks` quando houver falha.
+
+#### Efeitos persistentes
+
+Reinstala os itens desatualizados, atualiza `selection.json` e grava um run log.
+
+#### Permissões
+
+Conta comum com `init` concluído. Usa sudo quando o método exige.
+
+#### Recusas e exit codes
+
+Sem `init` concluído: `CONFIG` (3). Sistema que o inventário não reconhece: `UNSUPPORTED_SYSTEM` (11). Etapa ou verificação com falha: `PARTIAL` (10). sudo que pede senha sem terminal: `SUDO_PASSWORD` (13).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Não consulta versões novas na internet: compara a seleção com o inventário embutido. Para trocar o binário, use `upgrade`. Itens de `external.json` ficam de fora.
+
+#### Exemplos
+
+```bash
+{{bin}} update --dry-run   # mostra quais itens mudariam de versão
+```
+
+```bash
+{{bin}} update   # reinstala os itens cuja versão fixada mudou
+```
+
+```bash
+{{bin}} update --json   # outdated e resultado de cada etapa em JSON
+```
+
+```bash
+{{bin}} update --verbose   # mostra a saída completa de cada comando
+```
+
+```bash
+{{bin}} update --ca-file /etc/ssl/cert.pem --dry-run   # plano numa rede com CA própria
+```
+
+### `{{bin}} check`
+
+Confere se os itens selecionados estão instalados nas versões fixadas.
+
+#### Sintaxe
+
+```bash
+{{bin}} check [items]...
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | texto (repetível) | `selection.json` ou o perfil `essencial` | não | R, M, W, O, D, S | IDs a conferir. Sem argumento, a seleção; sem seleção, o perfil `essencial`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: uma linha por item, com `✓` ou `✗`, a saída da verificação e a versão esperada. Com `--json`, `data` traz `system` e `results` (`id`, `status`, `output`, `expected`).
+
+#### Efeitos persistentes
+
+Nenhum. Só roda os comandos de verificação.
+
+#### Permissões
+
+Conta comum.
+
+#### Recusas e exit codes
+
+ID desconhecido: `USAGE` (2). Item ausente ou fora da versão: `PARTIAL` (10). Sistema que o inventário não reconhece: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Itens `initOnly` e itens sem instalação no macOS não entram. Para o kit nativo (Command Line Tools, app Tailscale, sessão), use `doctor`.
+
+#### Exemplos
+
+```bash
+{{bin}} check   # confere toda a seleção
+```
+
+```bash
+{{bin}} check node php --json   # dois itens com resultado em JSON
+```
+
+```bash
+{{bin}} check starship   # confere só o Starship e a versão fixada
+```
+
+```bash
+{{bin}} check --json | jq '.data.results[] | select(.status=="fail")'   # só o que falhou
+```
+
+```bash
+{{bin}} check node || echo falhou   # trata a falha num script
+```
+
+### `{{bin}} shell`
+
+Agrupa a configuração do shell: `apply` escreve os blocos do SetupVibe e `remove` tira esses blocos.
+
+#### Sintaxe
+
+```bash
+{{bin}} shell apply [--preset <name>] [--dry-run]
+{{bin}} shell remove [--dry-run]
+```
+
+#### Argumentos e options
+
+Grupo sem ação própria. Sem subcommand, imprime a ajuda e sai com `USAGE` (2); com `--json`, a ajuda vem no envelope de erro.
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Depende do subcommand. Veja `shell apply` e `shell remove`.
+
+#### Efeitos persistentes
+
+Os subcommands alteram `~/.zshrc`, `~/.tmux.conf` e os arquivos de `~/.setupvibe/shell/`.
+
+#### Permissões
+
+Escrita nos arquivos do seu home.
+
+#### Recusas e exit codes
+
+Subcommand ausente ou inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O conteúdo fora dos marcadores não muda. Os blocos do perfil escritos pelo `init` (`.zshenv` e `.zshrc`) seguem o mesmo marcador.
+
+#### Exemplos
+
+```bash
+{{bin}} shell apply --dry-run   # arquivos e blocos que seriam escritos
+```
+
+```bash
+{{bin}} shell apply   # escreve bloco, aliases, preset e tmux
+```
+
+```bash
+{{bin}} shell remove --dry-run   # o que sairia dos arquivos
+```
+
+```bash
+{{bin}} shell remove   # tira só os blocos do SetupVibe
+```
+
+```bash
+{{bin}} shell --help   # lista os dois subcommands
+```
+
+### `{{bin}} shell apply`
+
+Escreve o bloco do SetupVibe no `~/.zshrc`, os aliases, o preset do Starship e a configuração do tmux.
+
+#### Sintaxe
+
+```bash
+{{bin}} shell apply [--preset <name>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, O, D, S | Mostra o plano sem alterar a máquina. |
+| `--preset` `<name>` | – | texto | – | não | R, M, O, D, S | Aplica um preset de `starship preset --list` em `~/.setupvibe/shell/starship.toml`. |
+
+#### Saída
+
+Texto: cada etapa e o caminho do log. Com `--json`, `data` traz `dryRun` e `steps` no plano; `log` e `results` na execução.
+
+#### Efeitos persistentes
+
+Grava o bloco entre `# >>> setupvibe >>>` e `# <<< setupvibe <<<`, com os plugins `macos` e `tmux` do Oh My Zsh, os aliases em `~/.setupvibe/shell/aliases.sh` e `aliases-agents.sh`, o preset `gruvbox-rainbow` quando não há configuração do Starship, `~/.setupvibe/shell/tmux.conf` e os arquivos `.local` vazios. Faz backup em `~/.setupvibe/backups/` antes da primeira mudança. No macOS, não troca o shell de login.
+
+#### Permissões
+
+Escrita no seu home. Não exige TTY.
+
+#### Recusas e exit codes
+
+Etapa com falha: `PARTIAL` (10). sudo que pede senha sem terminal: `SUDO_PASSWORD` (13). Sistema que o inventário não reconhece: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O bloco é substituído inteiro a cada execução; suas linhas ficam em `~/.zshrc.local` e `~/.tmux.conf.local`. Alias que colide com programa, função ou alias existente é pulado. Uma `STARSHIP_CONFIG` já definida vence o preset.
+
+#### Exemplos
+
+```bash
+{{bin}} shell apply --dry-run   # plano dos blocos e arquivos
+```
+
+```bash
+{{bin}} shell apply   # aplica o bloco e os aliases
+```
+
+```bash
+{{bin}} shell apply --preset tokyo-night   # troca o preset do Starship
+```
+
+```bash
+{{bin}} shell apply --json   # resultado em JSON para um agente
+```
+
+```bash
+{{bin}} shell apply && exec zsh -l   # aplica e recarrega o shell
+```
+
+### `{{bin}} shell remove`
+
+Remove os blocos do SetupVibe de `~/.zshrc`, `~/.bashrc` e `~/.tmux.conf`, mantendo o resto dos arquivos.
+
+#### Sintaxe
+
+```bash
+{{bin}} shell remove [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, O, D, S | Mostra o plano sem alterar a máquina. |
+
+#### Saída
+
+Texto: cada etapa e o caminho do log. Com `--json`, `data` traz `dryRun` e `steps` no plano; `log` e `results` na execução.
+
+#### Efeitos persistentes
+
+Apaga só o conteúdo entre os marcadores. Os arquivos `.local`, os backups e os itens instalados ficam.
+
+#### Permissões
+
+Escrita nos arquivos do seu home.
+
+#### Recusas e exit codes
+
+Etapa com falha: `PARTIAL` (10).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Não desinstala pacotes e não apaga `~/.setupvibe/`. O bloco do `.zshenv` escrito pelo `init` fica; o `doctor --fix` volta a escrever o do `.zshrc`. Para remover tudo, use `self uninstall`.
+
+#### Exemplos
+
+```bash
+{{bin}} shell remove --dry-run   # mostra o que sairia dos arquivos
+```
+
+```bash
+{{bin}} shell remove   # tira os blocos e mantém o resto
+```
+
+```bash
+{{bin}} shell remove --json   # resultado em JSON
+```
+
+```bash
+{{bin}} shell remove && exec zsh -l   # tira os blocos e recarrega o shell
+```
+
+```bash
+{{bin}} shell remove && {{bin}} shell apply   # reescreve o bloco do zero
+```
+
+### `{{bin}} migrate`
+
+Leva um Mac preparado pelo SetupVibe 1 (`desktop.sh`) para o SetupVibe 2, mantendo as suas configurações.
+
+#### Sintaxe
+
+```bash
+{{bin}} migrate [--dry-run] [--remove-legacy <items>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, D, S | Mostra o plano sem alterar a máquina. |
+| `--remove-legacy` `<items>` | – | texto | – | não | R, M, W, D, S | Sem terminal, duplicidades do SetupVibe 1 a remover: `go`, `rbenv`, `npm-global`, `nodesource` ou `all`, separadas por vírgula. |
+
+#### Saída
+
+Texto: o plano, as linhas que mudam de arquivo e as duplicidades mantidas. Com `--json`, `data` traz `v1`, `moved`, `removeLegacy` e `keptLegacy`; no plano, `dryRun` e `steps`; na execução, `log` e `results`.
+
+#### Efeitos persistentes
+
+Faz backup do `.zshrc` e do `.tmux.conf` antigos, move as linhas pessoais para `~/.zshrc.local` e `~/.tmux.conf.local`, escreve os blocos do SetupVibe 2, mantém `ssh_copy_id` como atalho, registra `migratedFromV1` em `config.json` e adota em `selection.json` os itens já instalados. Remove as duplicidades confirmadas.
+
+#### Permissões
+
+No terminal, pergunta uma vez por duplicidade. Sem terminal, remove só o que `--remove-legacy` lista. Usa sudo quando a remoção exige.
+
+#### Recusas e exit codes
+
+Valor desconhecido em `--remove-legacy`: `USAGE` (2). Sistema que o inventário não reconhece: `UNSUPPORTED_SYSTEM` (11). Etapa com falha: `PARTIAL` (10). sudo que pede senha sem terminal: `SUDO_PASSWORD` (13).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Sem vestígios do SetupVibe 1, sai com 0 sem alterar nada. Segredos nas linhas movidas aparecem mascarados no plano. `nodesource` só existe em Linux; no Mac a duplicidade não é encontrada.
+
+#### Exemplos
+
+```bash
+{{bin}} migrate --dry-run   # plano, linhas que mudam e duplicidades
+```
+
+```bash
+{{bin}} migrate   # converte os arquivos e pergunta sobre cada duplicidade
+```
+
+```bash
+{{bin}} migrate --remove-legacy go,rbenv   # sem terminal, remove só essas duplicidades
+```
+
+```bash
+{{bin}} migrate --remove-legacy all   # sem terminal, remove todas as duplicidades
+```
+
+```bash
+{{bin}} migrate --json --dry-run   # plano completo em JSON
+```
+
+### `{{bin}} upgrade`
+
+Troca este binário pela release mais nova do canal, conferida pelo `SHA256SUMS` e, com o cosign instalado, pela assinatura Sigstore.
+
+#### Sintaxe
+
+```bash
+{{bin}} upgrade [--check] [--channel <channel>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--check` | – | flag | `false` | não | R, M, W, L, O, D, S | Só informa se existe versão nova. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `channel` de `config.json` / `stable` | não | R, M, W, L, O, D, S | Canal de release consultado. |
+
+#### Saída
+
+Texto: a versão atual, a nova e o resultado da verificação. Com `--json`, `data` traz `current`, `latest`, `minimum`, `changelog`, `updateAvailable`, `updateRequired`, `checkedAt`, `source` e, quando troca, `upgraded`, `path` e `signature` (`verified`, `skipped` ou `invalid`).
+
+#### Efeitos persistentes
+
+Baixa o binário `setupvibe-darwin-x64` ou `setupvibe-darwin-arm64` da release, confere o SHA-256 e substitui o executável no mesmo caminho. Grava o cache da consulta em `~/.setupvibe/state/update-check.json`.
+
+#### Permissões
+
+Escrita na pasta do binário. Não chama sudo sozinho; com o binário em `/usr/local/bin`, rode com sudo.
+
+#### Recusas e exit codes
+
+Sem rede, `version.json` ilegível ou assinatura inválida: `NETWORK_OR_API` (5). Sem permissão para trocar o arquivo: `PERMISSION` (7). Plataforma sem binário na release: `UNSUPPORTED_SYSTEM` (11). Execução a partir do código-fonte: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Só troca binários compilados. Sem cosign, a conferência fica no SHA-256 e o texto avisa. Para itens do inventário, use `update`.
+
+#### Exemplos
+
+```bash
+{{bin}} upgrade --check   # só informa se existe versão nova
+```
+
+```bash
+{{bin}} upgrade   # baixa, confere e troca o binário
+```
+
+```bash
+{{bin}} upgrade --channel beta   # acompanha o canal beta
+```
+
+```bash
+{{bin}} upgrade --check --json   # estado da atualização para um script
+```
+
+```bash
+sudo {{bin}} upgrade   # quando o binário está em /usr/local/bin
+```
+
+### `{{bin}} skill`
+
+Agrupa as skills do catálogo por agente e escopo. Argumentos depois de `--` vão para o Vercel Skills.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill <list|install|update|remove> [id] [--agent <agent>] [--scope <scope>]
+{{bin}} skill -- <args>...
+```
+
+#### Argumentos e options
+
+Grupo sem ação própria. Sem subcommand, imprime a ajuda e sai com `USAGE` (2); com `--json`, a ajuda vem no envelope de erro.
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Depende do subcommand.
+
+#### Efeitos persistentes
+
+Os subcommands gravam nas pastas de skills do agente, com recibo em `~/.setupvibe/`.
+
+#### Permissões
+
+Conta comum da sessão.
+
+#### Recusas e exit codes
+
+Subcommand ausente ou inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O catálogo tem as skills do grupo `promovaweb` e a `better-accessibility` do grupo `recommended`. A forma com `--` roda o subcommand oculto `skill vercel`.
+
+#### Exemplos
+
+```bash
+{{bin}} skill list   # skills do Codex no projeto atual
+```
+
+```bash
+{{bin}} skill install promovaweb --dry-run   # plano do grupo promovaweb
+```
+
+```bash
+{{bin}} skill update --scope user   # atualiza as skills gerenciadas na conta
+```
+
+```bash
+{{bin}} skill remove recommended --agent claude-code   # tira o grupo recommended do Claude Code
+```
+
+```bash
+{{bin}} skill -- list   # repassa list ao Vercel Skills
+```
+
+### `{{bin}} skill list`
+
+Lista as skills do catálogo com revisão, destino e estado para o agente e o escopo escolhidos.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill list [id] [--agent <agent>] [--scope <scope>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | não | R, M, W, O | ID de uma skill do catálogo, como `herdrfy` ou `specsfy-setup`, ou um grupo: `promovaweb` ou `recommended`. Sem ele, todas as skills gerenciadas no escopo. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | R, M, W, O | Agente que lê a skill. Codex, OpenCode e Antigravity usam `.agents/skills`; Claude Code usa `.claude/skills`. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | R, M, W, O | `project` grava na pasta atual; `user` grava no home da sessão (ou em `CLAUDE_CONFIG_DIR` no Claude Code). |
+
+#### Saída
+
+Texto: uma linha por skill com o efeito e o destino. Com `--json`, `data` traz o relatório por skill: ID, revisão, destino, status, donos (agentes) e mudanças; no plano, o `argv` que rodaria.
+
+#### Efeitos persistentes
+
+Nenhum. Só lê as pastas e os recibos.
+
+#### Permissões
+
+Leitura do projeto e do home.
+
+#### Recusas e exit codes
+
+ID fora do catálogo: `NOT_FOUND` (6). Pasta ilegível: `CONFIG` (3) ou `PERMISSION` (7). Leitura parcial: `PARTIAL` (10). Sistema fora do catálogo: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Uma cópia alterada fora do SetupVibe aparece como `modified`; uma pasta que o SetupVibe não criou, como `external`.
+
+#### Exemplos
+
+```bash
+{{bin}} skill list   # skills do Codex no projeto atual
+```
+
+```bash
+{{bin}} skill list herdrfy --agent claude-code   # uma skill no Claude Code
+```
+
+```bash
+{{bin}} skill list promovaweb --scope user   # grupo promovaweb na conta
+```
+
+```bash
+{{bin}} skill list --agent opencode --json   # relatório do OpenCode em JSON
+```
+
+```bash
+{{bin}} skill list recommended --agent antigravity-cli   # grupo recommended no Antigravity
+```
+
+### `{{bin}} skill install`
+
+Instala uma skill ou um grupo do catálogo na revisão fixada, conferida por SHA-256.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill install <id> [--agent <agent>] [--scope <scope>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, M, W, O | ID de uma skill do catálogo, como `herdrfy` ou `specsfy-setup`, ou um grupo: `promovaweb` ou `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | R, M, W, O | Agente que lê a skill. Codex, OpenCode e Antigravity usam `.agents/skills`; Claude Code usa `.claude/skills`. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | R, M, W, O | `project` grava na pasta atual; `user` grava no home da sessão (ou em `CLAUDE_CONFIG_DIR` no Claude Code). |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O | Mostra o plano sem alterar a máquina. |
+
+#### Saída
+
+Texto: uma linha por skill com o efeito e o destino. Com `--json`, `data` traz o relatório por skill: ID, revisão, destino, status, donos (agentes) e mudanças; no plano, o `argv` que rodaria.
+
+#### Efeitos persistentes
+
+Baixa a skill com `npx skills` pelo Node do mise numa pasta temporária, confere e publica em `.agents/skills/<id>` ou `.claude/skills/<id>`, com recibo.
+
+#### Permissões
+
+Conta comum da sessão, com mise e Node da edição.
+
+#### Recusas e exit codes
+
+ID fora do catálogo, ou `update` de uma skill que não foi instalada: `NOT_FOUND` (6); `NOT_FOUND` também quando falta o mise ou o Node da edição. Cópia alterada fora do SetupVibe, `CLAUDE_CONFIG_DIR` relativo ou falha ao operar a pasta: `CONFIG` (3). Sem permissão de escrita no destino: `PERMISSION` (7). Download pelo `npx skills` com falha: `NETWORK_OR_API` (5). Sem espaço: `DISK_SPACE` (14). Outra operação com a trava: `LOCKED` (30). Parte das skills de um grupo com falha: `PARTIAL` (10). Sistema fora do catálogo: `UNSUPPORTED_SYSTEM` (11). Escrita como root: `ROOT` (12).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Uma cópia alterada fora do SetupVibe é preservada. O download exige rede.
+
+#### Exemplos
+
+```bash
+{{bin}} skill install herdrfy   # instala no Codex, no projeto atual
+```
+
+```bash
+{{bin}} skill install promovaweb --dry-run   # plano do grupo sem baixar
+```
+
+```bash
+{{bin}} skill install specsfy-setup --agent claude-code --scope user   # instala para o Claude Code na conta
+```
+
+```bash
+{{bin}} skill install better-accessibility --agent opencode   # skill recomendada no OpenCode
+```
+
+```bash
+{{bin}} skill install recommended --json   # grupo recommended com relatório em JSON
+```
+
+### `{{bin}} skill update`
+
+Atualiza para a revisão do catálogo as skills gerenciadas no escopo.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill update [id] [--agent <agent>] [--scope <scope>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | não | R, M, W, O | ID de uma skill do catálogo, como `herdrfy` ou `specsfy-setup`, ou um grupo: `promovaweb` ou `recommended`. Sem ele, todas as skills gerenciadas no escopo. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | R, M, W, O | Agente que lê a skill. Codex, OpenCode e Antigravity usam `.agents/skills`; Claude Code usa `.claude/skills`. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | R, M, W, O | `project` grava na pasta atual; `user` grava no home da sessão (ou em `CLAUDE_CONFIG_DIR` no Claude Code). |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O | Mostra o plano sem alterar a máquina. |
+
+#### Saída
+
+Texto: uma linha por skill com o efeito e o destino. Com `--json`, `data` traz o relatório por skill: ID, revisão, destino, status, donos (agentes) e mudanças; no plano, o `argv` que rodaria.
+
+#### Efeitos persistentes
+
+Troca a pasta da skill pela revisão nova e atualiza o recibo.
+
+#### Permissões
+
+Conta comum da sessão, com mise e Node da edição.
+
+#### Recusas e exit codes
+
+ID fora do catálogo, ou `update` de uma skill que não foi instalada: `NOT_FOUND` (6); `NOT_FOUND` também quando falta o mise ou o Node da edição. Cópia alterada fora do SetupVibe, `CLAUDE_CONFIG_DIR` relativo ou falha ao operar a pasta: `CONFIG` (3). Sem permissão de escrita no destino: `PERMISSION` (7). Download pelo `npx skills` com falha: `NETWORK_OR_API` (5). Sem espaço: `DISK_SPACE` (14). Outra operação com a trava: `LOCKED` (30). Parte das skills de um grupo com falha: `PARTIAL` (10). Sistema fora do catálogo: `UNSUPPORTED_SYSTEM` (11). Escrita como root: `ROOT` (12).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Skills que não foram instaladas pelo SetupVibe ficam de fora.
+
+#### Exemplos
+
+```bash
+{{bin}} skill update   # atualiza as skills do Codex no projeto
+```
+
+```bash
+{{bin}} skill update --scope user --dry-run   # mostra o que muda na conta
+```
+
+```bash
+{{bin}} skill update herdrfy --agent claude-code   # uma skill no Claude Code
+```
+
+```bash
+{{bin}} skill update promovaweb --json   # grupo promovaweb com relatório
+```
+
+```bash
+{{bin}} skill update --agent antigravity-cli --scope user   # skills do Antigravity na conta
+```
+
+### `{{bin}} skill remove`
+
+Remove a skill ou o grupo gerenciado pelo SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill remove <id> [--agent <agent>] [--scope <scope>] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, M, W, O | ID de uma skill do catálogo, como `herdrfy` ou `specsfy-setup`, ou um grupo: `promovaweb` ou `recommended`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | não | R, M, W, O | Agente que lê a skill. Codex, OpenCode e Antigravity usam `.agents/skills`; Claude Code usa `.claude/skills`. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | não | R, M, W, O | `project` grava na pasta atual; `user` grava no home da sessão (ou em `CLAUDE_CONFIG_DIR` no Claude Code). |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O | Mostra o plano sem alterar a máquina. |
+
+#### Saída
+
+Texto: uma linha por skill com o efeito e o destino. Com `--json`, `data` traz o relatório por skill: ID, revisão, destino, status, donos (agentes) e mudanças; no plano, o `argv` que rodaria.
+
+#### Efeitos persistentes
+
+Apaga a pasta da skill e o recibo quando o agente é o último dono.
+
+#### Permissões
+
+Escrita na pasta de destino.
+
+#### Recusas e exit codes
+
+ID fora do catálogo, ou `update` de uma skill que não foi instalada: `NOT_FOUND` (6); `NOT_FOUND` também quando falta o mise ou o Node da edição. Cópia alterada fora do SetupVibe, `CLAUDE_CONFIG_DIR` relativo ou falha ao operar a pasta: `CONFIG` (3). Sem permissão de escrita no destino: `PERMISSION` (7). Download pelo `npx skills` com falha: `NETWORK_OR_API` (5). Sem espaço: `DISK_SPACE` (14). Outra operação com a trava: `LOCKED` (30). Parte das skills de um grupo com falha: `PARTIAL` (10). Sistema fora do catálogo: `UNSUPPORTED_SYSTEM` (11). Escrita como root: `ROOT` (12).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Uma cópia alterada fora do SetupVibe é preservada.
+
+#### Exemplos
+
+```bash
+{{bin}} skill remove herdrfy   # remove do Codex no projeto
+```
+
+```bash
+{{bin}} skill remove promovaweb --dry-run   # mostra o que sairia
+```
+
+```bash
+{{bin}} skill remove recommended --agent claude-code --scope user   # tira o grupo do Claude Code na conta
+```
+
+```bash
+{{bin}} skill remove designfy --agent opencode --json   # uma skill do OpenCode com relatório
+```
+
+```bash
+{{bin}} skill remove better-accessibility --agent antigravity-cli   # skill recomendada do Antigravity
+```
+
+### `{{bin}} skill vercel`
+
+Subcommand oculto que repassa ao Vercel Skills os argumentos escritos depois de `skill --`.
+
+#### Sintaxe
+
+```bash
+{{bin}} skill -- <args>...
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `args` | – | texto (repetível) | – | não | R, M, W, O | Argumentos do Vercel Skills, depois de `--`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: a saída do próprio Vercel Skills. Com `--json`, `data` traz `command`, `exitCode` e `output`.
+
+#### Efeitos persistentes
+
+Os do subcommand do Vercel Skills; instalar e remover gravam nas pastas do agente.
+
+#### Permissões
+
+As do Vercel Skills e da pasta de destino.
+
+#### Recusas e exit codes
+
+Sistema fora do catálogo: `UNSUPPORTED_SYSTEM` (11). Falha do Vercel Skills: `GENERIC_ERROR` (1).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Não aparece no `--help`. Sem o item `skills`, roda `npx skills` na versão fixada, o que exige rede.
+
+#### Exemplos
+
+```bash
+{{bin}} skill -- list   # skills instaladas pelo Vercel Skills
+```
+
+```bash
+{{bin}} skill -- add promovaweb/herdrfy -g -a claude-code   # instala uma skill no Claude Code global
+```
+
+```bash
+{{bin}} skill -- update   # atualiza as skills instaladas
+```
+
+```bash
+{{bin}} skill -- list --json   # saída do Vercel Skills dentro do envelope
+```
+
+```bash
+{{bin}} skill -- remove herdrfy -g   # remove a skill global
+```
+
+### `{{bin}} report`
+
+Gera um relatório em Markdown deste Mac para anexar a uma issue do GitHub, sem segredos.
+
+#### Sintaxe
+
+```bash
+{{bin}} report [--output <file>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--output` `<file>` | – | texto | stdout | não | R, M, W, L, O, D, S | Grava o relatório no arquivo. |
+
+#### Saída
+
+Texto: o Markdown. Com `--json`, `data.markdown`. Com `--output`, o texto confirma o arquivo.
+
+#### Efeitos persistentes
+
+Cria o arquivo de `--output`. Não altera o estado do SetupVibe.
+
+#### Permissões
+
+Conta comum. Não exige TTY.
+
+#### Recusas e exit codes
+
+O registro não declara código próprio além dos comuns; uma falha ao gravar o arquivo sai como `GENERIC_ERROR` (1).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Inclui sistema, achados do doctor, itens, apps externos, última execução e o fim do log, com valores sensíveis mascarados.
+
+#### Exemplos
+
+```bash
+{{bin}} report   # imprime o relatório para a issue
+```
+
+```bash
+{{bin}} report --output report.md   # grava o relatório em arquivo
+```
+
+```bash
+{{bin}} report --json   # Markdown em data.markdown
+```
+
+```bash
+{{bin}} report --output report.md && gh issue create --body-file report.md   # abre a issue com o relatório
+```
+
+```bash
+{{bin}} report | pbcopy   # copia o relatório para a área de transferência do macOS
+```
+
+### `{{bin}} self`
+
+Agrupa os commands que gerenciam a própria instalação do SetupVibe.
+
+#### Sintaxe
+
+```bash
+{{bin}} self uninstall [options]
+```
+
+#### Argumentos e options
+
+Grupo sem ação própria. Sem subcommand, imprime a ajuda e sai com `USAGE` (2); com `--json`, a ajuda vem no envelope de erro.
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Depende do subcommand. Veja `self uninstall`.
+
+#### Efeitos persistentes
+
+O subcommand remove arquivos e configurações do SetupVibe.
+
+#### Permissões
+
+Conta comum; sudo para a regra em `/etc/sudoers.d/` quando ela existe.
+
+#### Recusas e exit codes
+
+Subcommand ausente ou inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Rode `self uninstall --dry-run` antes de remover.
+
+#### Exemplos
+
+```bash
+{{bin}} self uninstall --dry-run   # plano de remoção sem alterar nada
+```
+
+```bash
+{{bin}} self uninstall --yes   # remove o SetupVibe e os dados
+```
+
+```bash
+{{bin}} self uninstall --yes --keep-data   # remove o binário e mantém ~/.setupvibe
+```
+
+```bash
+{{bin}} self uninstall --items --dry-run   # inclui os itens do espaço do usuário no plano
+```
+
+```bash
+{{bin}} self --help   # lista o subcommand
+```
+
+### `{{bin}} self uninstall`
+
+Remove o SetupVibe deste Mac: blocos do shell, regra de sudo, binário e estado. Backups e dados do Portainer ficam.
+
+#### Sintaxe
+
+```bash
+{{bin}} self uninstall [--items] [--keep-data] [--yes] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--items` | – | flag | `false` | não | R, M, W, O, D, S | Remove também os itens selecionados instalados no espaço do usuário. |
+| `--keep-data` | – | flag | `false` | não | R, M, W, O, D, S | Mantém `~/.setupvibe/` (estado, logs e backups). |
+| `--yes` | `-y` | flag | `false` | sem terminal, ao aplicar | R, M, W, O, D, S | Confirma sem perguntar. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano sem alterar a máquina. |
+
+#### Saída
+
+Texto: cada etapa e o resumo. Com `--json`, `data` traz `dryRun` e `steps` no plano; `results` na execução e, com `--keep-data`, `log`.
+
+#### Efeitos persistentes
+
+Remove os blocos do shell, a regra `/etc/sudoers.d/90-setupvibe-<user>` quando existe, os binários em `~/.local/bin` e `/usr/local/bin` e, sem `--keep-data`, `~/.setupvibe/`. Com `--items`, remove os itens selecionados. Command Line Tools, Homebrew e o app Tailscale ficam.
+
+#### Permissões
+
+Pede confirmação no terminal; sem terminal, exige `--yes`. sudo para a regra de sudo e para o binário em `/usr/local/bin`.
+
+#### Recusas e exit codes
+
+Sem `--yes` e sem terminal: `USAGE` (2). Resposta negativa: `INTERRUPTED` (130). Etapa com falha: `PARTIAL` (10). sudo que pede senha sem terminal: `SUDO_PASSWORD` (13).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Seus arquivos e os `.local` ficam. Sem `--keep-data`, a execução não grava run log, porque a pasta de logs é apagada.
+
+#### Exemplos
+
+```bash
+{{bin}} self uninstall --dry-run   # plano sem alterar nada
+```
+
+```bash
+{{bin}} self uninstall --yes --keep-data   # remove o binário e mantém o estado
+```
+
+```bash
+{{bin}} self uninstall --items --yes   # remove também os itens do usuário
+```
+
+```bash
+{{bin}} self uninstall --dry-run --json   # plano em JSON
+```
+
+```bash
+{{bin}} self uninstall -y   # remove sem perguntar
+```
+
+### `{{bin}} ssh`
+
+Agrupa o acesso de saída com o cliente OpenSSH do macOS: chaves locais, envio da chave e teste da conexão.
+
+#### Sintaxe
+
+```bash
+{{bin}} ssh key list
+{{bin}} ssh key create --name <name> [--no-passphrase]
+{{bin}} ssh copy-id <target> [--key <file.pub>] [--port <port>]
+{{bin}} ssh test <target> [--key <file.pub>] [--port <port>]
+```
+
+#### Argumentos e options
+
+Grupo sem ação própria. Sem subcommand, imprime a ajuda e sai com `USAGE` (2); com `--json`, a ajuda vem no envelope de erro.
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Depende do subcommand.
+
+#### Efeitos persistentes
+
+Os subcommands leem e criam chaves em `~/.ssh` e gravam a chave pública no servidor remoto.
+
+#### Permissões
+
+Conta comum com o OpenSSH no `PATH`.
+
+#### Recusas e exit codes
+
+Subcommand ausente ou inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Não configura servidor SSH no Mac. A chave do host remoto precisa estar em `known_hosts`.
+
+#### Exemplos
+
+```bash
+{{bin}} ssh key list   # chaves públicas e impressões digitais
+```
+
+```bash
+{{bin}} ssh key create --name work   # par Ed25519 com senha
+```
+
+```bash
+{{bin}} ssh copy-id dev@vps   # envia a chave padrão e testa
+```
+
+```bash
+{{bin}} ssh test dev@vps --key ~/.ssh/work.pub   # testa o acesso por uma chave
+```
+
+```bash
+{{bin}} ssh --help   # lista os subcommands
+```
+
+### `{{bin}} ssh key`
+
+Agrupa as chaves locais de `~/.ssh`.
+
+#### Sintaxe
+
+```bash
+{{bin}} ssh key list
+{{bin}} ssh key create --name <name> [--no-passphrase]
+```
+
+#### Argumentos e options
+
+Grupo sem ação própria. Sem subcommand, imprime a ajuda e sai com `USAGE` (2); com `--json`, a ajuda vem no envelope de erro.
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Depende do subcommand.
+
+#### Efeitos persistentes
+
+`create` grava um par novo em `~/.ssh`; `list` só lê.
+
+#### Permissões
+
+Conta comum com `ssh-keygen` no `PATH`.
+
+#### Recusas e exit codes
+
+Subcommand ausente ou inválido: `USAGE` (2).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Só gera chaves Ed25519.
+
+#### Exemplos
+
+```bash
+{{bin}} ssh key list --json   # chaves em JSON
+```
+
+```bash
+{{bin}} ssh key create --name work   # nova chave com senha
+```
+
+```bash
+{{bin}} ssh key create --name ci --no-passphrase   # chave sem senha para automação
+```
+
+```bash
+{{bin}} ssh key list   # lista as chaves
+```
+
+```bash
+{{bin}} ssh key --help   # lista list e create
+```
+
+### `{{bin}} ssh key list`
+
+Lista as chaves públicas de `~/.ssh` com a impressão digital SHA-256 de cada uma.
+
+#### Sintaxe
+
+```bash
+{{bin}} ssh key list
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: uma linha por arquivo `.pub` com o caminho e a impressão digital, ou `No public key found.`. Com `--json`, `data.keys` com `path` e `fingerprint` ou `error`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Leitura de `~/.ssh`.
+
+#### Recusas e exit codes
+
+`ssh-keygen` ausente: `NOT_FOUND` (6). Algum arquivo `.pub` inválido: `PARTIAL` (10), com o erro na linha dele. Fora do macOS: `UNSUPPORTED_SYSTEM` (11). Como root: `ROOT` (12).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Lê só os arquivos `.pub` na raiz de `~/.ssh`, em ordem alfabética.
+
+#### Exemplos
+
+```bash
+{{bin}} ssh key list   # chaves e impressões digitais
+```
+
+```bash
+{{bin}} ssh key list --json   # lista em data.keys
+```
+
+```bash
+{{bin}} ssh key list --json | jq -r '.data.keys[].path'   # só os caminhos
+```
+
+```bash
+{{bin}} ssh key list --no-color   # texto sem cores
+```
+
+```bash
+{{bin}} ssh key list | grep work   # procura uma chave pelo nome
+```
+
+### `{{bin}} ssh key create`
+
+Cria um par Ed25519 em `~/.ssh` com o nome escolhido.
+
+#### Sintaxe
+
+```bash
+{{bin}} ssh key create --name <name> [--no-passphrase]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--name` `<name>` | – | texto | – | sim | M, W | Nome do par em `~/.ssh`: até 64 letras, dígitos, hífen ou sublinhado. |
+| `--no-passphrase` | – | flag | `false` | não | M, W | Cria a chave privada sem senha. Sem esta option, o `ssh-keygen` pede a senha no terminal. |
+
+#### Saída
+
+Texto: o caminho da chave pública e a impressão digital. Com `--json`, `data.publicKey` e `data.fingerprint`.
+
+#### Efeitos persistentes
+
+Cria `~/.ssh` com modo 0700 quando falta e grava `~/.ssh/<name>` e `~/.ssh/<name>.pub` por link exclusivo, sem sobrescrever arquivo existente.
+
+#### Permissões
+
+Terminal para digitar a senha, salvo com `--no-passphrase`.
+
+#### Recusas e exit codes
+
+Nome inválido, par já existente, ou senha pedida sem terminal ou com `--json`: `USAGE` (2). `ssh-keygen` que não termina a geração: `CREDENTIALS` (4). `ssh-keygen` ausente: `NOT_FOUND` (6). Fora do macOS: `UNSUPPORTED_SYSTEM` (11). Como root: `ROOT` (12).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Nomes reservados do Windows (`con`, `nul`, `com1` e similares) são recusados para manter o par portável. Não adiciona a chave ao `ssh-agent` nem ao Keychain.
+
+#### Exemplos
+
+```bash
+{{bin}} ssh key create --name work   # pede a senha no terminal
+```
+
+```bash
+{{bin}} ssh key create --name ci --no-passphrase   # chave sem senha para automação
+```
+
+```bash
+{{bin}} ssh key create --name deploy --no-passphrase --json   # caminho e impressão digital em JSON
+```
+
+```bash
+{{bin}} ssh key create --name github_pessoal   # nome com sublinhado
+```
+
+```bash
+{{bin}} ssh key create --name vps-1 --no-passphrase && {{bin}} ssh copy-id dev@vps --key ~/.ssh/vps-1.pub   # cria e envia a chave
+```
+
+### `{{bin}} ssh copy-id`
+
+Envia a chave pública a um servidor Unix já conhecido e testa uma sessão nova só por chave.
+
+#### Sintaxe
+
+```bash
+{{bin}} ssh copy-id <target> [--key <file.pub>] [--port <port>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `target` | – | texto | – | sim | R, M, W, O, D, S | Conta e endereço do servidor, como `dev@vps`, `vps` ou `dev@[2001:db8::1]`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key` `<file.pub>` | – | texto | `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub`, `id_rsa.pub` | não | R, M, W, O, D, S | Chave pública enviada. Sem a option, a primeira chave padrão encontrada. |
+| `--port` `<port>` | – | inteiro de 1 a 65535 | `22` | não | R, M, W, O, D, S | Porta do servidor SSH. |
+
+#### Saída
+
+Texto: `Key-based access verified on <target>.` ou a orientação da falha. Com `--json`, `data` traz `target`, `port`, `publicKey`, `fingerprint`, `paired: true` e `verified`.
+
+#### Efeitos persistentes
+
+No servidor, acrescenta a chave ao `~/.ssh/authorized_keys` uma única vez, com `umask 077` e trava de arquivo, sem o comentário local. Nada muda no Mac.
+
+#### Permissões
+
+A primeira conexão usa a senha do servidor, digitada no terminal. Sem terminal ou com `--json`, roda em `BatchMode` e só funciona com outra chave já aceita.
+
+#### Recusas e exit codes
+
+Destino ou porta inválidos, ou `--key` sem arquivo `.pub`: `USAGE` (2). Cliente OpenSSH ausente: `NOT_FOUND` (6). Envio recusado, host fora do `known_hosts` ou teste que não confirma a chave: `PARTIAL` (10). Fora do macOS: `UNSUPPORTED_SYSTEM` (11). Como root: `ROOT` (12).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Exige a chave do host em `known_hosts` (`StrictHostKeyChecking=yes`): confirme a impressão digital por um canal confiável antes. O teste só passa quando o servidor aceita a chave escolhida, lida da saída detalhada. O servidor precisa de `sh`, `awk` e `flock`.
+
+#### Exemplos
+
+```bash
+{{bin}} ssh copy-id dev@vps   # envia a chave padrão e testa
+```
+
+```bash
+{{bin}} ssh copy-id dev@vps --key ~/.ssh/work.pub --port 2222   # chave e porta escolhidas
+```
+
+```bash
+{{bin}} ssh copy-id deploy@192.0.2.10 --json   # resultado em JSON
+```
+
+```bash
+{{bin}} ssh copy-id vps --key ~/.ssh/ci.pub   # usa o usuário do ssh_config
+```
+
+```bash
+{{bin}} ssh copy-id dev@vps && {{bin}} ssh test dev@vps   # envia e confere de novo
+```
+
+### `{{bin}} ssh test`
+
+Testa uma conexão só por chave, sem pedir senha.
+
+#### Sintaxe
+
+```bash
+{{bin}} ssh test <target> [--key <file.pub>] [--port <port>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `target` | – | texto | – | sim | M, W | Conta e endereço do servidor, como `dev@vps`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key` `<file.pub>` | – | texto | – | não | M, W | Chave pública da identidade testada. Sem a option, o teste usa as identidades do `ssh_config` e do `ssh-agent`. |
+| `--port` `<port>` | – | inteiro de 1 a 65535 | `22` | não | M, W | Porta do servidor SSH. |
+
+#### Saída
+
+Texto: `Key-based access verified on <target>.` ou a orientação da falha. Com `--json`, `data` traz `target`, `port`, `publicKey`, `fingerprint`, `paired: false` e `verified`.
+
+#### Efeitos persistentes
+
+Nenhum. Roda `true` no servidor e sai.
+
+#### Permissões
+
+Conta comum com o OpenSSH no `PATH`. Não pede senha (`BatchMode=yes`).
+
+#### Recusas e exit codes
+
+Destino ou porta inválidos, ou `--key` sem arquivo `.pub`: `USAGE` (2). Cliente OpenSSH ausente: `NOT_FOUND` (6). Sessão recusada ou chave não confirmada: `PARTIAL` (10). Fora do macOS: `UNSUPPORTED_SYSTEM` (11). Como root: `ROOT` (12).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Timeout de conexão de 10 segundos. Encaminhamentos e agente ficam desligados no teste.
+
+#### Exemplos
+
+```bash
+{{bin}} ssh test dev@vps --key ~/.ssh/work.pub   # confere uma chave específica
+```
+
+```bash
+{{bin}} ssh test dev@vps   # usa as identidades do ssh_config
+```
+
+```bash
+{{bin}} ssh test dev@vps --port 2222 --json   # porta alternativa com JSON
+```
+
+```bash
+{{bin}} ssh test deploy@192.0.2.10 --key ~/.ssh/ci.pub   # chave de automação
+```
+
+```bash
+{{bin}} ssh test dev@vps || {{bin}} ssh copy-id dev@vps   # envia a chave quando o teste falha
+```
+
+### `{{bin}} about`
+
+Mostra versão, executável, runtime, plataforma e créditos deste binário.
+
+#### Sintaxe
+
+```bash
+{{bin}} about [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: título, descrição e as tabelas `Binary`, `Project` e `Credits`. Com `--json`, `data` traz `bin`, `title`, `version`, `description`, `author`, `site`, `repository`, `license`, `executable`, `runtime`, `platform`, `system`, `pid`, `dataDir` e `credits`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Conta comum.
+
+#### Recusas e exit codes
+
+Nenhuma recusa própria; sai com `SUCCESS` (0).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+`platform` mostra `darwin` e a arquitetura. Para o detalhe do sistema, use `system`.
+
+#### Exemplos
+
+```bash
+{{bin}} about   # versão, executável e créditos
+```
+
+```bash
+{{bin}} about --json   # identidade completa para um agente
+```
+
+```bash
+{{bin}} about --json | jq -r '.data.executable'   # caminho do binário em uso
+```
+
+```bash
+{{bin}} about --json | jq -r '.data.version'   # versão para comparar com a release
+```
+
+```bash
+{{bin}} about | grep -i credit -A 10   # só os créditos
+```
+
+### `{{bin}} config`
+
+Agrupa as preferências de `~/.setupvibe/settings.json` e o arquivo de respostas para outra máquina.
+
+#### Sintaxe
+
+```bash
+{{bin}} config <list|get|set|unset|path|schema|export|import> [args]
+```
+
+#### Argumentos e options
+
+Grupo sem ação própria. Sem subcommand, imprime a ajuda e sai com `USAGE` (2); com `--json`, a ajuda vem no envelope de erro.
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Depende do subcommand.
+
+#### Efeitos persistentes
+
+`set`, `unset` e `import` gravam `settings.json` com modo 0600; `export` grava o arquivo pedido.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Subcommand ausente ou inválido: `USAGE` (2). JSON inválido em `settings.json`: `CONFIG` (3). Falha de leitura ou escrita: `PERMISSION` (7). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Segredos não vão para `settings.json`; use `credentials`. As chaves usam notação com ponto e estão em [configuration.md](configuration.md).
+
+#### Exemplos
+
+```bash
+{{bin}} config list   # todas as chaves com o valor efetivo
+```
+
+```bash
+{{bin}} config get tui.theme   # valor de uma chave
+```
+
+```bash
+{{bin}} config set tui.language en   # grava uma preferência
+```
+
+```bash
+{{bin}} config export setupvibe.json   # grava a seleção para outro Mac
+```
+
+```bash
+{{bin}} config import setupvibe.json --dry-run   # confere o arquivo antes de instalar
+```
+
+### `{{bin}} config list`
+
+Lista todas as chaves com o valor efetivo, juntando o arquivo e os padrões.
+
+#### Sintaxe
+
+```bash
+{{bin}} config list [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: o caminho do arquivo e a tabela `key value`. Com `--json`, `data` traz `file`, `exists` e `values`.
+
+#### Efeitos persistentes
+
+Nenhum. Não cria o arquivo.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+ JSON inválido em `settings.json`: `CONFIG` (3). Falha de leitura ou escrita: `PERMISSION` (7). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O alias `ls` tem o mesmo efeito. `exists` indica se o arquivo já foi criado.
+
+#### Exemplos
+
+```bash
+{{bin}} config list   # todas as chaves efetivas
+```
+
+```bash
+{{bin}} config list --json   # objeto values para um script
+```
+
+```bash
+{{bin}} config list | grep tui   # só as preferências da TUI
+```
+
+```bash
+{{bin}} config list --json | jq -r '.data.values["output.format"]'   # formato de saída efetivo
+```
+
+```bash
+{{bin}} config ls --json | jq '.data.exists'   # confere se settings.json existe
+```
+
+### `{{bin}} config get`
+
+Mostra o valor efetivo de uma chave.
+
+#### Sintaxe
+
+```bash
+{{bin}} config get <key> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto | – | sim | R, M, W, L, O, D, S | Chave em notação com ponto, como `output.format`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: o valor; textos sem aspas, números, booleanos e objetos em JSON. Com `--json`, `data` traz `key` e `value`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Chave ausente: `CONFIG` (3), com a dica de usar `config schema`. JSON inválido em `settings.json`: `CONFIG` (3). Falha de leitura ou escrita: `PERMISSION` (7). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Devolve o padrão quando a chave não está gravada, sem distinguir um do outro.
+
+#### Exemplos
+
+```bash
+{{bin}} config get output.format   # formato de saída efetivo
+```
+
+```bash
+{{bin}} config get tui.theme   # paleta da TUI
+```
+
+```bash
+{{bin}} config get tui.initialTab --json   # chave e valor em JSON
+```
+
+```bash
+{{bin}} config get shell.agentAliases   # confere os aliases de agentes
+```
+
+```bash
+{{bin}} config get telemetry.enabled   # confere a telemetria
+```
+
+### `{{bin}} config set`
+
+Grava um valor em `settings.json`, convertido pelo tipo do schema.
+
+#### Sintaxe
+
+```bash
+{{bin}} config set <key> <value> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto | – | sim | R, M, W, L, O, D, S | Chave em notação com ponto. |
+| `value` | – | texto | – | sim | R, M, W, L, O, D, S | Valor em texto. Booleanos aceitam true/false, yes/no, 1/0 e on/off. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: a confirmação com o valor convertido e um aviso quando a chave está fora do schema. Com `--json`, `data` traz `key`, `value`, `file` e `unknownKey`.
+
+#### Efeitos persistentes
+
+Cria ou atualiza `settings.json` com modo 0600. Chave fora do schema é gravada como texto.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Valor fora do tipo ou da lista aceita: `CONFIG` (3). JSON inválido em `settings.json`: `CONFIG` (3). Falha de leitura ou escrita: `PERMISSION` (7). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Depois de mudar `shell.agentAliases`, rode `shell apply`. `output.format json` muda o formato padrão de todos os commands.
+
+#### Exemplos
+
+```bash
+{{bin}} config set output.format json   # passa a usar JSON por padrão
+```
+
+```bash
+{{bin}} config set output.colors false   # desliga as cores no texto
+```
+
+```bash
+{{bin}} config set tui.theme day   # troca a paleta da TUI
+```
+
+```bash
+{{bin}} config set tui.initialTab doctor   # a TUI passa a abrir no Doctor
+```
+
+```bash
+{{bin}} config set shell.agentAliases false --json   # tira os aliases de agentes no próximo shell apply
+```
+
+### `{{bin}} config unset`
+
+Remove uma chave do arquivo; ela volta ao padrão, quando há um.
+
+#### Sintaxe
+
+```bash
+{{bin}} config unset <key> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto | – | sim | R, M, W, L, O, D, S | Chave em notação com ponto. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: a confirmação ou o aviso de que a chave não estava gravada. Com `--json`, `data` traz `key` e `removed`.
+
+#### Efeitos persistentes
+
+Reescreve `settings.json` só quando algo sai.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+ JSON inválido em `settings.json`: `CONFIG` (3). Falha de leitura ou escrita: `PERMISSION` (7). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O alias `rm` tem o mesmo efeito. Chave ausente não é erro: sai com 0 e `removed: false`.
+
+#### Exemplos
+
+```bash
+{{bin}} config unset telemetry.enabled   # volta ao padrão
+```
+
+```bash
+{{bin}} config unset output.format   # volta ao texto por padrão
+```
+
+```bash
+{{bin}} config unset tui.theme --json   # confirma a remoção em JSON
+```
+
+```bash
+{{bin}} config unset tui.initialTab   # a TUI volta a abrir no Início
+```
+
+```bash
+{{bin}} config unset shell.agentAliases && {{bin}} shell apply   # volta aos aliases padrão e reaplica
+```
+
+### `{{bin}} config path`
+
+Imprime a pasta de dados e os caminhos dos arquivos.
+
+#### Sintaxe
+
+```bash
+{{bin}} config path [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: a tabela com `Directory`, `settings.json`, `credentials.json` e `master.key`. Com `--json`, `data` traz `base`, `settings`, `credentials` e `masterKey`.
+
+#### Efeitos persistentes
+
+Nenhum. Não cria a pasta.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Nenhuma recusa própria.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Com `SETUPVIBE_HOME`, os caminhos apontam para a pasta alternativa.
+
+#### Exemplos
+
+```bash
+{{bin}} config path   # pasta de estado e arquivos
+```
+
+```bash
+{{bin}} config path --json   # caminhos para um script
+```
+
+```bash
+SETUPVIBE_HOME=/tmp/sv {{bin}} config path   # confere a pasta alternativa
+```
+
+```bash
+{{bin}} config path --json | jq -r '.data.settings'   # caminho do settings.json
+```
+
+```bash
+{{bin}} config path --json | jq -r '.data.masterKey'   # caminho da chave mestra
+```
+
+### `{{bin}} config schema`
+
+Lista as chaves conhecidas com tipo, padrão e descrição.
+
+#### Sintaxe
+
+```bash
+{{bin}} config schema [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: a tabela com chave, descrição, tipo e padrão. Com `--json`, `data.keys`, cada uma com `key`, `type`, `default`, `description` e `values` quando é enum.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Nenhuma recusa própria.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+`tui.initialTab` aceita `wsl` e `qemu`, que no macOS abrem o Início.
+
+#### Exemplos
+
+```bash
+{{bin}} config schema   # todas as chaves conhecidas
+```
+
+```bash
+{{bin}} config schema --json   # schema completo para validação
+```
+
+```bash
+{{bin}} config schema | grep -A 1 output.format   # detalhe de uma chave
+```
+
+```bash
+{{bin}} config schema --json | jq -r '.data.keys[].key'   # só os nomes das chaves
+```
+
+```bash
+{{bin}} config schema | grep enum   # chaves com lista fechada
+```
+
+### `{{bin}} config export`
+
+Grava a seleção e a identidade num arquivo de respostas para `config import` e `auto --config`.
+
+#### Sintaxe
+
+```bash
+{{bin}} config export [file] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | texto | stdout | não | R, M, W, O, D, S | Arquivo de saída. Sem ele, o JSON sai no stdout. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Sem arquivo, o JSON das respostas. Com arquivo, a confirmação com o número de itens. `data` traz `schemaVersion`, `edition`, `user` e `git` quando existem, `profile`, `only` e `timezone` quando existe.
+
+#### Efeitos persistentes
+
+Cria o arquivo pedido. Não altera a máquina.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Falha ao gravar o arquivo: `GENERIC_ERROR` (1) com o motivo.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O arquivo não leva segredos. `profile` sai como `none` e `only` traz os IDs da seleção.
+
+#### Exemplos
+
+```bash
+{{bin}} config export   # JSON no stdout
+```
+
+```bash
+{{bin}} config export setupvibe.json   # grava o arquivo de respostas
+```
+
+```bash
+{{bin}} config export setupvibe.json --json   # confirmação em JSON
+```
+
+```bash
+{{bin}} config export | jq '.only'   # IDs da seleção
+```
+
+```bash
+{{bin}} config export ~/Desktop/mac.json && scp ~/Desktop/mac.json outro-mac:   # leva a seleção para outro Mac
+```
+
+### `{{bin}} config import`
+
+Instala os itens e a identidade do Git de um arquivo exportado em outra máquina.
+
+#### Sintaxe
+
+```bash
+{{bin}} config import <file> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | texto | – | sim | R, M, W, O, D, S | Arquivo de respostas de `config export`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Mostra o plano sem alterar a máquina. |
+| `--confirm-security` | – | flag | `false` | não | R, M, W, O, D, S | Confirma as mudanças de firewall, fail2ban e SSH do módulo de segurança. Aceita pelo parser. Sem efeito no macOS, que não tem esse módulo. |
+
+#### Saída
+
+Texto: cada etapa e, na execução, o caminho do log. Com `--json`, `data` traz `dryRun`, `items`, `skipped`, `log`, `results` e `checks` quando uma verificação falha.
+
+#### Efeitos persistentes
+
+Instala os itens do arquivo, grava a identidade com `git config --global` e atualiza `selection.json`.
+
+#### Permissões
+
+Conta comum com `init` concluído. Usa sudo quando o método exige.
+
+#### Recusas e exit codes
+
+JSON inválido ou arquivo com segredo: `USAGE` (2). Sem `init`: `CONFIG` (3). Etapa com falha: `PARTIAL` (10). Sistema que o inventário não reconhece: `UNSUPPORTED_SYSTEM` (11). sudo que pede senha sem terminal: `SUDO_PASSWORD` (13).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Campos `tailscaleAuthKey`, `ghToken`, `token` ou `swarmToken` são recusados. IDs que não existem no inventário do macOS ficam em `skipped`.
+
+#### Exemplos
+
+```bash
+{{bin}} config import setupvibe.json --dry-run   # confere o arquivo sem instalar
+```
+
+```bash
+{{bin}} config import setupvibe.json   # instala a seleção do arquivo
+```
+
+```bash
+{{bin}} config import setupvibe.json --json   # resultado em JSON
+```
+
+```bash
+{{bin}} config import setupvibe.json --confirm-security --dry-run   # option aceita, sem efeito no macOS
+```
+
+```bash
+{{bin}} config import ~/Desktop/mac.json --dry-run --json   # plano em JSON de um arquivo na Mesa
+```
+
+### `{{bin}} credentials`
+
+Agrupa o cofre de segredos cifrado com AES-256-GCM em `~/.setupvibe/credentials.json`.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials <set|get|list|remove|status|clear|rotate-key> [args]
+```
+
+#### Argumentos e options
+
+Grupo sem ação própria. Sem subcommand, imprime a ajuda e sai com `USAGE` (2); com `--json`, a ajuda vem no envelope de erro.
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Depende do subcommand. Nenhum devolve o valor completo sem `--reveal`.
+
+#### Efeitos persistentes
+
+Grava `credentials.json` e `master.key` com modo 0600.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Subcommand ausente ou inválido: `USAGE` (2). Cofre ilegível ou chave mestra errada: `CREDENTIALS` (4). Sem permissão no sistema de arquivos: `PERMISSION` (7). Ctrl+C: `INTERRUPTED` (130). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O alias `cred` tem o mesmo efeito. A chave vem de `SETUPVIBE_MASTER_KEY` ou de `master.key`; o Keychain do macOS não é usado.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials status   # arquivo, origem da chave e contagem
+```
+
+```bash
+{{bin}} credentials list   # nomes salvos
+```
+
+```bash
+printf '%s\n' "$TS_KEY" | {{bin}} credentials set tailscale.authkey --stdin   # grava uma credencial pelo pipe
+```
+
+```bash
+{{bin}} credentials get tailscale.authkey   # valor mascarado
+```
+
+```bash
+{{bin}} cred list --json   # alias com saída JSON
+```
+
+### `{{bin}} credentials set`
+
+Grava ou troca uma credencial; o valor é lido sem eco ou do stdin.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials set <name> [--stdin]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, W, L, O, D, S | Nome da credencial: letras minúsculas, dígitos, ponto, hífen e sublinhado, como `tailscale.authkey`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--stdin` | – | flag | `false` | não | R, M, W, L, O, D, S | Lê o valor da primeira linha do stdin, mesmo num terminal. |
+
+#### Saída
+
+Texto: a confirmação com o caminho do cofre. Com `--json`, `data` traz `name`, `file` e `saved`.
+
+#### Efeitos persistentes
+
+Cria ou atualiza `credentials.json`; cria `master.key` na primeira gravação quando não há chave no ambiente.
+
+#### Permissões
+
+Terminal para digitar sem eco; sem terminal ou com `--stdin`, lê a primeira linha do stdin.
+
+#### Recusas e exit codes
+
+Nome inválido ou valor vazio: `USAGE` (2). Falha ao preparar a pasta do cofre: `CONFIG` (3). Cofre ilegível ou chave mestra errada: `CREDENTIALS` (4). Sem permissão no sistema de arquivos: `PERMISSION` (7). Ctrl+C: `INTERRUPTED` (130). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Não aceita o valor como argumento, para mantê-lo fora do histórico. Uma credencial por execução.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials set tailscale.authkey   # digita o valor sem eco
+```
+
+```bash
+printf '%s\n' "$TS_KEY" | {{bin}} credentials set tailscale.authkey --stdin   # valor pelo pipe
+```
+
+```bash
+pbpaste | {{bin}} credentials set openai.api_key --stdin   # valor da área de transferência do macOS
+```
+
+```bash
+{{bin}} credentials set github.token --stdin < token.txt   # valor de um arquivo
+```
+
+```bash
+printf '%s\n' "$TS_KEY" | {{bin}} credentials set tailscale.authkey --stdin --json   # confirmação em JSON
+```
+
+### `{{bin}} credentials get`
+
+Mostra uma credencial mascarada; `--reveal` mostra o valor completo.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials get <name> [--reveal] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, W, L, O, D, S | Nome da credencial. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | flag | `false` | não | R, M, W, L, O, D, S | Imprime o valor completo. Em `--json`, o campo vira `value`. |
+
+#### Saída
+
+Sem `--reveal`, o texto com a máscara e `data` com `name`, `masked` e `length`. Com `--reveal`, o valor e `data` com `name` e `value`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Conta comum. Com `--reveal`, o valor aparece no terminal e no histórico de saída.
+
+#### Recusas e exit codes
+
+Nome inválido: `USAGE` (2). Credencial ausente: `CREDENTIALS` (4). Cofre ilegível ou chave mestra errada: `CREDENTIALS` (4). Sem permissão no sistema de arquivos: `PERMISSION` (7). Ctrl+C: `INTERRUPTED` (130). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Sem option para copiar para a área de transferência; use um pipe para `pbcopy`.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials get tailscale.authkey   # valor mascarado
+```
+
+```bash
+{{bin}} credentials get tailscale.authkey --json   # máscara e tamanho em JSON
+```
+
+```bash
+{{bin}} credentials get openai.api_key --reveal   # valor completo no terminal
+```
+
+```bash
+{{bin}} credentials get openai.api_key --reveal --json | jq -r '.data.value' | pbcopy   # copia o valor sem mostrar
+```
+
+```bash
+{{bin}} credentials get github.token || echo ausente   # trata a falta num script
+```
+
+### `{{bin}} credentials list`
+
+Lista os nomes salvos, sem valores.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials list [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: um nome por linha ou o aviso de cofre vazio. Com `--json`, `data` traz `count` e `names`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+ Cofre ilegível ou chave mestra errada: `CREDENTIALS` (4). Sem permissão no sistema de arquivos: `PERMISSION` (7). Ctrl+C: `INTERRUPTED` (130). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O alias `ls` tem o mesmo efeito. Cofre ausente devolve lista vazia e 0.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials list   # nomes salvos
+```
+
+```bash
+{{bin}} credentials list --json   # contagem e nomes
+```
+
+```bash
+{{bin}} credentials ls   # alias ls
+```
+
+```bash
+{{bin}} credentials list --json | jq -r '.data.names[]'   # um nome por linha
+```
+
+```bash
+{{bin}} credentials list | grep tailscale   # procura um nome
+```
+
+### `{{bin}} credentials remove`
+
+Remove uma credencial do cofre.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials remove <name> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | R, M, W, L, O, D, S | Nome da credencial. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: a confirmação ou o aviso de que a credencial não existia. Com `--json`, `data` traz `name` e `removed`.
+
+#### Efeitos persistentes
+
+Reescreve `credentials.json` sem a credencial.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Nome inválido: `USAGE` (2). Falha ao preparar a pasta do cofre: `CONFIG` (3). Cofre ilegível ou chave mestra errada: `CREDENTIALS` (4). Sem permissão no sistema de arquivos: `PERMISSION` (7). Ctrl+C: `INTERRUPTED` (130). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O alias `rm` tem o mesmo efeito. Nome ausente sai com 0 e `removed: false`.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials remove tailscale.authkey   # remove a chave de ingresso
+```
+
+```bash
+{{bin}} credentials remove openai.api_key --json   # confirmação em JSON
+```
+
+```bash
+{{bin}} credentials rm github.token   # alias rm
+```
+
+```bash
+{{bin}} credentials remove nao.existe --json   # nome ausente devolve removed: false e sai com 0
+```
+
+```bash
+{{bin}} credentials remove tailscale.authkey && {{bin}} credentials list   # remove e confere
+```
+
+### `{{bin}} credentials status`
+
+Mostra o arquivo, a origem da chave mestra e o número de credenciais.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials status [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: a tabela com `File`, `Cipher`, `Master key` e `Credentials`, seguida dos nomes. Com `--json`, `data` traz `file`, `exists`, `masterKeySource`, `count`, `names`, `masterKeyVariable` e `algorithm`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Nenhuma recusa própria. Um cofre ilegível aparece como lista vazia, sem apagar nada.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+`masterKeySource` é `env`, `file` ou `none`. Não decifra os valores.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials status   # arquivo, cifra e chave
+```
+
+```bash
+{{bin}} credentials status --json   # estado completo em JSON
+```
+
+```bash
+{{bin}} credentials status --json | jq -r '.data.masterKeySource'   # origem da chave mestra
+```
+
+```bash
+SETUPVIBE_MASTER_KEY=$(openssl rand -hex 32) {{bin}} credentials status   # confere a chave vinda do ambiente
+```
+
+```bash
+{{bin}} credentials status --json | jq '.data.count'   # número de credenciais
+```
+
+### `{{bin}} credentials clear`
+
+Apaga `credentials.json` inteiro e mantém `master.key`.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials clear [--yes]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | sem confirmação interativa | R, M, W, L, O, D, S | Pula a confirmação. |
+
+#### Saída
+
+Texto: a confirmação ou o aviso de que não havia cofre. Com `--json`, `data` traz `file` e `deleted`.
+
+#### Efeitos persistentes
+
+Apaga o cofre cifrado. A chave mestra e os outros arquivos ficam.
+
+#### Permissões
+
+No terminal, pede confirmação. Sem terminal e sem `--yes`, trata a resposta como negativa.
+
+#### Recusas e exit codes
+
+Resposta negativa ou falta de `--yes` fora de um terminal: `INTERRUPTED` (130). Cofre ilegível ou chave mestra errada: `CREDENTIALS` (4). Sem permissão no sistema de arquivos: `PERMISSION` (7). Ctrl+C: `INTERRUPTED` (130). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Não há como desfazer; exporte os valores antes, se precisar.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials clear   # pede confirmação
+```
+
+```bash
+{{bin}} credentials clear --yes   # apaga sem perguntar
+```
+
+```bash
+{{bin}} credentials clear -y --json   # confirmação em JSON
+```
+
+```bash
+{{bin}} credentials clear --yes && {{bin}} credentials status   # apaga e confere
+```
+
+```bash
+{{bin}} credentials list && {{bin}} credentials clear   # revê os nomes antes de apagar
+```
+
+### `{{bin}} credentials rotate-key`
+
+Cifra o cofre de novo com uma chave mestra nova e grava `master.key` com modo 0600.
+
+#### Sintaxe
+
+```bash
+{{bin}} credentials rotate-key [--from-env]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--from-env` | – | flag | `false` | não | R, M, W, L, O, D, S | Usa `SETUPVIBE_MASTER_KEY` (64 caracteres hexadecimais) como chave nova e lê a atual de `master.key`. |
+
+#### Saída
+
+Texto: a confirmação. Com `--json`, `data` traz `rotated` e `source` (`env` ou `file`).
+
+#### Efeitos persistentes
+
+Troca `master.key` e cifra `credentials.json` de novo.
+
+#### Permissões
+
+Nenhuma além da conta comum.
+
+#### Recusas e exit codes
+
+Cofre ausente, ou variável ausente ou malformada: `CREDENTIALS` (4). Cofre ilegível ou chave mestra errada: `CREDENTIALS` (4). Sem permissão no sistema de arquivos: `PERMISSION` (7). Ctrl+C: `INTERRUPTED` (130). Arquivo removido durante o acesso: `NOT_FOUND` (6).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Sem `--from-env`, a chave nova é aleatória; tire a variável antiga do shell. Em falha, o cofre original fica.
+
+#### Exemplos
+
+```bash
+{{bin}} credentials rotate-key   # chave aleatória nova
+```
+
+```bash
+SETUPVIBE_MASTER_KEY=$(openssl rand -hex 32) {{bin}} credentials rotate-key --from-env   # chave nova vinda do ambiente
+```
+
+```bash
+{{bin}} credentials rotate-key --json   # origem da chave em JSON
+```
+
+```bash
+{{bin}} credentials rotate-key && {{bin}} credentials status   # troca e confere
+```
+
+```bash
+{{bin}} credentials rotate-key && {{bin}} credentials list   # confere que os nomes seguem legíveis
+```
+
+### `{{bin}} mcp`
+
+Sobe o servidor Model Context Protocol por stdio, com tools, resources e prompts da edição macOS.
+
+#### Sintaxe
+
+```bash
+{{bin}} mcp [--list]
+{{bin}} mcp install [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--list` | – | flag | `false` | não | R, M, W, L, O, D, S | Lista tools, resources e prompts e sai, sem subir o servidor. |
+
+#### Saída
+
+Com `--list`, o texto com `Tools`, `Resources` e `Prompts`; com `--json`, `data` traz `name`, `version`, `tools`, `resources` e `prompts`. Sem `--list`, o processo fala JSON-RPC no stdin e no stdout até o cliente fechar.
+
+#### Efeitos persistentes
+
+Nenhum ao subir. As tools gravam o que os commands equivalentes gravam.
+
+#### Permissões
+
+As do binário. Roda em qualquer sistema, porque não passa pela verificação de início; as tools da edição recusam fora do Mac.
+
+#### Recusas e exit codes
+
+Falha ao subir ou transporte perdido: `MCP` (9). Uma tool com falha devolve erro JSON-RPC sem derrubar o servidor.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Nada além de JSON-RPC vai para o stdout. O catálogo está em [mcp.md](mcp.md). Nenhuma tool devolve valor de credencial.
+
+#### Exemplos
+
+```bash
+{{bin}} mcp --list   # catálogo da edição
+```
+
+```bash
+{{bin}} mcp --list --json   # catálogo em JSON
+```
+
+```bash
+{{bin}} mcp   # sobe o servidor por stdio
+```
+
+```bash
+{{bin}} mcp --list --json | jq -r '.data.tools[].name'   # só os nomes das tools
+```
+
+```bash
+claude mcp add --scope user setupvibe -- {{bin}} mcp   # registra no Claude Code à mão
+```
+
+### `{{bin}} mcp install`
+
+Configura o servidor MCP do SetupVibe no Claude Code, no Codex e no OpenCode.
+
+#### Sintaxe
+
+```bash
+{{bin}} mcp install [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o plano sem alterar a máquina. |
+
+#### Saída
+
+Texto: cada agente configurado, os pulados e o caminho do log. Com `--json`, `data` traz `dryRun`, `skipped` e `steps` no plano; `log` e `results` na execução.
+
+#### Efeitos persistentes
+
+Claude Code: `claude mcp add --scope user`. Codex: `codex mcp add`. OpenCode: o bloco `mcp.setupvibe` em `~/.config/opencode/opencode.json`, com backup antes da primeira mudança.
+
+#### Permissões
+
+Escrita nos arquivos dos agentes. Não exige TTY.
+
+#### Recusas e exit codes
+
+Etapa com falha: `PARTIAL` (10).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+Agente não instalado é pulado. O Antigravity não entra nesta configuração. Não instala os agentes; para isso, use `install`.
+
+#### Exemplos
+
+```bash
+{{bin}} mcp install --dry-run   # mostra o que seria configurado
+```
+
+```bash
+{{bin}} mcp install   # configura os agentes encontrados
+```
+
+```bash
+{{bin}} mcp install --json   # resultado em JSON
+```
+
+```bash
+{{bin}} install claude-code && {{bin}} mcp install   # instala o Claude Code e registra o servidor
+```
+
+```bash
+{{bin}} mcp install && claude mcp get setupvibe   # configura e confere no Claude Code
+```
+
+### `{{bin}} docs`
+
+Imprime a documentação embutida, inteira ou por tópico. Tem o mesmo efeito de `--skill`.
+
+#### Sintaxe
+
+```bash
+{{bin}} docs [topic] [--lang <language>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | tudo | não | R, M, W, L, O, D, S | Tópico desejado. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG` / locale | não | R, M, W, L, O, D, S | Idioma da documentação; segue `SETUPVIBE_LANG` e depois `LANG`. |
+
+#### Saída
+
+Texto: o Markdown. Com `--json`, `data` traz `topic` (`all` sem argumento) e `markdown`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Conta comum. Roda em qualquer sistema.
+
+#### Recusas e exit codes
+
+Tópico ou idioma fora da lista: `USAGE` (2).
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+`inventory` gera a lista do inventário do macOS; `reference` traz só a referência do registro. O texto embutido acompanha a versão do binário.
+
+#### Exemplos
+
+```bash
+{{bin}} docs   # documentação inteira
+```
+
+```bash
+{{bin}} docs cli   # referência dos commands
+```
+
+```bash
+{{bin}} docs inventory --lang en   # inventário em inglês
+```
+
+```bash
+{{bin}} docs troubleshooting   # guia de diagnóstico
+```
+
+```bash
+{{bin}} docs mcp --json | jq -r '.data.markdown'   # Markdown do MCP para um agente
+```
+
+### `{{bin}} doctor`
+
+Confere o kit nativo do macOS, o ambiente e a sessão do Tailscale. Com `--fix`, repara as unidades com reparo.
+
+#### Sintaxe
+
+```bash
+{{bin}} doctor [--fix] [--allow-elevation] [--non-interactive] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, O, D, S | Com `--fix`, só mostra o plano de reparo. |
+| `--non-interactive` | – | flag | `false` | não | M, W | Não abre diálogos, como a janela do `xcode-select --install`. |
+| `--yes` | – | flag | `false` | não | M, W | Aceita pelo parser. Sem efeito no `doctor` do macOS nesta versão. |
+| `--allow-elevation` | – | flag | `false` | não | M, W | Com `--fix`, permite os reparos que usam sudo: Command Line Tools, Homebrew e Tailscale. |
+| `--fix` | – | flag | `false` | não | R, M, W, O, D, S | Aplica os reparos suportados e confere de novo. |
+
+#### Saída
+
+O mesmo formato do `init`, com `action: "doctor"`: uma linha por unidade com `✓` ou `·`, o detalhe e a ação. Com `--json`, `data` traz `code`, `provider: "native"`, `target`, `dryRun`, `ready`, `items`, `steps`, `findings` e `nextAction`.
+
+#### Efeitos persistentes
+
+Sem `--fix`, nenhum. Com `--fix`, os mesmos reparos do `init` sob a trava `run.lock`, e grava `nativeHost` em `config.json`.
+
+#### Permissões
+
+Conta comum. Os reparos de sistema exigem `--allow-elevation` e sudo.
+
+#### Recusas e exit codes
+
+Sem `--fix`, uma unidade pendente faz o command sair com o código dela ou com `PARTIAL` (10). `--fix` sem `--allow-elevation` numa etapa de sistema, ou sudo que pede senha sem terminal: `SUDO_PASSWORD` (13). Outra execução com a trava: `LOCKED` (30). O registro também declara `CONFIG` (3), `NETWORK_OR_API` (5), `NOT_FOUND` (6) e `REBOOT_PENDING` (20); nesta versão, as falhas de download aparecem como unidade pendente com `PARTIAL` (10) e o macOS não pede reinício.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O `doctor` do CLI e o da tool `doctor` do MCP usam as unidades nativas. A tela Doctor da TUI e a tool `health` mostram os achados compartilhados da Desktop. A sessão do Tailscale não tem reparo automático.
+
+#### Exemplos
+
+```bash
+{{bin}} doctor   # confere o kit sem alterar nada
+```
+
+```bash
+{{bin}} doctor --fix   # repara mise, Starship e o perfil do Zsh
+```
+
+```bash
+{{bin}} doctor --fix --allow-elevation   # inclui os reparos com sudo
+```
+
+```bash
+{{bin}} doctor --fix --dry-run   # plano de reparo
+```
+
+```bash
+{{bin}} doctor --json --non-interactive   # achados em JSON sem diálogos
+```
+
+### `{{bin}} completion`
+
+Imprime o script de autocompletar gerado do registro para bash, zsh, fish ou PowerShell.
+
+#### Sintaxe
+
+```bash
+{{bin}} completion <shell>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R, M, W, L, O, D, S | Shell de destino. No macOS, o padrão é o `zsh`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: o script. Com `--json`, `data` traz `shell` e `script`.
+
+#### Efeitos persistentes
+
+Nenhum. Você decide onde gravar o script.
+
+#### Permissões
+
+Conta comum. Roda em qualquer sistema.
+
+#### Recusas e exit codes
+
+Shell fora da lista: `USAGE` (2).
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+O script completa commands, subcommands e options da edição ativa.
+
+#### Exemplos
+
+```bash
+{{bin}} completion zsh > ~/.zfunc/_setupvibe   # grava a função do zsh
+```
+
+```bash
+source <({{bin}} completion zsh)   # carrega na sessão atual
+```
+
+```bash
+{{bin}} completion bash > $(brew --prefix)/etc/bash_completion.d/setupvibe   # bash do Homebrew
+```
+
+```bash
+{{bin}} completion fish > ~/.config/fish/completions/setupvibe.fish   # fish
+```
+
+```bash
+{{bin}} completion powershell --json   # script do PowerShell no envelope
+```

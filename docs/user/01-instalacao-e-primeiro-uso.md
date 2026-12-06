@@ -6,14 +6,17 @@ registrar os comandos e as versões escolhidas para reproduzir o ambiente depois
 
 O SetupVibe 2 separa o preparo em duas etapas que você pode repetir. A
 primeira instala o binário: um arquivo com versão do release e checksum
-conferido. A segunda, `setupvibe desktop init`, prepara a máquina com as dependências
-de compilação e o mise. Só depois disso os itens entram, um a um ou pelo
-`auto`.
+conferido. A segunda, `setupvibe <edição> init`, prepara a máquina com as
+dependências de compilação e o mise. Só depois disso os itens entram, um a um
+ou pelo `auto`.
 
 Neste capítulo você percorre as duas etapas num host Linux, olha a lista de
-itens antes e depois, instala o primeiro conjunto e confere o resultado. O
-Windows e o servidor têm capítulos próprios. Aqui o caminho é o de uma máquina
-de trabalho com terminal.
+itens antes e depois, instala o primeiro conjunto e confere o resultado. A
+primeira seção mostra o caminho curto da edição Remote numa VPS. As seções
+numeradas seguem a máquina de exemplo do guia, preparada com a edição Desktop:
+troque `desktop` pelo prefixo da sua edição, porque os commands são os mesmos
+em `remote`, `macos` e `omarchy`. O Windows, o WSL e o servidor têm
+capítulos próprios.
 
 ## VPS Debian ou Ubuntu
 
@@ -35,16 +38,16 @@ O binário recusa um sistema fora da lista e avisa quando a versão é anterior 
 mínima. A checagem acontece antes de qualquer alteração, em todo comando que
 mexe na máquina.
 
-| Sistema | Versão mínima | Arquiteturas |
-| --- | --- | --- |
-| Ubuntu | 24.04 | x64, arm64 |
-| Debian | 12 | x64, arm64 |
-| Mint | 22 | x64 |
-| Zorin | 18 | x64 |
-| Omarchy | 4 | x64 |
-| macOS | 12 | x64, arm64 |
-| Windows | build 22621 | x64 |
-| WSL | WSL 2 | x64, arm64 |
+| Sistema | Versão mínima | Arquiteturas | Edições |
+| --- | --- | --- | --- |
+| Ubuntu | 24.04 | x64, arm64 | `remote`, `desktop`, `server` |
+| Debian | 12 | x64, arm64 | `remote`, `desktop`, `server` |
+| Mint | 22 | x64 | `desktop` |
+| Zorin | 18 | x64 | `desktop` |
+| Omarchy | 4 | x64 | `omarchy` |
+| macOS | 12 | x64, arm64 | `macos`, `desktop` |
+| Windows cliente | build 22621 | x64 | `windows`, `wsl`, `desktop` |
+| Debian ou Ubuntu no WSL 2 | as do Debian e do Ubuntu | x64, arm64 | `remote`, `desktop` |
 
 Além do sistema, o `init` confere cinco coisas e explica cada uma quando falha:
 
@@ -58,16 +61,29 @@ Além do sistema, o `init` confere cinco coisas e explica cada uma quando falha:
 - **rede e relógio**: o `init` compara o relógio com o de um servidor HTTPS.
   Mais de cinco minutos de diferença derrubam a validação de TLS e de
   checksum.
-- **usuário**: o `init` do Desktop e do Omarchy recusa root. Numa máquina remota, crie o usuário
-  de trabalho antes, como o capítulo de servidor mostra.
+- **usuário**: o `init` do Desktop, do macOS e do Omarchy recusa root. A
+  Remote aceita root só para criar ou adotar a conta de trabalho com
+  `--user`, como na seção da VPS acima.
 
 ## Escolha da edição
 
-Abra `setupvibe` em um terminal para escolher no menu. Se preferir registrar
-a edição pelo CLI, rode `setupvibe edition set desktop`. Para uma execução
-específica, passe a edição no comando, como `setupvibe desktop init`. A edição
+Escolha pela máquina, não pelo gosto: a edição é a que roda no sistema.
+
+| Máquina | Edição |
+| --- | --- |
+| VPS ou máquina Debian e Ubuntu sem interface, ou Debian dentro do WSL 2 | `remote` |
+| Mac | `macos` |
+| PC com Windows | `windows` para o kit nativo, `wsl` para as distros |
+| Omarchy | `omarchy` |
+| Máquina já preparada com Desktop ou Server | a mesma, por compatibilidade |
+
+Abra `setupvibe` num terminal para escolher no menu. Para registrar a edição
+pelo CLI, rode `setupvibe edition set remote` (ou a sua). Para uma execução
+específica, passe a edição no comando, como `setupvibe remote init`. A edição
 Omarchy exige a pasta `/usr/share/omarchy`. Arch sem Omarchy saiu da lista de
 sistemas compatíveis.
+
+![Escolha de edição aberta com a tecla E, com a edição Desktop sugerida](../images/tui/desktop-edicao.png)
 
 ## 1. Instale o binário
 
@@ -105,6 +121,14 @@ setupvibe --version
 setupvibe 2.0.0-dev.25
 ```
 
+O instalador aceita a edição como primeiro argumento, em `--edition` ou na
+variável `SETUPVIBE_EDITION`, com os valores `remote`, `macos`, `omarchy`,
+`desktop` e `server`. Com a edição informada, ele confere o sistema antes
+de baixar: `windows` e `wsl` saem com 11 e apontam o `install.ps1`; a
+Remote exige Debian 12 ou Ubuntu 24.04 em diante; a Omarchy exige
+`/usr/share/omarchy` e x64; a macOS exige macOS 12. Os argumentos depois da
+edição vão para o binário instalado.
+
 Para instalar o mesmo binário com o link de compatibilidade
 `setupvibe-server`, passe `--edition server` ao instalador.
 
@@ -121,20 +145,24 @@ curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/promovaw
 
 No Windows, o installer é outro e grava em `%LOCALAPPDATA%\Programs\SetupVibe`.
 O capítulo [Windows e WSL](09-windows-e-wsl.md) mostra a linha completa, o
-`PATH` do usuário e o que o binário não altera no PowerShell.
+`PATH` do usuário e o kit nativo.
 
 ## 2. Abra a interface e leia o próximo passo
 
 Num terminal de verdade, o binário sem argumentos abre a TUI no **Início**.
 Sete cartões resumem os módulos: Inventário, Usuário, Doctor, Logs, Tailscale,
-Máquina e Sobre. Acima deles, o próprio produto indica o passo que resolve o
-estado atual da máquina. Numa instalação nova, o passo é concluir o `init`.
+Máquina e Sobre. As edições Windows e WSL acrescentam o cartão 8, WSL, e a
+Omarchy acrescenta o cartão 8, QEMU. Acima deles, o próprio produto indica o
+passo que resolve o estado atual da máquina. Numa instalação nova, o passo é
+concluir o `init`.
+
+![Início da TUI da edição Desktop: cartões dos módulos com o resumo de cada um e o próximo passo](../images/tui/desktop-inicio.png)
 
 As teclas que bastam na primeira sessão:
 
 | Tecla | Ação |
 | --- | --- |
-| `1` a `7` | abre o módulo do número |
+| `1` a `7` (`8` com WSL ou QEMU) | abre o módulo do número |
 | `←` `→` `↑` `↓` | move entre os cartões do Início |
 | `Enter` | abre o cartão selecionado |
 | `Esc` | volta ao Início; no Início, sai |
@@ -142,7 +170,7 @@ As teclas que bastam na primeira sessão:
 | `q` | sai |
 
 Num pipe, sem terminal interativo, o binário imprime a ajuda e sai com exit
-code 2. O comando explícito `setupvibe desktop tui` sem TTY sai com 8, `NO_TTY`. Isso
+code 2. O comando explícito `setupvibe <edição> tui` sem TTY sai com 8, `NO_TTY`. Isso
 evita que um agente ou um script aguarde entrada numa tela sem terminal.
 
 O resto do capítulo segue pelo CLI. Cada passo fica registrado num comando que
@@ -188,6 +216,8 @@ O estado explica o que fazer a seguir:
 | `system` | ○ | ◆ | já vem com o sistema, como no macOS e no Omarchy |
 | `init` | ○ | ◇ | entra pelo `init`, não pela seleção |
 | `gui` | ○ | ◌ | item gráfico, deixado de fora numa máquina sem interface |
+
+![Inventário da edição Desktop: categorias à esquerda, ferramentas e detalhes do item](../images/tui/desktop-inventario-categorias.png)
 
 O `list` usa ● para os três estados de item selecionado e ○ para todo o resto,
 o que basta quando você só quer saber se o item entrou. A TUI separa os casos
@@ -288,6 +318,10 @@ seleção tem `zsh`, `tmux`, `tpm`, `starship` ou `oh-my-zsh`. Passos que já es
 prontos aparecem como pulados. Sem `--dry-run`, a execução instala e confere
 cada item antes de gravar a seleção:
 
+![Inventário da edição Desktop com um item marcado para instalar](../images/tui/desktop-inventario.png)
+
+![Plano de instalação na edição Desktop: passos do --dry-run antes de confirmar](../images/tui/desktop-plano.png)
+
 ```bash
 setupvibe desktop install zsh starship tmux
 ```
@@ -297,6 +331,8 @@ Se o item já passa na verificação com a versão fixada, ele é pulado e o mot
 aparece na saída. Use `--force` para reinstalar. Quando existe outra cópia da ferramenta
 na máquina, o comando avisa o caminho antes de instalar a cópia do SetupVibe,
 que fica em pasta própria e não substitui a outra.
+
+![Instalação em andamento na edição Desktop, com o medidor e os passos do log](../images/tui/desktop-progresso.png)
 
 Sem o `init` concluído, o comando recusa a instalação e aponta o que falta:
 
@@ -343,6 +379,8 @@ versão fixada. Sem itens na seleção, ele confere o perfil `essencial`. O coma
 não altera nada e responde com exit code 0 quando tudo confere e 10 quando
 algum item falha. Com `--json`, a mesma informação chega no envelope que um
 script lê.
+
+![Resultado da instalação na edição Desktop, concluída](../images/tui/desktop-resultado.png)
 
 ```bash
 setupvibe desktop check

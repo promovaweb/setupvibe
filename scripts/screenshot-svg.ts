@@ -8,7 +8,9 @@ const ansi = [
 ];
 const background = "#161a20";
 const foreground = "#e3e7ed";
-const escape = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+// Reserve icons DejaVu Sans Mono lacks, drawn with the closest glyph it has, so no box appears in the PNG.
+const GLYPH_FALLBACK: Record<string, string> = { "☰": "≡", "ⓘ": "i" };
+const escape = (s: string) => s.replace(/[☰ⓘ]/g, (ch) => GLYPH_FALLBACK[ch]!).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 function color(value: RGBA, fallback: string) {
   if (value.a === 0) return fallback;

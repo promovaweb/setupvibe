@@ -1,36 +1,63 @@
-# SetupVibe Desktop
+# Guia da edição Desktop
 
-Prepare sua estação de desenvolvimento em macOS 12+, Ubuntu 24.04+, Debian 12+, Mint 22+, Zorin 18+, Windows 11 x64 (build 22621+) ou WSL. Use uma conta comum no macOS e no Linux.
+A Desktop é a edição de compatibilidade do SetupVibe 2: um catálogo único para
+macOS, Linux, Windows e WSL. Ela continua funcionando para quem já a usa. Numa
+instalação nova, confira primeiro se o seu sistema tem uma edição própria em
+[Edições](../edicoes.md#sucessora-sugerida-para-quem-usa-a-desktop). Cada passo
+traz o comando e o link para a seção da [referência da
+Desktop](../../desktop/docs/README.md), onde estão as options, a saída e os
+exit codes.
 
-## Instalar e salvar a edição
+## Requisitos
 
-Baixe o instalador da v2. `SETUPVIBE_CHANNEL` aceita `stable` (padrão) e `beta`. Para repetir a mesma instalação, fixe uma versão publicada com `SETUPVIBE_VERSION`, por exemplo `2.0.0-dev.36`. Defina a variável na chamada a `sh`.
+- macOS 12+, Ubuntu 24.04+, Debian 12+, Mint 22+, Zorin 18+, Windows 11 x64
+  (build 22621+) ou WSL.
+- Uma conta comum no macOS e no Linux. A edição recusa root.
+
+## Instalar o binário
+
+No macOS, no Linux e dentro do WSL, use o instalador `sh`. `SETUPVIBE_CHANNEL`
+aceita `stable` (padrão) e `beta`; `SETUPVIBE_VERSION` fixa uma versão
+publicada, como `2.0.0-dev.46`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh -o install.sh
+curl --proto '=https' --tlsv1.2 -fL -o install.sh https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh
 SETUPVIBE_CHANNEL=beta sh install.sh --edition desktop
+setupvibe --version
 ```
 
-O instalador confere o SHA-256 e grava o binário em `~/.local/bin` para a conta comum ou `/usr/local/bin` para root. Inclua a pasta no `PATH` se o shell não encontrar `setupvibe`.
+No Windows nativo, use o instalador para PowerShell:
 
-No Windows nativo, use o [instalador para PowerShell](../../install.ps1). O comando com `sh` serve para macOS, Linux e o ambiente convidado no WSL.
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.ps1))) --edition desktop system
+```
 
-Na conta que vai usar a ferramenta, salve a edição. A escolha persiste entre sessões. Um prefixo explícito vale apenas para aquela execução.
+O instalador confere o SHA-256 e grava o binário em `~/.local/bin` no macOS e
+no Linux, ou em `%LOCALAPPDATA%\Programs\SetupVibe` no Windows.
+
+![Ajuda do CLI Desktop com a sintaxe e os comandos da edição](../images/cli/desktop-help.png)
+
+## Salvar a edição e conferir a sucessora
+
+Salve a edição na conta que vai usar a ferramenta. `setupvibe edition` mostra
+a sucessora sugerida para o seu sistema, quando há uma. A sugestão não migra
+nada.
 
 ```bash
 setupvibe edition set desktop
 setupvibe edition
 ```
 
-![Tela Início da edição Desktop com os sete módulos e o próximo passo](../images/tui/desktop-inicio.png)
+![Escolha de edição aberta com a tecla E, com a edição Desktop sugerida](../images/tui/desktop-edicao.png)
 
-| Consultar a ajuda do CLI | Conferir a versão em Sobre |
-| --- | --- |
-| ![Ajuda do CLI Desktop com a sintaxe e os comandos da edição](../images/cli/desktop-help.png) | ![Sobre com versão, executável e créditos da edição Desktop](../images/tui/desktop-sobre.png) |
+Referência: [`edition`](../../desktop/docs/cli.md#setupvibe-edition),
+[`edition set`](../../desktop/docs/cli.md#setupvibe-edition-set),
+[como a edição é escolhida](../README.md#como-a-edição-é-escolhida).
 
-## Preparar o ambiente
+## Preparar a máquina
 
-Confira o sistema detectado e o plano de pré-requisitos. Execute `init` para instalar as dependências antes de selecionar itens individuais.
+Confira o sistema detectado e o plano de pré-requisitos. O `init` instala as
+dependências de compilação e o mise antes dos itens.
 
 ```bash
 setupvibe desktop system
@@ -38,40 +65,40 @@ setupvibe desktop init --dry-run
 setupvibe desktop init
 ```
 
-Para instalar um conjunto de ferramentas, confira o perfil `essencial` e aplique a seleção. Em um terminal interativo, abra a TUI para acompanhar os itens e consultar os logs.
+Referência: [`system`](../../desktop/docs/cli.md#bin-system),
+[`init`](../../desktop/docs/cli.md#bin-init).
+
+## Instalar as ferramentas
+
+Confira o perfil `essencial` e aplique. Para escolher item por item, consulte
+a lista, instale e confira a versão fixada.
 
 ```bash
 setupvibe desktop auto --profile essencial --dry-run
 setupvibe desktop auto --profile essencial
-setupvibe desktop tui --tab inventory
-```
-
-![Inventário Desktop filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/desktop-inventario.png)
-
-| Ver as teclas do Inventário | Conferir o plano |
-| --- | --- |
-| ![Ajuda do Inventário com as teclas de seleção, filtro e navegação](../images/tui/desktop-ajuda.png) | ![Plano de instalação com os passos previstos e a tecla de confirmação](../images/tui/desktop-plano.png) |
-
-| Acompanhar os passos | Conferir o resultado |
-| --- | --- |
-| ![Instalação em andamento com barra de progresso e o primeiro passo registrado](../images/tui/desktop-progresso.png) | ![Instalação concluída com a contagem de passos e os últimos eventos](../images/tui/desktop-resultado.png) |
-
-## Escolher itens, configurar o shell e consultar contas
-
-Consulte a lista da edição antes de instalar. `check` compara o binário encontrado com a versão fixada. `update` usa as versões da lista embutida.
-
-```bash
 setupvibe desktop list
 setupvibe desktop install node --dry-run
 setupvibe desktop install node
 setupvibe desktop check node
-setupvibe desktop update --dry-run
-setupvibe desktop remove node --dry-run
 ```
 
 ![Lista de ferramentas da edição Desktop com versões e estados por categoria](../images/cli/desktop-list.png)
 
-Confira os arquivos de shell no plano e aplique os blocos desejados. Reabra o terminal para carregar o ambiente. Use `shell remove --dry-run` para ver quais blocos podem sair.
+![Inventário da edição Desktop com um item marcado para instalar](../images/tui/desktop-inventario.png)
+
+![Plano de instalação na edição Desktop: passos do --dry-run antes de confirmar](../images/tui/desktop-plano.png)
+
+![Resultado da instalação na edição Desktop, concluída](../images/tui/desktop-resultado.png)
+
+Referência: [`auto`](../../desktop/docs/cli.md#bin-auto),
+[`list`](../../desktop/docs/cli.md#bin-list),
+[`install`](../../desktop/docs/cli.md#bin-install),
+[`check`](../../desktop/docs/cli.md#bin-check).
+
+## Configurar o shell
+
+Confira os arquivos no plano e aplique. Reabra o terminal para carregar o
+ambiente. `shell remove --dry-run` mostra os blocos que podem sair.
 
 ```bash
 setupvibe desktop shell apply --dry-run
@@ -80,7 +107,13 @@ setupvibe desktop shell apply
 
 ![Categoria Shell do Inventário Desktop com as ferramentas e versões disponíveis](../images/tui/desktop-shell.png)
 
-No Linux, consulte a conta pelo nome. Para preparar outra conta, confira o plano de criação. A criação efetiva pede a senha local. Acrescente `--sudo` se a nova conta precisar administrar a máquina.
+Referência: [`shell apply`](../../desktop/docs/cli.md#bin-shell-apply),
+[`shell remove`](../../desktop/docs/cli.md#bin-shell-remove).
+
+## Administrar contas no Linux
+
+Consulte as contas e confira o plano de criação de outra conta. A criação
+efetiva pede a senha no terminal.
 
 ```bash
 setupvibe desktop user list
@@ -89,13 +122,14 @@ setupvibe desktop user create dev --dry-run
 
 ![Contas Linux ana e deploy com os UIDs e o checklist de permissões](../images/tui/desktop-usuarios.png)
 
-| Abrir a ficha da conta | Consultar o formulário de criação | Conferir as contas pelo CLI |
-| --- | --- | --- |
-| ![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/desktop-ficha.png) | ![Formulário Criar usuário com nome, permissão, confirmação da senha e chave pública SSH](../images/tui/desktop-criar-usuario.png) | ![Saída de user list com UID, GID, diretório e shell de cada conta](../images/cli/desktop-user-list.png) |
+Referência: [`user list`](../../desktop/docs/cli.md#bin-user-list),
+[`user create`](../../desktop/docs/cli.md#bin-user-create).
 
 ## Conferir o módulo de segurança
 
-Leia o plano para sua máquina antes de aplicar alterações de firewall ou SSH. Em Server com sessão gráfica, a aplicação pede confirmação. Para desfazer, consulte o plano de remoção baseado no estado salvo.
+Leia o plano antes de aplicar mudanças de firewall ou de SSH. Para desfazer,
+confira o plano de remoção, montado a partir do estado salvo antes da
+aplicação.
 
 ```bash
 setupvibe desktop security apply --dry-run
@@ -103,94 +137,79 @@ setupvibe desktop security apply
 setupvibe desktop security remove --dry-run
 ```
 
-![Categoria Segurança com as ferramentas de proteção disponíveis na edição Desktop](../images/tui/desktop-seguranca.png)
-
 ![Ajuda de security apply com as opções para revisar o plano](../images/cli/desktop-security.png)
 
-## Conectar agentes e manter a instalação
+![Categoria Segurança do Inventário da edição Desktop](../images/tui/desktop-seguranca.png)
 
-Confira quais clientes de agente serão configurados. Aplique o plano para registrar o servidor MCP e liste as ferramentas disponíveis.
+Referência: [`security apply`](../../desktop/docs/cli.md#bin-security-apply),
+[`security remove`](../../desktop/docs/cli.md#bin-security-remove).
+
+## Usar a TUI
+
+Em um terminal interativo, a TUI mostra o inventário, as contas, o Doctor, os
+logs, a tailnet e os recursos da máquina.
+
+```bash
+setupvibe desktop tui
+setupvibe desktop tui --tab inventory
+```
+
+![Tela Início da edição Desktop com os sete módulos e o próximo passo](../images/tui/desktop-inicio.png)
+
+![Logs da edição Desktop num terminal de 80x24 colunas](../images/tui/desktop-80x24.png)
+
+Referência: [`tui`](../../desktop/docs/cli.md#bin-tui), [telas e
+teclas](../../desktop/docs/tui.md).
+
+## Conectar agentes
+
+Configure o servidor MCP nos clientes encontrados. O `skill` executa o CLI de
+skills da Vercel fixado no catálogo, com os argumentos dele depois de `--`.
 
 ```bash
 setupvibe desktop mcp install --dry-run
 setupvibe desktop mcp install
-setupvibe desktop mcp --list
+setupvibe desktop skill -- list
 ```
 
-Use `doctor` para inspecionar a máquina e `report` para salvar o diagnóstico. Consulte a versão do canal de instalação. Para atualizar o binário, repita `upgrade` no mesmo canal sem `--check`. Antes de desinstalar, confira os arquivos no plano de `self uninstall`.
+Referência: [`mcp install`](../../desktop/docs/cli.md#bin-mcp-install),
+[`skill`](../../desktop/docs/cli.md#bin-skill), [tools do
+MCP](../../desktop/docs/mcp.md).
+
+## Manter a instalação
+
+`update` aplica as versões fixadas do binário atual. `upgrade --check`
+consulta o canal. Quem vem do SetupVibe 1 confere a conversão com
+`migrate --dry-run`.
 
 ```bash
+setupvibe desktop update --dry-run
 setupvibe desktop doctor
-setupvibe desktop doctor --fix --dry-run
-setupvibe desktop report --output setupvibe-report.md
-setupvibe desktop upgrade --channel beta --check
+setupvibe desktop migrate --dry-run
+setupvibe desktop upgrade --check
 setupvibe desktop self uninstall --dry-run
 ```
 
 ![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](../images/cli/desktop-doctor.png)
 
-| Abrir Doctor na TUI | Consultar os logs |
-| --- | --- |
-| ![Doctor com o aviso sobre o bloco de shell e o comando para aplicá-lo](../images/tui/desktop-doctor.png) | ![Eventos da instalação selecionada no módulo Logs](../images/tui/desktop-logs.png) |
+![Doctor na edição Desktop: problemas, avisos e o comando que corrige cada um](../images/tui/desktop-doctor.png)
 
-| Consultar os recursos da máquina | Consultar a tailnet |
-| --- | --- |
-| ![Máquina Desktop com os medidores de CPU, memória e disco](../images/tui/desktop-maquina.png) | ![Máquina local e dispositivo da tailnet com seus endereços Tailscale](../images/tui/desktop-tailscale.png) |
+![Logs na edição Desktop: execuções e eventos da selecionada](../images/tui/desktop-logs.png)
 
-## Todos os comandos da edição
+Referência: [`update`](../../desktop/docs/cli.md#bin-update),
+[`doctor`](../../desktop/docs/cli.md#bin-doctor),
+[`migrate`](../../desktop/docs/cli.md#bin-migrate),
+[`upgrade`](../../desktop/docs/cli.md#bin-upgrade),
+[`self uninstall`](../../desktop/docs/cli.md#bin-self-uninstall).
 
-| Comando | Uso |
+## Problemas comuns
+
+| Sintoma | O que fazer |
 | --- | --- |
-| [`edition`](../comandos.md#edition) | Consulte a edição salva para a sua conta. |
-| [`edition set`](../comandos.md#edition-set) | Escolha a edição usada pela TUI e pelos comandos sem prefixo. |
-| [`tui`](../comandos.md#tui) | Abra a interface de terminal no módulo desejado. |
-| [`system`](../comandos.md#system) | Consulte o sistema detectado e a disponibilidade de atualização. |
-| [`init`](../comandos.md#init) | Confira os requisitos e instale as dependências de compilação e o mise. |
-| [`auto`](../comandos.md#auto) | Instale os itens de um perfil e suas dependências com as respostas da linha de comando, do ambiente ou de um arquivo. |
-| [`list`](../comandos.md#list) | Consulte os itens disponíveis e o estado de cada um no sistema. |
-| [`install`](../comandos.md#install) | Instale os itens selecionados e suas dependências ou uma ferramenta externa pelo mise. |
-| [`remove`](../comandos.md#remove) | Remova itens selecionados ou uma ferramenta externa instalada pelo mise. |
-| [`update`](../comandos.md#update) | Atualize os itens selecionados cuja versão fixada mudou nesta edição. |
-| [`check`](../comandos.md#check) | Confira a instalação e a versão dos itens selecionados. |
-| [`shell`](../comandos.md#shell) | Gerencie a configuração de shell criada pelo SetupVibe. |
-| [`shell apply`](../comandos.md#shell-apply) | Aplique os blocos de shell e os ajustes de prompt compatíveis com a edição. |
-| [`shell remove`](../comandos.md#shell-remove) | Retire os blocos do SetupVibe dos arquivos de inicialização do shell e do tmux. |
-| [`migrate`](../comandos.md#migrate) | Converta a configuração do SetupVibe 1 para o SetupVibe 2. |
-| [`upgrade`](../comandos.md#upgrade) | Consulte o canal de releases ou substitua o binário pela versão verificada. |
-| [`skill`](../comandos.md#skill) | Execute o CLI de skills da Vercel. Passe os argumentos dele após `--`. |
-| [`report`](../comandos.md#report) | Gere um relatório da máquina em Markdown, com os segredos ocultos. |
-| [`self`](../comandos.md#self) | Gerencie a instalação do próprio SetupVibe. |
-| [`self uninstall`](../comandos.md#self-uninstall) | Remova o binário, os blocos de shell e os arquivos de estado do SetupVibe. |
-| [`ssh`](../comandos.md#ssh) | Gerencie o acesso por chave SSH. |
-| [`ssh copy-id`](../comandos.md#ssh-copy-id) | Autorize sua chave pública OpenSSH na conta de destino. |
-| [`user`](../comandos.md#user) | Consulte contas Linux e gerencie suas permissões. |
-| [`user list`](../comandos.md#user-list) | Liste as contas do NSS ou consulte uma pelo nome exato. |
-| [`user create`](../comandos.md#user-create) | Crie uma conta Linux e escolha como ela poderá acessar a máquina. |
-| [`user sudo`](../comandos.md#user-sudo) | Conceda sudo a uma conta existente. |
-| [`user nopasswd`](../comandos.md#user-nopasswd) | Adicione ou retire a regra de sudo sem senha do SetupVibe. |
-| [`security`](../comandos.md#security) | Gerencie o módulo de segurança da edição. |
-| [`security apply`](../comandos.md#security-apply) | Aplique o plano de firewall, SSH, fail2ban, atualizações e sincronização de horário. |
-| [`security remove`](../comandos.md#security-remove) | Use o estado salvo para desfazer a configuração de segurança. Os pacotes continuam instalados. |
-| [`about`](../comandos.md#about) | Consulte a versão, o executável, o runtime, a plataforma e os créditos. |
-| [`config`](../comandos.md#config) | Consulte ou altere as preferências do usuário. |
-| [`config list`](../comandos.md#config-list) | Liste os valores efetivos após combinar preferências gravadas e padrões. |
-| [`config get`](../comandos.md#config-get) | Leia o valor de uma chave. |
-| [`config set`](../comandos.md#config-set) | Grave um valor em `settings.json` usando o tipo da chave. |
-| [`config unset`](../comandos.md#config-unset) | Remova uma preferência gravada para voltar ao padrão da chave, quando houver. |
-| [`config path`](../comandos.md#config-path) | Localize o diretório de dados, as preferências e os arquivos do cofre. |
-| [`config schema`](../comandos.md#config-schema) | Consulte as chaves conhecidas, os tipos e os padrões. |
-| [`config export`](../comandos.md#config-export) | Exporte a seleção de itens e a identidade Git para um arquivo de respostas. |
-| [`config import`](../comandos.md#config-import) | Instale os itens e aplique a identidade Git de um arquivo exportado. |
-| [`credentials`](../comandos.md#credentials) | Gerencie os segredos do cofre local cifrado com AES-256-GCM. |
-| [`credentials set`](../comandos.md#credentials-set) | Grave ou substitua uma credencial lida do terminal ou de stdin. |
-| [`credentials get`](../comandos.md#credentials-get) | Leia a credencial mascarada ou solicite o valor completo. |
-| [`credentials list`](../comandos.md#credentials-list) | Liste os nomes gravados no cofre. |
-| [`credentials remove`](../comandos.md#credentials-remove) | Remova uma credencial pelo nome. |
-| [`credentials status`](../comandos.md#credentials-status) | Consulte o caminho do cofre, a origem da chave mestra e o número de credenciais. |
-| [`credentials clear`](../comandos.md#credentials-clear) | Apague o cofre. A chave mestra permanece no disco. |
-| [`credentials rotate-key`](../comandos.md#credentials-rotate-key) | Cifre novamente o cofre com uma nova chave mestra. |
-| [`mcp`](../comandos.md#mcp) | Inicie o servidor MCP em stdio ou consulte o catálogo para agentes. |
-| [`mcp install`](../comandos.md#mcp-install) | Configure o servidor MCP nos clientes Claude Code, Codex e OpenCode encontrados. |
-| [`docs`](../comandos.md#docs) | Leia a documentação embutida completa ou um tópico no idioma escolhido. |
-| [`doctor`](../comandos.md#doctor) | Confira o runtime, o estado, os itens e os arquivos da versão anterior. |
-| [`completion`](../comandos.md#completion) | Gere o script de completion para o seu shell. |
+| Código 11 | O sistema ou a versão está fora da lista de requisitos. Confira com `setupvibe desktop system`. |
+| Código 12 | Você rodou como root no macOS ou no Linux. Use a sua conta comum. |
+| Aviso de Omarchy detectado | Use a edição própria: `setupvibe edition set omarchy`. |
+| `setupvibe edition` sugere outra edição | Leia [Edições](../edicoes.md) e troque com `setupvibe edition set <edição>` quando quiser. A Desktop continua funcionando. |
+
+Mais sintomas em [problemas e correções](../../desktop/docs/troubleshooting.md)
+e todos os códigos em [exit codes](../../desktop/docs/exit-codes.md).

@@ -1,0 +1,245 @@
+# TUI
+
+The terminal interface opens with `{{bin}}` without arguments or with
+`{{bin}} tui`, in Windows Terminal or another terminal that PowerShell
+reaches. It needs stdin and stdout on a terminal; otherwise the process exits
+with exit code 8.
+
+On first use, without a saved edition, the binary on Windows uses the
+`windows` edition. The edition shows in the header; press `E` or click it to
+change the preference.
+
+## Home and modules
+
+The TUI has no tabs. It opens on the **Home** (`overview`), a grid with one
+card per module. The numbers follow the module order, not the position in the
+grid. On Windows, the eighth module is **WSL**.
+
+| Number and module | `--tab` | What the card sums up |
+| --- | --- | --- |
+| 1 Inventory | `inventory` | progress bar, items by state and one bar per kit category |
+| 2 Users | `user` | user, edition, system and pending checklist entries |
+| 3 Doctor | `doctor` | problems, warnings, `init` state and the first findings |
+| 4 Logs | `logs` | last run, failed events and the earlier runs |
+| 5 Tailscale | `tailscale` | state, IP, tailnet and the online machines, every 15 seconds |
+| 6 Machine | `machine` | CPU, RAM, disk, network per second and CPU history, every 2 seconds |
+| 7 About | `about` | version, edition, update state, system and language |
+| 8 WSL | `wsl` | host, running and stopped distributions and up to five names, every 15 seconds |
+
+The WSL card sits on the first row of the grid. Above the cards, the
+recommended **next step**: migrate SetupVibe 1, complete `init`, fix failed
+items or install what is missing. A click opens the module where the step is
+solved.
+
+![Windows TUI Home: module cards with a live summary and the next step](../../../../docs/images/tui/en/windows-inicio.png)
+
+**Header.** A band with the `▲ SetupVibe` badge, the version, where you are
+(`Home` or `› module`), the detected system, the `PT · EN` selector, the theme
+button and a clock. Inside a module, the top shows **← Back**, the icon, the
+name and what the module shows.
+
+**Footer.** The bar shows the module keys first and, after a `│`, the global
+ones. When the width does not fit them all, the last ones go, but `?` and `q`
+always stay. Each key on the bar is also a button.
+
+**Icons.** Modules, panels and states use Nerd Font icons. SetupVibe does not
+install fonts on Windows: without a Nerd Font in the terminal profile, turn
+them off with `{{bin}} config set tui.icons false` or `SETUPVIBE_ICONS=0`.
+
+**Language.** Portuguese by default. The `PT · EN` selector or the `L` key
+switches to English and back; the choice goes to `tui.language`.
+`SETUPVIBE_LANG` pins the language for the next runs.
+
+**Mouse.** With `tui.mouse` on (default), click a card, an item, a
+distribution, a tailnet machine or a button. The wheel scrolls the lists. To
+select text, hold `Shift` while dragging.
+
+The TUI opens on the Home, on the `tui.initialTab` module or on the `--tab`
+one. The values accepted by `--tab` are in the table above, plus `overview`.
+
+## Global keys
+
+| Key | Action |
+| --- | --- |
+| `←` `↑` `↓` `→`, `h` `j` `k` `l` | on the Home, moves between cards |
+| `enter`, `space` | on the Home, opens the selected card |
+| `1` to `8` | opens the module with the same number, from anywhere |
+| `esc`, `Backspace` | back to the Home; on the Home, `esc` quits |
+| `L` | switches the language (PT · EN) |
+| `T` | switches between the `night`, `day` and `terminal` palettes |
+| `E` | opens the edition menu: `↑` `↓` choose, `enter` saves and `esc` closes |
+| `?` | shows or hides the key help |
+| `q`, `Ctrl+C` | quits |
+
+![Edition picker opened with E, with Windows suggested](../../../../docs/images/tui/en/windows-edicao.png)
+
+![Help open on the Windows Home, listing the global keys](../../../../docs/images/tui/en/windows-inicio-ajuda.png)
+
+## Keys per module
+
+| Module | Key | Action |
+| --- | --- | --- |
+| Home | `←` `↑` `↓` `→` | moves between cards |
+| Home | `enter` | opens the card |
+| Home | `u` | rereads the local state and refreshes the cards |
+| Inventory | `c` | moves the focus to the categories panel |
+| Inventory | `f` | moves the focus to the tools panel |
+| Inventory | `j` `k` | moves in the focused panel |
+| Inventory | `space` | marks or unmarks the item |
+| Inventory | `a` | marks every visible item; again, unmarks |
+| Inventory | `s` | cycles the filter through all, to install, installed and problems |
+| Inventory | `i` | installs the marked items, or the current one |
+| Inventory | `r` | asks for removal, which Windows refuses with 11 |
+| Users | none on Windows | the module is read-only on this host |
+| Doctor | `f` | runs `doctor --fix` |
+| Doctor | `u` | runs the check again |
+| Logs | `j` `k` | changes the run shown |
+| Tailscale | `j` `k` | picks the tailnet machine |
+| Tailscale | `n` | runs `netcheck` |
+| Tailscale | `u` | reloads the client state |
+| Machine | `u` | reloads the reading |
+| About | none | read-only module |
+| WSL | `Tab` | switches the focus between the distribution list and the actions |
+| WSL | `Enter` | opens the distribution actions or the chosen action |
+| WSL | `u` | rereads the distribution list |
+| WSL | `/` | filters the distributions by name |
+| WSL | `↑` `↓` | picks the distribution or the action |
+| WSL | `PgUp` `PgDn` | scrolls the details panel |
+| WSL | `y` | in the plan, confirms the action |
+| WSL | `Esc` | in the plan, in a field or in the filter, cancels |
+
+![Windows Inventory help, with the screen keys](../../../../docs/images/tui/en/windows-ajuda.png)
+
+On the Users bar, the `n`, `s`, `↑`, `↓` and `u` keys only show when the host
+is Linux; on Windows the Users bar stays empty.
+
+In the Inventory, the first `i` builds the plan with `--dry-run` and shows the
+steps; the second one runs it. The TUI runs `install` without
+`--allow-elevation`, so Git, Node.js, Tailscale and OpenSSH stay pending with
+13 when they need administrator rights. For those, run in PowerShell
+`{{bin}} install git --allow-elevation`.
+
+![Windows install plan: --dry-run steps before confirming](../../../../docs/images/tui/en/windows-plano.png)
+
+![Windows install in progress, with the meter and the log steps](../../../../docs/images/tui/en/windows-progresso.png)
+
+![Windows install result, done](../../../../docs/images/tui/en/windows-resultado.png)
+
+## Inside each module
+
+**Home.** The eight cards and the next step. `u` rereads the saved state.
+
+**Inventory.** On the left, the `system`, `languages`, `network` and
+`promovaweb` categories, with the installed count; on the right, the kit items
+and the CLIs, with marker, name, state and pinned version. The details panel
+shows ID, description, version, method (WinGet, Chocolatey, capability or
+npm), state and the path found. During `i`, the same panel shows the progress
+with the completed steps and the time.
+
+![Windows Inventory: categories on the left, tools and item details](../../../../docs/images/tui/en/windows-inventario-categorias.png)
+
+![Windows Inventory with one item marked to install](../../../../docs/images/tui/en/windows-inventario.png)
+
+![Windows Inventory with the status filter on to install](../../../../docs/images/tui/en/windows-inventario-filtro.png)
+
+**Users.** A panel with user, edition, system and variant, and the
+**Checklist** with permissions, folders and SetupVibe state. Creating accounts
+and granting sudo only exist on Linux hosts.
+
+![Windows Users: Linux accounts and the working user checklist](../../../../docs/images/tui/en/windows-usuarios.png)
+
+![Account details of ana on Windows: groups, sudo and password](../../../../docs/images/tui/en/windows-ficha.png)
+
+![Create user dialog on Windows](../../../../docs/images/tui/en/windows-criar-usuario.png)
+
+**Doctor.** The findings read from the saved state (`init`, selection items
+and SetupVibe 1 leftovers), the same as the MCP `health` tool, grouped into
+problems, warnings and passed items. The probes of the kit units stay with
+`{{bin}} doctor` in PowerShell.
+
+![Windows Doctor: problems, warnings and the command that fixes each](../../../../docs/images/tui/en/windows-doctor.png)
+
+**Logs.** The runs in `~/.setupvibe/logs`, newest first, and the events of
+each one, with time, state, item and action.
+
+![Windows Logs: runs and the events of the selected one](../../../../docs/images/tui/en/windows-logs.png)
+
+**Tailscale.** This machine, published services, health warnings, network
+test with `n` and the tailnet machines with their connection type. Everything
+comes from the local client.
+
+![Windows Tailscale: tailnet state and online machines](../../../../docs/images/tui/en/windows-tailscale.png)
+
+**Machine.** Live: system, CPU with history, RAM, network per interface,
+disks and the processes using the most CPU.
+
+![Windows Machine: live CPU, memory, disks and network](../../../../docs/images/tui/en/windows-maquina.png)
+
+**About.** Binary, project, license, credits and the standards the binary
+follows.
+
+![Windows About: version, executable and credits](../../../../docs/images/tui/en/windows-sobre.png)
+
+**WSL.** Described in the next section.
+
+## WSL distributions
+
+Open card 8 or run `{{bin}} tui --tab wsl`. The module reads the host
+distributions through `wsl.exe`, by way of the `wsl` edition.
+
+![Windows WSL screen: list on the left and details of the selected instance](../../../../docs/images/tui/en/windows-wsl.png)
+
+The status line shows the host (`Windows · WSL 2`). Below, two panels with the
+title inside the border. On the left, **Distros**: name in bold and state with
+symbol, color and word (`● running`, `○ stopped`). On the right, **Details**
+of the chosen distribution. Without a registered distribution, the panel
+suggests opening the actions with `Tab` to install or adopt Debian, or to
+import an exported distribution.
+
+![Windows WSL screen with no instances](../../../../docs/images/tui/en/windows-wsl-vazio.png)
+
+![Windows WSL screen filtered by name](../../../../docs/images/tui/en/windows-wsl-filtro.png)
+
+`Tab` or `Enter` opens the **Actions**. With a distribution chosen: status,
+start, stop, open the shell, provision (asks for the user), export (asks for
+the file) and remove (asks for confirmation). Always available: diagnose the
+host, `init`, see the available images, install (Debian by default) and import
+(asks for name, file and folder). Readings run right away. Actions that change
+the host ask for their fields and show the **plan**: the `--dry-run` steps, or
+the command that runs when the action has no preview. `y` confirms; `Esc`
+cancels without running anything. When it ends, the result shows `✓` or `✗`
+and the list is read again.
+
+![Actions of the stopped instance on the Windows WSL screen](../../../../docs/images/tui/en/windows-wsl-acoes.png)
+
+![--dry-run plan of an action on the Windows WSL screen, before confirming](../../../../docs/images/tui/en/windows-wsl-plano.png)
+
+![Removal confirmation on the Windows WSL screen, with the warning and --confirm](../../../../docs/images/tui/en/windows-wsl-confirmacao.png)
+
+![Action in progress on the Windows WSL screen](../../../../docs/images/tui/en/windows-wsl-progresso.png)
+
+![Action result on the Windows WSL screen](../../../../docs/images/tui/en/windows-wsl-resultado.png)
+
+The actions run `setupvibe wsl distro <action>` in another process. Real WSL
+is only confirmed on a real Windows 11 machine.
+
+![Windows WSL screen with insufficient permission](../../../../docs/images/tui/en/windows-wsl-erro.png)
+
+![Help of the Windows WSL screen](../../../../docs/images/tui/en/windows-wsl-ajuda.png)
+
+## Theme
+
+The `terminal` palette uses the terminal ANSI colors. The SetupVibe palettes
+are `night` (default) and `day`. The `T` key or the header button switch them
+and save the choice in `tui.theme`.
+
+## Test without a terminal
+
+```powershell
+{{bin}} tui --tab wsl
+{{bin}} config set tui.initialTab wsl
+{{bin}} config set tui.icons false
+```
+
+Without a terminal, `{{bin}} tui` exits with 8. To check the state without the
+TUI, use `{{bin}} doctor --json` and `{{bin}} list --json`.

@@ -1,0 +1,140 @@
+# TUI
+
+Open `setupvibe` in an interactive Mac terminal, such as Terminal, iTerm2 or Ghostty. On the first run without a saved edition, the edition menu suggests macOS; pick it with the arrows and press `Enter` to save. On later runs the saved edition shows in the header. `E` or a click on the edition changes the preference.
+
+The interface opens with `{{bin}}` without arguments or with `{{bin}} tui`. It requires stdin and stdout on a TTY; otherwise the process exits with `NO_TTY` (8).
+
+## Home and modules
+
+The TUI has no tabs. It opens on **Home** (`overview`), a grid with one card per module. Numbers follow the module order.
+
+| Number and module | Id | What the card sums up |
+| --- | --- | --- |
+| 1 Inventory | `inventory` | progress bar, items by status and one bar per category |
+| 2 Users | `user` | the session account and the pending checklist items |
+| 3 Doctor | `doctor` | problems, warnings, `init` status and the first findings |
+| 4 Logs | `logs` | last run, failed events and the strip of recent runs |
+| 5 Tailscale | `tailscale` | state, IP, tailnet and online machines, refreshed every 15 seconds |
+| 6 Machine | `machine` | CPU, RAM, disk, load and CPU history, refreshed every 2 seconds |
+| 7 About | `about` | version, edition, update status, outdated items, system and language |
+
+Above the cards sits the recommended **next step**: migrate SetupVibe 1, finish `init`, fix failed items, update versions or install what is missing. A click on it opens the module where the step is solved.
+
+![macOS TUI Home: module cards with a live summary and the next step](../../../../docs/images/tui/en/macos-inicio.png)
+
+**Header.** The top strip holds the `▲ SetupVibe` badge, the version, where you are (`Home` or `› module`), the detected system (`macOS` with its version), the `PT · EN` selector, the theme button and a clock.
+
+Inside a module, the top shows **← Back**, the icon, the name and what the module shows. The button, the badge, `Esc` or `Backspace` go back to Home.
+
+**Footer.** The bottom bar shows the module keys and, after a `│`, the global ones. When the width does not fit them all, the last ones drop, but `?` and `q` always stay. Every key in the bar is also a button.
+
+**Icons.** Modules, panels and states use Nerd Font icons. In a terminal without that font, turn them off with `config set tui.icons false` or `SETUPVIBE_ICONS=0`.
+
+**Language.** The `PT · EN` selector or the `L` key switches the language and writes `tui.language`. With `SETUPVIBE_LANG` set, it pins the language on the next runs.
+
+**Mouse.** With `tui.mouse` on (default), click a card, a category, an item, the `◻` marker, a tailnet machine, a run or a button. The wheel scrolls the lists. In macOS Terminal, hold `Option` (or `Fn` in iTerm2, depending on its settings) while dragging to select text. The keyboard stays complete.
+
+The TUI opens on Home, on the `tui.initialTab` module or on the `--tab` one: `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine` or `about`. `wsl` and `qemu` are accepted in `tui.initialTab`, but open Home on macOS. Below 110 columns or 32 rows, Inventory narrows its columns and the lists scroll.
+
+## Global keys
+
+| Key | Action |
+| --- | --- |
+| `←` `↑` `↓` `→`, `h` `j` `k` `l` | on Home, moves between the cards |
+| `Enter`, `space` | on Home, opens the selected card |
+| `u` | on Home, rereads the local state and refreshes the cards |
+| `1` to `7` | opens the module with that number, from anywhere |
+| `esc`, `Backspace` | goes back to Home; on Home, `esc` quits |
+| `L` | switches the language (PT · EN) |
+| `T` | cycles the `night`, `day` and `terminal` palettes |
+| `E` | opens the edition menu: `↑` `↓` choose, `Enter` saves and `esc` closes |
+| `?` | shows or hides the key help |
+| `q`, `Ctrl+C` | quits |
+
+![Edition picker opened with E, with macOS suggested](../../../../docs/images/tui/en/macos-edicao.png)
+
+With the help open, only `?`, `esc`, `Backspace` and `q` act.
+
+![Help open on the macOS Home, listing the global keys](../../../../docs/images/tui/en/macos-inicio-ajuda.png)
+
+## Keys per module
+
+| Module | Key | Action |
+| --- | --- | --- |
+| Inventory | `c` | moves focus to the categories panel |
+| Inventory | `f` | moves focus to the tools panel |
+| Inventory | `Tab` | toggles focus between categories and tools |
+| Inventory | `j` `k`, `↓` `↑` | moves in the focused panel |
+| Inventory | `h` `l`, `[` `]`, `←` `→` | changes category |
+| Inventory | `space` | marks or unmarks the item |
+| Inventory | `a` | marks every visible item that can be installed or fixed; again, unmarks |
+| Inventory | `s` | cycles the filter between all, to install, installed and with problems |
+| Inventory | `i` | installs the marked items, or the current one |
+| Inventory | `r` | removes the marked items, or the current one |
+| Users | `n`, `s`, `↑`, `↓`, `u` | Linux only: create an account, grant sudo, choose the account and refresh. On macOS the module has no keys of its own |
+| Doctor | `f` | runs `{{bin}} doctor --fix --json` |
+| Doctor | `u` | runs the check again |
+| Logs | `j` `k`, `↓` `↑` | changes the run shown on the right |
+| Tailscale | `j` `k`, `↓` `↑` | chooses the tailnet machine |
+| Tailscale | `n` | runs the network test (`netcheck`) |
+| Tailscale | `u` | reloads the local client state |
+| Machine | `u` | reloads the system reading |
+| About | none | read-only module |
+
+![macOS Inventory help, with the screen keys](../../../../docs/images/tui/en/macos-ajuda.png)
+
+In Inventory, the first `i` or `r` builds the plan with `--dry-run` and shows the steps; the second runs it. Any other key cancels the plan. Actions run the CLI in another process.
+
+![macOS install plan: --dry-run steps before confirming](../../../../docs/images/tui/en/macos-plano.png)
+
+![macOS install in progress, with the meter and the log steps](../../../../docs/images/tui/en/macos-progresso.png)
+
+![macOS install result, done](../../../../docs/images/tui/en/macos-resultado.png)
+
+## Inside each module
+
+**Inventory.** Categories on the left, with an `installed/total` count; tools on the right, with marker, name, status, description and pinned version. The details panel shows name, id, pinned and installed version, method (Homebrew, mise, official installer, Git or archive), status and site, or the path of the other copy when the tool came from another manager. During `i` or `r`, the panel turns into the progress view, with `✓`, `✗` and `↷` per step.
+
+![macOS Inventory: categories on the left, tools and item details](../../../../docs/images/tui/en/macos-inventario-categorias.png)
+
+![macOS Inventory with one item marked to install](../../../../docs/images/tui/en/macos-inventario.png)
+
+![macOS Inventory with the status filter on to install](../../../../docs/images/tui/en/macos-inventario-filtro.png)
+
+![Shell category of the macOS Inventory](../../../../docs/images/tui/en/macos-shell.png)
+
+**Users.** On macOS, the module shows the working account panel (the session account) and the checklist: sudo, passwordless sudo, mode 700 on `~/.setupvibe` and `~/.ssh`, `~/.local/bin` on the `PATH`, `init` completed and the agent alias state. Creating accounts and granting sudo exist only on Linux; on a Mac, use System Settings.
+
+![macOS Users: Linux accounts and the working user checklist](../../../../docs/images/tui/en/macos-usuarios.png)
+
+![Account details of ana on macOS: groups, sudo and password](../../../../docs/images/tui/en/macos-ficha.png)
+
+![Create user dialog on macOS](../../../../docs/images/tui/en/macos-criar-usuario.png)
+
+**Doctor.** The findings shared with the Desktop edition, grouped into problems, warnings and passed items, with the command that solves each one. The `f` key runs the native macOS `doctor --fix`, without `--allow-elevation`; so the screen list may differ from the units of `{{bin}} doctor` in the CLI, which checks the Command Line Tools, Homebrew and the Tailscale session.
+
+![macOS Doctor: problems, warnings and the command that fixes each](../../../../docs/images/tui/en/macos-doctor.png)
+
+**Logs.** The runs in `~/.setupvibe/logs`, newest first, with time, status, item, action and the message of each failure.
+
+![macOS Logs: runs and the events of the selected one](../../../../docs/images/tui/en/macos-logs.png)
+
+**Tailscale.** This machine (state, name, DNS, IPs, tailnet, version, key expiry, exit node, tags and routes), published services, health warnings, the network test with `n` and the tailnet machines with direct or relayed connection. Everything comes from the local Tailscale app CLI, without the API.
+
+![macOS Tailscale: tailnet state and online machines](../../../../docs/images/tui/en/macos-tailscale.png)
+
+**Machine.** System, total CPU and history, load, RAM, disks with use and free space, and the processes using the most CPU, read with `ps -Ao` on macOS. Readings that depend on `/proc` on Linux (swap, network and disk per second, temperature) stay empty on a Mac.
+
+![macOS Machine: live CPU, memory, disks and network](../../../../docs/images/tui/en/macos-maquina.png)
+
+**About.** Binary, project, license, credits and the standards the binary follows (OpenCLI, MCP, fixed exit codes).
+
+![macOS About: version, executable and credits](../../../../docs/images/tui/en/macos-sobre.png)
+
+## Theme
+
+The palettes are `night` (default), `day` and `terminal`, which uses the terminal's ANSI colors. `T` or the header button switches and writes `tui.theme`.
+
+## Limits
+
+The layout was tested with a simulated terminal. Font, colors, mouse text selection and the behavior of the `Option` and `Fn` keys vary between Terminal, iTerm2 and Ghostty and are only confirmed on a real Mac.

@@ -1,5 +1,12 @@
 # Servidor e segurança
 
+Este capítulo trata da edição Server, mantida para máquinas de operação com
+Docker Swarm e módulo de segurança. Para uma VPS de desenvolvimento, use a
+Remote, cujo preparo está no começo do capítulo
+[Instalação e primeiro uso](01-instalacao-e-primeiro-uso.md): ela cria a conta
+de trabalho, instala o stack escolhido e não traz Swarm nem o módulo de
+segurança.
+
 O Server aceita root em Linux. O instalador `install-server.sh` instala
 `setupvibe` e cria o link `setupvibe-server` para automações existentes. Em
 uma máquina com sessão gráfica, a edição Server pede confirmação antes de
@@ -17,6 +24,8 @@ Ansible, GitHub CLI, Tailscale, servidor SSH, as CLIs de agente, shell e tmux. E
 não traz PHP, Ruby, Go nem os aplicativos gráficos da desktop. O que as duas
 compartilham é a pasta `~/.setupvibe/`, o prefixo `SETUPVIBE_` e a tabela de exit
 codes.
+
+![Início da TUI da edição Server: cartões dos módulos com o resumo de cada um e o próximo passo](../images/tui/server-inicio.png)
 
 ## Instalar a edição server
 
@@ -64,6 +73,8 @@ setupvibe server user nopasswd deploy --remove
 
 A regra fica em `/etc/sudoers.d/90-setupvibe-deploy`. Outras regras em
 `/etc/sudoers.d/` são preservadas.
+
+![Usuários na edição Server: contas Linux e checklist do usuário de trabalho](../images/tui/server-usuarios.png)
 
 ![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/server-ficha.png)
 

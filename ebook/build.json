@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "version": "2.0.0-dev.46",
-  "edition": "v2.0.0-dev.46",
+  "version": "2.0.0-dev.47",
+  "edition": "v2.0.0-dev.47",
   "design_system": "1.0.0",
-  "generated_at": "2026-12-06T09:27:15Z",
-  "source_sha256": "563ec434f26bbb5ef4f165fbd7934cea95c5a2da9e2a6bfea1918ca39b5a24f9",
+  "generated_at": "2026-12-06T14:54:01Z",
+  "source_sha256": "391f8210b17113b2e40727e5d90d57c99235c2355d7ea173b67982db6a012934",
   "sources": [
     ".ebook/assets/logo.png",
     ".ebook/build-ebook.mjs",
@@ -25,19 +25,41 @@
     "docs/images/tui/desktop-ajuda.png",
     "docs/images/tui/desktop-criar-usuario.png",
     "docs/images/tui/desktop-doctor.png",
+    "docs/images/tui/desktop-edicao.png",
     "docs/images/tui/desktop-ficha.png",
+    "docs/images/tui/desktop-inicio-ajuda.png",
     "docs/images/tui/desktop-inicio.png",
+    "docs/images/tui/desktop-inventario-categorias.png",
+    "docs/images/tui/desktop-inventario-filtro.png",
     "docs/images/tui/desktop-inventario.png",
     "docs/images/tui/desktop-logs.png",
     "docs/images/tui/desktop-maquina.png",
     "docs/images/tui/desktop-plano.png",
     "docs/images/tui/desktop-progresso.png",
     "docs/images/tui/desktop-resultado.png",
+    "docs/images/tui/desktop-shell.png",
+    "docs/images/tui/desktop-sobre.png",
     "docs/images/tui/desktop-usuarios.png",
+    "docs/images/tui/omarchy-qemu-criar.png",
+    "docs/images/tui/omarchy-qemu-erro.png",
+    "docs/images/tui/omarchy-qemu.png",
     "docs/images/tui/remote-tailscale.png",
     "docs/images/tui/server-ficha.png",
+    "docs/images/tui/server-inicio.png",
     "docs/images/tui/server-seguranca.png",
     "docs/images/tui/server-tailscale.png",
+    "docs/images/tui/server-usuarios.png",
+    "docs/images/tui/windows-inicio.png",
+    "docs/images/tui/windows-inventario.png",
+    "docs/images/tui/windows-plano.png",
+    "docs/images/tui/windows-wsl-confirmacao.png",
+    "docs/images/tui/windows-wsl.png",
+    "docs/images/tui/wsl-inicio.png",
+    "docs/images/tui/wsl-wsl-acoes.png",
+    "docs/images/tui/wsl-wsl-confirmacao.png",
+    "docs/images/tui/wsl-wsl-erro.png",
+    "docs/images/tui/wsl-wsl-plano.png",
+    "docs/images/tui/wsl-wsl.png",
     "docs/user/00-visao-geral.md",
     "docs/user/01-instalacao-e-primeiro-uso.md",
     "docs/user/02-instalacao-automatica.md",
@@ -57,12 +79,12 @@
   ],
   "artifacts": {
     "pdf": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.46.pdf",
-      "sha256": "dd5d3210a938f97df6e7f9b0cc42c17f413e7e50b2efdae17bc453a1684c3055"
+      "file": "SetupVibe-Guia-v2.0.0-dev.47.pdf",
+      "sha256": "d7ddfdc16255bba69bf99ec7c78b90d7b9e12e3e449454f06c4e607566dd72bd"
     },
     "epub": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.46.epub",
-      "sha256": "220f9e1b479fbee02460342cfe8f229941523450982b565ac3917c3336c0c15f"
+      "file": "SetupVibe-Guia-v2.0.0-dev.47.epub",
+      "sha256": "905853b11672fcf60349bd92eef5b617b639f73e7eeaf29cc8543b121125b12f"
     }
   }
 }

@@ -16,9 +16,12 @@
  * Remote, macOS and Omarchy and follows the install rules of each edition;
  * the Windows kit adds it itself, installed by the npm of the session.
  */
-import { edition, registerEdition, type EditionDocs, type EditionId } from "../shared/core/app/edition.ts";
+import { edition, registerEdition, type EditionId } from "../shared/core/app/edition.ts";
 import { withEcosystemInventory } from "../shared/ecosystem/catalog.ts";
 import { windowsNativeCatalog } from "./native/catalog.ts";
+import { macosDocs } from "./macos/docs.ts";
+import { windowsDocs } from "./windows/docs.ts";
+import { wslDocs } from "./wsl/docs.ts";
 import { flagsFor, resolveInstall, type Inventory, type Item, type System } from "../shared/inventory.ts";
 
 const desktop = edition("desktop");
@@ -54,50 +57,23 @@ function catalog(id: EditionId, systems: System[]): Inventory {
   };
 }
 
-/** Short embedded documentation; the core appends the generated reference to the CLI topics. */
-function platformDocs(id: "windows" | "wsl" | "macos", pt: string, en: string): Record<"pt-BR" | "en", EditionDocs> {
-  const bin = `setupvibe ${id}`;
-  return {
-    "pt-BR": {
-      overview: pt,
-      cli: `Use ${bin} --help para listar os comandos desta edição.`,
-      tui: `Abra ${bin} tui em um terminal. A tecla E abre a escolha de edição.`,
-      mcp: `Inicie o servidor com ${bin} mcp. O campo edition seleciona a edição de cada chamada.`,
-      config: `Consulte as preferências com ${bin} config list.`,
-      exitCodes: desktop.docs["pt-BR"].exitCodes,
-      troubleshooting: `Confira o host com ${bin} system --no-update-check. O código 11 indica um sistema incompatível.`,
-      migration: `Consulte a preferência com setupvibe edition e confirme a troca com setupvibe edition set ${id}.`,
-    },
-    en: {
-      overview: en,
-      cli: `Run ${bin} --help to list commands for this edition.`,
-      tui: `Open ${bin} tui in a terminal. Press E to select an edition.`,
-      mcp: `Start the server with ${bin} mcp. The edition field selects the edition for each request.`,
-      config: `Run ${bin} config list to inspect your settings.`,
-      exitCodes: desktop.docs.en.exitCodes,
-      troubleshooting: `Check the host with ${bin} system --no-update-check. Exit code 11 indicates an incompatible system.`,
-      migration: `Run setupvibe edition to inspect your saved choice and setupvibe edition set ${id} to change it.`,
-    },
-  };
-}
-
 registerEdition({ ...edition("remote"), inventory: catalog("remote", ["debian", "ubuntu", "wsl"]) });
 registerEdition({
   ...desktop, id: "macos", title: "SetupVibe macOS",
   description: "Development environment on macOS for Intel and Apple Silicon.",
-  docs: platformDocs("macos", "Ambiente de desenvolvimento no macOS para Intel e Apple Silicon.", "Development environment for Intel and Apple Silicon Macs."),
+  docs: macosDocs,
   inventory: catalog("macos", ["macos"]),
 });
 registerEdition({
   ...desktop, id: "windows", title: "SetupVibe Windows",
   description: "Development tools on Windows x64 clients. To manage distributions, use setupvibe wsl.",
-  docs: platformDocs("windows", "Ambiente nativo no Windows cliente x64. Para administrar distros, use setupvibe wsl.", "Native environment for Windows x64 clients. Use setupvibe wsl to manage distributions."),
+  docs: windowsDocs,
   inventory: windowsNativeCatalog(catalog("windows", ["windows"])),
 });
 registerEdition({
   ...desktop, id: "wsl", title: "SetupVibe WSL",
   description: "Manages WSL 2 on the Windows host. To install Linux tools, run setupvibe remote inside the distribution.",
-  docs: platformDocs("wsl", "Administre as distros no host Windows. No Debian convidado, use setupvibe remote para preparar o stack.", "Manage distributions from the Windows host. Run setupvibe remote inside the Debian guest to prepare its stack."),
+  docs: wslDocs,
   inventory: catalog("wsl", ["windows"]),
 });
 

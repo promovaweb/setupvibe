@@ -2,14 +2,23 @@
 
 Depois de uma atualização do sistema ou de uma falha num item, você pode
 conferir o estado da máquina antes de reinstalar ferramentas. Os comandos
-deste capítulo ajudam a localizar a falha e a aplicar a correção indicada.
+deste capítulo ajudam a localizar a falha e a aplicar a correção indicada. Os
+exemplos usam `desktop`, a edição da máquina de exemplo. Quando o command muda
+de uma edição para outra, a seção diz o que muda.
 
 ## Diagnóstico
 
 `setupvibe desktop doctor` confere o runtime e o estado da instalação para identificar
 pré-requisitos pendentes e falhas nos itens selecionados. Ele também examina o
-bloco do shell, o `PATH` e os restos do SetupVibe 1. No Windows, inclui a
-verificação de saúde do component store.
+bloco do shell, o `PATH` e os restos do SetupVibe 1. O `doctor` muda por
+edição:
+
+| Edição | O que o `doctor` confere | Correção |
+| --- | --- | --- |
+| `remote`, `omarchy`, `desktop`, `server` | runtime, estado, pré-requisitos, itens, shell e restos do SetupVibe 1 | `--fix` aplica as correções seguras |
+| `macos`, `windows` | os executáveis do kit nativo, o ambiente e a conexão do Tailscale | `--fix` repara o kit; o que pede administrador exige `--allow-elevation` |
+| `windows` | o mesmo, mais o reparo dos componentes do Windows | `--repair-windows` roda DISM e SFC |
+| `wsl` | Windows, virtualização, o backend do WSL e reinício pendente | só lê; o preparo é do `setupvibe wsl init` |
 
 ```bash
 setupvibe desktop doctor
@@ -22,19 +31,22 @@ os arquivos do SetupVibe 1, igual ao `auto` e ao `shell apply`. O que exige
 uma escolha sua, como remover uma duplicidade ou trocar de edição, fica listado com o
 comando que resolve.
 
+![Doctor na edição Desktop: problemas, avisos e o comando que corrige cada um](../images/tui/desktop-doctor.png)
+
 Um achado de nível `fail` faz o comando sair com 3, `CONFIG`, mesmo que os
 outros estejam aprovados. Leia o texto antes de tratar como falha de configuração
 no sentido literal.
 
-No Windows, a verificação de componentes usa `DISM /Online /Cleanup-Image
-/CheckHealth`, que é rápida. A reparação lenta é explícita:
+No Windows, a reparação dos componentes do sistema é explícita e demora:
 
 ```powershell
-setupvibe desktop doctor --repair-windows
+setupvibe windows doctor --repair-windows --dry-run
+setupvibe windows doctor --repair-windows
 ```
 
-Ela roda `DISM /RestoreHealth` e depois `sfc /scannow`, exige PowerShell elevado
-e demora. Se um dos dois falhar, o comando sai com 10.
+Ela roda `DISM /RestoreHealth` e depois `sfc /scannow` e exige PowerShell
+elevado. O capítulo [Windows e WSL](09-windows-e-wsl.md) mostra o `doctor` do
+kit nativo e o do WSL.
 
 ![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](../images/cli/desktop-doctor.png)
 
@@ -54,6 +66,8 @@ Use `--check` para consultar a disponibilidade de uma versão sem instalá-la.
 O canal vem de `config.json` ou de `--channel beta` para acompanhar os testes.
 Quando o binário está em
 `/usr/local/bin`, a troca precisa de permissão de escrita nesse diretório.
+
+![Sobre na edição Desktop: versão, executável e créditos](../images/tui/desktop-sobre.png)
 
 Depois de atualizar o binário, rode o `update` para aplicar as versões que a
 lista nova fixa:
@@ -92,7 +106,7 @@ resultado passo a passo.
 Três formas de ler:
 
 ```bash
-setupvibe --tab logs
+setupvibe desktop tui --tab logs
 tail -n 40 ~/.setupvibe/logs/*.log
 jq '.steps[] | select(.status=="fail")' ~/.setupvibe/last-run.json
 ```
@@ -132,13 +146,18 @@ setupvibe desktop self uninstall --yes
 
 `--keep-data` mantém estado, logs e backups. `--items` remove também os itens
 instalados no espaço do usuário, que de outra forma continuam na máquina. Sem
-terminal, `--yes` é obrigatório.
+terminal, `--yes` é obrigatório. O `self uninstall` existe em todas as
+edições, menos na `wsl`.
 
 ## Chave SSH num servidor
 
-`ssh copy-id` acrescenta a sua chave pública ao `authorized_keys` do servidor
-remoto uma única vez, com os modos corretos. O comando envia a chave pela
-entrada padrão, fora dos argumentos do processo.
+O command `ssh` tem duas formas, conforme a edição.
+
+Na Remote, no Omarchy, na Desktop e na Server, `ssh copy-id` acrescenta a sua
+chave pública ao `authorized_keys` do servidor remoto uma única vez, com os
+modos corretos. O comando envia a chave pela entrada padrão, fora dos
+argumentos do processo. Sem `--key`, ele usa a primeira entre
+`~/.ssh/id_ed25519.pub`, `id_ecdsa.pub` e `id_rsa.pub`.
 
 ```bash
 setupvibe desktop ssh copy-id deploy@203.0.113.10
@@ -148,10 +167,57 @@ setupvibe desktop ssh copy-id deploy@host --port 2222
 Com `--password-stdin`, a senha do servidor é lida da entrada e respondida pelo
 `sshpass`. Sem chave pública na máquina, o comando termina com 6, `NOT_FOUND`.
 
+No macOS e no Windows, `ssh` cuida do acesso de saída com o cliente OpenSSH,
+em quatro subcommands:
+
+| Command | O que faz |
+| --- | --- |
+| `ssh key list` | lista as chaves públicas de `~/.ssh` com a impressão digital SHA-256 |
+| `ssh key create --name <nome>` | cria um par Ed25519 com o nome escolhido; `--no-passphrase` permite a chave privada sem senha |
+| `ssh copy-id <destino>` | envia a chave pública a um servidor Unix conhecido e testa uma sessão nova só por chave |
+| `ssh test <destino>` | testa a conexão por chave sem pedir senha |
+
+```bash
+setupvibe macos ssh key create --name vps-dev
+setupvibe macos ssh copy-id dev@vps --key ~/.ssh/vps-dev.pub
+setupvibe macos ssh test dev@vps --key ~/.ssh/vps-dev.pub
+```
+
+O servidor precisa estar em `known_hosts` antes do `copy-id` e do `test`: o
+SetupVibe não aceita uma chave de host nova sozinho. Confira a impressão digital
+do servidor por outro canal e conecte uma vez com `ssh` para gravá-la. O
+`test` só passa quando o servidor aceitou a chave escolhida. `--port` muda a
+porta, que é 22 por padrão.
+
 ## Skills de agente
 
-O comando `skill` executa o skills CLI da Vercel fixado na lista. Os argumentos
-vão depois de `--`, para que as options cheguem ao CLI:
+Nas edições Remote, macOS, Windows e Omarchy, `skill` administra as skills do
+catálogo por agente e por escopo. Cada skill está presa a um commit e a um
+SHA-256, e o SetupVibe registra o que instalou em
+`~/.setupvibe/ecosystem/skills/`.
+
+| Command | O que faz |
+| --- | --- |
+| `skill list [id]` | lista as skills do catálogo, a revisão e os destinos |
+| `skill install <id>` | instala uma skill ou um grupo |
+| `skill update [id]` | atualiza as skills administradas no escopo escolhido |
+| `skill remove <id>` | remove a skill ou o grupo administrado |
+
+O `id` é uma skill do catálogo ou um dos grupos `promovaweb` e
+`recommended`. `--agent` escolhe quem lê a skill (`codex`, `claude-code`,
+`opencode` ou `antigravity-cli`, com `codex` por padrão) e `--scope`
+escolhe o projeto atual (`project`, o padrão) ou o usuário da sessão
+(`user`). `install`, `update` e `remove` aceitam `--dry-run`.
+
+```bash
+setupvibe remote skill list --agent claude-code
+setupvibe remote skill install promovaweb --agent claude-code --scope user --dry-run
+setupvibe remote skill install herdrfy --agent codex --scope user
+setupvibe remote skill update --agent codex --scope user
+```
+
+O skills CLI da Vercel continua disponível: os argumentos vão depois de `--`.
+Na Desktop e na Server, essa é a única forma do `skill`:
 
 ```bash
 setupvibe desktop skill -- list
@@ -161,6 +227,8 @@ setupvibe desktop skill -- add https://github.com/promovaweb/setupvibe/tree/v2/d
 
 A última linha instala a skill que ensina um agente a operar o próprio binário.
 Ela está em `desktop/skills/setupvibe` e em `server/skills/setupvibe-server`.
+Na edição `wsl`, `skill` sai com 2 e indica `setupvibe remote skill` dentro
+da distro.
 
 ## Documentação embutida
 
@@ -168,13 +236,14 @@ O binário carrega a documentação que um agente lê sem o repositório:
 
 ```bash
 setupvibe desktop --skill
-setupvibe desktop docs inventory
-setupvibe desktop docs cli --lang en
+setupvibe windows docs inventory
+setupvibe wsl docs cli --lang en
 ```
 
 `--skill` aceita `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`,
 `migration`, `inventory` e `reference`. O `docs` aceita os mesmos tópicos e
-`--lang`. O tópico `reference` traz só a referência gerada do registro, com
+`--lang`. A documentação impressa é a da edição do prefixo, e o tópico
+`reference` traz só a referência gerada do registro daquela edição, com
 commands, options e exit codes.
 
 ## Rotina

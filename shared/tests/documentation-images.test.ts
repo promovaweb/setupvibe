@@ -1,17 +1,25 @@
-/** Confere as imagens locais dos guias e o catálogo de quadros da TUI. */
+/** Checks the local images of the guides and the catalog of TUI and CLI screenshots. */
 import { expect, test } from "bun:test";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { EDITIONS } from "../core/app/edition.ts";
 
 const root = resolve(import.meta.dir, "../..");
-const images = join(root, "docs/images/tui");
+const images = join(root, "docs/images");
 
-test("as imagens locais dos Markdown existem, inclusive nos guias em inglês", async () => {
-  const files = ["README.md", ...new Bun.Glob("docs/**/*.md").scanSync({ cwd: root })];
+interface Entry { file: string; edition: string; screen: string; state: string; lang: string; cols: number; rows: number; hash: string }
+
+const manifest = async (kind: "tui" | "cli"): Promise<Entry[]> => JSON.parse(await readFile(join(images, kind, "manifest.json"), "utf8"));
+const pngs = (kind: "tui" | "cli") => [...new Bun.Glob("**/*.png").scanSync({ cwd: join(images, kind) })].sort();
+
+test("local images of the Markdown files exist, including the English guides and the embedded manuals", async () => {
+  const files = ["README.md", ...new Bun.Glob("docs/**/*.md").scanSync({ cwd: root }),
+    ...new Bun.Glob("{remote,omarchy,desktop,server}/docs/**/*.md").scanSync({ cwd: root }),
+    ...new Bun.Glob("platforms/*/docs/**/*.md").scanSync({ cwd: root })];
   const missing: string[] = [];
   for (const file of files) {
     const body = await readFile(join(root, file), "utf8");
-    // O renderizador Markdown do Bun resolve também imagens com referência.
+    // Bun's Markdown renderer also resolves reference images.
     const html = Bun.markdown.html(body);
     for (const match of html.matchAll(/<(?:img\b[^>]*?\bsrc|a\b[^>]*?\bhref)=["']([^"']+)["']/gi)) {
       const url = match[1]!;
@@ -25,21 +33,47 @@ test("as imagens locais dos Markdown existem, inclusive nos guias em inglês", a
   expect(missing).toEqual([]);
 });
 
-test("o manifesto corresponde exatamente aos PNGs da TUI", async () => {
-  const entries: { file: string }[] = JSON.parse(await readFile(join(images, "manifest.json"), "utf8"));
-  const pngs = (await readdir(images)).filter(file => file.endsWith(".png")).sort();
-  expect(pngs.length).toBeGreaterThan(0);
-  expect(entries.map(entry => entry.file).sort()).toEqual(pngs);
+for (const kind of ["tui", "cli"] as const) {
+  test(`the ${kind} manifest lists exactly the PNGs of docs/images/${kind}`, async () => {
+    const entries = await manifest(kind);
+    expect(pngs(kind).length).toBeGreaterThan(0);
+    expect(entries.map((entry) => entry.file).sort()).toEqual(pngs(kind));
+  });
+}
+
+test("each TUI screenshot records edition, screen, state, language, size and hash, with the English copy beside it", async () => {
+  const entries = await manifest("tui");
+  for (const entry of entries) {
+    expect(EDITIONS as readonly string[]).toContain(entry.edition);
+    expect(entry.screen).toMatch(/^[a-z-]+$/);
+    expect(entry.state).toMatch(/^[a-z-]+$/);
+    expect(["pt-BR", "en"]).toContain(entry.lang);
+    expect(entry.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(entry.cols).toBeGreaterThanOrEqual(80);
+    expect(entry.rows).toBeGreaterThanOrEqual(24);
+    // `<edition>-<screen>[-<state>].png`, lowercase; English under en/.
+    expect(entry.file).toMatch(new RegExp(`^${entry.lang === "en" ? "en/" : ""}${entry.edition}-[a-z0-9-]+\\.png$`));
+  }
+  const files = new Set(entries.map((entry) => entry.file));
+  const unpaired = entries.filter((entry) => entry.lang === "pt-BR" && !files.has("en/" + entry.file)).map((entry) => entry.file);
+  expect(unpaired).toEqual([]);
+  // Every edition has its Home and every screen of its TUI.
+  for (const edition of EDITIONS) {
+    const screens = new Set(entries.filter((entry) => entry.edition === edition && entry.lang === "pt-BR").map((entry) => entry.screen));
+    for (const screen of ["overview", "picker", "inventory", "user", "doctor", "logs", "tailscale", "machine", "about"]) expect([edition, screens.has(screen)]).toEqual([edition, true]);
+    if (edition === "windows" || edition === "wsl") expect(screens.has("wsl")).toBe(true);
+    if (edition === "omarchy") expect(screens.has("qemu")).toBe(true);
+  }
 });
 
-test("as capturas usam PNG indexado e os arquivos de docs/images cabem em 6 MiB", async () => {
-  const dir = join(root, "docs/images");
+test("screenshots use indexed PNG and docs/images fits in 24 MiB", async () => {
   let bytes = 0;
-  for (const name of new Bun.Glob("**/*").scanSync({ cwd: dir, onlyFiles: true })) {
-    const data = await readFile(join(dir, name));
+  for (const name of new Bun.Glob("**/*").scanSync({ cwd: images, onlyFiles: true })) {
+    const data = await readFile(join(images, name));
     bytes += data.byteLength;
-    // O byte 25 do IHDR indica o tipo de cor. O valor 3 usa uma paleta.
+    // Byte 25 of the IHDR holds the color type. Value 3 uses a palette.
     if (name.endsWith(".png")) expect(data[25], name).toBe(3);
   }
-  expect(bytes).toBeLessThanOrEqual(6 * 1024 ** 2);
+  // Seven editions in two languages: about 360 images of 40 KiB.
+  expect(bytes).toBeLessThanOrEqual(24 * 1024 ** 2);
 });

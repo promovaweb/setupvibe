@@ -1,0 +1,2686 @@
+# CLI
+
+Este manual cobre o CLI da edição WSL: as convenções, as options globais, o formato de saída e cada command com argumentos, options, efeitos, permissões, recusas e exemplos. A edição roda no host Windows e administra o WSL 2 e as distros do usuário. As ferramentas do Linux ficam com a edição Remote, dentro da distro.
+
+## Convenções
+
+- `setupvibe wsl <command> [subcommand] [arguments] [options]`. Nos títulos e exemplos, `{{bin}}` vale `setupvibe wsl`.
+- No Windows, sem prefixo e sem edição salva, o binário usa a edição `windows`. Para usar a WSL sem o prefixo, rode `setupvibe edition set wsl`; o binário avisa em stderr quando usa a edição salva.
+- Options aceitam `--chave valor` e `--chave=valor`. Não há agrupamento de flags curtas (`-abc`). `--` encerra a leitura de options.
+- Options globais valem em qualquer posição, antes ou depois do command.
+- Sem argumentos, num terminal interativo, o binário abre a TUI. Sem TTY, imprime a ajuda e sai com 2.
+- Fora de um Windows cliente x64, ou num Windows Server, os commands da edição saem com `UNSUPPORTED_SYSTEM` (11). `edition`, `docs`, `completion`, `mcp` (sem `install`), `--help`, `--version`, `--skill` e `--opencli` funcionam em qualquer sistema.
+- `auto`, `install`, `update`, `remove`, `skill`, `shell` e `user` não existem nesta edição. No Windows, o binário recusa esses nomes com `USAGE` (2) e indica `setupvibe remote <command>` dentro da distro.
+- Os commands que mudam o host aceitam `--dry-run` quando têm prévia: `init`, `distro install`, `distro provision`, `distro import`, `distro remove` e `mcp install`. O plano mostra cada passo e o argv sem executar nada.
+- Toda saída para um consumidor vai para stdout. Avisos, progresso e erros em modo texto vão para stderr.
+- Os exemplos usam PowerShell, o shell do host Windows.
+
+## Options globais
+
+| Option | Efeito |
+| --- | --- |
+| `-h`, `--help` | Ajuda do command atual. Exit code 0. |
+| `-V`, `--version` | Imprime `setupvibe <versão>`. Exit code 0. |
+| `--json` | Saída em JSON com envelope estável. Erros também saem em JSON, em stdout. |
+| `--skill [topic]` | Documentação embutida, inteira ou por tópico. |
+| `--opencli` | Descrição OpenCLI da árvore de commands em JSON. |
+| `--no-color` | Desliga as cores ANSI. `NO_COLOR=1` tem o mesmo efeito. |
+
+Topics: `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference`.
+
+O command `docs` aceita os mesmos tópicos de `--skill` e tem `--lang` para escolher o idioma.
+
+## Saída em texto e em JSON
+
+O texto é o padrão quando `output.format` em `settings.json` é `text`. Com `--json`, ou com `output.format = json`, a saída segue este envelope:
+
+```json
+{ "ok": true, "command": "setupvibe wsl distro status", "data": { "name": "Debian", "state": "running" } }
+```
+
+Em erro:
+
+```json
+{ "ok": false, "command": "setupvibe wsl distro status", "error": { "code": 6, "name": "NOT_FOUND", "message": "WSL distribution not found.", "details": { "name": "Ubuntu" } } }
+```
+
+O exit code do processo é sempre o mesmo de `error.code`. Os commands de WSL (`doctor`, `init`, `distro`, `list` e `check`) imprimem em texto o mesmo objeto do `data`, em JSON com recuo; com `--dry-run`, imprimem o plano em passos numerados. A tabela completa dos códigos está em [exit-codes.md](exit-codes.md).
+
+## Como ler as seções de command
+
+Cada command segue a mesma ordem: finalidade, sintaxe, tabela de argumentos e options, saída em texto e o `data` do envelope `--json`, efeitos persistentes, permissões, recusas com exit codes, limites e cinco exemplos. Nas tabelas, `–` marca célula sem valor e `flag` marca option sem valor. A coluna Edições usa as letras R (Remote), M (macOS), W (Windows), L (WSL), O (Omarchy), D (Desktop) e S (Server) das edições que têm o parâmetro naquele command.
+
+Os grupos (`edition`, `config`, `credentials`, `mcp` e `distro`) imprimem a ajuda e saem com 2 quando chamados sem subcommand, salvo `edition` e `mcp`, que têm ação própria.
+
+## Commands
+
+### `setupvibe edition`
+
+Mostra a edição salva para o usuário atual do Windows.
+
+#### Sintaxe
+
+```text
+setupvibe edition
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: `Saved edition: <edição>` ou o aviso de que nenhuma edição foi salva. `data.edition` traz a edição ou `null`. Com `desktop` salvo, `data.successor` traz a edição sugerida no lugar dela (`windows` no Windows).
+
+#### Efeitos persistentes
+
+Nenhum. Lê `~/.setupvibe/edition.json` (no Windows, `%USERPROFILE%\.setupvibe\edition.json`).
+
+#### Permissões
+
+Leitura da pasta de dados do usuário. Roda em qualquer sistema, sem exigir o Windows.
+
+#### Recusas e exit codes
+
+`edition.json` ilegível ou inválido: `CONFIG` (3). Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+No Windows, sem edição salva, os commands sem prefixo usam a edição `windows`, não a `wsl`. Para administrar distros sem digitar o prefixo, salve a edição com `setupvibe edition set wsl`.
+
+#### Exemplos
+
+```powershell
+setupvibe edition   # edição salva para este usuário
+```
+
+```powershell
+setupvibe edition --json   # edição em `data.edition`, ou `null`
+```
+
+```powershell
+setupvibe edition --help   # ajuda do command e do subcommand `set`
+```
+
+```powershell
+setupvibe edition --no-color   # texto sem cores ANSI
+```
+
+```powershell
+setupvibe edition --json | ConvertFrom-Json   # objeto do PowerShell com o envelope
+```
+
+### `setupvibe edition set`
+
+Mostra a mudança e grava a edição padrão do usuário. Com `wsl`, `setupvibe distro list` passa a valer como `setupvibe wsl distro list`.
+
+#### Sintaxe
+
+```text
+setupvibe edition set <edition>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop`, `server` | – | sim | R, M, W, L, O, D, S | Edição usada pela TUI e pelos commands que omitem a edição. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+A mudança prevista sai em stderr (`Default edition: <antes> → <depois>`). `data.previous` e `data.edition` trazem a escolha anterior e a nova.
+
+#### Efeitos persistentes
+
+Grava `~/.setupvibe/edition.json`. Ao sair de `desktop`, guarda uma cópia da escolha anterior em `~/.setupvibe/backups/`.
+
+#### Permissões
+
+Conta do usuário atual. No Windows, um PowerShell elevado não conta como root e a gravação segue.
+
+#### Recusas e exit codes
+
+Edição fora da lista: `USAGE` (2). Edição que não roda neste sistema, como `wsl` fora de um Windows cliente x64 ou `omarchy` no Windows: `UNSUPPORTED_SYSTEM` (11). Em Linux e macOS, como root e com edição diferente de `server`: `ROOT` (12); no Windows essa recusa não acontece. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Itens instalados e distros registradas continuam como estão. A edição salva vale para o usuário, não para a máquina.
+
+#### Exemplos
+
+```powershell
+setupvibe edition set wsl   # commands sem prefixo passam a usar a edição WSL
+```
+
+```powershell
+setupvibe edition set windows   # volta à edição nativa do Windows
+```
+
+```powershell
+setupvibe edition set wsl --json   # `previous` e `edition` em JSON
+```
+
+```powershell
+setupvibe edition set remote   # no Windows, recusa com 11: a Remote roda dentro da distro
+```
+
+```powershell
+setupvibe edition set wsl --no-color   # aviso da mudança sem cores
+```
+
+### `{{bin}} tui`
+
+Abre a interface de terminal no Início, com um cartão por módulo: Inventário, Usuários, Doctor, Logs, Tailscale, Máquina, Sobre e WSL.
+
+#### Sintaxe
+
+```text
+{{bin}} tui [--tab <tab>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` | `tui.initialTab`, ou `overview` | não | R, M, W, L, O, D, S | Módulo aberto ao iniciar. `wsl` abre o módulo das distros; `overview` é o Início. |
+
+#### Saída
+
+Texto: a interface. Ao fechar, nada é impresso. Com `--json`, o envelope final traz `data = { "closed": true }`.
+
+#### Efeitos persistentes
+
+A TUI grava `settings.json` quando você troca idioma, tema, mouse ou ícones. As ações do módulo WSL rodam os mesmos commands do CLI e têm os efeitos descritos em cada um.
+
+#### Permissões
+
+Exige stdin e stdout num terminal interativo, como o Windows Terminal. Não exige PowerShell elevado para abrir.
+
+#### Recusas e exit codes
+
+Sem TTY: `NO_TTY` (8). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+É o mesmo modo aberto por `setupvibe wsl` sem argumentos num terminal. `--tab` sobrepõe `tui.initialTab` só nesta execução. Os módulos e as teclas estão em [tui.md](tui.md).
+
+#### Exemplos
+
+```powershell
+{{bin}} tui   # abre no módulo de `tui.initialTab`
+```
+
+```powershell
+{{bin}} tui --tab wsl   # começa no módulo WSL, com as distros do host
+```
+
+```powershell
+{{bin}} tui --tab doctor   # começa no módulo Doctor
+```
+
+```powershell
+{{bin}} tui --tab=about   # forma `--opção=valor`, no módulo Sobre
+```
+
+```powershell
+{{bin}} tui --tab overview --no-color   # Início sem cores ANSI no texto de saída
+```
+
+### `{{bin}} system`
+
+Mostra o Windows detectado, a variante da máquina e o estado da atualização do binário.
+
+#### Sintaxe
+
+```text
+{{bin}} system [--no-update-check]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--no-update-check` | – | flag | `false` | não | R, M, W, L, O, D, S | Não consulta a versão mais nova na rede. |
+
+#### Saída
+
+Texto: tabelas `System` e `Update`. `data` traz `edition` (`wsl`), `modules` (`["wsl"]`), `system`, `id`, `name`, `version` (o build do Windows), `arch`, `windowsProduct` (`WinNT` num Windows cliente), `wsl`, `headless`, `publicIp`, `variant`, `unsupportedReason` quando houver, `update` quando a consulta roda e `setupvibe1`. `update` traz `current`, `latest`, `minimum`, `changelog`, `updateAvailable`, `updateRequired`, `checkedAt` e `source` (`network`, `cache` ou `offline`).
+
+#### Efeitos persistentes
+
+A consulta de atualização grava o cache de seis horas em `~/.setupvibe/state/update-check.json`. Nada mais muda.
+
+#### Permissões
+
+Usuário comum, sem elevação.
+
+#### Recusas e exit codes
+
+Windows Server, Windows de 32 bits, Windows on ARM, build anterior ao mínimo ou outro sistema: `UNSUPPORTED_SYSTEM` (11), com o motivo no texto. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+A consulta usa sempre o canal `stable` e nunca interrompe o command; sem rede, `source` é `offline`. Quando encontra o SetupVibe 1, a linha `SetupVibe 1` sugere `migrate`, que não existe nesta edição; leia [migration.md](migration.md).
+
+#### Exemplos
+
+```powershell
+{{bin}} system   # Windows, variante e atualização
+```
+
+```powershell
+{{bin}} system --no-update-check   # sem consultar a rede
+```
+
+```powershell
+{{bin}} system --json   # resultado completo para um agente
+```
+
+```powershell
+{{bin}} system --json | ConvertFrom-Json | Select-Object -ExpandProperty data   # só o objeto `data` no PowerShell
+```
+
+```powershell
+{{bin}} system --no-update-check --json   # build e `windowsProduct` sem rede
+```
+
+### `{{bin}} upgrade`
+
+Troca o `setupvibe.exe` pela release mais nova do canal, conferida pelo `SHA256SUMS` e, quando o cosign está instalado, pela assinatura Sigstore.
+
+#### Sintaxe
+
+```text
+{{bin}} upgrade [--check] [--channel <channel>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--check` | – | flag | `false` | não | R, M, W, L, O, D, S | Informa se há versão nova e encerra sem trocar o binário. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `channel` de `config.json`, ou `stable` | não | R, M, W, L, O, D, S | Canal de releases consultado. |
+
+#### Saída
+
+Texto: a versão atual, a nova e o resultado da verificação. `data` traz `current`, `latest`, `minimum`, `changelog`, `updateAvailable`, `updateRequired`, `checkedAt`, `source` e, quando troca, `upgraded`, `path` e `signature` (`verified` ou `skipped`).
+
+#### Efeitos persistentes
+
+Baixa `setupvibe-windows-x64.exe` da release, confere o SHA-256 e grava o novo arquivo no lugar do executável atual, em geral `%LOCALAPPDATA%\Programs\SetupVibe\setupvibe.exe`. Grava o cache da consulta em `~/.setupvibe/state/update-check.json`.
+
+#### Permissões
+
+Escrita na pasta do executável. A instalação do `install.ps1` fica na pasta do usuário e não pede elevação.
+
+#### Recusas e exit codes
+
+`version.json` inacessível, binário ou `SHA256SUMS` fora do esperado, ou assinatura Sigstore inválida: `NETWORK_OR_API` (5). Sem permissão para trocar o arquivo: `PERMISSION` (7). Execução a partir do código-fonte: `USAGE` (2). Plataforma sem binário na release: `UNSUPPORTED_SYSTEM` (11), como a recusa de sistema fora do Windows cliente x64. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Sem cosign, a conferência fica no SHA-256 e o texto avisa. O Windows pode recusar a troca de um `.exe` em uso, o que sai com 7; esse caso só a máquina real confirma. O texto final sugere `setupvibe upgrade`; nesta edição o mesmo efeito vem de `setupvibe wsl upgrade`.
+
+#### Exemplos
+
+```powershell
+{{bin}} upgrade --check   # só informa se há versão nova
+```
+
+```powershell
+{{bin}} upgrade   # troca o binário pela release estável mais nova
+```
+
+```powershell
+{{bin}} upgrade --channel beta   # usa o canal beta
+```
+
+```powershell
+{{bin}} upgrade --check --json   # `updateAvailable` e `latest` em JSON
+```
+
+```powershell
+{{bin}} upgrade --channel=stable --check   # confere o canal estável na forma `--opção=valor`
+```
+
+### `{{bin}} report`
+
+Gera um relatório em Markdown do host para anexar numa issue do GitHub, sem segredos.
+
+#### Sintaxe
+
+```text
+{{bin}} report [--output <file>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--output` `<file>` | – | caminho de arquivo | stdout | não | R, M, W, L, O, D, S | Grava o relatório no arquivo, no lugar de imprimir. |
+
+#### Saída
+
+Texto: o Markdown, ou `✓ Wrote <arquivo>.` com `--output`. `data.markdown` traz o relatório.
+
+#### Efeitos persistentes
+
+Cria ou sobrescreve o arquivo de `--output`. Não altera o estado do SetupVibe.
+
+#### Permissões
+
+Usuário comum, sem elevação nem TTY.
+
+#### Recusas e exit codes
+
+Falha ao gravar o arquivo de `--output`: `GENERIC_ERROR` (1), com a mensagem do sistema. Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+O relatório traz o sistema, os achados do doctor geral do SetupVibe, a seleção, os apps externos, o último `auto` e as últimas 20 linhas do log mais novo. Ele não inclui o diagnóstico do WSL: anexe também `setupvibe wsl doctor --json`.
+
+#### Exemplos
+
+```powershell
+{{bin}} report   # imprime o relatório
+```
+
+```powershell
+{{bin}} report --output report.md   # grava na pasta atual
+```
+
+```powershell
+{{bin}} report --output $env:USERPROFILE\Desktop\setupvibe.md   # grava na Área de Trabalho
+```
+
+```powershell
+{{bin}} report --json   # Markdown em `data.markdown`
+```
+
+```powershell
+{{bin}} report | Set-Clipboard   # copia o relatório para a área de transferência
+```
+
+### `{{bin}} about`
+
+Mostra versão, executável, runtime, plataforma e créditos.
+
+#### Sintaxe
+
+```text
+{{bin}} about
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: título, descrição e as tabelas `Binary`, `Project` e `Credits`. `data` traz `bin`, `title` (`SetupVibe WSL`), `version`, `description`, `author`, `site`, `repository`, `license`, `executable`, `runtime`, `platform`, `system`, `pid`, `dataDir` e `credits`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Usuário comum.
+
+#### Recusas e exit codes
+
+Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+`system` é um resumo de uma linha; para os detalhes, use `system`. `pid` muda a cada execução.
+
+#### Exemplos
+
+```powershell
+{{bin}} about   # versão, executável e créditos
+```
+
+```powershell
+{{bin}} about --json   # identidade completa em JSON
+```
+
+```powershell
+{{bin}} about --no-color   # tabelas sem cores
+```
+
+```powershell
+{{bin}} about --json | ConvertFrom-Json | Select-Object -ExpandProperty data   # objeto `data` no PowerShell
+```
+
+```powershell
+{{bin}} about | Select-String dataDir   # só a pasta de dados
+```
+
+### `{{bin}} config`
+
+Agrupa a leitura e a gravação das preferências em `~/.setupvibe/settings.json`.
+
+#### Sintaxe
+
+```text
+{{bin}} config <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+Sem subcommand, o grupo imprime a ajuda e sai com 2.
+
+#### Saída
+
+Depende do subcommand. Sem subcommand, imprime a ajuda e sai com 2; com `--json`, a ajuda vem em `data.help`.
+
+#### Efeitos persistentes
+
+`set` e `unset` gravam `settings.json` com indentação de dois espaços. Os outros só leem.
+
+#### Permissões
+
+Escrita na pasta de dados do usuário.
+
+#### Recusas e exit codes
+
+JSON inválido no arquivo, valor fora do tipo ou chave inexistente em `get`: `CONFIG` (3). Caminho ausente durante a leitura: `NOT_FOUND` (6). Sem permissão no arquivo: `PERMISSION` (7). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Nesta edição o grupo não tem `import` nem `export`: a seleção de itens do Linux pertence à Remote dentro da distro. Segredos não entram em `settings.json`; use `credentials`.
+
+#### Exemplos
+
+```powershell
+{{bin}} config list   # todas as chaves com o valor efetivo
+```
+
+```powershell
+{{bin}} config get tui.initialTab   # módulo inicial da TUI
+```
+
+```powershell
+{{bin}} config set tui.initialTab wsl   # a TUI passa a abrir no módulo WSL
+```
+
+```powershell
+{{bin}} config unset tui.initialTab   # volta ao Início
+```
+
+```powershell
+{{bin}} config path   # caminhos da pasta e dos arquivos
+```
+
+### `{{bin}} config list`
+
+Lista cada chave com o valor efetivo, juntando o arquivo e os padrões. O alias `ls` tem o mesmo efeito.
+
+#### Sintaxe
+
+```text
+{{bin}} config list
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: o caminho do arquivo e uma tabela de chave e valor. `data` traz `file`, `exists` e `values`.
+
+#### Efeitos persistentes
+
+Nenhum. O arquivo não é criado.
+
+#### Permissões
+
+Leitura da pasta de dados.
+
+#### Recusas e exit codes
+
+JSON inválido: `CONFIG` (3). Caminho ausente durante a leitura: `NOT_FOUND` (6). Arquivo ilegível: `PERMISSION` (7). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Mostra o valor efetivo, não só o gravado. `exists` diz se o arquivo já foi criado.
+
+#### Exemplos
+
+```powershell
+{{bin}} config list   # tabela de chaves e valores
+```
+
+```powershell
+{{bin}} config ls   # mesmo efeito pelo alias
+```
+
+```powershell
+{{bin}} config list --json   # `file`, `exists` e `values`
+```
+
+```powershell
+{{bin}} config list | Select-String tui   # só as chaves da TUI
+```
+
+```powershell
+{{bin}} config list --no-color   # tabela sem cores
+```
+
+### `{{bin}} config get`
+
+Mostra o valor de uma chave.
+
+#### Sintaxe
+
+```text
+{{bin}} config get <key>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto em notação de ponto | – | sim | R, M, W, L, O, D, S | Chave a ler, como `output.format`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: o valor; textos saem sem aspas e números, booleanos e objetos saem em JSON. `data` traz `key` e `value`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Leitura da pasta de dados.
+
+#### Recusas e exit codes
+
+Chave inexistente: `CONFIG` (3), com a sugestão de `config schema`. JSON inválido: `CONFIG` (3). Caminho ausente durante a leitura: `NOT_FOUND` (6). Arquivo ilegível: `PERMISSION` (7). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Devolve o valor efetivo, inclusive o padrão, sem dizer se ele está gravado.
+
+#### Exemplos
+
+```powershell
+{{bin}} config get output.format   # formato padrão da saída
+```
+
+```powershell
+{{bin}} config get tui.theme   # paleta da TUI
+```
+
+```powershell
+{{bin}} config get tui.initialTab --json   # chave e valor em JSON
+```
+
+```powershell
+{{bin}} config get tui.language   # idioma da TUI
+```
+
+```powershell
+{{bin}} config get output.colors   # cores na saída de texto
+```
+
+### `{{bin}} config set`
+
+Grava um valor em `settings.json`, convertendo o tipo pelo schema.
+
+#### Sintaxe
+
+```text
+{{bin}} config set <key> <value>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto em notação de ponto | – | sim | R, M, W, L, O, D, S | Chave a gravar. Fora do schema, o valor é gravado como texto. |
+| `value` | – | texto convertido pelo tipo da chave | – | sim | R, M, W, L, O, D, S | Valor. Para boolean, `true`/`false`, `yes`/`no`, `1`/`0` ou `on`/`off`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: confirmação com o valor convertido e um aviso quando a chave está fora do schema. `data` traz `key`, `value`, `file` e `unknownKey`.
+
+#### Efeitos persistentes
+
+Cria ou atualiza `~/.setupvibe/settings.json` com indentação de dois espaços.
+
+#### Permissões
+
+Escrita na pasta de dados.
+
+#### Recusas e exit codes
+
+Valor fora do tipo ou da lista aceita: `CONFIG` (3). Caminho ausente: `NOT_FOUND` (6). Falha de escrita: `PERMISSION` (7). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+`shell.agentAliases` não tem efeito no host Windows desta edição, porque ela não escreve configuração de shell. `output.format = json` muda o formato padrão de todos os commands.
+
+#### Exemplos
+
+```powershell
+{{bin}} config set tui.initialTab wsl   # TUI abre nas distros
+```
+
+```powershell
+{{bin}} config set output.format json   # JSON como saída padrão
+```
+
+```powershell
+{{bin}} config set tui.theme terminal   # paleta com as cores do terminal
+```
+
+```powershell
+{{bin}} config set tui.icons off   # boolean pela forma `off`
+```
+
+```powershell
+{{bin}} config set tui.language en --json   # confirmação em JSON
+```
+
+### `{{bin}} config unset`
+
+Remove uma chave do arquivo; ela volta ao padrão, quando existe. O alias `rm` tem o mesmo efeito.
+
+#### Sintaxe
+
+```text
+{{bin}} config unset <key>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | texto em notação de ponto | – | sim | R, M, W, L, O, D, S | Chave a remover do arquivo. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: confirmação ou aviso de que a chave não estava gravada. `data` traz `key` e `removed`.
+
+#### Efeitos persistentes
+
+Reescreve `settings.json` só quando algo foi removido.
+
+#### Permissões
+
+Escrita na pasta de dados.
+
+#### Recusas e exit codes
+
+JSON inválido: `CONFIG` (3). Caminho ausente: `NOT_FOUND` (6). Falha de escrita: `PERMISSION` (7). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Chave ausente não é erro: sai com 0 e `removed = false`.
+
+#### Exemplos
+
+```powershell
+{{bin}} config unset tui.initialTab   # TUI volta a abrir no Início
+```
+
+```powershell
+{{bin}} config rm output.format   # mesmo efeito pelo alias
+```
+
+```powershell
+{{bin}} config unset tui.theme --json   # `removed` em JSON
+```
+
+```powershell
+{{bin}} config unset tui.language   # idioma volta a `pt-BR`
+```
+
+```powershell
+{{bin}} config unset tui.mouse   # mouse volta ao padrão `true`
+```
+
+### `{{bin}} config path`
+
+Imprime a pasta de dados e os caminhos dos arquivos.
+
+#### Sintaxe
+
+```text
+{{bin}} config path
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: tabela com `Directory`, `settings.json`, `credentials.json` e `master.key`. `data` traz `base`, `settings`, `credentials` e `masterKey`.
+
+#### Efeitos persistentes
+
+Nenhum. Não cria a pasta.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Sem recusa própria. Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+No Windows, a pasta é `%USERPROFILE%\.setupvibe`. `SETUPVIBE_HOME` aponta os caminhos para outra pasta.
+
+#### Exemplos
+
+```powershell
+{{bin}} config path   # pasta e arquivos
+```
+
+```powershell
+{{bin}} config path --json   # caminhos em JSON
+```
+
+```powershell
+{{bin}} config path --no-color   # tabela sem cores
+```
+
+```powershell
+{{bin}} config path --json | ConvertFrom-Json | Select-Object -ExpandProperty data   # objeto com `base` e os arquivos
+```
+
+```powershell
+{{bin}} config path | Select-String settings   # só a linha do `settings.json`
+```
+
+### `{{bin}} config schema`
+
+Lista as chaves conhecidas com tipo, padrão e descrição.
+
+#### Sintaxe
+
+```text
+{{bin}} config schema
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: tabela com chave, descrição, tipo e padrão. `data.keys` traz `key`, `type`, `default`, `description` e `values` quando o tipo é enum.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Sem recusa própria. Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Chaves fora do schema são aceitas por `set` com `unknownKey = true`. A tabela completa está em [configuration.md](configuration.md).
+
+#### Exemplos
+
+```powershell
+{{bin}} config schema   # chaves com tipo e padrão
+```
+
+```powershell
+{{bin}} config schema --json   # schema completo em JSON
+```
+
+```powershell
+{{bin}} config schema | Select-String enum   # só as chaves enum
+```
+
+```powershell
+{{bin}} config schema --no-color   # tabela sem cores
+```
+
+```powershell
+{{bin}} config schema --json | ConvertFrom-Json   # objeto do PowerShell com `keys`
+```
+
+### `{{bin}} credentials`
+
+Agrupa o cofre de segredos cifrado com AES-256-GCM em `~/.setupvibe/credentials.json`. O alias `cred` tem o mesmo efeito.
+
+#### Sintaxe
+
+```text
+{{bin}} credentials <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+Sem subcommand, o grupo imprime a ajuda e sai com 2.
+
+#### Saída
+
+Depende do subcommand. Nenhum subcommand mostra o valor completo sem `--reveal`. Sem subcommand, imprime a ajuda e sai com 2.
+
+#### Efeitos persistentes
+
+Grava `credentials.json` e `master.key`. `clear` apaga o cofre; `rotate-key` troca a chave.
+
+#### Permissões
+
+Escrita na pasta de dados do usuário.
+
+#### Recusas e exit codes
+
+Cofre ilegível, chave mestra ausente ou credencial inexistente: `CREDENTIALS` (4). Caminho ausente durante o acesso: `NOT_FOUND` (6). Falha de escrita: `PERMISSION` (7). Entrada cancelada: `INTERRUPTED` (130). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+A chave vem de `SETUPVIBE_MASTER_KEY` ou de `master.key`. Os commands desta edição não leem credenciais hoje; o cofre fica disponível para o MCP e para scripts. Nenhuma tool do MCP devolve o valor de uma credencial.
+
+#### Exemplos
+
+```powershell
+{{bin}} credentials set github.token   # grava sem eco no terminal
+```
+
+```powershell
+{{bin}} credentials get github.token   # valor mascarado
+```
+
+```powershell
+{{bin}} credentials list   # nomes salvos, sem valores
+```
+
+```powershell
+{{bin}} cred status   # arquivo, origem da chave e quantidade, pelo alias
+```
+
+```powershell
+{{bin}} credentials remove github.token   # apaga uma credencial
+```
+
+### `{{bin}} credentials set`
+
+Grava ou substitui uma credencial. O valor é lido sem eco ou pelo stdin.
+
+#### Sintaxe
+
+```text
+{{bin}} credentials set <name> [--stdin]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | minúsculas, dígitos, `.`, `-` e `_` | – | sim | R, M, W, L, O, D, S | Nome da credencial, como `openai.api_key`. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--stdin` | – | flag | `false` | não | R, M, W, L, O, D, S | Lê o valor da primeira linha do stdin, mesmo num terminal interativo. |
+
+#### Saída
+
+Texto: confirmação com o caminho do cofre. `data` traz `name`, `file` e `saved`.
+
+#### Efeitos persistentes
+
+Cria ou atualiza `credentials.json`. Na primeira gravação, sem chave no ambiente, cria `master.key`.
+
+#### Permissões
+
+Terminal para digitar sem eco; sem terminal ou com `--stdin`, lê a primeira linha do stdin.
+
+#### Recusas e exit codes
+
+Nome inválido ou valor vazio: `USAGE` (2). Falha ao preparar a pasta do cofre: `CONFIG` (3). Falha de chave ou de cofre: `CREDENTIALS` (4). Caminho ausente: `NOT_FOUND` (6). Falha de escrita: `PERMISSION` (7). Ctrl+C: `INTERRUPTED` (130). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+O valor nunca entra por argumento, para não ficar no histórico do PowerShell nem na lista de processos. Uma credencial por execução.
+
+#### Exemplos
+
+```powershell
+{{bin}} credentials set github.token   # pede o valor sem eco
+```
+
+```powershell
+$env:GH_TOKEN | {{bin}} credentials set github.token --stdin   # valor vindo de uma variável do PowerShell
+```
+
+```powershell
+{{bin}} credentials set openai.api_key --json   # confirmação em JSON
+```
+
+```powershell
+Get-Content token.txt -TotalCount 1 | {{bin}} credentials set api.token --stdin   # primeira linha de um arquivo
+```
+
+```powershell
+{{bin}} credentials set tailscale.auth_key   # substitui o valor quando o nome já existe
+```
+
+### `{{bin}} credentials get`
+
+Mostra uma credencial mascarada. `--reveal` mostra o valor completo.
+
+#### Sintaxe
+
+```text
+{{bin}} credentials get <name> [--reveal]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | minúsculas, dígitos, `.`, `-` e `_` | – | sim | R, M, W, L, O, D, S | Nome da credencial. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o valor completo; em JSON, o campo passa a ser `value`. |
+
+#### Saída
+
+Sem `--reveal`: texto com a máscara e `data` com `name`, `masked` e `length`. Com `--reveal`: texto com o valor e `data` com `name` e `value`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma; com `--reveal`, o valor aparece no terminal.
+
+#### Recusas e exit codes
+
+Nome inválido: `USAGE` (2). Credencial ausente ou cofre ilegível: `CREDENTIALS` (4). Caminho ausente: `NOT_FOUND` (6). Arquivo ilegível: `PERMISSION` (7). Entrada cancelada: `INTERRUPTED` (130). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Num agente, `--reveal` grava o segredo no histórico da sessão; prefira passar o valor direto ao programa que precisa dele.
+
+#### Exemplos
+
+```powershell
+{{bin}} credentials get github.token   # valor mascarado
+```
+
+```powershell
+{{bin}} credentials get github.token --reveal   # valor completo
+```
+
+```powershell
+{{bin}} credentials get github.token --json   # nome, máscara e tamanho
+```
+
+```powershell
+{{bin}} credentials get github.token --reveal --json   # valor em `data.value`
+```
+
+```powershell
+{{bin}} credentials get nao.existe ; $LASTEXITCODE   # confere o exit code 4
+```
+
+### `{{bin}} credentials list`
+
+Lista os nomes salvos, sem valores. O alias `ls` tem o mesmo efeito.
+
+#### Sintaxe
+
+```text
+{{bin}} credentials list
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: um nome por linha, ou o aviso de cofre vazio. `data` traz `count` e `names`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Cofre ilegível: `CREDENTIALS` (4). Caminho ausente: `NOT_FOUND` (6). Arquivo ilegível: `PERMISSION` (7). Entrada cancelada: `INTERRUPTED` (130). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Cofre inexistente devolve lista vazia e sai com 0.
+
+#### Exemplos
+
+```powershell
+{{bin}} credentials list   # nomes salvos
+```
+
+```powershell
+{{bin}} credentials ls   # mesmo efeito pelo alias
+```
+
+```powershell
+{{bin}} credentials list --json   # `count` e `names`
+```
+
+```powershell
+{{bin}} credentials list | Measure-Object -Line   # quantas credenciais existem
+```
+
+```powershell
+{{bin}} credentials list --no-color   # lista sem cores
+```
+
+### `{{bin}} credentials remove`
+
+Remove uma credencial do cofre. O alias `rm` tem o mesmo efeito.
+
+#### Sintaxe
+
+```text
+{{bin}} credentials remove <name>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | minúsculas, dígitos, `.`, `-` e `_` | – | sim | R, M, W, L, O, D, S | Nome da credencial a apagar. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: confirmação ou aviso de que a credencial não existia. `data` traz `name` e `removed`.
+
+#### Efeitos persistentes
+
+Reescreve `credentials.json` sem a credencial.
+
+#### Permissões
+
+Escrita no cofre.
+
+#### Recusas e exit codes
+
+Nome inválido: `USAGE` (2). Falha ao preparar a pasta: `CONFIG` (3). Falha de cofre: `CREDENTIALS` (4). Caminho ausente: `NOT_FOUND` (6). Falha de escrita: `PERMISSION` (7). Entrada cancelada: `INTERRUPTED` (130). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Nome ausente não é erro: sai com 0 e `removed = false`. A chave mestra não muda.
+
+#### Exemplos
+
+```powershell
+{{bin}} credentials remove github.token   # apaga a credencial
+```
+
+```powershell
+{{bin}} credentials rm github.token   # mesmo efeito pelo alias
+```
+
+```powershell
+{{bin}} credentials remove github.token --json   # `removed` em JSON
+```
+
+```powershell
+{{bin}} credentials remove antiga.chave ; $LASTEXITCODE   # nome ausente sai com 0
+```
+
+```powershell
+{{bin}} cred rm tailscale.auth_key   # aliases do grupo e do subcommand juntos
+```
+
+### `{{bin}} credentials status`
+
+Mostra o arquivo, a origem da chave mestra e a quantidade de credenciais.
+
+#### Sintaxe
+
+```text
+{{bin}} credentials status
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: tabela com `File`, `Cipher`, `Master key` e `Credentials`, seguida dos nomes. `data` traz `file`, `exists`, `masterKeySource` (`env`, `file` ou `none`), `count`, `names`, `masterKeyVariable` e `algorithm`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Sem recusa própria: um cofre ilegível aparece como lista vazia. Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Não decifra valores; só lê os nomes.
+
+#### Exemplos
+
+```powershell
+{{bin}} credentials status   # arquivo, cifra, chave e quantidade
+```
+
+```powershell
+{{bin}} credentials status --json   # estado completo para um agente
+```
+
+```powershell
+{{bin}} credentials status | Select-String Master   # só a origem da chave
+```
+
+```powershell
+{{bin}} cred status --json   # pelo alias, em JSON
+```
+
+```powershell
+{{bin}} credentials status --no-color   # tabela sem cores
+```
+
+### `{{bin}} credentials clear`
+
+Apaga `credentials.json` inteiro e mantém `master.key`. Pede confirmação num terminal.
+
+#### Sintaxe
+
+```text
+{{bin}} credentials clear [--yes]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | não | R, M, W, L, O, D, S | Apaga sem perguntar. |
+
+#### Saída
+
+Texto: confirmação ou aviso de que não havia cofre. `data` traz `file` e `deleted`.
+
+#### Efeitos persistentes
+
+Apaga o cofre cifrado. A chave mestra e os outros arquivos ficam.
+
+#### Permissões
+
+Num terminal, pergunta antes. Sem terminal e sem `--yes`, conta como resposta negativa.
+
+#### Recusas e exit codes
+
+Falha de cofre: `CREDENTIALS` (4). Caminho ausente: `NOT_FOUND` (6). Falha de escrita: `PERMISSION` (7). Resposta negativa, ou sem `--yes` fora de um terminal: `INTERRUPTED` (130). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Os valores apagados não podem ser recuperados. Para trocar a chave, use `rotate-key`.
+
+#### Exemplos
+
+```powershell
+{{bin}} credentials clear   # pergunta antes de apagar
+```
+
+```powershell
+{{bin}} credentials clear --yes   # apaga sem perguntar
+```
+
+```powershell
+{{bin}} credentials clear -y   # forma curta de `--yes`
+```
+
+```powershell
+{{bin}} credentials clear --yes --json   # `deleted` em JSON
+```
+
+```powershell
+{{bin}} credentials clear --json ; $LASTEXITCODE   # sem terminal e sem `--yes`, sai com 130
+```
+
+### `{{bin}} credentials rotate-key`
+
+Recifra o cofre com uma chave mestra nova e grava `master.key`.
+
+#### Sintaxe
+
+```text
+{{bin}} credentials rotate-key [--from-env]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--from-env` | – | flag | `false` | não | R, M, W, L, O, D, S | Usa os 64 hexadecimais de `SETUPVIBE_MASTER_KEY` como chave nova e lê a atual de `master.key`. |
+
+#### Saída
+
+Texto: confirmação. `data` traz `rotated` e `source` (`env` ou `file`).
+
+#### Efeitos persistentes
+
+Substitui `master.key` e recifra `credentials.json`.
+
+#### Permissões
+
+Escrita no cofre.
+
+#### Recusas e exit codes
+
+Cofre inexistente, ou variável ausente ou fora do formato: `CREDENTIALS` (4). Caminho ausente: `NOT_FOUND` (6). Falha de escrita: `PERMISSION` (7). Entrada cancelada: `INTERRUPTED` (130). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Sem `--from-env`, a chave nova é aleatória; depois, remova a variável antiga da sessão com `Remove-Item Env:SETUPVIBE_MASTER_KEY`. Numa falha, o cofre original fica.
+
+#### Exemplos
+
+```powershell
+{{bin}} credentials rotate-key   # chave nova aleatória
+```
+
+```powershell
+{{bin}} credentials rotate-key --from-env   # chave nova vinda da variável
+```
+
+```powershell
+{{bin}} credentials rotate-key --json   # `source` em JSON
+```
+
+```powershell
+{{bin}} credentials rotate-key --from-env --json   # rotação pela variável, em JSON
+```
+
+```powershell
+{{bin}} credentials rotate-key ; $LASTEXITCODE   # sem cofre, confere o código 4
+```
+
+### `{{bin}} mcp`
+
+Inicia o servidor Model Context Protocol sobre stdio, com a edição WSL como padrão da conexão.
+
+#### Sintaxe
+
+```text
+{{bin}} mcp [--list]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--list` | – | flag | `false` | não | R, M, W, L, O, D, S | Lista tools, resources e prompts e encerra, sem iniciar o servidor. |
+
+#### Saída
+
+Com `--list`, texto com `Tools`, `Resources` e `Prompts`, e `data` com `name`, `version`, `tools`, `resources` e `prompts`. Sem `--list`, o processo fala JSON-RPC em stdin e stdout até o cliente fechar.
+
+#### Efeitos persistentes
+
+Nenhum por si. As tools rodam o mesmo CLI e têm os efeitos dos commands que chamam.
+
+#### Permissões
+
+As mesmas do binário. A tool `wsl_distro` com `init` pode exigir PowerShell elevado, como o CLI.
+
+#### Recusas e exit codes
+
+Falha ao iniciar ou perda do transporte: `MCP` (9). Uma tool com falha devolve o erro na resposta, sem derrubar o servidor. Roda em qualquer sistema; as tools recusam com 11 fora do Windows cliente x64. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Nada além de JSON-RPC vai para stdout. Com o prefixo `wsl`, as tools usam a edição WSL quando a chamada não traz `edition`. As tools e os campos estão em [mcp.md](mcp.md).
+
+#### Exemplos
+
+```powershell
+{{bin}} mcp   # inicia o servidor para o cliente MCP
+```
+
+```powershell
+{{bin}} mcp --list   # lista tools, resources e prompts
+```
+
+```powershell
+{{bin}} mcp --list --json   # catálogo completo para um agente
+```
+
+```powershell
+{{bin}} mcp install --dry-run   # plano do registro nos agentes
+```
+
+```powershell
+{{bin}} mcp --list | Select-String wsl_distro   # confere a tool das distros
+```
+
+### `{{bin}} mcp install`
+
+Registra o servidor MCP do SetupVibe no Claude Code, no Codex e no OpenCode encontrados no host.
+
+#### Sintaxe
+
+```text
+{{bin}} mcp install [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra os comandos e o arquivo que mudariam, sem alterar nada. |
+
+#### Saída
+
+Texto: cada agente configurado, os pulados (`- <agente>: not installed`) e o caminho do log. `data` traz `dryRun`, `skipped` e `steps` no plano; `log` e `results` na execução.
+
+#### Efeitos persistentes
+
+No Claude Code, `claude mcp add --scope user setupvibe`. No Codex, `codex mcp add setupvibe`. No OpenCode, o bloco `mcp.setupvibe` em `~/.config/opencode/opencode.json`, com cópia `.setupvibe.bak` antes da primeira alteração. O comando registrado é este executável seguido de `mcp`, sem prefixo de edição. Grava um log em `~/.setupvibe/logs/`.
+
+#### Permissões
+
+Escrita nos arquivos dos agentes. Não exige TTY nem elevação.
+
+#### Recusas e exit codes
+
+Etapa com falha: `PARTIAL` (10). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Agente ausente é pulado. Rodar de novo não muda o que já está configurado. O servidor registrado escolhe a edição pela edição salva e, sem ela, usa `windows`, que também tem a tool `wsl_distro`.
+
+#### Exemplos
+
+```powershell
+{{bin}} mcp install   # registra nos agentes encontrados
+```
+
+```powershell
+{{bin}} mcp install --dry-run   # mostra os comandos e o arquivo
+```
+
+```powershell
+{{bin}} mcp install --json   # agentes pulados e resultados em JSON
+```
+
+```powershell
+{{bin}} mcp install --dry-run --json   # plano em JSON
+```
+
+```powershell
+{{bin}} mcp install --no-color   # saída sem cores
+```
+
+### `{{bin}} doctor`
+
+Confere o Windows, a virtualização, o backend do WSL e os reinícios pendentes.
+
+#### Sintaxe
+
+```text
+{{bin}} doctor
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+A saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz `client` (Windows cliente), `firmware` (virtualização ligada no firmware, ou `null`), `hypervisor` (hipervisor presente, ou `null`), `reboot` (reinício pendente do CBS ou do Windows Update), `installed` (`wsl.exe` no PATH), `ready`, `status` (saída de `wsl.exe --status`) e `version` (saída de `wsl.exe --version`). `ready` é `true` quando `wsl.exe --status` sai com 0, não há reinício pendente e o firmware ou o hipervisor indicam virtualização.
+
+#### Efeitos persistentes
+
+Nenhum. Lê o Windows por `powershell.exe` (CIM e registro) e roda `wsl.exe --status` e `wsl.exe --version`.
+
+#### Permissões
+
+Usuário comum, sem elevação.
+
+#### Recusas e exit codes
+
+A leitura do Windows por `powershell.exe` falhou ou devolveu dados fora do formato esperado: `CONFIG` (3). Sem `powershell.exe`: `NOT_FOUND` (6). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Sai com 0 mesmo quando `ready` é `false`; para um código que reflita o estado, use `check`. Este doctor não tem `--fix`. O módulo Doctor da TUI mostra os achados gerais do SetupVibe, não este diagnóstico. Os testes do SetupVibe simulam o `wsl.exe` e o PowerShell; o comportamento com o WSL real, as mensagens localizadas do Windows e os tempos de espera só a máquina real confirma.
+
+#### Exemplos
+
+```powershell
+{{bin}} doctor   # diagnóstico do host
+```
+
+```powershell
+{{bin}} doctor --json   # envelope com `ready` e os campos do host
+```
+
+```powershell
+{{bin}} doctor --json | ConvertFrom-Json | Select-Object -ExpandProperty data   # objeto `data` no PowerShell
+```
+
+```powershell
+{{bin}} doctor | Select-String reboot   # só o reinício pendente
+```
+
+```powershell
+{{bin}} doctor --no-color   # diagnóstico sem cores
+```
+
+### `{{bin}} init`
+
+Liga o WSL 2 e cria ou adota a distro Debian com o nome indicado.
+
+#### Sintaxe
+
+```text
+{{bin}} init [name] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | `Debian` | não | L | Nome da distro Debian a criar ou adotar. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R, M, W, L, O, D, S | Mostra o plano sem tomar a trava, sem gravar recibo e sem acordar distros. |
+
+#### Saída
+
+Com `--dry-run`, texto `Plan for init <nome> (dry run, nothing changed):` e os passos numerados com o argv; `data` traz `dryRun`, `provider` (`wsl`), `action`, `target`, `steps` (`id`, `description`, `argv`), `system` (o mesmo objeto do `doctor`, sem `ready`) e `installed`. Na execução, a saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz o registro da distro: `id` (GUID do registro do WSL), `name`, `version` (1 ou 2), `defaultUid`, `state` (`running` ou `stopped`), `nextAction`, `receipt` (o recibo do SetupVibe ou `null`), `distro`, `user` e `remote` (versão da Remote gravada no recibo). `adopted` diz se a distro já existia.
+
+#### Efeitos persistentes
+
+Sem `wsl.exe`, liga os recursos `VirtualMachinePlatform` e `Microsoft-Windows-Subsystem-Linux` com `dism.exe /Online /Enable-Feature /All /NoRestart`. Com o backend parado, roda `wsl.exe --install --no-distribution`. Roda `wsl.exe --set-default-version 2`. Instala o Debian com `wsl.exe --install --distribution Debian --no-launch`, com `--name <nome>` quando o nome não é `Debian`, ou adota a distro registrada com esse nome. Confere o Debian 12 ou 13 e grava o recibo em `~/.setupvibe/virtualization/wsl/<GUID>.json`. Grava sob a trava exclusiva `~/.setupvibe/virtualization/wsl/lock.sqlite`; outra operação de WSL em andamento devolve `LOCKED` (30).
+
+#### Permissões
+
+Ligar recursos do Windows exige um PowerShell elevado do mesmo usuário; sem elevação, `dism.exe` recusa e o command sai com 7. A distro é registrada para o usuário que roda o command.
+
+#### Recusas e exit codes
+
+Reinício pendente, antes de qualquer passo e também no `--dry-run`, ou pedido de reinício por `dism.exe` ou `wsl.exe` (código 3010): `REBOOT_PENDING` (20). Virtualização desligada no firmware e sem hipervisor, falha de `dism.exe`, falha do backend ou da instalação, ou distro em WSL 1: `CONFIG` (3). Sem `dism.exe`: `NOT_FOUND` (6). `dism.exe` sem elevação (740 ou 5): `PERMISSION` (7). `wsl.exe` ausente depois dos recursos, ou distro sem registro depois da instalação: `PARTIAL` (10), com o pedido de concluir o primeiro início no Windows. Distro que não é Debian 12 ou 13: `UNSUPPORTED_SYSTEM` (11). Outra operação de WSL em andamento: `LOCKED` (30). Nome inválido: `USAGE` (2). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Depois de um reinício, entre com o mesmo usuário e rode `init` de novo: os passos já feitos são pulados. O `init` não prepara a Remote dentro da distro; para isso, use `distro provision`. Os testes do SetupVibe simulam o `wsl.exe` e o PowerShell; o comportamento com o WSL real, as mensagens localizadas do Windows e os tempos de espera só a máquina real confirma.
+
+#### Exemplos
+
+```powershell
+{{bin}} init --dry-run   # plano com o nome padrão `Debian`
+```
+
+```powershell
+{{bin}} init   # liga o WSL 2 e instala ou adota o Debian
+```
+
+```powershell
+{{bin}} init Debian-dev --dry-run   # plano para uma segunda distro com outro nome
+```
+
+```powershell
+{{bin}} init --dry-run --json   # passos e estado do host em JSON
+```
+
+```powershell
+{{bin}} init "Debian Lab" --json   # nome com espaço, resultado em JSON
+```
+
+### `{{bin}} distro`
+
+Agrupa a administração das distros do WSL 2 do usuário atual do Windows.
+
+#### Sintaxe
+
+```text
+{{bin}} distro <subcommand> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+Sem subcommand, o grupo imprime a ajuda e sai com 2.
+
+#### Saída
+
+Depende do subcommand. Sem subcommand, imprime a ajuda e sai com 2; com `--json`, a ajuda vem em `data.help`.
+
+#### Efeitos persistentes
+
+`install`, `start`, `stop`, `provision`, `export`, `import` e `remove` mudam o host sob a trava `~/.setupvibe/virtualization/wsl/lock.sqlite`. `list`, `status` e `shell` não tomam a trava.
+
+#### Permissões
+
+Usuário comum. Os subcommands agem só nas distros registradas para esse usuário, lidas em `HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss`.
+
+#### Recusas e exit codes
+
+Subcommand ausente ou desconhecido: `USAGE` (2). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+A tabela de cada subcommand está nas seções seguintes. Para ferramentas do Linux, entre na distro e use `setupvibe remote`.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro list   # distros registradas e estado
+```
+
+```powershell
+{{bin}} distro status Debian   # registro e estado do convidado
+```
+
+```powershell
+{{bin}} distro provision Debian --user ana --dry-run   # plano do preparo da Remote
+```
+
+```powershell
+{{bin}} distro export Debian D:\backup\debian.tar   # cópia da distro num arquivo
+```
+
+```powershell
+{{bin}} distro remove Debian --confirm Debian --dry-run   # plano da remoção
+```
+
+### `{{bin}} distro list`
+
+Lista as distros registradas para o usuário, ou as imagens oferecidas online.
+
+#### Sintaxe
+
+```text
+{{bin}} distro list [--available]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--available` | – | flag | `false` | não | L | Lista as imagens do catálogo online da Microsoft, no lugar das distros registradas. |
+
+#### Saída
+
+A saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. Sem `--available`, `data` traz `source: "installed"` e `items`, cada um com os campos do registro (`id`, `name`, `version`, `defaultUid`, `state`, `nextAction`, `receipt`, `distro`, `user`, `remote`) e `inspected`. Uma distro em execução também traz `networkMode`, `systemd`, `defaultUser`, `init` e `osRelease`. Com `--available`, `data` traz `source: "online"` e `items` com `name` e `description`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê o registro do Windows e roda `wsl.exe --list --running --quiet`; com `--available`, `wsl.exe --list --online`.
+
+#### Permissões
+
+Usuário comum.
+
+#### Recusas e exit codes
+
+Sem `wsl.exe` no PATH: `NOT_FOUND` (6), com o pedido de rodar `setupvibe wsl init`. A leitura do Windows por `powershell.exe` falhou ou devolveu dados fora do formato esperado: `CONFIG` (3). Falha de `wsl.exe` ou catálogo online em formato inesperado: `CONFIG` (3). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Distros paradas não são iniciadas para a leitura: elas saem com `inspected: false`. `--available` precisa de rede. Mesmo efeito de `{{bin}} list`.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro list   # distros registradas
+```
+
+```powershell
+{{bin}} distro list --available   # imagens do catálogo online
+```
+
+```powershell
+{{bin}} distro list --json   # registro e estado em JSON
+```
+
+```powershell
+{{bin}} distro list --available --json   # catálogo em JSON
+```
+
+```powershell
+{{bin}} distro list --json | ConvertFrom-Json | Select-Object -ExpandProperty data   # objeto com `items` e `source`
+```
+
+### `{{bin}} distro install`
+
+Instala o Debian com esse nome, ou adota a distro Debian já registrada com ele.
+
+#### Sintaxe
+
+```text
+{{bin}} distro install <name> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro Debian a instalar ou adotar. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | L | Mostra se a distro será adotada ou instalada, sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o plano: `adopt` ou `install` (com o argv do `wsl.exe`) e `debian`. Na execução, a saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz o registro da distro: `id` (GUID do registro do WSL), `name`, `version` (1 ou 2), `defaultUid`, `state` (`running` ou `stopped`), `nextAction`, `receipt` (o recibo do SetupVibe ou `null`), `distro`, `user` e `remote` (versão da Remote gravada no recibo). `adopted` diz se a distro já existia.
+
+#### Efeitos persistentes
+
+Sem registro com esse nome, roda `wsl.exe --install --distribution Debian --no-launch`, com `--name <nome>` quando o nome não é `Debian`. Confere o Debian 12 ou 13 como root no convidado e grava o recibo em `~/.setupvibe/virtualization/wsl/<GUID>.json`. Grava sob a trava exclusiva `~/.setupvibe/virtualization/wsl/lock.sqlite`; outra operação de WSL em andamento devolve `LOCKED` (30).
+
+#### Permissões
+
+Usuário comum, com o WSL já ligado (`init`).
+
+#### Recusas e exit codes
+
+Pedido de reinício na instalação (código 3010): `REBOOT_PENDING` (20). Falha da instalação ou distro em WSL 1: `CONFIG` (3). Distro sem registro depois da instalação: `PARTIAL` (10). Distro que não é Debian 12 ou 13: `UNSUPPORTED_SYSTEM` (11). Sem `wsl.exe` no PATH: `NOT_FOUND` (6), com o pedido de rodar `setupvibe wsl init`. Outra operação de WSL: `LOCKED` (30). Nome inválido: `USAGE` (2). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Só instala o Debian; outra imagem do catálogo não é aceita. Ao contrário do `init`, não liga recursos do Windows nem confere reinício pendente antes de começar. Os testes do SetupVibe simulam o `wsl.exe` e o PowerShell; o comportamento com o WSL real, as mensagens localizadas do Windows e os tempos de espera só a máquina real confirma.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro install Debian --dry-run   # plano: adotar ou instalar
+```
+
+```powershell
+{{bin}} distro install Debian   # instala ou adota o Debian
+```
+
+```powershell
+{{bin}} distro install Debian-work --dry-run   # segunda instância com outro nome
+```
+
+```powershell
+{{bin}} distro install Debian-work --json   # registro e `adopted` em JSON
+```
+
+```powershell
+{{bin}} distro install "Debian Lab" --dry-run --json   # nome com espaço, plano em JSON
+```
+
+### `{{bin}} distro status`
+
+Mostra o registro da distro e, quando ela está em execução, o estado do convidado.
+
+#### Sintaxe
+
+```text
+{{bin}} distro status <name>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+A saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz o registro da distro: `id` (GUID do registro do WSL), `name`, `version` (1 ou 2), `defaultUid`, `state` (`running` ou `stopped`), `nextAction`, `receipt` (o recibo do SetupVibe ou `null`), `distro`, `user` e `remote` (versão da Remote gravada no recibo). `inspected` diz se o convidado foi lido; quando é `true`, vêm também `distro` (o `ID` do `/etc/os-release`), `networkMode` (de `wslinfo --networking-mode`), `systemd` (de `systemctl is-system-running`), `defaultUser`, `init` (o processo 1), `osRelease` e `remote` (a saída de `/usr/local/bin/setupvibe --version`).
+
+#### Efeitos persistentes
+
+Nenhum. Uma distro parada não é iniciada.
+
+#### Permissões
+
+Usuário comum. As leituras no convidado rodam como root por `wsl.exe --exec`, com cinco segundos de limite cada.
+
+#### Recusas e exit codes
+
+Nome que não está registrado: `NOT_FOUND` (6), com `details.name`. Sem `wsl.exe` no PATH: `NOT_FOUND` (6), com o pedido de rodar `setupvibe wsl init`. A leitura do Windows por `powershell.exe` falhou ou devolveu dados fora do formato esperado: `CONFIG` (3). Nome inválido: `USAGE` (2). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Campo que o convidado não informa no limite de tempo sai como `null`. Para ler uma distro parada por completo, rode `distro start` antes.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro status Debian   # registro e estado
+```
+
+```powershell
+{{bin}} distro status Debian --json   # campos do convidado em JSON
+```
+
+```powershell
+{{bin}} distro status debian   # a busca ignora maiúsculas
+```
+
+```powershell
+{{bin}} distro status Debian-work --json   # outra instância, em JSON
+```
+
+```powershell
+{{bin}} distro status Debian | Select-String state   # só a linha do estado
+```
+
+### `{{bin}} distro start`
+
+Inicia a distro e a mantém ativa em segundo plano.
+
+#### Sintaxe
+
+```text
+{{bin}} distro start <name>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+A saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz o registro da distro: `id` (GUID do registro do WSL), `name`, `version` (1 ou 2), `defaultUid`, `state` (`running` ou `stopped`), `nextAction`, `receipt` (o recibo do SetupVibe ou `null`), `distro`, `user` e `remote` (versão da Remote gravada no recibo).
+
+#### Efeitos persistentes
+
+Com a distro parada, inicia em segundo plano `wsl.exe -d <nome> --user root --exec /bin/sleep infinity`, que mantém a distro ativa depois que o SetupVibe sai, e espera até 30 segundos pelo estado `running`. Já ativa, nada muda. Grava sob a trava exclusiva `~/.setupvibe/virtualization/wsl/lock.sqlite`; outra operação de WSL em andamento devolve `LOCKED` (30).
+
+#### Permissões
+
+Usuário comum.
+
+#### Recusas e exit codes
+
+A distro não chegou a `running` no tempo: `CONFIG` (3), com o estado observado em `details`. Nome que não está registrado: `NOT_FOUND` (6), com `details.name`. Sem `wsl.exe` no PATH: `NOT_FOUND` (6), com o pedido de rodar `setupvibe wsl init`. Outra operação de WSL: `LOCKED` (30). Nome inválido: `USAGE` (2). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não tem `--dry-run`. O processo `sleep` segue até `distro stop` ou `wsl.exe --shutdown`. Os testes do SetupVibe simulam o `wsl.exe` e o PowerShell; o comportamento com o WSL real, as mensagens localizadas do Windows e os tempos de espera só a máquina real confirma.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro start Debian   # inicia a distro
+```
+
+```powershell
+{{bin}} distro start Debian --json   # estado final em JSON
+```
+
+```powershell
+{{bin}} distro start Debian-work   # inicia outra instância
+```
+
+```powershell
+{{bin}} distro start Debian ; {{bin}} distro status Debian   # inicia e lê o convidado
+```
+
+```powershell
+{{bin}} distro start "Debian Lab"   # nome com espaço
+```
+
+### `{{bin}} distro stop`
+
+Desliga a distro.
+
+#### Sintaxe
+
+```text
+{{bin}} distro stop <name>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+A saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz o registro da distro: `id` (GUID do registro do WSL), `name`, `version` (1 ou 2), `defaultUid`, `state` (`running` ou `stopped`), `nextAction`, `receipt` (o recibo do SetupVibe ou `null`), `distro`, `user` e `remote` (versão da Remote gravada no recibo).
+
+#### Efeitos persistentes
+
+Com a distro ativa, roda `wsl.exe --terminate <nome>` e espera até seis segundos pelo estado `stopped`. Já parada, nada muda. Grava sob a trava exclusiva `~/.setupvibe/virtualization/wsl/lock.sqlite`; outra operação de WSL em andamento devolve `LOCKED` (30).
+
+#### Permissões
+
+Usuário comum.
+
+#### Recusas e exit codes
+
+A distro não chegou a `stopped` no tempo, ou `wsl.exe --terminate` falhou: `CONFIG` (3). Nome que não está registrado: `NOT_FOUND` (6), com `details.name`. Sem `wsl.exe` no PATH: `NOT_FOUND` (6), com o pedido de rodar `setupvibe wsl init`. Outra operação de WSL: `LOCKED` (30). Nome inválido: `USAGE` (2). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não tem `--dry-run`. Processos dentro da distro são encerrados sem aviso; salve o trabalho antes.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro stop Debian   # desliga a distro
+```
+
+```powershell
+{{bin}} distro stop Debian --json   # estado final em JSON
+```
+
+```powershell
+{{bin}} distro stop Debian-work   # desliga outra instância
+```
+
+```powershell
+{{bin}} distro stop Debian ; $LASTEXITCODE   # confere o exit code
+```
+
+```powershell
+{{bin}} distro stop "Debian Lab" --json   # nome com espaço, em JSON
+```
+
+### `{{bin}} distro shell`
+
+Abre um terminal interativo na distro, com o usuário padrão dela.
+
+#### Sintaxe
+
+```text
+{{bin}} distro shell <name>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+O terminal da distro, no próprio console. Ao sair, o envelope traz o registro da distro.
+
+#### Efeitos persistentes
+
+Roda `wsl.exe --distribution <nome>` com o terminal entregue ao WSL. A distro inicia se estava parada.
+
+#### Permissões
+
+Exige stdin e stdout num terminal interativo. Não toma a trava.
+
+#### Recusas e exit codes
+
+Com `--json`, pelo MCP ou sem terminal: `NO_TTY` (8). Shell que sai com código diferente de 0: `CONFIG` (3). Nome que não está registrado: `NOT_FOUND` (6), com `details.name`. Sem `wsl.exe` no PATH: `NOT_FOUND` (6), com o pedido de rodar `setupvibe wsl init`. Nome inválido: `USAGE` (2). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+O código de saída do shell não é repassado: qualquer saída diferente de 0 vira 3. Para um comando único, use `wsl.exe -d <nome> -- <comando>` direto.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro shell Debian   # terminal no Debian
+```
+
+```powershell
+{{bin}} distro shell debian   # a busca ignora maiúsculas
+```
+
+```powershell
+{{bin}} distro shell Debian-work   # terminal em outra instância
+```
+
+```powershell
+{{bin}} distro shell Debian --json   # recusa com 8: o shell exige terminal
+```
+
+```powershell
+{{bin}} distro shell "Debian Lab"   # nome com espaço
+```
+
+### `{{bin}} distro provision`
+
+Instala no Debian convidado o binário Linux da mesma versão e roda a edição Remote para o login indicado.
+
+#### Sintaxe
+
+```text
+{{bin}} distro provision <name> --user <login> [--ssh-key <key-or-file>] [--nopasswd] [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Distro Debian em WSL 2 onde a Remote será preparada. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<login>` | – | login Linux: `[a-z_][a-z0-9_-]{0,31}` | – | sim | L | Login pessoal no convidado. `root` e contas de serviço são recusados. |
+| `--ssh-key` `<key-or-file>` | – | chave pública (`ssh-`, `sk-` ou `ecdsa-`) ou caminho do arquivo | – | não | L | Chave pública autorizada para o login no convidado. |
+| `--nopasswd` | – | flag | `false` | não | L | Concede sudo sem senha ao login durante o preparo da Remote. |
+| `--dry-run` | – | flag | `false` | não | L | Mostra os passos do host e do convidado sem tocar no convidado. |
+
+#### Saída
+
+Com `--dry-run`, o plano com os passos `debian`, `signature`, `binary` e `remote`, e `data.current` com o registro da distro. Na execução, a saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz o registro da distro: `id` (GUID do registro do WSL), `name`, `version` (1 ou 2), `defaultUid`, `state` (`running` ou `stopped`), `nextAction`, `receipt` (o recibo do SetupVibe ou `null`), `distro`, `user` e `remote` (versão da Remote gravada no recibo). O recibo passa a ter `user`, `version`, `arch`, `sha256`, `signature` (`verified` ou `skipped`), `binary` (`kept` ou `installed`) e `provisionedAt`.
+
+#### Efeitos persistentes
+
+No host, baixa o `SHA256SUMS` da versão e confere a assinatura Sigstore com o cosign, quando ele está no PATH. No convidado, como root: confere o Debian 12 ou 13 em x64 ou arm64; mantém `/usr/local/bin/setupvibe` se ele já é a mesma versão com o mesmo SHA-256, ou baixa só `setupvibe-linux-<arch>` da release, compara o SHA-256 e instala com modo 0755; instala `ca-certificates` e `curl` pelo APT quando faltam; roda `setupvibe remote init --user <login> --non-interactive --yes --json`, com `--ssh-key` e `--nopasswd` quando passados. Atualiza o recibo da distro. Grava sob a trava exclusiva `~/.setupvibe/virtualization/wsl/lock.sqlite`; outra operação de WSL em andamento devolve `LOCKED` (30).
+
+#### Permissões
+
+Usuário comum no host. O WSL entra no convidado como root. A distro precisa estar em WSL 2.
+
+#### Recusas e exit codes
+
+Login inválido ou chave pública ilegível ou inválida: `USAGE` (2). Distro em WSL 1, falha de comando no convidado ou SHA-256 que não confere: `CONFIG` (3). `SHA256SUMS` inacessível, ausente para o arquivo ou com assinatura inválida: `NETWORK_OR_API` (5). Convidado que não é Debian 12 ou 13, ou CPU fora de x64 e arm64: `UNSUPPORTED_SYSTEM` (11). A Remote no convidado devolve o próprio código, repassado aqui: `PERMISSION` (7), `ROOT` (12), `SUDO_PASSWORD` (13), `NETWORK_OR_API` (5) ou `INTERRUPTED` (130); um código sem nome vira `PARTIAL` (10). Nome que não está registrado: `NOT_FOUND` (6), com `details.name`. Outra operação de WSL: `LOCKED` (30). Sem `--user`: `USAGE` (2). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Sem cosign no host, só o SHA-256 é conferido e o plano avisa. O preparo segue o contrato da Remote; o que ela instala está em `setupvibe remote --skill`. Os testes do SetupVibe simulam o `wsl.exe` e o PowerShell; o comportamento com o WSL real, as mensagens localizadas do Windows e os tempos de espera só a máquina real confirma.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro provision Debian --user ana --dry-run   # plano com os passos do host e do convidado
+```
+
+```powershell
+{{bin}} distro provision Debian --user ana   # prepara a Remote para `ana`
+```
+
+```powershell
+{{bin}} distro provision Debian --user ana --ssh-key $env:USERPROFILE\.ssh\id_ed25519.pub   # autoriza a chave do Windows no convidado
+```
+
+```powershell
+{{bin}} distro provision Debian --user ana --nopasswd --json   # sudo sem senha, resultado em JSON
+```
+
+```powershell
+{{bin}} distro provision Debian-work --user=dev --dry-run --json   # outra instância, plano em JSON
+```
+
+### `{{bin}} distro export`
+
+Exporta a distro para um arquivo novo numa unidade do Windows.
+
+#### Sintaxe
+
+```text
+{{bin}} distro export <name> <file>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+| `file` | – | caminho absoluto numa unidade do Windows, como `D:\backup\debian.tar` | – | sim | L | Arquivo novo que recebe a exportação. Não pode existir. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+A saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz `name` e `file`.
+
+#### Efeitos persistentes
+
+Cria uma pasta temporária `.setupvibe-export-*` ao lado do destino, roda `wsl.exe --export <nome>` para dentro dela e publica o arquivo completo no destino de uma vez, por hard link. A pasta temporária é apagada no fim, com falha ou sem. Grava sob a trava exclusiva `~/.setupvibe/virtualization/wsl/lock.sqlite`; outra operação de WSL em andamento devolve `LOCKED` (30).
+
+#### Permissões
+
+Escrita na pasta do destino, na mesma unidade.
+
+#### Recusas e exit codes
+
+Caminho que não é absoluto numa unidade do Windows, com caractere proibido ou nome reservado (`CON`, `NUL`, `COM1`): `USAGE` (2). Destino que já existe, falha do `wsl.exe` ou exportação vazia: `CONFIG` (3). Pasta do destino ausente: `NOT_FOUND` (6). Sem permissão na pasta: `PERMISSION` (7). Nome que não está registrado: `NOT_FOUND` (6), com `details.name`. Outra operação de WSL: `LOCKED` (30). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não tem `--dry-run`; o MCP descreve o passo sem rodar. O destino precisa aceitar hard link, como o NTFS. O arquivo serve ao `distro import`. Os testes do SetupVibe simulam o `wsl.exe` e o PowerShell; o comportamento com o WSL real, as mensagens localizadas do Windows e os tempos de espera só a máquina real confirma.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro export Debian D:\backup\debian.tar   # cópia completa da distro
+```
+
+```powershell
+{{bin}} distro export Debian C:\Users\ana\debian-2026-12-06.tar --json   # caminho do arquivo em JSON
+```
+
+```powershell
+{{bin}} distro export Debian-work D:/backup/work.tar   # barras normais também valem
+```
+
+```powershell
+{{bin}} distro export Debian "D:\Minhas copias\debian.tar"   # pasta com espaço
+```
+
+```powershell
+{{bin}} distro export Debian D:\backup\debian.tar ; $LASTEXITCODE   # repetido, sai com 3: o destino já existe
+```
+
+### `{{bin}} distro import`
+
+Importa um arquivo de exportação como uma distro WSL 2 nova.
+
+#### Sintaxe
+
+```text
+{{bin}} distro import <name> <file> --dir <folder> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome novo da distro importada. Não pode estar registrado. |
+| `file` | – | caminho absoluto numa unidade do Windows, como `D:\backup\debian.tar` | – | sim | L | Arquivo de exportação existente. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dir` `<folder>` | – | caminho absoluto numa unidade do Windows | – | sim | L | Pasta vazia, ou ainda inexistente, que recebe o disco virtual da distro. |
+| `--dry-run` | – | flag | `false` | não | L | Confere o arquivo e a pasta e mostra o argv do `wsl.exe --import`. |
+
+#### Saída
+
+Com `--dry-run`, o plano com o passo `import` e `data.current` (`null` quando o nome está livre). Na execução, a saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz o registro da distro: `id` (GUID do registro do WSL), `name`, `version` (1 ou 2), `defaultUid`, `state` (`running` ou `stopped`), `nextAction`, `receipt` (o recibo do SetupVibe ou `null`), `distro`, `user` e `remote` (versão da Remote gravada no recibo).
+
+#### Efeitos persistentes
+
+Roda `wsl.exe --import <nome> <pasta> <arquivo> --version 2` e grava o recibo com `imported` (`file`, `directory`, `size` e `mtimeMs`). Repetir a mesma importação, com o mesmo arquivo intacto e a mesma pasta, devolve o registro sem importar de novo. Grava sob a trava exclusiva `~/.setupvibe/virtualization/wsl/lock.sqlite`; outra operação de WSL em andamento devolve `LOCKED` (30).
+
+#### Permissões
+
+Leitura do arquivo e escrita na pasta de destino.
+
+#### Recusas e exit codes
+
+Caminho inválido, ou `file` que não é arquivo comum: `USAGE` (2). Nome já registrado por outra importação, pasta que não está vazia, falha do `wsl.exe` ou registro ausente depois da importação: `CONFIG` (3). Arquivo inexistente: `NOT_FOUND` (6). Sem permissão: `PERMISSION` (7). Sem `--dir`: `USAGE` (2). Sem `wsl.exe` no PATH: `NOT_FOUND` (6), com o pedido de rodar `setupvibe wsl init`. Outra operação de WSL: `LOCKED` (30). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+A distro importada entra com root como usuário padrão, como o `wsl.exe --import` faz; o `distro provision` cria o login pessoal. Os testes do SetupVibe simulam o `wsl.exe` e o PowerShell; o comportamento com o WSL real, as mensagens localizadas do Windows e os tempos de espera só a máquina real confirma.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro import Debian-copy D:\backup\debian.tar --dir D:\WSL\Debian-copy --dry-run   # confere arquivo e pasta
+```
+
+```powershell
+{{bin}} distro import Debian-copy D:\backup\debian.tar --dir D:\WSL\Debian-copy   # importa como distro nova
+```
+
+```powershell
+{{bin}} distro import Debian-copy D:\backup\debian.tar --dir=D:\WSL\Debian-copy --json   # forma `--dir=`, resultado em JSON
+```
+
+```powershell
+{{bin}} distro import Lab D:/backup/debian.tar --dir D:/WSL/Lab --dry-run --json   # barras normais, plano em JSON
+```
+
+```powershell
+{{bin}} distro import "Debian Lab" "D:\Minhas copias\debian.tar" --dir "D:\WSL\Debian Lab"   # nomes e pastas com espaço
+```
+
+### `{{bin}} distro remove`
+
+Cancela o registro da distro e apaga os dados dela, depois da confirmação pelo nome.
+
+#### Sintaxe
+
+```text
+{{bin}} distro remove <name> --confirm <name> [--dry-run]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto: letra ou dígito, depois letras, dígitos, `_`, `.`, `-` ou espaço; até 128 caracteres | – | sim | L | Nome da distro registrada no WSL. A busca ignora maiúsculas e minúsculas. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm` `<name>` | – | texto igual ao nome registrado | – | sim | L | Repete o nome exato da distro, com as mesmas maiúsculas do registro, para confirmar que os dados serão apagados. |
+| `--dry-run` | – | flag | `false` | não | L | Mostra os dois passos da remoção sem apagar nada. |
+
+#### Saída
+
+Com `--dry-run`, o plano com os passos `unregister` e `receipt` e `data.current`. Na execução, a saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz `name` e `removed: true`.
+
+#### Efeitos persistentes
+
+Roda `wsl.exe --unregister <nome>`, que apaga o disco virtual da distro, confere que o registro sumiu e apaga o recibo do SetupVibe. Grava sob a trava exclusiva `~/.setupvibe/virtualization/wsl/lock.sqlite`; outra operação de WSL em andamento devolve `LOCKED` (30).
+
+#### Permissões
+
+Usuário comum, dono da distro.
+
+#### Recusas e exit codes
+
+`--confirm` diferente do nome registrado, inclusive nas maiúsculas: `USAGE` (2), com o pedido de exportar antes. Registro que continua depois do `--unregister`, ou falha do `wsl.exe`: `CONFIG` (3). Nome que não está registrado: `NOT_FOUND` (6), com `details.name`. Sem `wsl.exe` no PATH: `NOT_FOUND` (6), com o pedido de rodar `setupvibe wsl init`. Outra operação de WSL: `LOCKED` (30). Sem `--confirm`: `USAGE` (2). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+Não há como recuperar a distro depois. Para guardar uma cópia, rode `distro export` antes.
+
+#### Exemplos
+
+```powershell
+{{bin}} distro remove Debian --confirm Debian --dry-run   # plano da remoção
+```
+
+```powershell
+{{bin}} distro remove Debian-copy --confirm Debian-copy   # apaga a distro e o recibo
+```
+
+```powershell
+{{bin}} distro remove Lab --confirm=Lab --json   # forma `--confirm=`, resultado em JSON
+```
+
+```powershell
+{{bin}} distro remove debian --confirm debian --dry-run   # sai com 2: o nome registrado é `Debian`
+```
+
+```powershell
+{{bin}} distro remove "Debian Lab" --confirm "Debian Lab" --dry-run --json   # nome com espaço, plano em JSON
+```
+
+### `{{bin}} list`
+
+Lista as distros registradas neste host Windows. É o verbo comum das edições, com o mesmo efeito de `distro list`.
+
+#### Sintaxe
+
+```text
+{{bin}} list [--available]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--available` | – | flag | `false` | não | L | Lista as imagens oferecidas para instalação no catálogo online. |
+
+#### Saída
+
+Igual a `distro list`: a saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo. `data` traz `source` (`installed` ou `online`) e `items`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê o registro do Windows e o `wsl.exe`.
+
+#### Permissões
+
+Usuário comum.
+
+#### Recusas e exit codes
+
+Sem `wsl.exe` no PATH: `NOT_FOUND` (6), com o pedido de rodar `setupvibe wsl init`. A leitura do Windows por `powershell.exe` falhou ou devolveu dados fora do formato esperado: `CONFIG` (3). Falha de `wsl.exe` ou catálogo em formato inesperado: `CONFIG` (3). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Nesta edição, `list` não mostra o inventário de itens nem aceita `--category` e `--check`, que existem nas outras edições. O único item do inventário, `wsl`, aparece em `setupvibe wsl --skill inventory`.
+
+#### Exemplos
+
+```powershell
+{{bin}} list   # distros registradas
+```
+
+```powershell
+{{bin}} list --available   # imagens do catálogo online
+```
+
+```powershell
+{{bin}} list --json   # registro e estado em JSON
+```
+
+```powershell
+{{bin}} list --available --json   # catálogo em JSON
+```
+
+```powershell
+{{bin}} list | Select-String running   # só as distros ativas
+```
+
+### `{{bin}} check`
+
+Confere se o Windows está pronto para rodar distros WSL 2 e sai com 10 quando não está.
+
+#### Sintaxe
+
+```text
+{{bin}} check
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+O mesmo `data` do `doctor`, com `ready`. A saída em texto é o mesmo objeto do `data`, impresso em JSON com dois espaços de recuo.
+
+#### Efeitos persistentes
+
+Nenhum. Roda o mesmo diagnóstico do `doctor`.
+
+#### Permissões
+
+Usuário comum, sem elevação.
+
+#### Recusas e exit codes
+
+Host que não está pronto (`ready: false`): `PARTIAL` (10). A leitura do Windows por `powershell.exe` falhou ou devolveu dados fora do formato esperado: `CONFIG` (3). Sem `powershell.exe`: `NOT_FOUND` (6). Fora de um Windows cliente x64, ou num Windows Server: `UNSUPPORTED_SYSTEM` (11), antes de qualquer leitura. Falha sem classificação: `GENERIC_ERROR` (1). Argumento, option ou subcommand inválido: `USAGE` (2).
+
+#### Limites
+
+Nesta edição, `check` não confere itens nem aceita ids, como faz nas outras edições. Serve a scripts que precisam de um código: 0 pronto, 10 pendente.
+
+#### Exemplos
+
+```powershell
+{{bin}} check   # 0 pronto, 10 pendente
+```
+
+```powershell
+{{bin}} check --json   # `ready` e os campos do host
+```
+
+```powershell
+{{bin}} check ; $LASTEXITCODE   # mostra o código no PowerShell
+```
+
+```powershell
+{{bin}} check --json | ConvertFrom-Json | Select-Object -ExpandProperty data   # objeto `data` no PowerShell
+```
+
+```powershell
+{{bin}} check --no-color   # texto sem cores
+```
+
+### `{{bin}} docs`
+
+Imprime a documentação embutida desta edição, inteira ou por tópico. Tem o mesmo efeito de `--skill`.
+
+#### Sintaxe
+
+```text
+{{bin}} docs [topic] [--lang <language>]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | todos | não | R, M, W, L, O, D, S | Tópico da documentação embutida. Sem ele, imprime tudo. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG`, depois `LANG` | não | R, M, W, L, O, D, S | Idioma dos manuais. |
+
+#### Saída
+
+Texto: o Markdown, com `{{bin}}` trocado por `setupvibe wsl`. `data` traz `topic` (`all` sem argumento) e `markdown`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma. Roda em qualquer sistema, sem exigir o Windows.
+
+#### Recusas e exit codes
+
+Tópico ou idioma fora da lista: `USAGE` (2). Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+`cli` e `reference` acrescentam a referência gerada do registro. `inventory` é gerado do inventário embutido, que nesta edição tem só o item `wsl`. Os tópicos aceitos são `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference`.
+
+#### Exemplos
+
+```powershell
+{{bin}} docs   # documentação inteira
+```
+
+```powershell
+{{bin}} docs cli   # manual do CLI com a referência gerada
+```
+
+```powershell
+{{bin}} docs mcp --lang en   # manual do MCP em inglês
+```
+
+```powershell
+{{bin}} docs troubleshooting --lang pt-BR   # problemas comuns em português
+```
+
+```powershell
+{{bin}} docs exit-codes --json   # Markdown em `data.markdown`
+```
+
+### `{{bin}} completion`
+
+Imprime o script de autocomplete gerado do registro para bash, zsh, fish ou PowerShell.
+
+#### Sintaxe
+
+```text
+{{bin}} completion <shell>
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | sim | R, M, W, L, O, D, S | Shell que recebe o script de autocomplete. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: o script. `data` traz o script quando chamado com `--json`.
+
+#### Efeitos persistentes
+
+Nenhum. Para usar, carregue o script na sessão ou no perfil do shell.
+
+#### Permissões
+
+Nenhuma. Roda em qualquer sistema.
+
+#### Recusas e exit codes
+
+Shell fora da lista ou ausente: `USAGE` (2). Falha sem classificação: `GENERIC_ERROR` (1).
+
+#### Limites
+
+No host Windows, use `powershell`: `setupvibe wsl completion powershell | Out-String | Invoke-Expression`. Para a próxima sessão, acrescente essa linha ao arquivo de `$PROFILE`. O script cobre as sete edições.
+
+#### Exemplos
+
+```powershell
+{{bin}} completion powershell | Out-String | Invoke-Expression   # autocomplete na sessão atual do PowerShell
+```
+
+```powershell
+{{bin}} completion powershell   # imprime o script do PowerShell
+```
+
+```powershell
+{{bin}} completion bash   # script para o bash, como o do Git Bash
+```
+
+```powershell
+{{bin}} completion zsh   # script para o zsh
+```
+
+```powershell
+{{bin}} completion fish --json   # script do fish em JSON
+```

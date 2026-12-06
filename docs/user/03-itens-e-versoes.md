@@ -2,9 +2,21 @@
 
 O SetupVibe não instala o que estiver na versão mais nova do repositório de cada
 fornecedor. Ele instala o que está na lista embutida no binário, com a versão
-que aquela lista fixa e confere depois. A lista é o arquivo
-`desktop/inventory.json` na edição Desktop, `server/inventory.json` na Server e
-`omarchy/inventory.json` na Omarchy, compilado dentro do executável.
+que aquela lista fixa e confere depois. Cada edição tem a sua, compilada dentro
+do executável:
+
+| Edição | Lista |
+| --- | --- |
+| `remote` | `desktop/inventory.json` filtrado para Debian, Ubuntu e WSL, sem itens gráficos e sem o módulo de segurança |
+| `macos` | `desktop/inventory.json` filtrado para o macOS |
+| `windows` | o kit nativo do Windows, descrito no capítulo [Windows e WSL](09-windows-e-wsl.md) |
+| `wsl` | nenhuma: a edição administra distros, e os itens entram com `setupvibe remote` dentro delas |
+| `omarchy` | `omarchy/inventory.json` |
+| `desktop` | `desktop/inventory.json` inteiro |
+| `server` | `server/inventory.json` |
+
+Os exemplos deste capítulo usam a Remote. No macOS e no Omarchy, troque o
+prefixo: os commands e as options são os mesmos.
 
 Cada item dessa lista declara o id, o nome, a categoria, a versão, a política de
 versão, as dependências, o método de instalação por sistema e o comando que
@@ -32,19 +44,21 @@ com a máquina, use `check`.
 
 ## Instalar
 
-`setupvibe desktop install <itens>` instala os itens citados e as dependências deles, na
+`setupvibe remote install <itens>` instala os itens citados e as dependências deles, na
 ordem que a lista define. Um item que já passa na verificação é pulado e o
 motivo aparece na saída.
 
+![Inventário da edição Desktop com um item marcado para instalar](../images/tui/desktop-inventario.png)
+
 ```bash
-setupvibe desktop install docker
+setupvibe remote install docker
 ```
 
 Numa máquina que vai receber dois runtimes e as ferramentas de terminal, o
 `--dry-run` mostra as dependências que entram junto e o que já está pronto:
 
 ```bash
-setupvibe desktop install node php bat eza jq --dry-run
+setupvibe remote install node php bat eza jq --dry-run
 ```
 
 O plano mostra o método de cada item. Em Debian e Ubuntu, um pacote nativo passa
@@ -63,7 +77,7 @@ remova a outra cópia depois de conferir a versão que ficou ativa.
 reparar uma instalação quebrada sem mexer no resto da seleção:
 
 ```bash
-setupvibe desktop install node --force
+setupvibe remote install node --force
 ```
 
 ## Remover
@@ -73,8 +87,8 @@ Para incluir pacotes do sistema, informe `--include-native`. A remoção de
 itens adotados pelo `init` exige `--force`.
 
 ```bash
-setupvibe desktop remove go
-setupvibe desktop remove docker --include-native --dry-run
+setupvibe remote remove go
+setupvibe remote remove docker --include-native --dry-run
 ```
 
 Antes de remover, o comando verifica as dependências dos itens selecionados e
@@ -94,16 +108,16 @@ que está rodando e reinstala só os itens cuja versão fixada mudou. Isso amarr
 atualização à versão do binário: binário antigo conhece versões antigas.
 
 ```bash
-setupvibe desktop update --dry-run
+setupvibe remote update --dry-run
 ```
 
 O plano lista cada item com a versão de origem e a de destino. Depois de
-`setupvibe desktop upgrade`, o `update` seguinte aplica o que a versão nova do binário
+`setupvibe remote upgrade`, o `update` seguinte aplica o que a versão nova do binário
 trouxe:
 
 ```bash
-setupvibe desktop upgrade
-setupvibe desktop update
+setupvibe remote upgrade
+setupvibe remote update
 ```
 
 Item instalado com `--external` não entra no `update`. Ele é atualizado pela
@@ -115,8 +129,8 @@ própria ferramenta ou por um novo `install --external`.
 linha por item, com `✓` ou `✗`, a saída do comando e a versão esperada.
 
 ```bash
-setupvibe desktop check
-setupvibe desktop check node php --json
+setupvibe remote check
+setupvibe remote check node php --json
 ```
 
 Sem argumentos, ele verifica a seleção ou, se ela estiver vazia, o perfil
@@ -126,13 +140,15 @@ entram na verificação. O exit code é 0 quando tudo confere e 10 quando algum
 item falha, o que permite usar o comando num pipeline sem interpretar texto:
 
 ```bash
-setupvibe desktop check --json | jq '.data.results[] | select(.status=="fail")'
-setupvibe desktop check node || echo "rode: setupvibe desktop install node"
+setupvibe remote check --json | jq '.data.results[] | select(.status=="fail")'
+setupvibe remote check node || echo "rode: setupvibe remote install node"
 ```
 
 `list --check` junta as duas leituras: a lista completa, com o resultado da
 verificação ao lado de cada item selecionado. É útil para ver o que está fora da
 versão sem rodar `check` duas vezes.
+
+![Inventário da edição Desktop com o filtro de status em para instalar](../images/tui/desktop-inventario-filtro.png)
 
 ## Ferramenta fora da lista
 
@@ -141,21 +157,21 @@ hora e gravada em `~/.setupvibe/external.json`. Sem versão no argumento, o
 binário pergunta ao mise a última e fixa o que ele devolveu.
 
 ```bash
-setupvibe desktop install --external terraform
-setupvibe desktop install --external terraform@1.13.4
+setupvibe remote install --external terraform
+setupvibe remote install --external terraform@1.13.4
 ```
 
 Uma ferramenta que o mise não conhece termina com 6, `NOT_FOUND`. Para remover,
 use o mesmo caminho:
 
 ```bash
-setupvibe desktop remove --external terraform
+setupvibe remote remove --external terraform
 ```
 
 ## Ebooks, PDFs e imagens
 
-O perfil `essencial` das três edições instala as ferramentas que geram e
-conferem ebooks e recortam fotos. Com elas, você gera PDF, EPUB e MOBI a
+O perfil `essencial` das edições Remote, macOS, Omarchy e Desktop instala as
+ferramentas que geram e conferem ebooks e recortam fotos. Com elas, você gera PDF, EPUB e MOBI a
 partir de Markdown e prepara capas sem instalar nada à parte.
 
 | Uso | Item | Comando conferido |
@@ -174,9 +190,10 @@ O método muda por sistema. Debian, Ubuntu, Mint e Zorin usam pacotes do APT, e
 o ImageMagick 7 vem pelo mise, porque o Ubuntu 24.04 e o Debian 12 ainda
 entregam o 6, sem o comando `magick`. No macOS, as ferramentas vêm pelo Homebrew, e o `xmllint` e o
 `unzip` já fazem parte do sistema. No Omarchy, tudo passa pelo gerenciador de
-pacotes da distribuição. No Windows, o WinGet instala Pandoc, Poppler,
-Calibre, ImageMagick e UnZip, e o mise instala WeasyPrint, Fontconfig e
-`xmllint`.
+pacotes da distribuição. Na edição Desktop no Windows, o WinGet instala Pandoc,
+Poppler, Calibre, ImageMagick e UnZip, e o mise instala WeasyPrint, Fontconfig
+e `xmllint`. O kit nativo da edição `windows` não traz esse grupo: para ele,
+use a Remote numa distro do WSL.
 
 O Playwright fica fixado na versão 1.63.0, numa pasta própria em
 `~/.setupvibe/playwright`. A versão do pacote escolhe a revisão do Chromium, e
@@ -195,7 +212,7 @@ magick foto.jpg -resize 1200x800^ -gravity center -extent 1200x800 capa.jpg
 magick foto.jpg -resize 1200x500^ -gravity center -extent 1200x500 miniatura.jpg
 ```
 
-No Windows, o Git for Windows traz um `pdftotext` do Xpdf em
+Na edição Desktop no Windows, o Git for Windows traz um `pdftotext` do Xpdf em
 `C:\Program Files\Git\mingw64\bin`. Quando essa pasta está no `PATH` antes do
 Poppler, o `pdftotext` que responde é o do Xpdf. O `check` confere o Poppler
 pelo `pdftocairo` e pelo `pdfunite`, que o Xpdf não tem. Se um script precisar
@@ -205,8 +222,27 @@ primeiro no `PATH`.
 Para conferir só esse grupo:
 
 ```bash
-setupvibe desktop check pandoc weasyprint playwright-chromium calibre poppler fontconfig xmllint unzip imagemagick
+setupvibe remote check pandoc weasyprint playwright-chromium calibre poppler fontconfig xmllint unzip imagemagick
 ```
+
+## CLIs da Promovaweb
+
+A categoria `promovaweb` traz os CLIs oficiais da Promovaweb, cada um com a
+versão exata do pacote `@promovaweb/<id>` no npm. Ela existe nas edições
+Remote, macOS, Windows e Omarchy. A lista também nomeia os projetos que saem só
+como skills e avisa que distribuições privadas ficam fora do catálogo público.
+
+```bash
+setupvibe remote list --category promovaweb
+setupvibe remote install clickupfy --dry-run
+setupvibe remote check clickupfy
+```
+
+Na Remote, no macOS e no Omarchy, o CLI entra pelo mise com a versão fixada e
+depende do item `node`. No Windows, entram só os CLIs com versão para Windows
+(`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy` e
+`specsfy`), pelo npm da sessão. Os outros aparecem como `unsupported`, com a
+indicação de usar a Remote numa distro Debian.
 
 ## Flags que mudam o comportamento por máquina
 

@@ -1,8 +1,8 @@
 /**
  * Embedded reference coverage.
  *
- * The manuals in `desktop/docs/` and `server/docs/` publish the configuration
- * keys and the exit codes of the binary. This test reads the same code the
+ * The manuals of the seven editions (folders in `shared/docs/folders.ts`)
+ * publish the configuration keys and the exit codes of the binary. This test reads the same code the
  * binary reads and refuses a manual that drops a key, a code, one of the five
  * examples of `config set`, `config get` and `config unset`, a link to a file
  * of the folder or a relative link whose target does not exist.
@@ -16,16 +16,19 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { SETTINGS_SCHEMA } from "../core/config/settings.ts";
 import { exitCodeDescriptions } from "../core/app/exit-codes.ts";
+import { DOCS_LANGUAGES, EDITIONS } from "../core/app/edition.ts";
+import { docFolder } from "../docs/folders.ts";
 
 const repo = join(import.meta.dir, "..", "..");
 
-/** Folders of the embedded documentation, one language each. */
-const folders = ["desktop/docs", "desktop/docs/en", "server/docs", "server/docs/en", "omarchy/docs", "omarchy/docs/en"];
+/** Folders of the embedded documentation, one language each, for every edition. */
+const folders = EDITIONS.flatMap((id) => DOCS_LANGUAGES.map((language) => docFolder(id, language)));
 
 /** Manuals this test owns; `cli.md` and `mcp.md` have their own coverage. */
 const manuals = ["README.md", "configuration.md", "exit-codes.md", "tui.md", "troubleshooting.md", "migration.md"];
 
-const read = (folder: string, file: string) => readFileSync(join(repo, folder, file), "utf8");
+/** Text of a manual; a missing file reads as empty and fails the first test with its name. */
+const read = (folder: string, file: string) => (existsSync(join(repo, folder, file)) ? readFileSync(join(repo, folder, file), "utf8") : "");
 
 test("every folder publishes the six reference manuals", () => {
   for (const folder of folders) {
@@ -79,7 +82,7 @@ test("every exit code appears with its name in the exit-code tables", () => {
 test("each README links to every manual of its folder", () => {
   for (const folder of folders) {
     const markdown = read(folder, "README.md");
-    const files = readdirSync(join(repo, folder)).filter((file) => file.endsWith(".md") && file !== "README.md");
+    const files = (existsSync(join(repo, folder)) ? readdirSync(join(repo, folder)) : []).filter((file) => file.endsWith(".md") && file !== "README.md");
     const missing = files.filter((file) => !markdown.includes(`](${file})`));
     expect({ folder, missing }).toEqual({ folder, missing: [] });
   }

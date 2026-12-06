@@ -1,0 +1,153 @@
+# SetupVibe 2 editions
+
+The same executable, `setupvibe`, has seven editions. The edition is the first
+argument of the command line and defines the commands, the item catalog, the
+TUI screens and the MCP tools. Use this page to choose the edition for your
+machine. The grammar and the order in which the binary resolves the edition
+are on the [documentation home](README.md#how-the-edition-is-chosen).
+
+## Which edition to use
+
+| Your machine | Edition | Why |
+| --- | --- | --- |
+| VPS or headless machine with Debian or Ubuntu | `remote` | Prepares the working account, SSH, Tailscale, the shell and the development stack over SSH. |
+| Debian inside WSL 2 or a QEMU VM | `remote`, inside the guest | The guest is a headless Debian. The host prepares the guest and calls Remote inside it. |
+| Mac with macOS 12 or later | `macos` | Prepares the session account with Command Line Tools, Git, Zsh, mise, Starship and Homebrew, and installs the Mac catalog. |
+| Windows 11 PC, to use Windows itself | `windows` | Installs the native kit: PowerShell, OpenSSH Client, Git, Node.js LTS, TypeScript and Tailscale, plus the Promovaweb CLIs. |
+| Windows 11 PC, to have a Debian in WSL 2 | `wsl` | Enables WSL 2, creates or adopts Debian and prepares Remote inside it. |
+| Omarchy workstation | `omarchy` | Complements Omarchy without replacing the shell, prompt, Tmux or Docker, and manages the Promovaweb pack and Debian VMs in QEMU. |
+| Application server or Docker Swarm node with Ubuntu or Debian | `server` | Includes the security module (firewall, fail2ban, key-only SSH) and Docker Swarm. |
+| Machine already set up with Desktop, with no successor | `desktop` | Compatibility edition. It keeps working on the systems it already served. |
+
+On Windows, `windows` and `wsl` use the same executable and live side by side
+on the same host. Use `windows` for Windows and `wsl` for the distributions.
+The Linux stack of the distribution is prepared by `remote`, inside it.
+
+## The seven editions
+
+### Remote
+
+- **System:** Debian 12 or later and Ubuntu 24.04 or later, x64 and arm64,
+  without a graphical session, including Debian guests in WSL 2 and QEMU.
+- **What it does:** `init` creates or adopts the working account and sets up
+  sudo, the SSH key, Tailscale, Zsh, mise and Starship. Then you choose the
+  runtimes and tools of the catalog, publish services on the tailnet with
+  `tailscale serve` and manage Linux accounts.
+- **What it refuses:** systems other than Debian or Ubuntu, versions below the
+  minimum and `init` on a machine with a graphical session, with 11
+  (`UNSUPPORTED_SYSTEM`). Outside `init`, it refuses root with 12 (`ROOT`).
+  The catalog has no graphical items and no Server security module.
+- **Use instead:** `server` for a production server or Swarm, `omarchy` on
+  Omarchy, `desktop` on Mint or Zorin.
+- [Guide](guides/remote.md) · [Reference](../../remote/docs/en/README.md)
+
+### macOS
+
+- **System:** macOS 12 or later, Intel and Apple Silicon.
+- **What it does:** `init` prepares the session account: Command Line Tools,
+  Git, Zsh, mise in `~/.local/bin/mise`, Starship, the SetupVibe blocks in
+  `.zshenv` and `.zshrc`, Homebrew and Tailscale. Operations that need sudo
+  run only with `--allow-elevation`. Then you install the items of the Mac
+  catalog, with the `essencial` and `remoto` profiles, and manage outgoing SSH
+  keys.
+- **What it refuses:** any system other than macOS and versions below 12, with
+  11. It refuses root with 12.
+- **Use instead:** `remote` to prepare a Linux server from the Mac, run on the
+  server.
+- [Guide](guides/macos.md) · [Reference](../../platforms/macos/docs/en/README.md)
+
+### Windows
+
+- **System:** Windows 11 client x64, build 22621 or later.
+- **What it does:** installs or adopts the native kit (PowerShell, OpenSSH
+  Client, Git, Node.js LTS, TypeScript and Tailscale) and the public Promovaweb
+  CLIs with a Windows build. It creates Ed25519 keys and authorizes a key on a
+  server with `ssh copy-id`. The TUI has the WSL distributions screen.
+- **What it refuses:** Windows Server, 32-bit Windows, Windows on ARM and
+  builds older than 22621, with 11. `update` and `remove` are not available
+  yet for the Windows catalog and exit with 11, naming the provider the item
+  came from.
+- **Use instead:** `wsl` to manage distributions, `remote` inside the
+  distribution for the Linux stack.
+- [Guide](guides/windows.md) · [Reference](../../platforms/windows/docs/en/README.md)
+
+### WSL
+
+- **System:** the same Windows host as the `windows` edition.
+- **What it does:** `init` enables WSL 2 and creates or adopts the Debian
+  distribution. `distro` lists, installs, starts, stops, exports, imports and
+  removes distributions, and `distro provision` installs the SetupVibe binary
+  in Debian and runs `setupvibe remote init` for the given account.
+- **What it refuses:** systems other than a Windows client x64, with 11. The
+  Linux stack commands (`auto`, `install`, `update`, `remove`, `skill`,
+  `shell` and `user`) exit with 2 (`USAGE`) and point to
+  `setupvibe remote <command>` inside the distribution.
+- **Use instead:** `remote`, inside the distribution, to install runtimes and
+  tools.
+- [Guide](guides/wsl.md) · [Reference](../../platforms/wsl/docs/en/README.md)
+
+### Omarchy
+
+- **System:** Omarchy on Arch Linux x64, recognized by `/usr/share/omarchy`.
+- **What it does:** adds missing items through `omarchy pkg add` and mise in a
+  SetupVibe folder, writes its own block to `~/.bashrc`, manages the Promovaweb
+  visual pack (`pack`) and creates Debian VMs in QEMU with KVM (`qemu`), with
+  Remote prepared inside the VM.
+- **What it refuses:** Arch without the Omarchy marker and CPUs other than
+  x64, with 11. It refuses root with 12. It does not replace the shell, the
+  prompt, Tmux, Docker or the mise configuration that belong to Omarchy.
+- **Use instead:** `remote` inside a Debian VM created with `qemu`.
+- [Guide](guides/omarchy.md) · [Reference](../../omarchy/docs/en/README.md)
+
+### Desktop
+
+- **System:** macOS 12+, Ubuntu 24.04+, Debian 12+, Mint 22+, Zorin 18+,
+  Windows 11 x64 (build 22621+) and WSL.
+- **What it does:** it is the compatibility edition for people who already
+  use SetupVibe 2 with one catalog for several systems: inventory, shell,
+  Linux accounts, SetupVibe 1 migration and the security module.
+- **What it refuses:** systems and versions outside the list above, with 11.
+  It refuses root with 12. On Omarchy, it warns on stderr to use the
+  `omarchy` edition.
+- **Use instead:** the suggested successor, in the table below.
+- [Guide](guides/desktop.md) · [Reference](../../desktop/docs/en/README.md)
+
+### Server
+
+- **System:** Ubuntu 24.04+ and Debian 12+, x64 and arm64.
+- **What it does:** prepares an application server, with the security module
+  (`security apply`) and Docker Swarm (`auto --manager`, `auto --join`,
+  `swarm token`). It can start as root and continue in the working account
+  created by `auto --user`.
+- **What it refuses:** systems other than Ubuntu 24.04+ or Debian 12+, with
+  11. It is the only edition where every command accepts root; in the others,
+  outside Windows, root exits with 12, except for `remote init`.
+- **Use instead:** `remote` for a development machine reached over SSH.
+- [Guide](guides/server.md) · [Reference](../../server/docs/en/README.md)
+
+## Suggested successor for Desktop users
+
+`setupvibe edition` shows the successor when the saved edition is `desktop`.
+The suggestion migrates nothing: Desktop keeps working, and installed items
+and system settings stay as they are.
+
+| Detected system | Successor | Command |
+| --- | --- | --- |
+| macOS | `macos` | `setupvibe edition set macos` |
+| Windows client | `windows` | `setupvibe edition set windows` |
+| Omarchy | `omarchy` | `setupvibe edition set omarchy` |
+| Debian or Ubuntu | `remote` | `setupvibe edition set remote` |
+| Mint, Zorin, Windows Server or an unsupported system | none | keep `desktop` |
+
+```bash
+setupvibe edition          # show the saved edition and the suggested successor
+setupvibe edition --json   # data.edition and data.successor
+setupvibe edition set remote
+```
+
+`edition set` shows on stderr what changes before saving. When you leave
+Desktop, it keeps a copy of the previous choice in `~/.setupvibe/backups/`.
+If you come from SetupVibe 1, the path is in the `migration.md` topic of each
+edition's reference.
+
+The Portuguese version of this page is [../edicoes.md](../edicoes.md).

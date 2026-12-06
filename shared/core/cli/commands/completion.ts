@@ -8,7 +8,7 @@ import type { Command } from "../registry.ts";
 export function createCompletionCommand(getRoot: () => Command): Command {
   return {
     name: "completion",
-    description: "Print a registry-generated completion script for bash, zsh or fish.",
+    description: "Print a registry-generated completion script for bash, zsh, fish or PowerShell.",
     longDescription: `Install for the current session:\nBash: eval "$('${manifest.bin}' completion bash)"\nZsh: eval "$('${manifest.bin}' completion zsh)"\nFish: ${manifest.bin} completion fish | source\nAdd the matching line to your shell startup file for future sessions.`,
     arguments: [{ name: "shell", required: true, values: COMPLETION_SHELLS, description: "Shell to generate completion for: bash, zsh, fish or powershell." }],
     run: ({ args }) => {

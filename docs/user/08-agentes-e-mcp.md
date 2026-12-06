@@ -1,11 +1,13 @@
 # Agentes de IA e MCP
 
-As ferramentas recebem `edition` com o valor `desktop`, `server` ou
-`omarchy`. Se omitir, a conexão usa a preferência salva pelo usuário, ou a
-edição indicada ao iniciar o MCP, como em `setupvibe server mcp`.
+As ferramentas recebem `edition` com um dos sete valores: `remote`, `macos`,
+`windows`, `wsl`, `omarchy`, `desktop` ou `server`. Se omitir, vale a
+edição indicada ao iniciar o MCP, como em `setupvibe remote mcp`, depois a
+preferência salva pelo usuário e por fim a edição nativa do sistema (`windows`
+no Windows, `macos` no Mac).
 
 ```json
-{ "name": "check", "arguments": { "edition": "desktop", "items": ["php"] } }
+{ "name": "check", "arguments": { "edition": "remote", "items": ["php"] } }
 ```
 
 Um agente de código consegue ler um terminal, mas não consegue adivinhar o
@@ -18,14 +20,16 @@ O servidor roda dentro do mesmo executável sobre stdio e não escreve nada
 além do protocolo em stdout. Diagnóstico vai para stderr.
 
 ```bash
-setupvibe mcp
+setupvibe remote mcp
 ```
 
 ## O que o servidor expõe
 
-São 20 tools, 6 resources e 1 prompt. As tools que executam o CLI devolvem
-`{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`. As tools
-nativas, como `logs` e `machine`, devolvem o objeto próprio.
+Todas as edições registram as 20 tools comuns, 6 resources e 1 prompt. As
+edições Remote, macOS, Windows, WSL e Omarchy acrescentam tools próprias, na
+seção [Tools por edição](#tools-por-edição). As tools que executam o CLI
+devolvem `{ exitCode, ok, command, data }` ou `{ exitCode, ok: false, error }`.
+As tools nativas, como `logs` e `machine`, devolvem o objeto próprio.
 
 | Tool | O que faz | Altera a máquina |
 | --- | --- | --- |
@@ -54,6 +58,39 @@ As tools que alteram a máquina fazem dry run por padrão. Para executar a
 alteração, o agente precisa informar `dry_run: false`. Remoção e migração
 exigem também `confirm: true`. As credenciais ficam fora das respostas.
 A gravação de `settings.json` continua pelo CLI, para você confirmar a alteração.
+
+## Tools por edição
+
+Seis tools existem só nas edições que têm o recurso. Nenhuma é registrada com
+`desktop` ou `server`.
+
+| Tool | Edições | O que faz |
+| --- | --- | --- |
+| `remote_tailscale` | `remote` | estado, `netcheck` e as rotas privadas do Tailscale Serve |
+| `wsl_distro` | `windows`, `wsl` | `doctor`, `init` e as ações de `distro` no host Windows |
+| `omarchy_qemu` | `omarchy` | `doctor`, `init`, a mídia Debian e as VMs do QEMU |
+| `omarchy_pack` | `omarchy` | listar, mostrar, instalar, atualizar e remover componentes do pack Promovaweb |
+| `edition_skills` | `remote`, `macos`, `windows`, `omarchy` | skills do catálogo por `agent` e `scope` |
+| `edition_ecosystem` | `remote`, `macos`, `windows`, `omarchy` | o catálogo de CLIs da Promovaweb e a instalação de um deles |
+
+`setupvibe <edição> mcp --list` mostra quais a edição registra: 23 tools na
+Remote e na Windows, 22 na macOS, 21 na WSL, 24 na Omarchy e 20 na Desktop e na
+Server.
+
+Essas tools recebem `edition` e um objeto `operation` com o campo `action`
+e os campos daquela ação. Toda escrita começa em `dry_run: true`, que devolve
+o plano do `--dry-run` do CLI. Para aplicar, o agente envia `dry_run: false`
+e `confirm: true`, depois de mostrar o plano a você. Remover uma distro ou uma
+VM exige também `confirm_name` igual ao nome. Sem isso, a tool devolve exit
+code 2. Num sistema em que a edição não roda, inclusive o Windows Server, ela
+devolve 11 sem montar o plano.
+
+```json
+{ "name": "wsl_distro", "arguments": { "edition": "windows", "operation": { "action": "provision", "name": "Debian", "user": "ana" } } }
+```
+
+A chamada acima devolve só o plano. A mesma chamada com `"dry_run": false` e
+`"confirm": true` dentro de `operation` prepara a Remote na distro.
 
 ## Resources
 
@@ -89,8 +126,8 @@ forma de começar uma sessão sem repetir no prompt o que o binário já sabe.
 ## Listar antes de conectar
 
 ```bash
-setupvibe mcp --list
-setupvibe mcp --list --json
+setupvibe remote mcp --list
+setupvibe omarchy mcp --list --json
 ```
 
 A lista mostra nome e descrição de cada tool, o URI de cada resource e o prompt,
@@ -105,6 +142,10 @@ O bloco mínimo aponta para o binário e para o subcommand `mcp`:
 { "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["mcp"] } } }
 ```
 
+Para fixar a edição do servidor, acrescente o prefixo aos argumentos, como em
+`"args": ["remote", "mcp"]`. Sem prefixo, cada chamada usa a preferência
+salva ou a edição nativa do sistema.
+
 No OpenCode, o bloco fica na configuração do aplicativo:
 
 ```json
@@ -116,9 +157,12 @@ user`), no Codex (`codex mcp add`) e no OpenCode, com cópia de segurança do
 arquivo antes de mesclar o bloco.
 
 ```bash
-setupvibe mcp install --dry-run
-setupvibe mcp install
+setupvibe remote mcp install --dry-run
+setupvibe remote mcp install
 ```
+
+O `mcp install` precisa de uma edição: no comando ou salva. No Linux, sem as
+duas, ele sai com 15.
 
 Agente que não está no `PATH` aparece como `not installed` e fica de fora. A
 execução é idempotente: rodar de novo não duplica o que já está configurado.
@@ -151,8 +195,10 @@ pelo CLI, com dry run, envelopes e exit codes. Ela é instalada pelo skills CLI:
 setupvibe desktop skill -- add https://github.com/promovaweb/setupvibe/tree/v2/desktop/skills/setupvibe
 ```
 
-Na edição server, o caminho termina em `server/skills/setupvibe-server`. A skill
-e o servidor MCP se complementam: a skill diz como conduzir o trabalho, o
+Na edição server, o caminho termina em `server/skills/setupvibe-server`. Nas
+edições com catálogo, as skills da Promovaweb entram por `skill install`, no
+capítulo [Manutenção](06-manutencao.md), ou pela tool `edition_skills`. A
+skill e o servidor MCP se complementam: a skill diz como conduzir o trabalho, o
 servidor entrega o estado em objetos.
 
 ## Limites

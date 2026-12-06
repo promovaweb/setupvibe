@@ -1,34 +1,57 @@
-# SetupVibe Omarchy
+# Guia da edição Omarchy
 
-Instale ferramentas de desenvolvimento em uma estação Omarchy sobre Arch Linux x64. Execute como usuário comum. A edição identifica o Omarchy pelo diretório `/usr/share/omarchy`.
+Este guia acrescenta as ferramentas do SetupVibe a uma estação Omarchy, aplica
+o pack da Promovaweb e cria VMs Debian no QEMU. O Omarchy continua dono do
+shell, do prompt, do Tmux, do Docker e da configuração do mise. Cada passo
+traz o comando e o link para a seção da [referência da
+Omarchy](../../omarchy/docs/README.md), onde estão as options, a saída e os
+exit codes.
 
-## Instalar e salvar a edição
+## Requisitos
 
-Baixe o instalador da v2. `SETUPVIBE_CHANNEL` aceita `stable` (padrão) e `beta`. Para repetir a mesma instalação, fixe uma versão publicada com `SETUPVIBE_VERSION`, por exemplo `2.0.0-dev.36`. Defina a variável na chamada a `sh`.
+- Omarchy sobre Arch Linux x64. A edição reconhece o Omarchy pelo diretório
+  `/usr/share/omarchy`.
+- Uma conta comum. A edição recusa root.
+- Para VMs: KVM disponível e acessível para a sua conta.
+
+## Instalar o binário
+
+Baixe o instalador da v2 e confira a prévia. `SETUPVIBE_CHANNEL` aceita
+`stable` (padrão) e `beta`; `SETUPVIBE_VERSION` fixa uma versão publicada,
+como `2.0.0-dev.46`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh -o install.sh
+curl --proto '=https' --tlsv1.2 -fL -o install.sh https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh
+SETUPVIBE_INSTALL_DRY_RUN=1 sh install.sh --edition omarchy
 SETUPVIBE_CHANNEL=beta sh install.sh --edition omarchy
+setupvibe --version
 ```
 
-O instalador confere o SHA-256 e grava o binário em `~/.local/bin` para a conta comum ou `/usr/local/bin` para root. Inclua a pasta no `PATH` se o shell não encontrar `setupvibe`.
+O instalador confere o SHA-256 e grava o binário em `~/.local/bin`. Se o
+shell não encontrar `setupvibe`, use o caminho impresso ou
+`export PATH="$HOME/.local/bin:$PATH"`.
 
-Na conta que vai usar a ferramenta, salve a edição. A escolha persiste entre sessões. Um prefixo explícito vale apenas para aquela execução.
+![Ajuda do CLI Omarchy com a sintaxe e os comandos da edição](../images/cli/omarchy-help.png)
+
+## Salvar a edição
+
+Salve a edição na conta que vai usar a ferramenta. Com ela salva, os comandos
+sem prefixo usam a Omarchy.
 
 ```bash
 setupvibe edition set omarchy
 setupvibe edition
 ```
 
-![Tela Início da edição Omarchy com os sete módulos e o próximo passo](../images/tui/omarchy-inicio.png)
+![Escolha de edição aberta com a tecla E, com a edição Omarchy sugerida](../images/tui/omarchy-edicao.png)
 
-| Consultar a ajuda do CLI | Conferir a versão em Sobre |
-| --- | --- |
-| ![Ajuda do CLI Omarchy com a sintaxe e os comandos da edição](../images/cli/omarchy-help.png) | ![Sobre com versão, executável e créditos da edição Omarchy](../images/tui/omarchy-sobre.png) |
+Referência: [`edition set`](../../omarchy/docs/cli.md#setupvibe-edition-set),
+[como a edição é escolhida](../README.md#como-a-edição-é-escolhida).
 
-## Preparar o ambiente
+## Preparar a máquina
 
-Confira o sistema detectado e o plano de pré-requisitos. Execute `init` para instalar as dependências antes de selecionar itens individuais.
+Confira o sistema detectado e o plano de pré-requisitos. O `init` instala as
+dependências de compilação e o mise do SetupVibe antes dos itens.
 
 ```bash
 setupvibe omarchy system
@@ -36,40 +59,45 @@ setupvibe omarchy init --dry-run
 setupvibe omarchy init
 ```
 
-Para instalar um conjunto de ferramentas, confira o perfil `essencial` e aplique a seleção. Em um terminal interativo, abra a TUI para acompanhar os itens e consultar os logs.
+Referência: [`system`](../../omarchy/docs/cli.md#bin-system),
+[`init`](../../omarchy/docs/cli.md#bin-init).
+
+## Instalar as ferramentas
+
+Confira o perfil `essencial` e aplique. As ferramentas que o Omarchy já
+fornece aparecem como pré-instaladas em `list`. Os pacotes entram por
+`omarchy pkg add`, e os runtimes pelo mise numa pasta do SetupVibe.
 
 ```bash
 setupvibe omarchy auto --profile essencial --dry-run
 setupvibe omarchy auto --profile essencial
-setupvibe omarchy tui --tab inventory
+setupvibe omarchy list
+setupvibe omarchy install php --dry-run
+setupvibe omarchy install php
+setupvibe omarchy check php
 ```
 
-![Inventário Omarchy filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/omarchy-inventario.png)
-
-| Ver as teclas do Inventário | Conferir o plano |
-| --- | --- |
-| ![Ajuda do Inventário com as teclas de seleção, filtro e navegação](../images/tui/omarchy-ajuda.png) | ![Plano de instalação com os passos previstos e a tecla de confirmação](../images/tui/omarchy-plano.png) |
-
-| Acompanhar os passos | Conferir o resultado |
-| --- | --- |
-| ![Instalação em andamento com barra de progresso e o primeiro passo registrado](../images/tui/omarchy-progresso.png) | ![Instalação concluída com a contagem de passos e os últimos eventos](../images/tui/omarchy-resultado.png) |
-
-## Escolher itens, configurar o shell e consultar contas
-
-Consulte a lista da edição antes de instalar. `check` compara o binário encontrado com a versão fixada. `update` usa as versões da lista embutida.
+O PHP do SetupVibe fica no mise da pasta do SetupVibe, para preservar as
+versões que você já usa. Selecione essa versão ao executar o PHP:
 
 ```bash
-setupvibe omarchy list
-setupvibe omarchy install node --dry-run
-setupvibe omarchy install node
-setupvibe omarchy check node
-setupvibe omarchy update --dry-run
-setupvibe omarchy remove node --dry-run
+MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --version
 ```
 
 ![Lista de ferramentas da edição Omarchy com versões e estados por categoria](../images/cli/omarchy-list.png)
 
-O Omarchy gerencia o mise global. Para ferramentas externas à lista, use o mise da distribuição. `shell apply` grava o bloco do SetupVibe em `~/.bashrc`. O tmux e o shell de login conservam a configuração da distribuição. Um preset explícito fica em `~/.setupvibe/shell/starship.toml`.
+![Inventário da edição Omarchy com um item marcado para instalar](../images/tui/omarchy-inventario.png)
+
+Referência: [`auto`](../../omarchy/docs/cli.md#bin-auto),
+[`list`](../../omarchy/docs/cli.md#bin-list),
+[`install`](../../omarchy/docs/cli.md#bin-install),
+[`check`](../../omarchy/docs/cli.md#bin-check).
+
+## Integrar o shell
+
+O `shell apply` grava o bloco do SetupVibe em `~/.bashrc`, com aliases e
+autocomplete. O Tmux e o prompt do Omarchy ficam como estão. Um preset
+explícito do Starship fica em `~/.setupvibe/shell/starship.toml`.
 
 ```bash
 setupvibe omarchy shell apply --dry-run
@@ -78,99 +106,165 @@ setupvibe omarchy shell apply
 
 ![Categoria Shell do Inventário Omarchy com as ferramentas e versões disponíveis](../images/tui/omarchy-shell.png)
 
-No Linux, consulte a conta pelo nome. Para preparar outra conta, confira o plano de criação. A criação efetiva pede a senha local. Acrescente `--sudo` se a nova conta precisar administrar a máquina.
+Referência: [`shell apply`](../../omarchy/docs/cli.md#bin-shell-apply),
+[`shell remove`](../../omarchy/docs/cli.md#bin-shell-remove).
+
+## Aplicar o pack da Promovaweb
+
+O pack `promovaweb` traz atalhos de menu, um tema, um wallpaper, um plugin da
+barra e uma extensão do tmux. Consulte os componentes, os arquivos, a autoria
+e a licença, confira o plano e os conflitos, e instale todos ou só os
+componentes escolhidos em `--component`. `--backup-existing` guarda e
+substitui arquivos que já existem no destino; `pack remove` restaura os
+backups.
 
 ```bash
-setupvibe omarchy user list
-setupvibe omarchy user create dev --dry-run
+setupvibe omarchy pack list
+setupvibe omarchy pack show promovaweb
+setupvibe omarchy pack install promovaweb --dry-run
+setupvibe omarchy pack install promovaweb --component theme,wallpaper
+setupvibe omarchy pack remove promovaweb --dry-run
 ```
 
-![Contas Linux ana e deploy com os UIDs e o checklist de permissões](../images/tui/omarchy-usuarios.png)
+Referência: [`pack list`](../../omarchy/docs/cli.md#bin-pack-list),
+[`pack show`](../../omarchy/docs/cli.md#bin-pack-show),
+[`pack install`](../../omarchy/docs/cli.md#bin-pack-install),
+[`pack update`](../../omarchy/docs/cli.md#bin-pack-update),
+[`pack remove`](../../omarchy/docs/cli.md#bin-pack-remove).
 
-| Abrir a ficha da conta | Consultar o formulário de criação | Conferir as contas pelo CLI |
+## Criar uma VM Debian no QEMU
+
+Confira KVM, os programas, a memória e o disco, instale os programas de
+virtualização e baixe a mídia Debian, conferida pela assinatura e pelo
+SHA-256.
+
+```bash
+setupvibe omarchy qemu doctor
+setupvibe omarchy qemu init --dry-run
+setupvibe omarchy qemu init
+setupvibe omarchy qemu iso fetch debian
+```
+
+Crie a definição com disco persistente, inicie a VM e instale o Debian pelo
+console gráfico. Depois da instalação, retire a mídia e inicie a VM pelo
+disco.
+
+```bash
+setupvibe omarchy qemu vm create dev --memory 4G --disk 30G --dry-run
+setupvibe omarchy qemu vm create dev --memory 4G --disk 30G
+setupvibe omarchy qemu vm start dev
+setupvibe omarchy qemu vm console dev
+setupvibe omarchy qemu vm eject dev
+```
+
+![Tela QEMU da edição Omarchy: lista à esquerda e detalhes da instância selecionada](../images/tui/omarchy-qemu.png)
+
+![Formulário Criar VM na tela QEMU da edição Omarchy, campo 1 de 5](../images/tui/omarchy-qemu-criar.png)
+
+![Plano do --dry-run de uma ação na tela QEMU da edição Omarchy, antes de confirmar](../images/tui/omarchy-qemu-plano.png)
+
+Referência: [`qemu doctor`](../../omarchy/docs/cli.md#bin-qemu-doctor),
+[`qemu init`](../../omarchy/docs/cli.md#bin-qemu-init),
+[`qemu iso fetch`](../../omarchy/docs/cli.md#bin-qemu-iso-fetch),
+[`qemu vm create`](../../omarchy/docs/cli.md#bin-qemu-vm-create),
+[`qemu vm start`](../../omarchy/docs/cli.md#bin-qemu-vm-start),
+[`qemu vm console`](../../omarchy/docs/cli.md#bin-qemu-vm-console),
+[`qemu vm eject`](../../omarchy/docs/cli.md#bin-qemu-vm-eject).
+
+## Preparar a Remote dentro da VM
+
+O `qemu vm provision` confere a identidade SSH fixada da VM, informada em
+`--host-key` com a chave pública lida no console, e prepara a edição Remote no
+convidado para a conta de `--user`. Depois, entre na VM por SSH e siga o
+[guia da Remote](remote.md).
+
+```bash
+setupvibe omarchy qemu vm status dev
+setupvibe omarchy qemu vm provision dev --user ana --host-key ./ssh_host_ed25519_key.pub --dry-run
+setupvibe omarchy qemu vm provision dev --user ana --host-key ./ssh_host_ed25519_key.pub
+```
+
+Para parar ou remover a VM, use `qemu vm stop` e `qemu vm remove`. O disco é
+preservado, a menos que você passe `--delete-disk`.
+
+```bash
+setupvibe omarchy qemu vm stop dev
+setupvibe omarchy qemu vm remove dev --confirm dev --dry-run
+```
+
+Referência: [`qemu vm status`](../../omarchy/docs/cli.md#bin-qemu-vm-status),
+[`qemu vm provision`](../../omarchy/docs/cli.md#bin-qemu-vm-provision),
+[`qemu vm stop`](../../omarchy/docs/cli.md#bin-qemu-vm-stop),
+[`qemu vm remove`](../../omarchy/docs/cli.md#bin-qemu-vm-remove).
+
+## Usar a TUI
+
+Em um terminal interativo, a TUI mostra o inventário, as contas, o Doctor, os
+logs, a tailnet, os recursos da máquina e a tela de máquinas virtuais.
+
+```bash
+setupvibe omarchy tui
+setupvibe omarchy tui --tab qemu
+```
+
+![Tela Início da edição Omarchy com os sete módulos e o próximo passo](../images/tui/omarchy-inicio.png)
+
+| Conferir o plano | Acompanhar os passos | Conferir o resultado |
 | --- | --- | --- |
-| ![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/omarchy-ficha.png) | ![Formulário Criar usuário com nome, permissão, confirmação da senha e chave pública SSH](../images/tui/omarchy-criar-usuario.png) | ![Saída de user list com UID, GID, diretório e shell de cada conta](../images/cli/omarchy-user-list.png) |
+| ![Plano de instalação com os passos previstos e a tecla de confirmação](../images/tui/omarchy-plano.png) | ![Instalação em andamento com barra de progresso e o primeiro passo registrado](../images/tui/omarchy-progresso.png) | ![Instalação concluída com a contagem de passos e os últimos eventos](../images/tui/omarchy-resultado.png) |
 
-## Conectar agentes e manter a instalação
+Referência: [`tui`](../../omarchy/docs/cli.md#bin-tui), [telas e
+teclas](../../omarchy/docs/tui.md).
 
-Confira quais clientes de agente serão configurados. Aplique o plano para registrar o servidor MCP e liste as ferramentas disponíveis.
+## Conectar agentes
+
+Configure o servidor MCP nos clientes encontrados e instale as skills do
+catálogo para o agente que você usa.
 
 ```bash
 setupvibe omarchy mcp install --dry-run
 setupvibe omarchy mcp install
-setupvibe omarchy mcp --list
+setupvibe omarchy skill install promovaweb --dry-run
 ```
 
-Use `doctor` para inspecionar a máquina e `report` para salvar o diagnóstico. Consulte a versão do canal de instalação. Para atualizar o binário, repita `upgrade` no mesmo canal sem `--check`. Antes de desinstalar, confira os arquivos no plano de `self uninstall`.
+Referência: [`mcp install`](../../omarchy/docs/cli.md#bin-mcp-install),
+[`skill install`](../../omarchy/docs/cli.md#bin-skill-install), [tools do
+MCP](../../omarchy/docs/mcp.md).
+
+## Manter a instalação
+
+`update` aplica as versões fixadas do binário atual. `upgrade --check`
+consulta o canal. Antes de desinstalar, confira o plano de `self uninstall`.
 
 ```bash
+setupvibe omarchy update --dry-run
 setupvibe omarchy doctor
-setupvibe omarchy doctor --fix --dry-run
 setupvibe omarchy report --output setupvibe-report.md
-setupvibe omarchy upgrade --channel beta --check
+setupvibe omarchy upgrade --check
 setupvibe omarchy self uninstall --dry-run
 ```
 
 ![Diagnóstico do CLI com verificações do runtime e do ambiente de trabalho](../images/cli/omarchy-doctor.png)
 
-| Abrir Doctor na TUI | Consultar os logs |
-| --- | --- |
-| ![Doctor com o aviso sobre o bloco de shell e o comando para aplicá-lo](../images/tui/omarchy-doctor.png) | ![Eventos da instalação selecionada no módulo Logs](../images/tui/omarchy-logs.png) |
+![Doctor na edição Omarchy: problemas, avisos e o comando que corrige cada um](../images/tui/omarchy-doctor.png)
 
-| Consultar os recursos da máquina | Consultar a tailnet |
-| --- | --- |
-| ![Máquina Omarchy com os medidores de CPU, memória e disco](../images/tui/omarchy-maquina.png) | ![Máquina local e dispositivo da tailnet com seus endereços Tailscale](../images/tui/omarchy-tailscale.png) |
+![Logs na edição Omarchy: execuções e eventos da selecionada](../images/tui/omarchy-logs.png)
 
-## Todos os comandos da edição
+Referência: [`update`](../../omarchy/docs/cli.md#bin-update),
+[`doctor`](../../omarchy/docs/cli.md#bin-doctor),
+[`report`](../../omarchy/docs/cli.md#bin-report),
+[`upgrade`](../../omarchy/docs/cli.md#bin-upgrade),
+[`self uninstall`](../../omarchy/docs/cli.md#bin-self-uninstall).
 
-| Comando | Uso |
+## Problemas comuns
+
+| Sintoma | O que fazer |
 | --- | --- |
-| [`edition`](../comandos.md#edition) | Consulte a edição salva para a sua conta. |
-| [`edition set`](../comandos.md#edition-set) | Escolha a edição usada pela TUI e pelos comandos sem prefixo. |
-| [`tui`](../comandos.md#tui) | Abra a interface de terminal no módulo desejado. |
-| [`system`](../comandos.md#system) | Consulte o sistema detectado e a disponibilidade de atualização. |
-| [`init`](../comandos.md#init) | Confira os requisitos e instale as dependências de compilação e o mise. |
-| [`auto`](../comandos.md#auto) | Instale os itens de um perfil e suas dependências com as respostas da linha de comando, do ambiente ou de um arquivo. |
-| [`list`](../comandos.md#list) | Consulte os itens disponíveis e o estado de cada um no sistema. |
-| [`install`](../comandos.md#install) | Instale os itens selecionados e suas dependências. |
-| [`remove`](../comandos.md#remove) | Remova itens selecionados. |
-| [`update`](../comandos.md#update) | Atualize os itens selecionados cuja versão fixada mudou nesta edição. |
-| [`check`](../comandos.md#check) | Confira a instalação e a versão dos itens selecionados. |
-| [`shell`](../comandos.md#shell) | Gerencie a configuração de shell criada pelo SetupVibe. |
-| [`shell apply`](../comandos.md#shell-apply) | Aplique os blocos de shell e os ajustes de prompt compatíveis com a edição. |
-| [`shell remove`](../comandos.md#shell-remove) | Retire os blocos do SetupVibe dos arquivos de inicialização do shell e do tmux. |
-| [`upgrade`](../comandos.md#upgrade) | Consulte o canal de releases ou substitua o binário pela versão verificada. |
-| [`skill`](../comandos.md#skill) | Execute o CLI de skills da Vercel. Passe os argumentos dele após `--`. |
-| [`report`](../comandos.md#report) | Gere um relatório da máquina em Markdown, com os segredos ocultos. |
-| [`self`](../comandos.md#self) | Gerencie a instalação do próprio SetupVibe. |
-| [`self uninstall`](../comandos.md#self-uninstall) | Remova o binário, os blocos de shell e os arquivos de estado do SetupVibe. |
-| [`ssh`](../comandos.md#ssh) | Gerencie o acesso por chave SSH. |
-| [`ssh copy-id`](../comandos.md#ssh-copy-id) | Autorize sua chave pública OpenSSH na conta de destino. |
-| [`user`](../comandos.md#user) | Consulte contas Linux e gerencie suas permissões. |
-| [`user list`](../comandos.md#user-list) | Liste as contas do NSS ou consulte uma pelo nome exato. |
-| [`user create`](../comandos.md#user-create) | Crie uma conta Linux e escolha como ela poderá acessar a máquina. |
-| [`user sudo`](../comandos.md#user-sudo) | Conceda sudo a uma conta existente. |
-| [`user nopasswd`](../comandos.md#user-nopasswd) | Adicione ou retire a regra de sudo sem senha do SetupVibe. |
-| [`about`](../comandos.md#about) | Consulte a versão, o executável, o runtime, a plataforma e os créditos. |
-| [`config`](../comandos.md#config) | Consulte ou altere as preferências do usuário. |
-| [`config list`](../comandos.md#config-list) | Liste os valores efetivos após combinar preferências gravadas e padrões. |
-| [`config get`](../comandos.md#config-get) | Leia o valor de uma chave. |
-| [`config set`](../comandos.md#config-set) | Grave um valor em `settings.json` usando o tipo da chave. |
-| [`config unset`](../comandos.md#config-unset) | Remova uma preferência gravada para voltar ao padrão da chave, quando houver. |
-| [`config path`](../comandos.md#config-path) | Localize o diretório de dados, as preferências e os arquivos do cofre. |
-| [`config schema`](../comandos.md#config-schema) | Consulte as chaves conhecidas, os tipos e os padrões. |
-| [`config export`](../comandos.md#config-export) | Exporte a seleção de itens e a identidade Git para um arquivo de respostas. |
-| [`config import`](../comandos.md#config-import) | Instale os itens e aplique a identidade Git de um arquivo exportado. |
-| [`credentials`](../comandos.md#credentials) | Gerencie os segredos do cofre local cifrado com AES-256-GCM. |
-| [`credentials set`](../comandos.md#credentials-set) | Grave ou substitua uma credencial lida do terminal ou de stdin. |
-| [`credentials get`](../comandos.md#credentials-get) | Leia a credencial mascarada ou solicite o valor completo. |
-| [`credentials list`](../comandos.md#credentials-list) | Liste os nomes gravados no cofre. |
-| [`credentials remove`](../comandos.md#credentials-remove) | Remova uma credencial pelo nome. |
-| [`credentials status`](../comandos.md#credentials-status) | Consulte o caminho do cofre, a origem da chave mestra e o número de credenciais. |
-| [`credentials clear`](../comandos.md#credentials-clear) | Apague o cofre. A chave mestra permanece no disco. |
-| [`credentials rotate-key`](../comandos.md#credentials-rotate-key) | Cifre novamente o cofre com uma nova chave mestra. |
-| [`mcp`](../comandos.md#mcp) | Inicie o servidor MCP em stdio ou consulte o catálogo para agentes. |
-| [`mcp install`](../comandos.md#mcp-install) | Configure o servidor MCP nos clientes Claude Code, Codex e OpenCode encontrados. |
-| [`docs`](../comandos.md#docs) | Leia a documentação embutida completa ou um tópico no idioma escolhido. |
-| [`doctor`](../comandos.md#doctor) | Confira o runtime, o estado, os itens e os arquivos da versão anterior. |
-| [`completion`](../comandos.md#completion) | Gere o script de completion para o seu shell. |
+| Código 11 | O sistema não tem `/usr/share/omarchy` ou a CPU não é x64. Confira com `setupvibe omarchy system`. |
+| Código 12 | Você rodou como root. Use a sua conta comum. |
+| `qemu doctor` indica KVM ausente ou sem acesso | Habilite a virtualização no firmware e confira a permissão da sua conta em `/dev/kvm`. |
+| Conflito no `pack install` | Confira os arquivos no plano e repita com `--backup-existing` para guardar os originais. |
+| O PHP do sistema responde no lugar do SetupVibe | Use `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php`. |
+
+Mais sintomas em [problemas e correções](../../omarchy/docs/troubleshooting.md)
+e todos os códigos em [exit codes](../../omarchy/docs/exit-codes.md).

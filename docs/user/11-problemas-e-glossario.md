@@ -35,6 +35,11 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `Run: setupvibe desktop upgrade` | arquivo de estado de versão mais nova | `setupvibe desktop upgrade` |
 | comando em pipe imprime a ajuda e sai com 2 | sem TTY | rodar no terminal ou usar o CLI |
 | edição ausente, código 15 | no Linux, a conta ainda não salvou uma edição | passe a edição no comando ou use `setupvibe edition set` |
+| código 11 logo no início | a edição não roda neste sistema, como `windows` no Linux ou `remote` no Mint | confira a tabela de edições e use a da máquina |
+| código 2 com `run setupvibe remote ... inside the distribution` | command do stack Linux na edição `wsl` | rode o command com `setupvibe remote` dentro da distro |
+| código 13 no Windows | operação de administrador sem `--allow-elevation` ou sem PowerShell elevado | repita na sessão elevada com `--allow-elevation` |
+| `ssh copy-id` ou `ssh test` saem com 10 no macOS ou no Windows | o servidor não está em `known_hosts` ou recusou a chave | confira a impressão digital, conecte uma vez com `ssh` e repita |
+| código 30 numa ação de WSL ou QEMU | outra operação de virtualização segura a trava | espere a outra terminar |
 
 ## Sudo sem senha
 
@@ -103,6 +108,12 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 | run log | arquivo em `~/.setupvibe/logs/`, com um evento NDJSON por linha |
 | cofre | `credentials.json`, cifrado com AES-256-GCM |
 | master key | chave de 32 bytes que abre o cofre; fica em `master.key` ou em variável |
+| edição | o primeiro argumento do binário: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server` |
+| kit nativo | os itens que as edições `macos` e `windows` conferem e instalam com o `init` e o `doctor --fix` |
+| catálogo | os CLIs e as skills da Promovaweb fixados no binário, por versão e por commit |
+| distro | distribuição Linux registrada no WSL 2 do Windows |
+| convidado | o Linux dentro do WSL 2 ou de uma VM do QEMU, onde roda a Remote |
+| pack | conjunto de componentes visuais do Omarchy, instalado e removido com `setupvibe omarchy pack` |
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |
 | headless | máquina sem sessão gráfica; itens `gui` ficam de fora |
 | dry run | execução que mostra o plano e não altera nada |

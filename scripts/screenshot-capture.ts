@@ -1,150 +1,371 @@
-/** Processo Bun isolado para dirigir uma edição e salvar os quadros intermediários. */
+/**
+ * Capture script of one edition in one language, run in its own Bun process.
+ *
+ *   bun run scripts/screenshot-capture.ts <edition> <folder> <pt-BR|en>
+ *
+ * Drives the TUI with the fixed machine of `screenshot-fixtures.ts` through
+ * the Home, every screen of `availableScreens()` and the states the manuals
+ * show (help, filter, plan, confirmation, progress, result, empty, error and
+ * the edition picker), then the CLI outputs the guides cite. Each frame is
+ * written as `<folder>/<file>.svg`, and `<folder>/frames.json` lists them with
+ * the SHA-256 of the SVG. `scripts/screenshots.ts` turns the SVGs into PNGs;
+ * `shared/tests/screenshots-fresh.test.ts` compares the hashes with the
+ * manifest, without a browser.
+ *
+ * File names follow `<edition>-<screen>[-<state>].png`, with the Portuguese
+ * slugs the manuals already cite. Portuguese frames sit at the top of
+ * `docs/images/tui/` and English ones under `docs/images/tui/en/`, with the
+ * same names.
+ */
 import { spyOn } from "bun:test";
+import { createHash } from "node:crypto";
+import { hostname, userInfo } from "node:os";
 import { join } from "node:path";
-import { writeFileSync } from "node:fs";
-import { createTestRenderer } from "@opentui/core/testing";
-import { isEdition, edition } from "../shared/core/app/edition.ts";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { isEdition, type EditionId } from "../shared/core/app/edition.ts";
 import type { Inventory } from "../shared/inventory.ts";
 import { prepareMachine } from "./screenshot-fixtures.ts";
 import { cliFrame, terminalSvg } from "./screenshot-svg.ts";
+import { REFERENCE, type FrameEntry } from "./screenshot-frames.ts";
 
-const [choice, folder] = process.argv.slice(2);
-if (!isEdition(choice) || !folder) throw new Error("Informe a edição e a pasta temporária.");
-const id = choice;
-const dir = folder;
-const data = await prepareMachine(id, dir);
-const { readState, writeState } = await import("../shared/state/store.ts");
-const { manifest } = await import("../shared/core/app/manifest.ts");
+// Real names of the person running the script: a frame holding one of them fails the capture.
+const PRIVATE = [hostname(), userInfo().username, process.env.HOME].filter((value): value is string => Boolean(value) && value!.length > 2);
+
+const [choice, folder, language] = process.argv.slice(2);
+if (!isEdition(choice) || !folder || (language !== "pt-BR" && language !== "en")) {
+  throw new Error("Usage: screenshot-capture.ts <edition> <folder> <pt-BR|en>");
+}
+const id: EditionId = choice;
+const lang: "pt-BR" | "en" = language;
+const dir = join(folder, "home");
+mkdirSync(dir, { recursive: true });
+const { data, setVirtual, holdVirtual } = await prepareMachine(id, dir);
+process.env.SETUPVIBE_LANG = lang;
+
+const { edition } = await import("../shared/core/app/edition.ts");
+const { readState, writeState, statePath } = await import("../shared/state/store.ts");
 const { mountTui } = await import("../shared/core/tui/index.ts");
+const { availableScreens } = await import("../shared/core/tui/screens/index.ts");
 const { runCli } = await import("../shared/core/cli/index.ts");
+const { output } = await import("../shared/core/cli/output.ts");
 const { autoPlan } = await import("../shared/auto/plan.ts");
 const { resolveAnswers } = await import("../shared/auto/answers.ts");
 const { selectItems } = await import("../shared/auto/selection.ts");
-const editionName = id[0]!.toUpperCase() + id.slice(1);
-const entries: { file: string; edition: string; screen: string; cols: number; rows: number; version: string }[] = [];
-const inventory = edition().inventory as Inventory;
-const filename = (slug: string) => id + "-" + slug;
+const { tr } = await import("../shared/tui/i18n.ts");
+const { createTestRenderer } = await import("@opentui/core/testing");
 
-async function capture(cols: number, rows: number) {
+const inventory = edition().inventory as Inventory;
+const EDITION_NAMES: Record<EditionId, string> = { remote: "Remote", macos: "macOS", windows: "Windows", wsl: "WSL", omarchy: "Omarchy", desktop: "Desktop", server: "Server" };
+const capabilities = edition().capabilities;
+const prefix = lang === "en" ? "en/" : "";
+const entries: FrameEntry[] = [];
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+function guard(where: string, text: string) {
+  for (const value of PRIVATE) if (text.includes(value)) throw new Error(`${where}: the frame shows "${value}" from the real machine.`);
+  for (const bad of ["[object Object]", "undefined", "NaN"]) if (text.includes(bad)) throw new Error(`${where}: the frame shows ${bad}.\n${text}`);
+}
+
+async function capture(cols: number, rows: number, script: (ui: Driver) => Promise<void>) {
   const setup = await createTestRenderer({ width: cols, height: rows });
-  const closed = mountTui(setup.renderer, { initialTab: cols === 80 ? "logs" : "overview" });
-  async function render() {
-    await setup.renderOnce();
-    await setup.renderOnce();
-  }
-  async function key(key: string) {
-    if (key === "enter") setup.mockInput.pressEnter();
-    else if (key === "escape") { setup.mockInput.pressEscape(); await Bun.sleep(60); }
-    else setup.mockInput.pressKey(key);
-    await render();
-  }
-  function save(slug: string, title: string, required: string) {
-    const text = setup.captureCharFrame();
-    if (!text.includes(required)) throw new Error(`Quadro ${id}/${slug} sem "${required}":\n${text}`);
-    writeFileSync(join(dir, filename(slug) + ".svg"), terminalSvg(setup.captureSpans(), `SetupVibe ${editionName} · ${title} · ${cols}×${rows}`));
-    entries.push({ file: filename(slug) + ".png", edition: id, screen: title, cols, rows, version: manifest.version });
-  }
+  const closed = mountTui(setup.renderer, {});
+  const render = async () => { for (let i = 0; i < 3; i++) { await Bun.sleep(2); await setup.renderOnce(); } };
+  const ui: Driver = {
+    frame: () => setup.captureCharFrame(),
+    render,
+    async key(name, times = 1) {
+      for (let i = 0; i < times; i++) {
+        if (name === "E") setup.mockInput.pressKey("e", { shift: true });
+        else setup.mockInput.pressKey(name);
+        // A lone Escape is told apart from an escape sequence after a short wait of the input parser.
+        if (name === "ESCAPE") await Bun.sleep(60);
+        await render();
+      }
+    },
+    async type(text) { await setup.mockInput.typeText(text); await render(); },
+    async wait(check, what) {
+      for (let i = 0; i < 100; i++) {
+        if (check(setup.captureCharFrame())) return;
+        await Bun.sleep(10);
+        await render();
+      }
+      throw new Error(`${id}/${lang}: waiting for ${what}:\n${setup.captureCharFrame()}`);
+    },
+    save(slug, screen, state, required) {
+      const text = setup.captureCharFrame();
+      const where = `${id}/${lang}/${slug}`;
+      for (const marker of [required].flat()) if (!text.includes(marker)) throw new Error(`${where}: frame without "${marker}":\n${text}`);
+      guard(where, text);
+      const file = `${prefix}${id}-${slug}`;
+      const title = `SetupVibe ${EDITION_NAMES[id]} · ${screenTitle(screen, state)} · ${cols}×${rows}`;
+      const svg = terminalSvg(setup.captureSpans(), title);
+      writeFileSync(join(folder!, file.replace("/", "__") + ".svg"), svg);
+      entries.push({ file: file + ".png", edition: id, screen, state, lang, cols, rows, hash: sha(svg) });
+    },
+  };
   try {
     await render();
-    if (cols === 80) { save("80x24", "Logs", "09:00"); return; }
-    save("inicio", "Início", "oficina-" + id);
-    await key("1");
-    const categories = inventory.categories.filter(c => inventory.items.some(item => item.category === c.id));
-    let categoryIndex = 0;
-    async function category(name: string) {
-      const target = categories.findIndex(c => c.id === name);
-      if (target < 0) throw new Error("Categoria ausente: " + name);
-      while (categoryIndex !== target) {
-        await key("l");
-        categoryIndex = (categoryIndex + 1) % categories.length;
-      }
-    }
-    await category("shell");
-    save("shell", "Ferramentas de shell", "Shell");
-    if (id === "desktop" || id === "server") {
-      await category("security");
-      save("seguranca", "Ferramentas de segurança", "Segurança");
-    }
-    await category("languages");
-    await key("s");
-    await key(" ");
-
-    save("inventario", "Inventário", "marcado");
-    await key("?");
-    save("ajuda", "Ajuda do Inventário", "Teclas");
-    await key("?");
-    // A TUI recebe o mesmo envelope e acompanha o mesmo formato de log do CLI.
-    // Só o subprocesso é substituído. Nenhuma instalação é iniciada.
-    let finish: (() => void) | undefined;
-    const log = join(data, "logs", "2026-06-15T10-15-00-000Z-install.log");
-    let stepIds: string[] = [];
-    let installed: string[] = [];
-    const event = (item: string) => JSON.stringify({ time: "2026-06-15T10:15:01Z", item, action: "install", status: "ok" });
-    const spawn = spyOn(Bun, "spawn").mockImplementation(((argv: string[]) => {
-      const pos = argv.indexOf("install");
-      if (pos < 0 || !argv.includes("--json")) throw new Error("Subprocesso inesperado: " + argv.join(" "));
-      const selected = argv.slice(pos + 1).filter(s => !s.startsWith("--"));
-      const system = id === "omarchy" ? "omarchy" : "debian";
-      const headless = id === "server" || id === "remote";
-      const { steps } = autoPlan({ edition: id, inventory, system, arch: "x64", variant: headless ? "remote-headless" : "local",
-        user: "ana", userHasKey: true, home: "/home/ana", initDone: true, memoryGb: 8, shell: false, createdNopasswd: false,
-        answers: resolveAnswers({}, {}), selection: selectItems({ inventory, system, headless, ids: selected }) });
-      stepIds = steps.map(step => step.id);
-      installed = selected;
-      const preview = argv.includes("--dry-run");
-      const exited = preview ? Promise.resolve(0) : new Promise<number>(resolve => { finish = () => resolve(0); });
-      if (!preview) writeFileSync(log, event(stepIds[0]!) + "\n");
-      return { stdout: new Response(JSON.stringify({ data: { steps: steps.map(({ id, description }) => ({ id, description })) } })).body, exited };
-    }) as typeof Bun.spawn);
-    try {
-      await key("i");
-      save("plano", "Plano de instalação", "de novo");
-      await key("i");
-      await Bun.sleep(550);
-      await render();
-      save("progresso", "Instalação em andamento", "executando");
-      writeFileSync(log, stepIds.map(event).join("\n") + "\n");
-      if (!finish) throw new Error("A TUI não confirmou o plano.");
-      const previous = readState<{ items: { id: string; version: string }[] }>("selection.json", { items: [] });
-      const added = inventory.items.filter(item => installed.includes(item.id)).map(({ id, version }) => ({ id, version }));
-      writeState("selection.json", { items: [...previous.items.filter(item => !installed.includes(item.id)), ...added] });
-      finish();
-      await render();
-      save("resultado", "Resultado da instalação", "concluído");
-    } finally { spawn.mockRestore(); }
-    await key("2");
-    save("usuarios", "Usuários", "deploy");
-    await key("enter");
-    save("ficha", "Detalhes da conta", "/home/ana");
-    await key("escape");
-    await key("n");
-    save("criar-usuario", "Criar usuário", "Criar usuário");
-    await key("escape");
-    for (const [k, slug, title, marker] of [
-      ["3", "doctor", "Doctor", "shell"], ["4", "logs", "Logs", "install"], ["5", "tailscale", "Tailscale", "100.64.0."],
-      ["6", "maquina", "Máquina", "oficina-"], ["7", "sobre", "Sobre", "/usr/local/bin/setupvibe"],
-    ] as const) {
-      await key(k);
-      save(slug, title, marker);
-    }
+    await script(ui);
   } finally {
     setup.renderer.destroy();
     await closed;
   }
 }
 
-await capture(130, 40);
-if (id === "desktop") await capture(80, 24);
-const commands = [["help", "--help"], ["list", "list"], ["doctor", "doctor"], ["user-list", "user list"]];
-if (id === "desktop") commands.push(["shell", "shell --help"], ["config", "config get tui.theme"]);
-if (id === "desktop" || id === "server") commands.push(["security", "security apply --help"]);
-if (id === "server") commands.push(["swarm", "swarm token --help"]);
-for (const [slug, command] of commands) {
-  let output = "";
-  const write = spyOn(process.stdout, "write").mockImplementation(chunk => { output += String(chunk); return true; });
-  let code: number;
-  try { code = await runCli(command!.split(" ")); } finally { write.mockRestore(); }
-  if (code || !output.trim()) throw new Error(`CLI ${id} ${command} terminou com código ${code}.`);
-  writeFileSync(join(dir, "cli-" + filename(slug!) + ".svg"), cliFrame(`setupvibe ${id} ${command}`, output));
+interface Driver {
+  frame(): string;
+  render(): Promise<void>;
+  key(name: string, times?: number): Promise<void>;
+  type(text: string): Promise<void>;
+  wait(check: (frame: string) => boolean, what: string): Promise<void>;
+  save(slug: string, screen: string, state: string, required: string | string[]): void;
 }
-writeFileSync(join(dir, "frames.json"), JSON.stringify(entries));
+
+/** Window title of the image: the screen title in the frame language, then the state. */
+function screenTitle(screen: string, state: string): string {
+  const en = lang === "en";
+  const names: Record<string, [string, string]> = {
+    overview: ["Início", "Home"], picker: ["Escolha de edição", "Edition picker"], inventory: ["Inventário", "Inventory"],
+    user: ["Usuários", "Users"], doctor: ["Doctor", "Doctor"], logs: ["Logs", "Logs"], tailscale: ["Tailscale", "Tailscale"],
+    machine: ["Máquina", "Machine"], about: ["Sobre", "About"], wsl: ["WSL", "WSL"], qemu: ["QEMU", "QEMU"],
+  };
+  const states: Record<string, [string, string]> = {
+    help: ["ajuda", "help"], filter: ["filtro", "filter"], plan: ["plano", "plan"], confirm: ["confirmação", "confirmation"],
+    progress: ["em andamento", "in progress"], result: ["resultado", "result"], empty: ["vazio", "empty"], error: ["erro", "error"],
+    actions: ["ações", "actions"], details: ["ficha", "details"], create: ["criar", "create"], shell: ["shell", "shell"],
+    security: ["segurança", "security"], marked: ["marcado", "marked"], narrow: ["80×24", "80×24"],
+  };
+  const name = names[screen]?.[en ? 1 : 0] ?? screen;
+  const extra = states[state]?.[en ? 1 : 0];
+  return extra ? `${name} · ${extra}` : name;
+}
+
+/** Number key of a screen in this edition. */
+function numberOf(screenId: string): string {
+  const index = availableScreens().findIndex(screen => screen.id === screenId);
+  if (index < 0) throw new Error(`${id}: screen ${screenId} is not available.`);
+  return String(index + 1);
+}
+
+/** Opens a module from anywhere: back to the Home first, so every module mounts fresh. */
+async function open(ui: Driver, screenId: string) {
+  if (!ui.frame().split("\n")[0]!.includes(tr("tab.overview"))) await ui.key("ESCAPE");
+  await ui.key(numberOf(screenId));
+}
+
+/** Inventory: categories, the status filter, marking, the help and the install flow with a fake subprocess. */
+async function inventoryFlow(ui: Driver) {
+  await open(ui, "inventory");
+  const categories = inventory.categories.filter(c => inventory.items.some(item => item.category === c.id));
+  let index = 0;
+  const go = async (name: string) => {
+    const target = categories.findIndex(c => c.id === name);
+    if (target < 0) return false;
+    while (index !== target) { await ui.key("l"); index = (index + 1) % categories.length; }
+    return true;
+  };
+  ui.save("inventario-categorias", "inventory", "main", tr("tab.inventory"));
+  if (await go("shell")) ui.save("shell", "inventory", "shell", "Shell");
+  if (capabilities.includes("security") && await go("security")) ui.save("seguranca", "inventory", "security", lang === "en" ? "Security" : "Segurança");
+  // The first category with an item to install carries the install flow.
+  const selected = new Set(readState<{ items: { id: string }[] }>("selection.json", { items: [] }).items.map(item => item.id));
+  const target = ["languages", "network", "shell", "system", ...categories.map(c => c.id)].find(name =>
+    inventory.items.some(item => item.category === name && !item.initOnly && !selected.has(item.id) && item.install && Object.keys(item.install).length));
+  if (!target || !await go(target)) throw new Error(`${id}: no category with an item to install.`);
+  await ui.key("f");
+  await ui.key("s");
+  ui.save("inventario-filtro", "inventory", "filter", tr("tab.inventory"));
+  await ui.key(" ");
+  ui.save("inventario", "inventory", "marked", lang === "en" ? "marked" : "marcado");
+  await ui.key("?");
+  ui.save("ajuda", "inventory", "help", tr("help.title"));
+  await ui.key("?");
+
+  // The TUI runs `setupvibe <edition> install --json`; only that subprocess is replaced, nothing is installed.
+  let finish: (() => void) | undefined;
+  const log = statePath("logs", "2026-06-15T10-15-00-000Z-install.log");
+  let stepIds: string[] = [];
+  let installed: string[] = [];
+  const event = (item: string) => JSON.stringify({ time: "2026-06-15T10:15:01Z", item, action: "install", status: "ok" });
+  const system = (edition().inventory as Inventory).systems[0]!;
+  const headless = id === "server" || id === "remote";
+  const spawn = spyOn(Bun, "spawn").mockImplementation(((argv: string[]) => {
+    const pos = argv.indexOf("install");
+    if (pos < 0 || !argv.includes("--json")) throw new Error("Unexpected subprocess: " + argv.join(" "));
+    const ids = argv.slice(pos + 1).filter(s => !s.startsWith("--"));
+    let steps: { id: string; description: string }[];
+    try {
+      steps = autoPlan({ edition: id, inventory, system, arch: "x64", variant: headless ? "remote-headless" : "local",
+        user: "ana", userHasKey: true, home: "/home/ana", initDone: true, memoryGb: 8, shell: false, createdNopasswd: false,
+        answers: resolveAnswers({}, {}), selection: selectItems({ inventory, system, headless, ids }) }).steps;
+    } catch {
+      steps = ids.map(item => ({ id: item, description: `Install ${item}` }));
+    }
+    if (!steps.length) steps = ids.map(item => ({ id: item, description: `Install ${item}` }));
+    stepIds = steps.map(step => step.id);
+    installed = ids;
+    const preview = argv.includes("--dry-run");
+    const exited = preview ? Promise.resolve(0) : new Promise<number>(resolve => { finish = () => resolve(0); });
+    if (!preview) writeFileSync(log, event(stepIds[0]!) + "\n");
+    return { stdout: new Response(JSON.stringify({ data: { steps: steps.map(({ id, description }) => ({ id, description })) } })).body, exited };
+  }) as typeof Bun.spawn);
+  try {
+    await ui.key("i");
+    await ui.wait(frame => frame.includes(tr("inv.plan")), "the install plan");
+    ui.save("plano", "inventory", "plan", tr("inv.plan"));
+    await ui.key("i");
+    await Bun.sleep(550);
+    await ui.wait(frame => frame.includes(tr("inv.progressRunning")), "the install progress");
+    ui.save("progresso", "inventory", "progress", tr("inv.progressRunning"));
+    writeFileSync(log, stepIds.map(event).join("\n") + "\n");
+    if (!finish) throw new Error("The TUI did not confirm the plan.");
+    const previous = readState<{ items: { id: string; version: string }[] }>("selection.json", { items: [] });
+    const added = inventory.items.filter(item => installed.includes(item.id)).map(({ id, version }) => ({ id, version }));
+    writeState("selection.json", { items: [...previous.items.filter(item => !installed.includes(item.id)), ...added] });
+    finish();
+    await ui.wait(frame => frame.includes(tr("inv.progressDone")), "the install result");
+    ui.save("resultado", "inventory", "result", tr("inv.progressDone"));
+  } finally { spawn.mockRestore(); }
+}
+
+/** Users: list, account details and the create dialog. */
+async function usersFlow(ui: Driver) {
+  await open(ui, "user");
+  ui.save("usuarios", "user", "main", "deploy");
+  await ui.key("RETURN");
+  ui.save("ficha", "user", "details", "/home/ana");
+  await ui.key("ESCAPE");
+  await ui.key("n");
+  ui.save("criar-usuario", "user", "create", lang === "en" ? "Create user" : "Criar usuário");
+  await ui.key("ESCAPE");
+}
+
+/** `wsl` or `qemu`: list, filter, actions, plan, confirmation, progress, result, form, empty and error. */
+async function virtualFlow(ui: Driver, provider: "wsl" | "qemu") {
+  const wsl = provider === "wsl";
+  const first = wsl ? "Debian-A" : "dev";
+  const second = wsl ? "Debian-B" : "lab";
+  const confirm = lang === "en" ? "y" : "s";
+  setVirtual("ready");
+  await open(ui, provider);
+  await ui.wait(frame => frame.includes(second), "the instance list");
+  ui.save(provider, provider, "main", [first, second]);
+  await ui.key("?");
+  ui.save(`${provider}-ajuda`, provider, "help", tr("help.title"));
+  await ui.key("?");
+  // The stopped instance carries the actions.
+  await ui.key("ARROW_DOWN");
+  await ui.key("TAB");
+  ui.save(`${provider}-acoes`, provider, "actions", second);
+  const { virtualActions } = await import("../shared/tui/virtual-actions.ts");
+  const actions = virtualActions(provider, second);
+  const move = async (action: string) => {
+    const index = actions.findIndex(item => item.id === action);
+    if (index < 0) throw new Error(`${provider}: no action ${action}.`);
+    await ui.key("ARROW_UP", actions.length);
+    await ui.key("ARROW_DOWN", index);
+  };
+  // The first action with a real --dry-run preview shows the plan, then runs held to show the progress.
+  const previewed = actions.find(action => action.dryRun && !action.fields?.length && !action.warning && !action.interactive)
+    ?? actions.find(action => action.dryRun && !action.fields?.length && !action.interactive);
+  if (!previewed) throw new Error(`${provider}: no action with a preview.`);
+  await move(previewed.id);
+  await ui.key("RETURN");
+  await ui.wait(frame => frame.includes("1. "), "the plan of " + previewed.id);
+  ui.save(`${provider}-plano`, provider, "plan", "1. ");
+  const release = holdVirtual();
+  await ui.key(confirm);
+  await ui.wait(frame => frame.includes(tr("vm.progress")), "the progress of " + previewed.id);
+  ui.save(`${provider}-progresso`, provider, "progress", tr("vm.progress"));
+  release();
+  await ui.wait(frame => frame.includes("✓ " + previewed.title), "the result of " + previewed.id);
+  ui.save(`${provider}-resultado`, provider, "result", "✓ " + previewed.title);
+  await ui.key("RETURN");
+  // Removal asks for the name: the plan shows the destructive warning and --confirm.
+  await ui.key("TAB");
+  await move("remove");
+  await ui.key("RETURN");
+  await ui.wait(frame => frame.includes("--confirm"), "the removal confirmation");
+  ui.save(`${provider}-confirmacao`, provider, "confirm", "--confirm");
+  await ui.key("ESCAPE");
+  if (!wsl) {
+    await move("create");
+    await ui.key("RETURN");
+    await ui.wait(frame => /1\D{1,6}5/.test(frame), "the create form");
+    await ui.type("lab2");
+    ui.save("qemu-criar", provider, "create", "lab2");
+    await ui.key("ESCAPE");
+  }
+  setVirtual("empty");
+  await open(ui, provider);
+  await ui.wait(frame => frame.includes(tr(`vm.empty.${provider}`)), "the empty list");
+  ui.save(`${provider}-vazio`, provider, "empty", tr(`vm.empty.${provider}`));
+  setVirtual("denied");
+  await open(ui, provider);
+  await ui.wait(frame => frame.includes(tr("vm.e.permission")), "the permission error");
+  ui.save(`${provider}-erro`, provider, "error", tr("vm.e.permission"));
+  // The name filter is kept between visits, so it comes last.
+  setVirtual("ready");
+  await open(ui, provider);
+  await ui.wait(frame => frame.includes(second), "the instance list again");
+  await ui.key("/");
+  await ui.type(second);
+  await ui.key("RETURN");
+  await ui.wait(frame => frame.includes("1/2"), "the filtered list");
+  ui.save(`${provider}-filtro`, provider, "filter", "1/2");
+}
+
+await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
+  ui.save("inicio", "overview", "main", "oficina-" + id);
+  await ui.key("?");
+  ui.save("inicio-ajuda", "overview", "help", tr("help.title"));
+  await ui.key("?");
+  await ui.key("E");
+  ui.save("edicao", "picker", "main", id);
+  await ui.key("ESCAPE");
+  await inventoryFlow(ui);
+  await usersFlow(ui);
+  for (const [screen, slug, marker] of [
+    ["doctor", "doctor", "setupvibe"], ["logs", "logs", "install"], ["tailscale", "tailscale", "100.64.0."],
+    ["machine", "maquina", "oficina-"], ["about", "sobre", "setupvibe"],
+  ] as const) {
+    await open(ui, screen);
+    ui.save(slug, screen, "main", marker);
+  }
+  if (availableScreens().some(screen => screen.id === "wsl")) await virtualFlow(ui, "wsl");
+  if (availableScreens().some(screen => screen.id === "qemu")) await virtualFlow(ui, "qemu");
+});
+// The narrowest reference size, kept for the Desktop guide.
+if (id === "desktop") await capture(80, 24, async ui => {
+  await open(ui, "logs");
+  ui.save("80x24", "logs", "narrow", "09:00");
+});
+
+// CLI outputs cited by the guides, in Portuguese only: the CLI text is the same in both languages.
+const cli: FrameEntry[] = [];
+if (lang === "pt-BR") {
+  // The native editions check process.platform before running doctor, so only the parser outputs are drawn for them.
+  const native = id === "macos" || id === "windows" || id === "wsl";
+  const commands: [string, string][] = native ? [["help", "--help"]] : [["help", "--help"], ["list", "list"], ["doctor", "doctor"]];
+  if (id === "macos") commands.push(["list", "list"]);
+  if (capabilities.includes("user")) commands.push(["user-list", "user list"]);
+  if (id === "desktop") commands.push(["shell", "shell --help"], ["config", "config get tui.theme"]);
+  if (capabilities.includes("security")) commands.push(["security", "security apply --help"]);
+  if (capabilities.includes("swarm")) commands.push(["swarm", "swarm token --help"]);
+  if (capabilities.includes("wsl")) commands.push(["wsl", "wsl --help"]);
+  if (capabilities.includes("qemu")) commands.push(["qemu", "qemu --help"]);
+  for (const [slug, command] of commands) {
+    let text = "";
+    const write = spyOn(output, "stdout").mockImplementation(chunk => { text += chunk; return true; });
+    const err = spyOn(output, "stderr").mockImplementation(() => true);
+    let code: number;
+    try { code = await runCli(command.split(" ")); } finally { write.mockRestore(); err.mockRestore(); }
+    if (!text.trim()) throw new Error(`CLI ${id} ${command} printed nothing (exit ${code}).`);
+    guard(`cli ${id} ${command}`, text);
+    const svg = cliFrame(`setupvibe ${id} ${command}`, text);
+    writeFileSync(join(folder, `cli__${id}-${slug}.svg`), svg);
+    cli.push({ file: `${id}-${slug}.png`, edition: id, screen: "cli", state: slug, lang, cols: 0, rows: 0, hash: sha(svg) });
+  }
+}
+writeFileSync(join(folder, "frames.json"), JSON.stringify({ tui: entries, cli }));
+void data;

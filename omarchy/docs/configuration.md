@@ -129,8 +129,8 @@ padrão do schema.
 ```bash
 {{bin}} config path
 {{bin}} config schema --json
-{{bin}} config export selecao.json
-{{bin}} config import selecao.json --dry-run
+{{bin}} config export selection.json
+{{bin}} config import selection.json --dry-run
 {{bin}} config list
 ```
 
@@ -241,6 +241,7 @@ tool MCP.
 | Variável | Efeito |
 | --- | --- |
 | `SETUPVIBE_HOME` | troca `~/.setupvibe/` por outra pasta, incluindo os arquivos de estado |
+| `SETUPVIBE_MASTER_KEY` | master key do cofre, 64 caracteres hexadecimais; quando definida, `master.key` é ignorado |
 | `SETUPVIBE_LANG` | fixa o idioma em `pt-BR` ou `en`; vale para a TUI e para `--skill` |
 | `SETUPVIBE_ICONS` | `0` troca os ícones da Nerd Font da TUI por símbolos comuns |
 | `NO_COLOR` | qualquer valor não vazio desliga as cores na saída de texto |
@@ -284,6 +285,18 @@ variável e o log substitui o valor por `***`.
 A edição Server lê as mesmas variáveis e mais quatro, descritas na
 documentação dele: `SETUPVIBE_SWARM_MANAGER`, `SETUPVIBE_SWARM_TOKEN`,
 `SETUPVIBE_SWARM_ADVERTISE_ADDR` e `SETUPVIBE_SWARM_ENCRYPTED`.
+
+### Instalador
+
+O script `install.sh` lê estas variáveis antes de baixar o binário:
+
+| Variável | Efeito |
+| --- | --- |
+| `SETUPVIBE_EDITION` | edição que o instalador grava: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`; a edição passada como argumento vence |
+| `SETUPVIBE_CHANNEL` | canal do instalador, `stable` (padrão) ou `beta` |
+| `SETUPVIBE_VERSION` | versão exata a instalar, no lugar da última do canal |
+| `SETUPVIBE_INSTALL_DIR` | pasta do binário; padrão `~/.local/bin`, ou `/usr/local/bin` como root |
+| `SETUPVIBE_INSTALL_DRY_RUN` | `1` mostra o que o instalador faria, sem baixar nem gravar |
 
 ### Internas e do sistema
 

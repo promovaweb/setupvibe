@@ -1,506 +1,3302 @@
 [
   {
-    "file": "desktop-inicio.png",
+    "file": "desktop-80x24.png",
     "edition": "desktop",
-    "screen": "Início",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "desktop-shell.png",
-    "edition": "desktop",
-    "screen": "Ferramentas de shell",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "desktop-seguranca.png",
-    "edition": "desktop",
-    "screen": "Ferramentas de segurança",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "desktop-inventario.png",
-    "edition": "desktop",
-    "screen": "Inventário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "logs",
+    "state": "narrow",
+    "lang": "pt-BR",
+    "cols": 80,
+    "rows": 24,
+    "hash": "74235eec309a2ddf08e973a1c5ae8d2cd662b614c769f5c41e0895d9028d655e"
   },
   {
     "file": "desktop-ajuda.png",
     "edition": "desktop",
-    "screen": "Ajuda do Inventário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "desktop-plano.png",
-    "edition": "desktop",
-    "screen": "Plano de instalação",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "desktop-progresso.png",
-    "edition": "desktop",
-    "screen": "Instalação em andamento",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "desktop-resultado.png",
-    "edition": "desktop",
-    "screen": "Resultado da instalação",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "desktop-usuarios.png",
-    "edition": "desktop",
-    "screen": "Usuários",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "desktop-ficha.png",
-    "edition": "desktop",
-    "screen": "Detalhes da conta",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "inventory",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d5a27538f0b92c20cac3821a9d638d1a2dcefa093e94159c53036f4dce2269e5"
   },
   {
     "file": "desktop-criar-usuario.png",
     "edition": "desktop",
-    "screen": "Criar usuário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "user",
+    "state": "create",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "40d8cb2da20a814cf6c449eaeaa51c363974076421a3d20dbeecfe29dd84e224"
   },
   {
     "file": "desktop-doctor.png",
     "edition": "desktop",
-    "screen": "Doctor",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "doctor",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "06624694154ddca059863bffb835ee72f2a2d1e415dd2e5df21bdaeb9a835064"
+  },
+  {
+    "file": "desktop-edicao.png",
+    "edition": "desktop",
+    "screen": "picker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5136c289fa93aa2c631eb1bacf1dc63742b7bb0bbf3cd591a72773922bf3c499"
+  },
+  {
+    "file": "desktop-ficha.png",
+    "edition": "desktop",
+    "screen": "user",
+    "state": "details",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1fb8e9e0394fef2488425b635136f5abd911bf81725cf7114fbd305e8cb1d0e7"
+  },
+  {
+    "file": "desktop-inicio-ajuda.png",
+    "edition": "desktop",
+    "screen": "overview",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "373afd1ea894a7410fb40eb26787620c3c97c4673eb2edfc9f05d33811b3591f"
+  },
+  {
+    "file": "desktop-inicio.png",
+    "edition": "desktop",
+    "screen": "overview",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1c8833fd637d9e9f4f8329255f07a27bd3def6ac5e0caa35eefa933e1aa19568"
+  },
+  {
+    "file": "desktop-inventario-categorias.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "42a61981f99a91e26fbf79c187582512eb578f227f30f2f878a5880c59c12aa9"
+  },
+  {
+    "file": "desktop-inventario-filtro.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "47c2ba97d8bbc5e77590501b868a4ae9b01231baba5988fbfe8b2cbe21bb5024"
+  },
+  {
+    "file": "desktop-inventario.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9f5251a5a117addc85f169d810549ac3cf3b7d2eab631f714c30425d62305b66"
   },
   {
     "file": "desktop-logs.png",
     "edition": "desktop",
-    "screen": "Logs",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "desktop-tailscale.png",
-    "edition": "desktop",
-    "screen": "Tailscale",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "logs",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ef6f71b354f2703f0f9fc00289eee17c59f4020fa6aba75c93cd9f3bffaccf68"
   },
   {
     "file": "desktop-maquina.png",
     "edition": "desktop",
-    "screen": "Máquina",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "machine",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "cd7203ce09e8fd868637031981332ba788047055c2720466f3d29154cff20dcc"
+  },
+  {
+    "file": "desktop-plano.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ec1bbbf3fe55b395d93fa03d86f1df191ccf2189fa2b09d2579c01e453a9d500"
+  },
+  {
+    "file": "desktop-progresso.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "37509de47961e600aeaca1c4658fceb05d4ef183c5a425e69953314193b3e0f7"
+  },
+  {
+    "file": "desktop-resultado.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "cfc5fcca44fb3cf1740fe87626ae8b420d20b7c99e5f29c951ed9ec03a75192a"
+  },
+  {
+    "file": "desktop-seguranca.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "security",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "bbd47702e71549f89bc5f83ad1dc5b3c6bbc3e08d035d75fd4ec7371e9f8861a"
+  },
+  {
+    "file": "desktop-shell.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "43faac41352589c10a5a114be63fee5c4a33bff06d702f8bccd5c03b952aada2"
   },
   {
     "file": "desktop-sobre.png",
     "edition": "desktop",
-    "screen": "Sobre",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "about",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "108ceb871c1cc362fb126a8e9b0c895a376e941b3dab56751e6086d6f13a5a13"
   },
   {
-    "file": "desktop-80x24.png",
+    "file": "desktop-tailscale.png",
     "edition": "desktop",
-    "screen": "Logs",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d81859b9f1042d25df67a39679d8444ba682d120b1394e69d6a552faf29123da"
+  },
+  {
+    "file": "desktop-usuarios.png",
+    "edition": "desktop",
+    "screen": "user",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "10414cbdc2c3babc4daf8af844416ac91315b9546eed72e0fc1258943dcd1d49"
+  },
+  {
+    "file": "en/desktop-80x24.png",
+    "edition": "desktop",
+    "screen": "logs",
+    "state": "narrow",
+    "lang": "en",
     "cols": 80,
     "rows": 24,
-    "version": "2.0.0-dev.37"
+    "hash": "b51239ca123fa7292aea189d2c2a8c4d284d963f73493d2b213b3794846c6c08"
   },
   {
-    "file": "server-inicio.png",
-    "edition": "server",
-    "screen": "Início",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-ajuda.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "caf3667668c08c6227841685f3fa3f55a997d4107fab2dede5b6f9a6bd5c5257"
   },
   {
-    "file": "server-shell.png",
-    "edition": "server",
-    "screen": "Ferramentas de shell",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-criar-usuario.png",
+    "edition": "desktop",
+    "screen": "user",
+    "state": "create",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "99e0f7d7111df45a0af3f9d9bf890fbb513adcaea3972c34705a68baa67401fb"
   },
   {
-    "file": "server-seguranca.png",
-    "edition": "server",
-    "screen": "Ferramentas de segurança",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-doctor.png",
+    "edition": "desktop",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c0172779f2601f683339d06383470fd881a0d52a91c24418d133be486d7f7d59"
   },
   {
-    "file": "server-inventario.png",
-    "edition": "server",
-    "screen": "Inventário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-edicao.png",
+    "edition": "desktop",
+    "screen": "picker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "68b94126111cd141899ccd099dd531db1794bfee0e29eb53e5d51873a01d3e36"
   },
   {
-    "file": "server-ajuda.png",
-    "edition": "server",
-    "screen": "Ajuda do Inventário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-ficha.png",
+    "edition": "desktop",
+    "screen": "user",
+    "state": "details",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "eaa6a845a2ee4aad36810faff231298beaaa4e0d15cdf4178e69c496df4158a2"
   },
   {
-    "file": "server-plano.png",
-    "edition": "server",
-    "screen": "Plano de instalação",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-inicio-ajuda.png",
+    "edition": "desktop",
+    "screen": "overview",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4c55f17830cb8192874675a4d03c645b9960be6a03ee112d5746575b38f09d25"
   },
   {
-    "file": "server-progresso.png",
-    "edition": "server",
-    "screen": "Instalação em andamento",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-inicio.png",
+    "edition": "desktop",
+    "screen": "overview",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8bf2f178174f9b15b52c867a22fc854fe286b7f38c4ddc8ab038ede36ca29dff"
   },
   {
-    "file": "server-resultado.png",
-    "edition": "server",
-    "screen": "Resultado da instalação",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-inventario-categorias.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4c2902edd19a74edceaef15b0f86e913bec4a102b23b8d7949a320fb72b3fd67"
   },
   {
-    "file": "server-usuarios.png",
-    "edition": "server",
-    "screen": "Usuários",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-inventario-filtro.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "49652bf79a558a110de53a6573acfb6bcb4f00e2f37d14f649e10c38614f1ec2"
   },
   {
-    "file": "server-ficha.png",
-    "edition": "server",
-    "screen": "Detalhes da conta",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-inventario.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8504b8bfa86d39023b7ab97cb79de71c421f8a69c2abcaa9ddde999cb5d5aead"
   },
   {
-    "file": "server-criar-usuario.png",
-    "edition": "server",
-    "screen": "Criar usuário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-logs.png",
+    "edition": "desktop",
+    "screen": "logs",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "49398aae8fcb10cebeed15ddfb50f25eb9139b7c53295e7240d9de6ca05f194a"
   },
   {
-    "file": "server-doctor.png",
-    "edition": "server",
-    "screen": "Doctor",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-maquina.png",
+    "edition": "desktop",
+    "screen": "machine",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8b601c74c7ffb15a382c42bd388820aff4f0f62f2f35740d54b3869684be4baa"
   },
   {
-    "file": "server-logs.png",
-    "edition": "server",
-    "screen": "Logs",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-plano.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "01e26fdb6a078df7e7a4d0dd3584ca5e4639f8d210f1be46869f6a62370d77e9"
   },
   {
-    "file": "server-tailscale.png",
-    "edition": "server",
-    "screen": "Tailscale",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-progresso.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3e294239ad350674a1c803bd83ace8051d9ee47510a368d093571bb31aa051ab"
   },
   {
-    "file": "server-maquina.png",
-    "edition": "server",
-    "screen": "Máquina",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-resultado.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e88827804929940c93a177673c6990966992ff6cc0508b523ac8c76d1d2497e5"
   },
   {
-    "file": "server-sobre.png",
-    "edition": "server",
-    "screen": "Sobre",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "en/desktop-seguranca.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "security",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2be8a1e950b97ee6eeac1f6d9212d65a5e4f44809d6c24274d5d7ab3f7b82b08"
   },
   {
-    "file": "omarchy-inicio.png",
+    "file": "en/desktop-shell.png",
+    "edition": "desktop",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7d50380f516587b42aa8c7654bbbb73db1e746c128306d0f2d791e4d33d6478c"
+  },
+  {
+    "file": "en/desktop-sobre.png",
+    "edition": "desktop",
+    "screen": "about",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "37db25fd76d3085390945be0dde33a3bfd13fb5b70a473d27868be14479719dc"
+  },
+  {
+    "file": "en/desktop-tailscale.png",
+    "edition": "desktop",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "102c4714967d13e617979a5e43c8d39a27793824a8a48b7b06f62b651c4dc6c9"
+  },
+  {
+    "file": "en/desktop-usuarios.png",
+    "edition": "desktop",
+    "screen": "user",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "31e3e93a1e6d2021a190336f2f0e79e946266f699a43dbda2255d6997cd93261"
+  },
+  {
+    "file": "en/macos-ajuda.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fbe466c3b894abad4c38ceae4681c18f73763f37e20b2b63d47666a5bd35e665"
+  },
+  {
+    "file": "en/macos-criar-usuario.png",
+    "edition": "macos",
+    "screen": "user",
+    "state": "create",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e75bc16f62e211ce6618feed0ab7ef7159db1710a6ffbecd56ec8e994840d7d3"
+  },
+  {
+    "file": "en/macos-doctor.png",
+    "edition": "macos",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "91fa56b74099cf2d02991d1bb05359f334a4b60f51236e06dd569fc5453d03a6"
+  },
+  {
+    "file": "en/macos-edicao.png",
+    "edition": "macos",
+    "screen": "picker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "763a09db8d9a0cef2b8fb12bf23f4462fb6d85d33043d7576126da0a11930247"
+  },
+  {
+    "file": "en/macos-ficha.png",
+    "edition": "macos",
+    "screen": "user",
+    "state": "details",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5254ed9a00216a6b64783fd5ebf81484e55e487bf634d53face6b801bde5c7d8"
+  },
+  {
+    "file": "en/macos-inicio-ajuda.png",
+    "edition": "macos",
+    "screen": "overview",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8891dbde0ef7d24b66b164abfbe9d7a1effac65d8eb506df70657c071d475606"
+  },
+  {
+    "file": "en/macos-inicio.png",
+    "edition": "macos",
+    "screen": "overview",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "07dacf3ecc85ed5bf1ae9723571a2da2fb9678b3cd3b74d71fc82119e02f07de"
+  },
+  {
+    "file": "en/macos-inventario-categorias.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "48ddec455a001daa79e3931eba6749ed93ea5119f42fc99c0d94dbcd2b136f0b"
+  },
+  {
+    "file": "en/macos-inventario-filtro.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d1c2966c3dc8c556f7e0f50bf89c9f8a721ebaffd3a648496a0e475f3bef3f24"
+  },
+  {
+    "file": "en/macos-inventario.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2fff3656b452ddbf422251aa0fdb8451b6f76dd4cddc09bd62b0bc1b718d7ac3"
+  },
+  {
+    "file": "en/macos-logs.png",
+    "edition": "macos",
+    "screen": "logs",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c9c6d710a420bc504bec7a315bd155c4262575a9efde88d858766e72ff750cd4"
+  },
+  {
+    "file": "en/macos-maquina.png",
+    "edition": "macos",
+    "screen": "machine",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8e4c46f335aee40707cb396e6622a39356ce58bf6614091b57e4824c3c73e533"
+  },
+  {
+    "file": "en/macos-plano.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "39f4f5743430b19af886cad453588e40b4ffb92a0f0dd826b2a5661c84f75555"
+  },
+  {
+    "file": "en/macos-progresso.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b03eebac8e834cf153fc9ad407e8eba15680da7f24273bcc960ed8437a02637a"
+  },
+  {
+    "file": "en/macos-resultado.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "aee617903ba791d28f326dba00d176640c0e51074048f90526f6b09e230b7437"
+  },
+  {
+    "file": "en/macos-shell.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b825ee2213aedd0406c7ece42d3501ef94a92a13d0aab497eac96e921c89ee99"
+  },
+  {
+    "file": "en/macos-sobre.png",
+    "edition": "macos",
+    "screen": "about",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "57fab1a08da2219ef2f5c34d119c53bb41f9e53471b29f136ff05b01940bfee7"
+  },
+  {
+    "file": "en/macos-tailscale.png",
+    "edition": "macos",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "50b9e965f9bca4ab2d4da9edc2336fb29068eab4112560a28c2577bf21a72688"
+  },
+  {
+    "file": "en/macos-usuarios.png",
+    "edition": "macos",
+    "screen": "user",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f7e99c4135600dc1e6f17c49994ec87cb3892895af78cecdca368bd7d959fa34"
+  },
+  {
+    "file": "en/omarchy-ajuda.png",
     "edition": "omarchy",
-    "screen": "Início",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "inventory",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9a4e2d3bee9a68327c1b63b67676fa70a1030135c74619290d832d19b99fc1ad"
   },
   {
-    "file": "omarchy-shell.png",
+    "file": "en/omarchy-criar-usuario.png",
     "edition": "omarchy",
-    "screen": "Ferramentas de shell",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "user",
+    "state": "create",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7dcbb78b053f7f68a64e5ad5784f65dfb7af3afa79154fa175f5b36a309b98a8"
   },
   {
-    "file": "omarchy-inventario.png",
+    "file": "en/omarchy-doctor.png",
     "edition": "omarchy",
-    "screen": "Inventário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "doctor",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d2a9435ddc4a83867a871e52bdce763b0160706093e455b5ee2e23f374cdb11d"
+  },
+  {
+    "file": "en/omarchy-edicao.png",
+    "edition": "omarchy",
+    "screen": "picker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "688b631d053e6087337e4c7cfd2cf064244d316985aa2531815381e3a8e1e8c3"
+  },
+  {
+    "file": "en/omarchy-ficha.png",
+    "edition": "omarchy",
+    "screen": "user",
+    "state": "details",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b9d2a3bea0747967a0c66d9c605158443514eed1e38f0ca23af1a6b14df9a50e"
+  },
+  {
+    "file": "en/omarchy-inicio-ajuda.png",
+    "edition": "omarchy",
+    "screen": "overview",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b8194d985e1d4fcc645ee575661e50ed8c23ff4617da8341c5577b4b58d18406"
+  },
+  {
+    "file": "en/omarchy-inicio.png",
+    "edition": "omarchy",
+    "screen": "overview",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d2fbfc954d3a9f430b57d9295027f7763a04b94122f9b08ed12b02260ca06a0a"
+  },
+  {
+    "file": "en/omarchy-inventario-categorias.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "63eb3d528a3e77083cc1ed23b6aa71f2a2eca7b30f333b78c2d1d5b31a552c5d"
+  },
+  {
+    "file": "en/omarchy-inventario-filtro.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fd768dd8d692e6ee79bb42f4a0246839e93d12e06fbfd8e3cbafd3ba41e4478b"
+  },
+  {
+    "file": "en/omarchy-inventario.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a67f28c7579a40ed34fc029c2ab2b16a01335daa1b8ba67c6c3a40e4ed655361"
+  },
+  {
+    "file": "en/omarchy-logs.png",
+    "edition": "omarchy",
+    "screen": "logs",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "706a56c5c2299f34a397a83e58c596c645e43a554a7fc49c69d6ec3d572028df"
+  },
+  {
+    "file": "en/omarchy-maquina.png",
+    "edition": "omarchy",
+    "screen": "machine",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f8fa201544efed01d94cc662d80436358bdda10dbe54db1b5083d3a2367f942f"
+  },
+  {
+    "file": "en/omarchy-plano.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9fcdb224e9eaacd7cd3eccbdd95652c27446efc684ba7622a66cb968d4e87ddd"
+  },
+  {
+    "file": "en/omarchy-progresso.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fd9313fc929920a75b604e09cdf83ea42fa4736e95ea666e6c0b26dddefa6357"
+  },
+  {
+    "file": "en/omarchy-qemu-acoes.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "actions",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9becb3c4e0f1de012250acd267d7cf71f3c9200dfe053862ce64e87b82c537fe"
+  },
+  {
+    "file": "en/omarchy-qemu-ajuda.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8d9caf3a7864a0bf755e2574c20bc531a90a5971eebea40ff1be08a32754edb1"
+  },
+  {
+    "file": "en/omarchy-qemu-confirmacao.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "confirm",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "007d24b39d0fae1aeae54bdaddfaa9a7c75f0f9e1069861e260e6975532a29f3"
+  },
+  {
+    "file": "en/omarchy-qemu-criar.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "create",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d12daa587c25e3b856d2570c349aefbf7fee1dbe5800d1298f5e74b8296bf0eb"
+  },
+  {
+    "file": "en/omarchy-qemu-erro.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "error",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c2875f70c9724b0e38ee1c039e11dddfcbc9ac674b19d3701a3a3d1b66a8647a"
+  },
+  {
+    "file": "en/omarchy-qemu-filtro.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "00f28bb60e0a3ec4d7e67d01539514eab1e4c32fbcd75e2925d0b2c6eaa08f2c"
+  },
+  {
+    "file": "en/omarchy-qemu-plano.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "45aafde0b34391e25274f626643b361c1ea154244eca858d0d10ae1b9924a2ad"
+  },
+  {
+    "file": "en/omarchy-qemu-progresso.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "80c1c2411831dd1fa77aae4a4cd04a88afc2657d5f47ce2ce3b3ae2a0c83e492"
+  },
+  {
+    "file": "en/omarchy-qemu-resultado.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ef9a9e34a1bdd7d05bcb02f7f4753abc743ab1beec4eb19b9b4131070aeec1ac"
+  },
+  {
+    "file": "en/omarchy-qemu-vazio.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "empty",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3016a3a909d294f22c1cebc4b6b030e925bfda19b7bc62e86c967f99bd21c7e1"
+  },
+  {
+    "file": "en/omarchy-qemu.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d95988d2c1c2e6b0ff5210e8ab33a215a74eb29d2a1ff2a2e5861594a27cef62"
+  },
+  {
+    "file": "en/omarchy-resultado.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8b0899c79ce759b7d5fe5cd1e9e57c43184043a8b3d29389d43ab28cab7c19df"
+  },
+  {
+    "file": "en/omarchy-shell.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9dcaf6ee938b77ba2a0c5e39bf1dcd7033ead71e924b9bff02c4d6a8775c44f6"
+  },
+  {
+    "file": "en/omarchy-sobre.png",
+    "edition": "omarchy",
+    "screen": "about",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d2fe1f271b3e1b869957c847688ba1a99fb4dc331e524e5de72f127a4cec414e"
+  },
+  {
+    "file": "en/omarchy-tailscale.png",
+    "edition": "omarchy",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7b74b04694d0f7d688a5abf705ad96f030a5cb3b336c6c2aa499c6d6de9815c5"
+  },
+  {
+    "file": "en/omarchy-usuarios.png",
+    "edition": "omarchy",
+    "screen": "user",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "93b445524e1e98efae0ef720c58517d4790ea84337ac10456ca824005ca75738"
+  },
+  {
+    "file": "en/remote-ajuda.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "072f78bcdc29d80abbf54a7e5a47a1499f2f21d3203c352d703c665a2637cfe6"
+  },
+  {
+    "file": "en/remote-criar-usuario.png",
+    "edition": "remote",
+    "screen": "user",
+    "state": "create",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fe19a02a7eddb8b38d2f747dba9016a4673c3408e291e61050012fa22610330e"
+  },
+  {
+    "file": "en/remote-doctor.png",
+    "edition": "remote",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2c6ce8efb210d28cf3e476fe4fc5357c6e576ace2d6e92c94516f7795e80c895"
+  },
+  {
+    "file": "en/remote-edicao.png",
+    "edition": "remote",
+    "screen": "picker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2049721be8256743606d208ec1ba4574038e2512ef796e3582111e3fdac4e8d7"
+  },
+  {
+    "file": "en/remote-ficha.png",
+    "edition": "remote",
+    "screen": "user",
+    "state": "details",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "61683f9d5ea4d69fb23b335c8c6afa5faffb1785f43e2225dd58c4a893899dce"
+  },
+  {
+    "file": "en/remote-inicio-ajuda.png",
+    "edition": "remote",
+    "screen": "overview",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "59055f32dc1d41ec2086976e14da8614998069577bbb188385fecd1528aecd11"
+  },
+  {
+    "file": "en/remote-inicio.png",
+    "edition": "remote",
+    "screen": "overview",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2fd993b7cfaee4f9ff4769058f690e2f8c228eac6a6e7ead118922c359784d5f"
+  },
+  {
+    "file": "en/remote-inventario-categorias.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "36f49ea719905c36b0b65f5b641c252cf9b0db96ee024db880ded4e2a1424f72"
+  },
+  {
+    "file": "en/remote-inventario-filtro.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "90d0c5b3dc62050af6b5905da3d9e1e3c9ed50b1339b7fe761295f27b5dee122"
+  },
+  {
+    "file": "en/remote-inventario.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7099b96bf41fb61bfa74fe06081362fa826057900855b8fffd3747dad436b127"
+  },
+  {
+    "file": "en/remote-logs.png",
+    "edition": "remote",
+    "screen": "logs",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c0f8b9965b81397cdc32abeac4343896dbb7f2bbcaf3d0ddd1f920245b78ddf9"
+  },
+  {
+    "file": "en/remote-maquina.png",
+    "edition": "remote",
+    "screen": "machine",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9e810507c1be23e9d9ea65d12239e3a3df045b3f8e1357978b2d435ffc47bf3a"
+  },
+  {
+    "file": "en/remote-plano.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "60eec1df87ae63212c6fd4a064a37371f8f338d9aaaca084eefd7d6729e616cc"
+  },
+  {
+    "file": "en/remote-progresso.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "220dd964ed289850bfb208a17394a113334e170c85d648505e423b9e75416ccc"
+  },
+  {
+    "file": "en/remote-resultado.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2768d95117094827bfea98ef97f36d572263540c266c6db78459eb5458f3e3ff"
+  },
+  {
+    "file": "en/remote-shell.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ffe49feffcbb299eaf4ef270c59659a01ee368356dae1d9dce7ecf4607692dfd"
+  },
+  {
+    "file": "en/remote-sobre.png",
+    "edition": "remote",
+    "screen": "about",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d8298e808686891cf303b2e9d22fe6cfe2e096f84eb036f55aff2d204e19d162"
+  },
+  {
+    "file": "en/remote-tailscale.png",
+    "edition": "remote",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d54b0db3497ee877c31cff17ac33ee28c26f9239c8fc902295f40d6d903bdf01"
+  },
+  {
+    "file": "en/remote-usuarios.png",
+    "edition": "remote",
+    "screen": "user",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "222864bebc53e054584727836c4a7f6c16da7ae0142ff1c85448afd6f7a032cd"
+  },
+  {
+    "file": "en/server-ajuda.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7434890c6d67c5684d72e27d520713d2d61d7ab36e26948f4651872dbb0d2502"
+  },
+  {
+    "file": "en/server-criar-usuario.png",
+    "edition": "server",
+    "screen": "user",
+    "state": "create",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8ef11c7c37ff6fd4bf53e3e26a49c1ce7bbe1d0c8acb5fd0611bdd90ce37de05"
+  },
+  {
+    "file": "en/server-doctor.png",
+    "edition": "server",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f169adac340320e8d15de1f8f16eb1ca6a51096d499b1ca7421f76e033d07ef9"
+  },
+  {
+    "file": "en/server-edicao.png",
+    "edition": "server",
+    "screen": "picker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8c91474427a6565cf9af8cbbf6d3532fb140d80cfa0ed4a86369c7de87f119a1"
+  },
+  {
+    "file": "en/server-ficha.png",
+    "edition": "server",
+    "screen": "user",
+    "state": "details",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "bfbe7033e8d3c034ca67be981b173b8bd67d872adac1ecec589ec81f6a399243"
+  },
+  {
+    "file": "en/server-inicio-ajuda.png",
+    "edition": "server",
+    "screen": "overview",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f44da20acf841492148df38d50cbe8dd528c7bd145cd5094b746e22affd6ebaf"
+  },
+  {
+    "file": "en/server-inicio.png",
+    "edition": "server",
+    "screen": "overview",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "161fa2dc79efa4ecc085986173ce684e04a74f4d3e0181dfb13d0b0618eb9b8e"
+  },
+  {
+    "file": "en/server-inventario-categorias.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a6f6de479a8b918e07018397dcb1464ceecc3505b7f5661ba7919aac312683ef"
+  },
+  {
+    "file": "en/server-inventario-filtro.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ed209483ffd8bc46ea49907570299c965cb69101e6ec604b735b0f77b1725096"
+  },
+  {
+    "file": "en/server-inventario.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d82e79c80c5e6c995e2ca4e09e6e2c8ff3796c18ac04df3cfd4539f6ccb4d5dd"
+  },
+  {
+    "file": "en/server-logs.png",
+    "edition": "server",
+    "screen": "logs",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "36d4386ed42621d63ecef0f3896dd0707058c7900b90f8e0f46e52e564571f2f"
+  },
+  {
+    "file": "en/server-maquina.png",
+    "edition": "server",
+    "screen": "machine",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "346df462a104f570b069c55f8ed58c9027a0e66b9a97bbed568e9ffdcfb3fee3"
+  },
+  {
+    "file": "en/server-plano.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b0461cccc0bb9e3046b96dadc180ae2d0223ba292388d0b916bf2eaa3cd11c84"
+  },
+  {
+    "file": "en/server-progresso.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a57799e7b8f129646b8afdfdf0373de449dffb1ef14c66819f129c7ced4a761a"
+  },
+  {
+    "file": "en/server-resultado.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "575c4a06e734dbba92ff201df6bec028783e60d5cd32a6141953a6acd606dac5"
+  },
+  {
+    "file": "en/server-seguranca.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "security",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "124e6feba51c4ee5ec9bd5d6a5a3843dcbf94644d697a79dacb570484856c4ff"
+  },
+  {
+    "file": "en/server-shell.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "09c322e89cd84831c25ca2383dba469ad70c32e215655aede96f1764dbb07092"
+  },
+  {
+    "file": "en/server-sobre.png",
+    "edition": "server",
+    "screen": "about",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "85a36fc516be9141ec4f69b67696eb9a0e4ff154a5b54fe02bd2b0e0d2dd6524"
+  },
+  {
+    "file": "en/server-tailscale.png",
+    "edition": "server",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7b3ba1a6edaf3eae4315e1639cfb0e1184a7dccb034a0a6754616b098eeb92c8"
+  },
+  {
+    "file": "en/server-usuarios.png",
+    "edition": "server",
+    "screen": "user",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1789b84d2a76c584210aec2dbd51c19928922b9db870b5ebdf872ebc8c66e539"
+  },
+  {
+    "file": "en/windows-ajuda.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "04511557452926cbc91c8df53a5aa30f5c9fd72a004c60fa19b1d957d6e73d35"
+  },
+  {
+    "file": "en/windows-criar-usuario.png",
+    "edition": "windows",
+    "screen": "user",
+    "state": "create",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "18bc93efb052f0683942db30bb201a95c7779e79ea8131a8ea754cc7e0ddda0e"
+  },
+  {
+    "file": "en/windows-doctor.png",
+    "edition": "windows",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "37d61d43aca377da4c972a5f92b5b76f59630d5b4e88d08b5b27406fb5fe6cbf"
+  },
+  {
+    "file": "en/windows-edicao.png",
+    "edition": "windows",
+    "screen": "picker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "01f737d8614ce569ab889c6deedb35eeac5d07fc604e3956e582fa9db9db3e69"
+  },
+  {
+    "file": "en/windows-ficha.png",
+    "edition": "windows",
+    "screen": "user",
+    "state": "details",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a141bdd5606d2bdfd700801653ff58e722617af1ee457b6ced1d568025ba369f"
+  },
+  {
+    "file": "en/windows-inicio-ajuda.png",
+    "edition": "windows",
+    "screen": "overview",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a5e1ed5537a0e55d9f404eeb8354dd7754f2814025b5aff40254119d98eb682c"
+  },
+  {
+    "file": "en/windows-inicio.png",
+    "edition": "windows",
+    "screen": "overview",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "224ca62ed8cb54ec5c5338a956dbadab174f56687f8dedef81b45a20b3b6288c"
+  },
+  {
+    "file": "en/windows-inventario-categorias.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "79eadb50f92d36c318902dc1e137fe3846934fe1ddd6263ae37d6094c291e699"
+  },
+  {
+    "file": "en/windows-inventario-filtro.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "250adfb7d8dc1693981cc9789bf5e7fee269038d6822a1a63c71668f79925a42"
+  },
+  {
+    "file": "en/windows-inventario.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "01bdc24d4980007a754531d24a8cf98625531831e5fff6dfccd9c3051c75adc8"
+  },
+  {
+    "file": "en/windows-logs.png",
+    "edition": "windows",
+    "screen": "logs",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9f223317c831fc0cda44704027e8b65082f31c7d6cc846aae394e04d7fdda916"
+  },
+  {
+    "file": "en/windows-maquina.png",
+    "edition": "windows",
+    "screen": "machine",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "92aea481e8250b904d41fd8d0d8472ab046009eb84a14d968902c1aeb1857c8a"
+  },
+  {
+    "file": "en/windows-plano.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5a7a99753fb20eb0d5a38a89635de422a86e80450191103dc8d3a24271c3d913"
+  },
+  {
+    "file": "en/windows-progresso.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "400e8f1483ddeafa09f9b42a1654a6c35f07bac0ecf799da13870c6d1fb9ae6f"
+  },
+  {
+    "file": "en/windows-resultado.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "768bf7010bc8c00b02a0dfcce51c5d4f13e1cdcfa7c99db42ef218ea1566bbbf"
+  },
+  {
+    "file": "en/windows-sobre.png",
+    "edition": "windows",
+    "screen": "about",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "cba242117b9a9208d15bf644c69657b404efb4222148df28ba3200b9b263f5b3"
+  },
+  {
+    "file": "en/windows-tailscale.png",
+    "edition": "windows",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "12390e04b5a9dc748117930004c3b9dca2dbc113d4201217d61e8c0dee5a4fa1"
+  },
+  {
+    "file": "en/windows-usuarios.png",
+    "edition": "windows",
+    "screen": "user",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e2263efc244b478a07d85ff8928100015b6d80dc33166b70c042115f0d77b383"
+  },
+  {
+    "file": "en/windows-wsl-acoes.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "actions",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1f966e7c709000aac097ed5531e441b1e11e0e38c592acb869c2932fffffb97d"
+  },
+  {
+    "file": "en/windows-wsl-ajuda.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "033dee379d01100b5e262cd681bd86ded2d41dd21a477e5f579657ea24600bb9"
+  },
+  {
+    "file": "en/windows-wsl-confirmacao.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "confirm",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fd2de99193800f93450ec980a9cfa24d108569a57fce892cecac4e3f3aba4a63"
+  },
+  {
+    "file": "en/windows-wsl-erro.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "error",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0164c5a2bec2424eef3c4e77664bb6edbdb28f03886d5ecc4cccfd82863cbc25"
+  },
+  {
+    "file": "en/windows-wsl-filtro.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "09e45c9a2b0c8e03f16f36ae7f593154b7f1511047abfbb0fb522bc3a5121b94"
+  },
+  {
+    "file": "en/windows-wsl-plano.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b3beb610d934ecf8c2e6da2d45b3055d3148686c7ae0a09f44007e4fef06b3b7"
+  },
+  {
+    "file": "en/windows-wsl-progresso.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ec05a0ea431040551343e745acfcd126f675690cbf820b13634bf297bd79a190"
+  },
+  {
+    "file": "en/windows-wsl-resultado.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "05567b51ca97e21df340ddf4517806cfd441af727d8e7a8d0b328f4217b14ee4"
+  },
+  {
+    "file": "en/windows-wsl-vazio.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "empty",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ee9e14f83db8cdfa20e6756bee96f7b5e466c905bd80f8d7c3768225eabab1f7"
+  },
+  {
+    "file": "en/windows-wsl.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5e185a485f49898a09819d9a99e4b51d9eb9175cbb61f909a8a0e7c08c3c0bb1"
+  },
+  {
+    "file": "en/wsl-ajuda.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1d464649c1dbcf3bdbf602c0d5ed34eb89389d1ce4e1e237b55bfb03d5ee6b29"
+  },
+  {
+    "file": "en/wsl-criar-usuario.png",
+    "edition": "wsl",
+    "screen": "user",
+    "state": "create",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c17b01c66888ba05e683c8dee8338593cb14c616607d483c4920aa419666ce5b"
+  },
+  {
+    "file": "en/wsl-doctor.png",
+    "edition": "wsl",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "06195574f8cb73a9701b6d7ecabedd7b2889ec0326280afa8dd35374ff7e60fa"
+  },
+  {
+    "file": "en/wsl-edicao.png",
+    "edition": "wsl",
+    "screen": "picker",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "584536b14676497e94cf93aa6a53140ac7ec5c3d81e43dea7ba8d2687d86d9f6"
+  },
+  {
+    "file": "en/wsl-ficha.png",
+    "edition": "wsl",
+    "screen": "user",
+    "state": "details",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "bc7e1342e7953193fd21d7e109a7afc966857608e3d1c8cbe7f3543ea9311032"
+  },
+  {
+    "file": "en/wsl-inicio-ajuda.png",
+    "edition": "wsl",
+    "screen": "overview",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "893e87d15b7046ff72524e0a2892e43bb4a5f9f392531fa218eec117331d6e22"
+  },
+  {
+    "file": "en/wsl-inicio.png",
+    "edition": "wsl",
+    "screen": "overview",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "cceef2ee7267b84403aeff120512e15fa56dd22cee1255f0e3bdc0ab8f5cb8ed"
+  },
+  {
+    "file": "en/wsl-inventario-categorias.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f8414eb521688396e49ecd8b4c3091354e7d10c9fd47926e81a710e2268351dd"
+  },
+  {
+    "file": "en/wsl-inventario-filtro.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "562bf92e8826c542242f838534cac42829e88354ae0bedf629eabbd951d763b2"
+  },
+  {
+    "file": "en/wsl-inventario.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4d2959c78639bf7995dc1c38d4508fed84138ca875d87d0d6156737a1b7c45ec"
+  },
+  {
+    "file": "en/wsl-logs.png",
+    "edition": "wsl",
+    "screen": "logs",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "03de69de3c94746cb0cb0feb8ea211c7431fb76218303293d1c03b1cd67035a3"
+  },
+  {
+    "file": "en/wsl-maquina.png",
+    "edition": "wsl",
+    "screen": "machine",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0d3cb892aedadb1548a15eee8c07ae356bd3cc282eb5d1f51346feb08f260056"
+  },
+  {
+    "file": "en/wsl-plano.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3a674c8be3efd995447f3de0a2ce4817de7b4ac94a6599bf47dfebe4363b53c2"
+  },
+  {
+    "file": "en/wsl-progresso.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "72bd7fb317a695b47f7db7b8225d69a95e697853f076ccf28bb015fbfb8bdf4f"
+  },
+  {
+    "file": "en/wsl-resultado.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "05597a3225056ee63282fdcd12f9bb1a2ccc09b556b0d30f43e5d8c1f688966a"
+  },
+  {
+    "file": "en/wsl-sobre.png",
+    "edition": "wsl",
+    "screen": "about",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5941512c73b972792ad03117a9c0ae43773f350261fb6b79209597d81fab8156"
+  },
+  {
+    "file": "en/wsl-tailscale.png",
+    "edition": "wsl",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "37c6e7bb8cacef43f703cebdaf4f32ad31bded42b89ce59159776eefd2cedad0"
+  },
+  {
+    "file": "en/wsl-usuarios.png",
+    "edition": "wsl",
+    "screen": "user",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9110c44eab976d40f702d374672a115c355ee6dc6fd70f54227f9db5fe94d767"
+  },
+  {
+    "file": "en/wsl-wsl-acoes.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "actions",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9101efffacd74625d66264442ce24e6d56ff70c28696eb75c81bd77766a60323"
+  },
+  {
+    "file": "en/wsl-wsl-ajuda.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "help",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "967c3dbfdc18b715747c35b2013979ae09141bf5055082adc5658822761dfeba"
+  },
+  {
+    "file": "en/wsl-wsl-confirmacao.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "confirm",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "671455d2ff95d7168251839afe8f820f8eea10ca06484877dba4406b66bde284"
+  },
+  {
+    "file": "en/wsl-wsl-erro.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "error",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3f1313844542ed3735793d5f1ee934e243f048fa81e4d12e04c9d563a11fb133"
+  },
+  {
+    "file": "en/wsl-wsl-filtro.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "filter",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4c1edb74c884374b52a45e1f23f4d9b76b655914c56200c917b1f2f10fa6488c"
+  },
+  {
+    "file": "en/wsl-wsl-plano.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "plan",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1b4f9112fa2a55bc5f09cc4a6f1678718b068b23c39368ed869752f000f8f9dc"
+  },
+  {
+    "file": "en/wsl-wsl-progresso.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "progress",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3677454b016ffaf28f5f4e93feea067758630bc7456700ace388fa8a568c396b"
+  },
+  {
+    "file": "en/wsl-wsl-resultado.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "02b84b5b13ff7a0edc0069ed429cad45a51c3a4305a13c568a3c4ca7b5979b65"
+  },
+  {
+    "file": "en/wsl-wsl-vazio.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "empty",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0c04216a812716e065f24b104a94886aef3e19c6ff4b66f8c041b7d21e17c3a4"
+  },
+  {
+    "file": "en/wsl-wsl.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d9270cb8eae05fc45811447562dc722435098e15ee375f2e846505c7ffae78ca"
+  },
+  {
+    "file": "macos-ajuda.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a81385c2bf95dcaf2b890f84a0e23b7e50ffdfc56b31edf7a6f00a77708453a7"
+  },
+  {
+    "file": "macos-criar-usuario.png",
+    "edition": "macos",
+    "screen": "user",
+    "state": "create",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "579dd464af8be84c46dcb535ff78b32f6f1be219094b6cd5b66f2796a1856542"
+  },
+  {
+    "file": "macos-doctor.png",
+    "edition": "macos",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "499f170a10e4e951dbaafb26e8cd75b5d1d8151511ce3fdc1cde06ef08388434"
+  },
+  {
+    "file": "macos-edicao.png",
+    "edition": "macos",
+    "screen": "picker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a24b5c8c193acef8c93370a0af2d943694dc294fdbdde8c4ffcd4167cd295871"
+  },
+  {
+    "file": "macos-ficha.png",
+    "edition": "macos",
+    "screen": "user",
+    "state": "details",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a5acc700a80e9fd0ed03d3f8ad90c25b83ff0cd699c5a85c262de89eb1719cb8"
+  },
+  {
+    "file": "macos-inicio-ajuda.png",
+    "edition": "macos",
+    "screen": "overview",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e057fb4eb5d5acc121cf9ae3d6d971c30d689f76d1f5e260a4b95de147e16d8a"
+  },
+  {
+    "file": "macos-inicio.png",
+    "edition": "macos",
+    "screen": "overview",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8690a94769fe70258306a6e783431f0fe1ac9c7eb94d3e44f1dad81a22bd554b"
+  },
+  {
+    "file": "macos-inventario-categorias.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a84e0b99e8cca0392bbcdceeddecd886b4a42ac6b0b2fcb723eca06e2fcbca15"
+  },
+  {
+    "file": "macos-inventario-filtro.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ebf18d4f510f2a44ecaa6eb4aa755b7ca6e53e0f7ff427b7db8fa0e71c6489fc"
+  },
+  {
+    "file": "macos-inventario.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "971549f6698b11c4d77b4c314a61d86cda60957b9d5f7b573f2f52e51b266ea4"
+  },
+  {
+    "file": "macos-logs.png",
+    "edition": "macos",
+    "screen": "logs",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "6e9563effd9ed2488bc84681c759c4e69cc98a7ef43b01f4ebce4e47225cff56"
+  },
+  {
+    "file": "macos-maquina.png",
+    "edition": "macos",
+    "screen": "machine",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "68b82782d20b79d92d7a55b15107837503d6fe4ad60702c42986e3a2ca51c6a1"
+  },
+  {
+    "file": "macos-plano.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4e0a3bf73b525fe40ff5c36035e541203cf9126d24386522bdd701f0df8e1b7e"
+  },
+  {
+    "file": "macos-progresso.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2872dcc35e55e764258bf5e0904224d15610f5ee3be8e8d20e0eac058cb0c008"
+  },
+  {
+    "file": "macos-resultado.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "60fb24ce36e144aed73bfe16eb827ded752dfbba1e700e5c71d53e487b817e05"
+  },
+  {
+    "file": "macos-shell.png",
+    "edition": "macos",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "641f08fa00ed79d7c8bb843a41f790b80e4b4e518b73ef45a6a7f7ca3f0c9fd6"
+  },
+  {
+    "file": "macos-sobre.png",
+    "edition": "macos",
+    "screen": "about",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0f47fe6f4c4740796c464795d05f72ec9494e6b3a52bca04283dc64d7dbe9e74"
+  },
+  {
+    "file": "macos-tailscale.png",
+    "edition": "macos",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "94c2302c25f003083ca7eac82353dc943fd5801adebcf6034d7b512c6da960fb"
+  },
+  {
+    "file": "macos-usuarios.png",
+    "edition": "macos",
+    "screen": "user",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f540965643b94066e774921c302a53718647b218770f93b54358081d1dfbd72e"
   },
   {
     "file": "omarchy-ajuda.png",
     "edition": "omarchy",
-    "screen": "Ajuda do Inventário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "omarchy-plano.png",
-    "edition": "omarchy",
-    "screen": "Plano de instalação",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "omarchy-progresso.png",
-    "edition": "omarchy",
-    "screen": "Instalação em andamento",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "omarchy-resultado.png",
-    "edition": "omarchy",
-    "screen": "Resultado da instalação",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "omarchy-usuarios.png",
-    "edition": "omarchy",
-    "screen": "Usuários",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "omarchy-ficha.png",
-    "edition": "omarchy",
-    "screen": "Detalhes da conta",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "inventory",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "063616b75b50abad6453f8eefe3e9caa88f714424c5c6e98616047fcae1442a8"
   },
   {
     "file": "omarchy-criar-usuario.png",
     "edition": "omarchy",
-    "screen": "Criar usuário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "user",
+    "state": "create",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1d6acccf67c039a1255155aaec38f9e454a5d0bd65fb7e4719d68234c29bad22"
   },
   {
     "file": "omarchy-doctor.png",
     "edition": "omarchy",
-    "screen": "Doctor",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "doctor",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7d79b32fcac318d96b486d44b14484e676ad922dfeb5b5d336d17084e6f556c8"
+  },
+  {
+    "file": "omarchy-edicao.png",
+    "edition": "omarchy",
+    "screen": "picker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8b7b827ed12e62e28724dc75698a8ba17790567d6da54f422a0e14cdd0977430"
+  },
+  {
+    "file": "omarchy-ficha.png",
+    "edition": "omarchy",
+    "screen": "user",
+    "state": "details",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d735868096a5f083f1884a0cd5f3411302b45538c2dccd53d804d3b23c71b362"
+  },
+  {
+    "file": "omarchy-inicio-ajuda.png",
+    "edition": "omarchy",
+    "screen": "overview",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "6a813620209be542ab0512ddff8f752cadb7f75e9d658cd5e7f11122ebba27dc"
+  },
+  {
+    "file": "omarchy-inicio.png",
+    "edition": "omarchy",
+    "screen": "overview",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a2eb709038e189fccdad76cb67270c958305dc7734734a7bf2129df0bee933f5"
+  },
+  {
+    "file": "omarchy-inventario-categorias.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "878253f528d692140e106d3f8a50e298b04ba270fb6c43c9ca0161f8389c47fc"
+  },
+  {
+    "file": "omarchy-inventario-filtro.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9e84d98a08a0fa45168fe446cc8d2d06dd598b4284c7ac934d0ada9ca2e03269"
+  },
+  {
+    "file": "omarchy-inventario.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "180e87748dc04d126de5d544dfe2c1805bec5484c9a8c25fc43ee4536a4302d4"
   },
   {
     "file": "omarchy-logs.png",
     "edition": "omarchy",
-    "screen": "Logs",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "omarchy-tailscale.png",
-    "edition": "omarchy",
-    "screen": "Tailscale",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "logs",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b1aa95b8eb96baedcc1bf9c6526a62360cb0d41cd75c3d654f8d7b65565f2bc6"
   },
   {
     "file": "omarchy-maquina.png",
     "edition": "omarchy",
-    "screen": "Máquina",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "machine",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4f3462e98baa7b2c5a2aa4f3bad83d465594b21bb81ee6228f0dde9dd2cca4d4"
+  },
+  {
+    "file": "omarchy-plano.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d4ac729716218cbe8f21fd66c0334a221123f45c40c268fc9d9d7db1e65c798a"
+  },
+  {
+    "file": "omarchy-progresso.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c128594d4a3d82913188c20e45c1c07c4639df6256fda4ffbcb2ea82a29eecdd"
+  },
+  {
+    "file": "omarchy-qemu-acoes.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "actions",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "6461c4aa87ab4e988c04f889b0f37c89510629a032e11978fa643676c62063dd"
+  },
+  {
+    "file": "omarchy-qemu-ajuda.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1a977840514c3ffc6d2d274f840227c7649cc3dc00274eb96ef50bf29a91fec1"
+  },
+  {
+    "file": "omarchy-qemu-confirmacao.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "confirm",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ebbb2e78095300668a060b11ecbf0c0f5d9c9c41ab37a5707730df076d6f1386"
+  },
+  {
+    "file": "omarchy-qemu-criar.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "create",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "cf878242f5e8273c9a0e2d30168f32e8d49bce5e33eac74a5f80ab95a90ecce0"
+  },
+  {
+    "file": "omarchy-qemu-erro.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "error",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "83c2fab304000841ccd65bcb247647ee71d46456875d0b31a4f45884211052a2"
+  },
+  {
+    "file": "omarchy-qemu-filtro.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fa684fa5e2cf649ec17f01fccd03da7417f45a6358c965243c4c8310631aa5be"
+  },
+  {
+    "file": "omarchy-qemu-plano.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b0f32517f4e7d15e625a7a454aa76568bf014f2c8d2334db9f9e8e44eb97e8d8"
+  },
+  {
+    "file": "omarchy-qemu-progresso.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1271c8bd6c35c9a4b49adf2de2cb2fd5470b405825eec2daf99eb63d64457e8f"
+  },
+  {
+    "file": "omarchy-qemu-resultado.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9f6971c73795b98b92ad626250ef61681ff479564e0c23cd32705ed2be8214d4"
+  },
+  {
+    "file": "omarchy-qemu-vazio.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "empty",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4d075628bb7e100e03608135756f3af5a79a56e261267f8c2138ec8d65f3dc01"
+  },
+  {
+    "file": "omarchy-qemu.png",
+    "edition": "omarchy",
+    "screen": "qemu",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "63db518a3f7d4653630ac4498b52efa39f84c503b1e8c2a4b8e27283c58c82a1"
+  },
+  {
+    "file": "omarchy-resultado.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "bd5eba008ae58032998a4559a180c39c77805061fc72480373633d2c054f8195"
+  },
+  {
+    "file": "omarchy-shell.png",
+    "edition": "omarchy",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9287e7372bdcaa80a32c584820d133fa155099dc4a9b11eae679107866d09320"
   },
   {
     "file": "omarchy-sobre.png",
     "edition": "omarchy",
-    "screen": "Sobre",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "about",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b7ffebd4346cc2d2b654b1ad945cc00fb1152fbe36967e65f1ec77f3468ca150"
   },
   {
-    "file": "remote-inicio.png",
-    "edition": "remote",
-    "screen": "Início",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "omarchy-tailscale.png",
+    "edition": "omarchy",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "553527176d8c4f7afa4dcfe552dd4f9d4eb79997dcffcd1867d66449f6fe495c"
   },
   {
-    "file": "remote-shell.png",
-    "edition": "remote",
-    "screen": "Ferramentas de shell",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "remote-inventario.png",
-    "edition": "remote",
-    "screen": "Inventário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "file": "omarchy-usuarios.png",
+    "edition": "omarchy",
+    "screen": "user",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9bba640f42bc4aef2d294fd8a1c30d1284bd726dc51743e8ad05fa75730f01d5"
   },
   {
     "file": "remote-ajuda.png",
     "edition": "remote",
-    "screen": "Ajuda do Inventário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "remote-plano.png",
-    "edition": "remote",
-    "screen": "Plano de instalação",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "remote-progresso.png",
-    "edition": "remote",
-    "screen": "Instalação em andamento",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "remote-resultado.png",
-    "edition": "remote",
-    "screen": "Resultado da instalação",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "remote-usuarios.png",
-    "edition": "remote",
-    "screen": "Usuários",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "remote-ficha.png",
-    "edition": "remote",
-    "screen": "Detalhes da conta",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "inventory",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7d9c3305e6a469451991a5f5573665911b94c06875c1a1cf4e959de7199330a8"
   },
   {
     "file": "remote-criar-usuario.png",
     "edition": "remote",
-    "screen": "Criar usuário",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "user",
+    "state": "create",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "218266fb70618a2082dfd30d5e7905aa9a97e2a5b0ace39b63f18842d487f725"
   },
   {
     "file": "remote-doctor.png",
     "edition": "remote",
-    "screen": "Doctor",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "doctor",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0d529515bdbf5b066372d38c620283247c3b5b01dcdf216a954337da01241552"
+  },
+  {
+    "file": "remote-edicao.png",
+    "edition": "remote",
+    "screen": "picker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ac0868f96d2989f5fd757f51e2684d7989b51b88411942f424836b787ba015ed"
+  },
+  {
+    "file": "remote-ficha.png",
+    "edition": "remote",
+    "screen": "user",
+    "state": "details",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "7b1e0a5deda70949bf114684893010b738e1acb67db4786fe659230f3d014002"
+  },
+  {
+    "file": "remote-inicio-ajuda.png",
+    "edition": "remote",
+    "screen": "overview",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "44e8f96767c16c0efed6deb70bbad36687010c12151fd6bdd855145fa5d99262"
+  },
+  {
+    "file": "remote-inicio.png",
+    "edition": "remote",
+    "screen": "overview",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3b54207424059d9c1f79a5e08ebe2f854f93793459fd4808cef0f7383b7816d0"
+  },
+  {
+    "file": "remote-inventario-categorias.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "26b5fe0ff3f72e78a64dbf3c3930a35a5947681688d37d1671e611c51541f35a"
+  },
+  {
+    "file": "remote-inventario-filtro.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "32659df06304d780a4010bf9abee80c18d08b41f8f9e04988def108b9334c76d"
+  },
+  {
+    "file": "remote-inventario.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "83fb90fb278d68632240566f36793a7bec7e5a919d905f2c015cbbff68049f89"
   },
   {
     "file": "remote-logs.png",
     "edition": "remote",
-    "screen": "Logs",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
-  },
-  {
-    "file": "remote-tailscale.png",
-    "edition": "remote",
-    "screen": "Tailscale",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "logs",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8cd0bbd8d8fe0ce8eaf6f5897c9a5a1ff34859814387c5947291d0ba1c8b85e7"
   },
   {
     "file": "remote-maquina.png",
     "edition": "remote",
-    "screen": "Máquina",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "machine",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d132fce2e59f17bcff826501c2ad3a769a39d5b083f15b7c25abdffbc3cba3c8"
+  },
+  {
+    "file": "remote-plano.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "412a2e479d8feda089d5740213a5c834704723460344abfca005634d788e6f63"
+  },
+  {
+    "file": "remote-progresso.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "51efe16cb50c75ad05c8dde3de29f98acb33d9ed0e54f55e2ea21dbf12d19176"
+  },
+  {
+    "file": "remote-resultado.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "928cd8581d6320b90e5f754733de1e5dea52ed3c6b411538612c7a37e037b1c1"
+  },
+  {
+    "file": "remote-shell.png",
+    "edition": "remote",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "df8697f022a741a00b7846d8fb8a65ac2cf7a60b3553eff0f4828bb62d0672db"
   },
   {
     "file": "remote-sobre.png",
     "edition": "remote",
-    "screen": "Sobre",
-    "cols": 130,
-    "rows": 40,
-    "version": "2.0.0-dev.37"
+    "screen": "about",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fa65e08b6f1dbced823dcb0f6dd54a67b3c26e5bc1beb0a85d53576487b67e4d"
+  },
+  {
+    "file": "remote-tailscale.png",
+    "edition": "remote",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2898947cc7ff8828331627a748f314334f3f54429de4e15e00ac4ecb03e156cc"
+  },
+  {
+    "file": "remote-usuarios.png",
+    "edition": "remote",
+    "screen": "user",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3cb00a38e18605bc58f7a3d4f2a6d4d61132d80f91c7c2b1d9c31e9c6ba83c1b"
+  },
+  {
+    "file": "server-ajuda.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a75826aa0fb3dbb09c51f7286954104bc71ff91a9cf975fffad0bf3b61a8af82"
+  },
+  {
+    "file": "server-criar-usuario.png",
+    "edition": "server",
+    "screen": "user",
+    "state": "create",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "6e2dc14bb49dcd7d1bc855c19e95358ab0752b080bd876289409a873aa064e0f"
+  },
+  {
+    "file": "server-doctor.png",
+    "edition": "server",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f1515932c1472a9860161f334dc6b4ca3ee4998b2cd910b8b7fea02192b3876f"
+  },
+  {
+    "file": "server-edicao.png",
+    "edition": "server",
+    "screen": "picker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "05bdc73c5042880fe0c06691cb5448471d126556ba850b0ca0855b71e2979658"
+  },
+  {
+    "file": "server-ficha.png",
+    "edition": "server",
+    "screen": "user",
+    "state": "details",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "4736aceafbbcd056c6da6bea966b90a2ba88f54784a10cfcb2bb42b84550e501"
+  },
+  {
+    "file": "server-inicio-ajuda.png",
+    "edition": "server",
+    "screen": "overview",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5b6a97cfdc2e07f0f1e9c6fbec6bc160296544749a4c4311e150f638f874acb6"
+  },
+  {
+    "file": "server-inicio.png",
+    "edition": "server",
+    "screen": "overview",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e190a8a951073cc5ed2a5c3113605ebf679d2fc28880a9be7ee7ab96e2f0ae7d"
+  },
+  {
+    "file": "server-inventario-categorias.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "90f7036a15cca518e9a83d4a7c400575da3f03a9fe235b182330421ca7c13bb9"
+  },
+  {
+    "file": "server-inventario-filtro.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "02dde20ce89789755f02777d329dafab0e56c22921960314a33753aa58e6085a"
+  },
+  {
+    "file": "server-inventario.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a445935101ab73344a9f8411fb7001217dbd06cc58af51715820ef653361b81b"
+  },
+  {
+    "file": "server-logs.png",
+    "edition": "server",
+    "screen": "logs",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8390feb2d672ac277322fac4ee07ec655b26266a597de1491443644fae8732e6"
+  },
+  {
+    "file": "server-maquina.png",
+    "edition": "server",
+    "screen": "machine",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "389039066ac72fbd6c049bcba419680b0a445edd2f0bbdfdb5f9c58a48a16061"
+  },
+  {
+    "file": "server-plano.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2079250fbcc18bc23a8d99f80e79a808e741cf5843aed778cc8c8d4fc91c18ec"
+  },
+  {
+    "file": "server-progresso.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "38b6c567c74ad8242acd3f8312a1713dfacbe65e913fc1d10911a0a04e900ccc"
+  },
+  {
+    "file": "server-resultado.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0463679bd1da6b8507dcb2acb463d59a9905483e408f29c617ea654a27b0057b"
+  },
+  {
+    "file": "server-seguranca.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "security",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c691310dee72a9689aee853e2bfac71a0c91dd2f5ce20f7c69864c1bca7d16e5"
+  },
+  {
+    "file": "server-shell.png",
+    "edition": "server",
+    "screen": "inventory",
+    "state": "shell",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "bc26a26731e6af40b6e3924e02d6167e3738356d6793b573cd7ef69132f12464"
+  },
+  {
+    "file": "server-sobre.png",
+    "edition": "server",
+    "screen": "about",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0a74ada32cc1169ee8adc26207f72b560a65c0fa0268a517f6832f15990a2f52"
+  },
+  {
+    "file": "server-tailscale.png",
+    "edition": "server",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3f257a99f021a45dffd8e636aff5048e048cd9ffcf3e97ab6841b93450bcd786"
+  },
+  {
+    "file": "server-usuarios.png",
+    "edition": "server",
+    "screen": "user",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "55da5018583e00c50ec9f7aa595310e709d6aee1d5922872367e65f1c3900cfa"
+  },
+  {
+    "file": "windows-ajuda.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "afd4d99ce62ece26f3e6bd34e863841b655821ac590e6d75d215939f832f4130"
+  },
+  {
+    "file": "windows-criar-usuario.png",
+    "edition": "windows",
+    "screen": "user",
+    "state": "create",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "633d0f88d556fcd199aed097d4deb65b9a25e0f7d10141b6126547eda1f0b275"
+  },
+  {
+    "file": "windows-doctor.png",
+    "edition": "windows",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ca13a40d6dd80f5537557a0df280f8121929c67ffb56ab49a2fe957550fee310"
+  },
+  {
+    "file": "windows-edicao.png",
+    "edition": "windows",
+    "screen": "picker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0827631fc544f08992be8806f12828442af96560b881d0598db269be767132e4"
+  },
+  {
+    "file": "windows-ficha.png",
+    "edition": "windows",
+    "screen": "user",
+    "state": "details",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "3f4eb8486f507fbabb03b6519f527390189c6a01bacbdfcdfd63fc54c0495564"
+  },
+  {
+    "file": "windows-inicio-ajuda.png",
+    "edition": "windows",
+    "screen": "overview",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fa3f843f1088cd3e15196459a31537b39889f1d9774d5e2bc8813d8457a38f68"
+  },
+  {
+    "file": "windows-inicio.png",
+    "edition": "windows",
+    "screen": "overview",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9c0f633a05cefd9649aa328337a4f15a9200e5563866addff847e6bf198c7abc"
+  },
+  {
+    "file": "windows-inventario-categorias.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "70b8fd01b83e6989fc62b37d2c28499a5b84dd3b3f544b1ec5c6d50fc2245cc4"
+  },
+  {
+    "file": "windows-inventario-filtro.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "709956146de60fed96222cd33b8bfbf638c7453fb413d3308ec5f6ee8f0c3cf4"
+  },
+  {
+    "file": "windows-inventario.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "64ca3966332e44e928ddcd98dc6d7ccbbe95d99282b0d9ce0ac0149ee67e6027"
+  },
+  {
+    "file": "windows-logs.png",
+    "edition": "windows",
+    "screen": "logs",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c436d54b9aaba929e81881f6e54c1775c78d87fcac500729aed654e7ae73122b"
+  },
+  {
+    "file": "windows-maquina.png",
+    "edition": "windows",
+    "screen": "machine",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "57fc884827e7dca229c91f40e7af1574a56e60145b29a852ac65304e888c63fc"
+  },
+  {
+    "file": "windows-plano.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "95fbc1a85a928a0a20216201c85982627478f94e4db957d5b798c57092821664"
+  },
+  {
+    "file": "windows-progresso.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f743a91709718e5c42f28a2d27e385f6b5c2c8d3c57af206b59545427a397a2b"
+  },
+  {
+    "file": "windows-resultado.png",
+    "edition": "windows",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fb7f7f4b98e4827325423994fd0b51bbf271b73308a604f479655ca245c4b55d"
+  },
+  {
+    "file": "windows-sobre.png",
+    "edition": "windows",
+    "screen": "about",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "70476cc8335bc845c3733a276fd30aad9eb0774da6d1439af5936ca77bba4fd9"
+  },
+  {
+    "file": "windows-tailscale.png",
+    "edition": "windows",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f38d2a3ea7b2e5e0c87ae18cf13c9a88e553cc6b34e6d34fbb140f6c9a955ad6"
+  },
+  {
+    "file": "windows-usuarios.png",
+    "edition": "windows",
+    "screen": "user",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5d5ee68f06e218a1876d53960421cd94cccdc08373a27c30652925487e9f9f5f"
+  },
+  {
+    "file": "windows-wsl-acoes.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "actions",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b15feae91cb2c0a0e7b7eae1379f5e67bc7b9d7ee475708116b8807b7197751c"
+  },
+  {
+    "file": "windows-wsl-ajuda.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ca8800119bdcfcb06286d95a96c1768169523322b91aae7582ba6f9a9847ce15"
+  },
+  {
+    "file": "windows-wsl-confirmacao.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "confirm",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ac3bbf2b6085d03cad089fa2e17b5e0fc306882254ab8b3ba81963cb92b7b353"
+  },
+  {
+    "file": "windows-wsl-erro.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "error",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b0ee3547e201ec87a4d140964eef5da6f8fd755de215768ea4e7cb4ca7cffac2"
+  },
+  {
+    "file": "windows-wsl-filtro.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e0a8865cb72bf11c7ce50bbefb85d84a373d6c6215ab9a9a81a6d8c339297c27"
+  },
+  {
+    "file": "windows-wsl-plano.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "23dfad1476571abe8802c9945f5be7edc3ce01e352da5a70d71ee716a67b076c"
+  },
+  {
+    "file": "windows-wsl-progresso.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "31cec2ecfdf626600cbdbf90ab8a9fff1fa85bf0225d6a3f5837de1807e4d276"
+  },
+  {
+    "file": "windows-wsl-resultado.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "37e1bda2aadc61d3f0ae424decfedadf2044f3e62f7dee1073d18c4d7deae89a"
+  },
+  {
+    "file": "windows-wsl-vazio.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "empty",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "93e7d07298e8a42b3fae1cbb59fbf5f8c13c7244f88707388cdb855d7e34229e"
+  },
+  {
+    "file": "windows-wsl.png",
+    "edition": "windows",
+    "screen": "wsl",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "1d204821b2777c69d941bff3f54b34ac6d75d476a2fb95e4363443f94db77609"
+  },
+  {
+    "file": "wsl-ajuda.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "37af99f64867dd50945f0bb2aa739130cd8fbe361daf5e8c0343cdb65bad1ad9"
+  },
+  {
+    "file": "wsl-criar-usuario.png",
+    "edition": "wsl",
+    "screen": "user",
+    "state": "create",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5667691166b2abd80e863dec11a738f806012bf856664a2560b8e70d5654c905"
+  },
+  {
+    "file": "wsl-doctor.png",
+    "edition": "wsl",
+    "screen": "doctor",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "aba61754474a7902f0ea89c1f6c7b18a9b728c0507e4c582e11b244ce25d1d22"
+  },
+  {
+    "file": "wsl-edicao.png",
+    "edition": "wsl",
+    "screen": "picker",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b9b57795af6b9d9274b4312355f39634fe76b83e7817909bc2c26ba12cb23fd7"
+  },
+  {
+    "file": "wsl-ficha.png",
+    "edition": "wsl",
+    "screen": "user",
+    "state": "details",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "6d9d148b3af4fd42e776a187e2088e2d8aff524d5c56bc4ff56e1900b2128df0"
+  },
+  {
+    "file": "wsl-inicio-ajuda.png",
+    "edition": "wsl",
+    "screen": "overview",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d95e45c9d579ad752d3700aba116149eabac68fb1613f56856120d49354ad5b4"
+  },
+  {
+    "file": "wsl-inicio.png",
+    "edition": "wsl",
+    "screen": "overview",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e3ff24f64a6e25762c3ea6f1357642928ca80fec1b7fc0405290f3558ea90905"
+  },
+  {
+    "file": "wsl-inventario-categorias.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "69752e494d0f527e427ff6ae0f478fb469f76545743d701aaaa28c15c07815a1"
+  },
+  {
+    "file": "wsl-inventario-filtro.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "523914c692071150bd6acbece7813e75a3532efb04eeadf6b5e0043225ae54b0"
+  },
+  {
+    "file": "wsl-inventario.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "marked",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d71b1a5b87eae860539fdd5cf02b90b3fdc2cb7f940272f4288a11128c089feb"
+  },
+  {
+    "file": "wsl-logs.png",
+    "edition": "wsl",
+    "screen": "logs",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c8b54e130bc3f29224b1e1976131a6d7977b8a99ad67e809e6335a3abe253d5f"
+  },
+  {
+    "file": "wsl-maquina.png",
+    "edition": "wsl",
+    "screen": "machine",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f1299cc7945c45cdbbe24686a89831bf55e8f862a2ef581b3ee28b87c05a2f68"
+  },
+  {
+    "file": "wsl-plano.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "0cbb65b3412db4dca843247e4d6fe549bf7f2653796b0e729bd39087856b84af"
+  },
+  {
+    "file": "wsl-progresso.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "5cdddf617e86a38d80f757321ee30c31478b27d2f9e16560ab356e7f8f84d058"
+  },
+  {
+    "file": "wsl-resultado.png",
+    "edition": "wsl",
+    "screen": "inventory",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c020c6a977a1d90b185dae8fa9e5f1a9efa787e1eb9d5e251e7ca7b97e3383b0"
+  },
+  {
+    "file": "wsl-sobre.png",
+    "edition": "wsl",
+    "screen": "about",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c0d65921bac2c7cf7828af06b87c9dcc0a9c137aef88cf18b9ede0865b3854bb"
+  },
+  {
+    "file": "wsl-tailscale.png",
+    "edition": "wsl",
+    "screen": "tailscale",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f353b8d5ca654f5e08c4718f9b0b3496db77abd13e66b01b0dd5257ee36ca253"
+  },
+  {
+    "file": "wsl-usuarios.png",
+    "edition": "wsl",
+    "screen": "user",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "846a3684633190a2963e1220e9ccb6ba56df507fdb0d81beeb2d7717c3ccef62"
+  },
+  {
+    "file": "wsl-wsl-acoes.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "actions",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9a9e3e5a01cd3c12a7362d2f9ec9026224e45dd4aafad4abbd570d658cf15c71"
+  },
+  {
+    "file": "wsl-wsl-ajuda.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "af1cd3e3895e10f68cdd73937e33eb5ce202163d958c89a649b119dc00b8d28d"
+  },
+  {
+    "file": "wsl-wsl-confirmacao.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "confirm",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ecbff2af3ff3bbeeb810cdfb66a5f2616fca0688bfacafdccafc8c071f034294"
+  },
+  {
+    "file": "wsl-wsl-erro.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "error",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d0a041044bfc99886e062815504b422d794dfdf776a1800c5e7b0822f73c1aaf"
+  },
+  {
+    "file": "wsl-wsl-filtro.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "filter",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9a74efc7e03cc54a68aec43359ec5d54db9e392de8f8eddeecd20a65fbced4da"
+  },
+  {
+    "file": "wsl-wsl-plano.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "plan",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a0d35d8633f802fc6b80ef797efbd373343a1505765eee9c458a08bc1c2bc4f9"
+  },
+  {
+    "file": "wsl-wsl-progresso.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "progress",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "073df71b654d5b5af373319b2fa6fb9b5105800c0da368e1b908b675cf255ff4"
+  },
+  {
+    "file": "wsl-wsl-resultado.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "c59f2cce7dea5e56de8302b4a1c9f70f01f6503414a41a7a94380c243a40a49c"
+  },
+  {
+    "file": "wsl-wsl-vazio.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "empty",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "234cf5a34d7ec0373b3a01cc5c0723fc9088326f5290a39a62b1d32b39a572b2"
+  },
+  {
+    "file": "wsl-wsl.png",
+    "edition": "wsl",
+    "screen": "wsl",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "21610d1103fd1919a9eb45e87c8034cc8a09ba23e92752bbbf2bff17ae655fae"
   }
 ]

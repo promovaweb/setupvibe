@@ -35,7 +35,7 @@ resource and the prompt.
 
 ## Session edition
 
-Every tool accepts `edition`. Without the parameter, the server uses the
+Every tool accepts `edition` (optional text: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; edition tools accept only the editions that register them). Without the parameter, the server uses the
 edition saved by the user. Because the server was started with the `remote`
 prefix, the connection edition is Remote. An explicit call keeps the target
 visible:
@@ -48,6 +48,12 @@ visible:
 
 | Tool | What it does | Changes the machine |
 | --- | --- | --- |
+| `about` | version, executable, runtime and platform of the binary | no |
+| `exit_codes` | exit code table | no |
+| `skill` | embedded documentation, whole or by topic | no |
+| `config_list` | `settings.json` keys in effect and the schema | no |
+| `config_get` | value of one key | no |
+| `credentials_status` | names and master key source, without values | no |
 | `system` | OS, version, architecture, WSL, headless, public IP and variant | no |
 | `list` | inventory items with their status on this system | no |
 | `check` | installed items against the pinned versions | no |
@@ -66,15 +72,490 @@ visible:
 | `edition_skills` | catalog skills by `agent` and `scope` | only with `dry_run: false` and `confirm: true` |
 | `edition_ecosystem` | Promovaweb catalog and the install of one CLI | only with `dry_run: false` and `confirm: true` |
 
-The `init` tool receives `user`, `ssh_key` and `nopasswd`, plus `dry_run`. It
-does not receive a password: a new account without a key needs the CLI in a
-terminal. The other core tools, such as `about`, `exit_codes`, `skill`,
-`config_list`, `config_get` and `credentials_status`, remain available and do
-not change the machine.
+Each tool has its own section below, with the input fields, the output, the refusals and five examples. The `init` tool does not receive a password: a new account without a key needs the CLI in a terminal.
 
 ```json
 { "name": "init", "arguments": { "edition": "remote", "user": "dev", "ssh_key": "ssh-ed25519 AAAA...", "dry_run": true } }
 ```
+
+## Tools
+
+### Tool `about`
+
+**Purpose.** Identifies the running binary: name, edition, version, runtime, platform, data folder and credits.
+
+**Input.**
+
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `bin`, `title`, `version`, `description`, `author`, `site`, `repository`, `license`, `executable`, `runtime`, `platform`, `system`, `pid`, `dataDir` and `credits`, a list with `name`, `role` and `url`.
+
+**Effects and permissions.** Read-only. It writes no file and makes no network call. `pid` and `executable` belong to the MCP server process, not to the client that calls the tool.
+
+**Refusals and limits.** No refusal of its own.
+
+**Examples.**
+
+- **Confirm the edition:** `about {}` returns `bin: "setupvibe"` and the session `dataDir`, showing which binary serves the call.
+- **Check the version:** `about {}` returns `version`, useful before suggesting a flag that only exists in the new release.
+- **See the platform:** `about {}` returns `platform: "linux-x64"`, which explains why an item shows in `list` and another does not.
+- **Check the data folder:** `about {}` returns the effective `dataDir`, including when the session runs with `SETUPVIBE_HOME` pointing elsewhere.
+- **Collect credits:** `about {}` returns `credits` with the role and URL of each project the binary uses.
+
+### Tool `exit_codes`
+
+**Purpose.** Returns the fixed CLI exit-code table, with the symbolic name and description.
+
+**Input.**
+
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `codes`, a list with `code`, `name` and `description` of each code, in order.
+
+**Effects and permissions.** Read-only. The table comes from the compiled code, with no file read.
+
+**Refusals and limits.** No refusal of its own.
+
+**Examples.**
+
+- **Explain a partial failure:** `exit_codes {}` shows that 10 is `PARTIAL` and that the rest of the plan stayed applied.
+- **Guide on sudo:** `exit_codes {}` shows that 13 is `SUDO_PASSWORD` and that the passwordless rule fixes it.
+- **Investigate concurrency:** `exit_codes {}` shows that 30 is `LOCKED`, with another run holding `run.lock`.
+- **Handle an interruption:** `exit_codes {}` shows that 130 is `INTERRUPTED` and that nothing was completed.
+- **Build the agent table:** `exit_codes {}` returns the 19 codes so the agent can decide without parsing text.
+
+### Tool `skill`
+
+**Purpose.** Returns the documentation embedded in the binary as Markdown, whole or by topic.
+
+**Input.**
+
+- `topic`: string; required: no; default: everything. `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` or `reference`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Markdown in `content[0].text`. The tool does not return `structuredContent`.
+
+**Effects and permissions.** Read-only. The documentation is already compiled into the binary, so the answer needs no network.
+
+**Refusals and limits.** A topic outside the list is rejected by the schema, before the tool runs.
+
+**Examples.**
+
+- **Learn the commands:** `skill { "topic": "cli" }` returns the CLI manual with the reference generated from the registry.
+- **Understand the keys:** `skill { "topic": "tui" }` returns the modules, the keys per module and the theme.
+- **Investigate a failure:** `skill { "topic": "troubleshooting" }` returns symptom, cause, command and exit code for each situation.
+- **Migrate an old machine:** `skill { "topic": "migration" }` returns the SetupVibe 1 guide.
+- **Find item ids:** `skill { "topic": "inventory" }` returns the profiles and one table per category.
+
+### Tool `config_list`
+
+**Purpose.** Lists the `settings.json` preferences already merged with the defaults, plus the schema the binary knows.
+
+**Input.**
+
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `file` (path), `values` (flattened key to effective value) and `schema`, a list with `key`, `type`, `default`, `values` for an enum and `description`.
+
+**Effects and permissions.** Read-only. It does not create `settings.json`; on a machine without the file, `values` holds the defaults.
+
+**Refusals and limits.** No refusal of its own. An invalid file becomes a tool error while reading the JSON.
+
+**Examples.**
+
+- **See the effective format:** `config_list {}` shows `output.format` with the value in force, not what the file literally holds.
+- **Check the palette:** `config_list {}` shows `tui.theme` and the `night` default in the schema.
+- **List the defaults:** `config_list {}` shows the value of each key even on a machine without `settings.json`.
+- **Read the schema:** `config_list {}` returns `values` and `default` of each key so the agent can validate a choice.
+- **Locate the file:** `config_list {}` returns `file`, useful when `SETUPVIBE_HOME` points elsewhere.
+
+### Tool `config_get`
+
+**Purpose.** Returns the effective value of one `settings.json` key.
+
+**Input.**
+
+- `key`: string; required: yes; default: none. Key in dot notation, such as `output.format`; at least 1 character.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `key`, `value` and `exists`. When the key does not exist, `value` is `null` and `exists` is `false`.
+
+**Effects and permissions.** Read-only. It does not create the file and does not change the key.
+
+**Refusals and limits.** An unknown key returns `exists: false` with `isError: true`; there is no CLI exit code on this path. The tool reads `settings.json` only, not `config.json`.
+
+**Examples.**
+
+- **Read the output format:** `config_get { "key": "output.format" }` returns `text` when nothing was written.
+- **Read the language:** `config_get { "key": "tui.language" }` returns `pt-BR` or `en`.
+- **Handle a missing key:** `config_get { "key": "editor.preferred" }` returns `exists: false` and marks `isError`.
+- **Check the icons:** `config_get { "key": "tui.icons" }` returns `true` or `false`.
+- **Check the aliases:** `config_get { "key": "shell.agentAliases" }` returns the agent alias switch.
+
+### Tool `credentials_status`
+
+**Purpose.** Shows the vault state: file, existence, master key source and stored names, without values.
+
+**Input.**
+
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `file`, `exists`, `masterKeySource` (`env`, `file` or `none`), `count` and `names`, a list of names.
+
+**Effects and permissions.** Read-only. It does not create the vault or the key. It never returns a credential value.
+
+**Refusals and limits.** No refusal of its own. An unreadable vault shows `count: 0` and no names, without exposing the content.
+
+**Examples.**
+
+- **See whether the vault exists:** `credentials_status {}` returns `exists: false` on a new machine.
+- **Check the key source:** `credentials_status {}` returns `masterKeySource: "env"` when the key comes from the variable.
+- **Count credentials:** `credentials_status {}` returns `count` and `names`, with no value.
+- **Check names:** `credentials_status {}` shows `github.token` or `openai.api_key` once they were stored.
+- **Investigate an empty vault:** `credentials_status {}` shows `count: 0` after `credentials clear`, with `exists: true`.
+
+### Tool `system`
+
+**Purpose.** Describes the detected machine: system, version, architecture, WSL, headless, public IP, variant and SetupVibe 1 traces.
+
+**Input.**
+
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** CLI envelope with `data.edition`, `system`, `id`, `name`, `version`, `arch`, `wsl`, `headless`, `publicIp`, `variant`, `distro` when present and `setupvibe1`, with `found`, `edition` and `traces`.
+
+**Effects and permissions.** Read-only. It runs `system --no-update-check`, so it prints no version notice and changes no file.
+
+**Refusals and limits.** An unsupported system returns exit code 11 (`UNSUPPORTED_SYSTEM`) and the tool marks `isError`. The tool uses `--no-update-check`, so it returns no `update` block; use the CLI to see it.
+
+**Examples.**
+
+- **Decide compatibility:** `system {}` returns `system: "debian"` and `arch: "x64"` before suggesting an item.
+- **Check WSL:** `system {}` returns `wsl: true` when the distribution runs inside WSL.
+- **See a headless machine:** `system {}` returns `headless: true` and explains why GUI items leave the selection.
+- **Choose the Portainer layout:** `system {}` returns `variant: "remote-exposed"` when the machine has a public IP.
+- **Detect SetupVibe 1:** `system {}` returns `setupvibe1.found` and the `traces` list, before suggesting `migrate`.
+
+### Tool `list`
+
+**Purpose.** Lists the edition inventory items with the status of each one on this machine.
+
+**Input.**
+
+- `category`: string; required: no; default: all. Category id, such as `ai`, `languages` or `devops`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.system` and `data.items`, each item with `id`, `name`, `category`, `version`, `default`, `status` and `elsewhere` when the command comes from another manager.
+
+**Effects and permissions.** Read-only. It does not install, remove or change `selection.json`.
+
+**Refusals and limits.** An unsupported system returns exit code 11. An unknown category returns an empty list, without an error.
+
+**Examples.**
+
+- **See the whole inventory:** `list {}` returns every item of the edition with the current status.
+- **Focus on AI agents:** `list { "category": "ai" }` returns only the `ai` category.
+- **Find items from another manager:** `list {}` shows `status: "other"` and `elsewhere` with the path of the current copy.
+- **Separate what is missing:** `list {}` shows `available`, `failed` and `outdated`, which the agent uses to choose the next step.
+- **Feed an install:** `list { "category": "languages" }` returns ids valid for the `install` tool.
+
+### Tool `check`
+
+**Purpose.** Checks installed items against the version pinned in the inventory, running each item check.
+
+**Input.**
+
+- `items`: array of string; required: no; default: the selection. Item ids, each in the `[a-z0-9][a-z0-9-]*` format.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.system` and `data.results`, each result with `id`, `status` (`ok` or `fail`), `output` and `expected` when the item declares the expected version.
+
+**Effects and permissions.** Read-only. It runs the verification command of each item and installs or fixes nothing.
+
+**Refusals and limits.** An unknown item returns exit code 2 (`USAGE`). A failing item makes the CLI exit with 10 (`PARTIAL`) and the tool mark `isError`, even with the results in `data`.
+
+**Examples.**
+
+- **Check the selection:** `check {}` returns one result per selected item.
+- **Check one item:** `check { "items": ["node"] }` shows the found and the expected version.
+- **Find a wrong version:** `check { "items": ["node", "uv"] }` returns `status: "fail"` on the item off its version.
+- **Explain the failure:** `check { "items": ["docker"] }` returns `output` and `expected` to show the person what differs.
+- **Before updating:** `check { "items": ["node", "docker"] }` confirms what is off before `update`.
+
+### Tool `install`
+
+**Purpose.** Installs inventory items and their requirements, with a plan by default.
+
+**Input.**
+
+- `items`: array of string; required: yes; default: none. One or more inventory item IDs.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` installs.
+- `force`: boolean; required: no; default: `false`. `true` reinstalls items that already pass their check.
+- `external`: boolean; required: no; default: `false`. With `true`, `items` holds mise tools, such as `terraform@1.13.4`, instead of inventory ids.
+- `confirm_security`: boolean; required: no; default: –. Passes `--confirm-security`. Only Server uses it; Remote accepts and ignores it.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.dryRun` and `data.steps` (id, description, commands, action) in the plan, or `data.results` and `data.log` in the real run. Without `init`, it returns `data.init: false`.
+
+**Effects and permissions.** With `dry_run: true`, no file changes. With `false`, it installs in the user space, may use `sudo` and the network, writes the log and updates `selection.json`.
+
+**Refusals and limits.** Without `init` it returns exit code 3 (`CONFIG`). An unknown id returns 2 (`USAGE`). `sudo` without a password returns 13 (`SUDO_PASSWORD`), an unsupported item returns 11 and a partial failure returns 10. All of them mark `isError`.
+
+**Examples.**
+
+- **Plan before installing:** `install { "items": ["node"], "dry_run": true }` returns the steps without changing the machine.
+- **Install two items:** `install { "items": ["node", "uv"], "dry_run": false }` installs and returns `results`.
+- **Reinstall a broken item:** `install { "items": ["docker"], "dry_run": false, "force": true }` redoes it even with a passing check.
+- **Find the blocker:** `install { "items": ["node"], "dry_run": false }` before `init` returns exit 3 with `data.init: false`.
+- **Tool outside the inventory:** `install { "items": ["terraform@1.13.4"], "external": true, "dry_run": true }` returns the mise install plan.
+
+### Tool `remove`
+
+**Purpose.** Removes items installed in the user space, with a plan by default and mandatory confirmation in the real run.
+
+**Input.**
+
+- `items`: array of string; required: yes; default: none. One or more inventory item IDs.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` removes.
+- `confirm`: boolean; required: no; default: `false`. The person confirmed the removal; required with `dry_run: false`.
+- `include_native`: boolean; required: no; default: `false`. Also removes system package manager packages.
+- `force`: boolean; required: no; default: `false`. Removes even when another selected item requires it, or when `init` found it already installed.
+- `external`: boolean; required: no; default: `false`. With `true`, `items` holds mise tools installed by `install` with `external`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.steps` in the plan or `data.results` in the real run. A local refusal returns `{ exitCode: 2, ok: false, error }`.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `false` and `confirm: true`, it removes what SetupVibe installed, updates `selection.json` and writes the log; with `force`, it removes an adopted item or one required by another selected item.
+
+**Refusals and limits.** Without `confirm` and with `dry_run: false`, the tool refuses before running the CLI, with exit code 2. An unknown id returns 2, an item required by another selected item or adopted by `init` leaves only with `force: true`, and the refusal without force returns 10 (`PARTIAL`).
+
+**Examples.**
+
+- **See the plan:** `remove { "items": ["node"], "dry_run": true }` returns the steps without removing anything.
+- **Remove after confirmation:** `remove { "items": ["node"], "dry_run": false, "confirm": true }` removes and returns `results`.
+- **Test the refusal:** `remove { "items": ["node"], "dry_run": false }` returns exit 2 and the message to ask for confirmation first.
+- **Include the system package:** `remove { "items": ["docker"], "dry_run": true, "include_native": true }` shows the plan with the native package.
+- **Remove an external tool:** `remove { "items": ["terraform"], "external": true, "dry_run": false, "confirm": true }` removes the mise tool.
+
+### Tool `update`
+
+**Purpose.** Updates the selected items whose pinned version changed in this binary's inventory.
+
+**Input.**
+
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` updates.
+- `confirm_security`: boolean; required: no; default: –. Passes `--confirm-security`. Only Server uses it; Remote accepts and ignores it.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.steps` in the plan or `data.results` in the real run, plus `data.outdated`, with `id`, `from` and `to` of each item.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `false`, it reinstalls the outdated items, writes the log and updates `selection.json`.
+
+**Refusals and limits.** Without `init` it returns 3 (`CONFIG`), a partial failure returns 10, an unsupported system returns 11 and `sudo` without a password returns 13. The tool does not expose `--external`.
+
+**Examples.**
+
+- **Plan the update:** `update { "dry_run": true }` returns `outdated` and the steps.
+- **Apply it:** `update { "dry_run": false }` reinstalls what changed and returns `results`.
+- **Confirm it is current:** `update {}` returns `outdated: []` when nothing changed.
+- **After an upgrade:** `update { "dry_run": true }` shows what the new binary now pins.
+- **See a partial failure:** `update { "dry_run": false }` returns exit 10 with the steps that failed.
+
+### Tool `health`
+
+**Purpose.** Returns only the SetupVibe findings that `doctor` shows: prerequisites, items, shell, SetupVibe 1 leftovers and exposed containers.
+
+**Input.**
+
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `ok` and `findings`, each finding with `id`, `level` (`ok`, `warn` or `fail`), `text`, `fix` when present, `safe` when `doctor --fix` applies it and `params` with the values used in the text.
+
+**Effects and permissions.** Read-only. It checks files, PATH and containers; it applies no fix and writes nothing.
+
+**Refusals and limits.** It has no refusal of its own and does not mark `isError` for a finding: `ok: false` appears when a warning or problem exists.
+
+**Examples.**
+
+- **See what is missing before init:** `health {}` returns the `init` finding with the pending prerequisites.
+- **After a failure:** `health {}` shows the items failing their check and the command that fixes them.
+- **Find SetupVibe 1:** `health {}` returns the `v1` finding with the traces found.
+- **Check exposed containers:** `health {}` returns `docker-exposed` when a container publishes a port on every interface.
+- **Compare with doctor:** `health {}` brings only the SetupVibe findings; for the runtime and the terminal, use the `doctor` tool.
+
+### Tool `doctor`
+
+**Purpose.** Runs the CLI `doctor`: runtime, terminal and configuration checks plus the SetupVibe findings, each with the command that fixes it.
+
+**Input.**
+
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.ok`, `data.runtime` (each check with `name`, `status` and `detail`) and `data.findings`, as in the `health` tool.
+
+**Effects and permissions.** Read-only. It applies no fix; for that, use `{{bin}} doctor --fix` in the terminal.
+
+**Refusals and limits.** With a fail finding, the CLI returns exit code 3 (`CONFIG`) and the tool marks `isError`, even with the data in the envelope. Through MCP, the stdin and stdout checks warn that they are not a TTY, because the subprocess uses pipes.
+
+**Examples.**
+
+- **Full diagnosis:** `doctor {}` returns runtime and findings in the same call.
+- **Before installing:** `doctor {}` shows a pending init and failing items, before an `install`.
+- **After a failure:** `doctor {}` returns the finding with the command that fixes it and `isError` when there is a fail.
+- **Check the configuration:** `doctor {}` shows a missing settings file, the master key and the vault source.
+- **Separate runtime from findings:** use `doctor {}` for everything and `health {}` only for the SetupVibe findings.
+
+### Tool `report`
+
+**Purpose.** Builds the machine report in Markdown to attach to an issue, without secrets.
+
+**Input.**
+
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.markdown`, the same text as `{{bin}} report`: binary, system, init, doctor, selected items, external apps, last run and the final log events.
+
+**Effects and permissions.** Read-only. It writes no file; to generate one, use `{{bin}} report --output report.md`.
+
+**Refusals and limits.** No refusal of its own. The CLI returns 0 and the tool does not mark `isError`.
+
+**Examples.**
+
+- **Open an issue:** `report {}` returns the Markdown to paste into the bug form.
+- **After a failure:** `report {}` includes the failed steps and the end of the log.
+- **Ask for help:** `report {}` brings system, version and doctor findings without asking the person for a command.
+- **Compare two machines:** `report {}` on each one shows differences in system and selection.
+- **Check the masking:** `report {}` brings no credential value and no environment dump.
+
+### Tool `init`
+
+**Purpose.** Prepares the Remote base, with a plan by default: APT packages, working account, public key, sudo, mise, Starship, Zsh and `doctor` as the working account.
+
+**Input.**
+
+- `user`: string; required: when the server runs as root; default: the current account. Working account, passed as `--user`.
+- `ssh_key`: string; required: no; default: –. Public key or file path, passed as `--ssh-key`.
+- `nopasswd`: boolean; required: no; default: –. Creates the new account with passwordless sudo; only for a new account with a key.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan and the checks; `false` applies.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with the plan (present and missing packages, steps) or, in the run, the account, SSH, pairing and the `doctor` result. The `next` field says how to continue when an external step is pending.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes, but the network and clock checks run. With `false`, it installs APT packages with sudo, creates or adopts the account, authorizes the key, writes the shell blocks, switches the login shell to Zsh and writes `config.json`.
+
+**Refusals and limits.** The tool does not receive a password: a new account without `ssh_key` needs the CLI in a terminal or `--password-stdin`. Root without `user` returns 12, a system other than Debian or Ubuntu returns 11, `sudo` without a password returns 13, network or clock out of range returns 5, another run returns 30 and a partial failure returns 10. The tool does not expose `--skip-network-check` or `--config`.
+
+**Examples.**
+
+- **Check before applying:** `init { "dry_run": true }` returns the checks and the plan for the current account.
+- **Prepare an account with a key:** `init { "user": "dev", "ssh_key": "ssh-ed25519 AAAA...", "dry_run": true }` shows the account, the key and the packages.
+- **Apply:** `init { "user": "dev", "ssh_key": "/home/dev/dev.pub", "dry_run": false }` installs the base and runs `doctor` as `dev`.
+- **Passwordless sudo on the new account:** `init { "user": "deploy", "ssh_key": "ssh-ed25519 AAAA...", "nopasswd": true, "dry_run": true }` shows the sudo rule in the plan.
+- **See the root refusal:** `init { "dry_run": false }` on a server started as root returns exit 12 and asks for `user`.
+
+### Tool `migrate`
+
+**Purpose.** Moves a machine set up by SetupVibe 1 to SetupVibe 2, with a plan by default and mandatory confirmation in the real run.
+
+**Input.**
+
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan, the moved lines and the kept duplicates.
+- `confirm`: boolean; required: no; default: `false`. The person confirmed the migration; required with `dry_run: false`.
+- `remove_legacy`: array of enum; required: no; default: none. `go`, `rbenv`, `npm-global`, `nodesource` or `all`, for the real run.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.v1`, `data.moved` (lines per file), `data.removeLegacy`, `data.keptLegacy`, `data.steps` in the plan, or `data.results` in the real run.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `false` and `confirm: true`, it copies the files to `backups/`, moves the personal lines to the `.local` files, writes the blocks, may remove duplicates and writes `migratedFromV1` to `config.json`.
+
+**Refusals and limits.** Without `confirm` and with `dry_run: false`, the tool refuses with exit code 2. An unsupported system returns 11, `sudo` without a password returns 13 and a partial failure returns 10. Linuxbrew is never removed, and the plan shows its uninstaller.
+
+**Examples.**
+
+- **Read the plan:** `migrate { "dry_run": true }` returns the SetupVibe 1 traces and the lines moving to the `.local` files.
+- **Check the masked secrets:** `migrate { "dry_run": true }` shows `TOKEN` and `KEY` as `****` in the moved lines.
+- **Migrate and remove duplicates:** `migrate { "dry_run": false, "confirm": true, "remove_legacy": ["go", "rbenv"] }`.
+- **Keep the duplicates:** `migrate { "dry_run": false, "confirm": true }` migrates without removing anything.
+- **Machine without traces:** `migrate { "dry_run": true }` returns `found: false` and the message that there is nothing to migrate.
+
+### Tool `logs`
+
+**Purpose.** Lists the runs stored in `~/.setupvibe/logs` and returns the events of one of them.
+
+**Input.**
+
+- `run`: string; required: no; default: the newest run. Log file name returned in `runs`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `ok`, `runs` (newest first), `run` (the chosen one or `null`), `events` with `time`, `item`, `action`, `status` and `message`, and `failed`, the count of failed events.
+
+**Effects and permissions.** Read-only. It neither deletes nor writes a log.
+
+**Refusals and limits.** A name outside `runs` returns `{ ok: false, error, runs }` and marks `isError`, without running the CLI.
+
+**Examples.**
+
+- **See the last run:** `logs {}` returns the events of the newest run.
+- **Open a specific run:** `logs { "run": "2026-11-13T...-auto.log" }` returns the events of that file.
+- **Count failures:** `logs {}` returns `failed`, the count of events with status fail.
+- **Machine without a run:** `logs {}` returns `runs: []` and `run: null`.
+- **Investigate an install:** `logs {}` shows the item event with the error message below the step.
+
+### Tool `tailscale`
+
+**Purpose.** Reads the local Tailscale client: this machine state, tailnet, machines with the connection type, published services and health warnings.
+
+**Input.**
+
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `ok: true`, `installed`, `state`, `version`, `authUrl` when login is needed, `tailnet`, `self`, `health`, `peers`, `exitNodeInUse`, `serve` and `error` when the read fails.
+
+**Effects and permissions.** Read-only. It calls the local client (`tailscale status` and `serve`), without the Tailscale API, and may take a few seconds.
+
+**Refusals and limits.** No refusal of its own: without the client installed it returns `installed: false`. The network check lives in the `netcheck` action of the `remote_tailscale` tool and in the TUI Tailscale module.
+
+**Examples.**
+
+- **See whether the client exists:** `tailscale {}` returns `installed: false` when Tailscale is not on the machine.
+- **Read the state:** `tailscale {}` returns `state: "Running"` and the machine IP in `self.ips`.
+- **List the machines:** `tailscale {}` returns `peers` with `online`, `relay` and `lastSeen` of each one.
+- **Check services:** `tailscale {}` returns `serve` with the published address and the target.
+- **See the exit node:** `tailscale {}` returns `exitNodeInUse` when the machine uses an exit node.
+
+### Tool `machine`
+
+**Purpose.** Returns one reading of the machine: host, kernel, uptime, CPU, load, memory, swap, disks, network and the processes using the most CPU.
+
+**Input.**
+
+- `processes`: integer; required: no; default: `8`. How many processes to return, from 0 to 50.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `ok: true`, `info` (hostname, kernel, architecture, CPU model and cores, load, memory, swap, uptime, disks and interfaces) and `live` (cpu, perCore, memUsed, memTotal, swapUsed, swapTotal, load, net, disks, temps, processes, processCount and uptimeSec).
+
+**Effects and permissions.** Read-only. It waits about one second between two readings, because CPU and network are computed as a delta.
+
+**Refusals and limits.** No refusal of its own. A `processes` value outside 0 to 50 is rejected by the schema.
+
+**Examples.**
+
+- **Snapshot of the machine:** `machine {}` returns `info` and `live` with the eight processes using the most CPU.
+- **See more processes:** `machine { "processes": 20 }` returns twenty processes.
+- **Only the summary:** `machine { "processes": 0 }` returns `live.processes: []` and keeps CPU, memory and disks.
+- **Check memory and swap:** `machine {}` returns `live.memUsed`, `memTotal`, `swapUsed` and `swapTotal`.
+- **Check the disks:** `machine {}` returns `info.disks` with usage, free space and percentage per mount point.
 
 ## Edition tools
 
@@ -88,14 +569,6 @@ returns `exitCode: 2` before the CLI runs; a refused host, such as Windows
 Server, returns 11. None of these tools exists when the server starts with
 `desktop` or `server`.
 
-| Tool | `operation.action` | Fields |
-| --- | --- | --- |
-| `remote_tailscale` | `status`, `netcheck`, `serve_list` | none |
-| `remote_tailscale` | `serve_add` | `path` (default `/`), `port`, `http` |
-| `remote_tailscale` | `serve_remove` | `path`, `http` |
-| `edition_skills` | `list`, `install`, `update`, `remove` | `id` (skill or group `promovaweb`, `recommended`), `agent`, `scope` |
-| `edition_ecosystem` | `list`, `install` | `id` of a catalog CLI |
-
 Serve routes come back with the published address only: the local target and
 any URL with credentials stay out of the reply.
 
@@ -103,11 +576,244 @@ any URL with credentials stay out of the reply.
 { "name": "remote_tailscale", "arguments": { "operation": { "action": "serve_add", "path": "/app", "port": 3000 } } }
 ```
 
+### Tool `remote_tailscale`
+
+**Purpose.** Operates Tailscale on Remote through the `tailscale` commands: state, network check and private Serve routes.
+
+**Input.** `operation.action` and the fields of each action:
+
+- `status`, `netcheck`, `serve_list`: no fields, read only.
+- `serve_add`: `port` (integer from 1 to 65535; required; HTTP port on the loopback), `path` (route such as `/` or `/app`; default `/`) and `http` (boolean; uses port 80 instead of 443).
+- `serve_remove`: `path` (required) and `http` (boolean; the route listens on port 80).
+- `dry_run` (boolean; default `true`) and `confirm` (boolean; default `false`) on both writes.
+
+Common field: `edition`, only with the value `remote`; without it, the connection edition applies.
+
+**Output.** `ok`, `edition`, `exitCode`, `dryRun` on writes and `data`. `status` returns `installed`, `state`, `healthCount` and `serve`; `serve_list` returns `routes`; `netcheck` returns the client report. Routes come back with the published address only: the local target and any URL with credentials stay out.
+
+**Effects and permissions.** The reads write nothing. `serve_add` and `serve_remove` start from `--dry-run`; applying needs `dry_run: false` and `confirm: true` and changes the Serve configuration of the local client.
+
+**Refusals and limits.** Another edition in `edition`, an unknown field, a port out of range or applying without `confirm: true` return 2 before the CLI. A system other than Debian or Ubuntu returns 11. A failure returns only the message, without `details`. The QR login stays in the CLI and the TUI, in an interactive terminal.
+
+**Examples.**
+
+- **Read the state:** `remote_tailscale { "operation": { "action": "status" } }` returns `installed`, `state` and the published routes.
+- **Test the network:** `remote_tailscale { "operation": { "action": "netcheck" } }` returns the DERP and UDP report of the client.
+- **List routes:** `remote_tailscale { "operation": { "action": "serve_list" } }` returns `routes` without the local target.
+- **Preview a route:** `remote_tailscale { "operation": { "action": "serve_add", "path": "/app", "port": 3000 } }` returns the plan without publishing anything.
+- **Remove a route:** `remote_tailscale { "operation": { "action": "serve_remove", "path": "/app", "dry_run": false, "confirm": true } }` deletes only that route.
+
+### Tool `edition_skills`
+
+**Purpose.** Manages catalog skills through the `skill` commands, by agent and scope.
+
+**Input.** `operation.action` (`list`, `install`, `update`, `remove`), `id` (skill or group `promovaweb`, `recommended`; required by `install` and `remove`), `agent` (`codex`, `claude-code`, `opencode`, `antigravity-cli`; default `codex`) and `scope` (`project` or `user`; default `project`). Writes take `dry_run` and `confirm`.
+
+- `id`: `brandfy-setup`, `companify-setup`, `termfy-init`, `herdrfy`, `astrofy-setup`, `designfy`, `discordfy`, `ebookfy-01-organizar`, `inboundfy`, `mvpfy`, `pagespeedfy-otimizar-pagina`, `specsfy-setup`, `better-accessibility`, or the groups `promovaweb` and `recommended`; required: yes in `install` and `remove`; default: every managed skill; actions: all. Skill or group.
+- `agent`: `codex`, `claude-code`, `opencode`, `antigravity-cli`; required: no; default: `codex`; actions: all. Agent that reads the skill.
+- `scope`: `project`, `user`; required: no; default: `project`; actions: all. Current project or session account.
+- `dry_run`: boolean; required: no; default: `true`; actions: writes. `true` returns the plan; `false` applies.
+- `confirm`: boolean; required: no; default: `false`; actions: writes. The person saw the plan and confirmed.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** The skills with revision and destination, or the plan and result of the operation. A failure keeps the report in `data`.
+
+**Effects and permissions.** `list` only reads. Writes go to the agent's skills folder with a receipt; a copy changed outside SetupVibe is kept.
+
+**Refusals and limits.** An ID outside the catalog returns 2. The tool does not exist when the server starts with `desktop` or `server`.
+
+**Examples.**
+
+- **List:** `edition_skills { "operation": { "action": "list" } }` returns the Codex skills of the project.
+- **Group preview:** `edition_skills { "operation": { "action": "install", "id": "promovaweb" } }` returns the plan without downloading.
+- **Install for Claude Code:** `edition_skills { "operation": { "action": "install", "id": "herdrfy", "agent": "claude-code", "dry_run": false, "confirm": true } }`.
+- **Update in the account:** `edition_skills { "operation": { "action": "update", "scope": "user" } }` shows the skills whose revision changes.
+- **Remove:** `edition_skills { "operation": { "action": "remove", "id": "recommended", "dry_run": false, "confirm": true } }` removes the managed group.
+
+### Tool `edition_ecosystem`
+
+**Purpose.** Reads the Promovaweb catalog of the edition and installs one of its CLIs.
+
+**Input.** `operation.action` `list`, without fields, or `install` with the `id` of a catalog CLI and `dry_run`, `confirm`.
+
+- `id`: `clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`, `astrofy`, `ebookfy`, `mvpfy`, `stacksfy`; required: yes; default: –; actions: `install`. Catalog CLI.
+- `dry_run`: boolean; required: no; default: `true`; actions: `install`. `true` returns the plan; `false` installs.
+- `confirm`: boolean; required: no; default: `false`; actions: `install`. The person saw the plan and confirmed.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** `list` returns the `promovaweb` items, the distributions and the classified projects; `install` returns the plan or the result of `install`.
+
+**Effects and permissions.** The install uses the exact catalog version through the edition's mise.
+
+**Refusals and limits.** An ID outside the catalog returns 2 before the CLI; a CLI without support for the system returns 11.
+
+**Examples.**
+
+- **See the catalog:** `edition_ecosystem { "operation": { "action": "list" } }`.
+- **Preview:** `edition_ecosystem { "operation": { "action": "install", "id": "specsfy" } }` returns the plan of `install --dry-run`.
+- **Install:** `edition_ecosystem { "operation": { "action": "install", "id": "clickupfy", "dry_run": false, "confirm": true } }`.
+- **Explicit edition:** `edition_ecosystem { "edition": "remote", "operation": { "action": "list" } }` keeps the target visible.
+- **Unknown ID:** `edition_ecosystem { "operation": { "action": "install", "id": "go" } }` returns 2; use the `install` tool for the inventory.
+
 ## Resources and prompt
 
-The server publishes the inventory, the selection, the identity, the exit code
-table and the embedded documentation as resources. The `operate` prompt guides
-an agent to start with diagnostics and to show the plan before installing.
+The server publishes the inventory, the selection, the identity, the exit code table and the embedded documentation as resources. The `operate` prompt guides an agent to start with the diagnosis and show the plan before installing. Resources are passive reads, with no argument besides the URI.
+
+### Resource `setupvibe://inventory`
+
+**Purpose.** Returns the edition inventory as JSON: the same record the binary uses to install, verify and list.
+
+**Input.**
+
+No parameter beyond the URI.
+
+**Output.** `schemaVersion`, `edition`, `systems`, `categories`, `repositories`, `profiles` and `items`; each item carries `id`, `name`, `description`, `version`, `versionPolicy`, `install`, `verify`, `requires`, `plugins` and `flags`, when present.
+
+**Effects and permissions.** Read-only. The content is embedded in the binary and depends on no network or local file.
+
+**Refusals and limits.** No refusal of its own.
+
+**Examples.**
+
+- **Find ids:** read `setupvibe://inventory` before building `install` or `remove`.
+- **Check the pinned version:** find the item and read `version` and `versionPolicy`.
+- **See the profiles:** `profiles` carries the edition profiles, such as `essencial`, with the item list of each one.
+- **Check the method:** `install` shows the method per system, such as `mise`, `native` or `installer`.
+- **Audit an item:** `verify` shows the command and the expected value used by `check`.
+
+### Resource `setupvibe://selection`
+
+**Purpose.** Returns the `selection.json` of this machine: the chosen items, the installed version and the status of the last check.
+
+**Input.**
+
+No parameter beyond the URI.
+
+**Output.** `schemaVersion`, `profile`, `items` with `id`, `version`, `status` (`ok` or `fail`) and `adopted` when `init` found the item already installed. Without the file, it returns `items: []`.
+
+**Effects and permissions.** Read-only. It neither creates nor changes the selection.
+
+**Refusals and limits.** No refusal of its own.
+
+**Examples.**
+
+- **See what was chosen:** read `setupvibe://selection` before suggesting `update`.
+- **Find an adopted item:** `adopted: true` marks an item `init` found on the machine.
+- **See check failures:** `status: "fail"` marks the item that needs `install --force` in the CLI.
+- **Check the installed version:** compare `version` with the inventory to find what is off.
+- **New machine:** the resource returns `items: []` before the first `init`.
+
+### Resource `setupvibe://about`
+
+**Purpose.** Returns the binary identity and runtime as JSON, the same as the `about` tool.
+
+**Input.**
+
+No parameter beyond the URI.
+
+**Output.** The same fields as the `about` tool: `bin`, `title`, `version`, `edition`, `runtime`, `platform`, `system`, `pid`, `dataDir` and `credits`.
+
+**Effects and permissions.** Read-only. It writes nothing and makes no network call.
+
+**Refusals and limits.** No refusal of its own.
+
+**Examples.**
+
+- **Check the version:** read `setupvibe://about` before quoting a new behavior.
+- **Check the edition:** `edition` shows `remote` when the server started with the Remote prefix.
+- **Check the folder:** `dataDir` shows the effective data folder.
+- **Collect credits:** `credits` brings the name, role and URL of each project.
+- **Check the platform:** `platform` shows the system and architecture of the process.
+
+### Resource `setupvibe://exit-codes`
+
+**Purpose.** Returns the exit-code table as JSON, the same as the `exit_codes` tool.
+
+**Input.**
+
+No parameter beyond the URI.
+
+**Output.** `codes`, with `code`, `name` and `description` of each code.
+
+**Effects and permissions.** Read-only.
+
+**Refusals and limits.** No refusal of its own.
+
+**Examples.**
+
+- **Build the handling:** read `setupvibe://exit-codes` to map the codes in the agent.
+- **Explain 10:** confirm `PARTIAL` and the message before answering the person.
+- **Explain 13:** confirm `SUDO_PASSWORD` and the passwordless rule.
+- **Explain 30:** confirm `LOCKED` and the run lock.
+- **Explain 130:** confirm `INTERRUPTED` and that nothing was completed.
+
+### Resource `setupvibe://skill`
+
+**Purpose.** Returns all the embedded documentation as Markdown, like `{{bin}} --skill` without a topic.
+
+**Input.**
+
+No parameter beyond the URI.
+
+**Output.** Markdown with the README, the CLI, the TUI, the MCP, the configuration, the exit codes, the troubleshooting, the migration and the inventory.
+
+**Effects and permissions.** Read-only. The answer is long and consumes context.
+
+**Refusals and limits.** No refusal of its own.
+
+**Examples.**
+
+- **Read everything before operating:** read `setupvibe://skill` in a session with no prior knowledge.
+- **Check the documentation of a version:** the text comes from the running binary, not from the repository.
+- **Prepare a new agent:** hand the Markdown over as the starting instruction.
+- **Audit the embedded doc:** compare the Markdown with the output of `{{bin}} docs`.
+- **Avoid when context is short:** prefer `setupvibe://skill/cli` for a CLI task.
+
+### Resource `setupvibe://skill/{topic}`
+
+**Purpose.** Returns one section of the embedded documentation.
+
+**Input.**
+
+- `topic`: string in the URI; required: yes; default: none. `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` or `reference`.
+
+**Output.** Markdown of the requested section. The template lists one resource per topic.
+
+**Effects and permissions.** Read-only. The language follows `SETUPVIBE_LANG`.
+
+**Refusals and limits.** A topic outside the list returns a resource read error, with the list of accepted topics.
+
+**Examples.**
+
+- **Learn the CLI:** read `setupvibe://skill/cli` before suggesting a command.
+- **Check keys:** read `setupvibe://skill/tui` to guide someone in the TUI.
+- **Solve a failure:** read `setupvibe://skill/troubleshooting`.
+- **Migrate a machine:** read `setupvibe://skill/migration` before calling `migrate`.
+- **Find items:** read `setupvibe://skill/inventory` for one table per category.
+
+### Prompt `operate`
+
+**Purpose.** Builds the starting instruction for an agent to operate the binary: read the documentation, run the CLI with `--json` and handle the exit code.
+
+**Input.**
+
+- `task`: string; required: yes; default: none. What the person wants to do with the binary.
+
+**Output.** One user message in `messages`, with the binary name and version, the reading order and the received task.
+
+**Effects and permissions.** None. The prompt runs no command; it prepares the conversation.
+
+**Refusals and limits.** Without `task`, the schema rejects the call.
+
+**Examples.**
+
+- **Start a session:** `operate { "task": "install the development environment" }` returns the full instruction.
+- **Diagnose:** `operate { "task": "find out why node is off its version" }` guides the agent to read the CLI and run `check`.
+- **Migrate:** `operate { "task": "migrate this machine from SetupVibe 1" }` guides the agent to read `migration` before `migrate`.
+- **Prepare the VPS:** `operate { "task": "prepare this VPS with Docker and Tailscale" }` guides `init`, `install` and Serve.
+- **Review configuration:** `operate { "task": "check settings.json and the vault" }` guides the agent to read `config` and use `config_list`.
 
 ## Limits
 

@@ -2,6 +2,11 @@
 
 O `{{bin}}` instala e mantém um ambiente de desenvolvimento com versões fixadas em macOS, Linux (Ubuntu, Debian, Mint, e Zorin), Windows e WSL. Também roda em servidores e VPS para desenvolvimento por acesso remoto. A lista oficial do que ele instala é o inventário embutido no binário.
 
+macOS, Windows e WSL têm edições próprias (`macos`, `windows` e `wsl`), e o
+Debian ou Ubuntu sem interface tem a `remote`. Com a Desktop salva,
+`setupvibe edition` sugere a edição que a substitui neste sistema; nada migra
+sozinho e a Desktop continua funcionando.
+
 `{{bin}}` é um executável único com três modos de uso:
 
 | Modo | Como entrar | Para quem |
@@ -16,7 +21,7 @@ Os três modos compartilham a mesma identidade, a mesma configuração
 Execute `setupvibe <edition> <command>` para escolher a edição naquela
 execução. Sem o prefixo, o CLI usa a edição salva e a informa em stderr.
 Sem edição explícita ou salva, os comandos da edição saem com código 15
-(`EDITION_REQUIRED`). No Windows e no macOS, onde só a Desktop roda, o comando sem edição usa a Desktop. Rode `setupvibe edition set <edition>` para gravar a
+(`EDITION_REQUIRED`). No Windows e no macOS, sem edição salva, o comando usa a edição nativa (`windows` ou `macos`). Rode `setupvibe edition set <edition>` para gravar a
 escolha. Na TUI, use `E` para abrir o menu de edições.
 
 ## Instalação automática

@@ -89,7 +89,7 @@ Node, Bun, curl, Git, Python e pip.
 
 ```bash
 {{bin}} auto --ca-file /etc/ssl/certs/corp.pem --cache-dir /srv/setupvibe-cache
-HTTPS_PROXY=http://proxy.empresa:3128 {{bin}} install node
+HTTPS_PROXY=http://proxy.company:3128 {{bin}} install node
 cat ~/.setupvibe/config.json
 $EDITOR ~/.setupvibe/config.json
 ```
@@ -141,7 +141,7 @@ downloads.
 ```bash
 df -h ~
 du -sh ~/* | sort -h | tail
-{{bin}} auto --cache-dir /outro/disco/setupvibe-cache
+{{bin}} auto --cache-dir /other/disk/setupvibe-cache
 ```
 
 **Exit code.** 14 (`DISK_SPACE`). Mover o cache para outro disco reduz a
@@ -224,7 +224,7 @@ Tailscale:
 
 ```bash
 docker ps --format '{{.Names}}  {{.Ports}}'
-docker run -d --name app -p 127.0.0.1:8080:8080 minha/imagem
+docker run -d --name app -p 127.0.0.1:8080:8080 my/image
 ```
 
 **Exit code.** 0 no `doctor` quando é o único achado, porque é aviso; 3
@@ -359,7 +359,7 @@ command `tui` exige stdin e stdout em TTY e devolve 8 fora disso.
 Execute `setupvibe <edition> <command>` para escolher a edição naquela
 execução. Sem o prefixo, o CLI usa a edição salva e a informa em stderr.
 Sem edição explícita ou salva, os comandos da edição saem com código 15
-(`EDITION_REQUIRED`). No Windows e no macOS, onde só a Desktop roda, o comando sem edição usa a Desktop. Rode `setupvibe edition set <edition>` para gravar a
+(`EDITION_REQUIRED`). Sem edição salva, o Windows usa a edição `windows` e o macOS usa a `macos`. Rode `setupvibe edition set <edition>` para gravar a
 escolha. Na TUI, use `E` para abrir o menu de edições. Omarchy exige Omarchy e Server exige Linux.
 
 ## PATH e bloco do shell

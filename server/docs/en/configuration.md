@@ -258,6 +258,24 @@ response.
 | `NODE_EXTRA_CA_CERTS` | set by the binary from `SETUPVIBE_CA_FILE`; you do not fill it |
 | `MISE_CACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR`, `HOMEBREW_CACHE` | set by the binary from `SETUPVIBE_CACHE_DIR` |
 
+### Credential vault
+
+| Variable | Effect |
+| --- | --- |
+| `SETUPVIBE_MASTER_KEY` | vault master key, 64 hex characters; when set, `master.key` is ignored and `credentials rotate-key --from-env` uses the value as the new key; the log masks it |
+
+### Installer
+
+`install.sh` reads these variables before downloading the binary.
+
+| Variable | Effect |
+| --- | --- |
+| `SETUPVIBE_EDITION` | edition handed to the installed binary: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; an edition in the first argument wins |
+| `SETUPVIBE_CHANNEL` | channel read from `version.json`: `stable` (default) or `beta` |
+| `SETUPVIBE_VERSION` | exact version to download, instead of the channel version |
+| `SETUPVIBE_INSTALL_DIR` | binary folder; the default is `~/.local/bin`, or `/usr/local/bin` as root |
+| `SETUPVIBE_INSTALL_DRY_RUN` | `1` prints the version, the URLs and the target and exits without downloading |
+
 ### `auto` answers
 
 | Variable | Answer |

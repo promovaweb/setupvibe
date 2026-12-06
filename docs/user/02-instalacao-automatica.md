@@ -10,6 +10,12 @@ A diferença em relação ao capítulo anterior é o ponto de partida. O `init` 
 O `auto` serve para uma máquina que precisa ficar igual a outra, ou que não tem
 ninguém para responder.
 
+| Edição | `auto` |
+| --- | --- |
+| `remote`, `macos`, `omarchy`, `desktop`, `server` | o percurso completo descrito neste capítulo, com as options da edição |
+| `windows` | prepara a seleção do kit nativo, com `--profile`, `--only`, `--exclude`, `--config` e `--plan`; o capítulo [Windows e WSL](09-windows-e-wsl.md) mostra as options |
+| `wsl` | não existe: sai com 2 e indica `setupvibe remote auto` dentro da distro |
+
 ## O que o `auto` faz
 
 O comando encadeia as etapas na ordem abaixo e continua com as seguintes
@@ -42,14 +48,22 @@ Sem `--profile`, entra todo item compatível com o sistema. Itens gráficos fica
 de fora numa máquina sem interface. Itens que já vêm no sistema, como no
 macOS e no Omarchy, são pulados.
 
-Na edição desktop, o perfil `essencial` repete a seleção padrão da TUI. O perfil
-`remoto` estende o essencial com `linger`, `mosh`, `tailscale`,
-`openssh-server`, `swap`, `ufw`, `fail2ban`, `unattended-upgrades` e
-`time-sync`. Na edição server existe o `essencial`, voltado à operação.
+Cada edição tem os próprios perfis. O `essencial` repete a seleção padrão da
+TUI. O `remoto` estende o essencial com o acesso de trabalho, e o que entra
+muda por edição:
+
+| Edição | Perfis | O que o `remoto` acrescenta |
+| --- | --- | --- |
+| `remote` | `essencial`, `remoto` | `linger`, `mosh`, `tailscale`, `openssh-server` e `swap` |
+| `macos` | `essencial`, `remoto` | `mosh` e `tailscale` |
+| `omarchy` | `essencial`, `remoto` | `mosh`, `tailscale` e `openssh-server` |
+| `desktop` | `essencial`, `remoto` | `linger`, `mosh`, `tailscale`, `openssh-server`, `swap`, `ufw`, `fail2ban`, `unattended-upgrades` e `time-sync` |
+| `server` | `essencial` | – |
+| `windows` | `essencial` (o kit nativo) e `none` (vazio) | – |
 
 ```bash
-setupvibe desktop auto --profile essencial --dry-run
-setupvibe desktop auto --profile remoto --exclude docker
+setupvibe remote auto --profile essencial --dry-run
+setupvibe remote auto --profile remoto --exclude php
 ```
 
 `--only` acrescenta itens e `--exclude` tira. Nenhum dos dois substitui
@@ -58,11 +72,11 @@ mesmo assim. Para ver os perfis e os itens de cada categoria antes de escolher,
 use a documentação gerada da lista:
 
 ```bash
-setupvibe desktop docs inventory
+setupvibe remote docs inventory
 ```
 
 O tópico `inventory` imprime cada perfil e uma tabela por categoria, com
-versão, política, sistemas e flags de cada item.
+versão, política, sistemas e flags de cada item da edição.
 
 ## Respostas sem argumento
 
@@ -91,8 +105,8 @@ Para consultar o plano sem alterar a máquina, use `--dry-run` para imprimir
 em texto ou `--plan` para gravar JSON e comparar duas máquinas.
 
 ```bash
-setupvibe desktop auto --dry-run
-setupvibe desktop auto --plan /tmp/plano.json
+setupvibe remote auto --dry-run
+setupvibe remote auto --plan /tmp/plano.json
 ```
 
 O plano nomeia cada item, a versão fixada, os passos de sistema e o que foi
@@ -119,8 +133,10 @@ status e a mensagem de cada falha. O log da execução fica em
 | sudo pede senha sem terminal | 13 `SUDO_PASSWORD` | criar a regra com `user nopasswd` ou rodar no terminal |
 
 Com `--reboot`, o Linux instala uma unit systemd de execução única que roda o
-`auto` de novo depois do reinício. No Windows, o comando cria a tarefa
-`SetupVibeAutoResume`, que roda com privilégio máximo e se apaga no fim.
+`auto` de novo depois do reinício. A edição Desktop no Windows cria a tarefa
+`SetupVibeAutoResume`, que roda com privilégio máximo e se apaga no fim. O
+`auto` da edição `windows` não tem `--reboot`: com reinício pendente, ele
+sai com 20 e você repete o comando depois de reiniciar.
 
 ## Repita a seleção em outra máquina
 
@@ -129,8 +145,8 @@ Com `--reboot`, o Linux instala uma unit systemd de execução única que roda o
 aceita em `--config`.
 
 ```bash
-setupvibe desktop config export selecao.json
-setupvibe desktop config import selecao.json
+setupvibe remote config export selecao.json
+setupvibe remote config import selecao.json
 ```
 
 O arquivo exportado grava `profile: "none"`, para não inventar um perfil que não
@@ -152,7 +168,7 @@ runcmd:
     curl -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh
     | sh -s -- server auto --user deploy
     --ssh-key "ssh-ed25519 AAAA... deploy@laptop"
-    --timezone America/Sao_Paulo --profile remoto
+    --timezone America/Sao_Paulo --profile essencial
 ```
 
 **Ansible**, com a chave do Tailscale vindo do vault:
@@ -167,7 +183,7 @@ runcmd:
     - name: Instalar e executar o auto
       ansible.builtin.shell: >-
         curl -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh
-        | sh -s -- desktop auto --profile remoto
+        | sh -s -- remote auto --profile remoto
       args:
         creates: "{{ ansible_env.HOME }}/.setupvibe/last-run.json"
 ```
@@ -185,7 +201,7 @@ ENV LANG=en_US.UTF-8
 RUN useradd -m -s /bin/bash dev && echo 'dev ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/dev
 USER dev
 RUN curl -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh \
-    | sh -s -- desktop auto --profile essencial --exclude docker --skip-network-check
+    | sh -s -- remote auto --profile essencial --exclude docker --skip-network-check
 ```
 
 Serviços que dependem de systemd, como Docker, servidor SSH e o módulo de
@@ -204,7 +220,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           curl -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh \
-            | sh -s -- auto --only node,python,uv,gh --profile essencial --json
+            | sh -s -- remote auto --only node,python,uv,gh --profile essencial --json
 ```
 
 O `GITHUB_TOKEN` mantém o mise abaixo do limite anônimo da API do GitHub.

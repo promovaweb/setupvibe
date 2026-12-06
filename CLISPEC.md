@@ -111,7 +111,7 @@ valem em todos. A referência completa de cada command sai de
 | `mcp install` | Configure the SetupVibe MCP server in Claude Code, Codex and OpenCode. | `--dry-run` | plano `{ dryRun, skipped, steps }`; execução `{ log, results }` | 2, 10 | - | todas |
 | `docs` | Print the embedded documentation, whole or by topic. Same effect as --skill. | `<topic>`, `--lang <language>` | `{ topic, markdown }` | 2 | - | todas |
 | `doctor` | Check the runtime, SetupVibe state, pending prerequisites, items and SetupVibe 1 leftovers; --fix applies the safe fixes. | `--fix`, `--repair-windows`, `--dry-run` | `{ ok, runtime, findings, applied }` | 2, 3, 10, 11 | - | todas |
-| `completion` | Print a registry-generated completion script for bash, zsh or fish. | `<shell>` | `{ shell, script }` | 2 | - | todas |
+| `completion` | Print a registry-generated completion script for bash, zsh, fish or PowerShell. | `<shell>` | `{ shell, script }` | 2 | - | todas |
 | `swarm token` | Print the join token of this Swarm manager for workers or managers. | `<role>`, `--rotate` | `{ role, token }` | 2, 3 | - | S |
 | `tailscale status` | Consulta o estado do dispositivo. | - | `{ installed, state, health, serve }` | 2, 3, 6 | - | R |
 | `tailscale netcheck` | Verifica a conectividade com a tailnet. | - | relatório do `tailscale netcheck` | 2, 5 | - | R |
@@ -273,3 +273,4 @@ edição salva.
 - 2026-12-05: spec 0024 (Instalação do mise estável na CI da v2) closed.
 - 2026-12-06: a spec 0023 entra em lotes. As edições `macos`, `windows` e `wsl` estão no registro desde a v2.0.0-dev.45; a coluna Edições lista onde cada command novo aparece, e `todas` nas linhas antigas vale para as edições que têm a capacidade do command.
 - 2026-12-06: as seis tools por edição escrevem só com `dry_run: false` e `confirm: true`, e não são registradas com `desktop` ou `server`.
+- 2026-12-06: a documentação oficial segue a skill `setupvibe-docs`; `bun run docs:coverage` exige 100% nas sete edições (spec 0025).

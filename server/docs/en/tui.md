@@ -3,7 +3,8 @@
 Open `setupvibe` in an interactive terminal. On first launch, the
 menu suggests Omarchy when it finds `/usr/share/omarchy`, Desktop with a
 graphical session, Remote on headless Debian or Ubuntu, and Server on other
-supported headless Linux systems. Use the arrows and press
+supported headless Linux systems. On Windows and macOS, it suggests the native
+edition (`windows` or `macos`). Use the arrows and press
 Enter to save. On later launches, the saved edition appears in the header.
 Press `E` or click the edition to change the preference.
 
@@ -29,6 +30,8 @@ module. The numbers follow the module order, not the grid position.
 Above the cards, the recommended **next step**: migrate SetupVibe 1, finish
 `init`, fix items with a failure, update versions or install what is missing. A
 click on it opens the module where the step is solved.
+
+![Server TUI Home: module cards with a live summary and the next step](../../../docs/images/tui/en/server-inicio.png)
 
 **Header.** The first line is a band with the `▲ SetupVibe` pill, the version,
 where you are (`Home` or `› module`, with its icon), the detected system, the
@@ -76,10 +79,15 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | `Enter`, `space` | open the selected card |
 | `1` to `7` | open the module with that number, from anywhere |
 | `Esc`, `Backspace` | go back to the Home; on the Home, `Esc` quits |
+| `E` | open the edition menu to change the saved edition |
 | `L` | switch the language (PT · EN) |
 | `T` | switch between the `night`, `day` and `terminal` palettes |
 | `?` | show or hide the key help |
 | `q`, `Ctrl+C` | quit |
+
+![Edition picker opened with E, with Server suggested](../../../docs/images/tui/en/server-edicao.png)
+
+![Help open on the Server Home, listing the global keys](../../../docs/images/tui/en/server-inicio-ajuda.png)
 
 ## Keys per module
 
@@ -98,7 +106,12 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Inventory | `s` | cycle the filter: all, actionable, installed, problems |
 | Inventory | `i` | install the marked items, or the current item when nothing is marked |
 | Inventory | `r` | remove the marked items, or the current item when nothing is marked |
-| Users | ↑/↓, n, s, u | select an account, create a user, grant sudo and refresh the list |
+| Users | `j` `k`, `↓` `↑` | select an account (Linux only) |
+| Users | `Enter` | open the details of the selected account (Linux only) |
+| Users | `/` | filter the list by name or UID (Linux only) |
+| Users | `n` | open the **Create user** modal (Linux only) |
+| Users | `s` | grant sudo to the selected account; `1` picks sudo with a password and `2` passwordless sudo (Linux only) |
+| Users | `u` | reload the account list (Linux only) |
 | Doctor | `f` | apply the safe fixes |
 | Doctor | `u` | run the check again |
 | Logs | `j` `k`, `↓` `↑` | change the run shown on the right |
@@ -108,10 +121,18 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Machine | `u` | reload the system reading |
 | About | none | read-only module |
 
+![Server Inventory help, with the screen keys](../../../docs/images/tui/en/server-ajuda.png)
+
 In the Inventory, the first `i` or `r` press builds the plan with `--dry-run`
 and shows the steps; the second press runs it. Any other key cancels the plan.
 The actions run the CLI in another process, so the TUI and the CLI share one
 code path.
+
+![Server install plan: --dry-run steps before confirming](../../../docs/images/tui/en/server-plano.png)
+
+![Server install in progress, with the meter and the log steps](../../../docs/images/tui/en/server-progresso.png)
+
+![Server install result, done](../../../docs/images/tui/en/server-resultado.png)
 
 ## Inside each module
 
@@ -133,6 +154,16 @@ the last steps with `✓` (ok), `✗` (failure) and `↷` (skipped), and the err
 message of each failure, read from the run log. When it ends, the border turns
 green or red; any key goes back to the details.
 
+![Server Inventory: categories on the left, tools and item details](../../../docs/images/tui/en/server-inventario-categorias.png)
+
+![Server Inventory with one item marked to install](../../../docs/images/tui/en/server-inventario.png)
+
+![Server Inventory with the status filter on to install](../../../docs/images/tui/en/server-inventario-filtro.png)
+
+![Shell category of the Server Inventory](../../../docs/images/tui/en/server-shell.png)
+
+![Security category of the Server Inventory](../../../docs/images/tui/en/server-seguranca.png)
+
 **Users.** On Linux, filter by name or UID with `/`. Press `n` to open
 **Create user**. Enter the name, choose ordinary access, sudo with a password
 or passwordless sudo, then enter and confirm the local password.
@@ -142,17 +173,27 @@ Esc cancels. To grant sudo to an existing user, select the name and press `s`.
 Double-click the name or press Enter to see account details, groups and sudo rules.
 Esc closes the dialog and returns to the selected account.
 
+![Server Users: Linux accounts and the working user checklist](../../../docs/images/tui/en/server-usuarios.png)
+
+![Account details of ana on Server: groups, sudo and password](../../../docs/images/tui/en/server-ficha.png)
+
+![Create user dialog on Server](../../../docs/images/tui/en/server-criar-usuario.png)
+
 **Doctor.** The same findings as `doctor`, grouped into problems, warnings and
 passing items, with the command that fixes each one. The finding and fix text
 follows the TUI language. `f` applies the safe fixes
 (folders and the shell block) and leaves the rest for you to decide; an `[f]`
 next to the command marks a safe fix.
 
+![Server Doctor: problems, warnings and the command that fixes each](../../../docs/images/tui/en/server-doctor.png)
+
 **Logs.** The runs in `~/.setupvibe/logs`, newest first, and the events of each
 one, with time, status, item and action. The error message appears below each
 failure. Without a run, the events panel explains that every run that changes
 the machine writes a log with one event per step and asks you to pick a run on
 the left.
+
+![Server Logs: runs and the events of the selected one](../../../docs/images/tui/en/server-logs.png)
 
 **Tailscale.** This machine (translated state, name, DNS, IPs, tailnet, MagicDNS, version,
 key expiry, exit node, tags, routes and capabilities); services published with
@@ -162,6 +203,8 @@ machines with system, IP, direct or relay connection and last contact; details
 of the chosen machine (IPs, user, direct address, traffic and expiry). Everything
 comes from the local client, without the Tailscale API.
 
+![Server Tailscale: tailnet state and online machines](../../../docs/images/tui/en/server-tailscale.png)
+
 **Machine.** Live, every second: system (host, distribution, kernel,
 virtualization, variant, uptime, user, shell, time zone and processes); total
 CPU, the last 60 seconds of history, load, temperature when there is a sensor and
@@ -170,10 +213,14 @@ sent per second, totals and addresses); disks with usage, free space and read an
 write per second; the processes using the most CPU (PID, name, CPU, memory and
 RSS). The Home card refreshes every 2 seconds; the module, every second.
 
+![Server Machine: live CPU, memory, disks and network](../../../docs/images/tui/en/server-maquina.png)
+
 **About.** Binary, project, license, credits in two lines (name and link; the
 role below) and the standards the binary follows (OpenCLI, MCP, fixed exit
 codes, data file format). The description and the standards follow the TUI
 language.
+
+![Server About: version, executable and credits](../../../docs/images/tui/en/server-sobre.png)
 
 ## Theme
 

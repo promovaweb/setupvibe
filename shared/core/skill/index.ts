@@ -18,8 +18,18 @@ import { inventoryMarkdown, type Inventory } from "../../inventory.ts";
 export { SKILL_TOPICS };
 export type SkillTopic = (typeof SKILL_TOPICS)[number];
 
+/**
+ * Removes the screenshot lines of the Markdown sources: a terminal or an agent
+ * reading `--skill` cannot show the image, and its relative path means
+ * nothing outside the repository. A line holding only images goes away with
+ * the blank line that follows it.
+ */
+export function withoutImages(text: string): string {
+  return text.replace(/^[ \t]*(?:!\[[^\]\n]*\]\([^)\n]*\)[ \t]*)+(?:\r?\n(?:[ \t]*\r?\n)?|$)/gm, "");
+}
+
 function substitute(text: string): string {
-  return text
+  return withoutImages(text)
     .replaceAll("{{bin}}", `${manifest.bin} ${manifest.edition}`)
     .replaceAll("{{title}}", manifest.title)
     .replaceAll("{{version}}", manifest.version)

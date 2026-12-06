@@ -31,6 +31,8 @@ Above the cards, the recommended **next step**: migrate SetupVibe 1, finish
 `init`, fix items with a failure, update versions or install what is missing. A
 click on it opens the module where the step is solved.
 
+![Omarchy TUI Home: module cards with a live summary and the next step](../../../docs/images/tui/en/omarchy-inicio.png)
+
 **Header.** The first line is a band with the `▲ SetupVibe` pill, the version,
 where you are (`Home` or `› module`, with its icon), the detected system, the
 `PT · EN` switch, the theme button (moon or sun) and a clock refreshed every
@@ -79,8 +81,17 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | `Esc`, `Backspace` | go back to the Home; on the Home, `Esc` quits |
 | `L` | switch the language (PT · EN) |
 | `T` | switch between the `night`, `day` and `terminal` palettes |
+| `E` | open the edition menu: `↑` `↓` choose, `Enter` saves and `Esc` or `Backspace` closes |
 | `?` | show or hide the key help |
 | `q`, `Ctrl+C` | quit |
+
+![Edition picker opened with E, with Omarchy suggested](../../../docs/images/tui/en/omarchy-edicao.png)
+
+With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act.
+The bottom bar follows the mode of the module: in a field or the filter it shows
+`Enter` and `Esc`; in the plan, the confirmation key, `Esc` and `PgUp/Dn`.
+
+![Help open on the Omarchy Home, listing the global keys](../../../docs/images/tui/en/omarchy-inicio-ajuda.png)
 
 ## Keys per module
 
@@ -114,13 +125,23 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | QEMU | `/` | filter the VMs by name |
 | QEMU | `u` | read the VM list again |
 | QEMU | `y` | in the plan, confirm the action |
-| QEMU | `Esc`, `n` | in the plan, cancel |
+| QEMU | `Esc`, `n`, `Backspace` | in the plan, cancel |
+| QEMU | `Enter`, `Esc` | in a field or the filter, confirm or cancel |
+| QEMU | `Enter`, `Esc`, `u` | in the result, go back to the list |
 | QEMU | `PgUp` `PgDn` | scroll the detail panel |
+
+![Omarchy Inventory help, with the screen keys](../../../docs/images/tui/en/omarchy-ajuda.png)
 
 In the Inventory, the first `i` or `r` press builds the plan with `--dry-run`
 and shows the steps; the second press runs it. Any other key cancels the plan.
 The actions run the CLI in another process, so the TUI and the CLI share one
 code path.
+
+![Omarchy install plan: --dry-run steps before confirming](../../../docs/images/tui/en/omarchy-plano.png)
+
+![Omarchy install in progress, with the meter and the log steps](../../../docs/images/tui/en/omarchy-progresso.png)
+
+![Omarchy install result, done](../../../docs/images/tui/en/omarchy-resultado.png)
 
 ## Inside each module
 
@@ -142,6 +163,14 @@ the last steps with `✓` (ok), `✗` (failure) and `↷` (skipped), and the err
 message of each failure, read from the run log. When it ends, the border turns
 green or red; any key goes back to the details.
 
+![Omarchy Inventory: categories on the left, tools and item details](../../../docs/images/tui/en/omarchy-inventario-categorias.png)
+
+![Omarchy Inventory with one item marked to install](../../../docs/images/tui/en/omarchy-inventario.png)
+
+![Omarchy Inventory with the status filter on to install](../../../docs/images/tui/en/omarchy-inventario-filtro.png)
+
+![Shell category of the Omarchy Inventory](../../../docs/images/tui/en/omarchy-shell.png)
+
 **Users.** On Linux, filter by name or UID with `/`. Press `n` to open
 **Create user**. Enter the name, choose ordinary access, sudo with a password
 or passwordless sudo, then enter and confirm the local password.
@@ -151,17 +180,27 @@ Esc cancels. To grant sudo to an existing user, select the name and press `s`.
 Double-click the name or press Enter to see account details, groups and sudo rules.
 Esc closes the dialog and returns to the selected account.
 
+![Omarchy Users: Linux accounts and the working user checklist](../../../docs/images/tui/en/omarchy-usuarios.png)
+
+![Account details of ana on Omarchy: groups, sudo and password](../../../docs/images/tui/en/omarchy-ficha.png)
+
+![Create user dialog on Omarchy](../../../docs/images/tui/en/omarchy-criar-usuario.png)
+
 **Doctor.** The same findings as `doctor`, grouped into problems, warnings and
 passing items, with the command that fixes each one. The finding and fix text
 follows the TUI language. `f` applies the safe fixes
 (folders and the shell block) and leaves the rest for you to decide; an `[f]`
 next to the command marks a safe fix.
 
+![Omarchy Doctor: problems, warnings and the command that fixes each](../../../docs/images/tui/en/omarchy-doctor.png)
+
 **Logs.** The runs in `~/.setupvibe/logs`, newest first, and the events of each
 one, with time, status, item and action. The error message appears below each
 failure. Without a run, the events panel explains that every run that changes
 the machine writes a log with one event per step and asks you to pick a run on
 the left.
+
+![Omarchy Logs: runs and the events of the selected one](../../../docs/images/tui/en/omarchy-logs.png)
 
 **Tailscale.** This machine (translated state, name, DNS, IPs, tailnet, MagicDNS, version,
 key expiry, exit node, tags, routes and capabilities); services published with
@@ -171,6 +210,8 @@ machines with system, IP, direct or relay connection and last contact; details
 of the chosen machine (IPs, user, direct address, traffic and expiry). Everything
 comes from the local client, without the Tailscale API.
 
+![Omarchy Tailscale: tailnet state and online machines](../../../docs/images/tui/en/omarchy-tailscale.png)
+
 **Machine.** Live, every second: system (host, distribution, kernel,
 virtualization, variant, uptime, user, shell, time zone and processes); total
 CPU, the last 60 seconds of history, load, temperature when there is a sensor and
@@ -179,10 +220,14 @@ sent per second, totals and addresses); disks with usage, free space and read an
 write per second; the processes using the most CPU (PID, name, CPU, memory and
 RSS). The Home card refreshes every 2 seconds; the module, every second.
 
+![Omarchy Machine: live CPU, memory, disks and network](../../../docs/images/tui/en/omarchy-maquina.png)
+
 **About.** Binary, project, license, credits in two lines (name and link; the
 role below) and the standards the binary follows (OpenCLI, MCP, fixed exit
 codes, data file format). The description and the standards follow the TUI
 language.
+
+![Omarchy About: version, executable and credits](../../../docs/images/tui/en/omarchy-sobre.png)
 
 ## Virtual machines
 
@@ -191,6 +236,8 @@ edition; in the Windows and WSL editions the same module appears as **WSL**,
 with the distributions of the host, and opens with `--tab wsl`. In the other
 editions, `--tab qemu` opens the Home.
 
+![Omarchy QEMU screen: list on the left and details of the selected instance](../../../docs/images/tui/en/omarchy-qemu.png)
+
 The status line shows the host: KVM available, missing tools or the `init`
 command that prepares the machine. Below, two panels with the title inside the
 border. On the left, the VMs in two-line blocks: bold name, state as symbol,
@@ -198,19 +245,39 @@ color and word (`● running`, `○ stopped`), vCPUs and memory. On the right,
 the details of the chosen VM: phase, vCPUs, memory, ISO, disk, PID and the local
 SSH port. The focused panel has the accent border.
 
+![Omarchy QEMU screen with no instances](../../../docs/images/tui/en/omarchy-qemu-vazio.png)
+
+![Omarchy QEMU screen filtered by name](../../../docs/images/tui/en/omarchy-qemu-filtro.png)
+
 `Tab` or `Enter` opens the actions of the VM: status, start, stop, console,
 provision, eject the ISO, remove the VM and remove the VM with its disk,
 followed by doctor, `init`, list and fetch ISOs and create a VM. Reads run at
 once. Actions that change the machine ask for the fields they need and show the
 **plan**: the real `--dry-run` steps, the equivalent command and the warning of
 the action. `y` confirms; `Esc` or `n` cancels without running anything.
-While it runs, the panel shows the progress with the elapsed time; at the end,
+While it runs, only the global keys act and the panel shows the progress with the elapsed time; at the end,
 the result with `✓` or `✗`, and the list is read again. The console suspends
 the TUI and comes back to it when you leave.
+
+![Actions of the stopped instance on the Omarchy QEMU screen](../../../docs/images/tui/en/omarchy-qemu-acoes.png)
+
+![Create VM form on the Omarchy QEMU screen, field 1 of 5](../../../docs/images/tui/en/omarchy-qemu-criar.png)
+
+![--dry-run plan of an action on the Omarchy QEMU screen, before confirming](../../../docs/images/tui/en/omarchy-qemu-plano.png)
+
+![Action in progress on the Omarchy QEMU screen](../../../docs/images/tui/en/omarchy-qemu-progresso.png)
+
+![Action result on the Omarchy QEMU screen](../../../docs/images/tui/en/omarchy-qemu-resultado.png)
+
+![Help of the Omarchy QEMU screen](../../../docs/images/tui/en/omarchy-qemu-ajuda.png)
 
 Removing the VM keeps the disk. Erasing the disk is a separate action, with its
 own warning. Without permission, with another run in progress or with a pending
 restart, the panel explains the reason and what to do.
+
+![Removal confirmation on the Omarchy QEMU screen, with the warning and --confirm](../../../docs/images/tui/en/omarchy-qemu-confirmacao.png)
+
+![Omarchy QEMU screen with insufficient permission](../../../docs/images/tui/en/omarchy-qemu-erro.png)
 
 ```text
  ╭─ VMs · 2/2 ──────────────────╮ ╭─ Details · dev ────────────────────╮

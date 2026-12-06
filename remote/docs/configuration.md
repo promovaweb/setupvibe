@@ -57,7 +57,7 @@ O bloco `network` evita repetir opção em toda execução. Grave-o no
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | formato padrão quando `--json` não é passado |
 | `output.colors` | boolean | `true` | `true`, `false` | cores ANSI na saída de texto |
-| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | módulo aberto quando a TUI inicia |
+| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu` | módulo aberto quando a TUI inicia; na Remote, `wsl` e `qemu` abrem o Início |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI e da documentação |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique e roda na TUI |
@@ -151,6 +151,13 @@ MCP devolve valor de credencial.
 | `TAILSCALE_AUTHKEY` | chave de inscrição do Tailscale, lida e descartada |
 | `GH_TOKEN`, `GITHUB_TOKEN` | token herdado por ferramentas que o leem |
 | `SSHPASS` | senha usada por `ssh copy-id` quando `--password-stdin` não é passado |
+| `SETUPVIBE_AUTO_CREATED_NOPASSWD` | interna: o segundo processo do `auto` sabe que a regra de sudo é temporária |
+| `SETUPVIBE_SWARM_MANAGER`, `SETUPVIBE_SWARM_TOKEN`, `SETUPVIBE_SWARM_ADVERTISE_ADDR`, `SETUPVIBE_SWARM_ENCRYPTED` | lidas pelo `auto` de todas as edições, sem efeito na Remote |
+| `SETUPVIBE_EDITION` | edição que o instalador grava: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`; a edição passada como argumento vence |
+| `SETUPVIBE_CHANNEL` | canal do instalador, `stable` (padrão) ou `beta` |
+| `SETUPVIBE_VERSION` | versão exata a instalar, no lugar da última do canal |
+| `SETUPVIBE_INSTALL_DIR` | pasta do binário; padrão `~/.local/bin`, ou `/usr/local/bin` como root |
+| `SETUPVIBE_INSTALL_DRY_RUN` | `1` mostra o que o instalador faria, sem baixar nem gravar |
 
 As respostas valem quando a opção correspondente não foi passada. A ordem é
 opção, depois variável, depois arquivo `--config`. Segredos nunca entram em

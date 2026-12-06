@@ -87,12 +87,13 @@ A lista completa por sistema sai de `setupvibe desktop list`.
 ## Documentação
 
 - [Referência de comandos](docs/comandos.md) · [Command map](docs/en/commands.md)
-- Guias por edição: [Desktop](docs/guias/desktop.md), [Server](docs/guias/server.md), [Omarchy](docs/guias/omarchy.md), [Remote](docs/guias/remote.md)
-- Edition guides: [Desktop](docs/en/guides/desktop.md), [Server](docs/en/guides/server.md), [Omarchy](docs/en/guides/omarchy.md), [Remote](docs/en/guides/remote.md)
+- [Documentação do SetupVibe 2](docs/README.md): a linha de comando, as sete edições e onde está cada parte · [Documentation](docs/en/README.md)
+- Guias por edição: [Remote](docs/guias/remote.md), [macOS](docs/guias/macos.md), [Windows](docs/guias/windows.md), [WSL](docs/guias/wsl.md), [Omarchy](docs/guias/omarchy.md), [Desktop](docs/guias/desktop.md), [Server](docs/guias/server.md)
+- Edition guides: [Remote](docs/en/guides/remote.md), [macOS](docs/en/guides/macos.md), [Windows](docs/en/guides/windows.md), [WSL](docs/en/guides/wsl.md), [Omarchy](docs/en/guides/omarchy.md), [Desktop](docs/en/guides/desktop.md), [Server](docs/en/guides/server.md)
 
 - [Guia do usuário](docs/user/README.md) e [edições do guia em PDF e EPUB](ebook/)
 - [Shell, presets do Starship e plugins](docs/user/05-shell-e-terminal.md)
-- Manuais do CLI para [Desktop](desktop/docs/cli.md), [Remote](remote/docs/cli.md), [Server](server/docs/cli.md) e [Omarchy](omarchy/docs/cli.md)
+- Referência por edição: [Remote](remote/docs/README.md), [macOS](platforms/macos/docs/README.md), [Windows](platforms/windows/docs/README.md), [WSL](platforms/wsl/docs/README.md), [Omarchy](omarchy/docs/README.md), [Desktop](desktop/docs/README.md) e [Server](server/docs/README.md)
 - [Arquitetura da v2](V2.md), construída com [Termfy](https://github.com/promovaweb/termfy)
 - [Instaladores e documentação histórica da v1](legacy/README.md)
 

@@ -79,12 +79,12 @@ Leia o code numa variável própria. Negar o comando com `!` perde o valor real,
 porque `$?` passa a ser o resultado da negação.
 
 ```bash
-{{bin}} credentials get github.token --json > /tmp/saida.json
+{{bin}} credentials get github.token --json > /tmp/out.json
 code=$?
 case $code in
-  0) echo "token lido" ;;
-  4) echo "grave a credencial com: {{bin}} credentials set github.token" ;;
-  *) echo "falhou com $code; veja /tmp/saida.json" ;;
+  0) echo "token read" ;;
+  4) echo "store it with: {{bin}} credentials set github.token" ;;
+  *) echo "failed with $code; see /tmp/out.json" ;;
 esac
 ```
 
@@ -94,9 +94,9 @@ Um planejamento que aceita falha parcial testa 10 antes de 1:
 {{bin}} auto --json --user deploy
 code=$?
 if [ "$code" -eq 10 ]; then
-  echo "parte dos itens falhou; o log está em ~/.setupvibe/logs"
+  echo "some items failed; the log is in ~/.setupvibe/logs"
 elif [ "$code" -ne 0 ]; then
-  echo "auto parou com $code"
+  echo "auto stopped with $code"
 fi
 ```
 

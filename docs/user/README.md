@@ -5,11 +5,11 @@ CLIs e ajusta o `.zshrc`. Se essas alterações ficam sem registro, comparar a
 máquina com outro ambiente exige conferir as versões instaladas e descobrir a
 origem de cada alteração no shell.
 
-O SetupVibe 2 trata esse preparo como parte do projeto. Um binário único lê uma
-lista de itens da edição escolhida com versões fixadas, instala o que você marcar, registra o que
-fez em `~/.setupvibe/` e confere depois se a máquina continua com o que foi
-combinado. A lista vem embutida no binário e pode ser usada tanto num notebook
-quanto num servidor.
+O SetupVibe 2 trata esse preparo como parte do projeto. Um binário único lê a
+lista de itens da edição escolhida, com versões fixadas, instala o que você
+marcar, registra o que fez em `~/.setupvibe/` e confere depois se a máquina
+continua com o que foi combinado. As listas vêm embutidas no binário e servem a
+uma VPS Debian, a um Mac, a um PC com Windows e ao Omarchy.
 
 ## Um binário, três modos
 
@@ -18,8 +18,8 @@ O mesmo executável atende três públicos, sem três bases de código.
 | Modo | Como entrar | Uso |
 | --- | --- | --- |
 | TUI | `setupvibe` sem argumentos em um terminal interativo | consultar o estado e agir pelo teclado |
-| CLI | `setupvibe <edition> <command> [options]`, com saída em texto ou `--json` | executar comandos diretamente ou por scripts e agentes |
-| MCP | `setupvibe mcp`, servidor Model Context Protocol via stdio | agentes de IA que operam a máquina |
+| CLI | `setupvibe <edição> <command> [options]`, com saída em texto ou `--json` | executar comandos diretamente ou por scripts e agentes |
+| MCP | `setupvibe <edição> mcp`, servidor Model Context Protocol via stdio | agentes de IA que operam a máquina |
 
 Os três leem a mesma identidade, a mesma configuração, o mesmo cofre de
 credenciais e a mesma tabela de exit codes. Um comando novo entra no mesmo
@@ -28,24 +28,33 @@ gerada, sem uma segunda implementação.
 
 ## Edições
 
-| Edição | Comando | Sistemas |
-| --- | --- | --- |
-| Desktop | `setupvibe desktop` | macOS, Ubuntu, Debian, Mint, Zorin, Windows e WSL |
-| Server | `setupvibe server` | Ubuntu e Debian, com Docker Swarm |
-| Omarchy | `setupvibe omarchy` | Omarchy, com instalação complementar |
+O primeiro argumento do binário é a edição. Ela define os commands, a lista de
+itens, os módulos da TUI e as tools do MCP daquela execução.
 
-O menu da TUI sugere uma edição no primeiro uso. A escolha fica salva em
-`~/.setupvibe/edition.json` para a conta atual. Para ver ou trocar a preferência,
-use `setupvibe edition` e `setupvibe edition set <edition>`. Comandos com
-edição explícita usam o inventário dela naquela execução. Sem edição no
-comando, o CLI usa a preferência salva e informa a escolha em stderr.
+| Edição | Comando | Onde roda |
+| --- | --- | --- |
+| Remote | `setupvibe remote` | Debian 12 ou 13 e Ubuntu 24.04, inclusive o Debian convidado do WSL 2 e do QEMU |
+| macOS | `setupvibe macos` | macOS 12 ou mais recente, Intel e Apple Silicon |
+| Windows | `setupvibe windows` | Windows cliente x64, build 22621 ou mais recente |
+| WSL | `setupvibe wsl` | o mesmo Windows, administrando o WSL 2 e as distros |
+| Omarchy | `setupvibe omarchy` | Omarchy x64, como camada complementar |
+| Desktop | `setupvibe desktop` | compatibilidade: Ubuntu, Debian, Mint, Zorin, macOS, Windows e WSL |
+| Server | `setupvibe server` | compatibilidade: Ubuntu e Debian, com Docker Swarm |
+
+A TUI sugere uma edição no primeiro uso e grava a escolha em
+`~/.setupvibe/edition.json` para a conta atual. Para ver ou trocar a
+preferência, use `setupvibe edition` e `setupvibe edition set <edição>`. Um
+comando com a edição explícita usa a lista dela naquela execução. Sem edição no
+comando, o CLI usa a preferência salva e avisa em stderr. Sem preferência, o
+Windows usa a edição `windows`, o macOS usa a `macos` e o Linux sai com 15,
+`EDITION_REQUIRED`.
 
 ## Versões fixadas, não versões do dia
 
 Cada item da lista carrega a versão, ou a política de versão, que o SetupVibe
-instala. `setupvibe desktop check` compara o que está na máquina com essa versão e
-devolve o exit code correspondente. `setupvibe desktop update` troca só os itens cuja
-versão fixada mudou desde o binário que você tem. Ferramentas fora da lista
+instala. `setupvibe remote check` compara o que está na máquina com essa versão e
+devolve o exit code correspondente. `setupvibe remote update` troca só os itens
+cuja versão fixada mudou desde o binário que você tem. Ferramentas fora da lista
 entram pelo mise com `install --external`, também com versão fixada.
 
 ## Como ler este guia
@@ -74,12 +83,12 @@ o procedimento ao servidor, ao Windows e à migração da versão anterior.
 
 | Capítulo | O que você aprende |
 | --- | --- |
-| [A TUI](04-a-tui.md) | os sete módulos, as teclas, o mouse, o idioma e o tema |
-| [Shell e terminal](05-shell-e-terminal.md) | o que muda no `.zshrc`, no Starship e no tmux, e onde ficam as suas linhas |
-| [Manutenção](06-manutencao.md) | `doctor`, `upgrade`, `report`, `config export` e os logs |
+| [A TUI](04-a-tui.md) | os módulos de cada edição, as telas WSL e QEMU, as teclas, o mouse, o idioma e o tema |
+| [Shell e terminal](05-shell-e-terminal.md) | o que muda no `.zshrc`, no Starship e no tmux, onde ficam as suas linhas, e o pack e as VMs do Omarchy |
+| [Manutenção](06-manutencao.md) | `doctor`, `upgrade`, `report`, `config export`, SSH de saída, skills e os logs |
 | [Servidor e segurança](07-servidor-e-seguranca.md) | `setupvibe server`, usuário de trabalho, UFW, fail2ban e Swarm |
-| [Agentes de IA e MCP](08-agentes-e-mcp.md) | como um agente lê o estado e executa o SetupVibe por MCP |
-| [Windows e WSL](09-windows-e-wsl.md) | o installer do Windows, o WSL 2 e o que o binário preserva |
+| [Agentes de IA e MCP](08-agentes-e-mcp.md) | como um agente lê o estado e executa o SetupVibe por MCP, com as tools de cada edição |
+| [Windows e WSL](09-windows-e-wsl.md) | o kit nativo do Windows, o SSH de saída, o WSL 2 e a Remote dentro da distro |
 | [Vindo do SetupVibe 1](10-vindo-do-setupvibe-1.md) | o que o `migrate` converte, o que ele pergunta e o que conferir |
 | [Problemas comuns e glossário](11-problemas-e-glossario.md) | sintoma, causa, comando e exit code, termo por termo |
 
@@ -103,6 +112,12 @@ livres, que já tinha passado pelo SetupVibe 1. Isso permite mostrar o mesmo
 comando em dois estados: com o item ausente e com o item já instalado na
 máquina por outro gerenciador.
 
+Essa máquina foi preparada com a edição Desktop, e as saídas copiadas dela
+mostram `setupvibe desktop`. Numa máquina nova, use o prefixo da sua edição:
+`list`, `install`, `remove`, `update`, `check`, `auto`, `init` e
+`doctor` têm o mesmo nome em `remote`, `macos` e `omarchy`. O Windows e o
+WSL têm commands próprios, no capítulo [Windows e WSL](09-windows-e-wsl.md).
+
 Os blocos `text` foram copiados de execuções reais do binário com dois ajustes:
 a pasta pessoal aparece como `~` e as listas longas são abreviadas com `…`.
 Cada bloco identifica a máquina de origem, pois os números de memória, disco
@@ -122,12 +137,16 @@ especificação ficam no repositório e orientam a manutenção do SetupVibe.
 ## Documentação relacionada
 
 - [Referência de comandos](../comandos.md) · [Command map](../en/commands.md)
-- Guias por edição: [Desktop](../guias/desktop.md), [Server](../guias/server.md), [Omarchy](../guias/omarchy.md), [Remote](../guias/remote.md)
-- Edition guides: [Desktop](../en/guides/desktop.md), [Server](../en/guides/server.md), [Omarchy](../en/guides/omarchy.md), [Remote](../en/guides/remote.md)
+- Guias por edição: [Remote](../guias/remote.md), [macOS](../guias/macos.md), [Windows](../guias/windows.md), [WSL](../guias/wsl.md), [Omarchy](../guias/omarchy.md), [Desktop](../guias/desktop.md), [Server](../guias/server.md)
+- Edition guides: [Remote](../en/guides/remote.md), [macOS](../en/guides/macos.md), [Windows](../en/guides/windows.md), [WSL](../en/guides/wsl.md), [Omarchy](../en/guides/omarchy.md), [Desktop](../en/guides/desktop.md), [Server](../en/guides/server.md)
+- Referência completa de cada edição, command por command, nas pastas
+  `remote/docs/`, `platforms/macos/docs/`, `platforms/windows/docs/`,
+  `platforms/wsl/docs/`, `omarchy/docs/`, `desktop/docs/` e `server/docs/`,
+  com a cópia em inglês em `en/`.
 
-- `setupvibe desktop --skill` imprime a documentação embutida no binário, escrita para
-  agentes lerem sem o repositório. `setupvibe desktop docs` aceita os mesmos tópicos e
-  mais `inventory`, gerado da lista embutida.
+- `setupvibe <edição> --skill` imprime a documentação embutida no binário,
+  escrita para agentes lerem sem o repositório. `setupvibe <edição> docs`
+  aceita os mesmos tópicos, inclusive `inventory`, gerado da lista embutida.
 - [Repositório](https://github.com/promovaweb/setupvibe): código, releases,
   changelog e os installers.
 - [Site](https://setupvibe.dev): apresentação, edições e downloads.

@@ -1,22 +1,22 @@
 # MCP
 
-Pass `edition` to a tool as `desktop`, `server`, or `omarchy`.
+Every tool accepts the optional `edition` field, with `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; edition tools accept only the editions that register them.
 Tools default to the edition saved by the user. To set a default for one
-connection, launch `setupvibe server mcp` or use the desired edition prefix.
+connection, launch `setupvibe omarchy mcp` or use the desired edition prefix.
 Tools that require an inventory return exit code 15 when no edition is
-available. On Windows and macOS, Desktop is used. Inventory and documentation
+available. Without a saved edition, Windows uses the `windows` edition and macOS uses `macos`. Inventory and documentation
 resources use the default edition.
 
 For a real Server `install` or `update` on a graphical Linux system, send
 `confirm_security: true` only after the user approves the security plan.
 
 ```json
-{ "name": "check", "arguments": { "edition": "desktop", "items": ["php"] } }
+{ "name": "check", "arguments": { "edition": "omarchy", "items": ["php"] } }
 ```
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-The server exposes 20 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
+On Omarchy, the server exposes 24 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` and `migrate` also require `confirm: true`.
 
 ## How the server answers
 
@@ -90,7 +90,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 **Input.**
 
-None. The tool takes no argument.
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** `bin`, `title`, `version`, `description`, `author`, `site`, `repository`, `license`, `executable`, `runtime`, `platform`, `system`, `pid`, `dataDir` and `credits`, a list with `name`, `role` and `url`.
 
@@ -112,7 +112,7 @@ None. The tool takes no argument.
 
 **Input.**
 
-None. The tool takes no argument.
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** `codes`, a list with `code`, `name` and `description` of each code, in order.
 
@@ -138,6 +138,8 @@ None. The tool takes no argument.
 | --- | --- | --- | --- | --- |
 | `topic` | string | no | everything | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` or `reference` |
 
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
 **Output.** Markdown in `content[0].text`. The tool does not return `structuredContent`.
 
 **Effects and permissions.** Read-only. The documentation is already compiled into the binary, so the answer needs no network.
@@ -158,7 +160,7 @@ None. The tool takes no argument.
 
 **Input.**
 
-None. The tool takes no argument.
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** `file` (path), `values` (flattened key to effective value) and `schema`, a list with `key`, `type`, `default`, `values` for an enum and `description`.
 
@@ -184,6 +186,8 @@ None. The tool takes no argument.
 | --- | --- | --- | --- | --- |
 | `key` | string | yes | none | Key in dot notation, such as `output.format`; at least 1 character |
 
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
 **Output.** `key`, `value` and `exists`. When the key does not exist, `value` is `null` and `exists` is `false`.
 
 **Effects and permissions.** Read-only. It does not create the file and does not change the key.
@@ -204,7 +208,7 @@ None. The tool takes no argument.
 
 **Input.**
 
-None. The tool takes no argument.
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** `file`, `exists`, `masterKeySource` (`env`, `file` or `none`), `count` and `names`, a list of names.
 
@@ -226,7 +230,7 @@ None. The tool takes no argument.
 
 **Input.**
 
-None. The tool takes no argument.
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** CLI envelope with `data.edition`, `system`, `id`, `name`, `version`, `arch`, `wsl`, `headless`, `publicIp`, `variant`, `distro` when present and `setupvibe1`, with `found`, `edition` and `traces`.
 
@@ -252,6 +256,8 @@ None. The tool takes no argument.
 | --- | --- | --- | --- | --- |
 | `category` | string | no | all | Category id, such as `ai`, `languages` or `security` |
 
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
 **Output.** Envelope with `data.system` and `data.items`, each item with `id`, `name`, `category`, `version`, `default`, `status` and `elsewhere` when the command comes from another manager.
 
 **Effects and permissions.** Read-only. It does not install, remove or change `selection.json`.
@@ -275,6 +281,8 @@ None. The tool takes no argument.
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
 | `items` | array of string | no | the selection | Item ids, each in the `[a-z0-9][a-z0-9-]*` format |
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** Envelope with `data.system` and `data.results`, each result with `id`, `status` (`ok` or `fail`), `output` and `expected` when the item declares the expected version.
 
@@ -302,6 +310,9 @@ None. The tool takes no argument.
 | `dry_run` | boolean | no | `true` | `true` returns the plan; `false` installs |
 | `force` | boolean | no | `false` | `true` reinstalls items that already pass their check |
 | `external` | boolean | no | `false` | Omarchy returns 2 if you pass `true`. |
+| `confirm_security` | boolean | no | – | Passes `--confirm-security`. Only Server uses it; Omarchy accepts and ignores it |
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** Envelope with `data.dryRun` and `data.steps` (id, description, commands, action) in the plan, or `data.results` and `data.log` in the real run. Without `init`, it returns `data.init: false`.
 
@@ -332,6 +343,8 @@ None. The tool takes no argument.
 | `force` | boolean | no | `false` | Removes even when another selected item requires it, or when `init` found it already installed |
 | `external` | boolean | no | `false` | Omarchy returns 2 if you pass `true`. |
 
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
 **Output.** Envelope with `data.steps` in the plan or `data.results` in the real run. A local refusal returns `{ exitCode: 2, ok: false, error }`.
 
 **Effects and permissions.** With `dry_run: true`, nothing changes. With `false` and `confirm: true`, it removes what SetupVibe installed, updates `selection.json` and writes the log; with `force`, it removes an adopted item or one required by another selected item.
@@ -355,6 +368,9 @@ None. The tool takes no argument.
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
 | `dry_run` | boolean | no | `true` | `true` returns the plan; `false` updates |
+| `confirm_security` | boolean | no | – | Passes `--confirm-security`. Only Server uses it; Omarchy accepts and ignores it |
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** Envelope with `data.steps` in the plan or `data.results` in the real run, plus `data.outdated`, with `id`, `from` and `to` of each item.
 
@@ -376,7 +392,7 @@ None. The tool takes no argument.
 
 **Input.**
 
-None. The tool takes no argument.
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** `ok` and `findings`, each finding with `id`, `level` (`ok`, `warn` or `fail`), `text`, `fix` when present, `safe` when `doctor --fix` applies it and `params` with the values used in the text.
 
@@ -398,7 +414,7 @@ None. The tool takes no argument.
 
 **Input.**
 
-None. The tool takes no argument.
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** Envelope with `data.ok`, `data.runtime` (each check with `name`, `status` and `detail`) and `data.findings`, as in the `health` tool.
 
@@ -420,7 +436,7 @@ None. The tool takes no argument.
 
 **Input.**
 
-None. The tool takes no argument.
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** Envelope with `data.markdown`, the same text as `{{bin}} report`: binary, system, init, doctor, selected items, external apps, last run and the final log events.
 
@@ -444,7 +460,12 @@ None. The tool takes no argument.
 
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
+| `user` | string | no | – | Passes `--user`. Omarchy has no such option and refuses with 2 |
+| `ssh_key` | string | no | – | Passes `--ssh-key`. Omarchy has no such option and refuses with 2 |
+| `nopasswd` | boolean | no | – | Passes `--nopasswd`. Omarchy has no such option and refuses with 2 |
 | `dry_run` | boolean | no | `true` | `true` returns the plan and the checks; `false` installs |
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** Envelope with `data.checks` and `data.steps` in the plan, or `data.results` in the real run. Success writes the `init` record to `config.json`.
 
@@ -472,6 +493,8 @@ None. The tool takes no argument.
 | `confirm` | boolean | no | `false` | The person confirmed the migration; required with `dry_run: false` |
 | `remove_legacy` | array of enum | no | none | `go`, `rbenv`, `npm-global`, `nodesource` or `all`, for the real run |
 
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
 **Output.** Envelope with `data.v1`, `data.moved` (lines per file), `data.removeLegacy`, `data.keptLegacy`, `data.steps` in the plan, or `data.results` in the real run.
 
 **Effects and permissions.** With `dry_run: true`, nothing changes. With `false` and `confirm: true`, it copies the files to `backups/`, moves the personal lines to the `.local` files, writes the blocks, may remove duplicates and writes `migratedFromV1` to `config.json`.
@@ -496,6 +519,8 @@ None. The tool takes no argument.
 | --- | --- | --- | --- | --- |
 | `run` | string | no | the newest run | Log file name returned in `runs` |
 
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
 **Output.** `ok`, `runs` (newest first), `run` (the chosen one or `null`), `events` with `time`, `item`, `action`, `status` and `message`, and `failed`, the count of failed events.
 
 **Effects and permissions.** Read-only. It neither deletes nor writes a log.
@@ -516,7 +541,7 @@ None. The tool takes no argument.
 
 **Input.**
 
-None. The tool takes no argument.
+Only the common `edition` field: optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** `ok: true`, `installed`, `state`, `version`, `authUrl` when login is needed, `tailnet`, `self`, `health`, `peers`, `exitNodeInUse`, `serve` and `error` when the read fails.
 
@@ -541,6 +566,8 @@ None. The tool takes no argument.
 | Field | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
 | `processes` | integer | no | `8` | How many processes to return, from 0 to 50 |
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** `ok: true`, `info` (hostname, kernel, architecture, CPU model and cores, load, memory, swap, uptime, disks and interfaces) and `live` (cpu, perCore, memUsed, memTotal, swapUsed, swapTotal, load, net, disks, temps, processes, processCount and uptimeSec).
 
@@ -584,6 +611,24 @@ Server, returns 11. None of these tools exists when the server starts with
 | `provision` | `name`, `user`, `host_key_file`, `identity_file` | `--dry-run` |
 | `remove` | `name`, `confirm_name`, `delete_disk` | `--dry-run` |
 
+| Field | Type | Required | Default | Actions | Effect |
+| --- | --- | --- | --- | --- | --- |
+| `name` | string, letter or digit followed by letters, digits, `_` or `-`, up to 40 characters | yes | – | all except `doctor`, `iso_list`, `vm_list`, `init` and `iso_fetch` | VM name |
+| `iso` | `debian` or `debian-12`/`debian-13` with version and `-amd64-netinst` | no | the newest cached Debian medium | `create` | Installation media |
+| `cpus` | integer from 1 to 256 | no | `2` | `create` | Virtual CPUs |
+| `memory_mib` | integer from 512 to 1048576 | no | `4096` (4G) | `create` | Memory in MiB |
+| `disk_gib` | integer from 2 to 65536 | no | `30` | `create` | Disk in GiB |
+| `ssh_port` | integer from 1024 to 65535 | no | first free port from `2222` | `create` | SSH port forwarded on the host |
+| `user` | string, Linux login up to 32 characters | yes in `provision` | – | `provision` | Personal account in the guest |
+| `host_key_file` | absolute path | no | – | `provision` | Host public key read on the VM console |
+| `identity_file` | absolute path | no | – | `provision` | Private key used to log in to the VM |
+| `confirm_name` | string, same format as `name` | yes to apply `remove` | – | `remove` | Repeats the name to remove it |
+| `delete_disk` | boolean | no | `false` | `remove` | Also deletes the disk |
+| `dry_run` | boolean | no | `true` | writes | `true` returns the plan; `false` applies |
+| `confirm` | boolean | no | `false` | writes | The person saw the plan and confirmed |
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
 **Output.** `ok`, `edition`, `exitCode`, `dryRun` on writes and `data` with the plan (`{ dryRun, provider, action, target, steps[] }`) or the CLI result.
 
 **Effects and permissions.** The preview writes nothing and takes no lock. Applying needs `dry_run: false` and `confirm: true`; an applied `remove` also needs `confirm_name` equal to `name`, and the disk stays unless `delete_disk: true`.
@@ -602,7 +647,16 @@ Server, returns 11. None of these tools exists when the server starts with
 
 **Purpose.** Inspects and applies components of the Promovaweb pack through the `pack` commands.
 
-**Input.** `list` and `show` without fields; `install` with `components` and `backup_existing`; `update` and `remove` with `components`. Writes take `dry_run` and `confirm`.
+**Input.** `operation.action` `list` and `show` without fields; `install` with `components` and `backup_existing`; `update` and `remove` with `components`. Writes take `dry_run` and `confirm`.
+
+| Field | Type | Required | Default | Actions | Effect |
+| --- | --- | --- | --- | --- | --- |
+| `components` | array of 1 to 6 among `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux` | no | all | `install`, `update`, `remove` | Pack components |
+| `backup_existing` | boolean | no | – | `install` | Backs up and replaces files that already exist at the destination |
+| `dry_run` | boolean | no | `true` | writes | `true` returns the plan; `false` applies |
+| `confirm` | boolean | no | `false` | writes | The person saw the plan and confirmed |
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** The plan of `pack --dry-run` or the result. A blocked selection returns `ok: false` with the plan in `data`.
 
@@ -624,6 +678,16 @@ Server, returns 11. None of these tools exists when the server starts with
 
 **Input.** `operation.action` (`list`, `install`, `update`, `remove`), `id` (skill or group `promovaweb`, `recommended`; required by `install` and `remove`), `agent` (`codex`, `claude-code`, `opencode`, `antigravity-cli`; default `codex`) and `scope` (`project` or `user`; default `project`). Writes take `dry_run` and `confirm`.
 
+| Field | Type | Required | Default | Actions | Effect |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `brandfy-setup`, `companify-setup`, `termfy-init`, `herdrfy`, `astrofy-setup`, `designfy`, `discordfy`, `ebookfy-01-organizar`, `inboundfy`, `mvpfy`, `pagespeedfy-otimizar-pagina`, `specsfy-setup`, `better-accessibility`, or the groups `promovaweb` and `recommended` | yes in `install` and `remove` | every managed skill | all | Skill or group |
+| `agent` | `codex`, `claude-code`, `opencode`, `antigravity-cli` | no | `codex` | all | Agent that reads the skill |
+| `scope` | `project`, `user` | no | `project` | all | Current project or session account |
+| `dry_run` | boolean | no | `true` | writes | `true` returns the plan; `false` applies |
+| `confirm` | boolean | no | `false` | writes | The person saw the plan and confirmed |
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
 **Output.** The skills with revision and destination, or the plan and result of the operation. A failure keeps the report in `data`.
 
 **Effects and permissions.** `list` only reads. Writes go to the agent's skills folder with a receipt; a copy changed outside SetupVibe is kept.
@@ -643,6 +707,14 @@ Server, returns 11. None of these tools exists when the server starts with
 **Purpose.** Reads the Promovaweb catalog of the edition and installs one of its CLIs.
 
 **Input.** `operation.action` `list`, without fields, or `install` with the `id` of a catalog CLI and `dry_run`, `confirm`.
+
+| Field | Type | Required | Default | Actions | Effect |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`, `astrofy`, `ebookfy`, `mvpfy`, `stacksfy` | yes | – | `install` | Catalog CLI |
+| `dry_run` | boolean | no | `true` | `install` | `true` returns the plan; `false` installs |
+| `confirm` | boolean | no | `false` | `install` | The person saw the plan and confirmed |
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** `list` returns the `promovaweb` items, the distributions and the classified projects; `install` returns the plan or the result of `install`.
 

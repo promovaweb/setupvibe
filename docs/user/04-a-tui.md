@@ -1,10 +1,12 @@
 # A TUI
 
-Na primeira abertura, o menu sugere Omarchy quando encontra
-`/usr/share/omarchy`, Desktop numa sessão gráfica e Server em Linux sem
-interface gráfica. Use as setas e pressione Enter para salvar. Nas próximas
-aberturas, a TUI entra na edição salva e mostra o nome no cabeçalho. Para
-trocar, pressione `E` ou clique no nome da edição.
+Na primeira abertura, sem edição salva, o menu sugere uma edição pelo sistema:
+`windows` no Windows, `macos` no Mac, `omarchy` quando encontra
+`/usr/share/omarchy`, `desktop` numa sessão gráfica Linux, `remote` num
+Debian ou Ubuntu sem interface gráfica e `server` nos outros Linux sem
+interface. Use as setas e pressione Enter para salvar. Nas próximas aberturas,
+a TUI entra na edição salva e mostra o nome no cabeçalho. Para trocar,
+pressione `E` ou clique no nome da edição.
 
 A interface de terminal mostra o estado da máquina e os itens que faltam, além
 do progresso da instalação. Cada ação executa um comando do CLI em outro
@@ -16,13 +18,16 @@ Abra com `setupvibe` sem argumentos, num terminal interativo:
 setupvibe
 ```
 
-Fora de um terminal, o binário imprime a ajuda e sai com 2. O comando explícito
-`setupvibe desktop tui` sem TTY sai com 8, `NO_TTY`.
+Para abrir direto numa edição, passe o prefixo: `setupvibe remote tui` ou só
+`setupvibe remote` num terminal interativo. Fora de um terminal, o binário
+imprime a ajuda e sai com 2. O comando explícito `setupvibe <edição> tui` sem
+TTY sai com 8, `NO_TTY`.
 
 ## Início
 
-A TUI não tem abas. Ela abre no **Início**, um painel com sete cartões, um por
-módulo. Acima dos cartões fica o próximo passo recomendado: migrar uma máquina
+A TUI não tem abas. Ela abre no **Início**, um painel com um cartão por módulo:
+sete em todas as edições e um oitavo nas edições que administram máquinas
+virtuais. Acima dos cartões fica o próximo passo recomendado: migrar uma máquina
 do SetupVibe 1, concluir o `init`, corrigir item com falha, atualizar versões ou
 instalar o que falta. Um clique no passo abre o módulo onde ele se resolve.
 
@@ -35,11 +40,14 @@ instalar o que falta. Um clique no passo abre o módulo onde ele se resolve.
 | Tailscale | estado, IP, tailnet e máquinas online, a cada 15 segundos |
 | Máquina | CPU, RAM, disco, carga, rede e histórico de CPU ao vivo |
 | Sobre | versão, edição, sistema detectado e aviso de versão nova |
+| WSL (cartão 8, edições `windows` e `wsl`) | distros do host, com contagem de ativas e paradas e até cinco nomes |
+| QEMU (cartão 8, edição `omarchy`) | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes |
 
 ![Tela Início da edição Desktop com os sete módulos e o próximo passo](../images/tui/desktop-inicio.png)
 
 Depois de uma mudança feita no CLI, use `u` para reler o estado. As teclas `1`
-a `7` abrem o módulo correspondente a partir de qualquer tela.
+a `7`, e `8` quando a edição tem o cartão WSL ou QEMU, abrem o módulo
+correspondente a partir de qualquer tela.
 
 ## Cabeçalho, rodapé e idioma
 
@@ -48,6 +56,8 @@ detectado. A mesma faixa traz o selo do produto, o seletor `PT · EN` e o relóg
 No rodapé, as teclas do módulo aparecem separadas das globais. Use `?` para
 consultar a lista completa ou `q` para sair. Esses dois controles permanecem
 visíveis quando o terminal fica estreito e as últimas teclas deixam de caber.
+
+![Escolha de edição aberta com a tecla E, com a edição Desktop sugerida](../images/tui/desktop-edicao.png)
 
 `L` alterna o idioma e grava em `tui.language`. `T` alterna entre as paletas
 `night`, `day` e `terminal`, grava em `tui.theme` e pode ser acionado pelo ícone
@@ -58,15 +68,18 @@ próximas execuções.
 
 | Tecla | Ação |
 | --- | --- |
-| `1` a `7` | abre o módulo do número |
+| `1` a `7` (`8` com WSL ou QEMU) | abre o módulo do número |
 | `←` `→` `↑` `↓` | move entre os cartões do Início |
 | `Enter` ou `espaço` | abre o cartão selecionado |
+| `E` | troca a edição salva |
 | `Esc` ou `Backspace` | volta ao Início; no Início, sai |
 | `L` | troca o idioma |
 | `T` | troca o tema |
 | `u` | relê o estado |
 | `?` | mostra ou esconde a ajuda |
 | `q` ou `Ctrl+C` | sai |
+
+![Ajuda aberta no Início da edição Desktop, com as teclas globais](../images/tui/desktop-inicio-ajuda.png)
 
 Dentro de um módulo, `Esc` e o botão **← Voltar** retornam ao Início. O rodapé é
 clicável: cada tecla exibida também funciona como botão.
@@ -135,7 +148,7 @@ Esc fecha o modal.
 
 ## Doctor e Logs
 
-O módulo Doctor agrupa os mesmos achados do `setupvibe desktop doctor`: problemas,
+O módulo Doctor agrupa os mesmos achados do `setupvibe <edição> doctor`: problemas,
 avisos e itens aprovados, cada um com o comando que resolve. `f` aplica as
 correções seguras (pastas, modo da pasta de estado e bloco do shell) e deixa as
 demais para você decidir. Um `[f]` ao lado do comando indica que a correção é
@@ -171,6 +184,56 @@ leitura nova.
 
 ![Máquina Desktop com os medidores de CPU, memória e disco](../images/tui/desktop-maquina.png)
 
+## WSL e QEMU
+
+As edições `windows` e `wsl` têm o módulo **WSL**, com as distros do
+Windows. A edição `omarchy` tem o módulo **QEMU**, com as máquinas virtuais
+Debian. As duas telas têm o mesmo desenho e executam os mesmos commands do CLI
+(`setupvibe wsl distro ...` e `setupvibe omarchy qemu ...`).
+
+![Tela WSL da edição Windows: lista à esquerda e detalhes da instância selecionada](../images/tui/windows-wsl.png)
+
+![Tela QEMU da edição Omarchy: lista à esquerda e detalhes da instância selecionada](../images/tui/omarchy-qemu.png)
+
+A linha de estado mostra o host: no Windows, a virtualização e o WSL; no
+Omarchy, o KVM, as ferramentas que faltam ou o `init` que prepara a máquina.
+Abaixo ficam dois painéis. À esquerda, as instâncias, cada uma com nome e
+estado (`● ativa`, `○ parada`). À direita, os detalhes da instância
+escolhida.
+
+![Tela QEMU da edição Omarchy com permissão insuficiente](../images/tui/omarchy-qemu-erro.png)
+
+| Tecla | Ação |
+| --- | --- |
+| `↑` `↓`, `j` `k` | escolhe a instância ou a ação |
+| `Tab` | alterna entre a lista de instâncias e as ações |
+| `Enter` | abre as ações da instância ou a ação escolhida |
+| `/` | filtra as instâncias pelo nome |
+| `u` | relê a lista |
+| `s` | no plano, confirma a ação |
+| `Esc`, `n` | no plano, cancela sem executar nada |
+| `PgUp` `PgDn` | rola o painel de detalhes |
+
+No WSL, as ações de uma distro são ver o estado, iniciar, parar, abrir o shell,
+preparar a Remote, exportar e remover. As ações do host são diagnosticar,
+preparar o WSL 2, listar as imagens online, instalar ou adotar o Debian e
+importar uma distro exportada. No QEMU, as ações de uma VM são ver o estado,
+iniciar, parar, abrir o console, preparar a Remote, ejetar a ISO, remover a VM
+e remover a VM com o disco, seguidas de diagnosticar, preparar o host, listar e
+obter a ISO Debian e criar uma VM.
+
+![Confirmação da remoção na tela WSL da edição Windows, com o aviso e --confirm](../images/tui/windows-wsl-confirmacao.png)
+
+As leituras rodam na hora. Uma ação que muda a máquina pede os campos que
+faltam, como o usuário Linux do convidado ou o arquivo de exportação, e mostra
+o **plano** com os passos reais do `--dry-run` e o comando equivalente. Com
+`s`, a ação executa e o painel mostra o progresso com o tempo decorrido; ao
+terminar, mostra o resultado e relê a lista. O shell do WSL e o console do QEMU
+suspendem a TUI e voltam a ela quando você sai. Remover uma distro apaga os
+dados dela, e a tela avisa para exportar antes.
+
+![Formulário Criar VM na tela QEMU da edição Omarchy, campo 1 de 5](../images/tui/omarchy-qemu-criar.png)
+
 ## Tema, ícones e mouse
 
 A paleta `terminal` usa as cores ANSI do seu terminal. O SetupVibe também oferece
@@ -179,7 +242,7 @@ cores têm nome de papel (`accent`, `textDim`, `border`), então a troca de pale
 não muda as telas. A escolha fica em `tui.theme`.
 
 Os ícones vêm da Nerd Font, instalada pelo SetupVibe. Num terminal sem a fonte,
-desligue com `setupvibe desktop config set tui.icons false` ou `SETUPVIBE_ICONS=0`: a
+desligue com `setupvibe remote config set tui.icons false` ou `SETUPVIBE_ICONS=0`: a
 interface usa símbolos que dispensam a Nerd Font.
 
 ![Consulta de tui.theme com o valor terminal](../images/cli/desktop-config.png)
@@ -195,12 +258,15 @@ A TUI abre no Início, ou no módulo de `tui.initialTab`. A option `--tab` tem
 prioridade:
 
 ```bash
-setupvibe --tab inventory
-setupvibe desktop config set tui.initialTab logs
+setupvibe remote tui --tab inventory
+setupvibe windows tui --tab wsl
+setupvibe omarchy config set tui.initialTab qemu
 ```
 
 Os valores são `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`,
-`machine` e `about`. O nome `tab` ficou do modelo antigo por compatibilidade:
+`machine` e `about`, mais `wsl` nas edições `windows` e `wsl` e `qemu` na
+`omarchy`. A option `--tab` aceita só os valores da edição. Em `tui.initialTab`,
+`wsl` e `qemu` gravados numa edição sem o módulo abrem o Início. O nome `tab` ficou do modelo antigo por compatibilidade:
 `tui.initialTab` e `--tab` continuam com esse nome, mas a interface não tem
 abas.
 

@@ -129,8 +129,8 @@ padrão do schema.
 ```bash
 {{bin}} config path
 {{bin}} config schema --json
-{{bin}} config export selecao.json
-{{bin}} config import selecao.json --dry-run
+{{bin}} config export selection.json
+{{bin}} config import selection.json --dry-run
 {{bin}} config list
 ```
 
@@ -257,6 +257,24 @@ tool MCP.
 | `SETUPVIBE_VERBOSE` | `1` mostra a saída completa de cada comando, igual a `--verbose` |
 | `NODE_EXTRA_CA_CERTS` | definida pelo binário a partir de `SETUPVIBE_CA_FILE`; não precisa preencher |
 | `MISE_CACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR`, `HOMEBREW_CACHE` | definidas pelo binário a partir de `SETUPVIBE_CACHE_DIR` |
+
+### Cofre de credenciais
+
+| Variável | Efeito |
+| --- | --- |
+| `SETUPVIBE_MASTER_KEY` | master key do cofre, com 64 caracteres hexadecimais; quando definida, `master.key` é ignorado e `credentials rotate-key --from-env` usa o valor como chave nova; o log mascara |
+
+### Instalador
+
+O `install.sh` lê estas variáveis antes de baixar o binário.
+
+| Variável | Efeito |
+| --- | --- |
+| `SETUPVIBE_EDITION` | edição repassada ao binário instalado: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`; uma edição no primeiro argumento vale mais |
+| `SETUPVIBE_CHANNEL` | canal lido em `version.json`: `stable` (padrão) ou `beta` |
+| `SETUPVIBE_VERSION` | versão exata a baixar, no lugar da versão do canal |
+| `SETUPVIBE_INSTALL_DIR` | pasta do binário; o padrão é `~/.local/bin`, ou `/usr/local/bin` como root |
+| `SETUPVIBE_INSTALL_DRY_RUN` | `1` imprime a versão, as URLs e o destino e sai sem baixar |
 
 ### Respostas do `auto`
 

@@ -4,6 +4,37 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.47] - 2026-12-06
+
+Documentação oficial das sete edições, com cobertura de 100% (spec 0025).
+
+### Documentação
+
+- Referência completa de `macos`, `windows` e `wsl` em `platforms/<edição>/docs/`, com os oito tópicos em pt-BR e em inglês, embutida no binário: `setupvibe <edição> --skill [topic]` e `docs` passam a imprimir os manuais inteiros, no lugar de um parágrafo.
+- Manuais de `remote`, `omarchy`, `desktop` e `server` revisados command por command: tabelas de parâmetros com as sete edições, exit codes com nome e número em cada recusa, uma seção por tool do MCP com cada campo de entrada, e as variáveis `SETUPVIBE_*`.
+- `docs/README.md` é a porta de entrada: a gramática `setupvibe [edição] <command> [subcommand] [argumentos] [options]`, como a edição é resolvida quando omitida e onde está cada parte.
+- Mapa `docs/comandos.md` com a disponibilidade dos 105 caminhos de command nas sete edições, `docs/edicoes.md` e um guia por edição, incluindo macOS, Windows e WSL.
+- Guia do usuário atualizado para as sete edições.
+- 358 prints gerados por `bun run screenshots`: as telas da TUI das sete edições nos dois idiomas, inseridas nos manuais, nos guias e no guia do usuário.
+
+### Ferramentas
+
+- `bun run docs:coverage` mede a cobertura por edição e idioma (commands, argumentos, options, exit codes, chaves, variáveis, tools, telas, teclas e paridade entre idiomas) e sai com 1 abaixo de 100%.
+- `screenshots-fresh.test.ts` falha quando uma tela muda e o print não é regenerado.
+- Skill `setupvibe-docs`, com a arquitetura, o modelo de seção e o fluxo de atualização.
+
+### Corrigido
+
+- A mensagem do exit code 15 cita as sete edições.
+- A descrição de `tailscale` na Remote está em inglês, como o resto do CLI.
+- A descrição de `completion` cita o PowerShell.
+
+### Validação
+
+- Cobertura de 100% nas sete edições e nos dois idiomas. Os manuais descrevem o comportamento atual, inclusive o que as edições nativas herdam da Desktop sem efeito; a correção fica para a spec 0026.
+
+---
+
 ## [v2.0.0-dev.46] - 2026-12-06
 
 Lotes 4b, 5 e 6 do pull request #65 (spec 0023). Com eles, todo o conteúdo da branch `feat/edicoes-nativas` está na `v2`.

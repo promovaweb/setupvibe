@@ -1,23 +1,22 @@
 # MCP
 
-Passe `edition` como parâmetro da ferramenta com o valor `desktop`,
-`server` ou `omarchy`. Sem o parâmetro, o servidor usa a edição salva pelo
+Toda tool aceita o campo opcional `edition`, com `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`; as tools da edição aceitam só as edições que as registram. Sem o parâmetro, o servidor usa a edição salva pelo
 usuário. Para fixar a edição padrão da conexão, inicie com
-`setupvibe server mcp` ou com o prefixo da edição desejada. Ferramentas que
+`setupvibe omarchy mcp` ou com o prefixo da edição desejada. Ferramentas que
 precisam de um inventário retornam código 15 quando nenhuma edição foi
-selecionada. No Windows e no macOS, a Desktop entra sem pedido. Os recursos de
+selecionada. Sem edição salva, o Windows usa a edição `windows` e o macOS usa a `macos`. Os recursos de
 inventário e documentação usam a edição padrão.
 
 Para executar `install` ou `update` com Server em um Linux com sessão
 gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 ```json
-{ "name": "check", "arguments": { "edition": "desktop", "items": ["php"] } }
+{ "name": "check", "arguments": { "edition": "omarchy", "items": ["php"] } }
 ```
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-O servidor expõe 20 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
+Na Omarchy, o servidor expõe 24 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` e `migrate` também exigem `confirm: true`.
 
 ## Como o servidor responde
 
@@ -91,7 +90,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** `bin`, `title`, `version`, `description`, `author`, `site`, `repository`, `license`, `executable`, `runtime`, `platform`, `system`, `pid`, `dataDir` e `credits`, uma lista com `name`, `role` e `url`.
 
@@ -113,7 +112,7 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** `codes`, uma lista com `code`, `name` e `description` de cada código, em ordem.
 
@@ -139,6 +138,8 @@ Nenhum. A tool não recebe argumento.
 | --- | --- | --- | --- | --- |
 | `topic` | string | não | tudo | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` ou `reference` |
 
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
 **Saída.** Markdown em `content[0].text`. A tool não devolve `structuredContent`.
 
 **Efeitos e permissões.** Só leitura. A documentação já está compilada no binário, então a resposta sai sem rede.
@@ -159,7 +160,7 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** `file` (caminho), `values` (key achatada para o valor efetivo) e `schema`, uma lista com `key`, `type`, `default`, `values` quando enum e `description`.
 
@@ -185,6 +186,8 @@ Nenhum. A tool não recebe argumento.
 | --- | --- | --- | --- | --- |
 | `key` | string | sim | nenhum | Key em notação de ponto, como `output.format`; mínimo de 1 caractere |
 
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
 **Saída.** `key`, `value` e `exists`. Quando a key não existe, `value` é `null` e `exists` é `false`.
 
 **Efeitos e permissões.** Só leitura. Não cria o arquivo e não altera a key.
@@ -205,7 +208,7 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** `file`, `exists`, `masterKeySource` (`env`, `file` ou `none`), `count` e `names`, uma lista de nomes.
 
@@ -227,7 +230,7 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** Envelope do CLI com `data.edition`, `system`, `id`, `name`, `version`, `arch`, `wsl`, `headless`, `publicIp`, `variant`, `distro` quando houver e `setupvibe1`, com `found`, `edition` e `traces`.
 
@@ -253,6 +256,8 @@ Nenhum. A tool não recebe argumento.
 | --- | --- | --- | --- | --- |
 | `category` | string | não | todas | Id de uma categoria, como `ai`, `languages` ou `security` |
 
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
 **Saída.** Envelope com `data.system` e `data.items`, cada item com `id`, `name`, `category`, `version`, `default`, `status` e `elsewhere` quando o comando vem de outro gerenciador.
 
 **Efeitos e permissões.** Só leitura. Não instala, não remove e não altera `selection.json`.
@@ -276,6 +281,8 @@ Nenhum. A tool não recebe argumento.
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
 | `items` | array de string | não | a seleção | Ids de itens, cada um no formato `[a-z0-9][a-z0-9-]*` |
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** Envelope com `data.system` e `data.results`, cada resultado com `id`, `status` (`ok` ou `fail`), `output` e `expected` quando o item declara a versão esperada.
 
@@ -303,6 +310,9 @@ Nenhum. A tool não recebe argumento.
 | `dry_run` | boolean | não | `true` | `true` devolve o plano; `false` instala |
 | `force` | boolean | não | `false` | `true` reinstala itens que já passam no check |
 | `external` | boolean | não | `false` | Na Omarchy, o valor `true` retorna 2. |
+| `confirm_security` | boolean | não | – | Repassa `--confirm-security`. Só tem efeito na Server; na Omarchy é aceito e ignorado |
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** Envelope com `data.dryRun` e `data.steps` (id, description, commands, action) no plano, ou `data.results` e `data.log` na execução real. Sem `init`, devolve `data.init: false`.
 
@@ -333,6 +343,8 @@ Nenhum. A tool não recebe argumento.
 | `force` | boolean | não | `false` | Remove mesmo quando outro item selecionado exige o item, ou quando o `init` encontrou o item já instalado |
 | `external` | boolean | não | `false` | Na Omarchy, o valor `true` retorna 2. |
 
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
 **Saída.** Envelope com `data.steps` no plano ou `data.results` na execução real. A recusa local devolve `{ exitCode: 2, ok: false, error }`.
 
 **Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `false` e `confirm: true`, remove o que foi instalado pelo SetupVibe, atualiza `selection.json` e grava o log; com `force`, remove item adotado ou exigido por outro selecionado.
@@ -356,6 +368,9 @@ Nenhum. A tool não recebe argumento.
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano; `false` atualiza |
+| `confirm_security` | boolean | não | – | Repassa `--confirm-security`. Só tem efeito na Server; na Omarchy é aceito e ignorado |
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** Envelope com `data.steps` no plano ou `data.results` na execução real, mais `data.outdated`, com `id`, `from` e `to` de cada item.
 
@@ -377,7 +392,7 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** `ok` e `findings`, cada achado com `id`, `level` (`ok`, `warn` ou `fail`), `text`, `fix` quando existe, `safe` quando o `doctor --fix` aplica e `params` com os valores usados no texto.
 
@@ -399,7 +414,7 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** Envelope com `data.ok`, `data.runtime` (cada check com `name`, `status` e `detail`) e `data.findings`, como na tool `health`.
 
@@ -421,7 +436,7 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** Envelope com `data.markdown`, o mesmo texto de `{{bin}} report`: binário, sistema, init, doctor, itens selecionados, apps externos, última execução e os eventos finais do log.
 
@@ -445,7 +460,12 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `user` | string | não | – | Repassa `--user`. A Omarchy não tem essa option e recusa com 2 |
+| `ssh_key` | string | não | – | Repassa `--ssh-key`. A Omarchy não tem essa option e recusa com 2 |
+| `nopasswd` | boolean | não | – | Repassa `--nopasswd`. A Omarchy não tem essa option e recusa com 2 |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano e as checagens; `false` instala |
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** Envelope com `data.checks` e `data.steps` no plano, ou `data.results` na execução real. O sucesso grava o registro do `init` em `config.json`.
 
@@ -473,6 +493,8 @@ Nenhum. A tool não recebe argumento.
 | `confirm` | boolean | não | `false` | A pessoa confirmou a migração; obrigatório com `dry_run: false` |
 | `remove_legacy` | array de enum | não | nenhum | `go`, `rbenv`, `npm-global`, `nodesource` ou `all`, para a execução real |
 
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
 **Saída.** Envelope com `data.v1`, `data.moved` (linhas por arquivo), `data.removeLegacy`, `data.keptLegacy`, `data.steps` no plano, ou `data.results` na execução real.
 
 **Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `false` e `confirm: true`, copia os arquivos para `backups/`, move as linhas pessoais para os `.local`, grava os blocos, pode remover duplicidades e grava `migratedFromV1` em `config.json`.
@@ -497,6 +519,8 @@ Nenhum. A tool não recebe argumento.
 | --- | --- | --- | --- | --- |
 | `run` | string | não | a execução mais nova | Nome do arquivo de log devolvido em `runs` |
 
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
 **Saída.** `ok`, `runs` (mais nova primeiro), `run` (o escolhido ou `null`), `events` com `time`, `item`, `action`, `status` e `message`, e `failed`, a contagem de eventos com falha.
 
 **Efeitos e permissões.** Só leitura. Não apaga nem escreve log.
@@ -517,7 +541,7 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** `ok: true`, `installed`, `state`, `version`, `authUrl` quando precisa de login, `tailnet`, `self`, `health`, `peers`, `exitNodeInUse`, `serve` e `error` quando a leitura falha.
 
@@ -542,6 +566,8 @@ Nenhum. A tool não recebe argumento.
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
 | `processes` | inteiro | não | `8` | Quantos processos devolver, de 0 a 50 |
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** `ok: true`, `info` (hostname, kernel, arquitetura, modelo e núcleos de CPU, carga, memória, swap, tempo ligado, discos e interfaces) e `live` (cpu, perCore, memUsed, memTotal, swapUsed, swapTotal, load, net, disks, temps, processes, processCount e uptimeSec).
 
@@ -584,6 +610,24 @@ Nenhuma dessas tools existe quando o servidor sobe com `desktop` ou `server`.
 | `provision` | `name`, `user`, `host_key_file`, `identity_file` | `--dry-run` |
 | `remove` | `name`, `confirm_name`, `delete_disk` | `--dry-run` |
 
+| Campo | Tipo | Obrigatório | Padrão | Ações | Efeito |
+| --- | --- | --- | --- | --- | --- |
+| `name` | string, letra ou dígito seguido de letras, dígitos, `_` ou `-`, até 40 caracteres | sim | – | todas, menos `doctor`, `iso_list`, `vm_list`, `init` e `iso_fetch` | Nome da VM |
+| `iso` | `debian` ou `debian-12`/`debian-13` com versão e `-amd64-netinst` | não | a mídia Debian mais nova do cache | `create` | Mídia de instalação |
+| `cpus` | inteiro de 1 a 256 | não | `2` | `create` | CPUs virtuais |
+| `memory_mib` | inteiro de 512 a 1048576 | não | `4096` (4G) | `create` | Memória em MiB |
+| `disk_gib` | inteiro de 2 a 65536 | não | `30` | `create` | Disco em GiB |
+| `ssh_port` | inteiro de 1024 a 65535 | não | primeira porta livre a partir de `2222` | `create` | Porta do SSH encaminhada no host |
+| `user` | string, login Linux de até 32 caracteres | sim em `provision` | – | `provision` | Conta pessoal no convidado |
+| `host_key_file` | caminho absoluto | não | – | `provision` | Chave pública de host lida no console da VM |
+| `identity_file` | caminho absoluto | não | – | `provision` | Chave privada usada para entrar na VM |
+| `confirm_name` | string, mesmo formato de `name` | sim para aplicar `remove` | – | `remove` | Repete o nome para remover |
+| `delete_disk` | boolean | não | `false` | `remove` | Apaga também o disco |
+| `dry_run` | boolean | não | `true` | escritas | `true` devolve o plano; `false` aplica |
+| `confirm` | boolean | não | `false` | escritas | A pessoa viu o plano e confirmou |
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
 **Saída.** `ok`, `edition`, `exitCode`, `dryRun` nas escritas e `data` com o plano (`{ dryRun, provider, action, target, steps[] }`) ou o resultado do CLI.
 
 **Efeitos e permissões.** A prévia não grava nada nem toma a trava. Aplicar exige `dry_run: false` e `confirm: true`; `remove` aplicado exige ainda `confirm_name` igual a `name`, e o disco fica, salvo com `delete_disk: true`.
@@ -602,7 +646,16 @@ Nenhuma dessas tools existe quando o servidor sobe com `desktop` ou `server`.
 
 **Finalidade.** Consulta e aplica componentes do pack Promovaweb pelos commands `pack`.
 
-**Entrada.** `list` e `show` sem campos; `install` com `components` e `backup_existing`; `update` e `remove` com `components`. As escritas recebem `dry_run` e `confirm`.
+**Entrada.** `operation.action` `list` e `show` sem campos; `install` com `components` e `backup_existing`; `update` e `remove` com `components`. As escritas recebem `dry_run` e `confirm`.
+
+| Campo | Tipo | Obrigatório | Padrão | Ações | Efeito |
+| --- | --- | --- | --- | --- | --- |
+| `components` | array de 1 a 6 entre `shortcuts`, `portal`, `theme`, `wallpaper`, `plugin`, `tmux` | não | todos | `install`, `update`, `remove` | Componentes do pack |
+| `backup_existing` | boolean | não | – | `install` | Guarda e substitui arquivos que já existem no destino |
+| `dry_run` | boolean | não | `true` | escritas | `true` devolve o plano; `false` aplica |
+| `confirm` | boolean | não | `false` | escritas | A pessoa viu o plano e confirmou |
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** O plano do `pack --dry-run` ou o resultado. Uma seleção bloqueada volta com `ok: false` e o plano em `data`.
 
@@ -624,6 +677,16 @@ Nenhuma dessas tools existe quando o servidor sobe com `desktop` ou `server`.
 
 **Entrada.** `operation.action` (`list`, `install`, `update`, `remove`), `id` (skill ou grupo `promovaweb`, `recommended`; obrigatório em `install` e `remove`), `agent` (`codex`, `claude-code`, `opencode`, `antigravity-cli`; padrão `codex`) e `scope` (`project` ou `user`; padrão `project`). As escritas recebem `dry_run` e `confirm`.
 
+| Campo | Tipo | Obrigatório | Padrão | Ações | Efeito |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `brandfy-setup`, `companify-setup`, `termfy-init`, `herdrfy`, `astrofy-setup`, `designfy`, `discordfy`, `ebookfy-01-organizar`, `inboundfy`, `mvpfy`, `pagespeedfy-otimizar-pagina`, `specsfy-setup`, `better-accessibility`, ou os grupos `promovaweb` e `recommended` | sim em `install` e `remove` | todas as gerenciadas | todas | Skill ou grupo |
+| `agent` | `codex`, `claude-code`, `opencode`, `antigravity-cli` | não | `codex` | todas | Agente que lê a skill |
+| `scope` | `project`, `user` | não | `project` | todas | Projeto atual ou conta da sessão |
+| `dry_run` | boolean | não | `true` | escritas | `true` devolve o plano; `false` aplica |
+| `confirm` | boolean | não | `false` | escritas | A pessoa viu o plano e confirmou |
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
 **Saída.** A lista de skills com revisão e destino, ou o plano e o resultado da operação. Uma falha mantém o relatório em `data`.
 
 **Efeitos e permissões.** `list` só lê. As escritas gravam na pasta de skills do agente, com recibo; uma cópia alterada fora do SetupVibe é preservada.
@@ -643,6 +706,14 @@ Nenhuma dessas tools existe quando o servidor sobe com `desktop` ou `server`.
 **Finalidade.** Consulta o catálogo Promovaweb da edição e instala um CLI dele.
 
 **Entrada.** `operation.action` `list`, sem campos, ou `install` com o `id` de um CLI do catálogo e `dry_run`, `confirm`.
+
+| Campo | Tipo | Obrigatório | Padrão | Ações | Efeito |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`, `astrofy`, `ebookfy`, `mvpfy`, `stacksfy` | sim | – | `install` | CLI do catálogo |
+| `dry_run` | boolean | não | `true` | `install` | `true` devolve o plano; `false` instala |
+| `confirm` | boolean | não | `false` | `install` | A pessoa viu o plano e confirmou |
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
 **Saída.** `list` devolve os itens da categoria `promovaweb`, as distribuições e os projetos classificados; `install` devolve o plano ou o resultado do `install`.
 

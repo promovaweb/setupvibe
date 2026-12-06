@@ -1,12 +1,22 @@
 # SetupVibe 2 commands
 
-Put the edition first. Save your preference with `setupvibe edition set <edition>` to omit it on later runs.
+Put the edition first: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`. Save your preference with `setupvibe edition set <edition>` to omit it on later runs.
 
 ```bash
-setupvibe <edition> <command> [subcommand] [arguments] [options]
+setupvibe [edition] <command> [subcommand] [arguments] [options]
 ```
 
-Pass values as `--name value` or `--name=value`. Put `--` before positional arguments that start with a hyphen. A group invoked without a subcommand prints help and exits with 2. Explicit `--help` exits with 0. Both `edition` and `mcp` can also run on their own.
+The command line follows this order:
+
+1. **edition**: the edition that registers the command. Without it, the binary uses the edition saved with `edition set`. Without a saved edition, the command is refused with code 15.
+2. **command**: the top-level action, such as `tui`, `install` or `distro`.
+3. **subcommand**: the action inside a group, such as `distro list` or `config get`. A group invoked without a subcommand prints help and exits with 2.
+4. **arguments**: positional values, in the order of the command syntax. Put `--` before an argument that starts with a hyphen.
+5. **options**: named values, such as `--dry-run` or `--tab inventory`. Pass them as `--name value` or `--name=value`.
+
+Explicit `--help` exits with 0. Both `edition` and `mcp` also run their own actions.
+
+Each section below says in which editions the path exists. The same word can do different things in different editions, such as `list` on WSL and `list` on Windows: the reference of each edition, in `<edition>/docs/en/cli.md`, is the source of the full text.
 
 ## Global options
 
@@ -16,111 +26,126 @@ The six options below work before or after any command. `--lang` belongs to `doc
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--help` | `-h` | flag | `false` | no | D, S, O, R | Show help for the current command and exit with code 0. |
-| `--version` | `-V` | flag | `false` | no | D, S, O, R | Print the version and exit with code 0. |
-| `--json` | – | flag | `output.format` / `text` | no | D, S, O, R | Return JSON output with the envelope { ok, command, data } or { ok, command, error }. Errors are JSON too. |
-| `--skill` `[topic]` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all topics if used alone | no | D, S, O, R | Print the full documentation embedded in the binary, written for AI agents. With a topic, print only that section. |
-| `--opencli` | – | flag | `false` | no | D, S, O, R | Print the OpenCLI description (JSON) of the whole command tree. |
-| `--no-color` | – | flag | `NO_COLOR` | no | D, S, O, R | Disable ANSI colors in text output. Same as `NO_COLOR=1`. |
+| `--help` | `-h` | flag | `false` | no | R, M, W, L, O, D, S | Show help for the current command and exit with code 0. |
+| `--version` | `-V` | flag | `false` | no | R, M, W, L, O, D, S | Print the version and exit with code 0. |
+| `--json` | – | flag | `output.format` / `text` | no | R, M, W, L, O, D, S | Return JSON output with the envelope { ok, command, data } or { ok, command, error }. Errors are JSON too. |
+| `--skill` `[topic]` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all topics if used alone | no | R, M, W, L, O, D, S | Print the full documentation embedded in the binary, written for AI agents. With a topic, print only that section. |
+| `--opencli` | – | flag | `false` | no | R, M, W, L, O, D, S | Print the OpenCLI description (JSON) of the whole command tree. |
+| `--no-color` | – | flag | `NO_COLOR` | no | R, M, W, L, O, D, S | Disable ANSI colors in text output. Same as `NO_COLOR=1`. |
 
 ## Availability by edition
 
-D = Desktop, S = Server, O = Omarchy, R = Remote. A check mark means the edition registers that path.
+R = Remote, M = macOS, W = Windows, L = WSL, O = Omarchy, D = Desktop, S = Server. A check mark means the edition registers that path. Columns follow the order R, M, W, L, O, D and S.
 
-| Command | D | S | O | R |
-| --- | --- | --- | --- | --- |
-| [`edition`](#edition) | ✓ | ✓ | ✓ | ✓ |
-| [`edition set`](#edition-set) | ✓ | ✓ | ✓ | ✓ |
-| [`tui`](#tui) | ✓ | ✓ | ✓ | ✓ |
-| [`system`](#system) | ✓ | ✓ | ✓ | ✓ |
-| [`init`](#init) | ✓ | ✓ | ✓ | ✓ |
-| [`auto`](#auto) | ✓ | ✓ | ✓ | ✓ |
-| [`list`](#list) | ✓ | ✓ | ✓ | ✓ |
-| [`install`](#install) | ✓ | ✓ | ✓ | ✓ |
-| [`remove`](#remove) | ✓ | ✓ | ✓ | ✓ |
-| [`update`](#update) | ✓ | ✓ | ✓ | ✓ |
-| [`check`](#check) | ✓ | ✓ | ✓ | ✓ |
-| [`shell`](#shell) | ✓ | ✓ | ✓ | ✓ |
-| [`shell apply`](#shell-apply) | ✓ | ✓ | ✓ | ✓ |
-| [`shell remove`](#shell-remove) | ✓ | ✓ | ✓ | ✓ |
-| [`migrate`](#migrate) | ✓ | ✓ | – | ✓ |
-| [`upgrade`](#upgrade) | ✓ | ✓ | ✓ | ✓ |
-| [`skill`](#skill) | ✓ | ✓ | ✓ | ✓ |
-| [`skill list`](#skill-list) | – | – | ✓ | ✓ |
-| [`skill install`](#skill-install) | – | – | ✓ | ✓ |
-| [`skill update`](#skill-update) | – | – | ✓ | ✓ |
-| [`skill remove`](#skill-remove) | – | – | ✓ | ✓ |
-| [`skill vercel`](#skill-vercel) | – | – | ✓ | ✓ |
-| [`report`](#report) | ✓ | ✓ | ✓ | ✓ |
-| [`self`](#self) | ✓ | ✓ | ✓ | ✓ |
-| [`self uninstall`](#self-uninstall) | ✓ | ✓ | ✓ | ✓ |
-| [`ssh`](#ssh) | ✓ | ✓ | ✓ | ✓ |
-| [`ssh copy-id`](#ssh-copy-id) | ✓ | ✓ | ✓ | ✓ |
-| [`qemu`](#qemu) | – | – | ✓ | – |
-| [`qemu doctor`](#qemu-doctor) | – | – | ✓ | – |
-| [`qemu init`](#qemu-init) | – | – | ✓ | – |
-| [`qemu iso`](#qemu-iso) | – | – | ✓ | – |
-| [`qemu iso list`](#qemu-iso-list) | – | – | ✓ | – |
-| [`qemu iso fetch`](#qemu-iso-fetch) | – | – | ✓ | – |
-| [`qemu vm`](#qemu-vm) | – | – | ✓ | – |
-| [`qemu vm list`](#qemu-vm-list) | – | – | ✓ | – |
-| [`qemu vm status`](#qemu-vm-status) | – | – | ✓ | – |
-| [`qemu vm create`](#qemu-vm-create) | – | – | ✓ | – |
-| [`qemu vm start`](#qemu-vm-start) | – | – | ✓ | – |
-| [`qemu vm stop`](#qemu-vm-stop) | – | – | ✓ | – |
-| [`qemu vm eject`](#qemu-vm-eject) | – | – | ✓ | – |
-| [`qemu vm console`](#qemu-vm-console) | – | – | ✓ | – |
-| [`qemu vm provision`](#qemu-vm-provision) | – | – | ✓ | – |
-| [`qemu vm remove`](#qemu-vm-remove) | – | – | ✓ | – |
-| [`pack`](#pack) | – | – | ✓ | – |
-| [`pack list`](#pack-list) | – | – | ✓ | – |
-| [`pack show`](#pack-show) | – | – | ✓ | – |
-| [`pack install`](#pack-install) | – | – | ✓ | – |
-| [`pack update`](#pack-update) | – | – | ✓ | – |
-| [`pack remove`](#pack-remove) | – | – | ✓ | – |
-| [`user`](#user) | ✓ | ✓ | ✓ | ✓ |
-| [`user list`](#user-list) | ✓ | ✓ | ✓ | ✓ |
-| [`user create`](#user-create) | ✓ | ✓ | ✓ | ✓ |
-| [`user sudo`](#user-sudo) | ✓ | ✓ | ✓ | ✓ |
-| [`user nopasswd`](#user-nopasswd) | ✓ | ✓ | ✓ | ✓ |
-| [`security`](#security) | ✓ | ✓ | – | – |
-| [`security apply`](#security-apply) | ✓ | ✓ | – | – |
-| [`security remove`](#security-remove) | ✓ | ✓ | – | – |
-| [`about`](#about) | ✓ | ✓ | ✓ | ✓ |
-| [`config`](#config) | ✓ | ✓ | ✓ | ✓ |
-| [`config list`](#config-list) | ✓ | ✓ | ✓ | ✓ |
-| [`config get`](#config-get) | ✓ | ✓ | ✓ | ✓ |
-| [`config set`](#config-set) | ✓ | ✓ | ✓ | ✓ |
-| [`config unset`](#config-unset) | ✓ | ✓ | ✓ | ✓ |
-| [`config path`](#config-path) | ✓ | ✓ | ✓ | ✓ |
-| [`config schema`](#config-schema) | ✓ | ✓ | ✓ | ✓ |
-| [`config export`](#config-export) | ✓ | ✓ | ✓ | ✓ |
-| [`config import`](#config-import) | ✓ | ✓ | ✓ | ✓ |
-| [`credentials`](#credentials) | ✓ | ✓ | ✓ | ✓ |
-| [`credentials set`](#credentials-set) | ✓ | ✓ | ✓ | ✓ |
-| [`credentials get`](#credentials-get) | ✓ | ✓ | ✓ | ✓ |
-| [`credentials list`](#credentials-list) | ✓ | ✓ | ✓ | ✓ |
-| [`credentials remove`](#credentials-remove) | ✓ | ✓ | ✓ | ✓ |
-| [`credentials status`](#credentials-status) | ✓ | ✓ | ✓ | ✓ |
-| [`credentials clear`](#credentials-clear) | ✓ | ✓ | ✓ | ✓ |
-| [`credentials rotate-key`](#credentials-rotate-key) | ✓ | ✓ | ✓ | ✓ |
-| [`mcp`](#mcp) | ✓ | ✓ | ✓ | ✓ |
-| [`mcp install`](#mcp-install) | ✓ | ✓ | ✓ | ✓ |
-| [`docs`](#docs) | ✓ | ✓ | ✓ | ✓ |
-| [`doctor`](#doctor) | ✓ | ✓ | ✓ | ✓ |
-| [`completion`](#completion) | ✓ | ✓ | ✓ | ✓ |
-| [`swarm`](#swarm) | – | ✓ | – | – |
-| [`swarm token`](#swarm-token) | – | ✓ | – | – |
-| [`tailscale`](#tailscale) | – | – | – | ✓ |
-| [`tailscale status`](#tailscale-status) | – | – | – | ✓ |
-| [`tailscale netcheck`](#tailscale-netcheck) | – | – | – | ✓ |
-| [`tailscale login`](#tailscale-login) | – | – | – | ✓ |
-| [`tailscale serve`](#tailscale-serve) | – | – | – | ✓ |
-| [`tailscale serve list`](#tailscale-serve-list) | – | – | – | ✓ |
-| [`tailscale serve add`](#tailscale-serve-add) | – | – | – | ✓ |
-| [`tailscale serve remove`](#tailscale-serve-remove) | – | – | – | ✓ |
+| Command | R | M | W | L | O | D | S |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [`edition`](#edition) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`edition set`](#edition-set) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`tui`](#tui) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`system`](#system) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`init`](#init) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`auto`](#auto) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`tailscale`](#tailscale) | ✓ | – | – | – | – | – | – |
+| [`tailscale status`](#tailscale-status) | ✓ | – | – | – | – | – | – |
+| [`tailscale netcheck`](#tailscale-netcheck) | ✓ | – | – | – | – | – | – |
+| [`tailscale login`](#tailscale-login) | ✓ | – | – | – | – | – | – |
+| [`tailscale serve`](#tailscale-serve) | ✓ | – | – | – | – | – | – |
+| [`tailscale serve list`](#tailscale-serve-list) | ✓ | – | – | – | – | – | – |
+| [`tailscale serve add`](#tailscale-serve-add) | ✓ | – | – | – | – | – | – |
+| [`tailscale serve remove`](#tailscale-serve-remove) | ✓ | – | – | – | – | – | – |
+| [`list`](#list) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`install`](#install) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`remove`](#remove) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`update`](#update) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`check`](#check) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`shell`](#shell) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`shell apply`](#shell-apply) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`shell remove`](#shell-remove) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`migrate`](#migrate) | ✓ | ✓ | ✓ | – | – | ✓ | ✓ |
+| [`upgrade`](#upgrade) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`skill`](#skill) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`skill list`](#skill-list) | ✓ | ✓ | ✓ | – | ✓ | – | – |
+| [`skill install`](#skill-install) | ✓ | ✓ | ✓ | – | ✓ | – | – |
+| [`skill update`](#skill-update) | ✓ | ✓ | ✓ | – | ✓ | – | – |
+| [`skill remove`](#skill-remove) | ✓ | ✓ | ✓ | – | ✓ | – | – |
+| [`report`](#report) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`self`](#self) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`self uninstall`](#self-uninstall) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`ssh`](#ssh) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`ssh copy-id`](#ssh-copy-id) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`user`](#user) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`user list`](#user-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`user create`](#user-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`user sudo`](#user-sudo) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`user nopasswd`](#user-nopasswd) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`about`](#about) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`config`](#config) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`config list`](#config-list) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`config get`](#config-get) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`config set`](#config-set) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`config unset`](#config-unset) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`config path`](#config-path) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`config schema`](#config-schema) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`config export`](#config-export) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`config import`](#config-import) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| [`credentials`](#credentials) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`credentials set`](#credentials-set) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`credentials get`](#credentials-get) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`credentials list`](#credentials-list) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`credentials remove`](#credentials-remove) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`credentials status`](#credentials-status) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`credentials clear`](#credentials-clear) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`credentials rotate-key`](#credentials-rotate-key) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`mcp`](#mcp) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`mcp install`](#mcp-install) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`docs`](#docs) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`doctor`](#doctor) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`completion`](#completion) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`ssh key`](#ssh-key) | – | ✓ | ✓ | – | – | – | – |
+| [`ssh key list`](#ssh-key-list) | – | ✓ | ✓ | – | – | – | – |
+| [`ssh key create`](#ssh-key-create) | – | ✓ | ✓ | – | – | – | – |
+| [`ssh test`](#ssh-test) | – | ✓ | ✓ | – | – | – | – |
+| [`distro`](#distro) | – | – | – | ✓ | – | – | – |
+| [`distro list`](#distro-list) | – | – | – | ✓ | – | – | – |
+| [`distro install`](#distro-install) | – | – | – | ✓ | – | – | – |
+| [`distro status`](#distro-status) | – | – | – | ✓ | – | – | – |
+| [`distro start`](#distro-start) | – | – | – | ✓ | – | – | – |
+| [`distro stop`](#distro-stop) | – | – | – | ✓ | – | – | – |
+| [`distro shell`](#distro-shell) | – | – | – | ✓ | – | – | – |
+| [`distro provision`](#distro-provision) | – | – | – | ✓ | – | – | – |
+| [`distro export`](#distro-export) | – | – | – | ✓ | – | – | – |
+| [`distro import`](#distro-import) | – | – | – | ✓ | – | – | – |
+| [`distro remove`](#distro-remove) | – | – | – | ✓ | – | – | – |
+| [`qemu`](#qemu) | – | – | – | – | ✓ | – | – |
+| [`qemu doctor`](#qemu-doctor) | – | – | – | – | ✓ | – | – |
+| [`qemu init`](#qemu-init) | – | – | – | – | ✓ | – | – |
+| [`qemu iso`](#qemu-iso) | – | – | – | – | ✓ | – | – |
+| [`qemu iso list`](#qemu-iso-list) | – | – | – | – | ✓ | – | – |
+| [`qemu iso fetch`](#qemu-iso-fetch) | – | – | – | – | ✓ | – | – |
+| [`qemu vm`](#qemu-vm) | – | – | – | – | ✓ | – | – |
+| [`qemu vm list`](#qemu-vm-list) | – | – | – | – | ✓ | – | – |
+| [`qemu vm status`](#qemu-vm-status) | – | – | – | – | ✓ | – | – |
+| [`qemu vm create`](#qemu-vm-create) | – | – | – | – | ✓ | – | – |
+| [`qemu vm start`](#qemu-vm-start) | – | – | – | – | ✓ | – | – |
+| [`qemu vm stop`](#qemu-vm-stop) | – | – | – | – | ✓ | – | – |
+| [`qemu vm eject`](#qemu-vm-eject) | – | – | – | – | ✓ | – | – |
+| [`qemu vm console`](#qemu-vm-console) | – | – | – | – | ✓ | – | – |
+| [`qemu vm provision`](#qemu-vm-provision) | – | – | – | – | ✓ | – | – |
+| [`qemu vm remove`](#qemu-vm-remove) | – | – | – | – | ✓ | – | – |
+| [`pack`](#pack) | – | – | – | – | ✓ | – | – |
+| [`pack list`](#pack-list) | – | – | – | – | ✓ | – | – |
+| [`pack show`](#pack-show) | – | – | – | – | ✓ | – | – |
+| [`pack install`](#pack-install) | – | – | – | – | ✓ | – | – |
+| [`pack update`](#pack-update) | – | – | – | – | ✓ | – | – |
+| [`pack remove`](#pack-remove) | – | – | – | – | ✓ | – | – |
+| [`security`](#security) | – | – | – | – | – | ✓ | ✓ |
+| [`security apply`](#security-apply) | – | – | – | – | – | ✓ | ✓ |
+| [`security remove`](#security-remove) | – | – | – | – | – | ✓ | ✓ |
+| [`swarm`](#swarm) | – | – | – | – | – | – | ✓ |
+| [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
+| [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
 
-Remote provides its own `init` and the `tailscale` namespace. Server adds `swarm`. Desktop and Server provide `security`. On Omarchy, `shell apply` uses Bash and preserves the distribution’s tmux settings. With `--preset`, Starship uses a separate SetupVibe file.
+Remote provides its own `init` and the `tailscale` namespace. Server adds `swarm`. Desktop and Server provide `security`. macOS and Windows register `ssh key` and `ssh test`. WSL registers the `distro` namespace, and `init`, `list`, `check` and `doctor` have their own meaning there. On Omarchy, `shell apply` uses Bash and preserves the distribution’s tmux settings. With `--preset`, Starship uses a separate SetupVibe file.
 
 ## Exit codes
 
@@ -162,7 +187,7 @@ setupvibe edition [options]
 
 Only global options apply.
 
-Exit codes `0`, `1`, `2`.
+Exit codes `0`, `1`, `2`, `3`.
 
 #### Example
 
@@ -182,7 +207,7 @@ setupvibe edition set <edition> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `edition` | – | `desktop`, `server`, `omarchy`, `remote` | – | yes | D, S, O, R | Edition used by the TUI and by commands that omit the edition. |
+| `edition` | – | `desktop`, `server`, `omarchy`, `remote` | – | yes | R, M, W, L, O, D, S | Edition used by the TUI and by commands that omit the edition. |
 
 Exit codes `0`, `1`, `2`, `11`, `12`.
 
@@ -206,7 +231,7 @@ setupvibe <edition> tui [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | `tui.initialTab` / `overview` | no | D, S, O, R | Initial tab. Overrides `tui.initialTab` from `settings.json`. |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl` (Windows and WSL), `qemu` (Omarchy) | `tui.initialTab` / `overview` | no | R, M, W, L, O, D, S | Initial tab. Overrides `tui.initialTab` from `settings.json`. |
 
 Exit codes `0`, `1`, `2`, `8`.
 
@@ -228,7 +253,7 @@ setupvibe <edition> system [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--no-update-check` | – | flag | `false` | no | D, S, O, R | Skip the update check. |
+| `--no-update-check` | – | flag | `false` | no | R, M, W, L, O, D, S | Skip the update check. |
 
 Exit codes `0`, `1`, `2`, `11`.
 
@@ -298,9 +323,65 @@ Exit codes `0`, `1`, `2`, `3`, `5`, `7`, `10`, `11`, `12`, `13`, `30`, `130`.
 setupvibe remote init --user dev --ssh-key ./dev.pub --dry-run
 ```
 
+#### macOS and Windows
+
+Prepare the current account and check the components of the native kit.
+
+```bash
+setupvibe <edition> init [options]
+```
+
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | M, W | Show what would run without changing anything. |
+| `--non-interactive` | – | flag | `false` | no | M, W | Run without dialogs. |
+| `--yes` | – | flag | `false` | no | M, W | Confirm the setup. Elevation also needs --allow-elevation. |
+| `--allow-elevation` | – | flag | `false` | no | M, W | Allow system operations that need sudo or UAC. |
+| `--config` `<file>` | – | text | – | no | M, W | JSON answers with optional git.name and git.email. |
+
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `20`, `30`.
+
+##### Example
+
+```bash
+setupvibe macos init --dry-run
+```
+
+#### WSL
+
+Enable WSL 2 and create or adopt the Debian distribution.
+
+```bash
+setupvibe wsl init [name] [options]
+```
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | `Debian` | no | L | Distribution name. Default: Debian. |
+
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | L | Show what would run without changing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`, `20`, `30`.
+
+##### Example
+
+```bash
+setupvibe wsl init --dry-run
+```
+
 ### `auto`
 
 Install a profile and its dependencies using answers from the command line, environment or a file.
+
+On Windows, `auto` prepares the selection without dialogs. `--profile` starts from the `essencial` kit or the empty `none` profile, and `--config` reads the answers exported by `config export`.
 
 ```bash
 setupvibe <edition> auto [options]
@@ -310,34 +391,37 @@ setupvibe <edition> auto [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | D, S, O, R (effect in S) | Optional working user for root Server runs: created with sudo, then auto continues as that user. |
-| `--password-stdin` | – | flag | `false` | no | D, S, O, R (effect in S) | Read the new Linux account password as one line from a pipe. |
-| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | D, S, O, R (effect in S) | SSH public key for the working user. |
-| `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | D, S, O, R | Git `user.name`. |
-| `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | D, S, O, R | Git `user.email`. |
-| `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / all items | no | D, S, O, R | Inventory profile; the whole inventory when omitted. |
-| `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | D, S, O, R | Comma-separated items to add. |
-| `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | D, S, O, R | Comma-separated items to leave out. |
-| `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | D, S, O, R | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | D, S, O, R (effect in S) | initialize Docker Swarm as manager. |
-| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | D, S, O, R (effect in S) | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
-| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | D, S, O, R (effect in S) | Swarm advertise address, or the manager address with `--join`. |
-| `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | D, S, O, R | Time zone, such as America/Sao_Paulo. |
-| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | D, S, O, R | Restart when needed and resume automatically. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | D, S, O, R (effect in S) | Keep the sudo rule without password created by auto. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | D, S, O, R (effect in S) | encrypt the traffic of the overlay network. |
-| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | D, S, O, R | Start PM2 and its saved apps at boot. |
-| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | D, S, O, R | Turn on Tailscale SSH after joining the tailnet. |
-| `--config` `<file>` | – | text | – | no | D, S, O, R | Answers file in the `config export` format, without secrets. |
-| `--plan` `<file>` | – | text | – | no | D, S, O, R | Write the plan as JSON to a file and exit without changes. |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Print the plan without changing anything. |
-| `--confirm-security` | – | flag | `false` | no | D, S, O, R (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | D, S, O, R | Show the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | D, S, O, R | Reuse downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | D, S, O, R | Extra CA bundle for corporate networks. |
+| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | R, M, O, D, S (effect in S) | Optional working user for root Server runs: created with sudo, then auto continues as that user. |
+| `--password-stdin` | – | flag | `false` | no | R, M, O, D, S (effect in S) | Read the new Linux account password as one line from a pipe. |
+| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | R, M, O, D, S (effect in S) | SSH public key for the working user. |
+| `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | R, M, O, D, S | Git `user.name`. |
+| `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | R, M, O, D, S | Git `user.email`. |
+| `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / all items | no | R, M, W, O, D, S | Inventory profile; the whole inventory when omitted. |
+| `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | R, M, W, O, D, S | Comma-separated items to add. |
+| `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | R, M, W, O, D, S | Comma-separated items to leave out. |
+| `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, D, S | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, M, O, D, S (effect in S) | initialize Docker Swarm as manager. |
+| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, M, O, D, S (effect in S) | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
+| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | R, M, O, D, S (effect in S) | Swarm advertise address, or the manager address with `--join`. |
+| `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, D, S | Time zone, such as America/Sao_Paulo. |
+| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | R, M, O, D, S | Restart when needed and resume automatically. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, M, O, D, S (effect in S) | Keep the sudo rule without password created by auto. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, M, O, D, S (effect in S) | encrypt the traffic of the overlay network. |
+| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | R, M, O, D, S | Start PM2 and its saved apps at boot. |
+| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | R, M, O, D, S | Turn on Tailscale SSH after joining the tailnet. |
+| `--config` `<file>` | – | text | – | no | R, M, W, O, D, S | Answers file in the `config export` format, without secrets. |
+| `--plan` `<file>` | – | text | – | no | R, M, W, O, D, S | Write the plan as JSON to a file and exit without changes. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Print the plan without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | R, M, O, D, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, D, S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, D, S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, D, S | Extra CA bundle for corporate networks. |
 | `--skip-network-check` | – | flag | `false` | no | D, S, O, R | Internal. Skip the network and clock check. |
+| `--non-interactive` | – | flag | `false` | no | W | Run without dialogs. |
+| `--yes` | – | flag | `false` | no | W | Confirm the setup. Elevation also needs --allow-elevation. |
+| `--allow-elevation` | – | flag | `false` | no | W | Allow system operations that need sudo or UAC. |
 
-Exit codes `0`, `1`, `2`, `5`, `10`, `11`, `12`, `13`, `14`, `20`, `30`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `14`, `20`, `30`, `130`.
 
 #### Example
 
@@ -349,6 +433,8 @@ setupvibe desktop auto --profile essencial --dry-run
 
 List available items and their status on this machine.
 
+On Windows, `list` shows the kit and the optional CLIs. On WSL, `list` shows the distributions registered on the Windows host; see [`distro list`](#distro-list).
+
 ```bash
 setupvibe <edition> list [options]
 ```
@@ -357,10 +443,11 @@ setupvibe <edition> list [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--category` `<id>` | – | text | all | no | D, S, O, R | Only one category. |
-| `--check` | – | flag | `false` | no | D, S, O, R | Also run each selected item's check. |
+| `--category` `<id>` | – | text | all | no | R, M, W, O, D, S | Only one category. |
+| `--check` | – | flag | `false` | no | R, M, W, O, D, S | Also run each selected item's check. |
+| `--available` | – | flag | `false` | no | L | List the images offered for installation. |
 
-Exit codes `0`, `1`, `2`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`.
 
 #### Example
 
@@ -372,6 +459,8 @@ setupvibe desktop list
 
 Install selected items and dependencies, or an external tool through mise.
 
+On Windows, `install` installs or adopts items from the Windows catalog.
+
 ```bash
 setupvibe <edition> install <items>... [options]
 ```
@@ -380,21 +469,24 @@ setupvibe <edition> install <items>... [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | – | yes | D, S, O, R | Item ids, or one mise tool with `--external` (tool or tool@version). |
+| `items` | – | text (repeatable) | – | yes | R, M, W, O, D, S | Item ids, or one mise tool with `--external` (tool or tool@version). |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | no | D, S, R | Install a mise tool that is not in the inventory; the version is pinned and recorded in `external.json`. |
-| `--force` | – | flag | `false` | no | D, S, O, R | Reinstall items that already pass their check. |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
-| `--confirm-security` | – | flag | `false` | no | D, S, O, R (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | D, S, O, R | Show the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | D, S, O, R | Reuse downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | D, S, O, R | Extra CA bundle for corporate networks. |
+| `--external` | – | flag | `false` | no | R, M, D, S | Install a mise tool that is not in the inventory; the version is pinned and recorded in `external.json`. |
+| `--force` | – | flag | `false` | no | R, M, O, D, S | Reinstall items that already pass their check. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | R, M, O, D, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, D, S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, D, S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, D, S | Extra CA bundle for corporate networks. |
+| `--non-interactive` | – | flag | `false` | no | W | Run without dialogs. |
+| `--yes` | – | flag | `false` | no | W | Confirm the setup. Elevation also needs --allow-elevation. |
+| `--allow-elevation` | – | flag | `false` | no | W | Allow system operations that need sudo or UAC. |
 
-Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `13`, `130`.
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `13`, `20`, `30`, `130`.
 
 #### Example
 
@@ -406,6 +498,8 @@ setupvibe desktop install node --dry-run
 
 Remove selected items or an external tool installed through mise.
 
+On Windows, `remove` is not available yet for the Windows catalog.
+
 ```bash
 setupvibe <edition> remove <items>... [options]
 ```
@@ -414,17 +508,17 @@ setupvibe <edition> remove <items>... [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | – | yes | D, S, O, R | Item ids, or one tool with `--external`. |
+| `items` | – | text (repeatable) | – | yes | R, M, W, O, D, S | Item ids, or one tool with `--external`. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--external` | – | flag | `false` | no | D, S, R | Remove an app installed outside the inventory. |
-| `--include-native` | – | flag | `false` | no | D, S, O, R | Also remove packages installed by the system package manager. |
-| `--force` | – | flag | `false` | no | D, S, O, R | Remove even when other selected items require it, or when init found the item on the machine before SetupVibe. |
-| `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | D, S, O, R | Do not ask for confirmation. |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
+| `--external` | – | flag | `false` | no | R, M, W, D, S | Remove an app installed outside the inventory. |
+| `--include-native` | – | flag | `false` | no | R, M, W, O, D, S | Also remove packages installed by the system package manager. |
+| `--force` | – | flag | `false` | no | R, M, W, O, D, S | Remove even when other selected items require it, or when init found the item on the machine before SetupVibe. |
+| `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | R, M, W, O, D, S | Do not ask for confirmation. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
 
 Exit codes `0`, `1`, `2`, `6`, `10`, `11`, `13`, `130`.
 
@@ -438,19 +532,27 @@ setupvibe desktop remove node --dry-run
 
 Update selected items whose pinned version has changed in this edition.
 
+On Windows, `update` is not available yet for the Windows catalog.
+
 ```bash
 setupvibe <edition> update [options]
 ```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | text | – | no | W | IDs of the Windows catalog. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
-| `--confirm-security` | – | flag | `false` | no | D, S, O, R (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | D, S, O, R | Show the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | D, S, O, R | Reuse downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | D, S, O, R | Extra CA bundle for corporate networks. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | R, M, W, O, D, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, W, O, D, S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, W, O, D, S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, W, O, D, S | Extra CA bundle for corporate networks. |
 
 Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
 
@@ -464,6 +566,8 @@ setupvibe desktop update --dry-run
 
 Check installed items against their pinned versions.
 
+On Windows, `check` checks the version and the executable of each selected item. On WSL, `check` confirms that Windows can run WSL 2 distributions and exits with 10 when it cannot.
+
 ```bash
 setupvibe <edition> check [items]... [options]
 ```
@@ -472,9 +576,9 @@ setupvibe <edition> check [items]... [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | selection / `essencial` | no | D, S, O, R | Item ids to check; the selection when omitted. |
+| `items` | – | text (repeatable) | selection / `essencial` | no | R, M, W, O, D, S | Item ids to check; the selection when omitted. |
 
-Exit codes `0`, `1`, `2`, `10`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`.
 
 #### Example
 
@@ -512,8 +616,8 @@ setupvibe <edition> shell apply [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
-| `--preset` `<name>` | – | text | existing settings or edition default | no | D, S, O, R | Apply a preset from starship preset `--list`. |
+| `--dry-run` | – | flag | `false` | no | R, M, O, D, S | Show what would run without changing anything. |
+| `--preset` `<name>` | – | text | existing settings or edition default | no | R, M, O, D, S | Apply a preset from starship preset `--list`. |
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`.
 
@@ -535,7 +639,7 @@ setupvibe <edition> shell remove [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
+| `--dry-run` | – | flag | `false` | no | R, M, O, D, S | Show what would run without changing anything. |
 
 Exit codes `0`, `1`, `2`, `10`.
 
@@ -557,8 +661,8 @@ setupvibe <edition> migrate [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | D, S, R | Show what would run without changing anything. |
-| `--remove-legacy` `<items>` | – | text | – | no | D, S, R | Without a terminal, SetupVibe 1 duplicates to remove: go, rbenv, npm-global, nodesource or all. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, D, S | Show what would run without changing anything. |
+| `--remove-legacy` `<items>` | – | text | – | no | R, M, W, D, S | Without a terminal, SetupVibe 1 duplicates to remove: go, rbenv, npm-global, nodesource or all. |
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`.
 
@@ -580,8 +684,8 @@ setupvibe <edition> upgrade [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--check` | – | flag | `false` | no | D, S, O, R | Only report whether an upgrade exists. |
-| `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | no | D, S, O, R | Release channel; stable by default. |
+| `--check` | – | flag | `false` | no | R, M, W, L, O, D, S | Only report whether an upgrade exists. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | no | R, M, W, L, O, D, S | Release channel; stable by default. |
 
 Exit codes `0`, `1`, `2`, `5`, `7`, `11`.
 
@@ -605,7 +709,7 @@ setupvibe <edition> skill -- [args]... [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `args` | – | text (repeatable) | – | no | D, S, O, R | Arguments for skills, after --, such as: -- add owner/repo -g |
+| `args` | – | text (repeatable) | – | no | D, S | Arguments for skills, after --, such as: -- add owner/repo -g |
 
 Exit codes `0`, `1`, `2`.
 
@@ -627,14 +731,14 @@ setupvibe <edition> skill list [id] [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `id` | – | text | whole catalog | no | O, R | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+| `id` | – | text | whole catalog | no | R, M, W, O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O, R | Agent that reads the skill. |
-| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O, R | Project of the current folder or the session account. |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | R, M, W, O | Agent that reads the skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | R, M, W, O | Project of the current folder or the session account. |
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `10`, `11`.
 
@@ -656,15 +760,15 @@ setupvibe <edition> skill install <id> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `id` | – | text | – | yes | O, R | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+| `id` | – | text | – | yes | R, M, W, O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O, R | Agent that reads the skill after installation. |
-| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O, R | Project of the current folder or the session account. |
-| `--dry-run` | – | flag | `false` | no | O, R | Show the plan without writing anything. |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | R, M, W, O | Agent that reads the skill after installation. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | R, M, W, O | Project of the current folder or the session account. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O | Show the plan without writing anything. |
 
 Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`.
 
@@ -686,15 +790,15 @@ setupvibe <edition> skill update [id] [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `id` | – | text | whole catalog | no | O, R | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+| `id` | – | text | whole catalog | no | R, M, W, O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O, R | Agent that reads the skill. |
-| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O, R | Project of the current folder or the session account. |
-| `--dry-run` | – | flag | `false` | no | O, R | Show the plan without writing anything. |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | R, M, W, O | Agent that reads the skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | R, M, W, O | Project of the current folder or the session account. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O | Show the plan without writing anything. |
 
 Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`.
 
@@ -716,15 +820,15 @@ setupvibe <edition> skill remove <id> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `id` | – | text | – | yes | O, R | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+| `id` | – | text | – | yes | R, M, W, O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O, R | Agent that reads the skill. |
-| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O, R | Project of the current folder or the session account. |
-| `--dry-run` | – | flag | `false` | no | O, R | Show the plan without writing anything. |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | R, M, W, O | Agent that reads the skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | R, M, W, O | Project of the current folder or the session account. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O | Show the plan without writing anything. |
 
 Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `14`, `30`.
 
@@ -748,7 +852,7 @@ setupvibe <edition> skill -- <args>...
 | --- | --- | --- | --- | --- | --- | --- |
 | `args` | – | text (repeatable) | – | no | O, R | Skills CLI arguments, after `--`. |
 
-Exit codes `0`, `1`, `2`, `11`.
+Exit codes .
 
 #### Example
 
@@ -768,7 +872,7 @@ setupvibe <edition> report [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--output` `<file>` | – | text | stdout | no | D, S, O, R | Write the report to a file. |
+| `--output` `<file>` | – | text | stdout | no | R, M, W, L, O, D, S | Write the report to a file. |
 
 Exit codes `0`, `1`, `2`.
 
@@ -808,10 +912,10 @@ setupvibe <edition> self uninstall [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--items` | – | flag | `false` | no | D, S, O, R | Also remove the selected items installed in the user's space. |
-| `--keep-data` | – | flag | `false` | no | D, S, O, R | Keep ~/.setupvibe (state, logs and backups). |
-| `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | D, S, O, R | Do not ask for confirmation. |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
+| `--items` | – | flag | `false` | no | R, M, W, O, D, S | Also remove the selected items installed in the user's space. |
+| `--keep-data` | – | flag | `false` | no | R, M, W, O, D, S | Keep ~/.setupvibe (state, logs and backups). |
+| `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | R, M, W, O, D, S | Do not ask for confirmation. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
 
 Exit codes `0`, `1`, `2`, `10`, `13`, `130`.
 
@@ -824,6 +928,8 @@ setupvibe desktop self uninstall --dry-run
 ### `ssh`
 
 Manage SSH public key access.
+
+On macOS and Windows, `ssh key` creates and lists local keys, and `ssh test` checks key-based access.
 
 ```bash
 setupvibe <edition> ssh <subcommand> [options]
@@ -851,22 +957,379 @@ setupvibe <edition> ssh copy-id <target> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `target` | – | text | – | yes | D, S, O, R | user@host or host. |
+| `target` | – | text | – | yes | R, M, W, O, D, S | user@host or host. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--port` `<port>` | – | text | `22` | no | D, S, O, R | SSH port; 22 by default. |
-| `--key` `<file>` | – | text | `~/.ssh/id_ed25519.pub` / `~/.ssh/id_ecdsa.pub` / `~/.ssh/id_rsa.pub` | no | D, S, O, R | Public key file; the first of `~/.ssh/id_ed25519.pub`, id_ecdsa.pub, id_rsa.pub by default. |
-| `--password-stdin` | – | flag | `false` | no | D, S, O, R | Read the remote password from `stdin` and answer with sshpass. |
+| `--port` `<port>` | – | text | `22` | no | R, M, W, O, D, S | SSH port; 22 by default. |
+| `--key` `<file>` | – | text | `~/.ssh/id_ed25519.pub` / `~/.ssh/id_ecdsa.pub` / `~/.ssh/id_rsa.pub` | no | R, M, W, O, D, S | Public key file; the first of `~/.ssh/id_ed25519.pub`, id_ecdsa.pub, id_rsa.pub by default. |
+| `--password-stdin` | – | flag | `false` | no | R, O, D, S | Read the remote password from `stdin` and answer with sshpass. |
 
-Exit codes `0`, `1`, `2`, `6`.
+Exit codes `0`, `1`, `2`, `6`, `10`, `11`, `12`.
 
 #### Example
 
 ```bash
 setupvibe desktop ssh copy-id deploy@203.0.113.10
+```
+
+### `ssh key`
+
+Manage the local SSH keys on macOS and Windows.
+
+```bash
+setupvibe <edition> ssh key <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`.
+
+#### Example
+
+```bash
+setupvibe macos ssh key list
+```
+
+### `ssh key list`
+
+List public keys and their SHA-256 fingerprints.
+
+```bash
+setupvibe <edition> ssh key list [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `6`, `10`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe macos ssh key list --json
+```
+
+### `ssh key create`
+
+Create an Ed25519 pair with a name of your choice.
+
+```bash
+setupvibe <edition> ssh key create --name <name> [options]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--name` `<name>` | – | text | – | yes | M, W | Name of the new key in ~/.ssh. |
+| `--no-passphrase` | – | flag | `false` | no | M, W | Allow a private key without a passphrase. |
+
+Exit codes `0`, `1`, `2`, `4`, `6`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe macos ssh key create --name deploy
+```
+
+### `ssh test`
+
+Test a key-based connection without asking for a password.
+
+```bash
+setupvibe <edition> ssh test <target> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `target` | – | text | – | yes | M, W | Account and address of the SSH server. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--key` `<file.pub>` | – | text | – | no | M, W | Public key of the identity to use. |
+| `--port` `<port>` | – | text | `22` | no | M, W | SSH server port (22 by default). |
+
+Exit codes `0`, `1`, `2`, `6`, `10`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe macos ssh test deploy@203.0.113.10 --port 2222
+```
+
+### `distro`
+
+Manage the WSL 2 distributions of this Windows user.
+
+```bash
+setupvibe wsl distro <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`.
+
+#### Example
+
+```bash
+setupvibe wsl distro list
+```
+
+### `distro list`
+
+List registered distributions or the images offered online.
+
+```bash
+setupvibe wsl distro list [options]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--available` | – | flag | `false` | no | L | Query the online catalog. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`.
+
+#### Example
+
+```bash
+setupvibe wsl distro list --available
+```
+
+### `distro install`
+
+Install Debian or adopt the Debian distribution with this name.
+
+```bash
+setupvibe wsl distro install <name> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | L | WSL distribution name. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | L | Show what would run without changing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `20`, `30`.
+
+#### Example
+
+```bash
+setupvibe wsl distro install Debian --dry-run
+```
+
+### `distro status`
+
+Show the registration and the guest state.
+
+```bash
+setupvibe wsl distro status <name> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | L | WSL distribution name. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`.
+
+#### Example
+
+```bash
+setupvibe wsl distro status Debian --json
+```
+
+### `distro start`
+
+Start the distribution.
+
+```bash
+setupvibe wsl distro start <name> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | L | WSL distribution name. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe wsl distro start Debian
+```
+
+### `distro stop`
+
+Shut the distribution down.
+
+```bash
+setupvibe wsl distro stop <name> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | L | WSL distribution name. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe wsl distro stop Debian
+```
+
+### `distro shell`
+
+Open a terminal in the distribution.
+
+```bash
+setupvibe wsl distro shell <name> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | L | WSL distribution name. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `8`, `11`.
+
+#### Example
+
+```bash
+setupvibe wsl distro shell Debian
+```
+
+### `distro provision`
+
+Prepare the Remote edition inside the Debian distribution.
+
+```bash
+setupvibe wsl distro provision <name> --user <login> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | L | WSL distribution name. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--user` `<login>` | – | text | – | yes | L | Personal Linux login in the guest. |
+| `--ssh-key` `<key-or-file>` | – | text | – | no | L | User public key, or the path of its file. |
+| `--nopasswd` | – | flag | `false` | no | L | Grant passwordless sudo while preparing the Remote edition. |
+| `--dry-run` | – | flag | `false` | no | L | Show what would run without changing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `7`, `10`, `11`, `12`, `13`, `30`, `130`.
+
+#### Example
+
+```bash
+setupvibe wsl distro provision Debian --user ana --ssh-key ./ana.pub --dry-run
+```
+
+### `distro export`
+
+Export the distribution to a new file.
+
+```bash
+setupvibe wsl distro export <name> <file> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | L | WSL distribution name. |
+| `file` | – | text | – | yes | L | Absolute path of the export file on a Windows drive. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe wsl distro export Debian C:\Backups\debian.tar
+```
+
+### `distro import`
+
+Import an export file as a new WSL 2 distribution.
+
+```bash
+setupvibe wsl distro import <name> <file> --dir <folder> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | L | WSL distribution name. |
+| `file` | – | text | – | yes | L | Absolute path of the export file on a Windows drive. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dir` `<folder>` | – | text | – | yes | L | Empty Windows folder for the imported disk. |
+| `--dry-run` | – | flag | `false` | no | L | Show what would run without changing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe wsl distro import Debian-copia C:\Backups\debian.tar --dir C:\WSL\Debian-copia --dry-run
+```
+
+### `distro remove`
+
+Unregister the distribution and erase its data after confirmation.
+
+```bash
+setupvibe wsl distro remove <name> --confirm <name> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | L | WSL distribution name. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm` `<name>` | – | text | – | yes | L | Exact name of the target to remove. |
+| `--dry-run` | – | flag | `false` | no | L | Show what would run without changing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`.
+
+#### Example
+
+```bash
+setupvibe wsl distro remove Debian --confirm Debian --dry-run
 ```
 
 ### `qemu`
@@ -1411,7 +1874,7 @@ setupvibe <edition> user list [name] [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | all accounts | no | D, S, O, R | Linux account name. |
+| `name` | – | text | all accounts | no | R, O, D, S | Linux account name. |
 
 Exit codes `0`, `1`, `2`, `6`, `11`.
 
@@ -1433,17 +1896,17 @@ setupvibe <edition> user create [name] [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | prompt in a TTY | outside a prompt | D, S, O, R | Linux account name. |
+| `name` | – | text | prompt in a TTY | outside a prompt | R, O, D, S | Linux account name. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--ssh-key` `<key-or-file>` | – | text | – | no | D, S, O, R | SSH public key or file. |
-| `--sudo` | – | flag | `false` | no | D, S, O, R | Grant ordinary sudo. |
-| `--nopasswd` | – | flag | `false` | no | D, S, O, R | Grant sudo without a password. |
-| `--password-stdin` | – | flag | `false` | no | D, S, O, R | Read the new Linux account password as one line from a pipe. |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
+| `--ssh-key` `<key-or-file>` | – | text | – | no | R, O, D, S | SSH public key or file. |
+| `--sudo` | – | flag | `false` | no | R, O, D, S | Grant ordinary sudo. |
+| `--nopasswd` | – | flag | `false` | no | R, O, D, S | Grant sudo without a password. |
+| `--password-stdin` | – | flag | `false` | no | R, O, D, S | Read the new Linux account password as one line from a pipe. |
+| `--dry-run` | – | flag | `false` | no | R, O, D, S | Show what would run without changing anything. |
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`, `130`.
 
@@ -1465,14 +1928,14 @@ setupvibe <edition> user sudo <name> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | D, S, O, R | Linux account name. |
+| `name` | – | text | – | yes | R, O, D, S | Linux account name. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--nopasswd` | – | flag | `false` | no | D, S, O, R | Grant sudo without a password. |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
+| `--nopasswd` | – | flag | `false` | no | R, O, D, S | Grant sudo without a password. |
+| `--dry-run` | – | flag | `false` | no | R, O, D, S | Show what would run without changing anything. |
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`.
 
@@ -1494,14 +1957,14 @@ setupvibe <edition> user nopasswd <name> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | D, S, O, R | Linux account name. |
+| `name` | – | text | – | yes | R, O, D, S | Linux account name. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--remove` | – | flag | `false` | no | D, S, O, R | Remove the rule. |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
+| `--remove` | – | flag | `false` | no | R, O, D, S | Remove the rule. |
+| `--dry-run` | – | flag | `false` | no | R, O, D, S | Show what would run without changing anything. |
 
 Exit codes `0`, `1`, `2`, `10`, `11`, `13`.
 
@@ -1642,7 +2105,7 @@ setupvibe <edition> config get <key> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | text | – | yes | D, S, O, R | Key in dot notation, e.g. `output.format`. |
+| `key` | – | text | – | yes | R, M, W, L, O, D, S | Key in dot notation, e.g. `output.format`. |
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`.
 
@@ -1664,8 +2127,8 @@ setupvibe <edition> config set <key> <value> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | text | – | yes | D, S, O, R | Key in dot notation. |
-| `value` | – | text | – | yes | D, S, O, R | Value as text. Booleans accept true/false, yes/no, 1/0, on/off. |
+| `key` | – | text | – | yes | R, M, W, L, O, D, S | Key in dot notation. |
+| `value` | – | text | – | yes | R, M, W, L, O, D, S | Value as text. Booleans accept true/false, yes/no, 1/0, on/off. |
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`.
 
@@ -1687,7 +2150,7 @@ setupvibe <edition> config unset <key> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `key` | – | text | – | yes | D, S, O, R | Key in dot notation. |
+| `key` | – | text | – | yes | R, M, W, L, O, D, S | Key in dot notation. |
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`.
 
@@ -1745,7 +2208,7 @@ setupvibe <edition> config export [file] [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | text | stdout | no | D, S, O, R | Output file; stdout when omitted. |
+| `file` | – | text | stdout | no | R, M, W, O, D, S | Output file; stdout when omitted. |
 
 Exit codes `0`, `1`, `2`.
 
@@ -1767,14 +2230,14 @@ setupvibe <edition> config import <file> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | text | – | yes | D, S, O, R | Answers file from `config export`. |
+| `file` | – | text | – | yes | R, M, W, O, D, S | Answers file from `config export`. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
-| `--confirm-security` | – | flag | `false` | no | D, S, O, R (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | R, M, W, O, D, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
 
 Exit codes `0`, `1`, `2`, `3`, `10`, `11`, `13`, `130`.
 
@@ -1814,13 +2277,13 @@ setupvibe <edition> credentials set <name> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | D, S, O, R | Credential identifier: lower-case letters, digits, dot, hyphen and underscore (e.g. openai.api_key). |
+| `name` | – | text | – | yes | R, M, W, L, O, D, S | Credential identifier: lower-case letters, digits, dot, hyphen and underscore (e.g. openai.api_key). |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--stdin` | – | flag | `false` | no | D, S, O, R | Force reading the value from the first `stdin` line, even on an interactive terminal. |
+| `--stdin` | – | flag | `false` | no | R, M, W, L, O, D, S | Force reading the value from the first `stdin` line, even on an interactive terminal. |
 
 Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
 
@@ -1842,13 +2305,13 @@ setupvibe <edition> credentials get <name> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | D, S, O, R | Credential identifier. |
+| `name` | – | text | – | yes | R, M, W, L, O, D, S | Credential identifier. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--reveal` | – | flag | `false` | no | D, S, O, R | Print the value in clear. In `--json` the field becomes `value`. |
+| `--reveal` | – | flag | `false` | no | R, M, W, L, O, D, S | Print the value in clear. In `--json` the field becomes `value`. |
 
 Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
@@ -1888,7 +2351,7 @@ setupvibe <edition> credentials remove <name> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | D, S, O, R | Credential identifier. |
+| `name` | – | text | – | yes | R, M, W, L, O, D, S | Credential identifier. |
 
 Exit codes `0`, `1`, `2`, `3`, `4`, `6`, `7`, `130`.
 
@@ -1928,7 +2391,7 @@ setupvibe <edition> credentials clear [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--yes` | `-y` | flag | `false` | without interactive confirmation | D, S, O, R | Skip the confirmation. |
+| `--yes` | `-y` | flag | `false` | without interactive confirmation | R, M, W, L, O, D, S | Skip the confirmation. |
 
 Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
@@ -1950,7 +2413,7 @@ setupvibe <edition> credentials rotate-key [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--from-env` | – | flag | `false` | no | D, S, O, R | Use `SETUPVIBE_MASTER_KEY` (64 hex characters) as the new key; read the current key from `master.key`. |
+| `--from-env` | – | flag | `false` | no | R, M, W, L, O, D, S | Use `SETUPVIBE_MASTER_KEY` (64 hex characters) as the new key; read the current key from `master.key`. |
 
 Exit codes `0`, `1`, `2`, `4`, `6`, `7`, `130`.
 
@@ -1972,7 +2435,7 @@ setupvibe <edition> mcp [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--list` | – | flag | `false` | no | D, S, O, R | Instead of starting the server, list registered tools, resources and prompts and exit. |
+| `--list` | – | flag | `false` | no | R, M, W, L, O, D, S | Instead of starting the server, list registered tools, resources and prompts and exit. |
 
 Exit codes `0`, `1`, `2`, `9`.
 
@@ -1994,7 +2457,7 @@ setupvibe <edition> mcp install [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Show what would run without changing anything. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, L, O, D, S | Show what would run without changing anything. |
 
 Exit codes `0`, `1`, `2`, `10`.
 
@@ -2016,13 +2479,13 @@ setupvibe <edition> docs [topic] [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all | no | D, S, O, R | Desired section. |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all | no | R, M, W, L, O, D, S | Desired section. |
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG` / locale | no | D, S, O, R | Documentation language; follows `SETUPVIBE_LANG`, then LANG. |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG` / locale | no | R, M, W, L, O, D, S | Documentation language; follows `SETUPVIBE_LANG`, then LANG. |
 
 Exit codes `0`, `1`, `2`.
 
@@ -2036,6 +2499,8 @@ setupvibe desktop docs
 
 Inspect the runtime, state, selected items and files left by the previous version.
 
+On macOS and Windows, `--fix` applies the supported repairs. On WSL, `doctor` checks Windows, virtualization, the WSL backend and pending restarts.
+
 ```bash
 setupvibe <edition> doctor [options]
 ```
@@ -2046,11 +2511,14 @@ setupvibe <edition> doctor [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--fix` | – | flag | `false` | no | D, S, O, R | Apply the safe fixes (folders, shell block) and list the ones that need a decision. |
-| `--repair-windows` | – | flag | `false` | no | D, S, O, R (runs on Windows) | Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes. |
-| `--dry-run` | – | flag | `false` | no | D, S, O, R | Preview the steps for `--fix` or `--repair-windows` without applying them. |
+| `--fix` | – | flag | `false` | no | R, M, W, O, D, S | Apply the safe fixes (folders, shell block) and list the ones that need a decision. |
+| `--repair-windows` | – | flag | `false` | no | R, W, O, D, S (runs on Windows) | Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Preview the steps for `--fix` or `--repair-windows` without applying them. |
+| `--non-interactive` | – | flag | `false` | no | M, W | Run without dialogs. |
+| `--yes` | – | flag | `false` | no | M, W | Confirm the setup. Elevation also needs --allow-elevation. |
+| `--allow-elevation` | – | flag | `false` | no | M, W | Allow system operations that need sudo or UAC. |
 
-Exit codes `0`, `1`, `2`, `3`, `10`, `11`.
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `10`, `11`, `12`, `13`, `20`, `30`.
 
 #### Example
 
@@ -2070,7 +2538,7 @@ setupvibe <edition> completion <shell> [options]
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | yes | D, S, O, R | Shell to generate completion for: bash, zsh, fish or powershell. |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | yes | R, M, W, L, O, D, S | Shell to generate completion for: bash, zsh, fish or powershell. |
 
 Exit codes `0`, `1`, `2`.
 

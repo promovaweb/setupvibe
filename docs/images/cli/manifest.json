@@ -1,0 +1,282 @@
+[
+  {
+    "file": "desktop-config.png",
+    "edition": "desktop",
+    "screen": "cli",
+    "state": "config",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "36c7982b967e7f6a79049efbaa0da3575ddfce8ec05a5b9257aab54bcadc96a0"
+  },
+  {
+    "file": "desktop-doctor.png",
+    "edition": "desktop",
+    "screen": "cli",
+    "state": "doctor",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "6a0bed9b5bfaca38ecbdc3dad10032308b37bc57c88433efeae8e696e714b931"
+  },
+  {
+    "file": "desktop-help.png",
+    "edition": "desktop",
+    "screen": "cli",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "f38727512d74dd46776b34e306735f736b771c3d6f3e9763702518666d1ea1a8"
+  },
+  {
+    "file": "desktop-list.png",
+    "edition": "desktop",
+    "screen": "cli",
+    "state": "list",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "d15ed68ee7609319e240a20be9df7ba730c9c54e8ea7504f21d397f7e026093a"
+  },
+  {
+    "file": "desktop-security.png",
+    "edition": "desktop",
+    "screen": "cli",
+    "state": "security",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "f18c9099c810ddadc8623bbad17dda41d1af2dd2c28ef7f861bc2ce4078ea60a"
+  },
+  {
+    "file": "desktop-shell.png",
+    "edition": "desktop",
+    "screen": "cli",
+    "state": "shell",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "e9de73f4e33854fbe830bce5630ab96276e7ff75e9601e1f5289e476d13ad3cf"
+  },
+  {
+    "file": "desktop-user-list.png",
+    "edition": "desktop",
+    "screen": "cli",
+    "state": "user-list",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "c82c93683bdab59c7ba5cffb052690ac2903816a09fafccf03444fe29255f4b2"
+  },
+  {
+    "file": "macos-help.png",
+    "edition": "macos",
+    "screen": "cli",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "2f76a95a607834b55f187923f4b1cdbcfa8777a7911202b28aa2abdbc0479579"
+  },
+  {
+    "file": "macos-list.png",
+    "edition": "macos",
+    "screen": "cli",
+    "state": "list",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "f954c41fafca1979a213fbaf42c202a5d5f4947d31170a04ce07c883242cafc1"
+  },
+  {
+    "file": "omarchy-doctor.png",
+    "edition": "omarchy",
+    "screen": "cli",
+    "state": "doctor",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "3fff64dccec4ad1abf112f257399a75a955c98a5231b69b2694be879e0a2ee5d"
+  },
+  {
+    "file": "omarchy-help.png",
+    "edition": "omarchy",
+    "screen": "cli",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "59a3603216ae137dec314554fe6892c0994d5dff6f0f2c9bcdad50e299726344"
+  },
+  {
+    "file": "omarchy-list.png",
+    "edition": "omarchy",
+    "screen": "cli",
+    "state": "list",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "615af3bdcdf46f4c2404363442e4ad37d4e8a34250ebb7c3219edb53beae1cf4"
+  },
+  {
+    "file": "omarchy-qemu.png",
+    "edition": "omarchy",
+    "screen": "cli",
+    "state": "qemu",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "487129495d627bacbcc50596cc48797ac2a055581e95ff5ed9316b19363df22e"
+  },
+  {
+    "file": "omarchy-user-list.png",
+    "edition": "omarchy",
+    "screen": "cli",
+    "state": "user-list",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "cbd59b14be4056a3472fe4d57ae10d6a0daf0c7fbce30a3bb92e32942831b140"
+  },
+  {
+    "file": "remote-doctor.png",
+    "edition": "remote",
+    "screen": "cli",
+    "state": "doctor",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "91b4ca1c2ef289fb478578633a251a81c98d68488fefb2786db97f03f0d53152"
+  },
+  {
+    "file": "remote-help.png",
+    "edition": "remote",
+    "screen": "cli",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "de32a92ff21be1f7b1d5e03dc831a67fc0d167fd5479d76e5c7d3e9bfd1cd086"
+  },
+  {
+    "file": "remote-list.png",
+    "edition": "remote",
+    "screen": "cli",
+    "state": "list",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "50bc421a4c418488ec2c0cea92ab9a402bc09d08c3b82b515be69353a9a733bd"
+  },
+  {
+    "file": "remote-user-list.png",
+    "edition": "remote",
+    "screen": "cli",
+    "state": "user-list",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "dde68346e9447ee4ce62a1411254696e06b8598225908c62c919182284b51fc0"
+  },
+  {
+    "file": "server-doctor.png",
+    "edition": "server",
+    "screen": "cli",
+    "state": "doctor",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "a19dcfcd02e4ef9d2f61bf0ac0d14887d64ed2636dc6512a2735acc6fa6c63f1"
+  },
+  {
+    "file": "server-help.png",
+    "edition": "server",
+    "screen": "cli",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "b0fc8ab8b79c258a08e48da0ab29cc79509d3791086bd672a2ccffdf74a566a3"
+  },
+  {
+    "file": "server-list.png",
+    "edition": "server",
+    "screen": "cli",
+    "state": "list",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "84a8a97fd9f701915b56a475058345e1ffe461d4289d84d0238ec40405b2f8fa"
+  },
+  {
+    "file": "server-security.png",
+    "edition": "server",
+    "screen": "cli",
+    "state": "security",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "c0338ad2ad1f880d528e65c6831e7502e41c4517a41418b11dd277f11d71cb42"
+  },
+  {
+    "file": "server-swarm.png",
+    "edition": "server",
+    "screen": "cli",
+    "state": "swarm",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "59210605eee679c03de6562238011f5cc38f5b5090d756e07e65c984dbada3cf"
+  },
+  {
+    "file": "server-user-list.png",
+    "edition": "server",
+    "screen": "cli",
+    "state": "user-list",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "aab08fc61ecd36bcee74f85b7d7d7e405401b9122f71753b3590e0c13440aca1"
+  },
+  {
+    "file": "windows-help.png",
+    "edition": "windows",
+    "screen": "cli",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "06787d8db42b1130e9278d51bef969ecce266e0e7de1ff585ea85eaee672ab1e"
+  },
+  {
+    "file": "windows-wsl.png",
+    "edition": "windows",
+    "screen": "cli",
+    "state": "wsl",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "968693ebc0c543eb526666328991ae8448f2db638a38de6fd230d70135669260"
+  },
+  {
+    "file": "wsl-help.png",
+    "edition": "wsl",
+    "screen": "cli",
+    "state": "help",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "65fbd01db3902d74ffb90af0fc7e1d7b601c85802eaad4af31f63d472f051d42"
+  },
+  {
+    "file": "wsl-wsl.png",
+    "edition": "wsl",
+    "screen": "cli",
+    "state": "wsl",
+    "lang": "pt-BR",
+    "cols": 0,
+    "rows": 0,
+    "hash": "8cf1ca08401717afee4fd9081a297909e3b63bb052bc2e43ccc7dcc697a84630"
+  }
+]

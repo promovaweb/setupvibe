@@ -66,7 +66,7 @@ async function changeServe(ctx: Context, add: boolean) {
 const pathOption = { name: "--path", argument: { name: "rota" }, description: "Rota privada do serviço." };
 const httpOption = { name: "--http", description: "Usar HTTP na porta 80 dentro da tailnet. O padrão é HTTPS na porta 443." };
 export const remoteTailscaleCommand: Command = {
-  name: "tailscale", description: "Conexão e serviços privados da tailnet.",
+  name: "tailscale", description: "Tailnet connection and private services.",
   subcommands: [
     { name: "status", exitCodes: [ExitCode.CONFIG, ExitCode.NOT_FOUND], description: "Consulta o estado do dispositivo.", run: async () => {
       const { installed, state, health, serve, error: failure } = await collect();

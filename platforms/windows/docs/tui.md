@@ -1,0 +1,245 @@
+# TUI
+
+A interface de terminal abre com `{{bin}}` sem argumentos ou com
+`{{bin}} tui`, no Windows Terminal ou noutro terminal que o PowerShell
+alcance. Ela exige stdin e stdout num terminal; fora disso o processo encerra
+com exit code 8.
+
+No primeiro uso, sem edição salva, o binário no Windows usa a edição
+`windows`. A edição aparece no cabeçalho; pressione `E` ou clique nela para
+mudar a preferência.
+
+## Início e módulos
+
+A TUI não tem abas. Ela abre no **Início** (`overview`), uma grade com um
+cartão por módulo. Os números seguem a ordem dos módulos, não a posição na
+grade. No Windows, o oitavo módulo é o **WSL**.
+
+| Número e módulo | `--tab` | O que o cartão resume |
+| --- | --- | --- |
+| 1 Inventário | `inventory` | barra de progresso, itens por estado e uma barra por categoria do kit |
+| 2 Usuários | `user` | usuário, edição, sistema e pendências da checklist |
+| 3 Doctor | `doctor` | problemas, avisos, estado do `init` e os primeiros achados |
+| 4 Logs | `logs` | última execução, eventos com falha e as execuções anteriores |
+| 5 Tailscale | `tailscale` | estado, IP, tailnet e as máquinas online, a cada 15 segundos |
+| 6 Máquina | `machine` | CPU, RAM, disco, rede por segundo e histórico de CPU, a cada 2 segundos |
+| 7 Sobre | `about` | versão, edição, estado da atualização, sistema e idioma |
+| 8 WSL | `wsl` | host, distros ativas e paradas e até cinco nomes, a cada 15 segundos |
+
+O cartão WSL fica na primeira linha da grade. Acima dos cartões, o **próximo
+passo** recomendado: migrar o SetupVibe 1, concluir o `init`, corrigir itens
+com falha ou instalar o que falta. Um clique abre o módulo onde o passo se
+resolve.
+
+![Início da TUI da edição Windows: cartões dos módulos com o resumo de cada um e o próximo passo](../../../docs/images/tui/windows-inicio.png)
+
+**Cabeçalho.** Uma faixa com o selo `▲ SetupVibe`, a versão, onde você está
+(`Início` ou `› módulo`), o sistema detectado, o seletor `PT · EN`, o botão de
+tema e um relógio. Dentro de um módulo, o topo mostra **← Voltar**, o ícone, o
+nome e o que o módulo mostra.
+
+**Rodapé.** A barra mostra primeiro as teclas do módulo e, depois de um `│`, as
+globais. Quando a largura não comporta todas, as do fim saem, mas `?` e `q`
+ficam sempre. Cada tecla da barra também é um botão.
+
+**Ícones.** Módulos, painéis e estados usam ícones da Nerd Font. O SetupVibe
+não instala fontes no Windows: sem uma Nerd Font no perfil do terminal,
+desligue com `{{bin}} config set tui.icons false` ou `SETUPVIBE_ICONS=0`.
+
+**Idioma.** Português por padrão. O seletor `PT · EN` ou a tecla `L` troca
+para inglês e volta; a escolha fica em `tui.language`. `SETUPVIBE_LANG` fixa o
+idioma nas próximas execuções.
+
+**Mouse.** Com `tui.mouse` ligado (padrão), clique num cartão, num item, numa
+distro, numa máquina da tailnet ou num botão. A roda rola as listas. Para
+selecionar texto, segure `Shift` ao arrastar.
+
+A TUI abre no Início, no módulo de `tui.initialTab` ou no de `--tab`. Os
+valores aceitos por `--tab` estão na tabela acima, além de `overview`.
+
+## Teclas globais
+
+| Tecla | Ação |
+| --- | --- |
+| `←` `↑` `↓` `→`, `h` `j` `k` `l` | no Início, move entre os cartões |
+| `enter`, `espaço` | no Início, abre o cartão selecionado |
+| `1` a `8` | abre o módulo de mesmo número, de qualquer lugar |
+| `esc`, `Backspace` | volta ao Início; no Início, `esc` sai |
+| `L` | troca o idioma (PT · EN) |
+| `T` | troca entre as paletas `night`, `day` e `terminal` |
+| `E` | abre o menu de edições: `↑` `↓` escolhem, `enter` salva e `esc` fecha |
+| `?` | mostra ou esconde a ajuda de teclas |
+| `q`, `Ctrl+C` | sai |
+
+![Escolha de edição aberta com a tecla E, com a edição Windows sugerida](../../../docs/images/tui/windows-edicao.png)
+
+![Ajuda aberta no Início da edição Windows, com as teclas globais](../../../docs/images/tui/windows-inicio-ajuda.png)
+
+## Teclas por módulo
+
+| Módulo | Tecla | Ação |
+| --- | --- | --- |
+| Início | `←` `↑` `↓` `→` | move entre os cartões |
+| Início | `enter` | abre o cartão |
+| Início | `u` | relê o estado local e atualiza os cartões |
+| Inventário | `c` | leva o foco ao painel de categorias |
+| Inventário | `f` | leva o foco ao painel de ferramentas |
+| Inventário | `j` `k` | move no painel com foco |
+| Inventário | `space` | marca ou desmarca o item |
+| Inventário | `a` | marca todos os itens visíveis; de novo, desmarca |
+| Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
+| Inventário | `i` | instala os itens marcados, ou o atual |
+| Inventário | `r` | pede a remoção, que o Windows recusa com 11 |
+| Usuários | nenhuma no Windows | o módulo é de leitura neste host |
+| Doctor | `f` | roda `doctor --fix` |
+| Doctor | `u` | refaz a checagem |
+| Logs | `j` `k` | troca a execução mostrada |
+| Tailscale | `j` `k` | escolhe a máquina da tailnet |
+| Tailscale | `n` | roda o `netcheck` |
+| Tailscale | `u` | recarrega o estado do cliente |
+| Máquina | `u` | recarrega a leitura |
+| Sobre | nenhuma | módulo de leitura |
+| WSL | `Tab` | alterna o foco entre a lista de distros e as ações |
+| WSL | `Enter` | abre as ações da distro ou a ação escolhida |
+| WSL | `u` | relê a lista de distros |
+| WSL | `/` | filtra as distros pelo nome |
+| WSL | `↑` `↓` | escolhe a distro ou a ação |
+| WSL | `PgUp` `PgDn` | rola o painel de detalhes |
+| WSL | `s` | no plano, confirma a ação |
+| WSL | `Esc` | no plano, num campo ou no filtro, cancela |
+
+![Ajuda do Inventário da edição Windows, com as teclas da tela](../../../docs/images/tui/windows-ajuda.png)
+
+Na barra do módulo Usuários, as teclas `n`, `s`, `↑`, `↓` e `u` só aparecem
+quando o host é Linux; no Windows a barra de Usuários fica vazia.
+
+No Inventário, a primeira tecla `i` monta o plano com `--dry-run` e mostra os
+passos; a segunda executa. A TUI roda o `install` sem
+`--allow-elevation`, então Git, Node.js, Tailscale e o OpenSSH ficam
+pendentes com 13 quando pedem administrador. Para esses, rode no PowerShell
+`{{bin}} install git --allow-elevation`.
+
+![Plano de instalação na edição Windows: passos do --dry-run antes de confirmar](../../../docs/images/tui/windows-plano.png)
+
+![Instalação em andamento na edição Windows, com o medidor e os passos do log](../../../docs/images/tui/windows-progresso.png)
+
+![Resultado da instalação na edição Windows, concluída](../../../docs/images/tui/windows-resultado.png)
+
+## Dentro de cada módulo
+
+**Início.** Os oito cartões e o próximo passo. `u` relê o estado gravado.
+
+**Inventário.** À esquerda, as categorias `system`, `languages`, `network` e
+`promovaweb`, com a contagem de instalados; à direita, os itens do kit e os
+CLIs, com marcador, nome, estado e versão fixada. O painel de detalhes mostra
+ID, descrição, versão, método (WinGet, Chocolatey, capability ou npm), estado
+e o caminho encontrado. Durante `i`, o mesmo painel mostra o progresso com os
+passos concluídos e o tempo.
+
+![Inventário da edição Windows: categorias à esquerda, ferramentas e detalhes do item](../../../docs/images/tui/windows-inventario-categorias.png)
+
+![Inventário da edição Windows com um item marcado para instalar](../../../docs/images/tui/windows-inventario.png)
+
+![Inventário da edição Windows com o filtro de status em para instalar](../../../docs/images/tui/windows-inventario-filtro.png)
+
+**Usuários.** Um painel com usuário, edição, sistema e variante, e a
+**Checklist** com permissões, pastas e estado do SetupVibe. Criar contas e
+conceder sudo existe só nos hosts Linux.
+
+![Usuários na edição Windows: contas Linux e checklist do usuário de trabalho](../../../docs/images/tui/windows-usuarios.png)
+
+![Ficha da conta ana na edição Windows: grupos, sudo e senha](../../../docs/images/tui/windows-ficha.png)
+
+![Diálogo Criar usuário na edição Windows](../../../docs/images/tui/windows-criar-usuario.png)
+
+**Doctor.** Os achados lidos do estado gravado (`init`, itens da seleção e
+sobras do SetupVibe 1), os mesmos da tool `health` do MCP, agrupados em
+problemas, avisos e itens aprovados. As sondagens das unidades do kit ficam com
+`{{bin}} doctor` no PowerShell. `f` roda `{{bin}} doctor --fix` sem
+`--allow-elevation`; as unidades de administrador continuam pendentes até você
+rodar o reparo num PowerShell com a option.
+
+![Doctor na edição Windows: problemas, avisos e o comando que corrige cada um](../../../docs/images/tui/windows-doctor.png)
+
+**Logs.** As execuções em `~/.setupvibe/logs`, da mais nova para a mais
+antiga, e os eventos de cada uma, com tempo, estado, item e ação.
+
+![Logs na edição Windows: execuções e eventos da selecionada](../../../docs/images/tui/windows-logs.png)
+
+**Tailscale.** Esta máquina, serviços publicados, avisos de saúde, teste de
+rede com `n` e as máquinas da tailnet com o tipo de conexão. Tudo vem do
+cliente local.
+
+![Tailscale na edição Windows: estado da tailnet e máquinas online](../../../docs/images/tui/windows-tailscale.png)
+
+**Máquina.** Ao vivo: sistema, CPU com histórico, RAM, rede por interface,
+discos e os processos que mais usam CPU.
+
+![Máquina na edição Windows: CPU, memória, discos e rede ao vivo](../../../docs/images/tui/windows-maquina.png)
+
+**Sobre.** Binário, projeto, licença, créditos e os padrões que o binário
+segue.
+
+![Sobre na edição Windows: versão, executável e créditos](../../../docs/images/tui/windows-sobre.png)
+
+**WSL.** Descrito na seção seguinte.
+
+## Distros do WSL
+
+Abra o cartão 8 ou rode `{{bin}} tui --tab wsl`. O módulo lê as distros do
+host pelo `wsl.exe`, através da edição `wsl`.
+
+![Tela WSL da edição Windows: lista à esquerda e detalhes da instância selecionada](../../../docs/images/tui/windows-wsl.png)
+
+A linha de estado mostra o host (`Windows · WSL 2`). Abaixo, dois painéis com
+o título dentro da borda. À esquerda, **Distros**: nome em negrito e estado
+com símbolo, cor e palavra (`● ativa`, `○ parada`). À direita, **Detalhes** da
+distro escolhida. Sem distro registrada, o painel sugere abrir as ações com
+`Tab` para instalar ou adotar o Debian, ou importar uma distro exportada.
+
+![Tela WSL da edição Windows sem instâncias](../../../docs/images/tui/windows-wsl-vazio.png)
+
+![Tela WSL da edição Windows filtrada por nome](../../../docs/images/tui/windows-wsl-filtro.png)
+
+`Tab` ou `Enter` abre as **Ações**. Com uma distro escolhida: estado, iniciar,
+parar, abrir o shell, provisionar (pede o usuário), exportar (pede o arquivo)
+e remover (pede confirmação). Sempre disponíveis: diagnosticar o host, `init`,
+ver as imagens disponíveis, instalar (Debian por padrão) e importar (pede
+nome, arquivo e pasta). As leituras rodam na hora. As ações que mudam o host
+pedem os campos e mostram o **plano**: os passos do `--dry-run`, ou o comando
+que roda quando a ação não tem prévia. `s` confirma; `Esc` cancela sem
+executar. Ao terminar, o resultado com `✓` ou `✗` e a lista é relida.
+
+![Ações da instância parada na tela WSL da edição Windows](../../../docs/images/tui/windows-wsl-acoes.png)
+
+![Plano do --dry-run de uma ação na tela WSL da edição Windows, antes de confirmar](../../../docs/images/tui/windows-wsl-plano.png)
+
+![Confirmação da remoção na tela WSL da edição Windows, com o aviso e --confirm](../../../docs/images/tui/windows-wsl-confirmacao.png)
+
+![Ação em andamento na tela WSL da edição Windows](../../../docs/images/tui/windows-wsl-progresso.png)
+
+![Resultado da ação na tela WSL da edição Windows](../../../docs/images/tui/windows-wsl-resultado.png)
+
+As ações rodam `setupvibe wsl distro <ação>` em outro processo. O WSL real só
+se confirma num Windows 11 real.
+
+![Tela WSL da edição Windows com permissão insuficiente](../../../docs/images/tui/windows-wsl-erro.png)
+
+![Ajuda da tela WSL da edição Windows](../../../docs/images/tui/windows-wsl-ajuda.png)
+
+## Tema
+
+A paleta `terminal` usa as cores ANSI do terminal. As paletas do SetupVibe são
+`night` (padrão) e `day`. A tecla `T` ou o botão do cabeçalho trocam e gravam
+a escolha em `tui.theme`.
+
+## Testar sem terminal
+
+```powershell
+{{bin}} tui --tab wsl
+{{bin}} config set tui.initialTab wsl
+{{bin}} config set tui.icons false
+```
+
+Sem terminal, `{{bin}} tui` sai com 8. Para conferir o estado sem a TUI, use
+`{{bin}} doctor --json` e `{{bin}} list --json`.

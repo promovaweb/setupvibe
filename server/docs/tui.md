@@ -3,7 +3,8 @@
 Abra `setupvibe` em um terminal interativo. No primeiro uso, o menu
 sugere Omarchy quando encontra `/usr/share/omarchy`, Desktop quando há uma
 sessão gráfica e Remote no Debian ou Ubuntu sem interface gráfica. Nos demais
-sistemas Linux compatíveis sem interface gráfica, sugere Server. Escolha com as setas
+sistemas Linux compatíveis sem interface gráfica, sugere Server. No Windows e
+no macOS, sugere a edição nativa (`windows` ou `macos`). Escolha com as setas
 e pressione Enter para salvar. Nas próximas aberturas, a edição salva aparece
 no cabeçalho. Pressione `E` ou clique na edição para mudar a preferência.
 
@@ -29,6 +30,8 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 Acima dos cartões, o **próximo passo** recomendado: migrar o SetupVibe 1,
 concluir o `init`, corrigir itens com falha, atualizar versões ou instalar o
 que falta. Um clique nele abre o módulo onde o passo se resolve.
+
+![Início da TUI da edição Server: cartões dos módulos com o resumo de cada um e o próximo passo](../../docs/images/tui/server-inicio.png)
 
 **Cabeçalho.** A primeira linha é uma faixa com o selo `▲ SetupVibe`, a versão,
 onde você está (`Início` ou `› módulo`, com o ícone dele), o sistema detectado,
@@ -77,10 +80,15 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | `Enter`, `espaço` | abre o cartão selecionado |
 | `1` a `7` | abre o módulo de mesmo número, de qualquer lugar |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
+| `E` | abre o menu de edições para trocar a edição salva |
 | `L` | troca o idioma (PT · EN) |
 | `T` | troca entre as paletas `night`, `day` e `terminal` |
 | `?` | mostra ou esconde a ajuda de teclas |
 | `q`, `Ctrl+C` | sai |
+
+![Escolha de edição aberta com a tecla E, com a edição Server sugerida](../../docs/images/tui/server-edicao.png)
+
+![Ajuda aberta no Início da edição Server, com as teclas globais](../../docs/images/tui/server-inicio-ajuda.png)
 
 ## Teclas por módulo
 
@@ -99,7 +107,12 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
 | Inventário | `i` | instala os itens marcados, ou o item atual quando nada está marcado |
 | Inventário | `r` | remove os itens marcados, ou o item atual quando nada está marcado |
-| Usuários | ↑/↓, n, s, u | selecionar um usuário, criar outro, conceder sudo e atualizar a lista |
+| Usuários | `j` `k`, `↓` `↑` | seleciona um usuário (só no Linux) |
+| Usuários | `Enter` | abre os detalhes da conta selecionada (só no Linux) |
+| Usuários | `/` | filtra a lista por nome ou UID (só no Linux) |
+| Usuários | `n` | abre o modal **Criar usuário** (só no Linux) |
+| Usuários | `s` | concede sudo ao usuário selecionado; `1` escolhe sudo com senha e `2` sudo sem senha (só no Linux) |
+| Usuários | `u` | relê a lista de usuários (só no Linux) |
 | Doctor | `f` | aplica as correções seguras |
 | Doctor | `u` | refaz a checagem |
 | Logs | `j` `k`, `↓` `↑` | troca a execução mostrada à direita |
@@ -109,10 +122,18 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Máquina | `u` | recarrega a leitura do sistema |
 | Sobre | nenhuma | módulo de leitura |
 
+![Ajuda do Inventário da edição Server, com as teclas da tela](../../docs/images/tui/server-ajuda.png)
+
 No Inventário, a primeira tecla `i` ou `r` monta o plano com `--dry-run` e
 mostra os passos; a segunda executa. Qualquer outra tecla cancela o plano. As
 ações rodam o CLI em outro processo, então a TUI e o CLI seguem um único
 caminho de código.
+
+![Plano de instalação na edição Server: passos do --dry-run antes de confirmar](../../docs/images/tui/server-plano.png)
+
+![Instalação em andamento na edição Server, com o medidor e os passos do log](../../docs/images/tui/server-progresso.png)
+
+![Resultado da instalação na edição Server, concluída](../../docs/images/tui/server-resultado.png)
 
 ## Dentro de cada módulo
 
@@ -134,6 +155,16 @@ segundos decorridos, os últimos passos com `✓` (ok), `✗` (falha) e `↷` (p
 e a mensagem de erro de cada falha, lida do log da execução. Ao terminar, a
 borda fica verde ou vermelha; qualquer tecla volta aos detalhes.
 
+![Inventário da edição Server: categorias à esquerda, ferramentas e detalhes do item](../../docs/images/tui/server-inventario-categorias.png)
+
+![Inventário da edição Server com um item marcado para instalar](../../docs/images/tui/server-inventario.png)
+
+![Inventário da edição Server com o filtro de status em para instalar](../../docs/images/tui/server-inventario-filtro.png)
+
+![Categoria Shell do Inventário da edição Server](../../docs/images/tui/server-shell.png)
+
+![Categoria Segurança do Inventário da edição Server](../../docs/images/tui/server-seguranca.png)
+
 **Usuários.** No Linux, use `/` para filtrar por nome ou UID. A tecla `n` abre
 o modal **Criar usuário**. Informe o nome, escolha entre **Sem sudo**,
 **Sudo com senha** e **Sudo sem senha**, digite a senha local e repita-a. Para autorizar o login por SSH, cole a chave pública no campo opcional.
@@ -143,17 +174,27 @@ existente, selecione o nome e tecle `s`.
 Dê um duplo clique no nome ou pressione Enter para ver os dados da conta,
 os grupos e as regras sudo. Esc fecha os detalhes e volta à seleção.
 
+![Usuários na edição Server: contas Linux e checklist do usuário de trabalho](../../docs/images/tui/server-usuarios.png)
+
+![Ficha da conta ana na edição Server: grupos, sudo e senha](../../docs/images/tui/server-ficha.png)
+
+![Diálogo Criar usuário na edição Server](../../docs/images/tui/server-criar-usuario.png)
+
 **Doctor.** Os mesmos achados do `doctor`, agrupados em problemas, avisos e
 itens aprovados, com o comando que resolve cada um. O texto dos achados e das
 correções segue o idioma da TUI. `f` aplica as correções
 seguras (pastas e bloco do shell) e deixa as demais para você decidir; um `[f]`
 ao lado do comando indica que a correção é segura.
 
+![Doctor na edição Server: problemas, avisos e o comando que corrige cada um](../../docs/images/tui/server-doctor.png)
+
 **Logs.** As execuções em `~/.setupvibe/logs`, da mais nova para a mais antiga,
 e os eventos de cada uma, com tempo, status, item e ação. A mensagem de erro
 aparece abaixo de cada falha. Sem execução, o painel de eventos explica que
 cada execução que muda a máquina grava um log com um evento por passo e pede
 para escolher uma execução à esquerda.
+
+![Logs na edição Server: execuções e eventos da selecionada](../../docs/images/tui/server-logs.png)
 
 **Tailscale.** Esta máquina (estado traduzido, nome, DNS, IPs, tailnet, MagicDNS, versão,
 expiração da chave, exit node, tags, rotas e recursos); serviços publicados com
@@ -163,6 +204,8 @@ tailnet com sistema, IP, conexão direta ou por relay e último contato; detalhe
 da máquina escolhida (IPs, usuário, endereço direto, tráfego e expiração).
 Tudo vem do cliente local, sem a API da Tailscale.
 
+![Tailscale na edição Server: estado da tailnet e máquinas online](../../docs/images/tui/server-tailscale.png)
+
 **Máquina.** Ao vivo, a cada segundo: sistema (host, distribuição, kernel,
 virtualização, variação, tempo ligado, usuário, shell, fuso e processos); CPU
 total, histórico dos últimos 60 segundos, carga, temperatura quando há sensor e
@@ -171,10 +214,14 @@ enviado por segundo, totais e endereços); discos com uso, espaço livre e leitu
 e escrita por segundo; os processos que mais usam CPU (PID, nome, CPU, memória e
 RSS). O cartão do Início atualiza a cada 2 segundos; o módulo, a cada segundo.
 
+![Máquina na edição Server: CPU, memória, discos e rede ao vivo](../../docs/images/tui/server-maquina.png)
+
 **Sobre.** Binário, projeto, licença, créditos em duas linhas (nome e link; a
 função embaixo) e os padrões que o binário segue (OpenCLI, MCP, exit codes
 fixos, formato dos arquivos de dados). A descrição e os padrões seguem o idioma
 da TUI.
+
+![Sobre na edição Server: versão, executável e créditos](../../docs/images/tui/server-sobre.png)
 
 ## Tema
 

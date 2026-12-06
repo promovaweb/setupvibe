@@ -1,6 +1,6 @@
 /** Confere os manuais e os mapas bilíngues contra o registro usado pelo parser. */
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import "../../desktop/src/edition.ts";
 import "../../server/src/edition.ts";
@@ -9,18 +9,18 @@ import "../../platforms/editions.ts";
 import { EDITIONS, withEdition } from "../core/app/edition.ts";
 import { root } from "../core/cli/commands.ts";
 import { GLOBAL_OPTIONS, SKILL_TOPICS, type Command } from "../core/cli/registry.ts";
+import { COMMAND_MAPS, DOC_LABELS, docFolder, editionBin } from "../docs/folders.ts";
 
 const repo = join(import.meta.dir, "..", "..");
 
+/** Public command paths; hidden commands and their subtrees stay out, as in `--opencli`. */
 function commandPaths(parent: Command, prefix: string[] = []): { path: string; command: Command }[] {
-  return (parent.subcommands ?? []).flatMap((command) => {
+  return (parent.subcommands ?? []).filter((command) => !command.hidden).flatMap((command) => {
     const path = [...prefix, command.name];
     return [{ path: path.join(" "), command }, ...commandPaths(command, path)];
   });
 }
 
-const ptLabels = ["Sintaxe", "Argumentos e options", "Saída", "Efeitos persistentes", "Permissões", "Recusas e exit codes", "Limites"];
-const enLabels = ["Syntax", "Arguments and options", "Output", "Persistent effects", "Permissions", "Refusals and exit codes", "Limits"];
 
 /** Isola a seção de um comando pelo título completo ou pelo caminho sem prefixo. */
 function section(markdown: string, bin: string, path: string): string | undefined {
@@ -56,34 +56,41 @@ function examples(body: string, heading: string): string[] {
   return blocks;
 }
 
-// macOS, Windows and WSL get their generated cli.md when the orchestrator regenerates the reference (spec 0023).
-const MANUALS = EDITIONS.filter((id) => !["macos", "windows", "wsl"].includes(id));
+/** Map line of a command: its `###` entry or its row in the availability table. */
+function inMap(lines: readonly string[], path: string): boolean {
+  return lines.some((line) => line.trimEnd() === "### `" + path + "`" || line.startsWith("| `" + path + "` |") || line.startsWith("| [`" + path + "`]"));
+}
 
-for (const id of MANUALS) {
-  const editionBin = "setupvibe " + id;
+/** Reads a manual, or fails the test with the path when it does not exist yet. */
+function readManual(file: string): string {
+  expect(existsSync(join(repo, file)), file + " exists").toBe(true);
+  return readFileSync(join(repo, file), "utf8");
+}
+
+for (const id of EDITIONS) {
+  const bin = editionBin(id);
   const commands = withEdition(id, () => commandPaths(root));
-  for (const doc of [
-    { language: "pt-BR", file: id + "/docs/cli.md", map: "docs/comandos.md", examples: "#### Exemplos", labels: ptLabels },
-    { language: "en", file: id + "/docs/en/cli.md", map: "docs/en/commands.md", examples: "#### Examples", labels: enLabels },
-  ]) {
+  for (const language of ["pt-BR", "en"] as const) {
+    const labels = DOC_LABELS[language].command;
+    const doc = { language, file: docFolder(id, language) + "/cli.md", map: COMMAND_MAPS[language], examples: "#### " + labels[7], labels: labels.slice(0, 7) };
     test(`${id} cli.md documents every public command (${doc.language})`, () => {
-      const mapHeadings = new Set(readFileSync(join(repo, doc.map), "utf8").split("\n"));
-      const markdown = readFileSync(join(repo, doc.file), "utf8");
+      const mapLines = readFileSync(join(repo, doc.map), "utf8").split("\n");
+      const markdown = readManual(doc.file);
       const missing: string[] = [];
       const incomplete: string[] = [];
       const short: string[] = [];
       const repeated: string[] = [];
 
       for (const { path, command } of commands) {
-        expect(mapHeadings.has("### `" + path + "`"), doc.map + " / " + path).toBe(true);
-        const bin = path.startsWith("edition") ? "setupvibe" : editionBin;
-        const body = section(markdown, bin, path);
+        expect(inMap(mapLines, path), doc.map + " / " + path).toBe(true);
+        const commandBin = path.startsWith("edition") ? "setupvibe" : bin;
+        const body = section(markdown, commandBin, path);
         if (!body) {
           missing.push(path);
           continue;
         }
         const params = body.split("#### " + doc.labels[1] + "\n")[1]?.split("\n#### ")[0] ?? "";
-        for (const opt of command.options ?? []) {
+        for (const opt of (command.options ?? []).filter((option) => !option.hidden)) {
           expect(params, doc.file + " / " + path + " / " + opt.name).toMatch(new RegExp(opt.name + "(?![a-zA-Z0-9-])"));
         }
         const absent = doc.labels.filter((label) => !body.split("\n").some((line) => line.trim() === `#### ${label}`));
@@ -91,7 +98,7 @@ for (const id of MANUALS) {
           incomplete.push(`${path} (${absent.join(", ")})`);
           continue;
         }
-        const blocks = examples(body, doc.examples).filter((block) => block.includes(bin));
+        const blocks = examples(body, doc.examples).filter((block) => block.includes(commandBin));
         if (blocks.length < 5) short.push(`${path} (${blocks.length})`);
         else if (new Set(blocks).size < 5) repeated.push(path);
       }
@@ -104,7 +111,7 @@ for (const id of MANUALS) {
 
     test(`${id} cli.md lists every --skill topic (${doc.language})`, () => {
       const topics = SKILL_TOPICS;
-      const markdown = readFileSync(join(repo, doc.file), "utf8");
+      const markdown = readManual(doc.file);
       const globals = markdown.split(/^### /m)[0]!;
       for (const opt of GLOBAL_OPTIONS) {
         expect(globals, doc.file + " / " + opt.name).toMatch(new RegExp(opt.name + "(?![a-zA-Z0-9-])"));
@@ -112,7 +119,7 @@ for (const id of MANUALS) {
       const list = topics.map((topic) => `\`${topic}\``).join(", ");
       expect(topics.length).toBeGreaterThan(0);
       expect(markdown).toContain(`Topics: ${list}`);
-      const docs = section(markdown, editionBin, "docs");
+      const docs = section(markdown, bin, "docs");
       expect(docs).toBeDefined();
       if (!docs) return;
       expect(docs).toContain(list);

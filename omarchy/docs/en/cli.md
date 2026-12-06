@@ -11,7 +11,7 @@ command tree in a shorter form.
 Use `setupvibe <edition> <command>` to choose the edition for that
 invocation. Without an explicit edition, the CLI uses the saved edition
 and reports it on stderr. Edition commands exit with code 15
-(`EDITION_REQUIRED`) if neither is available. On Windows and macOS, where only Desktop runs, a command without an edition uses Desktop. Run
+(`EDITION_REQUIRED`) if neither is available. Without a saved edition, Windows uses the `windows` edition and macOS uses `macos`. Run
 `setupvibe edition set <edition>` to save a choice. In the TUI, press `E` to
 open the edition menu.
 
@@ -99,7 +99,7 @@ Commands that only group subcommands (`config`, `credentials`, `shell`,
 when called without a subcommand. Their sections show the group purpose and
 examples that combine the subcommands.
 
-In parameter tables, D means Desktop, S Server, O Omarchy and R Remote. The default¹ column gives a value or its source.
+In parameter tables, the Editions column lists the editions that accept the parameter: R means Remote, M macOS, W Windows, L WSL, O Omarchy, D Desktop and S Server. The default¹ column gives a value or its source.
 
 ## Commands
 
@@ -120,7 +120,8 @@ Accepts global options.
 #### Output
 
 Prints the saved edition. With `--json`, `data.edition` is the saved value
-or `null` when no choice has been saved.
+or `null` when no choice has been saved. When the saved edition is
+`desktop`, `data.successor` suggests the native edition of this system, or `null`.
 
 #### Persistent effects
 
@@ -134,6 +135,8 @@ Requires read access to the user's state directory.
 
 Returns 0 when it can read the state, including when the user has yet to save
 an edition.
+
+Unreadable `~/.setupvibe/edition.json` or invalid JSON: `CONFIG` (3).
 
 #### Limits
 
@@ -179,7 +182,7 @@ setupvibe edition set <edition>
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `edition` | – | `desktop`, `server`, `omarchy`, `remote` | – | yes | O | Edition used by the TUI and by commands that omit the edition. |
+| `edition` | – | `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop`, `server` | – | yes | R, M, W, L, O, D, S | Edition used by the TUI and by commands that omit the edition. |
 
 #### Output
 
@@ -196,8 +199,9 @@ Writes to the current account. Only Server can be saved as root.
 
 #### Refusals and exit codes
 
-An invalid edition returns 2. An unsupported system returns 11. Desktop and
-Omarchy refuse root with code 12.
+Invalid edition: `USAGE` (2). Edition incompatible with the system:
+`UNSUPPORTED_SYSTEM` (11). As root, only the `server` edition can be saved;
+the others return `ROOT` (12).
 
 #### Limits
 
@@ -228,7 +232,7 @@ setupvibe edition set server --json
 ### `{{bin}} tui`
 
 Opens the terminal interface on the Home, with one card per module: Inventory,
-User, Doctor, Logs, Tailscale, Machine and About.
+User, Doctor, Logs, Tailscale, Machine, About and QEMU.
 
 #### Syntax
 
@@ -238,9 +242,11 @@ User, Doctor, Logs, Tailscale, Machine and About.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--tab` | enum | no | `tui.initialTab`, or `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--tab` `<tab>` | – | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `qemu` | `tui.initialTab` / `overview` | no | R, M, W, L, O, D, S | Initial tab. Overrides `tui.initialTab` from `settings.json`. |
 
 #### Output
 
@@ -302,9 +308,11 @@ SetupVibe 1 leftovers.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--no-update-check` | flag | no | absent | present or absent |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--no-update-check` | – | flag | `false` | no | R, M, W, L, O, D, S | Skip the update check. |
 
 #### Output
 
@@ -373,11 +381,11 @@ and mise. It also records the init and the first selection.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | O | Show what would run without changing anything. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | O | Show the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | O | Reuse downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | O | Extra CA bundle for corporate networks. |
-| `--skip-network-check` | – | flag | `false` | no | O | Internal. Skip the network and clock check. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, L, O, D, S | Show what would run without changing anything. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | O, D, S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | O, D, S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | O, D, S | Extra CA bundle for corporate networks. |
+| `--skip-network-check` | – | flag | `false` | no | O, D, S | Internal. Skip the network and clock check. |
 
 #### Output
 
@@ -455,32 +463,32 @@ file.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | O (effect in S) | Optional working user for root Server runs: created with sudo, then auto continues as that user. |
-| `--password-stdin` | – | flag | `false` | no | O (effect in S) | Read the new Linux account password as one line from a pipe. |
-| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | O (effect in S) | SSH public key for the working user. |
-| `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | O | Git `user.name`. |
-| `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | O | Git `user.email`. |
-| `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / all items | no | O | Inventory profile; the whole inventory when omitted. |
-| `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | O | Comma-separated items to add. |
-| `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | O | Comma-separated items to leave out. |
-| `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | O | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | O (effect in S) | initialize Docker Swarm as manager. |
-| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | O (effect in S) | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
-| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | O (effect in S) | Swarm advertise address, or the manager address with `--join`. |
-| `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | O | Time zone, such as America/Sao_Paulo. |
-| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | O | Restart when needed and resume automatically. |
-| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | O (effect in S) | Keep the sudo rule without password created by auto. |
-| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | O (effect in S) | encrypt the traffic of the overlay network. |
-| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | O | Start PM2 and its saved apps at boot. |
-| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | O | Turn on Tailscale SSH after joining the tailnet. |
-| `--config` `<file>` | – | text | – | no | O | Answers file in the `config export` format, without secrets. |
-| `--plan` `<file>` | – | text | – | no | O | Write the plan as JSON to a file and exit without changes. |
-| `--dry-run` | – | flag | `false` | no | O | Print the plan without changing anything. |
-| `--confirm-security` | – | flag | `false` | no | O (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | O | Show the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | O | Reuse downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | O | Extra CA bundle for corporate networks. |
-| `--skip-network-check` | – | flag | `false` | no | O | Internal. Skip the network and clock check. |
+| `--user` `<name>` | – | text | `SETUPVIBE_USER` | no | R, M, O, D, S (effect in S) | Optional working user for root Server runs: created with sudo, then auto continues as that user. |
+| `--password-stdin` | – | flag | `false` | no | R, M, O, D, S (effect in S) | Read the new Linux account password as one line from a pipe. |
+| `--ssh-key` `<key-or-file>` | – | text | `SETUPVIBE_SSH_KEY` | no | R, M, O, D, S (effect in S) | SSH public key for the working user. |
+| `--git-name` `<name>` | – | text | `SETUPVIBE_GIT_NAME` | no | R, M, O, D, S | Git `user.name`. |
+| `--git-email` `<email>` | – | text | `SETUPVIBE_GIT_EMAIL` | no | R, M, O, D, S | Git `user.email`. |
+| `--profile` `<name>` | – | text | `SETUPVIBE_PROFILE` / all items | no | R, M, W, O, D, S | Inventory profile; the whole inventory when omitted. |
+| `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | R, M, W, O, D, S | Comma-separated items to add. |
+| `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | R, M, W, O, D, S | Comma-separated items to leave out. |
+| `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, D, S | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, M, O, D, S (effect in S) | initialize Docker Swarm as manager. |
+| `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, M, O, D, S (effect in S) | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
+| `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | R, M, O, D, S (effect in S) | Swarm advertise address, or the manager address with `--join`. |
+| `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, D, S | Time zone, such as America/Sao_Paulo. |
+| `--reboot` | – | flag | `SETUPVIBE_REBOOT` | no | R, M, O, D, S | Restart when needed and resume automatically. |
+| `--keep-nopasswd` | – | flag | `SETUPVIBE_KEEP_NOPASSWD` | no | R, M, O, D, S (effect in S) | Keep the sudo rule without password created by auto. |
+| `--encrypted-network` | – | flag | `SETUPVIBE_SWARM_ENCRYPTED` | no | R, M, O, D, S (effect in S) | encrypt the traffic of the overlay network. |
+| `--pm2-autostart` | – | flag | `SETUPVIBE_PM2_AUTOSTART` | no | R, M, O, D, S | Start PM2 and its saved apps at boot. |
+| `--tailscale-ssh` | – | flag | `SETUPVIBE_TAILSCALE_SSH` | no | R, M, O, D, S | Turn on Tailscale SSH after joining the tailnet. |
+| `--config` `<file>` | – | text | – | no | R, M, W, O, D, S | Answers file in the `config export` format, without secrets. |
+| `--plan` `<file>` | – | text | – | no | R, M, W, O, D, S | Write the plan as JSON to a file and exit without changes. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Print the plan without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | R, M, O, D, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, D, S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, D, S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, D, S | Extra CA bundle for corporate networks. |
+| `--skip-network-check` | – | flag | `false` | no | R, M, O, D, S | Internal. Skip the network and clock check. |
 
 #### Output
 
@@ -518,6 +526,8 @@ a password: `SUDO_PASSWORD` (13). Unsupported system:
 clock outside the expected range: `NETWORK_OR_API` (5). Items failed:
 `PARTIAL` (10). Restart pending: `REBOOT_PENDING` (20). Another run holds the
 lock: `LOCKED` (30). Invalid `--config` file: `USAGE` (2).
+
+Cancelled input or Ctrl+C: `INTERRUPTED` (130).
 
 #### Limits
 
@@ -564,10 +574,12 @@ Shows the inventory with the status of each item on this machine.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--category` | text | no | all | inventory category id |
-| `--check` | flag | no | absent | present or absent |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--category` `<id>` | – | text | all | no | R, M, W, O, D, S | Only one category. |
+| `--check` | – | flag | `false` | no | R, M, W, O, D, S | Also run each selected item's check. |
 
 #### Output
 
@@ -592,6 +604,8 @@ None. It does not require init.
 Unsupported system: `UNSUPPORTED_SYSTEM` (11).
 
 `--category promovaweb` on an edition or system without catalog support: `UNSUPPORTED_SYSTEM` (11), before the inventory is read.
+
+The contract also declares `CONFIG` (3) and `NOT_FOUND` (6), inherited from the catalog shared with `install`. `list` does not return these codes in the current paths.
 
 #### Limits
 
@@ -643,18 +657,18 @@ Install inventory items and their dependencies.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | – | yes | O | Inventory item IDs. |
+| `items` | – | text (repeatable) | – | yes | R, M, W, O, D, S | Inventory item IDs. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--force` | – | flag | `false` | no | O | Reinstall items that already pass their check. |
-| `--dry-run` | – | flag | `false` | no | O | Show what would run without changing anything. |
-| `--confirm-security` | – | flag | `false` | no | O (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | O | Show the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | O | Reuse downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | O | Extra CA bundle for corporate networks. |
+| `--force` | – | flag | `false` | no | R, M, O, D, S | Reinstall items that already pass their check. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | R, M, O, D, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, D, S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, D, S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, D, S | Extra CA bundle for corporate networks. |
 
 #### Output
 
@@ -731,16 +745,16 @@ Remove selected inventory items.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `items` | – | text (repeatable) | – | yes | O | Inventory item IDs. |
+| `items` | – | text (repeatable) | – | yes | R, M, W, O, D, S | Inventory item IDs. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--include-native` | – | flag | `false` | no | O | Also remove packages installed by the system package manager. |
-| `--force` | – | flag | `false` | no | O | Remove even when other selected items require it, or when init found the item on the machine before SetupVibe. |
-| `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | O | Do not ask for confirmation. |
-| `--dry-run` | – | flag | `false` | no | O | Show what would run without changing anything. |
+| `--include-native` | – | flag | `false` | no | R, M, W, O, D, S | Also remove packages installed by the system package manager. |
+| `--force` | – | flag | `false` | no | R, M, W, O, D, S | Remove even when other selected items require it, or when init found the item on the machine before SetupVibe. |
+| `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | R, M, W, O, D, S | Do not ask for confirmation. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
 
 #### Output
 
@@ -812,11 +826,11 @@ inventory.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | O | Show what would run without changing anything. |
-| `--confirm-security` | – | flag | `false` | no | O (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
-| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | O | Show the full output of every command as it runs. |
-| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | O | Reuse downloads from this folder across runs and machines. |
-| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | O | Extra CA bundle for corporate networks. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | R, M, W, O, D, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, W, O, D, S | Show the full output of every command as it runs. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, W, O, D, S | Reuse downloads from this folder across runs and machines. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, W, O, D, S | Extra CA bundle for corporate networks. |
 
 #### Output
 
@@ -884,9 +898,11 @@ Verifies that the selected items are installed with the pinned versions.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `items` | text, variadic | no | `selection.json`, or the `essencial` profile | inventory ids |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | – | text (repeatable) | selection / `essencial` | no | R, M, W, O, D, S | Item ids to check; the selection when omitted. |
 
 #### Output
 
@@ -948,9 +964,7 @@ Groups the terminal environment configuration. `apply` writes the blocks and
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
@@ -1011,10 +1025,12 @@ Apply the SetupVibe block to the Omarchy Bash configuration.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | no | absent | present or absent |
-| `--preset` | string | no | absent | name from `starship preset --list` |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, M, O, D, S | Show what would run without changing anything. |
+| `--preset` `<name>` | – | text | existing settings or edition default | no | R, M, O, D, S | Apply a preset from starship preset `--list`. |
 
 #### Output
 
@@ -1032,6 +1048,8 @@ Runs as the current user.
 #### Refusals and exit codes
 
 An unsupported system returns 11. A failed step returns 10.
+
+sudo asks for a password in a non-interactive run: `SUDO_PASSWORD` (13).
 
 #### Limits
 
@@ -1072,9 +1090,11 @@ keeping the rest of the files.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | no | absent | present or absent |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, M, O, D, S | Show what would run without changing anything. |
 
 #### Output
 
@@ -1133,10 +1153,12 @@ Replaces the binary with the newest release of the channel, verified against
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--check` | flag | no | absent | only reports whether a new version exists |
-| `--channel` | enum | no | `stable` | `stable`, `beta` |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--check` | – | flag | `false` | no | R, M, W, L, O, D, S | Only report whether an upgrade exists. |
+| `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | no | R, M, W, L, O, D, S | Release channel; stable by default. |
 
 #### Output
 
@@ -1265,14 +1287,14 @@ List catalog skills with revision, state and destination for one agent and scope
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `id` | – | text | whole catalog | no | O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+| `id` | – | text | whole catalog | no | R, M, W, O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O | Agent that reads the skill. |
-| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O | Project of the current folder or the session account. |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | R, M, W, O | Agent that reads the skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | R, M, W, O | Project of the current folder or the session account. |
 
 #### Output
 
@@ -1332,15 +1354,15 @@ Install a catalog skill or group for one agent and scope.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `id` | – | text | – | yes | O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+| `id` | – | text | – | yes | R, M, W, O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O | Agent that reads the skill after installation. |
-| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O | Project of the current folder or the session account. |
-| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | R, M, W, O | Agent that reads the skill after installation. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | R, M, W, O | Project of the current folder or the session account. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O | Show the plan without writing anything. |
 
 #### Output
 
@@ -1400,15 +1422,15 @@ Update the skills the agent keeps in the scope to the catalog revision.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `id` | – | text | whole catalog | no | O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+| `id` | – | text | whole catalog | no | R, M, W, O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O | Agent that reads the skill. |
-| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O | Project of the current folder or the session account. |
-| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | R, M, W, O | Agent that reads the skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | R, M, W, O | Project of the current folder or the session account. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O | Show the plan without writing anything. |
 
 #### Output
 
@@ -1468,15 +1490,15 @@ Remove the skill or group SetupVibe manages from the agent.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `id` | – | text | – | yes | O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
+| `id` | – | text | – | yes | R, M, W, O | ID of a catalog skill or of the `promovaweb` and `recommended` groups. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | O | Agent that reads the skill. |
-| `--scope` `<scope>` | – | `project`, `user` | `project` | no | O | Project of the current folder or the session account. |
-| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+| `--agent` `<agent>` | – | `codex`, `claude-code`, `opencode`, `antigravity-cli` | `codex` | no | R, M, W, O | Agent that reads the skill. |
+| `--scope` `<scope>` | – | `project`, `user` | `project` | no | R, M, W, O | Project of the current folder or the session account. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O | Show the plan without writing anything. |
 
 #### Output
 
@@ -1536,7 +1558,7 @@ Internal form of `skill -- <args>`: runs the Vercel skills CLI with the argument
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `args` | – | text (repeatable) | – | no | O | Skills CLI arguments, after `--`. |
+| `args` | – | text (repeatable) | – | no | R, M, W, O | Skills CLI arguments, after `--`. |
 
 #### Output
 
@@ -1593,9 +1615,11 @@ without secrets.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--output` | path | no | stdout | output file |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--output` `<file>` | – | text | stdout | no | R, M, W, L, O, D, S | Write the report to a file. |
 
 #### Output
 
@@ -1657,9 +1681,7 @@ Groups the commands that manage the SetupVibe installation itself.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
@@ -1720,12 +1742,14 @@ Portainer data stay.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--items` | flag | no | absent | also removes the user-space items |
-| `--keep-data` | flag | no | absent | keeps `~/.setupvibe/` |
-| `--yes` | flag | no | absent | skips the confirmation (`-y`) |
-| `--dry-run` | flag | no | absent | present or absent |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--items` | – | flag | `false` | no | R, M, W, O, D, S | Also remove the selected items installed in the user's space. |
+| `--keep-data` | – | flag | `false` | no | R, M, W, O, D, S | Keep ~/.setupvibe (state, logs and backups). |
+| `--yes` | `-y` | flag | `false` | without interactive confirmation when applying | R, M, W, O, D, S | Do not ask for confirmation. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
 
 #### Output
 
@@ -1789,9 +1813,7 @@ Groups the SSH helpers.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
@@ -1851,12 +1873,19 @@ Installs your public key on the remote server once, with safe file modes.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `target` | text | yes | - | `user@host` or `host` |
-| `--port` | integer | no | `22` | 1 to 65535 |
-| `--key` | path | no | first of `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub`, `id_rsa.pub` | public key |
-| `--password-stdin` | flag | no | absent | reads the password from stdin and uses `sshpass` |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `target` | – | text | – | yes | R, M, W, O, D, S | user@host or host. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--port` `<port>` | – | text | `22` | no | R, M, W, O, D, S | SSH port; 22 by default. |
+| `--key` `<file>` | – | text | `~/.ssh/id_ed25519.pub` / `~/.ssh/id_ecdsa.pub` / `~/.ssh/id_rsa.pub` | no | R, M, W, O, D, S | Public key file; the first of `~/.ssh/id_ed25519.pub`, id_ecdsa.pub, id_rsa.pub by default. |
+| `--password-stdin` | – | flag | `false` | no | R, O, D, S | Read the remote password from `stdin` and answer with sshpass. |
 
 #### Output
 
@@ -3351,7 +3380,7 @@ List Linux accounts including root, services and accounts created outside SetupV
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | all accounts | no | O | Linux account name. |
+| `name` | – | text | all accounts | no | R, O, D, S | Linux account name. |
 
 #### Output
 
@@ -3411,17 +3440,17 @@ Create an ordinary Linux account by default.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | prompt in a TTY | outside a prompt | O | Linux account name. |
+| `name` | – | text | prompt in a TTY | outside a prompt | R, O, D, S | Linux account name. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--ssh-key` `<key-or-file>` | – | text | – | no | O | SSH public key or file. |
-| `--sudo` | – | flag | `false` | no | O | Grant ordinary sudo. |
-| `--nopasswd` | – | flag | `false` | no | O | Grant sudo without a password. |
-| `--password-stdin` | – | flag | `false` | no | O | Read the new Linux account password as one line from a pipe. |
-| `--dry-run` | – | flag | `false` | no | O | Show what would run without changing anything. |
+| `--ssh-key` `<key-or-file>` | – | text | – | no | R, O, D, S | SSH public key or file. |
+| `--sudo` | – | flag | `false` | no | R, O, D, S | Grant ordinary sudo. |
+| `--nopasswd` | – | flag | `false` | no | R, O, D, S | Grant sudo without a password. |
+| `--password-stdin` | – | flag | `false` | no | R, O, D, S | Read the new Linux account password as one line from a pipe. |
+| `--dry-run` | – | flag | `false` | no | R, O, D, S | Show what would run without changing anything. |
 
 #### Output
 
@@ -3490,14 +3519,14 @@ Grant sudo to an existing Linux account.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | O | Linux account name. |
+| `name` | – | text | – | yes | R, O, D, S | Linux account name. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--nopasswd` | – | flag | `false` | no | O | Grant sudo without a password. |
-| `--dry-run` | – | flag | `false` | no | O | Show what would run without changing anything. |
+| `--nopasswd` | – | flag | `false` | no | R, O, D, S | Grant sudo without a password. |
+| `--dry-run` | – | flag | `false` | no | R, O, D, S | Show what would run without changing anything. |
 
 #### Output
 
@@ -3559,14 +3588,14 @@ Adds or removes the SetupVibe passwordless sudo rule for a user.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `name` | – | text | – | yes | O | Linux account name. |
+| `name` | – | text | – | yes | R, O, D, S | Linux account name. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--remove` | – | flag | `false` | no | O | Remove the rule. |
-| `--dry-run` | – | flag | `false` | no | O | Show what would run without changing anything. |
+| `--remove` | – | flag | `false` | no | R, O, D, S | Remove the rule. |
+| `--dry-run` | – | flag | `false` | no | R, O, D, S | Show what would run without changing anything. |
 
 #### Output
 
@@ -3587,6 +3616,8 @@ Requires root or sudo.
 
 A step failed: `PARTIAL` (10). sudo asks for a
 password: `SUDO_PASSWORD` (13).
+
+Invalid account name: `USAGE` (2). System outside supported Linux: `UNSUPPORTED_SYSTEM` (11).
 
 #### Limits
 
@@ -3627,9 +3658,7 @@ Shows version, executable, runtime, platform and credits.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 #### Output
 
@@ -3689,9 +3718,7 @@ Reads and writes preferences in `~/.setupvibe/settings.json`.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 Without a subcommand, it prints the help and exits with 2; with `--json`, the help comes in `data.help`.
 
@@ -3714,6 +3741,8 @@ extensions.
 Invalid JSON in the file: `CONFIG` (3). Read or
 write failure: `PERMISSION` (7). Missing key in `get`: `CONFIG` (3). Invalid
 subcommand: `USAGE` (2).
+
+File removed during access: `NOT_FOUND` (6).
 
 #### Limits
 
@@ -3754,9 +3783,7 @@ Lists every key with its effective value, merging the file with the defaults.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 The `ls` alias has the same effect.
 
@@ -3777,6 +3804,8 @@ None.
 
 Invalid JSON: `CONFIG` (3). Unreadable file:
 `PERMISSION` (7).
+
+File removed during access: `NOT_FOUND` (6).
 
 #### Limits
 
@@ -3817,9 +3846,11 @@ Shows the value of a key.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `key` | text | yes | - | dot notation key, such as `output.format` |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | text | – | yes | R, M, W, L, O, D, S | Key in dot notation, e.g. `output.format`. |
 
 #### Output
 
@@ -3839,6 +3870,8 @@ None.
 Missing key: `CONFIG` (3), with the hint to use
 `config schema`. Invalid JSON: `CONFIG` (3). Unreadable file: `PERMISSION`
 (7).
+
+File removed during access: `NOT_FOUND` (6).
 
 #### Limits
 
@@ -3881,10 +3914,12 @@ schema.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `key` | text | yes | - | dot notation key |
-| `value` | text | yes | - | text; booleans accept `true`, `false`, `yes`, `no`, `1`, `0`, `on`, `off` |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | text | – | yes | R, M, W, L, O, D, S | Key in dot notation. |
+| `value` | – | text | – | yes | R, M, W, L, O, D, S | Value as text. Booleans accept true/false, yes/no, 1/0, on/off. |
 
 #### Output
 
@@ -3905,6 +3940,8 @@ None.
 
 Value outside the type or the accepted list:
 `CONFIG` (3). Write failure: `PERMISSION` (7).
+
+File removed during access: `NOT_FOUND` (6).
 
 #### Limits
 
@@ -3947,9 +3984,11 @@ one.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `key` | text | yes | - | dot notation key |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `key` | – | text | – | yes | R, M, W, L, O, D, S | Key in dot notation. |
 
 The `rm` alias has the same effect.
 
@@ -3971,6 +4010,8 @@ None.
 
 Invalid JSON: `CONFIG` (3). Write failure:
 `PERMISSION` (7).
+
+File removed during access: `NOT_FOUND` (6).
 
 #### Limits
 
@@ -4011,9 +4052,7 @@ Prints the data folder and the file paths.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 #### Output
 
@@ -4072,9 +4111,7 @@ Lists the known keys with type, default and description.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 #### Output
 
@@ -4134,9 +4171,11 @@ Writes the selection and identity as an answers file for `config import` and
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `file` | path | no | stdout | output file |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `file` | – | text | stdout | no | R, M, W, O, D, S | Output file; stdout when omitted. |
 
 #### Output
 
@@ -4202,14 +4241,14 @@ Installs the items and the Git identity of a file exported on another machine.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `file` | – | text | – | yes | O | Answers file from `config export`. |
+| `file` | – | text | – | yes | R, M, W, O, D, S | Answers file from `config export`. |
 
 ##### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--dry-run` | – | flag | `false` | no | O | Show what would run without changing anything. |
-| `--confirm-security` | – | flag | `false` | no | O (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Show what would run without changing anything. |
+| `--confirm-security` | – | flag | `false` | no | R, M, W, O, D, S (effect in S) | Confirm Server firewall, fail2ban and SSH changes on a machine with a graphical session. |
 
 #### Output
 
@@ -4278,9 +4317,7 @@ Groups the secret vault encrypted with AES-256-GCM in
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 The `cred` alias has the same effect. Without a subcommand, it prints the help
 and exits with 2; with `--json`, the help comes in `data.help`.
@@ -4304,6 +4341,8 @@ None beyond writing to `~/.setupvibe/`.
 Unreadable vault or missing credential:
 `CREDENTIALS` (4). Write failure: `PERMISSION` (7). Cancelled input:
 `INTERRUPTED` (130). Invalid name: `USAGE` (2).
+
+File removed during access: `NOT_FOUND` (6).
 
 #### Limits
 
@@ -4345,10 +4384,17 @@ Saves or replaces a credential. The value is read without echo or from stdin.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `name` | text | yes | - | lower-case letters, digits, dot, hyphen and `_`, up to 64 characters |
-| `--stdin` | flag | no | absent | reads the first stdin line even in a terminal |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, M, W, L, O, D, S | Credential identifier: lower-case letters, digits, dot, hyphen and underscore (e.g. openai.api_key). |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--stdin` | – | flag | `false` | no | R, M, W, L, O, D, S | Force reading the value from the first `stdin` line, even on an interactive terminal. |
 
 #### Output
 
@@ -4414,10 +4460,17 @@ Shows a masked credential. Use `--reveal` for the full value.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `name` | text | yes | - | credential name |
-| `--reveal` | flag | no | absent | prints the full value |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, M, W, L, O, D, S | Credential identifier. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--reveal` | – | flag | `false` | no | R, M, W, L, O, D, S | Print the value in clear. In `--json` the field becomes `value`. |
 
 #### Output
 
@@ -4440,6 +4493,8 @@ If a file disappears during access, the command can return 6.
 
 Invalid name: `USAGE` (2). Missing credential:
 `CREDENTIALS` (4). Unreadable vault: `CREDENTIALS` (4).
+
+Read denied on the file system: `PERMISSION` (7). Ctrl+C during the run: `INTERRUPTED` (130).
 
 #### Limits
 
@@ -4481,9 +4536,7 @@ Lists the saved names. Never shows values.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 The `ls` alias has the same effect.
 
@@ -4505,6 +4558,8 @@ None.
 If a file disappears during access, the command can return 6.
 
 Unreadable vault: `CREDENTIALS` (4).
+
+Read denied on the file system: `PERMISSION` (7). Ctrl+C during the run: `INTERRUPTED` (130).
 
 #### Limits
 
@@ -4545,9 +4600,11 @@ Removes a credential from the vault.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `name` | text | yes | - | credential name |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | R, M, W, L, O, D, S | Credential identifier. |
 
 The `rm` alias has the same effect.
 
@@ -4570,6 +4627,8 @@ If a file disappears during access, the command can return 6. Failure to prepare
 
 Invalid name: `USAGE` (2). Vault failure:
 `CREDENTIALS` (4). Write failure: `PERMISSION` (7).
+
+Ctrl+C during the run: `INTERRUPTED` (130).
 
 #### Limits
 
@@ -4610,9 +4669,7 @@ Shows the file, the master key source and the number of credentials.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| (none) | - | - | - | - |
+Only global options apply.
 
 #### Output
 
@@ -4673,9 +4730,11 @@ in a terminal.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--yes` | flag | no | absent | skips the confirmation (`-y`) |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | without interactive confirmation | R, M, W, L, O, D, S | Skip the confirmation. |
 
 #### Output
 
@@ -4698,6 +4757,8 @@ If a file disappears during access, the command can return 6.
 
 Negative answer or no `--yes` outside a terminal:
 `INTERRUPTED` (130). Write failure: `PERMISSION` (7).
+
+Unreadable vault: `CREDENTIALS` (4).
 
 #### Limits
 
@@ -4739,9 +4800,11 @@ Re-encrypts the vault with a new master key and writes `master.key` with mode
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--from-env` | flag | no | absent | uses `SETUPVIBE_MASTER_KEY` as the new key |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--from-env` | – | flag | `false` | no | R, M, W, L, O, D, S | Use `SETUPVIBE_MASTER_KEY` (64 hex characters) as the new key; read the current key from `master.key`. |
 
 #### Output
 
@@ -4764,6 +4827,8 @@ If a file disappears during access, the command can return 6.
 
 Missing vault: `CREDENTIALS` (4). Missing or
 malformed variable: `CREDENTIALS` (4). Write failure: `PERMISSION` (7).
+
+Ctrl+C during the run: `INTERRUPTED` (130).
 
 #### Limits
 
@@ -4806,9 +4871,11 @@ prompts for agents.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--list` | flag | no | absent | only lists what the server registers |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--list` | – | flag | `false` | no | R, M, W, L, O, D, S | Instead of starting the server, list registered tools, resources and prompts and exit. |
 
 #### Output
 
@@ -4872,9 +4939,11 @@ Configures the SetupVibe MCP server in Claude Code, Codex and OpenCode.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `--dry-run` | flag | no | absent | present or absent |
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R, M, W, L, O, D, S | Show what would run without changing anything. |
 
 #### Output
 
@@ -4938,10 +5007,19 @@ as `--skill`.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `topic` | enum | no | everything | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` |
-| `--lang` | enum | no | `SETUPVIBE_LANG`, then `LANG` | `pt-BR`, `en` |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `topic` | – | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference` | all | no | R, M, W, L, O, D, S | Desired section. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--lang` `<language>` | – | `pt-BR`, `en` | `SETUPVIBE_LANG` / locale | no | R, M, W, L, O, D, S | Documentation language; follows `SETUPVIBE_LANG`, then LANG. |
+
+Topics: `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory`, `reference`.
 
 #### Output
 
@@ -5008,9 +5086,9 @@ the SetupVibe 1 leftovers. With `--fix`, it applies the safe fixes.
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--fix` | – | flag | `false` | no | O | Apply the safe fixes (folders, shell block) and list the ones that need a decision. |
-| `--repair-windows` | – | flag | `false` | no | O (runs on Windows) | Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes. |
-| `--dry-run` | – | flag | `false` | no | O | Preview the steps for `--fix` or `--repair-windows` without applying them. |
+| `--fix` | – | flag | `false` | no | R, M, W, O, D, S | Apply the safe fixes (folders, shell block) and list the ones that need a decision. |
+| `--repair-windows` | – | flag | `false` | no | R, W, O, D, S (runs on Windows) | Windows: repair the component store and system files (DISM /RestoreHealth, then sfc /scannow); needs an elevated PowerShell and takes minutes. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, O, D, S | Preview the steps for `--fix` or `--repair-windows` without applying them. |
 
 #### Output
 
@@ -5083,9 +5161,11 @@ PowerShell.
 
 #### Arguments and options
 
-| Name | Type | Required | Default | Accepted values |
-| --- | --- | --- | --- | --- |
-| `shell` | enum | yes | - | `bash`, `zsh`, `fish`, `powershell` |
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `shell` | – | `bash`, `zsh`, `fish`, `powershell` | – | yes | R, M, W, L, O, D, S | Shell to generate completion for: bash, zsh, fish or powershell. |
 
 #### Output
 

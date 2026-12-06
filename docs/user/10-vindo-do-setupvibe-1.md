@@ -1,7 +1,11 @@
 # Vindo do SetupVibe 1
 
-No Omarchy, use `setupvibe omarchy list` para conferir os itens e
-`setupvibe omarchy shell apply` para aplicar a integração do Bash.
+O command `migrate` existe nas edições Remote, macOS, Windows, Desktop e
+Server. No Omarchy, que não tem `migrate`, use `setupvibe omarchy list` para
+conferir os itens e `setupvibe omarchy shell apply` para aplicar a integração
+do Bash. A edição `wsl` não migra nada: dentro da distro, use
+`setupvibe remote migrate`. Os exemplos deste capítulo vêm da máquina de
+exemplo, preparada com a Desktop; troque o prefixo pela sua edição.
 
 Numa máquina preparada pelo SetupVibe 1, o shell e as ferramentas já funcionam
 com as suas chaves e configurações. Aquele preparo, porém, foi
@@ -49,7 +53,7 @@ passa na verificação e marca cada item como `adopted`. Item adotado não sai n
 
 ## O plano do `migrate`
 
-`migrate` no Desktop e no Server faz o mesmo e mais: mantém o
+`migrate` faz o mesmo e mais: mantém o
 `ssh_copy_id` como atalho e pergunta sobre cada duplicidade. Comece pelo
 `--dry-run`, que mostra o plano e as linhas que vão mudar, com segredo mascarado:
 

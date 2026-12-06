@@ -1,12 +1,12 @@
 # MCP
 
-Passe `edition` como parâmetro da ferramenta com o valor `desktop`,
-`server` ou `omarchy`. Sem o parâmetro, o servidor usa a edição salva pelo
-usuário. Para fixar a edição padrão da conexão, inicie com
-`setupvibe server mcp` ou com o prefixo da edição desejada. Ferramentas que
-precisam de um inventário retornam código 15 quando nenhuma edição foi
-selecionada. No Windows e no macOS, a Desktop entra sem pedido. Os recursos de
-inventário e documentação usam a edição padrão.
+Toda tool aceita o campo `edition`, com `remote`, `macos`, `windows`, `wsl`,
+`omarchy`, `desktop` ou `server`. Sem o campo, o servidor usa a edição
+escolhida ao iniciar o `mcp` (`{{bin}} mcp` fixa esta edição), depois a edição
+salva pelo usuário e depois a edição nativa do sistema: `windows` no Windows e
+`macos` no macOS. Ferramentas que precisam de um inventário retornam código 15
+quando nenhuma edição pode ser escolhida. Os recursos de inventário e
+documentação usam a edição padrão da conexão.
 
 Para executar `install` ou `update` com Server em um Linux com sessão
 gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
@@ -87,7 +87,9 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 
 **Saída.** `bin`, `title`, `version`, `description`, `author`, `site`, `repository`, `license`, `executable`, `runtime`, `platform`, `system`, `pid`, `dataDir` e `credits`, uma lista com `name`, `role` e `url`.
 
@@ -109,7 +111,9 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 
 **Saída.** `codes`, uma lista com `code`, `name` e `description` de cada código, em ordem.
 
@@ -133,6 +137,7 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `topic` | string | não | tudo | `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` ou `reference` |
 
 **Saída.** Markdown em `content[0].text`. A tool não devolve `structuredContent`.
@@ -155,7 +160,9 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 
 **Saída.** `file` (caminho), `values` (key achatada para o valor efetivo) e `schema`, uma lista com `key`, `type`, `default`, `values` quando enum e `description`.
 
@@ -179,6 +186,7 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `key` | string | sim | nenhum | Key em notação de ponto, como `output.format`; mínimo de 1 caractere |
 
 **Saída.** `key`, `value` e `exists`. Quando a key não existe, `value` é `null` e `exists` é `false`.
@@ -201,7 +209,9 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 
 **Saída.** `file`, `exists`, `masterKeySource` (`env`, `file` ou `none`), `count` e `names`, uma lista de nomes.
 
@@ -223,7 +233,9 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 
 **Saída.** Envelope do CLI com `data.edition`, `system`, `id`, `name`, `version`, `arch`, `wsl`, `headless`, `publicIp`, `variant`, `distro` quando houver e `setupvibe1`, com `found`, `edition` e `traces`.
 
@@ -247,6 +259,7 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `category` | string | não | todas | Id de uma categoria, como `ai`, `languages` ou `security` |
 
 **Saída.** Envelope com `data.system` e `data.items`, cada item com `id`, `name`, `category`, `version`, `default`, `status` e `elsewhere` quando o comando vem de outro gerenciador.
@@ -271,6 +284,7 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `items` | array de string | não | a seleção | Ids de itens, cada um no formato `[a-z0-9][a-z0-9-]*` |
 
 **Saída.** Envelope com `data.system` e `data.results`, cada resultado com `id`, `status` (`ok` ou `fail`), `output` e `expected` quando o item declara a versão esperada.
@@ -295,10 +309,12 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `items` | array de string | sim | nenhum | Ids de itens, ou uma ferramenta do mise com `external: true`; mínimo de 1 |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano; `false` instala |
 | `force` | boolean | não | `false` | `true` reinstala itens que já passam no check |
 | `external` | boolean | não | `false` | `items` leva uma ferramenta do mise fora do inventário, como `terraform`; a versão é fixada e gravada em `external.json` |
+| `confirm_security` | boolean | não | nenhum | A pessoa aprovou as mudanças de firewall, fail2ban e SSH da edição Server num sistema com sessão gráfica; repassa `--confirm-security` ao CLI |
 
 **Saída.** Envelope com `data.dryRun` e `data.steps` (id, description, commands, action) no plano, ou `data.results` e `data.log` na execução real. Com `external`, devolve `tool` e `version`. Sem `init`, devolve `data.init: false`.
 
@@ -322,6 +338,7 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `items` | array de string | sim | nenhum | Ids de itens, ou um app com `external: true`; mínimo de 1 |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano; `false` remove |
 | `confirm` | boolean | não | `false` | A pessoa confirmou a remoção; obrigatório com `dry_run: false` |
@@ -351,7 +368,9 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano; `false` atualiza |
+| `confirm_security` | boolean | não | nenhum | A pessoa aprovou as mudanças de firewall, fail2ban e SSH da edição Server num sistema com sessão gráfica; repassa `--confirm-security` ao CLI |
 
 **Saída.** Envelope com `data.steps` no plano ou `data.results` na execução real, mais `data.outdated`, com `id`, `from` e `to` de cada item.
 
@@ -373,7 +392,9 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 
 **Saída.** `ok` e `findings`, cada achado com `id`, `level` (`ok`, `warn` ou `fail`), `text`, `fix` quando existe, `safe` quando o `doctor --fix` aplica e `params` com os valores usados no texto.
 
@@ -395,7 +416,9 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 
 **Saída.** Envelope com `data.ok`, `data.runtime` (cada check com `name`, `status` e `detail`) e `data.findings`, como na tool `health`.
 
@@ -417,7 +440,9 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 
 **Saída.** Envelope com `data.markdown`, o mesmo texto de `{{bin}} report`: binário, sistema, init, doctor, itens selecionados, apps externos, última execução e os eventos finais do log.
 
@@ -441,6 +466,10 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
+| `user` | string | não | nenhum | Conta de trabalho repassada como `--user`. Só a edição Remote aceita; aqui o CLI recusa com 2 (`USAGE`) |
+| `ssh_key` | string | não | nenhum | Chave pública repassada como `--ssh-key`. Só a edição Remote aceita; aqui o CLI recusa com 2 (`USAGE`) |
+| `nopasswd` | boolean | não | nenhum | Repassa `--nopasswd` para criar a conta por chave com sudo sem senha. Só a edição Remote aceita; aqui o CLI recusa com 2 (`USAGE`) |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano e as checagens; `false` instala |
 
 **Saída.** Envelope com `data.checks` e `data.steps` no plano, ou `data.results` na execução real. O sucesso grava o registro do `init` em `config.json`.
@@ -465,6 +494,7 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `dry_run` | boolean | não | `true` | `true` devolve o plano, as linhas movidas e as duplicidades mantidas |
 | `confirm` | boolean | não | `false` | A pessoa confirmou a migração; obrigatório com `dry_run: false` |
 | `remove_legacy` | array de enum | não | nenhum | `go`, `rbenv`, `npm-global`, `nodesource` ou `all`, para a execução real |
@@ -491,6 +521,7 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `run` | string | não | a execução mais nova | Nome do arquivo de log devolvido em `runs` |
 
 **Saída.** `ok`, `runs` (mais nova primeiro), `run` (o escolhido ou `null`), `events` com `time`, `item`, `action`, `status` e `message`, e `failed`, a contagem de eventos com falha.
@@ -513,7 +544,9 @@ Nenhum. A tool não recebe argumento.
 
 **Entrada.**
 
-Nenhum. A tool não recebe argumento.
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 
 **Saída.** `ok: true`, `installed`, `state`, `version`, `authUrl` quando precisa de login, `tailnet`, `self`, `health`, `peers`, `exitNodeInUse`, `serve` e `error` quando a leitura falha.
 
@@ -537,6 +570,7 @@ Nenhum. A tool não recebe argumento.
 
 | Campo | Tipo | Obrigatório | Padrão | Efeito |
 | --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema (`windows` no Windows, `macos` no macOS) |
 | `processes` | inteiro | não | `8` | Quantos processos devolver, de 0 a 50 |
 
 **Saída.** `ok: true`, `info` (hostname, kernel, arquitetura, modelo e núcleos de CPU, carga, memória, swap, tempo ligado, discos e interfaces) e `live` (cpu, perCore, memUsed, memTotal, swapUsed, swapTotal, load, net, disks, temps, processes, processCount e uptimeSec).

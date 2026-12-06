@@ -1,19 +1,21 @@
 /**
  * MCP manual coverage.
  *
- * Both editions publish the same MCP catalog through `mcp --list --json`. The
- * manual in `desktop/docs/mcp.md`, `desktop/docs/en/mcp.md`,
- * `server/docs/mcp.md` and `server/docs/en/mcp.md` must describe every tool,
- * resource and prompt with purpose, input, output, effects, refusals and five
- * examples, and may not describe an item the binary does not expose.
+ * Each edition publishes its MCP catalog through `mcp --list --json`. The
+ * `mcp.md` of each edition, in Portuguese and in `en/` (folders in
+ * `shared/docs/folders.ts`), must describe every tool, resource and prompt
+ * with purpose, input, output, effects, refusals and five examples, and may
+ * not describe an item the binary does not expose.
  *
  * The catalog is read from the edition entry point in a subprocess because
  * only one edition can be registered per process.
  */
 import { afterAll, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DOCS_LANGUAGES, EDITIONS } from "../core/app/edition.ts";
+import { DOC_LABELS, docFolder } from "../docs/folders.ts";
 
 const repo = join(import.meta.dir, "..", "..");
 const home = mkdtempSync(join(tmpdir(), "sv-docs-mcp-"));
@@ -34,35 +36,12 @@ interface EditionCase {
   docs: { language: "pt-BR" | "en"; file: string; labels: string[] }[];
 }
 
-const ptLabels = ["Finalidade", "Entrada", "Saída", "Efeitos e permissões", "Recusas e limites", "Exemplos"];
-const enLabels = ["Purpose", "Input", "Output", "Effects and permissions", "Refusals and limits", "Examples"];
-
-const editions: EditionCase[] = [
-  {
-    id: "desktop",
-    bin: "setupvibe",
-    docs: [
-      { language: "pt-BR", file: "desktop/docs/mcp.md", labels: ptLabels },
-      { language: "en", file: "desktop/docs/en/mcp.md", labels: enLabels },
-    ],
-  },
-  {
-    id: "server",
-    bin: "setupvibe",
-    docs: [
-      { language: "pt-BR", file: "server/docs/mcp.md", labels: ptLabels },
-      { language: "en", file: "server/docs/en/mcp.md", labels: enLabels },
-    ],
-  },
-  {
-    id: "omarchy",
-    bin: "setupvibe",
-    docs: [
-      { language: "pt-BR", file: "omarchy/docs/mcp.md", labels: ptLabels },
-      { language: "en", file: "omarchy/docs/en/mcp.md", labels: enLabels },
-    ],
-  },
-];
+/** Every edition, with its manual in both languages. */
+const editions: EditionCase[] = EDITIONS.map((id) => ({
+  id,
+  bin: "setupvibe",
+  docs: DOCS_LANGUAGES.map((language) => ({ language, file: docFolder(id, language) + "/mcp.md", labels: [...DOC_LABELS[language].mcp] })),
+}));
 
 const catalogs = new Map<string, Catalog>();
 
@@ -121,6 +100,7 @@ for (const edition of editions) {
   for (const doc of edition.docs) {
     test(`${edition.id} mcp.md documents every tool, resource and prompt (${doc.language})`, () => {
       const catalog = catalogOf(edition);
+      expect(existsSync(join(repo, doc.file)), doc.file + " exists").toBe(true);
       const markdown = readFileSync(join(repo, doc.file), "utf8").replaceAll("{{bin}}", edition.bin);
       const found = sections(markdown);
 

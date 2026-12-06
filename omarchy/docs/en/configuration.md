@@ -241,6 +241,7 @@ response.
 | Variable | Effect |
 | --- | --- |
 | `SETUPVIBE_HOME` | replaces `~/.setupvibe/` with another folder, state files included |
+| `SETUPVIBE_MASTER_KEY` | vault master key, 64 hexadecimal characters; when set, `master.key` is ignored |
 | `SETUPVIBE_LANG` | pins the language to `pt-BR` or `en`; applies to the TUI and to `--skill` |
 | `SETUPVIBE_ICONS` | `0` replaces the TUI Nerd Font icons with plain symbols |
 | `NO_COLOR` | any non-empty value turns off colors in text output |
@@ -284,6 +285,18 @@ environment and the log replaces the value with `***`.
 Server reads the same variables plus four, described in its own
 documentation: `SETUPVIBE_SWARM_MANAGER`, `SETUPVIBE_SWARM_TOKEN`,
 `SETUPVIBE_SWARM_ADVERTISE_ADDR` and `SETUPVIBE_SWARM_ENCRYPTED`.
+
+### Installer
+
+The `install.sh` script reads these variables before downloading the binary:
+
+| Variable | Effect |
+| --- | --- |
+| `SETUPVIBE_EDITION` | edition the installer saves: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; an edition given as argument wins |
+| `SETUPVIBE_CHANNEL` | installer channel, `stable` (default) or `beta` |
+| `SETUPVIBE_VERSION` | exact version to install, instead of the latest of the channel |
+| `SETUPVIBE_INSTALL_DIR` | binary folder; default `~/.local/bin`, or `/usr/local/bin` as root |
+| `SETUPVIBE_INSTALL_DRY_RUN` | `1` shows what the installer would do, without downloading or writing |
 
 ### Internal and system variables
 

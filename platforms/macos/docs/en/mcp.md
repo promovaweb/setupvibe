@@ -1,0 +1,604 @@
+# MCP server
+
+`{{bin}} mcp` starts a Model Context Protocol server over stdio. In the macOS edition the catalog has 22 tools, 6 resources and 1 prompt, listed by `{{bin}} mcp --list --json`. `{{bin}} mcp install` registers the server in Claude Code, Codex and OpenCode.
+
+## Client configuration
+
+```json
+{ "mcpServers": { "setupvibe": { "command": "setupvibe", "args": ["macos", "mcp"] } } }
+```
+
+Tools that change the machine run the CLI in another process and return its envelope. Writes start from a dry run; applying needs `dry_run: false` and, for removals and migrations, `confirm: true` after showing the plan to the user. No tool returns a credential value or asks for a password: the server has no terminal, so sudo only works with a passwordless rule.
+
+## Tools
+
+### Tool `about`
+
+**Purpose.** Version, executable, runtime, platform and credits of the binary, like `{{bin}} about`.
+
+**Input.** `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Object with `bin`, `version`, `executable`, `runtime`, `platform` (`darwin`), `dataDir` and `credits`.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** No refusal of its own.
+
+**Examples.**
+
+- `{}`: binary identity
+- `{"edition":"macos"}`: explicit edition
+- `{"edition":"desktop"}`: same answer through Desktop
+- `{"edition":"omarchy"}`: the identity does not depend on the edition
+- `{"edition":"remote"}`: works on any system, without checking the machine
+
+### Tool `exit_codes`
+
+**Purpose.** Process exit-code table.
+
+**Input.** `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** List with `code`, `name` and `description` of each code.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** No refusal of its own. The `EDITION_REQUIRED` description names only four editions.
+
+**Examples.**
+
+- `{}`: full table
+- `{"edition":"macos"}`: explicit edition
+- `{"edition":"remote"}`: the same table on Remote
+- `{"edition":"desktop"}`: the table is the same in every edition
+- `{"edition":"windows"}`: also answers outside Windows
+
+### Tool `skill`
+
+**Purpose.** Embedded documentation, whole or by topic, like `{{bin}} docs`.
+
+**Input.** `topic`: optional, one of `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` or `reference`. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Markdown of the topic or of the whole documentation.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** A topic outside the list is refused by input validation.
+
+**Examples.**
+
+- `{}`: whole documentation
+- `{"topic":"cli"}`: command reference
+- `{"topic":"inventory"}`: macOS inventory
+- `{"topic":"troubleshooting"}`: diagnostics guide
+- `{"topic":"mcp","edition":"macos"}`: this catalog
+
+### Tool `config_list`
+
+**Purpose.** Every `settings.json` key with its effective value.
+
+**Input.** `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Object `file`, `exists` and `values`.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** Invalid `settings.json`: `CONFIG` (3).
+
+**Examples.**
+
+- `{}`: every key
+- `{"edition":"macos"}`: explicit edition
+- `{"edition":"omarchy"}`: the file is the same on Omarchy
+- `{"edition":"desktop"}`: the file is the same in every edition
+- `{"edition":"remote"}`: answers outside Linux
+
+### Tool `config_get`
+
+**Purpose.** Effective value of a `settings.json` key.
+
+**Input.** `key`: required, key in dot notation. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Object `key` and `value`.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** Missing key: `CONFIG` (3).
+
+**Examples.**
+
+- `{"key":"tui.theme"}`: TUI palette
+- `{"key":"output.format"}`: default format
+- `{"key":"tui.language"}`: TUI language
+- `{"key":"shell.agentAliases"}`: agent aliases
+- `{"key":"tui.initialTab","edition":"macos"}`: initial module
+
+### Tool `credentials_status`
+
+**Purpose.** Saved names and master key source, without values.
+
+**Input.** `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Object `file`, `exists`, `masterKeySource`, `count` and `names`.
+
+**Effects and permissions.** Read-only. No tool returns a credential value.
+
+**Refusals and limits.** No refusal of its own; an unreadable vault shows as an empty list.
+
+**Examples.**
+
+- `{}`: vault status
+- `{"edition":"macos"}`: explicit edition
+- `{"edition":"omarchy"}`: the vault is the same on Omarchy
+- `{"edition":"desktop"}`: the vault is the same in every edition
+- `{"edition":"remote"}`: answers outside Linux
+
+### Tool `edition_skills`
+
+**Purpose.** Catalog skills and groups by agent and scope, like `{{bin}} skill`. Writes start from a dry run.
+
+**Input.** `operation`: object with `action` equal to `list`, `install`, `update` or `remove`; `id` (catalog skill or group `promovaweb` or `recommended`, required for `install` and `remove`); `agent` (`codex`, `claude-code`, `opencode` or `antigravity-cli`, default `codex`); `scope` (`project` or `user`, default `project`); on writes, `dry_run` (default `true`) and `confirm` (default `false`). `edition`: optional, only the editions with a catalog.
+
+**Output.** The envelope of the matching `{{bin}} skill`: per-skill report or the plan.
+
+**Effects and permissions.** `install`, `update` and `remove` with `dry_run: false` write in `.agents/skills` or `.claude/skills`, in the server's project or the home.
+
+**Refusals and limits.** `dry_run: false` without `confirm: true`: `USAGE` (2). The other codes are those of `skill` in the CLI. A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{"operation":{"action":"list"}}`: Codex skills in the project
+- `{"operation":{"action":"install","id":"herdrfy"}}`: install plan
+- `{"operation":{"action":"install","id":"herdrfy","dry_run":false,"confirm":true}}`: installs after approval
+- `{"operation":{"action":"update","agent":"claude-code","scope":"user"}}`: update plan in Claude Code
+- `{"operation":{"action":"remove","id":"recommended","agent":"opencode"}}`: removal plan
+
+### Tool `edition_ecosystem`
+
+**Purpose.** The edition's Promovaweb CLI catalog and the install of one CLI. The install starts from a dry run.
+
+**Input.** `operation`: object with `action` equal to `list` or `install`; for `install`, `id` (`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`, `astrofy`, `ebookfy`, `mvpfy` or `stacksfy`), `dry_run` (default `true`) and `confirm` (default `false`). `edition`: optional, only the editions with a catalog.
+
+**Output.** For `list`, the envelope of `{{bin}} list --category promovaweb`; for `install`, that of `{{bin}} install <id>`.
+
+**Effects and permissions.** `install` with `dry_run: false` installs the CLI through mise at the catalog version.
+
+**Refusals and limits.** `dry_run: false` without `confirm: true`: `USAGE` (2). Without `init`: `CONFIG` (3). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{"operation":{"action":"list"}}`: catalog CLIs
+- `{"operation":{"action":"install","id":"specsfy"}}`: Specsfy plan
+- `{"operation":{"action":"install","id":"specsfy","dry_run":false,"confirm":true}}`: installs after approval
+- `{"operation":{"action":"install","id":"clickupfy"}}`: ClickUpfy plan
+- `{"operation":{"action":"list"},"edition":"macos"}`: explicit edition
+
+### Tool `system`
+
+**Purpose.** What SetupVibe detected on this Mac, like `{{bin}} system`.
+
+**Input.** `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** `edition`, `system`, `name`, `version`, `arch`, `headless`, `variant` and `setupvibe1`.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** Outside a Mac with the macOS edition: `UNSUPPORTED_SYSTEM` (11). Server running as root: `ROOT` (12). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: detected system
+- `{"edition":"macos"}`: explicit edition
+- `{"edition":"windows"}`: on a Mac, exits with exitCode 11
+- `{"edition":"desktop"}`: reading through Desktop
+- `{"edition":"remote"}`: on a Mac, exits with exitCode 11
+
+### Tool `list`
+
+**Purpose.** Inventory items with their status on this Mac, like `{{bin}} list`.
+
+**Input.** `category`: optional, one category (`system`, `languages`, `terminal`, `shell`, `devops`, `network`, `ai`, `promovaweb`). `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** List of items with `id`, `name`, `category`, `version` and `status`.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** Outside a Mac with the macOS edition: `UNSUPPORTED_SYSTEM` (11). Server running as root: `ROOT` (12). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: whole inventory
+- `{"category":"ai"}`: AI agents
+- `{"category":"languages"}`: languages
+- `{"category":"promovaweb"}`: Promovaweb CLIs
+- `{"category":"devops","edition":"macos"}`: DevOps with explicit edition
+
+### Tool `check`
+
+**Purpose.** Checks installed items against the pinned versions, like `{{bin}} check`.
+
+**Input.** `items`: optional, IDs to check; without them, the selection. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Envelope of `{{bin}} check`, with `results`.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** Missing item or wrong version: `PARTIAL` (10). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: whole selection
+- `{"items":["node"]}`: one item
+- `{"items":["node","php"]}`: two items
+- `{"items":["starship"]}`: the prompt
+- `{"items":["docker"],"edition":"macos"}`: explicit edition
+
+### Tool `install`
+
+**Purpose.** Installs inventory items; a dry run unless `dry_run: false`.
+
+**Input.** `items`: required, inventory IDs; with `external`, one mise tool. `dry_run`: default `true`. `force`: reinstalls what already passes. `confirm_security`: accepted, no effect on macOS. `external`: `items` holds one tool outside the inventory. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Envelope of `{{bin}} install <items>`.
+
+**Effects and permissions.** With `dry_run: false`, installs and updates `selection.json`. Uses sudo when the method needs it; without a terminal, only with a passwordless rule.
+
+**Refusals and limits.** Without `init`: `CONFIG` (3). A failed step: `PARTIAL` (10). sudo asking for a password: `SUDO_PASSWORD` (13). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{"items":["docker"]}`: plan
+- `{"items":["docker"],"dry_run":false}`: installs
+- `{"items":["terraform@1.13.4"],"external":true}`: external tool plan
+- `{"items":["node"],"force":true,"dry_run":false}`: reinstalls
+- `{"items":["go","rust"],"edition":"macos"}`: plan with explicit edition
+
+### Tool `remove`
+
+**Purpose.** Removes inventory items; needs `confirm: true` outside a dry run.
+
+**Input.** `items`: required. `dry_run`: default `true`. `confirm`: the user accepted the removal. `include_native`: also removes the Homebrew packages. `force`: removes an adopted item or one required by another. `external`: `items` holds a tool from `install --external`. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Envelope of `{{bin}} remove <items>`.
+
+**Effects and permissions.** With `dry_run: false` and `confirm: true`, removes and updates `selection.json`.
+
+**Refusals and limits.** A real removal without `confirm: true`: `USAGE` (2). A failed step: `PARTIAL` (10). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{"items":["go"]}`: plan
+- `{"items":["go"],"dry_run":false,"confirm":true}`: removes after approval
+- `{"items":["imagemagick"],"include_native":true}`: plan with Homebrew
+- `{"items":["terraform"],"external":true,"dry_run":false,"confirm":true}`: removes an external tool
+- `{"items":["node"],"force":true}`: forced plan
+
+### Tool `update`
+
+**Purpose.** Updates items whose pinned version changed; a dry run unless `dry_run: false`.
+
+**Input.** `dry_run`: default `true`. `confirm_security`: accepted, no effect on macOS. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Envelope of `{{bin}} update`, with `outdated`.
+
+**Effects and permissions.** With `dry_run: false`, reinstalls the outdated items.
+
+**Refusals and limits.** Without `init`: `CONFIG` (3). A failed step: `PARTIAL` (10). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: plan
+- `{"dry_run":false}`: updates
+- `{"edition":"macos"}`: plan with explicit edition
+- `{"dry_run":true}`: explicit plan
+- `{"dry_run":false,"edition":"macos"}`: updates with explicit edition
+
+### Tool `health`
+
+**Purpose.** Only the SetupVibe findings (prerequisites, items, shell, leftovers), without the runtime checks.
+
+**Input.** `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Object `ok` and `findings` (`id`, `level`, `text`, `fix`).
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** Outside a Mac with the macOS edition: `UNSUPPORTED_SYSTEM` (11). Server running as root: `ROOT` (12). On macOS the findings are the ones shared with Desktop, not the native `doctor` units. A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: findings
+- `{"edition":"macos"}`: explicit edition
+- `{"edition":"windows"}`: on a Mac, exits with exitCode 11
+- `{"edition":"desktop"}`: same findings through Desktop
+- `{"edition":"server"}`: on a Mac, exits with exitCode 11
+
+### Tool `doctor`
+
+**Purpose.** Runs `{{bin}} doctor`: on macOS, the native units (Command Line Tools, Git, Zsh, mise, Starship, Zsh profile, Tailscale and session).
+
+**Input.** `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Envelope of `{{bin}} doctor`, with `findings` and `nextAction`.
+
+**Effects and permissions.** Read-only: it never passes `--fix`.
+
+**Refusals and limits.** A pending unit: its code or `PARTIAL` (10). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: native units
+- `{"edition":"macos"}`: explicit edition
+- `{"edition":"windows"}`: on a Mac, exits with exitCode 11
+- `{"edition":"desktop"}`: Desktop doctor on a Mac
+- `{"edition":"remote"}`: on a Mac, exits with exitCode 11
+
+### Tool `report`
+
+**Purpose.** Markdown report of this Mac for an issue, without secrets.
+
+**Input.** `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Envelope with `data.markdown`.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: report
+- `{"edition":"macos"}`: explicit edition
+- `{"edition":"windows"}`: on a Mac, exits with exitCode 11
+- `{"edition":"desktop"}`: report through Desktop
+- `{"edition":"remote"}`: on a Mac, exits with exitCode 11
+
+### Tool `init`
+
+**Purpose.** Checks and prepares the native kit; a dry run unless `dry_run: false`.
+
+**Input.** `dry_run`: default `true`. `user`, `ssh_key` and `nopasswd`: Remote fields; on macOS they become options the native `init` refuses with `USAGE` (2), so leave them out. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Envelope of `{{bin}} init`, with `findings`, `steps` and `nextAction`.
+
+**Effects and permissions.** With `dry_run: false`, repairs the units that need no sudo (mise, Starship, Zsh profile). The tool does not pass `--allow-elevation`; system steps exit with `SUDO_PASSWORD` (13).
+
+**Refusals and limits.** A pending unit: `PARTIAL` (10). Lock held: `LOCKED` (30). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: plan
+- `{"dry_run":false}`: repairs what needs no sudo
+- `{"edition":"macos"}`: plan with explicit edition
+- `{"user":"ana"}`: on macOS, exits with exitCode 2
+- `{"dry_run":true,"edition":"macos"}`: explicit plan
+
+### Tool `migrate`
+
+**Purpose.** Moves a Mac from SetupVibe 1 to 2; a dry run unless `dry_run: false` with `confirm: true`.
+
+**Input.** `dry_run`: default `true`. `confirm`: the user accepted. `remove_legacy`: list with `go`, `rbenv`, `npm-global`, `nodesource` or `all`. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Envelope of `{{bin}} migrate`.
+
+**Effects and permissions.** With `dry_run: false` and `confirm: true`, converts the files and removes the listed duplicates.
+
+**Refusals and limits.** A real run without `confirm: true`: `USAGE` (2). A failed step: `PARTIAL` (10). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: plan
+- `{"dry_run":false,"confirm":true}`: converts after approval
+- `{"dry_run":false,"confirm":true,"remove_legacy":["go"]}`: converts and removes the old Go
+- `{"remove_legacy":["all"]}`: plan with every duplicate
+- `{"dry_run":false}`: without confirm, exits with exitCode 2
+
+### Tool `logs`
+
+**Purpose.** Recent runs and the events of one of them.
+
+**Input.** `run`: optional, log file name; without it, the newest. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Object `runs`, `run`, `events` (`item`, `action`, `status`, `message`) and `failed`.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** Unknown run: `ok: false` with the `runs` list. Outside a Mac with the macOS edition: `UNSUPPORTED_SYSTEM` (11). Server running as root: `ROOT` (12).
+
+**Examples.**
+
+- `{}`: the newest run
+- `{"run":"2026-12-06T10-00-00-auto.log"}`: one run
+- `{"edition":"macos"}`: explicit edition
+- `{"run":"2026-12-05T09-30-00-install.log"}`: another run
+- `{"run":"nao-existe.log"}`: returns the runs list
+
+### Tool `tailscale`
+
+**Purpose.** Local Tailscale client: this machine, tailnet, peers with connection type, serve and health.
+
+**Input.** `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Object with `installed`, the state, the peers and the warnings; `installed: false` without the app CLI.
+
+**Effects and permissions.** Read-only, without the Tailscale API.
+
+**Refusals and limits.** Outside a Mac with the macOS edition: `UNSUPPORTED_SYSTEM` (11). Server running as root: `ROOT` (12). A failure returns `{ ok: false, exitCode, error }`, with the same code as the CLI.
+
+**Examples.**
+
+- `{}`: tailnet state
+- `{"edition":"macos"}`: explicit edition
+- `{"edition":"windows"}`: on a Mac, exits with exitCode 11
+- `{"edition":"desktop"}`: reading through Desktop
+- `{"edition":"server"}`: on a Mac, exits with exitCode 11
+
+### Tool `machine`
+
+**Purpose.** One reading of this Mac: host, kernel, CPU over one second, load, memory, disks and processes.
+
+**Input.** `processes`: integer from 0 to 50, default 8. `edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** Object `info` and `live`. On macOS, swap, network and disk per second and temperature stay empty.
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** Outside a Mac with the macOS edition: `UNSUPPORTED_SYSTEM` (11). Server running as root: `ROOT` (12).
+
+**Examples.**
+
+- `{}`: reading with 8 processes
+- `{"processes":0}`: no processes
+- `{"processes":20}`: 20 processes
+- `{"processes":50,"edition":"macos"}`: maximum
+- `{"edition":"macos"}`: explicit edition
+
+## Resources
+
+### Resource `setupvibe://inventory`
+
+**Purpose.** The edition inventory (items, versions and install methods) as JSON.
+
+**Input.** None; the URI is fixed.
+
+**Output.** JSON (`application/json`).
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** The reading uses the edition the server started with. A topic outside the list is refused.
+
+**Examples.**
+
+- `setupvibe://inventory`: whole inventory, direct read
+- `setupvibe://inventory`: whole inventory, through the MCP client before calling a tool
+- `setupvibe://inventory`: whole inventory, to keep in the agent context
+- `setupvibe://inventory`: whole inventory, to compare with the CLI output
+- `setupvibe://inventory`: whole inventory, after an install
+
+### Resource `setupvibe://selection`
+
+**Purpose.** Items selected on this Mac, with installed version and status, as JSON.
+
+**Input.** None; the URI is fixed.
+
+**Output.** JSON (`application/json`).
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** The reading uses the edition the server started with. A topic outside the list is refused.
+
+**Examples.**
+
+- `setupvibe://selection`: selection, direct read
+- `setupvibe://selection`: selection, through the MCP client before calling a tool
+- `setupvibe://selection`: selection, to keep in the agent context
+- `setupvibe://selection`: selection, to compare with the CLI output
+- `setupvibe://selection`: selection, after an install
+
+### Resource `setupvibe://about`
+
+**Purpose.** Binary identity and runtime as JSON.
+
+**Input.** None; the URI is fixed.
+
+**Output.** JSON (`application/json`).
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** The reading uses the edition the server started with. A topic outside the list is refused.
+
+**Examples.**
+
+- `setupvibe://about`: identity, direct read
+- `setupvibe://about`: identity, through the MCP client before calling a tool
+- `setupvibe://about`: identity, to keep in the agent context
+- `setupvibe://about`: identity, to compare with the CLI output
+- `setupvibe://about`: identity, after an install
+
+### Resource `setupvibe://exit-codes`
+
+**Purpose.** Exit-code table as JSON.
+
+**Input.** None; the URI is fixed.
+
+**Output.** JSON (`application/json`).
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** The reading uses the edition the server started with. A topic outside the list is refused.
+
+**Examples.**
+
+- `setupvibe://exit-codes`: table, direct read
+- `setupvibe://exit-codes`: table, through the MCP client before calling a tool
+- `setupvibe://exit-codes`: table, to keep in the agent context
+- `setupvibe://exit-codes`: table, to compare with the CLI output
+- `setupvibe://exit-codes`: table, after an install
+
+### Resource `setupvibe://skill`
+
+**Purpose.** Whole documentation in Markdown.
+
+**Input.** None; the URI is fixed.
+
+**Output.** Markdown (`text/markdown`).
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** The reading uses the edition the server started with. A topic outside the list is refused.
+
+**Examples.**
+
+- `setupvibe://skill`: documentation, direct read
+- `setupvibe://skill`: documentation, through the MCP client before calling a tool
+- `setupvibe://skill`: documentation, to keep in the agent context
+- `setupvibe://skill`: documentation, to compare with the CLI output
+- `setupvibe://skill`: documentation, after an install
+
+### Resource `setupvibe://skill/{topic}`
+
+**Purpose.** One documentation topic: `cli`, `tui`, `mcp`, `config`, `exit-codes`, `troubleshooting`, `migration`, `inventory` or `reference`.
+
+**Input.** `topic` in the URI.
+
+**Output.** Markdown (`text/markdown`).
+
+**Effects and permissions.** Read-only. Needs no sudo.
+
+**Refusals and limits.** The reading uses the edition the server started with. A topic outside the list is refused.
+
+**Examples.**
+
+- `setupvibe://skill/cli`: topic cli
+- `setupvibe://skill/tui`: topic tui
+- `setupvibe://skill/inventory`: topic inventory
+- `setupvibe://skill/troubleshooting`: topic troubleshooting
+- `setupvibe://skill/reference`: topic reference
+
+## Prompts
+
+### Prompt `operate`
+
+**Purpose.** Guides the agent to read the documentation and run a task through the macOS edition CLI.
+
+**Input.** `task`: the task as free text.
+
+**Output.** Messages that ask for reading `setupvibe://skill` and using the tools with a dry run before writes.
+
+**Effects and permissions.** None; the prompt only builds text.
+
+**Refusals and limits.** The agent stays subject to each tool's refusals.
+
+**Examples.**
+
+- `task`: install Docker
+- `task`: find out why init is pending
+- `task`: migrate from SetupVibe 1
+- `task`: install the herdrfy skill in Claude Code
+- `task`: list the outdated items
+
+## Limits
+
+- The `init` tool does not pass `--allow-elevation`: Command Line Tools, Homebrew and the Tailscale app stay for the terminal.
+- The `health` tool shows the findings shared with Desktop; the `doctor` tool shows the native units.
+- The `user`, `ssh_key` and `nopasswd` fields of the `init` tool and `confirm_security` of `install` and `update` come from other editions.
+- macOS permission approval and Tailscale sign-in do not go through MCP and are only confirmed on the Mac.

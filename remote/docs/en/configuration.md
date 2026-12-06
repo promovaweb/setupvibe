@@ -57,7 +57,7 @@ The `network` block avoids repeating the option in every run. Write it to
 | --- | --- | --- | --- | --- |
 | `output.format` | enum | `text` | `text`, `json` | default format when `--json` is not passed |
 | `output.colors` | boolean | `true` | `true`, `false` | ANSI colours in text output |
-| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about` | module opened when the TUI starts |
+| `tui.initialTab` | enum | `overview` | `overview`, `inventory`, `user`, `doctor`, `logs`, `tailscale`, `machine`, `about`, `wsl`, `qemu` | module opened when the TUI starts; on Remote, `wsl` and `qemu` open the Home |
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI and documentation language |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons |
 | `tui.mouse` | boolean | `true` | `true`, `false` | click and wheel in the TUI |
@@ -151,6 +151,13 @@ a credential value.
 | `TAILSCALE_AUTHKEY` | Tailscale enrollment key, read and discarded |
 | `GH_TOKEN`, `GITHUB_TOKEN` | token inherited by tools that read it |
 | `SSHPASS` | password used by `ssh copy-id` when `--password-stdin` is not passed |
+| `SETUPVIBE_AUTO_CREATED_NOPASSWD` | internal: the second `auto` process knows the sudo rule is temporary |
+| `SETUPVIBE_SWARM_MANAGER`, `SETUPVIBE_SWARM_TOKEN`, `SETUPVIBE_SWARM_ADVERTISE_ADDR`, `SETUPVIBE_SWARM_ENCRYPTED` | read by the `auto` of every edition, no effect on Remote |
+| `SETUPVIBE_EDITION` | edition the installer saves: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` or `server`; an edition given as argument wins |
+| `SETUPVIBE_CHANNEL` | installer channel, `stable` (default) or `beta` |
+| `SETUPVIBE_VERSION` | exact version to install, instead of the latest of the channel |
+| `SETUPVIBE_INSTALL_DIR` | binary folder; default `~/.local/bin`, or `/usr/local/bin` as root |
+| `SETUPVIBE_INSTALL_DRY_RUN` | `1` shows what the installer would do, without downloading or writing |
 
 Answers apply when the matching option was not passed. The order is option,
 then variable, then the `--config` file. Secrets never go into `argv`; the log

@@ -2,6 +2,11 @@
 
 `{{bin}}` installs and maintains a development environment with pinned versions on macOS, Linux (Ubuntu, Debian, Mint, and Zorin), Windows and WSL. It also runs on servers and VPS machines for development over remote access. The official list of what it installs is the inventory embedded in the binary.
 
+macOS, Windows and WSL have their own editions (`macos`, `windows` and `wsl`),
+and headless Debian or Ubuntu has `remote`. With Desktop saved,
+`setupvibe edition` suggests the edition that replaces it on this system;
+nothing migrates on its own and Desktop keeps working.
+
 `{{bin}}` is a single executable with three modes:
 
 | Mode | How to enter | For |
@@ -16,7 +21,7 @@ The three modes share the same identity, the same configuration
 Use `setupvibe <edition> <command>` to choose the edition for that
 invocation. Without an explicit edition, the CLI uses the saved edition
 and reports it on stderr. Edition commands exit with code 15
-(`EDITION_REQUIRED`) if neither is available. On Windows and macOS, where only Desktop runs, a command without an edition uses Desktop. Run
+(`EDITION_REQUIRED`) if neither is available. On Windows and macOS, with no saved edition, a command uses the native edition (`windows` or `macos`). Run
 `setupvibe edition set <edition>` to save a choice. In the TUI, press `E` to
 open the edition menu.
 

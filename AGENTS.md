@@ -4,8 +4,10 @@ This file provides instructions and context for AI coding agents (Claude Code, C
 
 ## Branch v2
 
-Start with [V2.md](V2.md) for the four editions, the unified binary and
-`bun run validate`. The following shell-script instructions describe the
+Start with [V2.md](V2.md) for the seven editions, the unified binary and
+`bun run validate`. Every change to a command, option, MCP tool, TUI screen, setting,
+exit code or environment variable updates the manuals in the same work, following the
+`setupvibe-docs` skill, and ends with `bun run docs:coverage` at 100%. The following shell-script instructions describe the
 [v1 sources](legacy/README.md).
 
 Every evolution of SetupVibe 2 starts from a spec. Read [CLISPEC.md](CLISPEC.md)

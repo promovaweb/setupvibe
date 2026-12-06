@@ -10,13 +10,21 @@ O `auto` aplica esse bloco ao fim da instalação e `shell apply` permite
 reaplicá-lo depois. Ambos convertem arquivos do SetupVibe 1 antes de escrever
 o bloco novo, preservando as suas personalizações num arquivo separado.
 
+O command `shell` existe nas edições Remote, macOS, Omarchy, Desktop e Server.
+Os exemplos usam `desktop`, a edição da máquina de exemplo; troque pelo
+prefixo da sua. A edição `windows` não tem `shell`: ela preserva o perfil do
+PowerShell e não instala ZSH, Starship nem tmux. Na edição `wsl`, o `shell`
+sai com 2 e indica `setupvibe remote shell` dentro da distro.
+
 ![Ajuda de shell com os subcomandos apply e remove](../images/cli/desktop-shell.png)
+
+![Categoria Shell do Inventário da edição Desktop](../images/tui/desktop-shell.png)
 
 ## O que o `shell apply` escreve
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `~/.zshrc` (Debian, Ubuntu, Mint, Zorin, macOS e server) | `PATH`, `mise activate`, Oh My Zsh com plugins, zoxide, Starship, aliases e `~/.zshrc.local` |
+| `~/.zshrc` (Debian, Ubuntu, Mint, Zorin, macOS, WSL e server) | `PATH`, `mise activate`, Oh My Zsh com plugins, zoxide, Starship, aliases e `~/.zshrc.local` |
 | `~/.bashrc` (Omarchy) | `PATH`, aliases e `~/.bashrc.local` |
 | `~/.tmux.conf` (menos Omarchy) | carrega `~/.setupvibe/shell/tmux.conf`, que carrega `~/.tmux.conf.local` antes do TPM |
 | `~/.setupvibe/shell/aliases.sh` | aliases válidos em ZSH e Bash |
@@ -62,8 +70,8 @@ e tema sem alterar o arquivo gerenciado.
 
 ## Presets do Starship e plugins do Zsh
 
-No Desktop e no Server, a primeira instalação aplica o Gruvbox Rainbow com
-os separadores do SetupVibe quando ainda não existe `~/.config/starship.toml`.
+Fora do Omarchy, a primeira instalação aplica o Gruvbox Rainbow com os
+separadores do SetupVibe quando ainda não existe `~/.config/starship.toml`.
 Para consultar os presets da sua versão do Starship e experimentar outro tema:
 
 ```bash
@@ -71,7 +79,7 @@ starship preset --list
 setupvibe desktop shell apply --preset tokyo-night
 ```
 
-No Server e no Omarchy, troque `desktop` pelo nome da edição. Abra um novo
+Nas outras edições, troque `desktop` pelo nome da edição. Abra um novo
 terminal para carregar o tema. O comando grava a escolha em
 `~/.setupvibe/shell/starship.toml`. Seu arquivo pessoal permanece no lugar.
 Uma variável `STARSHIP_CONFIG` definida por você tem prioridade. Para voltar
@@ -140,6 +148,14 @@ Para restaurar o ambiente depois de remover o bloco, aplique outra vez:
 setupvibe desktop shell apply
 ```
 
+## macOS
+
+No macOS, o `setupvibe macos init` já grava os blocos do SetupVibe em
+`~/.zshenv` e `~/.zshrc` como parte do kit nativo, junto com o mise em
+`~/.local/bin/mise` e o Starship. O `setupvibe macos shell apply` reaplica o
+bloco do `.zshrc` e o do tmux, com o mesmo arquivo `.local` para as suas
+linhas.
+
 ## Omarchy
 
 O Omarchy administra Bash, Starship, Tmux, Docker e mise. A edição
@@ -152,6 +168,77 @@ setupvibe omarchy install php
 setupvibe omarchy check php
 MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --version
 ```
+
+### Pack Promovaweb
+
+O pack `promovaweb` acrescenta componentes visuais ao Omarchy sem trocar o que
+a distribuição administra. São seis componentes: `shortcuts` (atalho de menu
+para as teclas do Omarchy), `portal` (atalho para o portal da Promovaweb),
+`theme` (tema Promovaweb Marinho), `wallpaper` (papel de parede Brasil),
+`plugin` (relógio UTC na barra) e `tmux` (extensão que lista os painéis da
+sessão).
+
+```bash
+setupvibe omarchy pack list
+setupvibe omarchy pack show promovaweb
+setupvibe omarchy pack install promovaweb --dry-run
+setupvibe omarchy pack install promovaweb --component theme,wallpaper
+setupvibe omarchy pack remove promovaweb --component theme --dry-run
+```
+
+O pack grava só na pasta pessoal, sem sudo, e mantém um recibo por arquivo em
+`~/.setupvibe/omarchy/packs/promovaweb/`. Ativar o tema, o papel de parede e o
+plugin fica com você. Um arquivo diferente no destino bloqueia a seleção
+inteira, inclusive no `--dry-run`, que sai com 3; com `--backup-existing`, o
+`install` guarda o original no recibo e substitui. O `update` atualiza só os
+arquivos que continuam como foram instalados. O `remove` apaga o que o pack
+criou e restaura os originais guardados. Um arquivo que você editou depois da
+instalação aparece como `divergent` e bloqueia o `update` e o `remove`,
+para que nada seu seja apagado. Um componente em uso também bloqueia a
+remoção: antes, troque de tema e de papel de parede e rode
+`omarchy plugin disable promovaweb.utc`.
+
+### Máquinas virtuais com QEMU
+
+A edição Omarchy cria VMs Debian com KVM, para testar a Remote sem outra
+máquina. O percurso tem quatro etapas:
+
+```bash
+setupvibe omarchy qemu doctor
+setupvibe omarchy qemu init --dry-run
+setupvibe omarchy qemu iso fetch debian
+setupvibe omarchy qemu vm create dev --cpus 2 --memory 4G --disk 30G --dry-run
+```
+
+O `qemu doctor` confere o KVM, os programas, a memória e o disco. O
+`qemu init` instala pelo pacman os programas que faltam (`qemu-desktop`,
+`qemu-img`, `tigervnc`, `openssh`, `gnupg` e `curl`), com sudo sem senha,
+e não muda firmware nem grupos. O `qemu iso fetch debian` baixa a imagem
+netinst atual, confere a assinatura do Debian CD e o SHA-256 e guarda em
+`~/.setupvibe/virtualization/qemu/iso/`. O `vm create` grava a definição e o
+disco persistente; sem options, usa 2 CPUs, 4G de memória, 30G de disco, a ISO
+Debian mais nova e a primeira porta livre a partir de 2222 para o SSH.
+
+```bash
+setupvibe omarchy qemu vm start dev
+setupvibe omarchy qemu vm console dev
+setupvibe omarchy qemu vm eject dev
+setupvibe omarchy qemu vm provision dev --user ana --host-key /caminho/ssh_host_ed25519_key.pub
+```
+
+O `vm start` liga a VM com KVM, rede privada e SSH em `127.0.0.1`. No primeiro
+boot, o sistema sai da ISO, e o `vm console` abre o console gráfico para você
+instalar o Debian. Depois, o `vm eject` tira a mídia da definição para o
+próximo boot. O `vm provision` fixa a chave do host que você leu no console,
+confere o Debian 12 ou 13, instala o binário da mesma versão do host,
+conferido por SHA-256, e roda `setupvibe remote init` para o usuário de
+`--user`. A chave do host nunca é aceita no primeiro uso sem `--host-key`.
+
+O `vm list` e o `vm status` mostram as VMs e o estado de cada uma, e o
+`vm stop` pede o desligamento ACPI. O `vm remove dev --confirm dev` apaga a
+definição e mantém o disco; `--delete-disk` apaga o disco também. A TUI tem o
+cartão 8, **QEMU**, com as mesmas ações, descrito no capítulo
+[A TUI](04-a-tui.md).
 
 ## Próximo passo
 
