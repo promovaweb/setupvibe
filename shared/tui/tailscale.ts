@@ -47,6 +47,8 @@ export const tailscaleScreen: Screen = (() => {
   let netcheck: NetcheckResult | undefined;
   let checking = false;
   let loading = false;
+  let visible = false;
+  let statusRequest = 0;
   let row = 0;
   let pairing = false;
   let login = () => {};
@@ -206,31 +208,43 @@ ${k("ts.keyExpiry")}${pExpiry === undefined ? dim("-") : `${(p.keyExpiry ?? "").
       };
 
       load = () => {
+        const request = ++statusRequest;
         loading = !snapshot;
-        refresh();
+        if (visible) refresh();
         void collect().then((s) => {
+          if (request !== statusRequest) return;
           snapshot = s;
           loading = false;
-          refresh();
+          if (visible) refresh();
         });
       };
       login = () => {
         if (pairing) return;
         pairing = true;
+        // Success, cancel and failure all end in the same status reload.
+        const finish = () => {
+          pairing = false;
+          if (!renderer.isDestroyed) load();
+        };
         void (async () => {
           await renderer.suspend();
           try {
             await loginWithQr();
           } finally {
-            await renderer.resume();
-            load();
+            if (!renderer.isDestroyed) await renderer.resume();
           }
-        })().catch(() => { load(); }).finally(() => { pairing = false; });
+        })().then(finish, finish);
       };
-      load();
       return root;
     },
-    onEnter: () => load(),
+    onEnter: () => {
+      visible = true;
+      load();
+    },
+    onLeave: () => {
+      visible = false;
+      ++statusRequest;
+    },
     onKey: (name) => {
       const total = snapshot?.peers.length ?? 0;
       if (name === "j" || name === "down") row = Math.min(row + 1, Math.max(total - 1, 0));

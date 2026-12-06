@@ -128,17 +128,34 @@ export function realRunner(options: { verbose?: boolean } = {}): Runner {
         stderr: "pipe",
       });
       const timeoutMs = cmd.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-      let timedOut = false;
-      const timer = setTimeout(() => {
-        timedOut = true;
-        proc.kill();
-      }, timeoutMs);
       if (verbose) process.stderr.write(`$ ${describeCmd(cmd)}\n`);
-      const [stdout, stderr] = await Promise.all([collect(proc.stdout, verbose), collect(proc.stderr, verbose)]);
-      const code = await proc.exited;
-      clearTimeout(timer);
-      if (timedOut) return { code: 124, stdout, stderr: `${stderr}\ntimed out after ${Math.round(timeoutMs / 60_000)} min` };
-      return { code, stdout, stderr };
+      const out = collect(proc.stdout, verbose);
+      const err = collect(proc.stderr, verbose);
+      const drained = Promise.all([out.done, err.done]).then(() => ({}), (error: unknown) => ({ error }));
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      let drainTimer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<undefined>(resolve => {
+        deadline = setTimeout(() => resolve(undefined), timeoutMs);
+      });
+      try {
+        const exitCode = await Promise.race([proc.exited, limit]);
+        if (exitCode === undefined) {
+          proc.kill("SIGKILL");
+          return { code: 124, stdout: out.text(), stderr: `${err.text()}\ntimed out after ${timeoutMs} ms` };
+        }
+        // brew or pkg can exit while an app it started keeps the pipes open.
+        // Drain the output available now and close only our own readers.
+        const result = await Promise.race([drained, limit, new Promise<undefined>(resolve => {
+          drainTimer = setTimeout(() => resolve(undefined), 250);
+        })]);
+        if (result && "error" in result) throw result.error;
+        return { code: exitCode, stdout: out.text(), stderr: err.text() };
+      } finally {
+        clearTimeout(deadline);
+        clearTimeout(drainTimer);
+        out.close();
+        err.close();
+      }
     },
   };
 }
@@ -146,16 +163,25 @@ export function realRunner(options: { verbose?: boolean } = {}): Runner {
 /** Time limit of a command unless it sets its own: 30 minutes. */
 export const DEFAULT_TIMEOUT_MS = 30 * 60_000;
 
-/** Reads a stream to text, echoing it to stderr in verbose runs. */
-async function collect(stream: ReadableStream<Uint8Array>, echo: boolean): Promise<string> {
+/**
+ * Reads a stream as it arrives, echoing it to stderr in verbose runs, so the
+ * output so far is kept even when the command times out.
+ */
+function collect(stream: ReadableStream<Uint8Array>, echo: boolean) {
+  const reader = stream.getReader();
   const decoder = new TextDecoder();
   let text = "";
-  for await (const chunk of stream) {
-    const part = decoder.decode(chunk, { stream: true });
-    text += part;
-    if (echo) process.stderr.write(part);
-  }
-  return text + decoder.decode();
+  const done = (async () => {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      const part = decoder.decode(chunk.value, { stream: true });
+      text += part;
+      if (echo) process.stderr.write(part);
+    }
+    text += decoder.decode();
+  })();
+  return { done, text: () => text, close: () => { void reader.cancel().catch(() => {}); } };
 }
 
 /**

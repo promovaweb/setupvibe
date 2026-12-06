@@ -173,23 +173,6 @@ describe("windows restart and saved network settings", () => {
   });
 });
 
-describe("upgrade signature", () => {
-  const { verifySignature } = require("../commands/maintenance") as typeof import("../commands/maintenance");
-  const { cosignVerifyArgv } = require("../repo") as typeof import("../repo");
-
-  test("without cosign the signature is skipped", async () => {
-    expect(await verifySignature("https://example.invalid", "", null)).toBe("skipped");
-  });
-
-  test("the cosign command pins the v2 release workflow", () => {
-    const argv = cosignVerifyArgv("/t/SHA256SUMS", "/t/b.json");
-    expect(argv.slice(0, 4)).toEqual(["cosign", "verify-blob", "--bundle", "/t/b.json"]);
-    expect(argv).toContain("https://token.actions.githubusercontent.com");
-    expect(argv.join(" ")).toContain("workflows/v2\\.yml@refs/tags/v2\\.");
-    expect(argv.at(-1)).toBe("/t/SHA256SUMS");
-  });
-});
-
 describe("inventory bump for release archives", () => {
   const bump = require("../../scripts/inventory-bump") as typeof import("../../scripts/inventory-bump");
   const inv = require("../../desktop/inventory.json") as import("../inventory").Inventory;

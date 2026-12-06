@@ -83,14 +83,15 @@ com `cosign`. A versão exibida acompanha o canal escolhido.
 
 ```text
 Downloading setupvibe 2.0.0-dev.25 for linux-x64...
-Signature of SHA256SUMS verified with cosign.
+Signature of SHA256SUMS verified with cosign for v2.0.0-dev.25.
 Installed ~/.local/bin/setupvibe (2.0.0-dev.25).
 ```
 
 A linha da assinatura aparece só quando o `cosign` existe na máquina. Nesse
 caso, o installer confere a assinatura Sigstore do `SHA256SUMS` contra o
-workflow de release do repositório e aborta quando ela não corresponde. Sem
-`cosign`, a conferência fica no checksum.
+workflow de release do repositório e a tag exata da versão. Ele aborta quando
+a assinatura não corresponde ou quando a release não traz o arquivo da
+assinatura. Sem `cosign`, a conferência fica no checksum.
 
 O destino é `~/.local/bin` na instalação sem root e `/usr/local/bin` com root.
 Quando a pasta não está no `PATH`, o installer avisa em vez de editar o seu

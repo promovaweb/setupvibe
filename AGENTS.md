@@ -17,24 +17,33 @@ the binary change. Mark each task and test as you finish it and close the spec
 in the same commit that delivers the last item. The rules and the path map are
 in the Specs section of [V2.md](V2.md).
 
-### Subagents: Claude Opus 5.5 through Herdrfy
+### Subagents: Opus, Codex and Antigravity through Herdrfy
 
 By Luiz's instruction on 2026-12-05, SetupVibe is always developed with
-subagents, and every subagent is Claude Opus 5.5 orchestrated with the
-`herdrfy` skill. Load `herdrfy` before opening, following or closing a
-subagent, run its locator and open one new tab per subagent in the current
-space, never a split pane. Start each one with the full command:
+subagents orchestrated with the `herdrfy` skill. On 2026-12-06 he widened
+the choice: the orchestrator may call Claude Opus 5.5, Codex and Antigravity
+(`agy`) subagents, and all of them are asynchronous. Load `herdrfy` before
+opening, following or closing a subagent, run its locator and open one new
+tab per subagent in the current space, never a split pane. Start each one
+with the full command:
 
-```bash
-claude --permission-mode=auto --dangerously-skip-permissions --model claude-opus-5-5 --effort medium "<request>"
-```
+| Subagent | Command |
+| --- | --- |
+| Claude Opus 5.5 | `claude --permission-mode=auto --dangerously-skip-permissions --model claude-opus-5-5 --effort medium "<request>"` |
+| Codex | `codex --yolo --no-daemon -m gpt-6-astra -c model_reasoning_effort=medium "<request>"` |
+| Antigravity | `agy --dangerously-skip-permissions --model gemini-4-neon-high -i "<request>"` |
+
+Asynchronous means each subagent works in the background in its own tab,
+the orchestrator goes on with its own work and with other batches, and the
+end of a batch arrives by `hc send`. The orchestrator does not sit waiting
+for one subagent before opening the next batch whose files are disjoint.
 
 The agent that receives the request is the orchestrator: it writes the spec,
 splits the work into batches with disjoint files, gives each batch a brief
 file (sources to read, the closed list of files, checks to run and the final
 notice with `hc send`), reviews every diff, runs `bun run validate` and
-keeps Git, releases and ClickUp for itself. Subagents run in the background
-and do not commit, push, tag or change ClickUp.
+keeps Git, releases and ClickUp for itself. Subagents do not commit, push,
+tag or change ClickUp.
 
 ## SetupVibe 1 (legacy)
 

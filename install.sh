@@ -17,6 +17,9 @@ set -eu
 
 RAW_BASE="https://raw.githubusercontent.com/promovaweb/setupvibe/v2"
 RELEASES_BASE="https://github.com/promovaweb/setupvibe/releases/download"
+WORKFLOW="https://github.com/promovaweb/setupvibe/.github/workflows/v2.yml"
+# Message constant: first tag built with the keyless Sigstore signature.
+SIGNED_MIN_VERSION="2.0.0-dev.13"
 
 edition="${SETUPVIBE_EDITION:-}"
 channel="${SETUPVIBE_CHANNEL:-stable}"
@@ -66,6 +69,16 @@ fetch() {
   curl --proto '=https' --tlsv1.2 -fsSL --retry 3 --connect-timeout 10 "$@"
 }
 
+# Tags v2.0.0-dev.1 to v2.0.0-dev.12 were built before the signing step and
+# never published SHA256SUMS.sigstore.json. Every other tag must bring it.
+legacy_version() {
+  case "$1" in
+    2.0.0-dev.1|2.0.0-dev.2|2.0.0-dev.3|2.0.0-dev.4|2.0.0-dev.5|2.0.0-dev.6) return 0 ;;
+    2.0.0-dev.7|2.0.0-dev.8|2.0.0-dev.9|2.0.0-dev.10|2.0.0-dev.11|2.0.0-dev.12) return 0 ;;
+  esac
+  return 1
+}
+
 case "$channel" in
   stable|beta) ;;
   *) echo "setupvibe: use o canal stable ou beta" >&2; exit 2 ;;
@@ -101,17 +114,27 @@ echo "Downloading $bin $version for $os-$arch..." >&2
 fetch -o "$tmp/$asset" "$url"
 fetch -o "$tmp/SHA256SUMS" "$sums"
 
-# Releases built by CI carry a keyless Sigstore signature of SHA256SUMS. When
-# cosign is installed, the signature must match the v2 release workflow.
-if command -v cosign >/dev/null 2>&1 && fetch -o "$tmp/SHA256SUMS.sigstore.json" "$sums.sigstore.json" 2>/dev/null; then
-  if ! cosign verify-blob --bundle "$tmp/SHA256SUMS.sigstore.json" \
-    --certificate-identity-regexp '^https://github.com/promovaweb/setupvibe/\.github/workflows/v2\.yml@refs/tags/v2\.' \
-    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    "$tmp/SHA256SUMS" >/dev/null 2>&1; then
-    echo "setupvibe: the Sigstore signature of SHA256SUMS does not match the SetupVibe release workflow" >&2
-    exit 1
+# Releases built by CI carry a keyless Sigstore signature of SHA256SUMS. With
+# cosign installed, a signed tag must bring a bundle that proves the exact tag
+# and the release workflow before the executable can be moved into place. A
+# missing bundle is an error, never a silent fallback to the bare checksum.
+if command -v cosign >/dev/null 2>&1; then
+  if legacy_version "$version"; then
+    echo "setupvibe: $version predates the Sigstore signature introduced in v$SIGNED_MIN_VERSION; verifying the SHA-256 checksum only" >&2
+  else
+    if ! fetch -o "$tmp/SHA256SUMS.sigstore.json" "$sums.sigstore.json"; then
+      echo "setupvibe: $version publishes a Sigstore signature of SHA256SUMS, but $sums.sigstore.json could not be downloaded" >&2
+      exit 1
+    fi
+    if ! cosign verify-blob --bundle "$tmp/SHA256SUMS.sigstore.json" \
+      --certificate-identity "$WORKFLOW@refs/tags/v$version" \
+      --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+      "$tmp/SHA256SUMS" >/dev/null 2>&1; then
+      echo "setupvibe: the Sigstore signature of SHA256SUMS does not match the tag v$version and the SetupVibe release workflow" >&2
+      exit 1
+    fi
+    echo "Signature of SHA256SUMS verified with cosign for v$version." >&2
   fi
-  echo "Signature of SHA256SUMS verified with cosign." >&2
 fi
 
 expected=$(sed -n "s/^\([0-9a-fA-F]\{64\}\)[[:space:]]\{1,\}\*\{0,1\}\(\.\/\)\{0,1\}$asset\$/\1/p" "$tmp/SHA256SUMS")

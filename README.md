@@ -36,7 +36,7 @@ servidor MCP. O perfil `essencial` reúne os itens padrão de cada edição.
 
 O instalador lê a versão publicada em `version.json`, baixa o binário do seu
 sistema na release e confere o `SHA256SUMS` antes de gravar. Com o `cosign`
-instalado, ele também confere a assinatura.
+instalado, ele também exige a assinatura da tag que está sendo instalada.
 
 No Linux, no macOS e no WSL:
 

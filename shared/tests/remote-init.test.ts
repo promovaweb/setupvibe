@@ -1,4 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import "../../main.ts";
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import * as fs from "node:fs";
 import { lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +13,18 @@ import inventory from "../../desktop/inventory.json";
 import { AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Inventory, Repository } from "../inventory.ts";
+import { remoteInitCommand } from "../commands/remote-init.ts";
+import * as auto from "../commands/auto.ts";
+import * as privileges from "../commands/execute.ts";
+import { withEdition } from "../core/app/edition.ts";
+import * as input from "../core/cli/input.ts";
+import type { Context, Options } from "../core/cli/registry.ts";
+import * as execution from "../exec/runner.ts";
+import * as remoteAccount from "../init/remote-account.ts";
+import * as environment from "../init/remote-environment.ts";
+import * as detection from "../system/detect.ts";
+import * as session from "../system/user.ts";
+import * as passwords from "../users/password.ts";
 
 const account = { name: "devqa", uid: 1001, gid: 1001, home: "/home/devqa", shell: "/bin/bash", gecos: "" };
 const login = "UID_MIN 1000\nUID_MAX 60000";
@@ -58,7 +72,16 @@ describe("Remote account boundary", () => {
     }
     expect(publicKey(key)).toBe(key);
   });
-  test("authorized_keys stays valid and preserves options, comments and file modes on rerun", async () => {
+  test("a instalação da chave usa o HOME do convidado e entrega a chave por stdin", () => {
+    for (const root of [true, false]) {
+      const command = installKeyStep(account, key, root).commands[0]!;
+      const prefix = root ? ["runuser", "-u", account.name, "--"] : [];
+      expect(command.argv.slice(0, -1)).toEqual([...prefix, "env", "-i", "PATH=/usr/bin:/bin", "HOME=" + account.home, "sh", "-c"]);
+      expect(command.input).toBe(key + "\n");
+      expect(command.argv.join(" ")).not.toContain(key);
+    }
+  });
+  test.skipIf(process.platform !== "linux")("authorized_keys stays valid and preserves options, comments and file modes on rerun", async () => {
     const home = mkdtempSync(join(tmpdir(), "remote-key-"));
     try {
       const folder = join(home, ".ssh");
@@ -82,7 +105,7 @@ describe("Remote account boundary", () => {
 });
 
 describe("Remote PATH over SSH", () => {
-  test("keeps personal dotfiles, permissions, the original backup and a single managed block", async () => {
+  test.skipIf(process.platform === "win32")("keeps personal dotfiles, permissions, the original backup and a single managed block", async () => {
     const home = mkdtempSync(join(tmpdir(), "remote-dotfiles-"));
     try {
       const dotfile = join(home, ".zshenv");
@@ -102,7 +125,7 @@ describe("Remote PATH over SSH", () => {
     } finally { rmSync(home, { recursive: true, force: true }); }
   });
 
-  test.skipIf(!Bun.which("zsh"))("zsh -c resolves Node from mise without a terminal or plugin output, including in a nested shell", async () => {
+  test.skipIf(process.platform === "win32" || !Bun.which("zsh"))("zsh -c resolves Node from mise without a terminal or plugin output, including in a nested shell", async () => {
     const home = mkdtempSync(join(tmpdir(), "remote-ssh-"));
     try {
       const local = join(home, ".local/bin");
@@ -215,5 +238,390 @@ describe("Remote enrollment", () => {
     expect(steps[0]?.commands[0]?.argv).toContain(repo.fingerprints[0]!);
     expect(steps[0]?.commands[0]?.argv).toContain("https://pkgs.tailscale.com/stable/" + system + "/" + codename + ".noarmor.gpg");
     expect(steps[1]?.commands[0]?.argv).toContain("tailscale");
+  });
+});
+
+describe.skipIf(process.platform !== "linux")("bootstrap pelo comando remote init", () => {
+  const debian: detection.DetectedSystem = {
+    id: "debian", name: "Debian", version: "12", arch: "x64", wsl: false,
+    headless: true, publicIp: false, variant: "remote-headless", distro: { distro: "debian", codename: "bookworm" },
+  };
+  let home: string;
+  let calls: Cmd[];
+  let progress: string[];
+  let present: boolean;
+  let shell: string;
+  let missing: Set<string>;
+  let respond: (cmd: Cmd) => CmdResult | undefined;
+  let savedEnv: Record<string, string | undefined>;
+  const names = () => calls.map(cmd => cmd.argv[0]);
+  function run(options: Options = {}, mode: Partial<Pick<Context, "json" | "interactive">> = {}) {
+    return withEdition("remote", async () => remoteInitCommand.run!({
+      options, args: [], path: ["remote", "init"], json: true, interactive: false, ...mode,
+      stdout() {}, stderr(line) { progress.push(line); },
+    }));
+  }
+
+  beforeEach(() => {
+    home = mkdtempSync(join(tmpdir(), "sv-remote-bootstrap-"));
+    present = true;
+    shell = "/bin/zsh";
+    missing = new Set();
+    progress = [];
+    respond = () => undefined;
+    const vars = ["SETUPVIBE_USER", "SETUPVIBE_GIT_NAME", "SETUPVIBE_GIT_EMAIL", "SETUPVIBE_SSH_KEY", "TAILSCALE_AUTHKEY"];
+    savedEnv = Object.fromEntries(vars.map(name => [name, process.env[name]]));
+    for (const name of vars) delete process.env[name];
+
+    // Só as consultas da VPS já preparada têm respostas padrão. Cada teste autoriza suas mutações.
+    const guest = fake(cmd => {
+      const result = respond(cmd);
+      if (result !== undefined) return result;
+      const [program, action] = cmd.argv;
+      if (program === "getent") return present ? ok(`devqa:x:1001:1001::${home}:${shell}\n`) : fail(2);
+      if (program === "dpkg-query") {
+        const installed = cmd.argv.slice(cmd.argv.indexOf("--") + 1).filter(pkg => !missing.has(pkg));
+        return { ...ok(installed.map(pkg => pkg + "\tinstall ok installed").join("\n")), code: missing.size ? 1 : 0 };
+      }
+      if (program === "sudo" && cmd.argv.includes("-l")) return ok();
+      if (program === "runuser" && cmd.argv[4] === "sudo") return ok();
+      if (program === "pgrep" && cmd.argv.at(-1) === "sshd") return ok();
+      if (program === "systemctl" && cmd.argv.at(-1) === "tailscaled") return ok();
+      if (program === "tailscale" && action === "status") return ok('{"BackendState":"Running"}');
+      if (cmd.argv.includes("--work-environment")) return ok('{"ok":true,"data":{"checks":["git","zsh"]}}');
+      throw new Error("Comando inesperado na VPS simulada: " + program);
+    });
+    calls = guest.calls;
+    spyOn(execution, "realRunner").mockReturnValue(guest.runner);
+    spyOn(execution, "isRoot").mockReturnValue(true);
+    spyOn(detection, "detectSystem").mockReturnValue(debian);
+    spyOn(session, "currentUserName").mockReturnValue(account.name);
+    spyOn(remoteAccount, "inspectHome").mockImplementation(() => {});
+    spyOn(auto, "selfArgv").mockReturnValue(["/usr/bin/bun", "/opt/setupvibe/main.ts"]);
+    spyOn(input, "confirm").mockResolvedValue(false);
+    spyOn(globalThis, "prompt").mockImplementation(() => { throw new Error("Prompt inesperado"); });
+    spyOn(passwords, "accountPassword").mockImplementation(() => { throw new Error("Leitura inesperada de senha"); });
+    spyOn(privileges, "ensureSudo").mockImplementation(() => { throw new Error("Consulta inesperada ao sudo"); });
+  });
+  afterEach(() => {
+    mock.restore();
+    for (const [name, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  test.each([
+    { id: "fedora" }, { headless: false }, { distro: undefined },
+    { version: "11" }, { unsupportedReason: "Distribuição indisponível" },
+  ])("recusa um sistema incompatível antes de consultar contas (%j)", async overrides => {
+    spyOn(detection, "detectSystem").mockReturnValue({ ...debian, ...overrides });
+    await expect(run({ user: account.name })).rejects.toMatchObject({ code: ExitCode.UNSUPPORTED_SYSTEM });
+    expect(calls).toEqual([]);
+  });
+
+  test("rejeita campos inválidos do arquivo antes de procurar o usuário", async () => {
+    const config = join(home, "answers.json");
+    for (const answers of [{ git: { email: 42 } }, { user: "dev\0qa" }, []]) {
+      writeFileSync(config, JSON.stringify(answers));
+      await expect(run({ config })).rejects.toMatchObject({ code: ExitCode.USAGE });
+      expect(calls).toEqual([]);
+    }
+  });
+
+  test("exige login de trabalho de root e restringe o usuário comum à própria conta NSS", async () => {
+    await expect(run()).rejects.toMatchObject({ code: ExitCode.ROOT });
+    spyOn(globalThis, "prompt").mockReturnValue(null);
+    await expect(run({}, { interactive: true, json: false })).rejects.toMatchObject({ code: ExitCode.ROOT });
+    spyOn(execution, "isRoot").mockReturnValue(false);
+    await expect(run({ user: "outro" })).rejects.toMatchObject({ code: ExitCode.PERMISSION });
+    expect(calls).toEqual([]);
+    present = false;
+    await expect(run()).rejects.toMatchObject({ code: ExitCode.PERMISSION });
+    expect(calls.map(cmd => cmd.argv)).toEqual([["getent", "passwd", account.name]]);
+  });
+
+  test("a fase interna exige usuário comum e encaminha a identidade Git sem iniciar a fase APT", async () => {
+    const options = { user: account.name, "work-environment": true, "git-name": "QA" };
+    const prepare = spyOn(environment, "prepareEnvironment").mockResolvedValue({ data: { prepared: true }, text: "ok" });
+    await expect(run(options)).rejects.toMatchObject({ code: ExitCode.USAGE });
+    spyOn(execution, "isRoot").mockReturnValue(false);
+    await expect(run({ ...options, "dry-run": true })).rejects.toMatchObject({ code: ExitCode.USAGE });
+    expect(prepare).not.toHaveBeenCalled();
+    expect((await run(options)).data).toEqual({ prepared: true });
+    expect(prepare.mock.calls[0]?.slice(3)).toEqual([
+      expect.objectContaining({ name: account.name, home }), "debian", { name: "QA", email: undefined },
+    ]);
+    expect(names()).toEqual(["getent", "getent", "getent"]);
+  });
+
+  test.each([
+    [{ nopasswd: true, "password-stdin": true }, "Choose either"],
+    [{ nopasswd: true }, "SSH public key"],
+    [{}, "Provide --password-stdin"],
+  ] as const)("rejeita opções incompatíveis de criação antes do APT (%j)", async (options, message) => {
+    present = false;
+    await expect(run({ user: account.name, ...options })).rejects.toMatchObject({ code: ExitCode.USAGE, message: expect.stringContaining(message) });
+    expect(names()).toEqual(["getent"]);
+  });
+
+  test("prévia de conta nova distingue senha de chave e mostra só os pacotes pendentes", async () => {
+    present = false;
+    missing.add("git");
+    missing.add("tailscale");
+    const options = { user: account.name, "dry-run": true };
+    const passwordPlan = await run(options);
+    expect(passwordPlan.text).toContain("Create a login with password-authenticated sudo");
+    expect(passwordPlan.text).not.toContain("Install the SSH public key");
+    const plan = await run({ ...options, nopasswd: true, "ssh-key": key });
+    expect(plan.data).toMatchObject({
+      dryRun: true, home: "/home/devqa", system: "debian", user: account.name,
+      packages: { alreadyInstalled: expect.arrayContaining(["zsh"]), toInstall: ["git", "tailscale"] },
+    });
+    for (const line of ["Create a login with passwordless sudo", "Install the SSH public key", "Install missing Remote packages: git"]) {
+      expect(plan.text).toContain(line);
+    }
+    expect(names()).toEqual(["getent", "dpkg-query", "getent", "dpkg-query"]);
+    expect(passwords.accountPassword).not.toHaveBeenCalled();
+  });
+
+  test("sem sudo ou sem credencial, a execução como usuário comum para antes dos pacotes", async () => {
+    spyOn(execution, "isRoot").mockReturnValue(false);
+    missing.add("curl");
+    const sudo = spyOn(Bun, "which").mockReturnValue(null);
+    await expect(run()).rejects.toMatchObject({ code: ExitCode.SUDO_PASSWORD, message: expect.stringContaining("--user devqa") });
+    expect(privileges.ensureSudo).not.toHaveBeenCalled();
+    sudo.mockReturnValue("/usr/bin/sudo");
+    spyOn(privileges, "ensureSudo").mockReturnValue("sudo exige senha");
+    await expect(run({ "non-interactive": true }, { json: false, interactive: true })).rejects.toMatchObject({
+      code: ExitCode.SUDO_PASSWORD, message: "sudo exige senha",
+    });
+    expect(privileges.ensureSudo).toHaveBeenCalledWith(false);
+    expect(names()).toEqual(["getent", "dpkg-query", "getent", "dpkg-query"]);
+  });
+
+  test("prévia do Ubuntu sem pacotes informa a base vazia e a adoção da conta existente", async () => {
+    spyOn(detection, "detectSystem").mockReturnValue({
+      ...debian, id: "ubuntu", name: "Ubuntu", version: "24.04", distro: { distro: "ubuntu", codename: "noble" },
+    });
+    respond = cmd => cmd.argv[0] === "dpkg-query" ? fail(1) : undefined;
+    const result = await run({ user: account.name, "dry-run": true });
+    expect(result.text).toContain("Packages already installed: none");
+    expect(result.data).toMatchObject({
+      home, system: "ubuntu", packages: { alreadyInstalled: [], toInstall: expect.arrayContaining(["zsh", "openssh-server", "tailscale"]) },
+      steps: expect.arrayContaining(["Adopt the login and verify its existing sudo policy"]),
+    });
+    expect(names()).toEqual(["getent", "dpkg-query"]);
+  });
+
+  test("cancelar a adoção após ver UID, home e grupos impede alterações", async () => {
+    spyOn(globalThis, "prompt").mockReturnValue("  devqa ");
+    respond = c => c.argv[0] === "id" ? ok("devqa sudo\n") : undefined;
+    await expect(run({}, { json: false, interactive: true })).rejects.toMatchObject({ code: ExitCode.INTERRUPTED });
+    expect(input.confirm).toHaveBeenCalledWith(expect.stringContaining(`UID 1001, ${home}, groups devqa sudo`));
+    expect(names()).toEqual(["getent", "dpkg-query", "id"]);
+    expect(progress).toEqual([]);
+  });
+
+  test("a adoção confirmada só pede a identidade Git ausente e executa a fase de usuário em ambiente limpo", async () => {
+    spyOn(input, "confirm").mockResolvedValue(true);
+    spyOn(globalThis, "prompt").mockReturnValue("  QA  ");
+    spyOn(auto, "selfArgv").mockReturnValue(["/opt/setupvibe"]);
+    respond = c => {
+      if (c.argv[0] === "id") return ok("devqa sudo");
+      if (c.argv[4] === "git") return c.argv.at(-1) === "user.name" ? fail(1) : ok("dona@example.test");
+      if (c.argv[4] === "test") return ok();
+    };
+    process.env.TAILSCALE_AUTHKEY = "somente-enrollment-qa";
+    const result = await run({ user: account.name }, { json: false, interactive: true });
+    expect(globalThis.prompt).toHaveBeenCalledTimes(1);
+    expect(result.data).toMatchObject({ user: account.name, home, ssh: { state: "active" }, tailscale: { state: "connected" }, doctor: { checks: ["git", "zsh"] } });
+    expect(result.text).toContain("Log in as devqa and run setupvibe remote doctor.");
+    const child = calls.at(-1)!;
+    expect(child.argv.slice(0, 10)).toEqual(["runuser", "-u", "devqa", "--", "env", "-i", "HOME=" + home, "USER=devqa", "LOGNAME=devqa", "LANG=C.UTF-8"]);
+    expect(child.argv.slice(-7)).toEqual(["/opt/setupvibe", "remote", "init", "--work-environment", "--json", "--non-interactive", "--git-name=QA"]);
+    expect(calls.every(c => c.unsetEnv?.includes("TAILSCALE_AUTHKEY"))).toBe(true);
+    expect(JSON.stringify({ calls, progress, result })).not.toContain(process.env.TAILSCALE_AUTHKEY!);
+    expect(progress[0]).toContain("Packages already installed:");
+  });
+
+  test("usuário comum com sudo válido mantém a própria sessão e passa apenas o Git informado", async () => {
+    spyOn(execution, "isRoot").mockReturnValue(false);
+    spyOn(Bun, "which").mockReturnValue("/usr/bin/sudo");
+    spyOn(privileges, "ensureSudo").mockReturnValue(undefined);
+    respond = c => c.argv[0] === "git" ? fail(1) : undefined;
+    spyOn(globalThis, "prompt").mockReturnValue("");
+    const result = await run({ "git-email": "qa@example.test" }, { interactive: true, json: false });
+    expect(privileges.ensureSudo).toHaveBeenCalledWith(true);
+    expect(globalThis.prompt).toHaveBeenCalledTimes(1);
+    expect(result.code).toBe(ExitCode.SUCCESS);
+    expect(calls.at(-1)!.argv[0]).toBe("env");
+    expect(calls.at(-1)!.argv.at(-1)).toBe("--git-email=qa@example.test");
+    expect(names()).not.toContain("runuser");
+  });
+
+  test("a leitura de senha falha antes do APT e preserva o código de cancelamento", async () => {
+    present = false;
+    missing.add("git");
+    const read = spyOn(passwords, "accountPassword").mockRejectedValueOnce(new Error("Senha em duas linhas"))
+      .mockRejectedValueOnce(new AppError(ExitCode.INTERRUPTED, "Cancelado"));
+    for (const [code, message] of [[ExitCode.USAGE, "Senha em duas linhas"], [ExitCode.INTERRUPTED, "Cancelado"]] as const) {
+      await expect(run({ user: account.name, "password-stdin": true })).rejects.toMatchObject({ code, message });
+    }
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(names()).toEqual(["getent", "dpkg-query", "getent", "dpkg-query"]);
+  });
+
+  test("a falha do APT identifica a etapa e impede criação de conta e instalação de chave", async () => {
+    present = false;
+    missing.add("git");
+    spyOn(Bun, "sleep").mockResolvedValue(undefined);
+    respond = c => {
+      if (c.argv[0] === "apt-get") return c.argv.includes("update") ? ok() : { ...fail(100), stderr: "dpkg ocupado" };
+    };
+    await expect(run({ user: account.name, nopasswd: true, "ssh-key": key })).rejects.toMatchObject({
+      code: ExitCode.PARTIAL, message: expect.stringMatching(/remote-packages.*dpkg ocupado/),
+    });
+    expect(names().slice(0, 2)).toEqual(["getent", "dpkg-query"]);
+    expect(calls.slice(2).every(c => c.argv[0] === "apt-get" && c.sudo)).toBe(true);
+    expect(calls.at(-1)?.argv).toContain("git");
+  });
+
+  test("chave rejeitada pelo OpenSSH impede criar a conta", async () => {
+    present = false;
+    respond = c => c.argv[0] === "ssh-keygen" ? fail() : undefined;
+    await expect(run({ user: account.name, nopasswd: true, "ssh-key": key })).rejects.toMatchObject({
+      code: ExitCode.USAGE, message: "OpenSSH rejected the public key.",
+    });
+    expect(names()).toEqual(["getent", "dpkg-query", "ssh-keygen"]);
+    expect(calls.at(-1)?.input).toBe(key + "\n");
+    expect(passwords.accountPassword).not.toHaveBeenCalled();
+  });
+
+  test("criação com senha exige que o NSS reconheça o novo login antes de verificar sudo", async () => {
+    present = false;
+    const secret = "senha-local-qa";
+    spyOn(passwords, "accountPassword").mockResolvedValue(secret);
+    respond = c => c.argv[0] === "sh" && c.argv.at(-1) === "password" ? ok() : undefined;
+    await expect(run({ user: account.name, "password-stdin": true }, { json: false })).rejects.toMatchObject({
+      code: ExitCode.CONFIG, message: expect.stringContaining("NSS"),
+    });
+    expect(names()).toEqual(["getent", "dpkg-query", "sh", "getent"]);
+    expect(calls[2]?.input).toBe(secret + "\n");
+    expect(JSON.stringify([progress, calls.map(c => c.argv)])).not.toContain(secret);
+  });
+
+  test("retoma após falha no sudo sem repetir o APT, criar outro login ou ler senha", async () => {
+    present = false;
+    shell = "/bin/bash";
+    missing.add("git");
+    let allowSudo = false;
+    respond = c => {
+      if (c.argv[0] === "apt-get" && c.argv.includes("update")) return ok();
+      if (c.argv[0] === "apt-get" && c.argv.includes("install") && c.argv.includes("git")) {
+        missing.delete("git");
+        return ok();
+      }
+      if (c.argv[0] === "ssh-keygen") return ok();
+      if (c.argv[0] === "sh" && c.argv.at(-1) === "key") { present = true; return ok(); }
+      if (c.argv[0] === "sudo" && !allowSudo) return fail();
+      if (c.argv[0] === "runuser" && c.input === key + "\n") return ok();
+      if (c.argv[0] === "usermod") return ok();
+    };
+    const options = { user: account.name, nopasswd: true, "ssh-key": key };
+    await expect(run(options)).rejects.toMatchObject({ code: ExitCode.SUDO_PASSWORD });
+    expect(names()).toEqual(["getent", "dpkg-query", "apt-get", "apt-get", "ssh-keygen", "sh", "getent", "sudo"]);
+    expect(calls[3]!.env?.UCF_FORCE_CONFFOLD).toBe("1");
+    calls.length = 0;
+    allowSudo = true;
+    const result = await run(options);
+    expect(result.code).toBe(ExitCode.SUCCESS);
+    expect(result.data).toMatchObject({ user: account.name, packages: { toInstall: [], alreadyInstalled: expect.arrayContaining(["git"]) } });
+    expect(names()).not.toContain("apt-get");
+    expect(names()).not.toContain("sh");
+    expect(names().filter(program => program === "getent")).toHaveLength(1);
+    const install = calls.find(c => c.argv[0] === "runuser" && c.input === key + "\n");
+    expect(install?.argv.slice(0, 8)).toEqual(["runuser", "-u", "devqa", "--", "env", "-i", "PATH=/usr/bin:/bin", "HOME=" + home]);
+    expect(calls.find(c => c.argv[0] === "usermod")).toMatchObject({ sudo: true, argv: ["usermod", "--shell", "/bin/zsh", "--", "devqa"] });
+    expect(passwords.accountPassword).not.toHaveBeenCalled();
+    expect(progress).toEqual([]);
+  });
+
+  test.each([true, false])("uma falha de pareamento mantém o diagnóstico e a próxima ação (recusa conhecida = %j)", async known => {
+    process.env.TAILSCALE_AUTHKEY = "qa-enrollment";
+    respond = c => {
+      if (c.argv[0] !== "tailscale") return;
+      if (!known) throw new Error("Falha interna com detalhes locais");
+      return c.argv[1] === "up" ? fail() : ok('{"BackendState":"NeedsLogin"}');
+    };
+    const result = await run({ user: account.name });
+    expect(result.code).toBe(known ? ExitCode.NETWORK_OR_API : ExitCode.PARTIAL);
+    expect(result.data).toMatchObject({ tailscale: { state: "failed", next: expect.stringContaining(known ? "enrollment failed" : "Could not check") }, doctor: { checks: ["git", "zsh"] } });
+    expect(result.text).toContain("Tailscale: failed");
+    expect(result.text).toContain("Doctor completed.");
+    expect(JSON.stringify(result)).not.toContain(process.env.TAILSCALE_AUTHKEY!);
+    expect(calls.at(-1)?.argv).toContain("--work-environment");
+  });
+
+  test.each([
+    [ok("inicialização falhou"), ExitCode.CONFIG, "Cannot start the working-user phase"],
+    [{ ...ok('{"ok":false,"error":{"message":"HOME ocupado"}}'), code: ExitCode.LOCKED }, ExitCode.LOCKED, "HOME ocupado"],
+    [ok('{"ok":false}'), ExitCode.PARTIAL, "The working-user phase failed"],
+  ] as const)("erro da fase de usuário conserva código e orientação (%j)", async (child, code, message) => {
+    respond = c => c.argv.includes("--work-environment") ? child : undefined;
+    await expect(run({ user: account.name })).rejects.toMatchObject({ code, message: expect.stringContaining(message) });
+    expect(calls.at(-1)?.argv).toContain("--work-environment");
+  });
+
+  test("binário inacessível ganha cópia executável temporária, removida mesmo se o filho falhar", async () => {
+    const source = join(home, "original");
+    writeFileSync(source, "binário de teste", { mode: 0o600 });
+    spyOn(auto, "selfArgv").mockReturnValue([source]);
+    const temp = join(home, "copia");
+    mkdirSync(temp);
+    const allocate = spyOn(fs, "mkdtempSync").mockReturnValue(temp);
+    // Verifica o vínculo do módulo nativo antes de exercitar o caminho de /run.
+    expect(Object.is(mkdtempSync, allocate)).toBe(true);
+    const bin = join(temp, "setupvibe");
+    respond = c => {
+      if (c.argv[4] === "test" && c.argv.at(-1) === source) return fail();
+      if (c.argv.includes("--work-environment")) {
+        expect(c.argv).toContain(bin);
+        expect(c.argv).not.toContain(source);
+        expect(readFileSync(bin, "utf8")).toBe("binário de teste");
+        expect(statSync(bin).mode & 0o777).toBe(0o755);
+        expect(statSync(temp).mode & 0o777).toBe(0o711);
+        return fail(1);
+      }
+    };
+    await expect(run({ user: account.name })).rejects.toMatchObject({ code: ExitCode.CONFIG });
+    expect(allocate).toHaveBeenCalledWith("/run/setupvibe-remote-");
+    expect(fs.existsSync(temp)).toBe(false);
+    expect(statSync(source).mode & 0o777).toBe(0o600);
+  });
+
+  test.each([
+    [ExitCode.PERMISSION, { ok: false, runtime: [], findings: [] }],
+    [ExitCode.CONFIG, { ok: true, runtime: [], findings: [] }],
+    [ExitCode.CONFIG, { ok: false, findings: [] }],
+    [ExitCode.CONFIG, { ok: false, runtime: [] }],
+  ] as const)("falha da fase de usuário chega ao chamador com o código e a mensagem do filho (%i, %j)", async (code, data) => {
+    respond = c => c.argv.includes("--work-environment") ? {
+      ...ok(JSON.stringify({ ok: false, data, error: { message: "falha da fase interna" } })), code,
+    } : undefined;
+    await expect(run({ user: account.name })).rejects.toMatchObject({ code, message: "falha da fase interna" });
+  });
+
+  // O CLI devolve ok:false e data juntos quando o doctor termina com achados.
+  test("preserva os achados do doctor no resultado do bootstrap quando a base está incompleta", async () => {
+    const findings = { ok: false, runtime: [], findings: [{ id: "remote-base", level: "fail", text: "Git ausente" }] };
+    respond = c => c.argv.includes("--work-environment") ? {
+      ...ok(JSON.stringify({ ok: false, data: findings, error: { code: ExitCode.CONFIG, name: "CONFIG", message: "CONFIG" } })),
+      code: ExitCode.CONFIG,
+    } : undefined;
+    const result = await run({ user: account.name });
+    expect(result.code).toBe(ExitCode.CONFIG);
+    expect(result.data).toMatchObject({ doctor: findings, next: expect.stringContaining("remote doctor") });
+    expect(result.text).toContain("Doctor reported a failure.");
   });
 });

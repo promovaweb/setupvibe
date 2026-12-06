@@ -4,6 +4,25 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.44] - 2026-12-06
+
+Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
+
+- `install.sh`, `install.ps1` e `setupvibe upgrade` conferem a assinatura Sigstore contra a tag exata que está sendo instalada. Com o `cosign` presente, uma tag assinada sem o arquivo `SHA256SUMS.sigstore.json` é recusada. As tags `v2.0.0-dev.1` a `v2.0.0-dev.12`, anteriores à assinatura, seguem só com o SHA-256.
+- O `install.ps1` devolve o exit code certo quando a arquitetura não é x64 (11) e quando o manifesto não traz a versão (5).
+- O executor de comandos lê a saída aos poucos, mantém o que já foi lido quando o prazo estoura e não fica preso quando o programa termina e deixa um filho com a saída aberta.
+- No macOS, o estado do Tailscale é consultado pelo executável do aplicativo em modo CLI, e só com o aplicativo já aberto, sem abrir a interface. Uma consulta que falha aparece como erro na tela e no `remote tailscale status`.
+- A tela do Tailscale descarta respostas atrasadas e recarrega uma vez ao fim do pareamento.
+- `remote init`: o `doctor` da fase do usuário que sai com 3 e traz achados volta como resultado, e não como falha da fase.
+- A remoção de itens do mise e de gems usa o mise da edição. O `mcp install` procura os agentes com o separador de PATH do sistema.
+- Workflows com as actions fixadas por SHA e `persist-credentials: false` em todo checkout.
+- `.gitattributes` fixa fim de linha LF nos scripts `.sh`.
+- Spec 0023 detalhada a partir do diff da branch, com os seis lotes.
+- `AGENTS.md` e a skill `setupvibe-v2-dev` registram que o orquestrador pode chamar subagentes Claude Opus 5.5, Codex e Antigravity, todos assíncronos.
+- Validação: `bun run validate` e `scripts/container-test.ts --system debian:13` aprovados; `install.ps1` conferido num contêiner com PowerShell (sintaxe e prévia); assinatura da `v2.0.0-dev.43` aceita pelo `cosign` com a identidade da tag exata.
+
+---
+
 ## [v2.0.0-dev.43] - 2026-12-05
 
 - O `init` confere o binário do mise 2026.11.6 contra os seis hashes oficiais embutidos em `shared/install/mise-sha256.json`, um por alvo. Quando o catálogo não traz o hash de uma versão, a conferência usa a lista de checksums da própria release. A lista e o digest são baixados com repetição.

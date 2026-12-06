@@ -103,7 +103,7 @@ export function removePlan(items: Item[], system: System, options: { includeNati
           break;
         }
         const tool = withVersion(entry.tool ?? item.id, item).replace(/@[^@/]+$/, "");
-        steps.push({ id: item.id, description: `Remove ${tool} from mise`, commands: [{ argv: [mise(home), "unuse", "--global", "--yes", tool] }] });
+        steps.push({ id: item.id, description: `Remove ${tool} from mise`, commands: [{ argv: [miseCmd(home, system), "unuse", "--global", "--yes", tool] }] });
         break;
       }
       case "git": {
@@ -116,7 +116,7 @@ export function removePlan(items: Item[], system: System, options: { includeNati
         steps.push({ id: item.id, description: `Remove ${entry.package} from Composer`, commands: [{ argv: ["composer", "global", "remove", "--no-interaction", entry.package ?? item.id] }] });
         break;
       case "gem":
-        steps.push({ id: item.id, description: `Remove the ${entry.gem} gem`, commands: [{ argv: [mise(home), "exec", "--", "gem", "uninstall", entry.gem ?? item.id, "--all", "--executables", "--ignore-dependencies"] }] });
+        steps.push({ id: item.id, description: `Remove the ${entry.gem} gem`, commands: [{ argv: [miseCmd(home, system), "exec", "--", "gem", "uninstall", entry.gem ?? item.id, "--all", "--executables", "--ignore-dependencies"] }] });
         break;
       case "native":
       case "brew":

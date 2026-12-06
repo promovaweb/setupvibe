@@ -7,8 +7,11 @@
  * published with serve and Funnel), `tailscale debug derp-map` (relay names)
  * and, on demand, `tailscale netcheck --format=json` (UDP, IPv4/IPv6, port
  * mapping and the latency to each relay). The parsers are pure so they can be
- * tested with recorded output; `collect` runs the commands with short limits.
+ * tested with recorded output; `collect` runs the commands with short limits
+ * through the client located by ./client.ts.
  */
+
+import { clientReady, localClient, queryClient, sessionPending, type Which } from "./client.ts";
 
 /** One machine of the tailnet. */
 export interface TailscalePeer {
@@ -226,27 +229,35 @@ export function daysUntil(date: string | undefined, now = Date.now()): number | 
   return Number.isFinite(ms) ? Math.floor(ms / 86_400_000) : undefined;
 }
 
-async function output(argv: string[], timeoutMs: number): Promise<{ code: number; text: string }> {
-  try {
-    const proc = Bun.spawn(argv, { stdout: "pipe", stderr: "pipe", stdin: "ignore", env: process.env, timeout: timeoutMs });
-    const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
-    return { code: await proc.exited, text: out || err };
-  } catch (e) {
-    return { code: 1, text: (e as Error).message };
+/**
+ * Reads the local Tailscale client: status and serve. On macOS the bundled app
+ * is queried only when it already runs in the session, so the read never opens
+ * its interface.
+ */
+export async function collect(client: Which | ReturnType<typeof localClient> = localClient()): Promise<TailscaleSnapshot> {
+  const { path, runner } = typeof client === "function" ? localClient(client) : client;
+  const empty = { installed: !!path, state: "", version: "", health: [], peers: [], serve: [] };
+  if (!path) return empty;
+  if (!(await clientReady(path, runner))) return { ...empty, error: sessionPending };
+  const [status, serve] = await Promise.all([
+    queryClient(path, ["status", "--json"], 5000, runner),
+    queryClient(path, ["serve", "status", "--json"], 5000, runner),
+  ]);
+  const parsed = parseStatus(status.stdout);
+  if (status.code !== 0) {
+    // Some pending states print valid JSON with a failing exit code.
+    return { ...empty, ...parsed, state: parsed.state === "Running" ? "" : parsed.state,
+      error: status.stderr.trim() || "Could not read the Tailscale status." };
   }
+  return { installed: true, ...parsed, serve: serve.code === 0 ? parseServe(serve.stdout) : [] };
 }
 
-/** Reads the local Tailscale client: status and serve. */
-export async function collect(which: (cmd: string) => string | null = (c) => Bun.which(c, { PATH: process.env.PATH })): Promise<TailscaleSnapshot> {
-  const client = which("tailscale");
-  if (!client) return { installed: false, state: "", version: "", health: [], peers: [], serve: [] };
-  const [status, serve] = await Promise.all([output([client, "status", "--json"], 5000), output([client, "serve", "status", "--json"], 5000)]);
-  const parsed = parseStatus(status.text);
-  return { installed: true, ...parsed, serve: serve.code === 0 ? parseServe(serve.text) : [] };
-}
-
-/** Runs netcheck (a few seconds) with relay names from the DERP map. */
-export async function runNetcheck(): Promise<NetcheckResult | undefined> {
-  const [map, check] = await Promise.all([output(["tailscale", "debug", "derp-map"], 5000), output(["tailscale", "netcheck", "--format=json"], 20_000)]);
-  return parseNetcheck(check.text, parseDerpMap(map.text));
+/** Runs netcheck (a few seconds) with relay names from the DERP map, through the same client as collect. */
+export async function runNetcheck({ path, runner } = localClient()): Promise<NetcheckResult | undefined> {
+  if (!path || !(await clientReady(path, runner))) return undefined;
+  const [map, check] = await Promise.all([
+    queryClient(path, ["debug", "derp-map"], 5000, runner),
+    queryClient(path, ["netcheck", "--format=json"], 20_000, runner),
+  ]);
+  return check.code === 0 ? parseNetcheck(check.stdout, map.code === 0 ? parseDerpMap(map.stdout) : {}) : undefined;
 }

@@ -23,9 +23,10 @@ or the `v2*.yml` workflows on the `v2` branch.
 
 ## Rules
 
-- Develop with subagents: every batch of code goes to a Claude Opus 5.5
-  subagent opened with the `herdrfy` skill, one new tab each, as described in
-  the Subagents section of `AGENTS.md`. Keep the spec, the review of each
+- Develop with subagents: every batch of code goes to a Claude Opus 5.5,
+  Codex or Antigravity (`agy`) subagent opened with the `herdrfy` skill, one
+  new tab each and always asynchronous, as described in the Subagents section
+  of `AGENTS.md`. Keep the spec, the review of each
   diff, Git, releases and ClickUp for yourself.
 
 - Every command that changes the machine is a list of `Step`s with argv

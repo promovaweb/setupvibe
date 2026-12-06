@@ -12,7 +12,8 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "../system/home.ts";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
+import { miseShims } from "../install/methods.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Command } from "../core/cli/registry.ts";
@@ -38,8 +39,8 @@ export function mergeOpenCodeConfig(config: Record<string, unknown>, command: st
  * installs them even when the current shell has not loaded the profile.
  */
 export function findAgent(name: string, home = homedir(), path = process.env.PATH ?? ""): string | undefined {
-  const extra = [join(home, ".local", "bin"), join(home, ".local", "share", "mise", "shims")];
-  return Bun.which(name, { PATH: [path, ...extra].filter(Boolean).join(":") }) ?? undefined;
+  const extra = [join(home, ".local", "bin"), miseShims(home)];
+  return Bun.which(name, { PATH: [path, ...extra].filter(Boolean).join(delimiter) }) ?? undefined;
 }
 
 /** Steps for the agents found on this machine, run by absolute path. */

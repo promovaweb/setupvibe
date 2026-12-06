@@ -1,7 +1,7 @@
 /** doctor, config export/import, upgrade, report, self uninstall, ssh copy-id, skill and the current user (spec sections 8, 16 and 17). */
 import "../../desktop/src/edition.ts";
-import { describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import desktopJson from "../../desktop/inventory.json";
@@ -23,7 +23,12 @@ import {
 } from "../ops/maintenance";
 import { currentUserName } from "../system/user";
 import { ExitCode } from "../core/app/exit-codes";
-import { parseExposed, phpGdState } from "../commands/maintenance";
+import { parseExposed, phpGdState, upgradeCommand, verifySignature } from "../commands/maintenance";
+import { withEdition } from "../core/app/edition";
+import { manifest } from "../core/app/manifest";
+import type { Command, Context } from "../core/cli/registry";
+import { RELEASES_BASE, VERSION_MANIFEST_URL } from "../repo";
+import { digest } from "../state/checksum";
 
 const desktop = desktopJson as Inventory;
 
@@ -300,5 +305,166 @@ describe("doctor: php-gd in the TUI", () => {
     const { tr } = await import("../tui/i18n");
     expect(tr("finding.php-gd.warn", { version: "8.6.0", list: "JPEG" }, "pt-BR")).toBe("o PHP 8.6.0 foi compilado sem JPEG no GD");
     expect(tr("finding.php-gd.warn", { version: "8.6.0", list: "JPEG" }, "en")).toBe("PHP 8.6.0 was built without JPEG in GD");
+  });
+});
+
+describe("upgrade with a temporary profile", () => {
+  const latest = "99.0.0";
+  const published = "release binary\n";
+  const asset = upgradeAsset("setupvibe", process.platform, process.arch)!;
+  const base = RELEASES_BASE + "/v" + latest;
+  let dir: string;
+  let state: string;
+  let target: string;
+  let saved: Record<string, string | undefined>;
+  let replies: Map<string, string>;
+  let requests: string[];
+  let argv: string[];
+  let execPath: string;
+  let cosign: string | null;
+  let restoreWhich: () => void;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "sv-upgrade-"));
+    state = join(dir, ".setupvibe");
+    saved = {};
+    for (const [key, value] of Object.entries({ HOME: dir, USERPROFILE: dir, SETUPVIBE_HOME: state, XDG_CONFIG_HOME: join(dir, ".config") })) {
+      saved[key] = process.env[key];
+      process.env[key] = value;
+    }
+    mkdirSync(state, { mode: 0o700 });
+    target = join(dir, "setupvibe");
+    writeFileSync(target, "installed version");
+    // selfArgv always resolves to a disposable file.
+    argv = process.argv;
+    execPath = process.execPath;
+    process.argv = ["bun", "setupvibe"];
+    process.execPath = target;
+    cosign = null;
+    const which = spyOn(Bun, "which").mockImplementation(name => name === "cosign" ? cosign : null);
+    restoreWhich = () => which.mockRestore();
+    requests = [];
+    replies = new Map([
+      [VERSION_MANIFEST_URL, JSON.stringify({ channels: {
+        stable: { version: manifest.version, minimum: manifest.version },
+        beta: { version: latest, minimum: manifest.version },
+      } })],
+      [base + "/" + asset, published],
+      [base + "/SHA256SUMS", digest(published) + "  " + asset + "\n"],
+    ]);
+  });
+
+  afterEach(() => {
+    restoreWhich();
+    process.argv = argv;
+    process.execPath = execPath;
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function run(command: Command, options: Context["options"] = {}) {
+    return withEdition("desktop", () => command.run!({
+      path: [command.name], args: [], options, interactive: false, json: false,
+      stdout: () => {}, stderr: () => {},
+    }));
+  }
+
+  function fakeNetwork() {
+    const respond = async (input: Parameters<typeof fetch>[0]) => {
+      const url = String(input);
+      requests.push(url);
+      const body = replies.get(url);
+      return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
+    };
+    return spyOn(globalThis, "fetch").mockImplementation(Object.assign(respond, { preconnect: () => {} }));
+  }
+
+  test("an unavailable manifest keeps the cache and the executable", async () => {
+    using network = fakeNetwork();
+    replies.delete(VERSION_MANIFEST_URL);
+    mkdirSync(join(state, "state"));
+    const cache = join(state, "state", "update-check.json");
+    writeFileSync(cache, "previous cache");
+    const result = await run(upgradeCommand);
+    expect(result.code).toBe(ExitCode.NETWORK_OR_API);
+    expect(result.data).toMatchObject({ source: "offline" });
+    expect(requests).toEqual([VERSION_MANIFEST_URL]);
+    expect(readFileSync(cache, "utf8")).toBe("previous cache");
+    expect(readFileSync(target, "utf8")).toBe("installed version");
+  });
+
+  test("the check uses the saved channel, accepts an explicit one and refuses to replace a source run", async () => {
+    using network = fakeNetwork();
+    writeFileSync(join(state, "config.json"), JSON.stringify({ schemaVersion: 1, channel: "beta" }));
+    expect((await run(upgradeCommand, { check: true })).data).toMatchObject({ latest, updateAvailable: true });
+    expect((await run(upgradeCommand, { channel: "stable" })).data).toMatchObject({ latest: manifest.version, updateAvailable: false });
+    process.argv = ["bun", "main.ts"];
+    expect((await run(upgradeCommand)).code).toBe(ExitCode.USAGE);
+    expect(requests).toEqual(Array(3).fill(VERSION_MANIFEST_URL));
+    expect(readFileSync(target, "utf8")).toBe("installed version");
+  });
+
+  test("a missing or wrong checksum is refused and only the right hash replaces the executable", async () => {
+    using network = fakeNetwork();
+    const sums = base + "/SHA256SUMS";
+    replies.set(sums, digest(published) + "  other-file\n");
+    const missing = await run(upgradeCommand, { channel: "beta" });
+    expect(missing.code).toBe(ExitCode.NETWORK_OR_API);
+    expect(missing.text).toContain(asset + " is not listed");
+    expect(readFileSync(target, "utf8")).toBe("installed version");
+
+    replies.set(sums, digest("other content") + "  " + asset);
+    await expect(run(upgradeCommand, { channel: "beta" })).rejects.toThrow("Checksum mismatch for " + asset);
+    expect(readFileSync(target, "utf8")).toBe("installed version");
+
+    replies.set(sums, digest(published) + "  " + asset);
+    const upgraded = await run(upgradeCommand, { channel: "beta" });
+    expect(upgraded.data).toMatchObject({ upgraded: true, path: target, signature: "skipped" });
+    expect(readFileSync(target, "utf8")).toBe(published);
+  });
+
+  test("a failed replacement removes the temporary file and keeps the folder", async () => {
+    using network = fakeNetwork();
+    process.execPath = state;
+    const result = await run(upgradeCommand, { channel: "beta" });
+    expect(result.code).toBe(ExitCode.PERMISSION);
+    expect(result.text).toContain(state);
+    expect(statSync(state).isDirectory()).toBe(true);
+    expect(existsSync(join(dir, ".setupvibe.upgrade-" + process.pid))).toBe(false);
+  });
+
+  test("the last unsigned tag skips the bundle and the first signed tag requires it", async () => {
+    using network = fakeNetwork();
+    const fake = join(dir, "cosign");
+    expect(await verifySignature(base, "", "2.0.0-dev.12", fake)).toBe("skipped");
+    expect(requests).toEqual([]);
+    expect(await verifySignature(base, "", "2.0.0-dev.13", fake)).toBe("invalid");
+    expect(requests).toEqual([base + "/SHA256SUMS.sigstore.json"]);
+  });
+
+  test.skipIf(process.platform === "win32")("cosign checks the sums and the bundle against the exact tag, and its verdict controls the replacement", async () => {
+    using network = fakeNetwork();
+    cosign = join(dir, "cosign");
+    const identity = "https://github.com/promovaweb/setupvibe/.github/workflows/v2.yml@refs/tags/v" + latest;
+    writeFileSync(cosign, [
+      "#!/bin/sh", 'test "$1" = verify-blob || exit 1',
+      'test "$4" = --certificate-identity && test "$5" = "' + identity + '" || exit 1',
+      'IFS= read -r bundle < "$3" || exit 1', 'IFS= read -r sums < "$8" || exit 1',
+      'test "$bundle" = "accepted bundle" && test "$sums" = "' + digest(published) + "  " + asset + '"',
+    ].join("\n") + "\n", { mode: 0o755 });
+    const url = base + "/SHA256SUMS.sigstore.json";
+    replies.set(url, "refused bundle\n");
+    const refused = await run(upgradeCommand, { channel: "beta" });
+    expect(refused.code).toBe(ExitCode.NETWORK_OR_API);
+    expect(refused.data).toMatchObject({ signature: "invalid" });
+    expect(refused.text).toContain("tag v" + latest);
+    expect(readFileSync(target, "utf8")).toBe("installed version");
+    replies.set(url, "accepted bundle\n");
+    const accepted = await run(upgradeCommand, { channel: "beta" });
+    expect(accepted.data).toMatchObject({ upgraded: true, signature: "verified" });
+    expect(readFileSync(target, "utf8")).toBe(published);
   });
 });

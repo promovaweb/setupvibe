@@ -1,8 +1,8 @@
 import "../../main.ts";
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { edition, withEdition } from "../core/app/edition.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Context, Options } from "../core/cli/registry.ts";
@@ -11,6 +11,8 @@ import { applyRemote, inventoryItem, prepareEnvironment, workPath } from "../ini
 import { pairRemote } from "../init/remote-network.ts";
 import { checkSshServer } from "../init/remote-packages.ts";
 import type { Inventory } from "../inventory.ts";
+import * as methods from "../install/methods.ts";
+import * as execution from "../exec/runner.ts";
 import { verifyRemoteBase } from "../ops/remote-doctor.ts";
 import { readState, statePath } from "../state/store.ts";
 import { detectSystem } from "../system/detect.ts";
@@ -70,10 +72,15 @@ describe("Remote environment steps", () => {
     const inventory = edition("remote").inventory as Inventory;
     expect(() => inventoryItem(inventory, "missing-item")).toThrow(/missing-item/);
     const home = "/home/devqa";
-    const path = workPath(home).split(":");
-    expect(path).toContain(join(home, ".local", "bin"));
-    expect(path).toContain(join(home, ".local", "share", "mise", "shims"));
-    expect(path).toContain("/usr/bin");
+    // A edição Remote opera no convidado Linux, inclusive quando o runner é Windows.
+    const miseShims = methods.miseShims;
+    const shims = process.platform === "win32" ? spyOn(methods, "miseShims").mockImplementation(dir => miseShims(dir, false)) : undefined;
+    try {
+      const path = workPath(home).split(":");
+      expect(path).toContain(join(home, ".local", "bin"));
+      expect(path).toContain(join(home, ".local", "share", "mise", "shims"));
+      expect(path).toContain("/usr/bin");
+    } finally { shims?.mockRestore(); }
   });
 });
 
@@ -133,10 +140,24 @@ describe("Remote environment preparation", () => {
 });
 
 describe("Remote doctor", () => {
-  test("verifyRemoteBase confirma o shim que responde e aponta o ausente e o quebrado", async () => {
+  test("o doctor executa o shim encontrado e distingue versão inválida de executável ausente", async () => {
+    const lookup = spyOn(Bun, "which").mockImplementation(name => name === "mise" ? null : join("shims", name));
+    const commands = fake(cmd => cmd.argv[0] === join("shims", "starship") ? fail() : ok("1"));
+    const runner = spyOn(execution, "realRunner").mockReturnValue(commands.runner);
+    try {
+      const finding = await verifyRemoteBase();
+      expect(finding).toMatchObject({ level: "fail", fix: "setupvibe remote init" });
+      expect(finding.text).toContain("mise, starship");
+      expect(commands.calls.map(c => c.argv)).toContainEqual([join("shims", "tailscale"), "version"]);
+      expect(commands.calls.map(c => c.argv)).toContainEqual([join("shims", "starship"), "--version"]);
+      expect(commands.calls).toHaveLength(4);
+    } finally { runner.mockRestore(); lookup.mockRestore(); }
+  });
+
+  test.skipIf(process.platform === "win32")("verifyRemoteBase confirma o shim que responde e aponta o ausente e o quebrado", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sv-remote-shims-"));
     const home = mkdtempSync(join(tmpdir(), "sv-remote-doctor-"));
-    const restore = sandboxEnv({ HOME: home, PATH: [dir, "/usr/bin", "/bin"].join(delimiter) });
+    const restore = sandboxEnv({ HOME: home, PATH: dir });
     try {
       for (const name of ["git", "zsh", "mise", "starship"]) script(dir, name, "#!/bin/sh\nexit 0\n");
       script(dir, "tailscale", '#!/bin/sh\ncase "$1" in\n  version) echo "1.0.0" ;;\n  status) echo \'{"BackendState":"Running"}\' ;;\n  serve) echo \'{}\' ;;\nesac\nexit 0\n');
@@ -173,7 +194,10 @@ describe("Remote package and enrollment branches", () => {
       if (cmd.argv[0] === "pgrep") return ++probesInit === 1 ? fail() : ok();
       return ok();
     });
-    expect(await checkSshServer(true, false, init.runner)).toEqual({ state: existsSync("/etc/init.d/ssh") ? "active" : "activation-pending" });
+    expect(await checkSshServer(true, false, init.runner)).toEqual({ state: "active" });
+    expect(probesInit).toBe(2);
+    expect(init.calls.some(cmd => cmd.argv[0] === "/etc/init.d/ssh" && cmd.argv[1] === "start")).toBe(existsSync("/etc/init.d/ssh"));
+    expect(await checkSshServer(true, false, fake(() => fail()).runner)).toMatchObject({ state: "activation-pending" });
   });
 
   test("pairRemote espera o daemon sair de Starting antes de declarar conexão", async () => {
