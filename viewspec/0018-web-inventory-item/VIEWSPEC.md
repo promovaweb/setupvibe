@@ -11,7 +11,7 @@ surface: webapp
 framework: react
 route: /inventory/:id
 createdAt: 2026-12-07T12:00:00-03:00
-updatedAt: 2026-12-07T12:00:00-03:00
+updatedAt: 2026-12-07T18:00:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
 components: [PageHeader, StatusBadge, MethodNote, ItemPlan, Button, EmptyNote, RegionState, Skeleton, OperationDialog, RemoveAction]
 relatedFiles:
@@ -46,9 +46,9 @@ A pessoa abre um item pela linha ("Ver detalhes"), pelo detalhe lateral ("Abrir 
 ## Estrutura
 
 1. Trilha (`nav` com `aria-label="Trilha"`): `Inventário › <Categoria> › <id>`, com link para `/inventory`, `/inventory?category=<cat>` e `aria-current="page"` no `id`.
-2. Cabeçalho: `PageHeader` com o nome do item (`h1`), a descrição traduzida e as ações à direita (ação principal em `primary`, remover em `danger`, secundária em `outline`, e "Abrir site" em `ghost` quando há `homepage`), seguido da linha de metadados com ícone `lucide-react` da categoria, nome da categoria, `id` em monoespaçada e `StatusBadge`.
+2. Cabeçalho: `PageHeader` com o nome do item (`h1`), a descrição traduzida e as ações à direita (ação principal em `primary`, remover em `danger`, secundária em `outline`, e "Abrir site" em `ghost` quando há `homepage`), com a linha de metadados (ícone `lucide-react` da categoria, nome da categoria, `id` em monoespaçada e `StatusBadge`) dentro do bloco do título, em `meta`, para ficar acima das ações quando elas quebram no celular.
 3. Coluna principal (esquerda a partir de 60rem):
-   - "O que este status quer dizer": `StatusBadge`, frase `legend.<status>` e caminho de outra cópia quando houver `elsewhere`.
+   - "O que este status quer dizer": a frase `legend.<status>`, sem repetir o selo que já está na linha do título, e o caminho de outra cópia quando houver `elsewhere`.
    - "Como a SetupVibe instala": `MethodNote` com o nome do método em monoespaçada e a frase `method.<método>`.
    - "O que a instalação/atualização/remoção faz" (`ItemPlan`, presente quando há ação principal): dica de dry-run, botão sob demanda e a lista de passos (`plan.data.steps`) ou o comando (`plan.argv` / `commandLine`) quando `plan.preview` é falso.
 4. Coluna lateral de fatos (`20rem` à direita a partir de 60rem): "Versões e origem" com `Fixada` e `Instalada` lado a lado (hash de 40 hex encurtado para 7 com `title` completo), link externo do site (quando houver) e caminho de outra cópia (quando houver).
@@ -66,7 +66,7 @@ A pessoa abre um item pela linha ("Ver detalhes"), pelo detalhe lateral ("Abrir 
 
 ## Responsivo
 
-- Celular (390): coluna única; ações do cabeçalho descem para baixo da descrição; o cartão "Versões e origem" fica abaixo de `ItemPlan`; nenhuma rolagem horizontal.
+- Celular (390): coluna única; ações do cabeçalho descem para baixo da linha de categoria, id e status; o cartão "Versões e origem" fica abaixo de `ItemPlan`; nenhuma rolagem horizontal.
 - Tablet (820): mesma disposição em coluna única até 60rem.
 - Desktop (1366 / 1440): grade de duas colunas (`minmax(0,1fr) 20rem`) com fatos fixos à direita.
 
@@ -89,7 +89,7 @@ A pessoa abre um item pela linha ("Ver detalhes"), pelo detalhe lateral ("Abrir 
 - [x] Testes de componente verdes em `web/tests/modules/inventory-item.test.tsx` (AC-010, AC-011, AC-012) `#designfy-systems` {#t018}
 - [x] Marcos, rótulos, foco e teclado conferidos nos testes de papel e nome acessível `#designfy-accessibility` {#a018}
 - [x] Capturas em 390 e 1366 px, claro e escuro, revisadas com o servidor de pré-visualização `#designfy-responsive` {#r018}
-- [ ] Revisão final Hallmark (sloplint e carimbo) pendente para o sweep do orquestrador `#designfy-review` {#z018}
+- [x] Revisão final Hallmark: sloplint `--render` com 0 FAIL, 0 REFLEX e F18 respondido, finish review em contexto novo e carimbo em `web/src/styles/app.css` (spec 0042, T030) `#designfy-review` {#z018}
 
 ## Notas
 

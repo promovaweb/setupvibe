@@ -21,7 +21,8 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
 
 interface FieldProps {
   label: string;
-  help?: string;
+  /** A sentence, or a node when part of it is set apart (a command in `<code>`). */
+  help?: ReactNode;
   error?: string;
   /** Extra element in the label row, such as the show-password button. */
   aside?: ReactNode;

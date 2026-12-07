@@ -4,7 +4,10 @@
  * and what to do, and how many of the items shown have it. The five statuses a person
  * meets most are always there; graphical, system, init and unavailable only
  * when an item has them. It opens and closes by its button, and the choice
- * stays in this browser (`sv.inv.legend`).
+ * stays in this browser (`sv.inv.legend`). With no choice yet it starts open
+ * from 40rem and closed on a phone, where it would push the table below the
+ * first screen; each row already carries the same badge (Hallmark sweep of
+ * spec 0042).
  */
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
@@ -19,7 +22,11 @@ const STORE_KEY = "sv.inv.legend";
 export function StatusLegend({ items }: { items: readonly InventoryItem[] }) {
   const { t } = useI18n();
   const id = useId();
-  const [open, setOpen] = useState(() => readStored(STORE_KEY) !== "closed");
+  const [open, setOpen] = useState(() => {
+    const stored = readStored(STORE_KEY);
+    if (stored === "open" || stored === "closed") return stored === "open";
+    return !(typeof window !== "undefined" && window.matchMedia?.("(max-width: 39.99rem)").matches);
+  });
   const toggle = () => {
     writeStored(STORE_KEY, open ? "closed" : "open");
     setOpen(!open);
@@ -31,7 +38,7 @@ export function StatusLegend({ items }: { items: readonly InventoryItem[] }) {
         aria-expanded={open}
         aria-controls={id}
         onClick={toggle}
-        className="flex w-full items-center justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm font-medium outline-2 -outline-offset-2 outline-transparent motion-safe:transition-colors motion-safe:duration-(--dur-micro) hover:bg-paper-2 focus-visible:outline-focus"
+        className="flex w-full items-center justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm font-medium outline-2 -outline-offset-2 outline-transparent motion-safe:transition-colors motion-safe:duration-(--dur-micro) hover:bg-paper-2 active:bg-paper-3 focus-visible:outline-focus"
       >
         {t("guide.legend")}
         <ChevronDown size={16} aria-hidden="true" className={cn("shrink-0 text-ink-2 motion-safe:transition-transform motion-safe:duration-(--dur-short)", open && "rotate-180")} />

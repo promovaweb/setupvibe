@@ -11,7 +11,7 @@ surface: webapp
 framework: react
 route: /inventory
 createdAt: 2026-12-06T21:00:00-03:00
-updatedAt: 2026-12-07T12:00:00-03:00
+updatedAt: 2026-12-07T18:00:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
 components: [PageHeader, InventoryIntro, StatusLegend, CategoryList, FilterBar, Segmented, SelectionBar, DataGrid, RowActions, StatusBadge, DetailPanel, Facts, MethodNote, OperationDialog, RemoveAction, RegionState, EmptyNote]
 relatedFiles:
@@ -71,9 +71,9 @@ A pessoa entende em segundos o que é o inventário da edição, o que cada stat
 
 ## Responsivo
 
-- Celular (390): categorias viram seletor; o grupo de filtros rola dentro da própria caixa; a tabela rola de lado dentro da própria caixa, colunas secundárias (`wide`) somem, "Ver detalhes" vira ícone com rótulo acessível e o detalhe abre como folha sobre a página; nenhuma rolagem horizontal da página.
+- Celular (390): a legenda começa fechada até a pessoa escolher; categorias e filtros de status viram dois seletores, um abaixo do outro, com "Marcar visíveis" e a contagem na linha seguinte; colunas secundárias (`wide`) somem, as células ficam mais estreitas e a tabela cabe sem rolar; "Ver detalhes" vira ícone com rótulo acessível; com ponteiro grosso, botões da linha e caixas de marcar têm 44 px; o detalhe abre como folha sobre a página; nenhuma rolagem horizontal da página (sweep da Hallmark, spec 0042).
 - Tablet (820): mesma disposição do celular com todas as colunas visíveis e rótulos completos nos botões da linha.
-- Desktop (1366 / 1440): legenda em 3 colunas; categorias, tabela com coluna de ações e detalhe lado a lado.
+- Desktop (1366 / 1440): legenda em 3 colunas; categorias, tabela com coluna de ações e detalhe lado a lado. Os botões da linha seguem a largura da coluna da tabela (container query): com o detalhe aberto abaixo de 96rem, as categorias viram seletor acima da tabela, a coluna Nome sai e "Ver detalhes" vira ícone, para Status, Instalada e Fixada continuarem visíveis. Os botões de ação têm uma largura comum, e a borda da coluna fica reta.
 
 ## Movimento
 
@@ -95,6 +95,7 @@ A pessoa entende em segundos o que é o inventário da edição, o que cada stat
 - [x] Marcos, rótulos, foco e teclado conferidos pelos testes de papel e nome acessível `#designfy-accessibility` {#a006}
 - [x] Capturas em 390 e 1366 px, claro e escuro, revisadas com o servidor de pré-visualização `#designfy-responsive` {#r006}
 - [x] Revisão de ponta a ponta no navegador contra o serviço real (specs 0034 e 0042) `#designfy-review` {#z006}
+- [x] Sweep da Hallmark: sloplint `--render` com 0 FAIL, 0 REFLEX e F18 respondido; finish review em contexto novo com os achados resolvidos ou respondidos; carimbo em `web/src/styles/app.css` (spec 0042, T030) `#designfy-review` {#h006}
 
 ## Notas
 

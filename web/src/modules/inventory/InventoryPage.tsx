@@ -24,6 +24,7 @@ import { PageHeader } from "../../components/shell/PageHeader.tsx";
 import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
+import { Select } from "../../components/ui/field.tsx";
 import { Segmented } from "../../components/ui/misc.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
@@ -31,7 +32,7 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { InventoryItem } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
-import { CategoryList } from "./CategoryList.tsx";
+import { CategoryList, CategorySelect } from "./CategoryList.tsx";
 import { InventoryGrid } from "./InventoryGrid.tsx";
 import { ItemDetail } from "./ItemDetail.tsx";
 import { InventoryIntro } from "./InventoryIntro.tsx";
@@ -92,14 +93,16 @@ export function InventoryPage() {
             <InventoryIntro system={data.data?.system ?? null} />
             <StatusLegend items={scope} />
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-              <CategoryList categories={categories} current={category} />
-              <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <CategoryList categories={categories} current={category} narrow={!!open} />
+              {/* A container: the row buttons follow the width of this column, not of the window (Hallmark sweep of spec 0042). */}
+              <div className="@container flex min-w-0 flex-1 flex-col gap-3">
+                {open ? <CategorySelect categories={categories} current={category} className="2xl:hidden" /> : null}
                 <FilterBar aside={t("inv.count", { n: visible.length })}>
                   <Button onClick={markVisible} disabled={!visible.some(markable)} className="disabled:cursor-not-allowed disabled:opacity-50">
                     {t("batch.markVisible")}
                   </Button>
-                  {/* The four filters scroll inside their own box on a phone, so the page never scrolls sideways. */}
-                  <div className="max-w-full overflow-x-auto">
+                  {/* The four filters as a segmented group from 40rem and as a select on a phone, where four of them did not fit (Hallmark sweep of spec 0042). */}
+                  <div className="max-w-full overflow-x-auto max-sm:hidden">
                     <Segmented
                       label={t("inv.filter")}
                       value={filter}
@@ -107,18 +110,29 @@ export function InventoryPage() {
                       options={FILTERS.map((value) => ({ value, label: upper(t(`filter.${value}`)) }))}
                     />
                   </div>
+                  <div className="w-full max-sm:order-first sm:hidden">
+                    <Select aria-label={t("inv.filter")} value={filter} onChange={(event) => url.set({ status: event.target.value === "all" ? null : event.target.value, item: null })}>
+                      {FILTERS.map((value) => (
+                        <option key={value} value={value}>
+                          {upper(t(`filter.${value}`))}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
                 </FilterBar>
                 {markedItems.length ? <SelectionBar marked={markedItems} onAction={act} onClear={() => setMarked(new Set())} /> : null}
                 {visible.length ? (
                   <InventoryGrid
                     items={visible}
                     activeId={open?.id}
+                    narrow={!!open}
                     href={(item: InventoryItem) => url.href({ item: item.id })}
                     selection={{ selected: marked, onChange: setMarked, rowLabel: (id) => t("inv.mark", { id }), allLabel: t("inv.markVisible") }}
                     onAction={act}
                   />
                 ) : (
                   <EmptyNote
+                    className="max-w-none"
                     title={t(filter === "all" ? "empty.all" : emptyKey(filter))}
                     action={filter !== "all" || category ? <Button onClick={() => url.set({ status: null, category: null, item: null })}>{t("inv.showAll")}</Button> : undefined}
                   />

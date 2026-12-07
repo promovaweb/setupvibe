@@ -31,7 +31,7 @@ export default async function modules(journey: Journey): Promise<void> {
   });
 
   await journey.check("AC-002: installing shows the plan of the real command and cancelling runs nothing", async () => {
-    await page.getByRole("radio", { name: "Para instalar" }).check().catch(async () => page.getByText("Para instalar", { exact: true }).click());
+    await page.getByRole("radio", { name: "Para instalar" }).check().catch(async () => page.locator("fieldset").getByText("Para instalar", { exact: true }).click()); // the phone select has the same words
     const row = page.getByRole("grid", { name: "Itens" }).locator("tr[data-row]").first();
     const id = await row.getAttribute("data-row");
     await row.getByRole("checkbox").check();

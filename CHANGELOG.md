@@ -4,6 +4,22 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.63] - 2026-12-07
+
+### Alterado
+
+- Inventário na web (spec 0042, acabamento, spec concluída):
+  - **Celular:** os botões da linha têm 44 px de toque e a mesma largura, os filtros de status viram uma lista de escolha, a legenda começa fechada e nenhuma coluna fica cortada.
+  - **Detalhe lateral aberto:** as categorias viram uma lista de escolha em telas menores, para o nome do item não ficar espremido.
+  - **Tela do item:** categoria, id e status ficam numa linha acima das ações, e o status aparece uma vez só.
+  - Os botões de ordenar da tabela ficaram maiores, e as caixas de marcar ocupam a célula inteira.
+- O módulo QEMU tem ícone próprio no menu e no mapa das telas de entrada.
+- Na primeira execução, o comando `setupvibe service status` da ajuda aparece em fonte de código.
+
+### Corrigido
+
+- O teste que procura referências ao formato antigo de specs deixou de ler os ebooks e as imagens, que faziam a validação da branch `v2` estourar o tempo no CI.
+
 ## [v2.0.0-dev.62] - 2026-12-07
 
 ### Adicionado

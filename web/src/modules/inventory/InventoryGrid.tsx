@@ -15,6 +15,8 @@ import { toneOf, type Verb } from "./model.ts";
 interface InventoryGridProps {
   items: readonly InventoryItem[];
   activeId?: string;
+  /** The side detail is open: the name column steps out, since the panel heads with the name and the id says almost the same (Hallmark sweep of spec 0042). */
+  narrow?: boolean;
   href(item: InventoryItem): string;
   selection: GridSelection;
   onAction(verb: Verb, ids: string[]): void;
@@ -26,12 +28,12 @@ function version(value: string | null | undefined) {
   return /^[0-9a-f]{40}$/.test(value) ? <span title={value}>{value.slice(0, 7)}</span> : value;
 }
 
-export function InventoryGrid({ items, activeId, href, selection, onAction }: InventoryGridProps) {
+export function InventoryGrid({ items, activeId, narrow = false, href, selection, onAction }: InventoryGridProps) {
   const { t } = useI18n();
   const columns = useMemo<GridColumn<InventoryItem>[]>(
     () => [
       { id: "id", header: t("inv.c.id"), accessorKey: "id", cell: (cell) => <span className="font-mono text-sm">{cell.row.original.id}</span> },
-      { id: "name", header: t("inv.c.name"), accessorKey: "name", wide: true },
+      ...(narrow ? [] : [{ id: "name", header: t("inv.c.name"), accessorKey: "name", wide: true } as GridColumn<InventoryItem>]),
       {
         id: "status",
         header: t("inv.status"),
@@ -45,7 +47,7 @@ export function InventoryGrid({ items, activeId, href, selection, onAction }: In
       { id: "installed", header: t("inv.installedVersion"), accessorFn: (item) => item.installed ?? "", cell: (cell) => version(cell.row.original.installed), numeric: true, wide: true },
       { id: "pinned", header: t("inv.pinned"), accessorKey: "version", cell: (cell) => version(cell.row.original.version), numeric: true, wide: true },
     ],
-    [t],
+    [t, narrow],
   );
   return (
     <DataGrid

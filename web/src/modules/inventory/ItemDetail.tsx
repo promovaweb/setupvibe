@@ -57,7 +57,6 @@ export function ItemDetail({ item, closeHref, onAction }: ItemDetailProps) {
         <Facts
           rows={[
             [t("inv.c.id"), <span className="font-mono">{item.id}</span>],
-            [t("inv.status"), <StatusBadge tone={toneOf(item.status)}>{t(`status.${item.status}`)}</StatusBadge>],
             [t("inv.pinned"), <span className="num">{item.version}</span>],
             [t("inv.installedVersion"), item.installed ? <span className="num">{item.installed}</span> : undefined],
             [t("inv.method"), <MethodNote method={item.method} />],

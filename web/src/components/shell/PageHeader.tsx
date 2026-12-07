@@ -10,14 +10,17 @@ interface PageHeaderProps {
   title: string;
   description?: string;
   actions?: ReactNode;
+  /** A line under the description that belongs to the title (category, id, status), kept above the actions when they wrap on a phone. */
+  meta?: ReactNode;
 }
 
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, meta }: PageHeaderProps) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <h1 className="text-2xl leading-tight font-bold">{title}</h1>
         {description ? <p className="text-ink-2">{description}</p> : null}
+        {meta ? <div className="mt-3">{meta}</div> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>

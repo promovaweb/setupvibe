@@ -6,6 +6,7 @@
  * screen: the skeleton is only for the first reading.
  */
 import type { ReactNode } from "react";
+import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { ErrorNote } from "../ui/misc.tsx";
 
@@ -50,9 +51,10 @@ export function Titled({ title, children }: { title: string; children: ReactNode
   );
 }
 
-export function EmptyNote({ title, body, action }: { title: string; body?: ReactNode; action?: ReactNode }) {
+/** `className` widens it where it stands in for a grid (`max-w-none`), so its edge meets the filters above. */
+export function EmptyNote({ title, body, action, className }: { title: string; body?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className="flex max-w-prose flex-col items-start gap-3 rounded-md border border-dashed border-muted p-6">
+    <div className={cn("flex max-w-prose flex-col items-start gap-3 rounded-md border border-dashed border-muted p-6", className)}>
       <div className="flex flex-col gap-1">
         <p className="font-medium">{title}</p>
         {body ? <div className="text-ink-2">{body}</div> : null}

@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0042 |
 | Slug | 0042-inventory-easier |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 6 |
 | Effort updated at | 2026-12-07 |
 | Effort rationale | Redesenho de um módulo existente nas duas superfícies (web e TUI) em quatro etapas pequenas: explicação e legenda, botões por linha e em lote, uma rota nova `/inventory/:id` com o plano em dry-run vindo da API que já existe e a tela de detalhe da TUI, com textos de fonte única, paridade, manuais e quadros de referência. Sem mudar API, contrato, servidor nem banco. |
@@ -14,7 +14,7 @@
 | Especialistas | interface (ui, ux, accessibility), ui-components (components) |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | Pending |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim, módulo web `/inventory`, rota nova `/inventory/:id` e a tela Inventário da TUI |
 | Atualizada em | 2026-12-07 |
@@ -806,6 +806,14 @@ manuais das edições: linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-
   compacto e coluna de fatos de 31 colunas abaixo de 100 colunas, eliminando a
   sobreposição entre `Enter Detalhes` e `Site`. Sweep da Hallmark (sloplint,
   finish review e carimbo) pendente para o orquestrador na T030.
+- Sweep da Hallmark (T030), 2026-12-07: sloplint `--render` nas rotas `/inventory`,
+  `/inventory/jq`, `/inventory/nao-existe` e `/inventory?item=jq`, finish review em
+  contexto novo em duas passagens e capturas em 1366 × 768, 1920 × 1080 e
+  390 × 844 (celular com toque emulado), claro e escuro, de lista, legenda,
+  marcados, detalhe lateral, filtro vazio, item, item com plano e item não
+  encontrado, em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/hallmark/`. Medido em todas as 48 capturas: nenhuma
+  rolagem lateral da página, nenhuma tabela transbordando, nenhuma célula
+  cortada e nenhum `<style>`. Ajustes na seção 17 (DEC-009 e DEC-010).
 
 #### APIs expostas
 
@@ -865,26 +873,28 @@ manuais das edições: linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-
 | US-003, FR-005, FR-007, AC-012 | AC-012 na seção 6 | caso em `web/tests/modules/inventory-item.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-012` | RED 2026-12-07 (sessão anterior da etapa 4): `/inventory/nao-existe` sem estado próprio de item ausente | GREEN 2026-12-07: `PageHeader` + `EmptyNote` com `item.notFound` e link `Voltar ao inventário` para `/inventory` | `bun test web/tests/modules`: 65/0; `SV_E2E_PORT=7642 bun run web/e2e/run.ts modules`: 24/0 |
 | US-003, FR-005, FR-006, AC-013 | AC-013 na seção 6 | caso em `web/tests/modules/inventory.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-013` | RED 2026-12-07 (sessão anterior da etapa 4): `ItemDetail` sem `Abrir tela do item` e `Ver detalhes` apontava para `?item=` | GREEN 2026-12-07: linha e Enter abrem `?item=`; detalhe liga para `/inventory/<id>`; `Ver detalhes` abre `/inventory/<id>` | `bun test web/tests/modules/inventory.test.tsx`: 13 pass, 0 fail |
 | US-003, FR-003, FR-005, NFR-001, NFR-003, AC-014 | AC-014 na seção 6 | caso em `shared/tests/tui-inventory-guide.test.ts` com marcador `SPECSFY: SPEC-0042 AC-014` | RED 2026-12-07 (sessão anterior da etapa 4): Enter não abria o detalhe do item e faltava `Enter Detalhes` / `esc voltar à lista` | GREEN 2026-12-07: `Enter` abre o item no lugar da lista com status, versões, método, site e ações; `Esc` volta à lista no mesmo item | `bun test shared/tests/tui-inventory-guide.test.ts`: 9 pass, 0 fail; `bun run docs:coverage`: 100% |
-| NFR-002, FR-006, AC-016 | AC-016 na seção 6 | caso em `web/tests/modules/inventory.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-016` | RED 2026-12-07: `StatusLegend.tsx` e `CategoryList.tsx` tinham `transition-colors` sem `motion-safe:`; caso verificado antes do acabamento | GREEN 2026-12-07: botões nomeados e focáveis, link da linha separado das ações, 100% das transições em `motion-safe:`, sem URL externa e `web-build.test.ts` < 400 KB gzip | `bun test web/tests/modules/inventory.test.tsx shared/tests/web-build.test.ts`: 16 pass, 0 fail (sloplint Hallmark pendente na T030) |
-| NFR-003, FR-002, FR-005, AC-017 | AC-017 na seção 6 | caso em `shared/tests/tui-inventory-guide.test.ts` com marcador `SPECSFY: SPEC-0042 AC-017` | RED 2026-12-07: `inventory-80x24.txt` e `inventory-100x30.txt` ausentes; em 80×24 o título da legenda cortava por causa de `listTools` e `Enter Details` encostava em `Site` | GREEN 2026-12-07: todos os 4 tamanhos (80×24, 100×30, 130×40, 200×60) sem corte nem sobreposição e quadros `shared/tests/tui-frames/inventory-{80x24,100x30}.txt` conferindo | `bun test shared/tests/tui-inventory-guide.test.ts`: 9 pass, 0 fail; `bun run validate`: 1222 pass, 9 skip, 1 fail externa (`docs/images/tui` desatualizado fora do escopo do lote) |
+| NFR-002, FR-006, AC-016 | AC-016 na seção 6 | caso em `web/tests/modules/inventory.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-016` | RED 2026-12-07: `StatusLegend.tsx` e `CategoryList.tsx` tinham `transition-colors` sem `motion-safe:`; caso verificado antes do acabamento | GREEN 2026-12-07: botões nomeados e focáveis, link da linha separado das ações, 100% das transições em `motion-safe:`, sem URL externa e `web-build.test.ts` < 400 KB gzip | `bun test web/tests/modules/inventory.test.tsx shared/tests/web-build.test.ts`: 16 pass, 0 fail; sweep da Hallmark na T030: sloplint 0 FAIL, 0 REFLEX, F18 respondido nas duas rotas; `bun run validate` 1224 pass, 9 skip, 0 fail |
+| NFR-003, FR-002, FR-005, AC-017 | AC-017 na seção 6 | caso em `shared/tests/tui-inventory-guide.test.ts` com marcador `SPECSFY: SPEC-0042 AC-017` | RED 2026-12-07: `inventory-80x24.txt` e `inventory-100x30.txt` ausentes; em 80×24 o título da legenda cortava por causa de `listTools` e `Enter Details` encostava em `Site` | GREEN 2026-12-07: todos os 4 tamanhos (80×24, 100×30, 130×40, 200×60) sem corte nem sobreposição e quadros `shared/tests/tui-frames/inventory-{80x24,100x30}.txt` conferindo | `bun test shared/tests/tui-inventory-guide.test.ts`: 9 pass, 0 fail; `bun run validate`: 1222 pass, 9 skip, 1 fail externa (`docs/images/tui` desatualizado fora do escopo do lote); na T030, depois das imagens regravadas pelo orquestrador, 1224 pass, 9 skip, 0 fail |
 
 ### 12. Plano de testes e rastreabilidade
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| US-001 | AC-001, AC-002, AC-003, AC-004, AC-005 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-001, AC-002, AC-003, AC-004, AC-005 verde em 2026-12-07 (etapa 2) |
-| US-002 | AC-006, AC-007, AC-008, AC-009 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-006, AC-007, AC-008, AC-009 verde em 2026-12-07 (etapa 3) |
-| US-003 | AC-004, AC-010, AC-011, AC-012, AC-013, AC-014 | Integração e E2E | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts`, `bun run web/e2e/run.ts modules` | AC-004 (etapa 2) e AC-010 a AC-014 + jornada E2E `modules` (24/0) verdes em 2026-12-07 |
-| FR-001 | AC-001, AC-003, AC-005, AC-015 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-001, AC-003, AC-005, AC-015 verde em 2026-12-07 (etapa 2) |
-| FR-002 | AC-002, AC-003, AC-015, AC-017 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-002, AC-003, AC-015 (etapa 2) e AC-017 (etapa 5) verdes em 2026-12-07 |
-| FR-003 | AC-004, AC-010, AC-014, AC-015 | Integração | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts` | AC-004, AC-015 (etapa 2) e AC-010, AC-014 (etapa 4) verdes em 2026-12-07 |
-| FR-004 | AC-006, AC-007, AC-008, AC-009 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-006, AC-007, AC-008, AC-009 verde em 2026-12-07 (etapa 3) |
-| FR-005 | AC-010, AC-011, AC-012, AC-013, AC-014, AC-017 | Integração e E2E | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts`, `bun run web/e2e/run.ts modules` | AC-010 a AC-014, AC-017 e E2E `modules` verdes em 2026-12-07 |
-| FR-006 | AC-006, AC-013, AC-016 | Integração | `bun test web/tests/modules/inventory.test.tsx` | AC-006 (etapa 3), AC-013 (etapa 4) e AC-016 (etapa 5) verdes em 2026-12-07 |
-| FR-007 | AC-003, AC-005, AC-012 | Integração | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts` | AC-003, AC-005 (etapa 2) e AC-012 (etapa 4) verdes em 2026-12-07 |
-| NFR-001 | AC-001, AC-003, AC-004, AC-009, AC-014, AC-015 | Integração | `bun test shared/tests/tui-inventory-guide.test.ts web/tests/modules/inventory.test.tsx` | AC-001, AC-003, AC-004, AC-009, AC-014, AC-015 todos verdes em 2026-12-07 |
-| NFR-002 | AC-002, AC-007, AC-008, AC-011, AC-016 | Integração | `bun test web/tests/modules shared/tests/web-build.test.ts` e sloplint | AC-002, AC-007, AC-008, AC-011, AC-016 e `web-build.test.ts` verdes em 2026-12-07; sloplint Hallmark pendente na T030 |
-| NFR-003 | AC-003, AC-009, AC-014, AC-017 | Integração | `bun test shared/tests/tui-inventory-guide.test.ts` | AC-003, AC-009, AC-014, AC-017 e quadros `shared/tests/tui-frames/inventory-{80x24,100x30}.txt` verdes em 2026-12-07 |
+| US-001 | AC-001, AC-002, AC-003, AC-004, AC-005 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-001, AC-002, AC-003, AC-004, AC-005 verde em 2026-12-07 (etapa 2) |
+| US-002 | AC-006, AC-007, AC-008, AC-009 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-006, AC-007, AC-008, AC-009 verde em 2026-12-07 (etapa 3) |
+| US-003 | AC-004, AC-010, AC-011, AC-012, AC-013, AC-014 | Integração e E2E | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts`, `bun run web/e2e/run.ts modules` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-004 (etapa 2) e AC-010 a AC-014 + jornada E2E `modules` (24/0) verdes em 2026-12-07 |
+| FR-001 | AC-001, AC-003, AC-005, AC-015 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-001, AC-003, AC-005, AC-015 verde em 2026-12-07 (etapa 2) |
+| FR-002 | AC-002, AC-003, AC-015, AC-017 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-002, AC-003, AC-015 (etapa 2) e AC-017 (etapa 5) verdes em 2026-12-07 |
+| FR-003 | AC-004, AC-010, AC-014, AC-015 | Integração | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-004, AC-015 (etapa 2) e AC-010, AC-014 (etapa 4) verdes em 2026-12-07 |
+| FR-004 | AC-006, AC-007, AC-008, AC-009 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-006, AC-007, AC-008, AC-009 verde em 2026-12-07 (etapa 3) |
+| FR-005 | AC-010, AC-011, AC-012, AC-013, AC-014, AC-017 | Integração e E2E | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts`, `bun run web/e2e/run.ts modules` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-010 a AC-014, AC-017 e E2E `modules` verdes em 2026-12-07 |
+| FR-006 | AC-006, AC-013, AC-016 | Integração | `bun test web/tests/modules/inventory.test.tsx` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-006 (etapa 3), AC-013 (etapa 4) e AC-016 (etapa 5) verdes em 2026-12-07 |
+| FR-007 | AC-003, AC-005, AC-012 | Integração | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-003, AC-005 (etapa 2) e AC-012 (etapa 4) verdes em 2026-12-07 |
+| NFR-001 | AC-001, AC-003, AC-004, AC-009, AC-014, AC-015 | Integração | `bun test shared/tests/tui-inventory-guide.test.ts web/tests/modules/inventory.test.tsx` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-001, AC-003, AC-004, AC-009, AC-014, AC-015 todos verdes em 2026-12-07 |
+| NFR-002 | AC-002, AC-007, AC-008, AC-011, AC-016 | Integração | `bun test web/tests/modules shared/tests/web-build.test.ts` e sloplint | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-002, AC-007, AC-008, AC-011, AC-016 e `web-build.test.ts` verdes em 2026-12-07; sloplint Hallmark na T030: 0 FAIL, 0 REFLEX, F18 respondido |
+| NFR-003 | AC-003, AC-009, AC-014, AC-017 | Integração | `bun test shared/tests/tui-inventory-guide.test.ts` | Passed: `bun test web/tests` 143 pass, 0 fail; `bun run validate` 1224 pass, 9 skip, 0 fail; jornada `modules` 24 pass, 0 fail (2026-12-07, T030); AC-003, AC-009, AC-014, AC-017 e quadros `shared/tests/tui-frames/inventory-{80x24,100x30}.txt` verdes em 2026-12-07 |
+
+ verdes em 2026-12-07 |
 
 ### 13. Validações
 
@@ -906,8 +916,9 @@ manuais das edições: linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-
 
 #### Gate do Ato III — Entrega
 
-- **Resultado**: Pendente.
+- **Resultado**: Passed, 2026-12-07, aprovado pelo orquestrador depois de `bun run validate` (1224 pass, 9 skip, 0 fail) e `bun run docs:coverage` (100%): as tarefas T001 a T030 estão concluídas; em 2026-12-07 `gate spec`, `gate tasks`, `gate acceptance`, `gate findings`, `gate evidence --delivery` e `verify --spec 42` foram rodados (resultados no relatório da T030); `gate trace` cobre 30 de 30 IDs e acusa só o marcador órfão `NFR-004`, que é da spec 0034 (`SPEC-0034` em `web/tests/modules/inventory.test.tsx:10`) e o CLI não separa por spec. A aprovação fica com o orquestrador.
 - **Comando**: `$SPECSFY gate spec|tasks|trace|acceptance|findings 0042 --project .`, `gate evidence 0042 --delivery` e `verify --spec 42`
+- **Achados**: frase do vazio com categoria (`empty.<filtro>` em `shared/tui/i18n.ts`, texto comum com a TUI) enviada ao orquestrador para paridade (DEC-010).
 
 ### 14. Tarefas
 
@@ -1187,13 +1198,14 @@ Cada etapa abre com os seus casos RED e fecha verde, numa release própria (DEC-
   - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
   <!-- specsfy:evidence {"task":"T029","refs":["AC-017","NFR-003","FR-002","FR-005"],"files":["shared/tests/tui-inventory-guide.test.ts"],"commands":[{"run":"bun test shared/tests/tui-inventory-guide.test.ts","exit":0}]} -->
 
-- [ ] T030 [TEST] Fazer o acabamento Hallmark nas duas rotas, gravar os quadros shared/tests/tui-frames/inventory-*.txt, levar a tela do item à jornada web/e2e/modules.e2e.ts e executar regressão, sloplint e capturas — Refs: AC-016, AC-017, US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, NFR-003 — Depends: T026, T027, T028, T029
+- [x] T030 [TEST] Fazer o acabamento Hallmark nas duas rotas, gravar os quadros shared/tests/tui-frames/inventory-*.txt, levar a tela do item à jornada web/e2e/modules.e2e.ts e executar regressão, sloplint e capturas — Refs: AC-016, AC-017, US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, NFR-003 — Depends: T026, T027, T028, T029
   - [x] **PREP**: Confirmar o RED das tarefas T026, T027, T028, T029, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Concluído no Lote B: quadros `shared/tests/tui-frames/inventory-80x24.txt` e `inventory-100x30.txt` gravados, tela do item na jornada `web/e2e/modules.e2e.ts` (24/0), regressão e capturas em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-5/`. **Pendente para o orquestrador**: sweep da Hallmark (sloplint, finish review, carimbo), atualização das imagens `docs/images/tui/` (`bun run screenshots`) e `bun run validate` final.
-  - [ ] **VERIFY**: `bun run typecheck` (exit 0), `bun run docs:coverage` (100%), `SV_E2E_PORT=7642 bun run web/e2e/run.ts modules` (24/0), `bun test web/tests/modules shared/tests` (1130 pass, 9 skip, 1 fail externa em `screenshots-fresh.test.ts` por `docs/images/tui/` fora do lote), `bun run validate` (1222 pass, 9 skip, mesma única falha em `docs/images/tui/`). Pendente: sloplint Hallmark e `bun run validate` verde após `bun run screenshots`.
-  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, em `/inventory` (legenda, lote, filtro vazio) e `/inventory/<id>` (detalhe e plano), mais a TUI em 80 × 24, 100 × 30, 130 × 40 e 200 × 60; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-5/`.
-  - [ ] **EVIDENCE**: Evidências parciais registradas nas seções 10 a 12; concluir após sweep Hallmark e `bun run validate` final.
-  - [ ] **IMPROVE**: Concluir na entrega final da T030; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  - [x] **EXECUTE**: Concluído no Lote B: quadros `shared/tests/tui-frames/inventory-80x24.txt` e `inventory-100x30.txt` gravados, tela do item na jornada `web/e2e/modules.e2e.ts` (24/0), regressão e capturas em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-5/`. Imagens `docs/images/tui/` regravadas pelo orquestrador na v2.0.0-dev.62. Sweep da Hallmark no Lote C: sloplint `--genre modern-minimal --scope app --render` nas rotas `/inventory`, `/inventory/jq`, `/inventory/nao-existe` e `/inventory?item=jq`; primeira rodada com 0 FAIL, 2 REFLEX (39b, botões de ordenação de 21 px; 26b, sem `:active` nem `:disabled`) e 2 WARN (F18); correções: botões de ordenação com 32 px no cabeçalho de 40 px, `:active` na legenda, nas categorias, na ordenação e na linha com link, `:disabled` nas caixas de marcar; F18 respondido (`data-slot="button"` é atributo do shadcn/ui). Finish review por subagente em contexto novo, duas passagens: a primeira pediu `recapture` (a captura do filtro vazio mostrava a lista cheia, porque `?q=` não existe) e deixou 8 achados provisórios; a segunda respondeu `fix` com 8 achados; ajustes na DEC-009, respostas na DEC-010. Carimbo nas linhas 16 a 19 de `web/src/styles/app.css` e entrada em `.hallmark/log.json`; ViewSpecs 0006 e 0018, `INTERFACE.md` e `DESIGNSYSTEM.MD` (1.3.0) atualizados.
+  - [x] **VERIFY**: `bun run typecheck` (exit 0), `bun run docs:coverage` (100%), `SV_E2E_PORT=7642 bun run web/e2e/run.ts modules` (24/0), `bun test web/tests/modules shared/tests` (1130 pass, 9 skip, 1 fail externa em `screenshots-fresh.test.ts` por `docs/images/tui/` fora do lote), `bun run validate` (1222 pass, 9 skip, mesma única falha em `docs/images/tui/`). Resultado final em 2026-12-07 (Lote C): sloplint nas quatro rotas 0 FAIL, 0 REFLEX, 0 WARN, 2 ANSWERED (F18) com `app.css` no conjunto; `bun test web/tests` 143 pass, 0 fail; `bun run typecheck` limpo; `SV_E2E_PORT=7641 bun run web/e2e/run.ts modules` 24 pass, 0 fail (o passo do AC-002 da 0034 passou a procurar "Para instalar" só no grupo de filtros, porque o select do celular tem as mesmas palavras); `first-run` 12 pass, 0 fail; `bun run docs:coverage` 100%; `bun run validate` 1224 pass, 9 skip, 0 fail, bundle de 208,6 KB com gzip.
+  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, em `/inventory` (legenda, lote, filtro vazio) e `/inventory/<id>` (detalhe e plano), mais a TUI em 80 × 24, 100 × 30, 130 × 40 e 200 × 60; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-5/`. No sweep: 48 capturas em 1366 × 768, 1920 × 1080 e 390 × 844 com toque, claro e escuro, em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/hallmark/` (`render-final/` com os renders do sloplint): sem rolagem lateral, tabela sem transbordo e sem célula cortada; no celular, legenda fechada, filtros de status logo abaixo das categorias, botões da linha e caixas de marcar com 44 px e borda reta; com o detalhe aberto em 1366, Status, Instalada e Fixada visíveis; na tela do item, a linha de categoria, id e status acima das ações.
+  - [x] **EVIDENCE**: Comandos, contagens do sloplint, resultado do finish review e capturas registrados nas seções 10 a 13 e no relatório do Lote C.
+  - [x] **IMPROVE**: A frase do vazio com categoria fica para o orquestrador (DEC-010); `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  <!-- specsfy:evidence {"task":"T030","refs":["AC-016","AC-017","US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-002","NFR-003"],"files":["web/src/modules/inventory/InventoryPage.tsx","web/src/modules/inventory/InventoryGrid.tsx","web/src/modules/inventory/CategoryList.tsx","web/src/modules/inventory/RowActions.tsx","web/src/modules/inventory/StatusLegend.tsx","web/src/modules/inventory/ItemDetail.tsx","web/src/modules/inventory/ItemPage.tsx","web/src/components/data/DataGrid.tsx","web/src/components/shell/PageHeader.tsx","web/src/components/state/RegionState.tsx","web/src/styles/app.css","web/e2e/modules.e2e.ts","shared/tests/tui-frames/inventory-80x24.txt","shared/tests/tui-frames/inventory-100x30.txt",".hallmark/log.json"],"commands":[{"run":"bun test web/tests","exit":0},{"run":"bun run typecheck","exit":0},{"run":"SV_E2E_PORT=7641 bun run web/e2e/run.ts modules","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 ### 15. Ordem de execução
 
@@ -1283,15 +1295,17 @@ Cada etapa abre com os seus casos RED e fecha verde, numa release própria (DEC-
   31 colunas e oculta os botões `Marcar visíveis` e `Filtro` enquanto a legenda
   (`e`) está aberta, evitando corte do título da legenda e sobreposição entre
   `Enter Detalhes` e `Site` (registrado em 2026-12-07).
+- **DEC-009**: Ajustes do sweep da Hallmark (T030), só de apresentação na web: os botões da linha seguem a largura da coluna da tabela por container query (`@container` na coluna, "Ver detalhes" vira ícone abaixo de 42rem de coluna), têm uma largura mínima comum e 44 px com ponteiro grosso; a célula da caixa de marcar é o alvo inteiro; com o detalhe lateral aberto, as categorias viram select abaixo de 96rem e a coluna Nome sai (o painel abre com o nome e o id diz quase o mesmo); no celular, as células ficam com 6 px de margem, os filtros de status viram select logo abaixo do de categorias e a legenda começa fechada até a pessoa escolher, como a legenda da TUI, que abre pela tecla `e`; o detalhe lateral e a tela do item mostram o selo do status uma vez só; na tela do item, a linha de categoria, id e status passa para `meta` do `PageHeader`, acima das ações; a nota do vazio ocupa a largura da tabela (registrado em 2026-12-07).
+- **DEC-010**: Respostas do finish review: a frase do vazio com categoria ("Nenhum item instalado ainda." com DevOps em 3/5) vem de `empty.<filtro>` em `shared/tui/i18n.ts`, texto comum com a TUI, e fica para o orquestrador decidir com paridade; o id na trilha e na linha do título ficam porque o AC-010 pede os dois; nomes como "Jq" e descrições "jq em português" vêm da fixture `web/tests/modules/fixtures.ts`, não do catálogo; a assinatura do carimbo (o pulso) pertence ao painel e não é devida pelo Inventário (registrado em 2026-12-07).
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
-- [ ] Todos os cenários `AC` aplicáveis passam.
-- [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
-- [ ] Testes e checks estáticos disponíveis passam (`bun run validate`, `bun run docs:coverage`, jornada `modules`) ao fim de cada etapa.
-- [ ] Sloplint da Hallmark com 0 FAIL em `/inventory` e `/inventory/<id>`.
-- [ ] Manuais das edições, `INTERFACE.md` e os ViewSpecs do inventário atualizados.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
+- [x] Todos os cenários `AC` aplicáveis passam.
+- [x] Todos os requisitos possuem evidência de verificação.
+- [x] Todas as tarefas na seção 14 estão concluídas.
+- [x] Testes e checks estáticos disponíveis passam (`bun run validate`, `bun run docs:coverage`, jornada `modules`) ao fim de cada etapa.
+- [x] Sloplint da Hallmark com 0 FAIL em `/inventory` e `/inventory/<id>`.
+- [x] Manuais das edições, `INTERFACE.md` e os ViewSpecs do inventário atualizados.

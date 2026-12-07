@@ -54,7 +54,7 @@ interface DataGridProps<T> {
   className?: string;
 }
 
-const box = "size-4 shrink-0 cursor-pointer rounded-sm border border-muted accent-accent";
+const box = cn("size-4 shrink-0 cursor-pointer rounded-sm border border-muted accent-accent disabled:cursor-not-allowed disabled:opacity-55");
 
 export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link, selection, actions, actionsLabel, detail, className }: DataGridProps<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -118,7 +118,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id} className="border-b border-rule bg-paper-2">
               {selection ? (
-                <th scope="col" className="w-10 px-3 py-2">
+                <th scope="col" className="w-10 px-3 py-2 max-sm:px-1.5">
                   <input
                     type="checkbox"
                     aria-label={selection.allLabel}
@@ -140,10 +140,11 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                     key={header.id}
                     scope="col"
                     aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : header.column.getCanSort() ? "none" : undefined}
-                    className={cn("h-10 px-3 font-medium whitespace-nowrap text-ink-2", column.numeric && "text-right", column.wide && "hidden sm:table-cell")}
+                    className={cn("h-10 px-3 font-medium whitespace-nowrap text-ink-2 max-sm:px-1.5", column.numeric && "text-right", column.wide && "hidden sm:table-cell")}
                   >
                     {header.column.getCanSort() ? (
-                      <button type="button" onClick={header.column.getToggleSortingHandler()} className={cn("inline-flex min-h-0 items-center gap-1 rounded-sm font-medium hover:text-ink", column.numeric && "flex-row-reverse")}>
+                      // 32 px tall inside the 40 px header: the control height of app UI, with no change to the row (Hallmark sweep of spec 0042).
+                      <button type="button" onClick={header.column.getToggleSortingHandler()} className={cn("inline-flex h-8 items-center gap-1 rounded-sm font-medium hover:text-ink active:text-ink", column.numeric && "flex-row-reverse")}>
                         {title}
                         {sorted === "asc" ? <ArrowUp size={14} aria-hidden="true" /> : sorted === "desc" ? <ArrowDown size={14} aria-hidden="true" /> : <ChevronsUpDown size={14} aria-hidden="true" className="text-muted" />}
                       </button>
@@ -183,21 +184,24 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                 }}
                 className={cn(
                   "border-b border-rule bg-paper outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) last:border-b-0 focus-visible:outline-focus",
-                  href && "cursor-pointer hover:bg-paper-2",
+                  href && "cursor-pointer hover:bg-paper-2 active:bg-paper-3",
                   active && "bg-paper-3 hover:bg-paper-3",
                   extra && "border-b-0",
                 )}
               >
                 {selection ? (
-                  <td className="w-10 px-3">
-                    <input type="checkbox" aria-label={selection.rowLabel(row.id)} className={box} checked={marked} onChange={() => toggle(row.id)} />
+                  <td className="w-10 px-3 max-sm:px-1.5">
+                    {/* The whole cell is the tap target: 40px tall, 44px under a coarse pointer (Hallmark sweep of spec 0042). */}
+                    <label className="-mx-3 flex min-h-10 cursor-pointer items-center px-3 pointer-coarse:min-h-11 max-sm:-mx-1.5 max-sm:px-1.5">
+                      <input type="checkbox" aria-label={selection.rowLabel(row.id)} className={box} checked={marked} onChange={() => toggle(row.id)} />
+                    </label>
                   </td>
                 ) : null}
                 {row.getVisibleCells().map((cell) => {
                   const column = cell.column.columnDef as GridColumn<T>;
                   const content = flexRender(column.cell, cell.getContext());
                   return (
-                    <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle", column.numeric && "num text-right whitespace-nowrap", column.wide && "hidden sm:table-cell")}>
+                    <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle max-sm:px-1.5", column.numeric && "num text-right whitespace-nowrap", column.wide && "hidden sm:table-cell")}>
                       {href && cell.column.id === link ? (
                         <Link href={href(row.original)} tabIndex={-1} className="font-medium text-ink no-underline hover:underline">
                           {content}
@@ -208,7 +212,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                     </td>
                   );
                 })}
-                {actions ? <td className="sticky right-0 w-12 border-l border-rule bg-inherit px-1 text-right">{actions(row.original)}</td> : null}
+                {actions ? <td className="sticky right-0 w-12 border-l border-rule bg-inherit px-1 text-right max-sm:px-0.5">{actions(row.original)}</td> : null}
               </tr>,
               extra ? (
                 <tr key={`${row.id}-detail`} className="border-b border-rule last:border-b-0">

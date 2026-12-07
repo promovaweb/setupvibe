@@ -1,7 +1,13 @@
 {
   "schema": "specsfy.spec/1",
   "spec": "0042",
-  "tasks": {},
+  "tasks": {
+    "T030": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-07T17:56:03Z"
+    }
+  },
   "stages": {},
   "reviews": [],
   "history": [
@@ -21,6 +27,18 @@
       "at": "2026-12-07T17:21:30Z",
       "from": "planned",
       "to": "in-progress",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-07T17:59:29Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-07T17:59:29Z",
+      "from": "review",
+      "to": "completed",
       "by": "claude-code"
     }
   ]

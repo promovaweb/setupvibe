@@ -19,7 +19,10 @@ const RETIRED_MACRO = ["CLI", "SPEC"].join("");
 const RETIRED_SKILLS = ["termfy-spec", "termfy-clispec"];
 const STATES = ["draft", "defined", "planned", "in-progress", "review", "completed"];
 
-/** Files Git tracks or would add (not ignored), that still exist in the worktree. */
+/** Built artefacts that hold no searchable text: the ebooks of each release and the images. Reading them grows the test time with every release. */
+const BINARY = /\.(pdf|epub|png|jpe?g|gif|webp|ico|woff2?|ttf|otf)$/i;
+
+/** Text files Git tracks or would add (not ignored), that still exist in the worktree. */
 function repositoryFiles(): string[] {
   const out = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
     cwd: root,
@@ -27,6 +30,7 @@ function repositoryFiles(): string[] {
     maxBuffer: 64 * 1024 * 1024,
   });
   return [...new Set(out.split("\0").filter(Boolean))].filter((path) => {
+    if (BINARY.test(path)) return false;
     const full = join(root, path);
     return existsSync(full) && !lstatSync(full).isSymbolicLink() && statSync(full).isFile();
   });

@@ -4,7 +4,7 @@
  * then Docker and Settings. The numbered items take the keys `1` to `9` and
  * `0`, as in the TUI; the Dashboard is where `Esc` returns.
  */
-import { Box, Container, Cpu, Info, LayoutDashboard, Network, Package, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { Box, Container, Cpu, Info, LayoutDashboard, MonitorCog, Network, Package, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
 import { keyForIndex } from "../lib/shortcuts.ts";
 import type { ModuleEntry } from "../lib/types.ts";
 
@@ -29,7 +29,8 @@ const ICONS: Record<string, LucideIcon> = {
   tailscale: Network,
   machine: Cpu,
   about: Info,
-  qemu: Box,
+  // A screen with a cog: virtual machines, not the box of Inventory or the container of Docker (finish review of spec 0041).
+  qemu: MonitorCog,
   wsl: Box,
   docker: Container,
 };

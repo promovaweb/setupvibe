@@ -35,6 +35,19 @@ interface SetupFormProps {
 
 const EMPTY = { setupCode: "", pin: "", confirmation: "" };
 
+/** The command of the help line ("setupvibe service status") is set in the mono face, on the same single line (finish review of spec 0041). */
+function withCommand(text: string): ReactNode {
+  return text.split(/(setupvibe service status)/).map((part, index) =>
+    index % 2 ? (
+      <code key={index} className="font-mono text-[0.9375em] text-ink">
+        {part}
+      </code>
+    ) : (
+      part
+    ),
+  );
+}
+
 export function SetupForm({ onCreated, onTaken }: SetupFormProps) {
   const { t } = useI18n();
   const [values, setValues] = useState(EMPTY);
@@ -99,7 +112,7 @@ export function SetupForm({ onCreated, onTaken }: SetupFormProps) {
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <ol data-step-rail="" data-progress={Number(codeDone) + Number(pinDone)} className="flex flex-col gap-4 [@media(max-height:44rem)]:gap-3">
         <Step n={1} title={t("setup.step1")} done={codeDone} rail>
-          <Field label={t("form.setupCode")} help={t("form.setupCodeHelp")} error={errors.setupCode} hideLabel>
+          <Field label={t("form.setupCode")} help={withCommand(t("form.setupCodeHelp"))} error={errors.setupCode} hideLabel>
             {(field) => <Input {...field} ref={refs.setupCode} name="setup-code" value={values.setupCode} onChange={(event) => set("setupCode")(event.target.value)} placeholder="K7Q2M-9XH4P" autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-required="true" className="h-10 font-mono uppercase placeholder:normal-case" />}
           </Field>
         </Step>

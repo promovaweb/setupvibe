@@ -1,6 +1,61 @@
 [
  {
   "mode": "redesign",
+  "depth": "polish",
+  "scope": "app",
+  "shape": "app screen: inventory list and item screen in the shell",
+  "theme": "brand: SetupVibe (custom)",
+  "axes": "tinted-cool/geometric-sans/deep-cyan",
+  "hero": "none (app scope)",
+  "nav": "sidebar of the shell",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "entry": "/inventory, /inventory/:id",
+  "fingerprint": "status legend over a category rail and a DataGrid with neutral row actions; item screen with versions card and plan on demand",
+  "sections": [
+   "intro",
+   "legend",
+   "categories",
+   "grid",
+   "side detail",
+   "item"
+  ],
+  "signature": "the plain-language status legend with live counts",
+  "waived": [],
+  "prompt": "spec 0042: inventory easier, explained statuses, row and batch buttons, item screen",
+  "date": "2026-12-07"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen: split sign-in and first run, alive",
+  "theme": "brand: SetupVibe (custom)",
+  "axes": "tinted-cool/geometric-sans/deep-cyan",
+  "hero": "none (app scope)",
+  "nav": "none (screens outside the shell)",
+  "footer": "none",
+  "imagery": "Unsplash photograph blurred under the map",
+  "photos": [
+   "unsplash:M5tzZtFCOfs",
+   "unsplash:eVWWr6nmDf8",
+   "unsplash:dyUp7WPu5q4",
+   "unsplash:vE5AKQRUs7c"
+  ],
+  "entry": "/login, /setup",
+  "fingerprint": "map of the eight modules around setupvibe service, typed terminal, pause button, PIN row",
+  "sections": [
+   "brand panel",
+   "form"
+  ],
+  "signature": "the map of the modules with a pulse on each link",
+  "waived": [],
+  "prompt": "spec 0041: entry screens alive, orchestrated entry and loops paused by a button, a hidden tab and reduced motion",
+  "date": "2026-12-07"
+ },
+ {
+  "mode": "redesign",
   "depth": "full",
   "scope": "app",
   "shape": "app screen: split sign-in and first run",

@@ -137,6 +137,17 @@ function ItemView({ item, category, language, onAction }: { item: InventoryItem;
         <PageHeader
           title={item.name}
           description={description}
+          // The line of category, id and status sits under the title, so on a phone it comes before the actions (finish review, Hallmark sweep of spec 0042).
+          meta={
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <span data-category-icon className="inline-flex items-center gap-1.5 text-ink-2">
+                <Icon size={16} aria-hidden="true" />
+                {category.title}
+              </span>
+              <span className="font-mono">{item.id}</span>
+              {badge}
+            </p>
+          }
           actions={
             <>
               {verbs.map((verb) => (
@@ -153,14 +164,6 @@ function ItemView({ item, category, language, onAction }: { item: InventoryItem;
             </>
           }
         />
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <span data-category-icon className="inline-flex items-center gap-1.5 text-ink-2">
-            <Icon size={16} aria-hidden="true" />
-            {category.title}
-          </span>
-          <span className="font-mono">{item.id}</span>
-          {badge}
-        </p>
       </header>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6">
@@ -168,10 +171,8 @@ function ItemView({ item, category, language, onAction }: { item: InventoryItem;
             <h2 id={status} className="font-medium">
               {t("item.statusTitle")}
             </h2>
-            <p className="flex flex-wrap items-baseline gap-x-2 text-ink-2">
-              {badge}
-              <span>{t(`legend.${item.status}`)}</span>
-            </p>
+            {/* The badge is in the heading line above; here only what it means (finish review, Hallmark sweep of spec 0042). */}
+            <p className="text-ink-2">{t(`legend.${item.status}`)}</p>
             {item.elsewhere ? <p className="font-mono text-sm break-all">{item.elsewhere}</p> : null}
           </section>
           <section aria-labelledby={method} className="flex flex-col gap-2">

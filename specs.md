@@ -45,8 +45,8 @@
 | 38 | 0039-web-pin-login | Complete | — |
 | 39 | 0040-web-auth-compact | Complete | — |
 | 40 | 0041-web-auth-alive | Complete | — |
-| 41 | 0035-web-service-documentation | Draft | — |
-| 42 | 0042-inventory-easier | Implementing | — |
+| 41 | 0042-inventory-easier | Complete | — |
+| 42 | 0035-web-service-documentation | Draft | — |
 
 ## Marcos
 

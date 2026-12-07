@@ -19,7 +19,7 @@
  * stop under reduced motion (rules in styles/app.css).
  */
 import type { CSSProperties } from "react";
-import { Box, Container, Cpu, Network, Package, ScrollText, Server, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { Container, Cpu, MonitorCog, Network, Package, ScrollText, Server, Stethoscope, Users, type LucideIcon } from "lucide-react";
 import { useI18n } from "../../lib/i18n.tsx";
 
 /** The modules of the map, clockwise from the top, with the icon of the sidebar. */
@@ -29,7 +29,7 @@ export const MAP_MODULES: ReadonlyArray<{ id: string; icon: LucideIcon }> = [
   { id: "user", icon: Users },
   { id: "docker", icon: Container },
   { id: "tailscale", icon: Network },
-  { id: "qemu", icon: Box },
+  { id: "qemu", icon: MonitorCog },
   { id: "logs", icon: ScrollText },
   { id: "doctor", icon: Stethoscope },
 ];

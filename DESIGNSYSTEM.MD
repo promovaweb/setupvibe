@@ -166,6 +166,12 @@ registrada abaixo.
   por todas as telas compatíveis.
 - O `DataGrid` da listagem ocupa toda a largura disponível. A coluna `ID` fica
   visível sempre, inclusive com outras colunas de negócio.
+- A coluna de ações da linha segue a largura da coluna da tabela por container
+  query, não a da janela: com a coluna estreita (celular ou detalhe lateral
+  aberto), o link de detalhes vira ícone com nome acessível. Os botões da
+  linha têm uma largura comum e 44 px com ponteiro grosso. No celular, filtros
+  com mais de três opções viram select, e a tabela cabe sem rolar de lado
+  (spec 0042).
 - Siga `Operações:` no Contrato CRUD. Se incluir `consultar`, a linha inteira
   é um link para o detalhe por mouse e teclado. Exiba ação de edição se incluir
   `editar` e ação de exclusão se incluir `apagar`, ambas independentes do
@@ -375,5 +381,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 1.0.0 | A preencher | Criação dos defaults de SaaS e dos cenários CRUD | Produto |
 | 1.1.0 | 2026-12-06 | Exceções da web do serviço: Hallmark, primitives nativas e painel igual ao Início da TUI (spec 0033) | Produto |
 | 1.2.0 | 2026-12-07 | Seção das telas de entrada vivas e a exceção da entrada orquestrada (spec 0041) | Tela |
+| 1.3.0 | 2026-12-07 | Ações da linha por container query, alvos de 44 px com ponteiro grosso e filtros em select no celular (spec 0042) | Produto |
 
 <!-- markdownlint-enable MD013 -->
