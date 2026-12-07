@@ -174,3 +174,89 @@ test("AC-005 (0042): an empty filter says why and offers the way out; an unsuppo
   await none.findByText(gen["empty.unsupported"]!);
   expect(none.queryByRole("grid")).toBeNull();
 });
+
+import { actionsFor } from "../../../shared/tui/model.ts";
+import { canInstall, canRemove, canUpdate } from "../../src/modules/inventory/model.ts";
+
+/** Row of an item in the grid of the Inventory. */
+const rowOf = (grid: ReturnType<typeof within>, id: string) => grid.getAllByRole("row").find((row: HTMLElement) => row.getAttribute("data-row") === id)!;
+
+// SPECSFY: SPEC-0042 AC-006 US-002 FR-004 FR-006
+test("AC-006 (0042): each row has the button of its allowed action and See details; a button does not open the row, the rest of the row does", async () => {
+  const w = world({ inventory: inventory() });
+  const ui = mount("/inventory", w);
+  const grid = within(await ui.findByRole("grid", { name: "Itens" }));
+  const cases: Array<[string, string, string[]]> = [
+    ["jq", "Instalar", ["Atualizar", "Remover"]],
+    ["docker", "Instalar", ["Atualizar"]],
+    ["node", "Atualizar", ["Instalar"]],
+    ["btop", "Remover", ["Instalar", "Atualizar"]],
+  ];
+  for (const [id, action, absent] of cases) {
+    const row = within(rowOf(grid, id));
+    row.getByRole("button", { name: new RegExp(`^${action}\\b`) });
+    for (const other of absent) expect(row.queryByRole("button", { name: new RegExp(`^${other}\\b`) }), `${id}: ${other}`).toBeNull();
+    expect(row.getByRole("link", { name: /^Ver detalhes/ }).getAttribute("href")).toContain(`item=${id}`);
+  }
+  // The web and the TUI allow the same actions for every status.
+  for (const status of ["installed", "outdated", "failed", "available", "other", "gui", "system", "init", "unavailable"]) {
+    const sample = { status } as Parameters<typeof canInstall>[0];
+    const web = [canInstall(sample) && "install", canUpdate(sample) && "update", canRemove(sample) && "remove"].filter(Boolean);
+    expect(web, status).toEqual(actionsFor(status));
+  }
+  // The button of the row opens the operation, not the detail of the row.
+  fireEvent.click(within(rowOf(grid, "jq")).getByRole("button", { name: /^Instalar/ }));
+  await ui.findByRole("dialog", { name: "Instalar jq" });
+  expect(new URLSearchParams(location.search).get("item")).toBeNull();
+  fireEvent.click(within(ui.getByRole("dialog", { name: "Instalar jq" })).getByRole("button", { name: "Cancelar" }));
+  // A click on the rest of the row still opens the detail.
+  fireEvent.click(within(rowOf(grid, "jq")).getByText("Jq"));
+  await ui.findByRole("complementary", { name: "Jq" });
+});
+
+// SPECSFY: SPEC-0042 AC-007 US-002 FR-004 NFR-002
+test("AC-007 (0042): Mark visible is a button, and the batch bar counts what each action reaches and says why one is off", async () => {
+  const data = inventory();
+  data.categories[0]!.items.push({ id: "yq", name: "Yq", description: { en: "yq", "pt-BR": "yq" }, version: "4.44.0", status: "available", method: "archive" });
+  const ui = mount("/inventory", world({ inventory: data }));
+  const grid = within(await ui.findByRole("grid", { name: "Itens" }));
+  // Marking every visible item does not depend on the key a.
+  ui.getByRole("button", { name: "Marcar visíveis" });
+  for (const id of ["jq", "yq", "btop"]) fireEvent.click(grid.getByRole("checkbox", { name: `Marcar ${id}` }));
+  const bar = within(ui.getByRole("region", { name: "Seleção" }));
+  expect(bar.getByRole("status").textContent).toBe("3 marcados");
+  expect(bar.getByRole("button", { name: "Instalar (2)" }).hasAttribute("disabled")).toBe(false);
+  expect(bar.getByRole("button", { name: "Remover (1)" }).hasAttribute("disabled")).toBe(false);
+  const update = bar.getByRole("button", { name: /^Atualizar/ });
+  expect(update.hasAttribute("disabled")).toBe(true);
+  const reason = document.getElementById(update.getAttribute("aria-describedby") ?? "");
+  expect(reason?.textContent).toBe("Nenhum marcado está desatualizado");
+  fireEvent.click(bar.getByRole("button", { name: "Limpar seleção" }));
+  expect(ui.queryByRole("region", { name: "Seleção" })).toBeNull();
+  expect((grid.getByRole("checkbox", { name: "Marcar jq" }) as HTMLInputElement).checked).toBe(false);
+  // Mark visible marks every visible item an action reaches.
+  fireEvent.click(ui.getByRole("button", { name: "Marcar visíveis" }));
+  expect(within(ui.getByRole("region", { name: "Seleção" })).getByRole("status").textContent).toBe("7 marcados");
+});
+
+// SPECSFY: SPEC-0042 AC-008 US-002 FR-004 NFR-002
+test("AC-008 (0042): the row button and the batch bar go through the operation dialog, and nothing runs before the confirmation", async () => {
+  const w = world({ inventory: inventory() });
+  w.ops.steps = [{ id: "jq", description: "Install jq 1.7.1" }];
+  const ui = mount("/inventory", w);
+  const grid = within(await ui.findByRole("grid", { name: "Itens" }));
+  fireEvent.click(within(rowOf(grid, "jq")).getByRole("button", { name: /^Instalar/ }));
+  const install = within(await ui.findByRole("dialog", { name: "Instalar jq" }));
+  await install.findByText("Install jq 1.7.1");
+  expect(operations(w)).toEqual([{ command: ["install"], args: ["jq"], options: {}, dry_run: true }]);
+  fireEvent.click(install.getByRole("button", { name: "Cancelar" }));
+  await waitFor(() => expect(ui.queryByRole("dialog", { name: "Instalar jq" })).toBeNull());
+
+  fireEvent.click(grid.getByRole("checkbox", { name: "Marcar btop" }));
+  fireEvent.click(grid.getByRole("checkbox", { name: "Marcar kubectl" }));
+  fireEvent.click(within(ui.getByRole("region", { name: "Seleção" })).getByRole("button", { name: "Remover (2)" }));
+  const remove = within(await ui.findByRole("alertdialog", { name: "Remover btop, kubectl" }));
+  remove.getByRole("note");
+  await waitFor(() => expect(operations(w).at(-1)).toEqual({ command: ["remove"], args: ["btop", "kubectl"], options: {}, dry_run: true }));
+  expect(operations(w).some((body) => "confirm" in (body as object))).toBe(false);
+});

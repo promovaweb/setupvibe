@@ -28,6 +28,16 @@ export const canInstall = (item: InventoryItem) => ["available", "failed", "othe
 export const canUpdate = (item: InventoryItem) => item.status === "outdated";
 export const canRemove = (item: InventoryItem) => ["installed", "outdated", "failed"].includes(item.status);
 
+/** An action over items: the commands install, update and remove. */
+export type Verb = "install" | "update" | "remove";
+export const VERBS: readonly Verb[] = ["install", "update", "remove"];
+const ALLOWS: Record<Verb, (item: InventoryItem) => boolean> = { install: canInstall, update: canUpdate, remove: canRemove };
+/** True when the status of the item allows the action (the same rule as actionsFor of shared/tui/model.ts). */
+export const allows = (verb: Verb, item: InventoryItem) => ALLOWS[verb](item);
+
+/** The action a row offers as its button (spec 0042, FR-004): install, else update, else remove; none for system, init, graphical and unavailable. */
+export const primaryAction = (item: InventoryItem): Verb | undefined => VERBS.find((verb) => allows(verb, item));
+
 /** Installed over total of a category, as the TUI counts it. */
 export const installedOf = (category: InventoryCategory) => `${category.counts.installed}/${category.items.length}`;
 

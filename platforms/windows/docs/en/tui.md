@@ -145,7 +145,9 @@ other manager) and graphical, system, init and unavailable when the category has
 them, each with the count of items. The detail adds the meaning of the item
 status and a plain sentence of its install method (mise, system package,
 official installer and the others). An empty list says why it is empty and that
-`s` changes the filter.
+`s` changes the filter. The detail shows only the buttons of the actions the
+status allows, and **Mark visible** and **Filter**, next to the counts, do with
+the mouse what `a` and `s` do.
 
 ![Windows Inventory: categories on the left, tools and item details](../../../../docs/images/tui/en/windows-inventario-categorias.png)
 

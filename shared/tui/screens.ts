@@ -43,6 +43,7 @@ import {
   logEvents,
   logFiles,
   markable,
+  actionsFor,
   planFromEnvelope,
   progressBar,
   runLabel,
@@ -204,19 +205,20 @@ ${edge}    ${fg(c.dim === theme.text ? theme.text : theme.textDim)(fit(r.item.de
 }
 
 /** Counts of the shown category, plus the marks and what i/r do with them. */
-function listSummary(theme: Theme, rows: InventoryRow[], marks: number): StyledText {
+/** Counts of a category above its list; compact keeps only symbol and number, so the buttons of a and s fit beside it in narrow terminals (spec 0042). */
+function listSummary(theme: Theme, rows: InventoryRow[], marks: number, compact = false): StyledText {
   const counts = statusCounts(rows);
   const parts: StyledText[] = [];
   const add = (n: number, status: string, label: string) => {
-    if (n) parts.push(t`${fg(statusColor(theme, status))(`${STATUS_GLYPH[status]} ${n}`)} ${fg(theme.textDim)(label)}`);
+    if (n) parts.push(compact ? t`${fg(statusColor(theme, status))(`${STATUS_GLYPH[status]} ${n}`)}` : t`${fg(statusColor(theme, status))(`${STATUS_GLYPH[status]} ${n}`)} ${fg(theme.textDim)(label)}`);
   };
   add(counts.installed, "installed", tr("summary.installed"));
   add(counts.outdated, "outdated", tr("summary.outdated"));
   add(counts.failed, "failed", tr("status.failed"));
   add(counts.available, "available", tr("summary.available"));
   add(counts.other, "other", tr("summary.other"));
-  const chunks = parts.flatMap((p, i) => (i ? [fg(theme.border)("   "), ...p.chunks] : [...p.chunks]));
-  const tail = marks ? [fg(theme.border)("   │  "), fg(theme.accent)(`${icon("check") || "■"} ${marks} ${tr("inv.marked")}`)] : [];
+  const chunks = parts.flatMap((p, i) => (i ? [fg(theme.border)(compact ? "  " : "   "), ...p.chunks] : [...p.chunks]));
+  const tail = marks ? [fg(theme.border)(compact ? "  │ " : "   │  "), fg(theme.accent)(compact ? `${icon("check") || "■"} ${marks}` : `${icon("check") || "■"} ${marks} ${tr("inv.marked")}`)] : [];
   return new StyledText([fg(theme.text)(" "), ...chunks, ...tail]);
 }
 
@@ -279,6 +281,21 @@ export const inventoryScreen: Screen = (() => {
     const { selection } = state();
     categories = detected.system ? inventoryModel(inventory, detected.system, detected.headless, selection, tuiLanguage()) : [];
     cat = Math.min(cat, Math.max(0, categories.length - 1));
+  };
+
+  /** a: marks every tool of the list that can still be installed; again, clears them. */
+  const markVisible = () => {
+    const targets = shown(categories[cat]).filter((r) => markable(r) && r.status !== "installed").map((r) => r.item.id);
+    const allMarked = targets.length > 0 && targets.every((id) => marked.has(id));
+    for (const id of targets) {
+      if (allMarked) marked.delete(id);
+      else marked.add(id);
+    }
+  };
+  /** s: cycles the status filter: all, actionable, installed, problems. */
+  const nextFilter = () => {
+    filter = FILTERS[(FILTERS.indexOf(filter) + 1) % FILTERS.length]!;
+    row = 0;
   };
 
   const say = (text: string, level: "info" | "ok" | "error" = "info") => {
@@ -403,7 +420,24 @@ export const inventoryScreen: Screen = (() => {
 
       const right = panel(renderer, theme, { title: tr("inv.items"), flexGrow: 1, active: true });
       const summary = line(renderer, theme, { height: 1 });
-      right.add(summary);
+      summary.flexGrow = 1;
+      summary.flexShrink = 1;
+      summary.minWidth = 0;
+      // The keys a and s also as buttons, for the mouse (spec 0042, FR-004).
+      const listTools = new BoxRenderable(renderer, { flexDirection: "row", gap: 1, flexShrink: 0, height: 1 });
+      const viaButton = (act: () => void) => () => {
+        pending = undefined;
+        planLines = [];
+        act();
+        if (!busy) message = undefined;
+        refresh();
+      };
+      listTools.add(button(renderer, theme, `a  ${tr("batch.markVisible")}`, theme.border, viaButton(markVisible)));
+      listTools.add(button(renderer, theme, `s  ${tr("batch.filter")}`, theme.border, viaButton(nextFilter)));
+      const summaryRow = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, flexShrink: 0, height: 1 });
+      summaryRow.add(summary);
+      summaryRow.add(listTools);
+      right.add(summaryRow);
       if (!short) right.add(gap(renderer));
       const list = scrollBox(renderer, theme);
       right.add(list);
@@ -460,9 +494,14 @@ export const inventoryScreen: Screen = (() => {
       const detailFacts = line(renderer, theme, { wrap: !short });
       factsBox.add(detailFacts);
       const actions = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 1, flexShrink: 0, marginTop: short ? 0 : 1 });
-      actions.add(button(renderer, theme, `i  ${tr("btn.install")}`, theme.keyBackground, () => run("install")));
-      actions.add(button(renderer, theme, `r  ${tr("btn.remove")}`, theme.border, () => run("remove")));
-      actions.add(button(renderer, theme, `U  ${tr("btn.update")}`, theme.border, () => run("update")));
+      /** Draws the buttons of these actions: the first one in the key colour, the others in the border colour. */
+      let drawn = "";
+      const setActions = (verbs: InventoryVerb[]) => {
+        if (verbs.join() === drawn) return;
+        drawn = verbs.join();
+        for (const child of actions.getChildren()) actions.remove(child);
+        verbs.forEach((verb, i) => actions.add(button(renderer, theme, `${VERB_KEY[verb]}  ${tr(`btn.${verb}` as TextKey)}`, i === 0 ? theme.keyBackground : theme.border, () => run(verb))));
+      };
       // The five facts fill a short panel, so there the buttons go under the description.
       if (short) {
         detailLeft.add(new BoxRenderable(renderer, { flexGrow: 1, minHeight: 0 }));
@@ -514,10 +553,11 @@ export const inventoryScreen: Screen = (() => {
             legendBox.add(new TextRenderable(renderer, { content: t`${fg(color)(STATUS_GLYPH[st] ?? " ")} ${bold(fg(theme.textStrong)(statusText(st)))}  ${fg(theme.textDim)(String(count(st)))}`, height: 1, flexShrink: 0, wrapMode: "none" }));
             legendBox.add(hangingRow(renderer, "", 2, t`${fg(theme.text)(tr(`legend.${st}` as TextKey))}`));
           }
-        } else summary.content = c ? (visible.length ? listSummary(theme, c.rows, marked.size) : t` ${fg(theme.textDim)(emptyText(filter))}`) : "";
+        } else summary.content = c ? (visible.length ? listSummary(theme, c.rows, marked.size, renderer.width < 110) : t` ${fg(theme.textDim)(emptyText(filter))}`) : "";
         // The reason of an empty list may take two lines; the counts keep one.
         const empty = !legend && Boolean(c) && !visible.length;
         summary.height = empty ? 2 : 1;
+        summaryRow.height = empty ? 2 : 1;
         summary.wrapMode = empty ? "word" : "none";
         itemBoxes.forEach((box, i) => {
           const r = visible[i];
@@ -550,13 +590,18 @@ export const inventoryScreen: Screen = (() => {
             .map((e) => `${glyph(e.status)} ${[e.item, e.action].filter(Boolean).join(" · ")}${e.message && e.status === "fail" ? `: ${e.message}` : ""}`)
             .join("\n");
           detailFacts.content = p.done === undefined ? t`${fg(theme.textDim)(tr("inv.progressHint"))}` : t`${fg(theme.textDim)(tr("inv.progressClose"))}`;
+          setActions([]);
         } else if (planLines.length && pending) {
           detail.title = ` ${icon("plan")}  ${tr("inv.plan")} · ${tr(`verb.${pending.verb}`)} ${pending.ids.join(", ")} `;
           detail.borderColor = theme.warn;
           detailTitle.content = t`${fg(theme.warn)(tr("inv.steps", { n: planLines.length }))}`;
           detailText.content = planLines.slice(0, 5).join("\n") + (planLines.length > 5 ? `\n… +${planLines.length - 5}` : "");
           detailFacts.content = t`${fg(theme.textStrong)(tr("inv.planHint", { key: VERB_KEY[pending.verb], verb: tr(`verb.${pending.verb}`) }))}`;
+          // The button of the planned action confirms it, as its key does.
+          setActions([pending.verb]);
         } else if (r) {
+          // Marked items: the keys act on them, so every action stays; otherwise only what the status allows.
+          setActions(marked.size ? ["install", "remove", "update"] : actionsFor(r.status));
           detail.title = ` ${icon("details")}  ${tr("inv.details")} `;
           detail.borderColor = theme.border;
           detailTitle.content = t`${fg(theme.textStrong)(r.item.name)}   ${dim(r.item.id)}`;
@@ -571,6 +616,7 @@ ${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText
           detailTitle.content = "";
           detailText.content = tr("inv.unsupported");
           detailFacts.content = "";
+          setActions([]);
         }
 
         if (message) {
@@ -637,17 +683,9 @@ ${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText
       } else if (name === "e") {
         legend = !legend;
       } else if (name === "s") {
-        // Cycles the status filter: all, actionable, installed, problems.
-        filter = FILTERS[(FILTERS.indexOf(filter) + 1) % FILTERS.length]!;
-        row = 0;
+        nextFilter();
       } else if (name === "a") {
-        // Marks every tool of the list that can still be installed; again, clears them.
-        const targets = shown(c).filter((r) => markable(r) && r.status !== "installed").map((r) => r.item.id);
-        const allMarked = targets.length > 0 && targets.every((id) => marked.has(id));
-        for (const id of targets) {
-          if (allMarked) marked.delete(id);
-          else marked.add(id);
-        }
+        markVisible();
       } else if (name === "space" || name === " ") {
         const r = shown(c)[row];
         if (r && markable(r)) {

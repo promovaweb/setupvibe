@@ -9,6 +9,10 @@
  * Spec 0042: the heading explains the inventory and the detected system,
  * the legend says what each status means, and an empty list says why.
  *
+ * Spec 0042, etapa 3: each row has the button of its action and See
+ * details; Mark visible is a button; the batch bar counts what each action
+ * reaches and runs it only over those items.
+ *
  * Keys, as in the TUI: `i` installs, `U` updates and `r` removes the marked
  * items, `a` marks the visible ones and `s` moves to the next status filter.
  */
@@ -32,9 +36,9 @@ import { InventoryGrid } from "./InventoryGrid.tsx";
 import { ItemDetail } from "./ItemDetail.tsx";
 import { InventoryIntro } from "./InventoryIntro.tsx";
 import { StatusLegend } from "./StatusLegend.tsx";
-import { emptyKey, FILTERS, isFilter, passes, type Filter } from "./model.ts";
+import { SelectionBar } from "./SelectionBar.tsx";
+import { allows, emptyKey, FILTERS, isFilter, markable, passes, type Filter, type Verb } from "./model.ts";
 
-type Verb = "install" | "update" | "remove";
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function InventoryPage() {
@@ -52,6 +56,10 @@ export function InventoryPage() {
   const visible = useMemo(() => scope.filter((item) => passes(item, filter)), [scope, filter]);
   const unsupported = !!data.data && !data.data.system && !categories.length;
   const open = all.find((item) => item.id === url.get("item"));
+  const markedItems = useMemo(() => all.filter((item) => marked.has(item.id)), [all, marked]);
+  /** The marked items an action reaches: the keys and the batch bar run it only over them. */
+  const reach = (verb: Verb) => markedItems.filter((item) => allows(verb, item)).map((item) => item.id);
+  const markVisible = () => setMarked(new Set([...marked, ...visible.filter(markable).map((item) => item.id)]));
 
   const act = (verb: Verb, ids: string[]) => {
     if (!ids.length) return;
@@ -63,10 +71,10 @@ export function InventoryPage() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || isTextTarget(event.target) || document.querySelector("dialog[open]")) return;
-      if (event.key === "i") act("install", [...marked]);
-      else if (event.key === "U") act("update", [...marked]);
-      else if (event.key === "r") act("remove", [...marked]);
-      else if (event.key === "a") setMarked(new Set(visible.map((item) => item.id)));
+      if (event.key === "i") act("install", reach("install"));
+      else if (event.key === "U") act("update", reach("update"));
+      else if (event.key === "r") act("remove", reach("remove"));
+      else if (event.key === "a") markVisible();
       else if (event.key === "s") url.set({ status: FILTERS[(FILTERS.indexOf(filter) + 1) % FILTERS.length]!, item: null }, { replace: true });
     };
     window.addEventListener("keydown", onKey);
@@ -87,36 +95,27 @@ export function InventoryPage() {
               <CategoryList categories={categories} current={category} />
               <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <FilterBar aside={t("inv.count", { n: visible.length })}>
-                  <Segmented
-                    label={t("inv.filter")}
-                    value={filter}
-                    onChange={(value) => url.set({ status: value === "all" ? null : value, item: null })}
-                    options={FILTERS.map((value) => ({ value, label: upper(t(`filter.${value}`)) }))}
-                  />
-                </FilterBar>
-                {marked.size ? (
-                  <div role="region" aria-label={t("inv.selection")} className="flex flex-wrap items-center gap-2 rounded-md border border-accent px-3 py-2">
-                    <p role="status" className="mr-auto text-sm font-medium">
-                      {t(marked.size === 1 ? "inv.markedOne" : "inv.markedMany", { n: marked.size })}
-                    </p>
-                    <Button variant="primary" onClick={() => act("install", [...marked])}>
-                      {t("btn.install")}
-                    </Button>
-                    <Button onClick={() => act("update", [...marked])}>{t("btn.update")}</Button>
-                    <Button variant="danger" onClick={() => act("remove", [...marked])}>
-                      {t("btn.remove")}
-                    </Button>
-                    <Button variant="ghost" onClick={() => setMarked(new Set())}>
-                      {t("inv.clear")}
-                    </Button>
+                  <Button onClick={markVisible} disabled={!visible.some(markable)} className="disabled:cursor-not-allowed disabled:opacity-50">
+                    {t("batch.markVisible")}
+                  </Button>
+                  {/* The four filters scroll inside their own box on a phone, so the page never scrolls sideways. */}
+                  <div className="max-w-full overflow-x-auto">
+                    <Segmented
+                      label={t("inv.filter")}
+                      value={filter}
+                      onChange={(value) => url.set({ status: value === "all" ? null : value, item: null })}
+                      options={FILTERS.map((value) => ({ value, label: upper(t(`filter.${value}`)) }))}
+                    />
                   </div>
-                ) : null}
+                </FilterBar>
+                {markedItems.length ? <SelectionBar marked={markedItems} onAction={act} onClear={() => setMarked(new Set())} /> : null}
                 {visible.length ? (
                   <InventoryGrid
                     items={visible}
                     activeId={open?.id}
                     href={(item: InventoryItem) => url.href({ item: item.id })}
                     selection={{ selected: marked, onChange: setMarked, rowLabel: (id) => t("inv.mark", { id }), allLabel: t("inv.markVisible") }}
+                    onAction={act}
                   />
                 ) : (
                   <EmptyNote

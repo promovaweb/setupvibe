@@ -117,6 +117,10 @@ máquina, com versões fixadas. `e` troca a lista pela legenda dos status, com a
 contagem de cada um. O detalhe explica o status do item e o método de
 instalação numa frase simples, e uma lista vazia diz por que está vazia.
 
+O painel de detalhes mostra só os botões das ações que o status do item
+permite, e os botões **Marcar visíveis** e **Filtro**, ao lado das contagens,
+fazem com o mouse o que `a` e `s` fazem.
+
 ![Inventário Linux filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/linux-inventario.png)
 
 Instalar e remover usam duas etapas. A primeira monta o plano com `--dry-run` e

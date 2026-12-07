@@ -4,6 +4,17 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.60] - 2026-12-07
+
+### Alterado
+
+- Inventário (spec 0042, etapa 3 de 5):
+  - Cada linha tem o botão da ação possível e Ver detalhes.
+  - Marcar visíveis e uma barra de lote com a contagem ("3 marcados"), Instalar (n), Remover (n), o motivo de cada botão desabilitado e Limpar seleção. Tudo passa pelo diálogo de operação.
+  - Filtros sem rolagem lateral no celular.
+  - Na TUI, o detalhe mostra só as ações permitidas para o item, com as teclas Marcar visíveis e Filtro.
+  - Web e TUI usam a mesma regra de ações (`actionsFor`).
+
 ## [v2.0.0-dev.59] - 2026-12-07
 
 ### Alterado

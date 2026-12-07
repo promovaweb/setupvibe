@@ -34,7 +34,7 @@ export default async function modules(journey: Journey): Promise<void> {
     const row = page.getByRole("grid", { name: "Itens" }).locator("tr[data-row]").first();
     const id = await row.getAttribute("data-row");
     await row.getByRole("checkbox").check();
-    await page.getByRole("region", { name: "Seleção" }).getByRole("button", { name: "Instalar" }).click();
+    await page.getByRole("region", { name: "Seleção" }).getByRole("button", { name: /^Instalar \(\d+\)$/ }).click();
     const dialog = page.getByRole("dialog", { name: `Instalar ${id}` });
     // In the isolated HOME `init` never ran, so the real command may refuse to plan: the dialog then shows its reason.
     const confirm = dialog.getByRole("button", { name: "Confirmar" });

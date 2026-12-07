@@ -145,7 +145,9 @@ disponível e outro gerenciador) e gráfico, do sistema, do init e indisponível
 quando a categoria tem itens com eles, cada um com a contagem. O detalhe
 acrescenta o que quer dizer o status do item e uma frase simples do método de
 instalação (mise, pacote do sistema, instalador oficial e os demais). Uma lista
-vazia diz por que está vazia e que `s` troca o filtro.
+vazia diz por que está vazia e que `s` troca o filtro. O detalhe mostra só os
+botões das ações que o status permite, e **Marcar visíveis** e **Filtro**, ao
+lado das contagens, fazem com o mouse o que `a` e `s` fazem.
 
 ![Inventário da edição Windows: categorias à esquerda, ferramentas e detalhes do item](../../../docs/images/tui/windows-inventario-categorias.png)
 

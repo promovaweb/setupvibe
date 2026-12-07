@@ -172,8 +172,12 @@ O filtro `s` reduz a lista a `todos`, `para instalar`, `instalados` ou
 O painel com foco tem a borda de destaque e a seleção dele ganha fundo tingido;
 `c`, `f` e `Tab` trocam o foco. O painel de detalhes mostra nome, id, descrição,
 versão fixada, versão instalada, método, status e o site do item, ou o caminho
-da outra cópia quando a ferramenta vem de outro gerenciador. Os botões
-**Instalar** e **Remover** ficam no painel de detalhes. Durante `i` ou `r`, o
+da outra cópia quando a ferramenta vem de outro gerenciador. O painel de detalhes
+mostra só os botões das ações que o status permite: **Instalar** para
+disponível, falhou e outro gerenciador, **Atualizar** para desatualizado,
+**Remover** para instalado, desatualizado e falhou; com itens marcados, os três
+ficam, porque as teclas agem sobre os marcados. Ao lado das contagens acima da
+lista, **Marcar visíveis** e **Filtro** fazem com o mouse o que `a` e `s` fazem. Durante `i` ou `r`, o
 mesmo painel vira o progresso da execução: barra com passos concluídos e total,
 segundos decorridos, os últimos passos com `✓` (ok), `✗` (falha) e `↷` (pulado),
 e a mensagem de erro de cada falha, lida do log da execução. Ao terminar, a

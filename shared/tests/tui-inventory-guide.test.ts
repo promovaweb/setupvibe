@@ -72,13 +72,15 @@ function fakeCli(handler: (argv: string[]) => { code: number; out: string }) {
 
 interface Harness {
   setup: TestRendererSetup;
+  /** argv of every command the screen ran, through the fake CLI. */
+  calls: string[][];
   frame: () => string;
   press: (key: string) => Promise<void>;
 }
 
 async function harness(width: number, height: number, selection: Array<{ id: string; version: string; status: string }> = []): Promise<Harness> {
   spyOn(detection, "detectSystem").mockReturnValue(DEBIAN);
-  fakeCli(() => ({ code: 0, out: "{}" }));
+  const calls = fakeCli(() => ({ code: 0, out: "{}" }));
   const dir = mkdtempSync(join(tmpdir(), "sv-inv-guide-"));
   process.env[HOME_VARIABLE] = dir;
   process.env.SETUPVIBE_LANG = "en";
@@ -99,6 +101,7 @@ async function harness(width: number, height: number, selection: Array<{ id: str
   await setup.renderOnce();
   return {
     setup,
+    calls,
     frame: () => setup.captureCharFrame(),
     press: async (key) => {
       setup.mockInput.pressKey(key);
@@ -150,6 +153,44 @@ describe("inventory: explanation and legend (spec 0042, etapa 2)", () => {
       const key = `method.${method}`;
       for (const language of ["pt-BR", "en"] as const) expect((generated as Record<string, Record<string, string>>)[language]![key]).toBe(tr(key as TextKey, {}, language));
     }
+  }, 30_000);
+});
+
+describe("inventory: buttons (spec 0042, etapa 3)", () => {
+  /** Column and line of a label in the frame. */
+  const where = (frame: string, label: RegExp): [number, number] => {
+    const lines = frame.split("\n");
+    const y = lines.findIndex((l) => label.test(l));
+    expect(y, `${label} not drawn`).toBeGreaterThanOrEqual(0);
+    return [lines[y]!.search(label) + 1, y];
+  };
+
+  // SPECSFY: SPEC-0042 AC-009 US-002 FR-004 NFR-001 NFR-003
+  test("AC-009 an installed item shows only Remove; Mark visible and Filter are buttons; the click asks for the plan as r does", async () => {
+    const h = await harness(200, 44, [{ id: "node", version: version("node"), status: "ok" }]);
+    await h.press("l");
+    const frame = h.frame();
+    expect(frame).toContain("Node.js");
+    expect(frame).toMatch(/r\s+Remove\b/);
+    expect(frame).not.toMatch(/i\s+Install\b/);
+    expect(frame).not.toMatch(/U\s+Update\b/);
+    // The key bar keeps a and s; the panel of the items has them as buttons too.
+    expect(frame).toMatch(/a\s+mark all/);
+    expect(frame).toMatch(/s\s+filter/);
+    expect(frame).toMatch(/a\s+Mark visible/);
+    expect(frame).toMatch(/s\s+Filter/);
+
+    await h.setup.mockMouse.click(...where(frame, /r\s+Remove\b/));
+    await h.setup.renderOnce();
+    await Bun.sleep(30);
+    expect(h.calls.some((argv) => argv.includes("remove") && argv.includes("node") && argv.includes("--dry-run"))).toBe(true);
+
+    // An outdated item offers Update and Remove, not Install.
+    const old = await harness(200, 44, [{ id: "node", version: "1.0.0", status: "ok" }]);
+    await old.press("l");
+    expect(old.frame()).toMatch(/U\s+Update\b/);
+    expect(old.frame()).toMatch(/r\s+Remove\b/);
+    expect(old.frame()).not.toMatch(/i\s+Install\b/);
   }, 30_000);
 });
 

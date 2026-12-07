@@ -171,8 +171,12 @@ shows `visible/total` when the filter is not `all`. The focused
 panel has the accent border and its selection gets a tinted background; `c`, `f`
 and `Tab` switch the focus. The detail panel shows name, id, description, pinned
 version, installed version, method, status and the item site, or the path of the
-other copy when the tool comes from another manager. The **Install** and
-**Remove** buttons sit in the detail panel. During `i` or `r`, the same panel
+other copy when the tool comes from another manager. The detail panel shows only
+the buttons of the actions the status allows: **Install** for available,
+failed and other manager, **Update** for outdated, **Remove** for installed,
+outdated and failed; with items marked, the three stay, because the keys act on
+the marked items. Next to the counts above the list, **Mark visible** and
+**Filter** do with the mouse what `a` and `s` do. During `i` or `r`, the same panel
 becomes the run progress: a bar with finished and total steps, elapsed seconds,
 the last steps with `✓` (ok), `✗` (failure) and `↷` (skipped), and the error
 message of each failure, read from the run log. When it ends, the border turns

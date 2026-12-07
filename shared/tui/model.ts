@@ -88,6 +88,24 @@ export function markable(row: InventoryRow): boolean {
   return !["unavailable", "system", "init"].includes(row.status);
 }
 
+/** An action of the Inventory over an item. */
+export type InventoryAction = "install" | "update" | "remove";
+
+/**
+ * Actions each status allows, in the order of the buttons (spec 0042,
+ * FR-004): available, failed and other manager can be installed; outdated
+ * can be updated; installed, outdated and failed can be removed. The web
+ * keeps the same rule in canInstall, canUpdate and canRemove of
+ * web/src/modules/inventory/model.ts, and a test compares both.
+ */
+export function actionsFor(status: string): InventoryAction[] {
+  const actions: InventoryAction[] = [];
+  if (["available", "failed", "other"].includes(status)) actions.push("install");
+  if (status === "outdated") actions.push("update");
+  if (["installed", "outdated", "failed"].includes(status)) actions.push("remove");
+  return actions;
+}
+
 export interface ChecklistEntry {
   label: string;
   ok: boolean;
