@@ -20,11 +20,13 @@
  * From 60rem the panel is the control room of the product (FR-002): beside
  * the name a signal line runs, and between the sentence and the terminal the
  * map of the modules takes the height that is left, the only part of the
- * panel that grows and shrinks with the window.
+ * panel that grows and shrinks with the window. The terminal types the
+ * command of the screen and ends on a blinking cursor (FR-003, Terminal.tsx).
  */
 import mark from "../../../../brand/logo/icon-dark.svg";
 import { useI18n } from "../../lib/i18n.tsx";
 import { ModuleMap } from "./ModuleMap.tsx";
+import { Terminal } from "./Terminal.tsx";
 import { pagePhoto, type PanelPhoto } from "../../features/auth/photos/index.ts";
 
 export type PanelVariant = "login" | "setup";
@@ -53,22 +55,7 @@ export function BrandPanel({ variant, photo = pagePhoto }: { variant: PanelVaria
       <ModuleMap className="hidden max-w-[26rem] lg:block" />
 
       <div className="hidden max-w-[26rem] flex-col lg:flex">
-        <pre aria-label={t("auth.terminal")} className="overflow-x-auto rounded-sm border border-veil-rule bg-veil-deep px-3 py-2.5 font-mono text-sm leading-relaxed text-veil-ink">
-          {variant === "setup" ? (
-            <>
-              <span className="text-veil-mark">$</span> setupvibe service status{"\n"}
-              <span className="text-veil-ink-2">{t("auth.terminalAccount")}</span>
-              {"   "}
-              {t("auth.terminalPending")} <span className="text-veil-mark">XXXXX-XXXXX</span>
-            </>
-          ) : (
-            <>
-              <span className="text-veil-ink-2"># {t("auth.terminalComment")}</span>
-              {"\n"}
-              <span className="text-veil-mark">$</span> setupvibe service reset-pin
-            </>
-          )}
-        </pre>
+        <Terminal variant={variant} />
       </div>
 
       <PhotoCredit photo={photo} className="hidden lg:block" />

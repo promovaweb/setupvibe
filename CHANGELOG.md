@@ -4,6 +4,12 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.59] - 2026-12-07
+
+### Alterado
+
+- Telas de entrada (spec 0041, etapa 4 de 7): o terminal do painel digita o comando caractere a caractere. Em `/setup` digita `setupvibe service status`, com a resposta e um novo prompt; em `/login`, `setupvibe service reset-pin`. Termina num cursor de bloco piscando. O texto inteiro está no HTML, e o movimento reduzido mostra tudo parado.
+
 ## [v2.0.0-dev.58] - 2026-12-07
 
 ### Alterado

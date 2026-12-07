@@ -126,7 +126,7 @@ test("AC-005: a pulse travels each link of the map in its turn, by transform and
 });
 
 // SPECSFY: SPEC-0041 AC-006 US-002 FR-003
-test.todo("AC-006: on the first run the terminal types setupvibe service status and answers the code format", async () => {
+test("AC-006: on the first run the terminal types setupvibe service status and answers the code format", async () => {
   await openSetup();
   const terminal = panel().querySelector("[data-terminal]")!;
   expect(terminal.textContent).toContain("$ setupvibe service status");
@@ -138,7 +138,7 @@ test.todo("AC-006: on the first run the terminal types setupvibe service status 
 });
 
 // SPECSFY: SPEC-0041 AC-007 US-001 FR-003
-test.todo("AC-007: on the login the terminal types setupvibe service reset-pin under the comment that says why", async () => {
+test("AC-007: on the login the terminal types setupvibe service reset-pin under the comment that says why", async () => {
   await openLogin();
   const terminal = panel().querySelector("[data-terminal]")!;
   expect(terminal.textContent).toContain("# esqueceu o PIN?");
@@ -148,7 +148,7 @@ test.todo("AC-007: on the login the terminal types setupvibe service reset-pin u
 });
 
 // SPECSFY: SPEC-0041 AC-008 US-003 FR-003 NFR-002
-test.todo("AC-008: the whole command is in the page from the start and the typing is only a reveal", async () => {
+test("AC-008: the whole command is in the page from the start and the typing is only a reveal", async () => {
   await openLogin();
   const terminal = panel().querySelector("[data-terminal]")!;
   expect(terminal.getAttribute("aria-label")).toBe("Terminal da máquina");
