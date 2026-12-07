@@ -1,0 +1,30 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen: split sign-in and first run",
+  "theme": "brand: SetupVibe (custom)",
+  "axes": "tinted-cool/geometric-sans/deep-cyan",
+  "hero": "none (app scope)",
+  "nav": "none (screens outside the shell)",
+  "footer": "none",
+  "imagery": "Unsplash photographs under a brand veil, embedded",
+  "photos": [
+   "unsplash:M5tzZtFCOfs",
+   "unsplash:eVWWr6nmDf8",
+   "unsplash:dyUp7WPu5q4",
+   "unsplash:vE5AKQRUs7c"
+  ],
+  "entry": "/login, /setup",
+  "fingerprint": "split 5fr/6fr, veil panel with terminal block, six PIN boxes, three-step rail",
+  "sections": [
+   "brand panel",
+   "form"
+  ],
+  "signature": "the six PIN boxes beside the terminal line",
+  "waived": [],
+  "prompt": "sign-in and first run of a server console web panel, PIN entry",
+  "date": "2026-12-07"
+ }
+]

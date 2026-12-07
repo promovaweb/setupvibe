@@ -1,16 +1,16 @@
 /**
  * Settings of the service (spec 0030, US-003 and US-004): the view without
- * secrets, the API and Docker switches, the audited PATCH, and the password
- * change.
+ * secrets, the API and Docker switches, the audited PATCH, and the change of
+ * the secret: the 6-digit PIN since spec 0039 (POST /api/v1/settings/pin).
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Collector, setDockerAccess, dockerAccessEnabled } from "../service/collector";
 import { SystemSource } from "../service/sources/system";
-import { validatePassword } from "../service/auth/passwords";
+import { validateNewPin } from "../service/auth/pins";
 import { FakeClock, fakeCpus, fakeProc, fakeStatfs, startFakeEngine } from "./fixtures/service-fakes";
-import { call, createAccount, login, PASSWORD, persistedText, startAuthService, tempHome, type TestService } from "./fixtures/service-auth";
+import { call, createAccount, login, PIN, persistedText, startAuthService, tempHome, type TestService } from "./fixtures/service-auth";
 
 let env: ReturnType<typeof tempHome>;
 let service: TestService | undefined;
@@ -25,10 +25,11 @@ afterEach(async () => {
   env.restore();
 });
 
-const hashOf = (s: TestService) => (s.handle.db.query("SELECT password_hash FROM account").get() as { password_hash: string }).password_hash;
+const hashOf = (s: TestService) => (s.handle.db.query("SELECT pin_hash FROM account").get() as { pin_hash: string }).pin_hash;
 
 describe("settings", () => {
   // SPECSFY: SPEC-0030 AC-010 US-003 FR-006 NFR-001
+  // SPECSFY: SPEC-0039 AC-005 FR-003 NFR-001
   test("settings lista permissões e prefixo sem segredos", async () => {
     service = await startAuthService({ auth: { dockerSocket: join(env.home, "missing.sock") } });
     const cookie = await createAccount(service);
@@ -37,10 +38,11 @@ describe("settings", () => {
     const reply = await call(service.base, "GET", "/api/v1/settings", { cookie });
     expect(reply.status).toBe(200);
     const data = reply.json.data;
-    expect(data).toMatchObject({ username: "luiz", apiEnabled: true, dockerEnabled: false, docker: { socketAccessible: false } });
+    expect(data.username).toBeUndefined();
+    expect(data).toMatchObject({ apiEnabled: true, dockerEnabled: false, docker: { socketAccessible: false } });
     expect(data.apiKey).toMatchObject({ exists: true, prefix: key.slice(0, 8), lastUsedAt: null });
     expect(typeof data.apiKey.createdAt).toBe("string");
-    for (const leak of [key, key.slice(8), PASSWORD, "password", "digest", "token", "hash"]) expect(reply.text).not.toContain(leak);
+    for (const leak of [key, key.slice(8), PIN, "password", "pin_hash", "digest", "token", "hash"]) expect(reply.text).not.toContain(leak);
     const withKey = await call(service.base, "GET", "/api/v1/settings", { headers: { Authorization: `Bearer ${key}` } });
     expect(withKey.status).toBe(403);
     expect(withKey.json.error.code).toBe("session_required");
@@ -61,7 +63,7 @@ describe("settings", () => {
     expect(refused.json.error.code).toBe("api_disabled");
     const bySession = await call(service.base, "GET", "/api/v1/test/echo", { cookie });
     expect(bySession.status).toBe(200);
-    expect(bySession.json.data.principal).toMatchObject({ kind: "session", username: "luiz" });
+    expect(bySession.json.data.principal).toEqual({ kind: "session", sessionId: expect.any(Number) });
     await call(service.base, "PATCH", "/api/v1/settings", { cookie, body: { apiEnabled: true } });
     const back = await call(service.base, "GET", "/api/v1/test/echo", { headers: bearer });
     expect(back.status).toBe(200);
@@ -139,62 +141,65 @@ describe("settings", () => {
   });
 
   // SPECSFY: SPEC-0030 AC-014 US-004 FR-008 FR-011 NFR-001
-  test("troca de senha revoga as outras sessões", async () => {
+  // SPECSFY: SPEC-0039 AC-010 US-004 FR-004 NFR-001
+  test("troca de PIN revoga as outras sessões", async () => {
     service = await startAuthService();
     const first = await createAccount(service);
     const second = await login(service);
     const before = hashOf(service);
-    const newPassword = "outra-senha-bem-longa";
-    const reply = await call(service.base, "POST", "/api/v1/settings/password", { cookie: first, body: { currentPassword: PASSWORD, newPassword } });
+    const newPassword = "205817";
+    const reply = await call(service.base, "POST", "/api/v1/settings/pin", { cookie: first, body: { currentPin: PIN, newPin: newPassword } });
     expect(reply.status).toBe(200);
     expect(reply.json.data).toEqual({ sessionsRevoked: 1 });
-    for (const leak of [PASSWORD, newPassword, "$argon2id"]) expect(reply.text).not.toContain(leak);
+    for (const leak of [PIN, newPassword, "$argon2id"]) expect(reply.text).not.toContain(leak);
     expect(hashOf(service)).not.toBe(before);
-    expect((service.handle.db.query("SELECT password_changed_at AS t, created_at AS c FROM account").get() as { t: string }).t).toBeTruthy();
+    expect((service.handle.db.query("SELECT pin_changed_at AS t, created_at AS c FROM account").get() as { t: string }).t).toBeTruthy();
     expect((await call(service.base, "GET", "/api/v1/settings", { cookie: second })).status).toBe(401);
     expect((await call(service.base, "GET", "/api/v1/settings", { cookie: first })).status).toBe(200);
     const persisted = persistedText(service);
-    expect(persisted).toContain("password_changed");
+    expect(persisted).toContain("pin_changed");
     expect(persisted).not.toContain(newPassword);
-    expect(persisted).not.toContain(PASSWORD);
+    expect(persisted).not.toContain(PIN);
     expect(await login(service, newPassword)).toStartWith("setupvibe_session=");
   });
 
   // SPECSFY: SPEC-0030 AC-015 US-004 FR-008 NFR-002
-  test("senha atual errada dá 403 e conta no limite", async () => {
+  // SPECSFY: SPEC-0039 AC-010 US-004 FR-004 FR-005
+  test("PIN atual errado dá 403 e conta no limite", async () => {
     service = await startAuthService();
     const cookie = await createAccount(service);
     await login(service);
     const before = hashOf(service);
     for (let i = 0; i < 5; i++) {
-      const r = await call(service.base, "POST", "/api/v1/settings/password", { cookie, body: { currentPassword: "nao-e-a-senha-1", newPassword: "outra-senha-bem-longa" } });
+      const r = await call(service.base, "POST", "/api/v1/settings/pin", { cookie, body: { currentPin: "730418", newPin: "205817" } });
       expect(r.status).toBe(403);
-      expect(r.json.error.code).toBe("invalid_current_password");
+      expect(r.json.error.code).toBe("invalid_current_pin");
     }
     expect(hashOf(service)).toBe(before);
     expect((service.handle.db.query("SELECT COUNT(*) AS n FROM sessions").get() as { n: number }).n).toBe(2);
-    const limited = await call(service.base, "POST", "/api/v1/settings/password", { cookie, body: { currentPassword: PASSWORD, newPassword: "outra-senha-bem-longa" } });
+    const limited = await call(service.base, "POST", "/api/v1/settings/pin", { cookie, body: { currentPin: PIN, newPin: "205817" } });
     expect(limited.status).toBe(429);
-    const loginLimited = await call(service.base, "POST", "/api/v1/auth/login", { body: { username: "luiz", password: PASSWORD } });
+    const loginLimited = await call(service.base, "POST", "/api/v1/auth/login", { body: { pin: PIN } });
     expect(loginLimited.status).toBe(429);
     expect(hashOf(service)).toBe(before);
   });
 
   // SPECSFY: SPEC-0030 AC-016 US-004 FR-008 NFR-001
-  test("nova senha curta, longa ou igual dá 400", async () => {
-    expect(validatePassword("x".repeat(11))).toBe("too_short");
-    expect(validatePassword("x".repeat(12))).toBeUndefined();
-    expect(validatePassword("x".repeat(256))).toBeUndefined();
-    expect(validatePassword("x".repeat(257))).toBe("too_long");
+  // SPECSFY: SPEC-0039 AC-010 US-004 FR-004 FR-002
+  test("novo PIN curto, longo, fraco ou igual dá 400", async () => {
+    expect(validateNewPin("48291")).toBe("invalid_pin");
+    expect(validateNewPin("205817")).toBeUndefined();
+    expect(validateNewPin("4829150")).toBe("invalid_pin");
+    expect(validateNewPin("987654")).toBe("weak_pin");
     service = await startAuthService();
     const cookie = await createAccount(service);
     const before = hashOf(service);
-    const cases: Array<[string, string]> = [["x".repeat(11), "too_short"], ["x".repeat(257), "too_long"], [PASSWORD, "same_as_current"]];
-    for (const [newPassword, code] of cases) {
-      const r = await call(service.base, "POST", "/api/v1/settings/password", { cookie, body: { currentPassword: PASSWORD, newPassword } });
+    const cases: Array<[string, string, string]> = [["48291", "invalid_pin", "invalid_pin"], ["4829150", "invalid_pin", "invalid_pin"], ["987654", "weak_pin", "weak_pin"], [PIN, "same_as_current", "validation"]];
+    for (const [newPassword, field, code] of cases) {
+      const r = await call(service.base, "POST", "/api/v1/settings/pin", { cookie, body: { currentPin: PIN, newPin: newPassword } });
       expect(r.status).toBe(400);
-      expect(r.json.error.code).toBe("validation");
-      expect(r.json.error.fields).toEqual({ newPassword: code });
+      expect(r.json.error.code).toBe(code);
+      expect(r.json.error.fields).toEqual({ newPin: field });
       expect(r.text).not.toContain(newPassword);
     }
     expect(hashOf(service)).toBe(before);

@@ -11,7 +11,8 @@
  * Contract for specs 0031, 0032 and 0033:
  * - `apiEnabled()` and `dockerAccessEnabled()` read the permissions of the
  *   running service (false before the account exists);
- * - `currentPrincipal(request)` returns `{ kind: "session", username }` or
+ * - `currentPrincipal(request)` returns `{ kind: "session" }` (no username
+ *   since spec 0039) or
  *   `{ kind: "key" }` for a valid credential, or undefined;
  * - routes registered with auth `session-or-key` accept the API key, and get
  *   403 `api_disabled` while the API is off; the handler finds the
@@ -31,7 +32,6 @@ import { probeDockerSocket, registerSettingsRoutes, socketAccess } from "./route
 import { registerSetupRoutes } from "./routes-setup.ts";
 import { accountExists, getPermissions, getSetting, pruneAuth, setSetting } from "./store.ts";
 import { formatSetupCode, newSetupCode } from "./tokens.ts";
-import type { Principal } from "./types.ts";
 
 export type { Principal, SettingsView, SessionView, SessionState } from "./types.ts";
 export { SESSION_COOKIE } from "./guard.ts";
@@ -94,7 +94,7 @@ export function installAuth(options: InstallAuthOptions): AuthHandle {
     }
     setupCode = formatSetupCode(code);
     (options.announce ?? ((line: string) => process.stdout.write(`${line}\n`)))(
-      `SetupVibe setup code: ${setupCode}  (open the web interface and type it to create the account)`,
+      `SetupVibe setup code: ${setupCode}  (open the web interface, type it and choose the 6-digit PIN)`,
     );
     state.log?.write({ event: "auth", source: "auth", name: "setup_pending", message: "No account yet: the setup code is shown on the terminal of the machine." });
   }
@@ -177,10 +177,10 @@ export function dockerAccessEnabled(): boolean {
  * Principal of a request, without renewing the session: a valid session or
  * a valid API key with the API on. Undefined otherwise.
  */
-export function currentPrincipal(request: Request): { kind: "session"; username: string } | { kind: "key" } | undefined {
+export function currentPrincipal(request: Request): { kind: "session" } | { kind: "key" } | undefined {
   if (!runtime || !accountExists(runtime.db)) return undefined;
   const authorization = request.headers.get("authorization");
   if (authorization !== null) return resolveKey(runtime, authorization) && getPermissions(runtime.db).apiEnabled ? { kind: "key" } : undefined;
   const session = resolveSession(runtime, request, false);
-  return "principal" in session ? { kind: "session", username: (session.principal as Extract<Principal, { kind: "session" }>).username } : undefined;
+  return "principal" in session ? { kind: "session" } : undefined;
 }

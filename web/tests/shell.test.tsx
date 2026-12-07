@@ -125,3 +125,24 @@ test("AC-009: the light and dark tokens keep 4.5:1 between text and background",
     }
   }
 });
+
+// SPECSFY: SPEC-0039 AC-030 US-002 FR-003 NFR-001
+test("AC-030: the account menu is labelled Conta and shows no username, even if an old service sends one", async () => {
+  const w = world();
+  const ui = mount("/", w);
+  // A service from before spec 0039 would still send the username: the top bar ignores it.
+  const fake = (globalThis as any).fetch;
+  (globalThis as any).fetch = async (input: string | URL | Request, init: RequestInit = {}) => {
+    const answer: Response = await fake(input, init);
+    if (new URL(String(input), location.origin).pathname !== "/api/v1/auth/session") return answer;
+    const body = await answer.json();
+    return new Response(JSON.stringify({ ...body, data: { ...body.data, username: "luiz" } }), { status: answer.status, headers: { "Content-Type": "application/json" } });
+  };
+  const banner = within(await ui.findByRole("banner"));
+  const account = await banner.findByRole("button", { name: "Conta" });
+  expect(account.textContent).toContain("Conta");
+  expect(banner.queryByText("luiz")).toBeNull();
+  fireEvent.click(account);
+  expect(await ui.findByRole("menuitem", { name: "Sair" })).toBeTruthy();
+  expect(document.body.textContent).not.toContain("luiz");
+});

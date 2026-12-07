@@ -3,6 +3,9 @@
  * nav: sidebar of up to eleven modules under a top bar · signature: the pulse, live gauges over their own history · states: loading, empty, error, full
  * axes: tinted-cool/geometric-sans/deep-cyan · posture: Restrained · modes: light+dark · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, a sidebar console is the expected shell; kept because the TUI has the same eleven numbered modules and the keys must match */
+/* Hallmark · redesign: full · scope: app · screens: /login and /setup (spec 0037) · split: brand panel with an Unsplash photograph under a veil, form column of 420px · signature: the six PIN boxes · photos: Taylor Vick, Manuel Luikenga, Kirill Sh, Albert Stoynov, User_Pascal (Unsplash), credited on the panel */
+/* Hallmark · dropped username, password, _r_5_ · the 6-digit PIN of spec 0039 replaces the username and password fields of /login and /setup */
+/* Hallmark · finish-review: subagent (fix) · 8 findings · 6 resolved (reset-pin hint on phones, credit on its own line, PIN boxes fill the column, no idle gap, blurred photo dropped, panel sentence one step down) · 2 answered (lower-case field messages are the house rule and PIN is an acronym; the off Switch look belongs to components/ui, sent to its owner) · gap: none */
 @import "tailwindcss";
 
 /*
@@ -28,6 +31,15 @@
   --color-warn: #92400E;
   --color-error: #B91C1C;
   --color-scrim: #001117;
+  /* Brand panel of /login and /setup (spec 0037): dark in both modes, so the
+   * veil over the photograph and its texts never change with the theme.
+   * Neutrals of brand/colors/palette.json and the cyan of brand/logo. */
+  --color-veil: #001117;
+  --color-veil-deep: #000A0E;
+  --color-veil-ink: #F2F8F9;
+  --color-veil-ink-2: #B2C6CE;
+  --color-veil-rule: #2D4C58;
+  --color-veil-mark: #00B4FC;
 
   --font-*: initial;
   --font-display: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
@@ -193,4 +205,41 @@
   background: var(--color-paper-3);
   border-radius: var(--radius-sm);
   animation: sv-pulse 1.6s var(--ease-in-out) infinite;
+}
+
+/*
+ * Split screens of the login and the first run (spec 0037). The veil keeps
+ * the panel texts at AA over any of the photographs: from 80% of the darkest
+ * neutral, white under it still reads ink-2 at more than 5:1. Only the top of
+ * the wide panel, where the mark and the name sit as large text (3:1), opens
+ * to 62% so the photograph shows. Nothing here
+ * moves under reduced motion.
+ */
+@utility auth-veil {
+  background: color-mix(in oklab, var(--color-veil) 82%, transparent);
+  @media (width >= 60rem) {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--color-veil) 62%, transparent) 0%, color-mix(in oklab, var(--color-veil) 80%, transparent) 32%, color-mix(in oklab, var(--color-veil) 84%, transparent) 60%, color-mix(in oklab, var(--color-veil) 92%, transparent) 100%);
+  }
+}
+@utility auth-photo {
+  filter: saturate(0.7);
+}
+@keyframes sv-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@utility pin-caret {
+  animation: sv-caret 1.1s steps(1) infinite;
+}
+@utility hold-bar {
+  transition: transform 1s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-caret {
+    animation: none;
+  }
+  .hold-bar {
+    transition: none;
+  }
 }

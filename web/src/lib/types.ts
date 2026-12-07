@@ -1,6 +1,7 @@
 /**
  * Data the web reads from the service API. The shapes mirror the contracts of
- * spec 0030 (account, session, settings) and spec 0031 (system, modules,
+ * spec 0030 (account, session, settings; since spec 0039 the account has a
+ * 6-digit PIN and no username) and spec 0031 (system, modules,
  * stats, operations, live topics). Fields are only added by the API, so every
  * optional field here is one a contract leaves open.
  */
@@ -8,7 +9,6 @@
 /** `GET /api/v1/auth/session`. */
 export interface SessionState {
   authenticated: boolean;
-  username?: string;
   setupRequired: boolean;
   apiEnabled: boolean;
   dockerEnabled: boolean;
@@ -24,7 +24,6 @@ export interface SecretInfo {
 
 /** `GET` and `PATCH /api/v1/settings`. */
 export interface SettingsView {
-  username: string;
   apiEnabled: boolean;
   dockerEnabled: boolean;
   docker?: { socketAccessible: boolean; hint?: string };
@@ -66,8 +65,19 @@ export interface SystemInfo {
   tui?: { language?: string; theme?: string };
   /** The binary, as the About screen shows it. */
   binary?: { executable: string; runtime: string; platform: string; data_dir: string };
-  /** Update state from the cache of the update check. */
-  update?: { current: string; latest: string | null; updateAvailable: boolean; source: "network" | "cache" | "offline" | "unknown" };
+  /** Update state from the cache of the update check, and the executable on disk (spec 0038). */
+  update?: {
+    current: string;
+    latest: string | null;
+    updateAvailable: boolean;
+    source: "network" | "cache" | "offline" | "unknown";
+    /** Release notes of the published version. */
+    changelog?: string | null;
+    /** One-line installer that updates the binary. */
+    installCommand?: string;
+    /** Version of the executable on disk and the restart it asks for; null when unknown. */
+    installed?: { version: string; restartRequired: boolean; restartCommand: string; restartMode: "systemd" | "manual" } | null;
+  };
 }
 
 /** One entry of `GET /api/v1/modules`, in the order of the TUI. */

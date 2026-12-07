@@ -12,7 +12,7 @@ export function SetupPage() {
   const { t } = useI18n();
   const { refresh, setNotice } = useApp();
   return (
-    <AuthLayout title={t("setup.title")} lead={t("setup.lead")}>
+    <AuthLayout title={t("setup.title")} lead={t("setup.lead")} variant="setup">
       <SetupForm
         onCreated={() => void refresh()}
         onTaken={() => {

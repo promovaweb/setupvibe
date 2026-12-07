@@ -248,12 +248,12 @@ exec $SHELL -l
 
 ## Acesso ao serviço
 
-**Sintoma.** O serviço pede um código de configuração (API: 409 `setup_required`) ou a entrada falha e chega a HTTP 429 (5 falhas em 15 min).
+**Sintoma.** O serviço pede um código de configuração (API: 409 `setup_required`) ou a entrada falha e chega a HTTP 429 (5 falhas em 15 min) ou HTTP 423 `login_locked` (20 PINs errados em uma hora).
 
-**Comando.** Sem conta, o código está no terminal; com conta, redefina a senha
-como o usuário do serviço (as sessões terminam, o resto fica):
+**Comando.** Sem conta, o código está no terminal; com conta, redefina o PIN
+como o usuário do serviço (as sessões terminam, a entrada destrava, o resto fica):
 
 ```bash
 {{bin}} service status --json | jq -r .data.setupCode
-{{bin}} service reset-password
+{{bin}} service reset-pin
 ```

@@ -20,6 +20,7 @@ and the `SETUPVIBE_` prefix with the core.
 | `logs/<date>-<command>.log` | one NDJSON event per line, with masked secrets | every command that runs a plan |
 | `backups/` | copy of a file before the first change | `shell apply`, `migrate` |
 | `state/update-check.json` | six-hour cache of the version check | a run that announces a new version |
+| `state/service-runtime.json` | PID, version, executable and edition of the running service, for the restart notice of the TUI Service module | `service run` when it starts |
 | `shell/` | aliases, `aliases-agents.sh` and `tmux.conf` loaded by the shell | `shell apply` |
 | `tmp/` | temporary download of an install method | `installer` and `archive` methods |
 
@@ -190,9 +191,7 @@ permissions do not appear in `config list` and do not change with
 
 On the first start without an account, the service creates a setup code of 10
 characters in two groups (`K7Q2M-9XH4P`) and shows it once on standard output;
-`{{bin}} service status` repeats the code while the account does not exist. The
-account creation screen asks for that code, the username (3 to 32 characters in
-`[a-z0-9._-]`), the password (12 to 256 characters) and both permissions. The
+`{{bin}} service status` repeats the code while the account does not exist. The account creation screen asks for that code, a PIN of exactly 6 digits and both permissions; the account has no username. A weak PIN is refused: six equal digits, ascending or descending runs (`123456`, `654321`, `012345`) and common PINs (`121212`, `112233`). The
 code never appears in an HTTP answer or in the log, and it is gone once the
 account exists.
 
@@ -201,9 +200,32 @@ account exists.
 | `apiEnabled` | off until the account exists | account creation and the web settings (`PATCH /api/v1/settings`) | on, the API accepts `Authorization: Bearer svk_...`; off, every call with the key gets 403 `api_disabled` and the web keeps working through the session. |
 | `dockerEnabled` | off until the account exists | account creation and the web settings | on, the collector and the Docker routes use the socket from the next cycle; off, the socket gets no connection at all. |
 
-What the database keeps: the argon2id hash of the password, the SHA-256 digest
-of each session and of the API key, the 8-character key prefix and the access
-events (`auth_events`, 30 days). The password, the session token and the full
-key are never stored. A session lasts 7 days without use and 30 days at most,
-in the `setupvibe_session` cookie (`HttpOnly`, `SameSite=Strict`). Forgotten
-password: `{{bin}} service reset-password`, on the terminal of the machine.
+What the database keeps: the argon2id hash of the PIN, the SHA-256 digest of each session and of the API key, the 8-character key prefix and the access events (`auth_events`, 30 days). The PIN, the session token and the full key are never stored. A session lasts 7 days without use and 30 days at most, in the `setupvibe_session` cookie (`HttpOnly`, `SameSite=Strict`).
+
+Two limits protect the PIN. Five failures from the same address in 15 minutes lead to HTTP 429 `too_many_attempts`. Twenty wrong PINs in one hour, adding every address, lock the entry for everybody for 15 minutes: the login and the PIN change answer HTTP 423 `login_locked`, with `Retry-After`, and the `login_locked` event goes to the log and to `auth_events`. With both limits, going through the million PINs takes years. `{{bin}} service status` shows the lock. Forgotten PIN or locked entry: `{{bin}} service reset-pin`, on the terminal of the machine, sets a new PIN, ends the sessions and unlocks the entry.
+
+When upgrading from a version with username and password, migration 0004 of `service.db` deletes the password and the sessions and takes the service back to the first run: a new setup code appears on the terminal and in `{{bin}} service status`, and the creation screen asks for the PIN. The API key, the MCP URL, the permissions and the statistics stay.
+
+## Update notice on the web
+
+Every web screen after sign-in shows a strip at the top when an update needs
+something from you. The strip never appears on the sign-in screen nor on the
+account creation, and without network (`source: "offline"`) nothing appears.
+
+| Moment | What the strip shows | What to do |
+| --- | --- | --- |
+| New version published | "New version X available", the changelog link and the installer | copy it and run it in a terminal: `curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh \| sh` |
+| New binary on disk, service on the old version | "SetupVibe X installed; restart the service to use the new version" and the restart command | with the unit, `sudo systemctl restart setupvibe`; without it, stop `{{bin}} service run` (Ctrl+C) and start it again |
+| Service restarted, old tab | "The interface was updated to X" and the Reload button | reload the page when no form is open |
+
+The first two strips have "Dismiss notice": the choice stays in the browser,
+per version, and the strip comes back when another version is out. The web
+never restarts the service nor reloads the page by itself.
+
+The service reads the version of its own executable once a minute: it checks
+the file and runs `<binary> --version`, with a 3 s limit, only when the file
+changed. The API exposes the result in `GET /api/v1/system`, in the
+`update.installed` field (`version`, `restartRequired`, `restartCommand`
+and `restartMode`), next to `update.changelog` and `update.installCommand`.
+The Service module of the TUI shows the same restart notice, reading
+`state/service-runtime.json`.

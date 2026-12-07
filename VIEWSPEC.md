@@ -104,3 +104,5 @@ Paleta de `brand/colors/palette.json`. Os papéis ficam no `@theme` de
 - 2026-12-06 `@pessoa` "use o /hallmark para design" e "use Fable para design". → {#v001}
 - 2026-12-06 `@pessoa` Paridade entre TUI e web em toda edição. → {#v003}
 - 2026-12-06 `@agente` A política `style-src 'self'` recusa bibliotecas que injetam estilo (Radix com trava de rolagem, Sonner); as primitives são nativas. → {#k002}
+- 2026-12-06 `@pessoa` "Vamos melhorar o login, está muito feio": entrada e primeira execução em tela dividida, painel de marca com foto do Unsplash relacionada ao produto e formulário à direita; a foto vem embutida no binário e o véu sobre ela é a única exceção a superfícies planas (spec 0037). → {#f001} {#d003}
+- 2026-12-06 `@pessoa` A entrada passa a ser por PIN de 6 dígitos em seis caixas sobre um único campo acessível (spec 0039, desenho na spec 0037). → {#a003} {#w002}

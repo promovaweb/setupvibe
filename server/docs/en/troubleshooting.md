@@ -379,27 +379,22 @@ exec $SHELL -l
 **Exit code.** 0 when the block is reapplied; 10 (`PARTIAL`) when a plan step
 fails.
 
-## Forgotten service password
+## Forgotten service PIN or locked entry
 
-**Symptom.** The service sign-in screen answers `Wrong username or
-password.` and, after 5 attempts from the same address in 15 minutes, `Too
-many failed attempts from this address` (HTTP 429).
+**Symptom.** The service sign-in screen answers `Wrong PIN.`; after 5 attempts from the same address in 15 minutes, `Too many failed attempts from this address` (HTTP 429); after 20 wrong PINs in one hour from any address, `login_locked` (HTTP 423) for everybody.
 
-**Cause.** The password does not match, or the attempt limit was reached. The
-limit counts login, setup code and current password failures together, and
-frees the address once the oldest failure leaves the 15-minute window.
+**Cause.** The PIN does not match, or one of the limits was reached. The address limit counts login, setup code and current PIN failures together, and frees the address once the oldest failure leaves the 15-minute window. The global lock lasts 15 minutes and shows in `{{bin}} service status` (the `Entry` line, the `loginLock` field).
 
 **Command.** On the terminal of the machine, as the user that runs the service
-(root on the Server edition), set a new password. Every session ends;
-statistics, settings and the API key stay:
+(root on the Server edition), set a new 6-digit PIN. Every session ends and the entry unlocks; statistics, settings, the API key and the MCP URL stay:
 
 ```bash
-{{bin}} service reset-password
-printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin
+{{bin}} service reset-pin
+printf '%s\n' "$NOVO_PIN" | {{bin}} service reset-pin --pin-stdin
 ```
 
 **Exit code.** 6 (`NOT_FOUND`) without an account, 2 (`USAGE`) without a
-terminal and without `--password-stdin` or with different passwords, 7
+terminal and without `--pin-stdin`, with different PINs, a PIN without 6 digits or a weak PIN, 7
 (`PERMISSION`) when `service.db` is not writable.
 
 ## Service setup code

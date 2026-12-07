@@ -19,7 +19,9 @@ import { currentTheme } from "../core/tui/theme.ts";
 import { serviceScreen, setServiceRunner, type ServiceRunner } from "../tui/service.ts";
 
 const KEY = "svk_3f9a1c7e5b2d4f6a8c0e1b3d5f7a9c2e4b6d8f0a";
-const PASSWORD = "novasenhaforte99";
+/** New PIN typed on the screen (spec 0039): six digits, not weak. */
+const PIN = "205817";
+const WEAK_MESSAGE = "This PIN is too easy to guess: avoid six equal digits, runs like 123456 or 654321 and common PINs. Nothing changed.";
 
 interface Run {
   args: string[];
@@ -32,6 +34,7 @@ function fakeService(runs: Run[]): ServiceRunner {
     const command = args.join(" ");
     if (command === "service status --json") return { unit: { installed: true, active: true, enabled: true }, running: { pid: 4242 }, address: { host: "0.0.0.0", port: 7373 }, setupRequired: false };
     if (command === "service url --json") return { address: { host: "0.0.0.0", port: 7373 }, urls: [{ url: "http://100.64.0.1:7373", interface: "tailscale0", tailscale: true }] };
+    if (command === "service reset-pin --pin-stdin" && stdin === "123456") throw new Error(WEAK_MESSAGE);
     if (command === "service api-key create --json") return { key: KEY, prefix: KEY.slice(0, 12), createdAt: "2026-12-06T12:00:00.000Z" };
     return {};
   };
@@ -120,16 +123,53 @@ describe("TUI Service module", () => {
   });
 
   // SPECSFY: SPEC-0033 AC-020 US-007 FR-016 NFR-001
-  test("AC-020: p sends the new password by standard input, never on the command line", async () => {
+  // SPECSFY: SPEC-0039 AC-016 US-004 FR-011 NFR-001
+  test("AC-016: p sends the new PIN to reset-pin --pin-stdin by standard input, never on the command line", async () => {
     await press("p");
-    await type(PASSWORD);
+    expect(frame()).toContain("Novo PIN");
+    await type(PIN);
     await press("return");
-    await type(PASSWORD);
+    await type(PIN);
+    await press("return");
+    expect(frame()).toContain("service reset-pin --pin-stdin");
+    await press("s");
+    const reset = runs.find((run) => run.args.join(" ") === "service reset-pin --pin-stdin");
+    expect(reset?.stdin).toBe(PIN);
+    expect(runs.some((run) => run.args.includes("reset-password"))).toBe(false);
+    expect(runs.flatMap((run) => run.args).join(" ")).not.toContain(PIN);
+    expect(frame()).not.toContain(PIN);
+    expect(frame()).toContain("PIN alterado");
+    await press("return");
+  });
+
+  // SPECSFY: SPEC-0039 AC-027 US-004 FR-011 FR-002
+  test("AC-027: a PIN without exactly 6 digits stays on the screen with the rule and runs nothing", async () => {
+    const before = runs.length;
+    await press("p");
+    await type("12a45");
+    await press("return");
+    expect(frame()).toContain("O PIN tem exatamente 6 dígitos");
+    expect(frame()).toContain("Repita o novo PIN");
+    expect(runs.slice(before).some((run) => run.args.includes("reset-pin"))).toBe(false);
+    setup.mockInput.pressEscape();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await setup.renderOnce();
+    expect(frame()).not.toContain("Repita o novo PIN");
+  });
+
+  // SPECSFY: SPEC-0039 AC-028 US-004 FR-011 FR-007
+  test("AC-028: a weak PIN is refused by the command and the screen shows its message", async () => {
+    await press("p");
+    await type("123456");
+    await press("return");
+    await type("123456");
     await press("return");
     await press("s");
-    const reset = runs.find((run) => run.args.join(" ") === "service reset-password --password-stdin");
-    expect(reset?.stdin).toBe(PASSWORD);
-    expect(runs.flatMap((run) => run.args).join(" ")).not.toContain(PASSWORD);
-    expect(frame()).not.toContain(PASSWORD);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await setup.renderOnce();
+    expect(frame()).toContain("too easy to guess");
+    // The message of the command names 123456 as an example; the typed PIN is never drawn in the fields.
+    expect(frame()).not.toContain("Novo PIN");
+    await press("return");
   });
 });

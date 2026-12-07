@@ -125,15 +125,15 @@ const query = (params: Record<string, string | number>) =>
 /** The calls the web makes, one function per route. */
 export const api = {
   session: () => request<SessionState>("GET", "/auth/session", { quiet401: true }),
-  setup: (body: { setupCode: string; username: string; password: string; apiEnabled: boolean; dockerEnabled: boolean }) =>
+  setup: (body: { setupCode: string; pin: string; apiEnabled: boolean; dockerEnabled: boolean }) =>
     request<SettingsView>("POST", "/setup", { body, quiet401: true }),
-  login: (body: { username: string; password: string }) => request<{ username: string; expiresAt: string }>("POST", "/auth/login", { body, quiet401: true }),
+  login: (body: { pin: string }) => request<{ expiresAt: string }>("POST", "/auth/login", { body, quiet401: true }),
   logout: () => request<void>("POST", "/auth/logout", { quiet401: true }),
   system: () => request<SystemInfo>("GET", "/system"),
   modules: () => request<ModuleEntry[]>("GET", "/modules"),
   settings: () => request<SettingsView>("GET", "/settings"),
   patchSettings: (body: { apiEnabled?: boolean; dockerEnabled?: boolean }) => request<SettingsView>("PATCH", "/settings", { body }),
-  changePassword: (body: { currentPassword: string; newPassword: string }) => request<{ sessionsRevoked: number }>("POST", "/settings/password", { body }),
+  changePin: (body: { currentPin: string; newPin: string }) => request<{ sessionsRevoked: number }>("POST", "/settings/pin", { body }),
   createApiKey: () => request<CreatedApiKey>("POST", "/settings/api-key"),
   revokeApiKey: () => request<void>("DELETE", "/settings/api-key"),
   createMcpUrl: () => request<CreatedMcpUrl>("POST", "/settings/mcp-url"),

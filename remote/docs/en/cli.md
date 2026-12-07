@@ -3174,7 +3174,7 @@ None.
 
 #### Output
 
-Text in sections: service, sources (`✓ ok`, `! unavailable`, `- disabled`, `✗ error`) and database. `data` has `unit` (`installed`, `active`, `enabled`, `pid`, `path`), `running` (PID of the process holding `service.lock`), `address` (`host`, `port`), `lastCollectionAt`, `schemaVersion`, `sources` (`system`, `docker`, `sizes`, `database`, each with `status` and `message`) and `database` (`path`, `exists`, `sizeBytes`, `tables` with the rows of each table). While the service account does not exist, `data` also has `setupRequired: true` and `setupCode` (the setup code in two groups); once the account exists, `setupRequired` is `false` and `setupCode` is gone. With the account created, `data` also has `api.enabled`, `docker.enabled`, `apiKey` (`exists` and the 8-character `prefix`) and `mcpUrl` (`enabled` and `prefix`); neither the key nor the hash of the URL appears.
+Text in sections: service, sources (`✓ ok`, `! unavailable`, `- disabled`, `✗ error`) and database. `data` has `unit` (`installed`, `active`, `enabled`, `pid`, `path`), `running` (PID of the process holding `service.lock`), `address` (`host`, `port`), `lastCollectionAt`, `schemaVersion`, `sources` (`system`, `docker`, `sizes`, `database`, each with `status` and `message`) and `database` (`path`, `exists`, `sizeBytes`, `tables` with the rows of each table). While the service account does not exist, `data` also has `setupRequired: true` and `setupCode` (the setup code in two groups); once the account exists, `setupRequired` is `false` and `setupCode` is gone. With the account created, `data` also has `api.enabled`, `docker.enabled`, `apiKey` (`exists` and the 8-character `prefix`) and `mcpUrl` (`enabled` and `prefix`); neither the key nor the hash of the URL appears. With the account created, `data` also has `loginLock`: `{ locked: false }` with the entry open, or `{ locked: true, until, retryAfter }` when 20 wrong PINs in one hour locked the entry for 15 minutes; the text shows the `Entry` line with the end of the lock and the `service reset-pin` command, which unlocks it. `data.update.installed` has the version of the executable on disk and the restart it asks for (spec 0038): `{ version, restartRequired, restartCommand, restartMode }`, with `restartMode` `systemd` when the unit exists (`systemctl restart setupvibe`, through `sudo` for a common user) or `manual` (the `service run` line). With the service running, `restartRequired` is `true` when the file on disk is newer than the running version; with no service running, it is `false`. Without a known version (binary running from source), `installed` is `null`. The text shows the `Executable` line.
 
 #### Persistent effects
 
@@ -3280,14 +3280,14 @@ Lists IPv4 only. It does not check that the service is up: use `service status`.
 {{bin}} service url --no-color   # text without colors
 ```
 
-### `service reset-password`
+### `service reset-pin`
 
-Sets a new password for the service account from the terminal of the machine and ends every session open in the web interface. It is the way back in when the password is forgotten.
+Sets a new 6-digit PIN for the service account from the terminal of the machine, ends every session open in the web interface and unlocks the entry when too many wrong PINs locked it. It is the way back in when the PIN is forgotten. It replaces `service reset-password` of earlier versions, which no longer exists.
 
 #### Syntax
 
 ```bash
-{{bin}} service reset-password [--password-stdin]
+{{bin}} service reset-pin [--pin-stdin]
 ```
 
 #### Arguments and options
@@ -3300,24 +3300,24 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--password-stdin` | – | boolean | off | no | R, O, L, S | Reads the new password from the first line of stdin instead of asking twice on the terminal. |
+| `--pin-stdin` | – | boolean | off | no | R, O, L, S | Reads the new PIN from the first line of stdin instead of asking twice on the terminal. |
 
 #### Output
 
-On a terminal, asks the new password twice, without echo. At the end, shows how many sessions ended. `data` has `sessionsRevoked`. The password never appears in the output, the log or `--json`.
+On a terminal, asks the new PIN twice, without echo. At the end, shows how many sessions ended and whether the entry was unlocked. `data` has `sessionsRevoked` and `unlocked`. The PIN never appears in the output, the log or `--json`.
 
 #### Persistent effects
 
-Writes the new argon2id hash in `~/.setupvibe/service.db` (table `account`), deletes every row of `sessions` and records `password_reset_cli` in `auth_events` and in `~/.setupvibe/logs/service.log`. Statistics, service settings and the API key stay as they were.
+Writes the argon2id hash of the new PIN in `~/.setupvibe/service.db` (table `account`), deletes every row of `sessions`, removes the global lock (`login.locked_until`), clears the wrong PINs counted in `auth_attempts` and records `pin_reset_cli` in `auth_events` and in `~/.setupvibe/logs/service.log`. Statistics, service settings, the API key and the MCP URL stay as they were.
 
 #### Permissions
 
-Run it as the user that runs the service, owner of `service.db` (root on the Server edition). The terminal of the machine is the proof of ownership: the old password is not asked.
+Run it as the user that runs the service, owner of `service.db` (root on the Server edition). The terminal of the machine is the proof of ownership: the old PIN is not asked.
 
 #### Refusals and exit codes
 
 - No account created yet (or no `service.db`): `NOT_FOUND` (6). Start the service and create the account with the setup code.
-- No terminal and no `--password-stdin`, the two typed passwords differ, or the password breaks the 12 to 256 character rule: `USAGE` (2). Nothing changes.
+- No terminal and no `--pin-stdin`, the two typed PINs differ, the PIN does not have exactly 6 digits, or the PIN is weak (six equal digits, runs like 123456, 654321 or 012345, and common PINs like 121212 and 112233): `USAGE` (2). Nothing changes.
 - `service.db` not writable by the user: `PERMISSION` (7).
 - `service.db` with a schema newer than the binary, or corrupted: `CONFIG` (3). The file is not changed.
 
@@ -3325,28 +3325,28 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-There is one account per installation; the command does not change the username. With the service running, the change applies at once (the database uses WAL) and the next request of any session gets 401.
+There is one account per installation, without a username. With the service running, the change applies at once (the database uses WAL) and the next request of any session gets 401.
 
 #### Examples
 
 ```bash
-{{bin}} service reset-password   # asks the new password twice, without echo
+{{bin}} service reset-pin   # asks the new PIN twice, without echo
 ```
 
 ```bash
-printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin   # reads the password from one stdin line
+printf '%s\n' "$NOVO_PIN" | {{bin}} service reset-pin --pin-stdin   # reads the PIN from one stdin line
 ```
 
 ```bash
-printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin --json   # envelope with data.sessionsRevoked
+printf '%s\n' "$NOVO_PIN" | {{bin}} service reset-pin --pin-stdin --json   # envelope with data.sessionsRevoked and data.unlocked
 ```
 
 ```bash
-{{bin}} service reset-password && {{bin}} service status   # changes the password and checks the service
+{{bin}} service reset-pin && {{bin}} service status   # changes the PIN and checks that the entry is open
 ```
 
 ```bash
-{{bin}} service reset-password --help   # options and exit codes
+{{bin}} service reset-pin --help   # options and exit codes
 ```
 
 ### `service mcp-url`

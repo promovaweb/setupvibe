@@ -20,6 +20,7 @@ As edições compartilham a pasta de dados e o prefixo `SETUPVIBE_`.
 | `logs/<data>-<command>.log` | um evento NDJSON por linha, com segredos mascarados | todo command que executa um plano |
 | `backups/` | cópia de um arquivo do usuário antes da primeira mudança e antes de cada migração de schema | `shell apply`, `migrate`, `readState` |
 | `state/update-check.json` | cache de seis horas da checagem de versão | toda execução que anuncia versão nova |
+| `state/service-runtime.json` | PID, versão, executável e edição do serviço em execução, para o aviso de reinício do módulo Serviço da TUI | `service run` ao subir |
 | `state/security.json` | estado de UFW, fail2ban e dos arquivos antes do módulo de segurança | `security apply` |
 | `shell/aliases.sh`, `shell/aliases-agents.sh`, `shell/tmux.conf` | arquivos carregados por `~/.zshrc`, `~/.bashrc` e `~/.tmux.conf` | `shell apply` |
 | `tmp/` | instalador ou script baixado durante a execução | métodos `installer` e `archive` |
@@ -344,9 +345,7 @@ permissões não aparecem em `config list` e não mudam com `config set`.
 
 Na primeira subida sem conta, o serviço gera um código de configuração de 10
 caracteres em dois grupos (`K7Q2M-9XH4P`) e o mostra uma vez na saída padrão;
-`{{bin}} service status` repete o código enquanto a conta não existe. A tela de
-criação da conta pede esse código, o usuário (3 a 32 caracteres em
-`[a-z0-9._-]`), a senha (12 a 256 caracteres) e as duas permissões. O código
+`{{bin}} service status` repete o código enquanto a conta não existe. A tela de criação da conta pede esse código, um PIN de exatamente 6 dígitos e as duas permissões; a conta não tem nome de usuário. PIN fraco é recusado: seis dígitos iguais, sequências crescentes ou decrescentes (`123456`, `654321`, `012345`) e PINs comuns (`121212`, `112233`). O código
 nunca sai numa resposta HTTP nem no log, e deixa de existir quando a conta é
 criada.
 
@@ -355,9 +354,31 @@ criada.
 | `apiEnabled` | desligada até a conta ser criada | criação da conta e configurações da web (`PATCH /api/v1/settings`) | ligada, a API aceita `Authorization: Bearer svk_...`; desligada, toda chamada com chave recebe 403 `api_disabled` e a web segue pela sessão. |
 | `dockerEnabled` | desligada até a conta ser criada | criação da conta e configurações da web | ligada, o coletor e as rotas do Docker usam o socket a partir do ciclo seguinte; desligada, o socket não recebe nenhuma conexão. |
 
-O que fica no banco: o hash argon2id da senha, o digest SHA-256 de cada sessão
-e da chave da API, o prefixo de 8 caracteres da chave e os eventos de acesso
-(`auth_events`, 30 dias). Senha, token de sessão e chave completa nunca são
-gravados. A sessão vale 7 dias sem uso e no máximo 30 dias, no cookie
-`setupvibe_session` (`HttpOnly`, `SameSite=Strict`). Senha esquecida:
-`{{bin}} service reset-password`, no terminal da máquina.
+O que fica no banco: o hash argon2id do PIN, o digest SHA-256 de cada sessão e da chave da API, o prefixo de 8 caracteres da chave e os eventos de acesso (`auth_events`, 30 dias). PIN, token de sessão e chave completa nunca são gravados. A sessão vale 7 dias sem uso e no máximo 30 dias, no cookie `setupvibe_session` (`HttpOnly`, `SameSite=Strict`).
+
+Dois limites protegem o PIN. Cinco erros do mesmo endereço em 15 minutos levam a HTTP 429 `too_many_attempts`. Vinte PINs errados em uma hora, somando todos os endereços, travam a entrada para todos por 15 minutos: o login e a troca de PIN respondem HTTP 423 `login_locked`, com `Retry-After`, e o evento `login_locked` vai para o log e para `auth_events`. Com os dois limites, percorrer o milhão de PINs leva anos. `{{bin}} service status` mostra a trava. PIN esquecido ou entrada travada: `{{bin}} service reset-pin`, no terminal da máquina, define um PIN novo, encerra as sessões e destrava a entrada.
+
+Ao atualizar de uma versão com usuário e senha, a migration 0004 de `service.db` apaga a senha e as sessões e devolve o serviço à primeira execução: um código de configuração novo aparece no terminal e em `{{bin}} service status`, e a tela de criação pede o PIN. A chave da API, a URL do MCP, as permissões e as estatísticas continuam.
+
+## Aviso de atualização na web
+
+Toda tela da web depois do login mostra uma faixa no topo quando há algo a
+fazer numa atualização. A faixa nunca aparece na tela de entrada nem na
+criação da conta, e sem rede (`source: "offline"`) não aparece nada.
+
+| Momento | O que a faixa mostra | O que fazer |
+| --- | --- | --- |
+| Versão nova publicada | "Nova versão X disponível", o link do changelog e o instalador | copiar e rodar no terminal: `curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh \| sh` |
+| Binário novo no disco, serviço na versão antiga | "SetupVibe X instalado; reinicie o serviço para usar a versão nova" e o command de reinício | com a unit, `sudo systemctl restart setupvibe`; sem ela, parar o `{{bin}} service run` (Ctrl+C) e subir de novo |
+| Serviço reiniciado, aba antiga | "A interface foi atualizada para X" e o botão Recarregar | recarregar a página quando não houver formulário aberto |
+
+As duas primeiras faixas têm "Dispensar aviso": a escolha fica no navegador,
+por versão, e a faixa volta quando sai outra versão. A web nunca reinicia o
+serviço nem recarrega a página sozinha.
+
+O serviço lê a versão do próprio executável a cada minuto: confere o arquivo
+e só roda `<binário> --version`, com 3 s no máximo, quando ele muda. A API
+expõe o resultado em `GET /api/v1/system`, no campo `update.installed`
+(`version`, `restartRequired`, `restartCommand` e `restartMode`), ao lado
+de `update.changelog` e `update.installCommand`. O módulo Serviço da TUI
+mostra o mesmo aviso de reinício, lendo `state/service-runtime.json`.

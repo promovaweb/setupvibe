@@ -77,10 +77,10 @@ describe("limits", () => {
     const log = fx.log();
     expect(log).toContain('"path":"/mcp/***"');
     expect(log).not.toContain(fx.hash);
-    // The limiter is its own: the login of the same IP is not refused with 429 and login_attempts stays empty.
+    // The limiter is its own: the login of the same IP is not refused with 429 and auth_attempts (spec 0039) stays empty.
     const login = await fx.fetch("/api/v1/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "luiz", password: "wrong-password" }) });
     expect(login.status).not.toBe(429);
-    expect((fx.db.query("SELECT COUNT(*) AS n FROM login_attempts").get() as { n: number }).n).toBeLessThanOrEqual(1);
+    expect((fx.db.query("SELECT COUNT(*) AS n FROM auth_attempts").get() as { n: number }).n).toBeLessThanOrEqual(1);
 
     const other = await startMcpFixture();
     try {

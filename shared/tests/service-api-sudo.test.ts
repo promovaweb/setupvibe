@@ -218,7 +218,7 @@ describe("proteção da senha do sudo", () => {
     expect([other.status, other.json.error.code]).toEqual([429, "too_many_attempts"]);
     const fresh = await confirm(fx, planned.json.data.id, { sudo_secret: GOOD }, { headers: { Cookie: SESSION_COOKIE, "X-Forwarded-For": "10.1.1.1" } });
     expect(fresh.status, fresh.text).toBe(202);
-    expect((fx.db.query("SELECT COUNT(*) AS n FROM login_attempts").get() as { n: number }).n).toBe(0);
+    expect((fx.db.query("SELECT COUNT(*) AS n FROM auth_attempts").get() as { n: number }).n).toBe(0);
   });
 
   // SPECSFY: SPEC-0036 AC-009 US-002 FR-005 FR-007 NFR-001

@@ -30,7 +30,9 @@ import { pruneOperations } from "./operations/store.ts";
 import { dockerRoutes } from "./routes/docker.ts";
 import { modulesData, moduleRoutes } from "./routes/modules.ts";
 import { statsRoutes } from "./routes/stats.ts";
-import { refreshUpdate, systemRoutes } from "./routes/system.ts";
+import { refreshInstalled, refreshUpdate, systemRoutes } from "./routes/system.ts";
+import { manifest } from "../../core/app/manifest.ts";
+import { writeServiceRuntime } from "../installed.ts";
 import { Answer, type ApiRoute, type ApiRuntime, type Executor, type LiveSource } from "./runtime.ts";
 import { z } from "zod";
 
@@ -38,6 +40,9 @@ export type { ApiRoute, ApiRuntime } from "./runtime.ts";
 
 /** Period of the background update check of the running service (the cache of checkForUpdate lasts 6 hours). */
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
+
+/** Period of the probe of the executable on disk (spec 0038); it creates a process only when the file changed. */
+export const INSTALLED_CHECK_MS = 60_000;
 
 /** Module summary of the TUI Home and the web (spec 0033). */
 async function overviewData(edition: EditionId): Promise<unknown> {
@@ -84,7 +89,10 @@ export interface InstallApiOptions {
   keepaliveMs?: number;
   revalidateMs?: number;
   maxClients?: number;
-  /** Refresh the update state of GET /system through the network at start and every 6 hours (the real service; off in tests). */
+  /**
+   * Refresh the update state of GET /system through the network at start and every 6 hours, probe the
+   * executable on disk at start and every minute, and write state/service-runtime.json (the real service; off in tests).
+   */
   checkUpdates?: boolean;
 }
 
@@ -175,6 +183,12 @@ export function installApi(options: InstallApiOptions): ApiHandle {
         const timer = setInterval(() => void refreshUpdate(), UPDATE_CHECK_MS);
         timer.unref?.();
         stops.push(() => clearInterval(timer));
+        // Spec 0038: the registry the TUI reads and the probe of the executable on disk.
+        writeServiceRuntime({ pid: process.pid, version: manifest.version, executable: process.execPath, edition, startedAt: new Date().toISOString() });
+        void refreshInstalled(edition);
+        const probeTimer = setInterval(() => void refreshInstalled(edition), INSTALLED_CHECK_MS);
+        probeTimer.unref?.();
+        stops.push(() => clearInterval(probeTimer));
       }
       stops.push(onCycle(() => {
         try {

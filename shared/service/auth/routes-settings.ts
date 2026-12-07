@@ -8,9 +8,12 @@
  *   records `settings_changed` per field and, when Docker is turned on,
  *   checks the socket (`socketAccessible` with a hint when it fails; the
  *   choice is kept anyway);
- * - `POST /api/v1/settings/password` checks the current password (403
- *   `invalid_current_password`, counted in the attempt limit), stores the
- *   new hash and revokes every other session;
+ * - `POST /api/v1/settings/pin` (spec 0039) takes `{ currentPin, newPin }`:
+ *   423 `login_locked` while the global lock holds, 400 `invalid_pin` or
+ *   `weak_pin` for the format and the strength, 403 `invalid_current_pin`
+ *   for a wrong current PIN (counted in the limit of the IP and in the global
+ *   one), 400 `same_as_current`; then it stores the new hash and revokes
+ *   every other session;
  * - `POST /api/v1/settings/api-key` creates `svk_...`, shown only in this
  *   answer, and invalidates the previous key; `DELETE` revokes it (204,
  *   idempotent);
@@ -25,10 +28,11 @@ import { accessSync, constants, existsSync } from "node:fs";
 import type { Router } from "../router.ts";
 import { HttpError, jsonOk } from "../router.ts";
 import { audit, FieldsError, guarded, noContent, readFields, seconds, type AuthRuntime, type DockerProbeResult } from "./guard.ts";
-import { hashPassword, PASSWORD_MAX, validatePassword, verifyPassword } from "./passwords.ts";
+import { checkPin, hashPin, pinErrorCode, pinFormatError, validateNewPin } from "./pins.ts";
+import { refuseWhileLocked, wrongPin } from "./routes-session.ts";
 import { connectionSecurity } from "./connection.ts";
-import { clientIp, failure, retryAfter, tooManyAttempts } from "./rate-limit.ts";
-import { deleteCredential, getAccount, getCredential, getPermissions, replaceCredential, revokeSessions, setSetting, updatePassword } from "./store.ts";
+import { clientIp, retryAfter, tooManyAttempts } from "./rate-limit.ts";
+import { deleteCredential, getAccount, getCredential, getPermissions, replaceCredential, revokeSessions, setSetting, updatePin } from "./store.ts";
 import { digest, newApiKey } from "./tokens.ts";
 import { mcpUrlStatus, revokeMcpUrl, rotateMcpUrl } from "../mcp-http/token.ts";
 import { isLoopback } from "./rate-limit.ts";
@@ -65,13 +69,11 @@ export async function probeDockerSocket(socket: string): Promise<DockerProbeResu
 
 /** Settings without secrets; `probe` connects to the socket (only right after Docker is turned on). */
 export async function settingsView(runtime: AuthRuntime, probe: boolean): Promise<SettingsView> {
-  const account = getAccount(runtime.db);
   const permissions = getPermissions(runtime.db);
   const key = getCredential(runtime.db, "api_key");
   const mcp = mcpUrlStatus(runtime.db);
   const check = probe && permissions.dockerEnabled ? await runtime.dockerProbe(runtime.dockerSocket) : runtime.dockerAccess(runtime.dockerSocket);
   return {
-    username: account?.username ?? "",
     apiEnabled: permissions.apiEnabled,
     dockerEnabled: permissions.dockerEnabled,
     docker: { socketAccessible: check.accessible, ...(check.accessible ? {} : { hint: check.hint ?? dockerHint(runtime.dockerSocket) }) },
@@ -131,33 +133,37 @@ export function registerSettingsRoutes(router: Router, runtime: AuthRuntime): vo
 
   router.registerRoute({
     method: "POST",
-    path: "/api/v1/settings/password",
+    path: "/api/v1/settings/pin",
     auth: "session",
     handler: guarded(async (ctx) => {
-      const body = await readFields(ctx.request, ["currentPassword", "newPassword"]);
-      const fields: Record<string, FieldCode> = {};
-      if (typeof body.currentPassword !== "string" || body.currentPassword === "") fields.currentPassword = body.currentPassword === undefined || body.currentPassword === "" ? "required" : "invalid_type";
-      else if (body.currentPassword.length > PASSWORD_MAX) fields.currentPassword = "too_long";
-      const fresh = validatePassword(body.newPassword);
-      if (fresh) fields.newPassword = fresh;
-      if (Object.keys(fields).length) throw new FieldsError(fields);
+      const body = await readFields(ctx.request, ["currentPin", "newPin"]);
       const ip = clientIp(ctx.request, ctx.ip);
+      refuseWhileLocked(runtime);
       const wait = retryAfter(runtime.db, ip, seconds(runtime));
       if (wait) throw tooManyAttempts(wait);
-      const account = getAccount(runtime.db)!;
-      if (!(await verifyPassword(body.currentPassword as string, account.passwordHash))) {
-        failure(runtime.db, ip, "current_password", seconds(runtime));
-        throw new HttpError(403, "invalid_current_password", "The current password is wrong.");
+      const fields: Record<string, FieldCode> = {};
+      const current = pinFormatError(body.currentPin);
+      if (current) fields.currentPin = current;
+      const fresh = validateNewPin(body.newPin);
+      if (fresh) fields.newPin = fresh;
+      if (Object.keys(fields).length) {
+        const code = pinErrorCode(fields, ["currentPin", "newPin"]);
+        throw new FieldsError(fields, code === "weak_pin" ? "This PIN is too easy to guess: avoid repeated digits, runs and common PINs." : "The PIN must have exactly 6 digits.", code);
       }
-      if (body.newPassword === body.currentPassword) throw new FieldsError({ newPassword: "same_as_current" });
-      const hash = await hashPassword(body.newPassword as string, runtime.passwordParams);
+      const account = getAccount(runtime.db)!;
+      if (!(await checkPin(body.currentPin as string, account.pinHash, runtime.passwordParams))) {
+        wrongPin(runtime, ip, "current_pin");
+        throw new HttpError(403, "invalid_current_pin", "The current PIN is wrong.");
+      }
+      if (body.newPin === body.currentPin) throw new FieldsError({ newPin: "same_as_current" });
+      const hash = await hashPin(body.newPin as string, runtime.passwordParams);
       const principal = ctx.principal as Extract<Principal, { kind: "session" }>;
       let revoked = 0;
       runtime.db.transaction(() => {
-        updatePassword(runtime.db, hash, new Date(runtime.now()));
+        updatePin(runtime.db, hash, new Date(runtime.now()));
         revoked = revokeSessions(runtime.db, { except: principal.sessionId });
       }).immediate();
-      audit(runtime, "password_changed", ip, { sessionsRevoked: revoked });
+      audit(runtime, "pin_changed", ip, { sessionsRevoked: revoked });
       return jsonOk({ sessionsRevoked: revoked });
     }),
   });

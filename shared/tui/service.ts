@@ -11,12 +11,17 @@
  * run as a child process of this same binary: `service status --json`,
  * `service url --json`, `service mcp-url --json` to read; `service api-key
  * create --json` (`k`), `service mcp-url --rotate --json` (`m`) and `service
- * reset-password --password-stdin` (`p`) to act. Every action shows its plan
+ * reset-pin --pin-stdin` (`p`, the 6-digit PIN of spec 0039) to act. Every action shows its plan
  * and waits for `s`. A generated secret is shown once and leaves the screen
- * on Enter. The new password goes to the command by standard input, never
+ * on Enter. The new PIN goes to the command by standard input, never
  * on the command line, and is never drawn.
  *
  * `setServiceRunner` replaces the command runner in tests.
+ *
+ * Spec 0038: the state panel also shows the restart notice of the web
+ * banner when the executable on disk is newer than the running service
+ * (read from `state/service-runtime.json` by `serviceRestartNotice`), with
+ * the restart command; `setServiceUpdateSource` replaces it in tests.
  */
 import { BoxRenderable, TextRenderable, bold, fg, t, type KeyEvent, type StyledText } from "@opentui/core";
 import { existsSync } from "node:fs";
@@ -26,8 +31,9 @@ import { panel } from "../core/tui/components.ts";
 import type { Screen } from "../core/tui/screen.ts";
 import { serviceCommand } from "../commands/service.ts";
 import { getCredential, getPermissions, hasAuthTables } from "../service/auth/store.ts";
-import { PASSWORD_MAX, PASSWORD_MIN } from "../service/auth/passwords.ts";
+import { PIN_PATTERN } from "../service/auth/pins.ts";
 import { openServiceDb, serviceDbPath } from "../service/db.ts";
+import { serviceRestartNotice, type RestartNotice } from "../service/installed.ts";
 import { tr, type TextKey } from "./i18n.ts";
 import { fit } from "./model.ts";
 import { icon } from "./icons.ts";
@@ -65,6 +71,13 @@ let customRunner: ServiceRunner | undefined;
 /** Replaces the command runner (tests); `undefined` restores the child process. */
 export function setServiceRunner(runner: ServiceRunner | undefined): void {
   customRunner = runner;
+}
+
+let customUpdateSource: (() => Promise<RestartNotice | undefined>) | undefined;
+
+/** Replaces the source of the restart notice (tests); `undefined` restores `serviceRestartNotice`. */
+export function setServiceUpdateSource(source: (() => Promise<RestartNotice | undefined>) | undefined): void {
+  customUpdateSource = source;
 }
 
 /** True when `service <name>` is a registered command; a replaced runner answers for every command. */
@@ -120,7 +133,7 @@ type Action = "key" | "mcp" | "password";
 const ACTIONS: Record<Action, { args: string[]; command: string; plan: TextKey; secret?: "key" | "url" }> = {
   key: { args: ["service", "api-key", "create", "--json"], command: "api-key", plan: "svc.plan.key", secret: "key" },
   mcp: { args: ["service", "mcp-url", "--rotate", "--json"], command: "mcp-url", plan: "svc.plan.mcp", secret: "url" },
-  password: { args: ["service", "reset-password", "--password-stdin"], command: "reset-password", plan: "svc.plan.password" },
+  password: { args: ["service", "reset-pin", "--pin-stdin"], command: "reset-pin", plan: "svc.plan.pin" },
 };
 
 type Mode =
@@ -136,6 +149,7 @@ export const serviceScreen: Screen = (() => {
   let mcp: McpUrlData | undefined;
   let access: Access = {};
   let failure: string | undefined;
+  let restart: RestartNotice | undefined;
   let mode: Mode = { kind: "view" };
   let first = "";
   let second = "";
@@ -172,6 +186,14 @@ export const serviceScreen: Screen = (() => {
       .finally(() => {
         if (current === request && visible) refresh();
       });
+    // Spec 0038: the restart notice, apart, so a slow probe never holds the state.
+    void (customUpdateSource ?? (() => serviceRestartNotice()))()
+      .catch(() => undefined)
+      .then((next) => {
+        if (current !== request) return;
+        restart = next;
+        if (visible) refresh();
+      });
   };
 
   const run = (action: Action) => {
@@ -196,15 +218,15 @@ export const serviceScreen: Screen = (() => {
   const acceptPassword = () => {
     if (mode.kind !== "typing") return;
     if (mode.step === 1) {
-      if (first.length < PASSWORD_MIN || first.length > PASSWORD_MAX) {
+      if (!PIN_PATTERN.test(first)) {
         first = "";
-        return setMode({ kind: "typing", step: 1, error: "svc.passwordRule" });
+        return setMode({ kind: "typing", step: 1, error: "svc.pinRule" });
       }
       return setMode({ kind: "typing", step: 2 });
     }
     if (second !== first) {
       first = second = "";
-      return setMode({ kind: "typing", step: 1, error: "svc.passwordMismatch" });
+      return setMode({ kind: "typing", step: 1, error: "svc.pinMismatch" });
     }
     setMode({ kind: "plan", action: "password" });
   };
@@ -238,7 +260,7 @@ export const serviceScreen: Screen = (() => {
       return [
         ...(available("api-key") ? [{ key: "k", action: tr("key.svcKey"), press: "k" }] : []),
         ...(available("mcp-url") ? [{ key: "m", action: tr("key.svcMcp"), press: "m" }] : []),
-        { key: "p", action: tr("key.svcPassword"), press: "p" },
+        { key: "p", action: tr("key.svcPin"), press: "p" },
         { key: "u", action: tr("key.refresh"), press: "u" },
       ];
     },
@@ -289,6 +311,12 @@ export const serviceScreen: Screen = (() => {
           const list = (urls?.urls ?? []).map((entry) => (typeof entry === "string" ? { url: entry, tailscale: false } : entry));
           stateBody([
             t`${k("svc.state")}${bold(state)}`,
+            ...(restart
+              ? [
+                  t`${fg(theme.warn)(`↑ ${tr("upd.restart", { version: restart.version })}`)}`,
+                  t`${dim(tr(restart.mode === "systemd" ? "upd.restartHint" : "upd.restartManual"))} ${fg(theme.accent)(restart.command)}`,
+                ]
+              : []),
             ...(installed || up ? [] : [t`${k("svc.installHint")}${fg(theme.accent)(`${manifest.bin} ${currentEditionId()} service install`)}`]),
             t`${k("svc.account")}${s.setupRequired === false ? fg(theme.ok)(`✓ ${tr("svc.accountCreated")}`) : fg(theme.warn)(`! ${tr("svc.accountMissing")}`)}${s.setupCode ? dim(`  ${tr("svc.setupCode")} `) : ""}${s.setupCode ? strong(s.setupCode) : ""}`,
             "",
@@ -311,10 +339,10 @@ export const serviceScreen: Screen = (() => {
           case "typing":
             actionBody([
               ...(mode.error ? [t`${fg(theme.error)(`✗ ${tr(mode.error)}`)}`, ""] : []),
-              t`${dim(fit(tr("svc.newPassword"), 22))}${strong(masked(first, mode.step === 1))}`,
-              t`${dim(fit(tr("svc.repeatPassword"), 22))}${strong(masked(second, mode.step === 2))}`,
+              t`${dim(fit(tr("svc.newPin"), 22))}${strong(masked(first, mode.step === 1))}`,
+              t`${dim(fit(tr("svc.repeatPin"), 22))}${strong(masked(second, mode.step === 2))}`,
               "",
-              t`${dim(tr("svc.passwordRule"))}  ${dim(tr("svc.typing"))}`,
+              t`${dim(tr("svc.pinRule"))}  ${dim(tr("svc.typing"))}`,
             ]);
             break;
           case "plan":
@@ -333,7 +361,7 @@ export const serviceScreen: Screen = (() => {
           case "result":
             if (mode.error) actionBody([t`${fg(theme.error)(`✗ ${tr("svc.failed")}`)}`, mode.error, "", t`${dim(tr("svc.dismiss"))}`]);
             else if (mode.secret) actionBody([t`${fg(theme.ok)("✓")} ${bold(strong(mode.secret))}`, "", t`${fg(theme.warn)(tr("svc.once"))}`, t`${dim(tr("svc.dismiss"))}`]);
-            else actionBody([t`${fg(theme.ok)(`✓ ${mode.action === "password" ? tr("svc.passwordDone") : "ok"}`)}`, "", t`${dim(tr("svc.dismiss"))}`]);
+            else actionBody([t`${fg(theme.ok)(`✓ ${mode.action === "password" ? tr("svc.pinDone") : "ok"}`)}`, "", t`${dim(tr("svc.dismiss"))}`]);
             break;
         }
       };

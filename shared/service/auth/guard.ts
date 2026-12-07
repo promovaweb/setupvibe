@@ -34,10 +34,10 @@ import type { Database } from "bun:sqlite";
 import type { AuthDecision, AuthGuard, AuthRule, RouteContext } from "../router.ts";
 import { HttpError, readBody } from "../router.ts";
 import type { ServiceLog } from "../log.ts";
-import { clientIp, isLoopback, viaHttps } from "./rate-limit.ts";
+import { clientIp, isLoopback, LoginLocked, lockedResponse, viaHttps } from "./rate-limit.ts";
 import { McpFailureLimiter as FailureLimiter } from "../mcp-http/limiter.ts";
 import type { PasswordParams } from "./passwords.ts";
-import { accountExists, createSession, deleteSession, SESSION_IDLE_SECONDS, findSessionByDigest, getAccount, getCredentialDigest, getPermissions, recordAuthEvent, sessionExpired, touchCredential, touchSession } from "./store.ts";
+import { accountExists, createSession, deleteSession, SESSION_IDLE_SECONDS, findSessionByDigest, getCredentialDigest, getPermissions, recordAuthEvent, sessionExpired, touchCredential, touchSession } from "./store.ts";
 import { API_KEY_PATTERN, digest, newSessionToken, safeEqual } from "./tokens.ts";
 import type { AuthEventName, FieldCode, Principal } from "./types.ts";
 
@@ -69,7 +69,7 @@ export const seconds = (runtime: AuthRuntime) => Math.floor(runtime.now() / 1000
 
 /**
  * Records an authentication event in `auth_events` and in the service log.
- * `detail` must never carry a password, hash, token, key, code or cookie.
+ * `detail` must never carry a PIN, password, hash, token, key, code or cookie.
  */
 export function audit(runtime: AuthRuntime, event: AuthEventName, ip: string, detail: Record<string, unknown> = {}): void {
   recordAuthEvent(runtime.db, { ts: seconds(runtime), event, ip, detail });
@@ -140,10 +140,9 @@ export function resolveSession(runtime: AuthRuntime, request: Request, touch: bo
     deleteSession(runtime.db, found.session.id);
     return { invalid: true };
   }
-  const account = getAccount(runtime.db);
-  if (!account) return { invalid: true };
+  if (!accountExists(runtime.db)) return { invalid: true };
   if (touch) touchSession(runtime.db, found.session.id, now);
-  return { principal: { kind: "session", username: account.username, sessionId: found.session.id } };
+  return { principal: { kind: "session", sessionId: found.session.id } };
 }
 
 /** API key of an `Authorization` value: valid, or refused with the uniform 401. */
@@ -210,8 +209,8 @@ export function createAuthGuard(runtime: AuthRuntime): AuthGuard {
 
 /** HttpError 400 `validation` with `error.fields`. */
 export class FieldsError extends HttpError {
-  constructor(readonly fields: Record<string, FieldCode>, message = "Some fields are invalid.") {
-    super(400, "validation", message);
+  constructor(readonly fields: Record<string, FieldCode>, message = "Some fields are invalid.", code = "validation") {
+    super(400, code, message);
     this.name = "FieldsError";
   }
 }
@@ -235,6 +234,7 @@ export function guarded(handler: (ctx: RouteContext) => Promise<Response> | Resp
       return await handler(ctx);
     } catch (error) {
       if (error instanceof FieldsError) return fieldsResponse(error);
+      if (error instanceof LoginLocked) return lockedResponse(error);
       if (error instanceof HttpError && error.code === "invalid_json") throw new HttpError(400, "validation", "The body is not valid JSON.");
       const code = (error as { code?: string })?.code ?? "";
       if (/SQLITE_BUSY|SQLITE_LOCKED/.test(code)) throw new HttpError(503, "busy", "The database is busy. Try again in a few seconds.");

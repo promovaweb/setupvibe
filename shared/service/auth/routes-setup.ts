@@ -1,9 +1,10 @@
 /**
  * First run (spec 0030, FR-001): `GET /api/v1/setup` (auth `none`) says
  * whether the account is missing; `POST /api/v1/setup` (auth `first-run`)
- * takes the setup code shown on the terminal, the username, the password and
- * the two permissions, creates the only account in one transaction, deletes
- * the code and opens the session.
+ * takes the setup code shown on the terminal, the 6-digit PIN (spec 0039)
+ * and the two permissions, creates the only account in one transaction,
+ * deletes the code and opens the session. A PIN out of format answers 400
+ * `invalid_pin` and a weak one 400 `weak_pin`, both with `error.fields.pin`.
  *
  * A missing or wrong code is 403 `invalid_setup_code` and counts in the
  * attempt limit; the code is compared in constant time and never appears in
@@ -12,14 +13,14 @@
 import type { Router } from "../router.ts";
 import { HttpError, jsonOk } from "../router.ts";
 import { audit, checkMutation, FieldsError, guarded, openSession, readFields, seconds, type AuthRuntime } from "./guard.ts";
-import { hashPassword, validatePassword, validateUsername } from "./passwords.ts";
+import { hashPin, pinErrorCode, validateNewPin } from "./pins.ts";
 import { clientIp, failure, retryAfter, tooManyAttempts } from "./rate-limit.ts";
 import { AccountExists, accountExists, createAccount, getSetting } from "./store.ts";
 import { normalizeSetupCode, safeEqualText } from "./tokens.ts";
 import type { FieldCode } from "./types.ts";
 import { settingsView } from "./routes-settings.ts";
 
-const SETUP_FIELDS = ["setupCode", "username", "password", "apiEnabled", "dockerEnabled"] as const;
+const SETUP_FIELDS = ["setupCode", "pin", "apiEnabled", "dockerEnabled"] as const;
 
 const invalidCode = () => new HttpError(403, "invalid_setup_code", "The setup code is wrong. Copy it from the terminal where the service runs.");
 const configured = () => new HttpError(409, "already_configured", "The account already exists. Sign in instead.");
@@ -55,20 +56,20 @@ export function registerSetupRoutes(router: Router, runtime: AuthRuntime): void 
         throw invalidCode();
       }
       const fields: Record<string, FieldCode> = {};
-      const username = validateUsername(body.username);
-      if (username) fields.username = username;
-      const password = validatePassword(body.password);
-      if (password) fields.password = password;
+      const pin = validateNewPin(body.pin);
+      if (pin) fields.pin = pin;
       for (const key of ["apiEnabled", "dockerEnabled"] as const) {
         if (body[key] === undefined) fields[key] = "required";
         else if (typeof body[key] !== "boolean") fields[key] = "invalid_type";
       }
-      if (Object.keys(fields).length) throw new FieldsError(fields);
-      const passwordHash = await hashPassword(body.password as string, runtime.passwordParams);
+      if (Object.keys(fields).length) {
+        const code = pinErrorCode(fields, ["pin"]);
+        throw new FieldsError(fields, code === "weak_pin" ? "This PIN is too easy to guess: avoid repeated digits, runs and common PINs." : code === "invalid_pin" ? "The PIN must have exactly 6 digits." : "Some fields are invalid.", code);
+      }
+      const pinHash = await hashPin(body.pin as string, runtime.passwordParams);
       try {
         createAccount(runtime.db, {
-          username: body.username as string,
-          passwordHash,
+          pinHash,
           settings: { apiEnabled: body.apiEnabled as boolean, dockerEnabled: body.dockerEnabled as boolean },
           // The code may have been used by a request that finished while this one hashed.
           precondition: () => {
@@ -79,7 +80,7 @@ export function registerSetupRoutes(router: Router, runtime: AuthRuntime): void 
         if (error instanceof AccountExists) throw configured();
         throw error;
       }
-      audit(runtime, "setup_completed", ip, { username: body.username, apiEnabled: body.apiEnabled, dockerEnabled: body.dockerEnabled });
+      audit(runtime, "setup_completed", ip, { apiEnabled: body.apiEnabled, dockerEnabled: body.dockerEnabled });
       const session = openSession(runtime, ctx);
       const view = await settingsView(runtime, false);
       return jsonOk(view, 201, { "Set-Cookie": session.cookie });

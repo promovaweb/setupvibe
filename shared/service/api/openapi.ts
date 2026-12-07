@@ -8,8 +8,10 @@
  * both credentials: the session cookie `setupvibe_session` and the API key
  * as `Authorization: Bearer`. Routes registered by other specs on the same
  * router (the settings and session routes of spec 0030) are listed too,
- * with a generic answer. `GET /api/v1/openapi.json` sits behind the same
- * guard as the rest.
+ * with a generic answer. The entry routes of spec 0039 (setup, login, session
+ * state and PIN change, all with the 6-digit PIN) are written out with their
+ * bodies and errors, including 423 `login_locked`. `GET /api/v1/openapi.json`
+ * sits behind the same guard as the rest.
  */
 import { z } from "zod";
 import { manifest } from "../../core/app/manifest.ts";
@@ -37,7 +39,7 @@ const errorSchema = {
   },
 };
 
-const STATUS_TEXT: Record<number, string> = { 400: "Bad request", 401: "No valid session or key", 403: "Refused", 404: "Not found", 409: "Conflict", 413: "Body too large", 415: "Body is not JSON", 429: "Too many failed attempts", 503: "Unavailable" };
+const STATUS_TEXT: Record<number, string> = { 400: "Bad request", 401: "No valid session or key", 403: "Refused", 404: "Not found", 409: "Conflict", 413: "Body too large", 415: "Body is not JSON", 423: "Entry locked after too many wrong PINs (login_locked)", 429: "Too many failed attempts", 503: "Unavailable" };
 
 const errorRef = (status: number) => ({ description: STATUS_TEXT[status] ?? "Error", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } });
 
@@ -72,6 +74,55 @@ function operation(route: ApiRoute) {
   };
 }
 
+const PIN_SCHEMA = { type: "string", pattern: "^[0-9]{6}$", description: "Exactly 6 digits. On creation and change a weak PIN is refused (400 weak_pin): six equal digits, runs like 123456 or 654321 and common PINs." };
+const okData = (data: Record<string, unknown>) => ({ type: "object", required: ["ok", "data"], properties: { ok: { const: true }, data } });
+const body = (properties: Record<string, unknown>, required: string[]) => ({ required: true, content: { "application/json": { schema: { type: "object", additionalProperties: false, required, properties } } } });
+const answer = (status: number, description: string, data: Record<string, unknown>) => ({ [String(status)]: { description, content: { "application/json": { schema: okData(data) } } } });
+const errors = (...statuses: number[]) => Object.fromEntries(statuses.map((status) => [String(status), errorRef(status)]));
+
+/** Entry routes of spec 0039: the account has a 6-digit PIN and no username. */
+export const PIN_ROUTES: Record<string, Record<string, unknown>> = {
+  "/api/v1/setup": {
+    post: {
+      summary: "First run: create the account with the setup code of the terminal and a 6-digit PIN (400 invalid_pin, 400 weak_pin, 403 invalid_setup_code, 409 already_configured).",
+      tags: ["auth"],
+      operationId: "postSetup",
+      requestBody: body({ setupCode: { type: "string" }, pin: PIN_SCHEMA, apiEnabled: { type: "boolean" }, dockerEnabled: { type: "boolean" } }, ["setupCode", "pin", "apiEnabled", "dockerEnabled"]),
+      responses: { ...answer(201, "Account created; the session cookie is set", { type: "object" }), ...errors(400, 403, 409, 415, 429) },
+      security: [],
+    },
+  },
+  "/api/v1/auth/login": {
+    post: {
+      summary: "Sign in with the PIN: 400 invalid_pin (format), 401 invalid_credentials (wrong PIN), 429 too_many_attempts (5 wrong in 15 min from one IP), 423 login_locked (20 wrong PINs in one hour from every IP lock the entry for 15 min; Retry-After and error.retry_after).",
+      tags: ["auth"],
+      operationId: "postAuthLogin",
+      requestBody: body({ pin: PIN_SCHEMA }, ["pin"]),
+      responses: { ...answer(200, "Signed in; the session cookie is set", { type: "object", required: ["expiresAt"], properties: { expiresAt: { type: "string", format: "date-time" } } }), ...errors(400, 401, 409, 415, 423, 429) },
+      security: [],
+    },
+  },
+  "/api/v1/auth/session": {
+    get: {
+      summary: "State of the session: authenticated, setupRequired and the two permissions.",
+      tags: ["auth"],
+      operationId: "getAuthSession",
+      responses: answer(200, "Session state", { type: "object", required: ["authenticated", "setupRequired", "apiEnabled", "dockerEnabled"], properties: { authenticated: { type: "boolean" }, setupRequired: { type: "boolean" }, apiEnabled: { type: "boolean" }, dockerEnabled: { type: "boolean" } } }),
+      security: [],
+    },
+  },
+  "/api/v1/settings/pin": {
+    post: {
+      summary: "Change the PIN with the current one: 400 invalid_pin or weak_pin, 403 invalid_current_pin (counted in both limits), 423 login_locked, 429 too_many_attempts. Every other session ends.",
+      tags: ["settings"],
+      operationId: "postSettingsPin",
+      requestBody: body({ currentPin: PIN_SCHEMA, newPin: PIN_SCHEMA }, ["currentPin", "newPin"]),
+      responses: { ...answer(200, "PIN changed", { type: "object", required: ["sessionsRevoked"], properties: { sessionsRevoked: { type: "integer" } } }), ...errors(400, 401, 403, 415, 423, 429) },
+      security: [{ cookieAuth: [] }],
+    },
+  },
+};
+
 /** OpenAPI document of the declared routes of an edition, plus the other API routes of the router. */
 export function buildOpenApi(routes: ApiRoute[], edition: EditionId, router?: Router) {
   const paths: Record<string, Record<string, unknown>> = {};
@@ -86,6 +137,7 @@ export function buildOpenApi(routes: ApiRoute[], edition: EditionId, router?: Ro
     if (paths[path]?.[method]) continue;
     (paths[path] ??= {})[method] = operation({ method: route.method as ApiRoute["method"], path: route.path, summary: "Route of the service.", tag: "service", handler: () => undefined });
   }
+  for (const [path, item] of Object.entries(PIN_ROUTES)) paths[path] ??= item;
   return {
     openapi: "3.1.0",
     info: {

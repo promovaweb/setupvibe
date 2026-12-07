@@ -2858,7 +2858,7 @@ Nenhuma.
 
 #### Saída
 
-Texto em seções: serviço, fontes (`✓ ok`, `! unavailable`, `- disabled`, `✗ error`) e banco. `data` traz `unit` (`installed`, `active`, `enabled`, `pid`, `path`), `running` (PID do processo que segura `service.lock`), `address` (`host`, `port`), `lastCollectionAt`, `schemaVersion`, `sources` (`system`, `docker`, `sizes`, `database`, cada uma com `status` e `message`) e `database` (`path`, `exists`, `sizeBytes`, `tables` com as linhas de cada tabela). Enquanto a conta do serviço não existe, `data` traz também `setupRequired: true` e `setupCode` (o código de configuração em dois grupos); com a conta criada, `setupRequired` vale `false` e `setupCode` some. Com a conta criada, `data` traz também `api.enabled`, `docker.enabled`, `apiKey` (`exists` e o `prefix` de 8 caracteres) e `mcpUrl` (`enabled` e `prefix`); nem a chave nem o hash da URL aparecem.
+Texto em seções: serviço, fontes (`✓ ok`, `! unavailable`, `- disabled`, `✗ error`) e banco. `data` traz `unit` (`installed`, `active`, `enabled`, `pid`, `path`), `running` (PID do processo que segura `service.lock`), `address` (`host`, `port`), `lastCollectionAt`, `schemaVersion`, `sources` (`system`, `docker`, `sizes`, `database`, cada uma com `status` e `message`) e `database` (`path`, `exists`, `sizeBytes`, `tables` com as linhas de cada tabela). Enquanto a conta do serviço não existe, `data` traz também `setupRequired: true` e `setupCode` (o código de configuração em dois grupos); com a conta criada, `setupRequired` vale `false` e `setupCode` some. Com a conta criada, `data` traz também `api.enabled`, `docker.enabled`, `apiKey` (`exists` e o `prefix` de 8 caracteres) e `mcpUrl` (`enabled` e `prefix`); nem a chave nem o hash da URL aparecem. Com a conta criada, `data` traz também `loginLock`: `{ locked: false }` com a entrada aberta, ou `{ locked: true, until, retryAfter }` quando 20 PINs errados em uma hora travaram a entrada por 15 minutos; o texto mostra a linha `Entry` com o fim da trava e o command `service reset-pin`, que destrava. `data.update.installed` traz a versão do executável em disco e o reinício que ela pede (spec 0038): `{ version, restartRequired, restartCommand, restartMode }`, com `restartMode` `systemd` quando a unit existe (`systemctl restart setupvibe`, com `sudo` para o usuário comum) ou `manual` (a linha do `service run`). Com o serviço rodando, `restartRequired` é `true` quando o arquivo em disco é mais novo que a versão em execução; sem serviço rodando, vale `false`. Sem versão conhecida (binário rodando do código-fonte), `installed` é `null`. O texto mostra a linha `Executable`.
 
 #### Efeitos persistentes
 
@@ -2964,14 +2964,14 @@ Lista só IPv4. Não confere se o serviço está de pé: use `service status`.
 {{bin}} service url --no-color   # texto sem cores
 ```
 
-### `{{bin}} service reset-password`
+### `{{bin}} service reset-pin`
 
-Define uma nova senha para a conta do serviço pelo terminal da máquina e encerra todas as sessões abertas na interface web. É a recuperação de acesso quando a senha foi esquecida.
+Define um novo PIN de 6 dígitos para a conta do serviço pelo terminal da máquina, encerra todas as sessões abertas na interface web e destrava a entrada quando ela está travada por excesso de PINs errados. É a recuperação de acesso quando o PIN foi esquecido. Substitui o `service reset-password` das versões anteriores, que não existe mais.
 
 #### Sintaxe
 
 ```bash
-{{bin}} service reset-password [--password-stdin]
+{{bin}} service reset-pin [--pin-stdin]
 ```
 
 #### Argumentos e options
@@ -2984,24 +2984,24 @@ Nenhum.
 
 | Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--password-stdin` | – | booleano | desligado | não | R, O, L, S | Lê a nova senha da primeira linha do stdin, em vez de perguntar duas vezes no terminal. |
+| `--pin-stdin` | – | booleano | desligado | não | R, O, L, S | Lê o novo PIN da primeira linha do stdin, em vez de perguntar duas vezes no terminal. |
 
 #### Saída
 
-Num terminal, pergunta a nova senha duas vezes, sem eco. Ao terminar, mostra quantas sessões foram encerradas. `data` traz `sessionsRevoked`. A senha nunca aparece na saída, no log nem em `--json`.
+Num terminal, pergunta o novo PIN duas vezes, sem eco. Ao terminar, mostra quantas sessões foram encerradas e se a entrada foi destravada. `data` traz `sessionsRevoked` e `unlocked`. O PIN nunca aparece na saída, no log nem em `--json`.
 
 #### Efeitos persistentes
 
-Grava o novo hash argon2id em `~/.setupvibe/service.db` (tabela `account`), apaga todas as linhas de `sessions` e registra `password_reset_cli` em `auth_events` e em `~/.setupvibe/logs/service.log`. Estatísticas, configurações do serviço e a chave da API continuam como estavam.
+Grava o hash argon2id do novo PIN em `~/.setupvibe/service.db` (tabela `account`), apaga todas as linhas de `sessions`, remove a trava global (`login.locked_until`), zera os PINs errados contados em `auth_attempts` e registra `pin_reset_cli` em `auth_events` e em `~/.setupvibe/logs/service.log`. Estatísticas, configurações do serviço, a chave da API e a URL do MCP continuam como estavam.
 
 #### Permissões
 
-Rode como o usuário que roda o serviço, dono de `service.db` (root na edição Server). O terminal da máquina é a prova de posse: não há pergunta pela senha antiga.
+Rode como o usuário que roda o serviço, dono de `service.db` (root na edição Server). O terminal da máquina é a prova de posse: não há pergunta pelo PIN antigo.
 
 #### Recusas e exit codes
 
 - Nenhuma conta criada ainda (ou `service.db` ausente): `NOT_FOUND` (6). Suba o serviço e crie a conta com o código de configuração.
-- Sem terminal e sem `--password-stdin`, as duas senhas digitadas diferentes ou senha fora da regra de 12 a 256 caracteres: `USAGE` (2). Nada muda.
+- Sem terminal e sem `--pin-stdin`, os dois PINs digitados diferentes, PIN sem exatamente 6 dígitos ou PIN fraco (seis dígitos iguais, sequências como 123456, 654321 ou 012345 e PINs comuns como 121212 e 112233): `USAGE` (2). Nada muda.
 - `service.db` sem permissão de escrita para o usuário: `PERMISSION` (7).
 - `service.db` com esquema mais novo que o binário ou corrompido: `CONFIG` (3). O arquivo não é alterado.
 
@@ -3009,28 +3009,28 @@ Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) 
 
 #### Limites
 
-Há uma única conta por instalação; o command não troca o nome de usuário. Com o serviço rodando, a troca vale na hora (o banco usa WAL) e a próxima requisição de qualquer sessão recebe 401.
+Há uma única conta por instalação, sem nome de usuário. Com o serviço rodando, a troca vale na hora (o banco usa WAL) e a próxima requisição de qualquer sessão recebe 401.
 
 #### Exemplos
 
 ```bash
-{{bin}} service reset-password   # pede a nova senha duas vezes, sem eco
+{{bin}} service reset-pin   # pede o novo PIN duas vezes, sem eco
 ```
 
 ```bash
-printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin   # lê a senha de uma linha do stdin
+printf '%s\n' "$NOVO_PIN" | {{bin}} service reset-pin --pin-stdin   # lê o PIN de uma linha do stdin
 ```
 
 ```bash
-printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin --json   # envelope com data.sessionsRevoked
+printf '%s\n' "$NOVO_PIN" | {{bin}} service reset-pin --pin-stdin --json   # envelope com data.sessionsRevoked e data.unlocked
 ```
 
 ```bash
-{{bin}} service reset-password && {{bin}} service status   # troca a senha e confere o serviço
+{{bin}} service reset-pin && {{bin}} service status   # troca o PIN e confere que a entrada está aberta
 ```
 
 ```bash
-{{bin}} service reset-password --help   # options e exit codes
+{{bin}} service reset-pin --help   # options e exit codes
 ```
 
 ### `{{bin}} service mcp-url`

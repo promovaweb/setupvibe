@@ -17,7 +17,7 @@ import { root } from "../core/cli/commands";
 import type { Command, Context, Result } from "../core/cli/registry";
 import { openServiceDb } from "../service/db";
 import { serviceDeps } from "../commands/service";
-import { call, createAccount, persistedText, startAuthService, tempHome, type TestService } from "./fixtures/service-auth";
+import { call, createAccount, persistedText, PIN, startAuthService, tempHome, type TestService } from "./fixtures/service-auth";
 
 let env: ReturnType<typeof tempHome>;
 let service: TestService | undefined;
@@ -241,11 +241,12 @@ describe("limitador de chave da API inválida", () => {
   });
 
   // SPECSFY: SPEC-0030 AC-033 US-002 FR-014 FR-009
+  // SPECSFY: SPEC-0039 AC-017 NFR-003 FR-003
   test("AC-033 o limite da chave é próprio: sessão e login do mesmo IP seguem e login_attempts fica vazio", async () => {
     const { cookie } = await fiveWrongKeys();
     expect((await call(service!.base, "GET", "/api/v1/test/echo", { cookie })).status).toBe(200);
-    expect((await call(service!.base, "POST", "/api/v1/auth/login", { body: { username: "luiz", password: "senha-boa-e-longa-1" } })).status).toBe(200);
-    expect((service!.handle.db.query("SELECT COUNT(*) AS n FROM login_attempts").get() as { n: number }).n).toBe(0);
+    expect((await call(service!.base, "POST", "/api/v1/auth/login", { body: { pin: PIN } })).status).toBe(200);
+    expect((service!.handle.db.query("SELECT COUNT(*) AS n FROM auth_attempts").get() as { n: number }).n).toBe(0);
   });
 
   // SPECSFY: SPEC-0030 AC-034 US-005 FR-014

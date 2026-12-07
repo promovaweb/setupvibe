@@ -1,7 +1,8 @@
 /**
  * Top bar of the shell: the menu button of small screens, the breadcrumb
  * (the machine, then the screen), the edition, the live connection, the
- * language, the theme and the account menu. `Preferences` (language and
+ * language, the theme and the account menu, labelled "Conta" since spec 0039
+ * (the account has no username). `Preferences` (language and
  * theme) also goes in the menu sheet, where small screens find it.
  */
 import { Menu, UserRound } from "lucide-react";
@@ -56,7 +57,7 @@ export function Preferences({ className }: { className?: string }) {
 
 export function TopBar({ current, menuOpen, onMenu, onShortcuts, onSettings }: TopBarProps) {
   const { t } = useI18n();
-  const { system, session, signOut } = useApp();
+  const { system, signOut } = useApp();
   return (
     <header className="sticky top-0 z-300 flex h-(--topbar) items-center gap-3 border-b border-rule bg-paper-2 px-3 lg:px-4">
       <Button variant="ghost" className="lg:hidden" aria-expanded={menuOpen} aria-controls="sv-menu" onClick={onMenu}>
@@ -92,11 +93,11 @@ export function TopBar({ current, menuOpen, onMenu, onShortcuts, onSettings }: T
       <ConnectionBadge />
       <Preferences className="hidden sm:flex" />
       <DropdownMenu
-        label={t("top.account", { name: session?.username ?? "" })}
+        label={t("top.account")}
         trigger={
           <>
             <UserRound size={18} aria-hidden="true" />
-            <span className="max-w-32 truncate max-sm:sr-only">{session?.username}</span>
+            <span className="max-sm:sr-only">{t("top.account")}</span>
           </>
         }
         items={[

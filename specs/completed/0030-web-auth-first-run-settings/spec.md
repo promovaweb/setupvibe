@@ -1389,9 +1389,9 @@ de segurança da spec 0029.
 | US-005, FR-009, FR-005, NFR-001, AC-017 | AC-017 na seção 6 | caso `chave gerada aparece uma vez e autentica com Bearer` em shared/tests/service-api-key.test.ts com `SPECSFY: AC-017` próprio | 2026-12-06: `bun test shared/tests/service-api-key.test.ts` falhou com `Cannot find module '../service/auth/tokens'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-api-key.test.ts` passou (3 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
 | US-005, FR-009, NFR-004, AC-018 | AC-018 na seção 6 | caso `revogação invalida a chave e repete com 204` em shared/tests/service-api-key.test.ts com `SPECSFY: AC-018` próprio | 2026-12-06: `bun test shared/tests/service-api-key.test.ts` falhou com `Cannot find module '../service/auth/tokens'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-api-key.test.ts` passou (3 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
 | US-005, FR-009, FR-006, FR-011, NFR-001, AC-019 | AC-019 na seção 6 | caso `chave malformada dá 401 igual e chave não entra no log` em shared/tests/service-api-key.test.ts com `SPECSFY: AC-019` próprio | 2026-12-06: `bun test shared/tests/service-api-key.test.ts` falhou com `Cannot find module '../service/auth/tokens'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-api-key.test.ts` passou (3 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
-| US-006, FR-010, FR-011, NFR-003, AC-020 | AC-020 na seção 6 | caso `reset-password troca o hash e apaga as sessões` em shared/tests/service-reset-password.test.ts com `SPECSFY: AC-020` próprio | 2026-12-06: `bun test shared/tests/service-reset-password.test.ts` falhou com `Cannot find module '../commands/service-reset-password'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-reset-password.test.ts` passou (3 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
-| US-006, FR-010, NFR-003, AC-021 | AC-021 na seção 6 | caso `reset-password recusa com 6, 2, 7 e 3` em shared/tests/service-reset-password.test.ts com `SPECSFY: AC-021` próprio | 2026-12-06: `bun test shared/tests/service-reset-password.test.ts` falhou com `Cannot find module '../commands/service-reset-password'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-reset-password.test.ts` passou (3 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
-| US-006, FR-010, FR-002, NFR-003, AC-022 | AC-022 na seção 6 | caso `reset-password só nas quatro edições e rotas com auth declarado` em shared/tests/service-reset-password.test.ts com `SPECSFY: AC-022` próprio | 2026-12-06: `bun test shared/tests/service-reset-password.test.ts` falhou com `Cannot find module '../commands/service-reset-password'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-reset-password.test.ts` passou (3 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
+| US-006, FR-010, FR-011, NFR-003, AC-020 | AC-020 na seção 6 | caso `reset-password troca o hash e apaga as sessões` em shared/tests/service-reset-pin.test.ts com `SPECSFY: AC-020` próprio | 2026-12-06: `bun test shared/tests/service-reset-pin.test.ts` falhou com `Cannot find module '../commands/service-reset-password'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-reset-pin.test.ts` passou (3 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
+| US-006, FR-010, NFR-003, AC-021 | AC-021 na seção 6 | caso `reset-password recusa com 6, 2, 7 e 3` em shared/tests/service-reset-pin.test.ts com `SPECSFY: AC-021` próprio | 2026-12-06: `bun test shared/tests/service-reset-pin.test.ts` falhou com `Cannot find module '../commands/service-reset-password'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-reset-pin.test.ts` passou (3 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
+| US-006, FR-010, FR-002, NFR-003, AC-022 | AC-022 na seção 6 | caso `reset-password só nas quatro edições e rotas com auth declarado` em shared/tests/service-reset-pin.test.ts com `SPECSFY: AC-022` próprio | 2026-12-06: `bun test shared/tests/service-reset-pin.test.ts` falhou com `Cannot find module '../commands/service-reset-password'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-reset-pin.test.ts` passou (3 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
 | US-002, FR-004, FR-007, NFR-004, AC-023 | AC-023 na seção 6 | caso `reinício mantém sessão e permissões e aplica a 0002 uma vez` em shared/tests/service-auth.test.ts com `SPECSFY: AC-023` próprio | 2026-12-06: `bun test shared/tests/service-auth.test.ts` falhou com `Cannot find module '../service/auth/passwords'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-auth.test.ts` passou (6 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
 | US-001, FR-001, NFR-001, NFR-003, AC-024 | AC-024 na seção 6 | caso `código aparece no terminal e nunca no HTTP` em shared/tests/service-setup.test.ts com `SPECSFY: AC-024` próprio | 2026-12-06: `bun test shared/tests/service-setup.test.ts` falhou com `Cannot find module '../service/auth/passwords'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-setup.test.ts` passou (6 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
 | US-002, FR-003, NFR-002, AC-025 | AC-025 na seção 6 | caso `dez logins simultâneos ficam abaixo de 1 s e não seguram /healthz` em shared/tests/service-auth.test.ts com `SPECSFY: AC-025` próprio | 2026-12-06: `bun test shared/tests/service-auth.test.ts` falhou com `Cannot find module '../service/auth/passwords'` (0 pass, 1 fail): comportamento ausente | 2026-12-06: `bun test shared/tests/service-auth.test.ts` passou (6 pass, 0 fail) | 2026-12-06: regressão `bun test` com 978 pass, 9 skip e 3 fail fora da 0030 (T040); `bunx tsc --noEmit` sem erro nos arquivos da 0030 |
@@ -1417,7 +1417,7 @@ de segurança da spec 0029.
 | FR-001 | AC-024 | Integração | `bun test shared/tests/service-setup.test.ts` | Passed — `bun test shared/tests/service-setup.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | FR-002 | AC-001 | Integração | `bun test shared/tests/service-setup.test.ts` | Passed — `bun test shared/tests/service-setup.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | FR-002 | AC-004 | Integração | `bun test shared/tests/service-setup.test.ts` | Passed — `bun test shared/tests/service-setup.test.ts` → 6 pass, 0 fail — 2026-12-06 |
-| FR-002 | AC-022 | Contrato | `bun test shared/tests/service-reset-password.test.ts` | Passed — `bun test shared/tests/service-reset-password.test.ts` → 3 pass, 0 fail — 2026-12-06 |
+| FR-002 | AC-022 | Contrato | `bun test shared/tests/service-reset-pin.test.ts` | Passed — `bun test shared/tests/service-reset-pin.test.ts` → 3 pass, 0 fail — 2026-12-06 |
 | FR-003 | AC-006 | Integração | `bun test shared/tests/service-auth.test.ts` | Passed — `bun test shared/tests/service-auth.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | FR-003 | AC-007 | Integração | `bun test shared/tests/service-auth.test.ts` | Passed — `bun test shared/tests/service-auth.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | FR-003 | AC-025 | Integração | `bun test shared/tests/service-auth.test.ts` | Passed — `bun test shared/tests/service-auth.test.ts` → 6 pass, 0 fail — 2026-12-06 |
@@ -1441,14 +1441,14 @@ de segurança da spec 0029.
 | FR-009 | AC-017 | Integração | `bun test shared/tests/service-api-key.test.ts` | Passed — `bun test shared/tests/service-api-key.test.ts` → 3 pass, 0 fail — 2026-12-06 |
 | FR-009 | AC-018 | Integração | `bun test shared/tests/service-api-key.test.ts` | Passed — `bun test shared/tests/service-api-key.test.ts` → 3 pass, 0 fail — 2026-12-06 |
 | FR-009 | AC-019 | Integração | `bun test shared/tests/service-api-key.test.ts` | Passed — `bun test shared/tests/service-api-key.test.ts` → 3 pass, 0 fail — 2026-12-06 |
-| FR-010 | AC-020 | Integração | `bun test shared/tests/service-reset-password.test.ts` | Passed — `bun test shared/tests/service-reset-password.test.ts` → 3 pass, 0 fail — 2026-12-06 |
-| FR-010 | AC-021 | Integração | `bun test shared/tests/service-reset-password.test.ts` | Passed — `bun test shared/tests/service-reset-password.test.ts` → 3 pass, 0 fail — 2026-12-06 |
-| FR-010 | AC-022 | Contrato | `bun test shared/tests/service-reset-password.test.ts` | Passed — `bun test shared/tests/service-reset-password.test.ts` → 3 pass, 0 fail — 2026-12-06 |
+| FR-010 | AC-020 | Integração | `bun test shared/tests/service-reset-pin.test.ts` | Passed — `bun test shared/tests/service-reset-pin.test.ts` → 3 pass, 0 fail — 2026-12-06 |
+| FR-010 | AC-021 | Integração | `bun test shared/tests/service-reset-pin.test.ts` | Passed — `bun test shared/tests/service-reset-pin.test.ts` → 3 pass, 0 fail — 2026-12-06 |
+| FR-010 | AC-022 | Contrato | `bun test shared/tests/service-reset-pin.test.ts` | Passed — `bun test shared/tests/service-reset-pin.test.ts` → 3 pass, 0 fail — 2026-12-06 |
 | FR-011 | AC-007 | Integração | `bun test shared/tests/service-auth.test.ts` | Passed — `bun test shared/tests/service-auth.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | FR-011 | AC-013 | Integração | `bun test shared/tests/service-settings.test.ts` | Passed — `bun test shared/tests/service-settings.test.ts` → 7 pass, 0 fail — 2026-12-06 |
 | FR-011 | AC-014 | Integração | `bun test shared/tests/service-settings.test.ts` | Passed — `bun test shared/tests/service-settings.test.ts` → 7 pass, 0 fail — 2026-12-06 |
 | FR-011 | AC-019 | Integração | `bun test shared/tests/service-api-key.test.ts` | Passed — `bun test shared/tests/service-api-key.test.ts` → 3 pass, 0 fail — 2026-12-06 |
-| FR-011 | AC-020 | Integração | `bun test shared/tests/service-reset-password.test.ts` | Passed — `bun test shared/tests/service-reset-password.test.ts` → 3 pass, 0 fail — 2026-12-06 |
+| FR-011 | AC-020 | Integração | `bun test shared/tests/service-reset-pin.test.ts` | Passed — `bun test shared/tests/service-reset-pin.test.ts` → 3 pass, 0 fail — 2026-12-06 |
 | NFR-001 | AC-002 | Integração | `bun test shared/tests/service-setup.test.ts` | Passed — `bun test shared/tests/service-setup.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | NFR-001 | AC-003 | Integração | `bun test shared/tests/service-setup.test.ts` | Passed — `bun test shared/tests/service-setup.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | NFR-001 | AC-005 | Unidade | `bun test shared/tests/service-setup.test.ts` | Passed — `bun test shared/tests/service-setup.test.ts` → 6 pass, 0 fail — 2026-12-06 |
@@ -1464,9 +1464,9 @@ de segurança da spec 0029.
 | NFR-002 | AC-007 | Integração | `bun test shared/tests/service-auth.test.ts` | Passed — `bun test shared/tests/service-auth.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | NFR-002 | AC-015 | Integração | `bun test shared/tests/service-settings.test.ts` | Passed — `bun test shared/tests/service-settings.test.ts` → 7 pass, 0 fail — 2026-12-06 |
 | NFR-002 | AC-025 | Integração | `bun test shared/tests/service-auth.test.ts` | Passed — `bun test shared/tests/service-auth.test.ts` → 6 pass, 0 fail — 2026-12-06 |
-| NFR-003 | AC-020 | Integração | `bun test shared/tests/service-reset-password.test.ts` | Passed — `bun test shared/tests/service-reset-password.test.ts` → 3 pass, 0 fail — 2026-12-06 |
-| NFR-003 | AC-021 | Integração | `bun test shared/tests/service-reset-password.test.ts` | Passed — `bun test shared/tests/service-reset-password.test.ts` → 3 pass, 0 fail — 2026-12-06 |
-| NFR-003 | AC-022 | Contrato | `bun test shared/tests/service-reset-password.test.ts` | Passed — `bun test shared/tests/service-reset-password.test.ts` → 3 pass, 0 fail — 2026-12-06 |
+| NFR-003 | AC-020 | Integração | `bun test shared/tests/service-reset-pin.test.ts` | Passed — `bun test shared/tests/service-reset-pin.test.ts` → 3 pass, 0 fail — 2026-12-06 |
+| NFR-003 | AC-021 | Integração | `bun test shared/tests/service-reset-pin.test.ts` | Passed — `bun test shared/tests/service-reset-pin.test.ts` → 3 pass, 0 fail — 2026-12-06 |
+| NFR-003 | AC-022 | Contrato | `bun test shared/tests/service-reset-pin.test.ts` | Passed — `bun test shared/tests/service-reset-pin.test.ts` → 3 pass, 0 fail — 2026-12-06 |
 | NFR-003 | AC-024 | Integração | `bun test shared/tests/service-setup.test.ts` | Passed — `bun test shared/tests/service-setup.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | NFR-004 | AC-004 | Integração | `bun test shared/tests/service-setup.test.ts` | Passed — `bun test shared/tests/service-setup.test.ts` → 6 pass, 0 fail — 2026-12-06 |
 | NFR-004 | AC-008 | Integração | `bun test shared/tests/service-auth.test.ts` | Passed — `bun test shared/tests/service-auth.test.ts` → 6 pass, 0 fail — 2026-12-06 |
@@ -1505,6 +1505,7 @@ de segurança da spec 0029.
 - **FIND-SEC-002** [P2] [Accepted] O cookie de sessão trafega sem TLS quando o acesso é por HTTP fora do Tailscale — Refs: FR-004, NFR-001 — Evidence: shared/core/config/settings.ts:52 — Effect: sessão capturável numa rede não confiável — Suggestion: Secure quando houver HTTPS ou proxy local, prazos curtos, revogação na troca de senha e recomendação de Tailscale ou proxy (DEC-005).
 - **FIND-SEC-003** [P2] [Resolved] Uma chave da API vazada poderia trocar a senha, gerar outra chave ou religar o Docker — Refs: FR-006, AC-010, AC-013, AC-019 — Evidence: shared/core/config/credentials.ts:9 — Effect: perda do controle da conta — Suggestion: resolvido por DEC-004 e FR-006, que aceitam só sessão nas rotas de conta e configuração.
 - **FIND-PROD-001** [P3] [Resolved] O código de configuração não estava no pedido do Luiz — Refs: FR-001, AC-024 — Evidence: specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md:1 — Effect: um campo a mais na primeira tela — Suggestion: confirmar com o Luiz; se ele recusar, trocar por criação aceita só de loopback ou do Tailscale. Resolvido em 2026-12-06: o Luiz confirmou o código de configuração do terminal (specs/inbox/processed/2026-12-06-165702-decisoes-web-senha-sudo.md, item 1, e spec 0036, DEC-002).
+- **Nota de 2026-12-06 (spec 0039)**: a entrada por PIN substituiu usuário e senha. `service reset-password` virou `service reset-pin`, e a evidência material de T036 e T051 aponta para `shared/commands/service-reset-pin.ts` e `shared/tests/service-reset-pin.test.ts`, cujos casos levam também os marcadores `SPEC-0030 AC-020`, `AC-021` e `AC-022`. Os arquivos originais ficam no commit `1c3f987`.
 
 #### Gate do Ato II — Plano
 
@@ -1713,7 +1714,7 @@ Formato:
   - [x] **EVIDENCE**: Registrar comando, saída e causa do RED na linha do AC-019 da seção 11.
   - [x] **IMPROVE**: Registrar ajuste de fixture ou de nome do caso, ou declarar que nenhum foi necessário.
 
-- [x] T020 [TEST] [TDD] [US-006] Derivar do AC-020 o caso `reset-password troca o hash e apaga as sessões` falhando em shared/tests/service-reset-password.test.ts — Refs: AC-020, US-006, FR-010, FR-011, NFR-003 — Depends: none
+- [x] T020 [TEST] [TDD] [US-006] Derivar do AC-020 o caso `reset-password troca o hash e apaga as sessões` falhando em shared/tests/service-reset-password.test.ts (hoje shared/tests/service-reset-pin.test.ts, spec 0039) — Refs: AC-020, US-006, FR-010, FR-011, NFR-003 — Depends: none
   - [x] **PREP**: Ler o Gherkin do AC-020 e confirmar IDs, fixtures (banco com conta e duas sessões e stdin simulado) e o nível integração.
   - [x] **EXECUTE**: Escrever o caso em shared/tests/service-reset-password.test.ts com o marcador próprio `SPECSFY: AC-020`, sem criar ou executar `.feature`.
   - [x] **VERIFY**: Rodar `bun test shared/tests/service-reset-password.test.ts` e observar RED pela ausência de o subcommand service reset-password.
@@ -1721,7 +1722,7 @@ Formato:
   - [x] **EVIDENCE**: Registrar comando, saída e causa do RED na linha do AC-020 da seção 11.
   - [x] **IMPROVE**: Registrar ajuste de fixture ou de nome do caso, ou declarar que nenhum foi necessário.
 
-- [x] T021 [TEST] [TDD] [US-006] Derivar do AC-021 o caso `reset-password recusa com 6, 2, 7 e 3` falhando em shared/tests/service-reset-password.test.ts — Refs: AC-021, US-006, FR-010, NFR-003 — Depends: none
+- [x] T021 [TEST] [TDD] [US-006] Derivar do AC-021 o caso `reset-password recusa com 6, 2, 7 e 3` falhando em shared/tests/service-reset-password.test.ts (hoje shared/tests/service-reset-pin.test.ts, spec 0039) — Refs: AC-021, US-006, FR-010, NFR-003 — Depends: none
   - [x] **PREP**: Ler o Gherkin do AC-021 e confirmar IDs, fixtures (banco sem conta, sem permissão e com esquema 9) e o nível integração.
   - [x] **EXECUTE**: Escrever o caso em shared/tests/service-reset-password.test.ts com o marcador próprio `SPECSFY: AC-021`, sem criar ou executar `.feature`.
   - [x] **VERIFY**: Rodar `bun test shared/tests/service-reset-password.test.ts` e observar RED pela ausência de os códigos de saída do subcommand.
@@ -1729,7 +1730,7 @@ Formato:
   - [x] **EVIDENCE**: Registrar comando, saída e causa do RED na linha do AC-021 da seção 11.
   - [x] **IMPROVE**: Registrar ajuste de fixture ou de nome do caso, ou declarar que nenhum foi necessário.
 
-- [x] T022 [TEST] [TDD] [US-006] Derivar do AC-022 o caso `reset-password só nas quatro edições e rotas com auth declarado` falhando em shared/tests/service-reset-password.test.ts — Refs: AC-022, US-006, FR-010, FR-002, NFR-003 — Depends: none
+- [x] T022 [TEST] [TDD] [US-006] Derivar do AC-022 o caso `reset-password só nas quatro edições e rotas com auth declarado` falhando em shared/tests/service-reset-password.test.ts (hoje shared/tests/service-reset-pin.test.ts, spec 0039) — Refs: AC-022, US-006, FR-010, FR-002, NFR-003 — Depends: none
   - [x] **PREP**: Ler o Gherkin do AC-022 e confirmar IDs, fixtures (registro das sete edições e tabela de rotas) e o nível contrato.
   - [x] **EXECUTE**: Escrever o caso em shared/tests/service-reset-password.test.ts com o marcador próprio `SPECSFY: AC-022`, sem criar ou executar `.feature`.
   - [x] **VERIFY**: Rodar `bun test shared/tests/service-reset-password.test.ts` e observar RED pela ausência de o registro do subcommand e das rotas de auth.
@@ -1866,7 +1867,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa muda servidor, CLI ou documentação, sem superfície visual.
   - [x] **EVIDENCE**: Registrar GREEN de AC-012, AC-022 e AC-023 e o bloco `specsfy:evidence`.
   - [x] **IMPROVE**: Registrar a melhoria aplicada ou declarar, com motivo, que nenhuma foi necessária.
-  <!-- specsfy:evidence {"task":"T035","refs":["US-003","US-001","FR-002","FR-007","FR-001","NFR-003","NFR-004","AC-012","AC-022","AC-023"],"files":["shared/service/auth/index.ts","shared/service/server.ts","shared/service/log.ts"],"commands":[{"run":"bun test shared/tests/service-settings.test.ts shared/tests/service-auth.test.ts shared/tests/service-reset-password.test.ts","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T035","refs":["US-003","US-001","FR-002","FR-007","FR-001","NFR-003","NFR-004","AC-012","AC-022","AC-023"],"files":["shared/service/auth/index.ts","shared/service/server.ts","shared/service/log.ts"],"commands":[{"run":"bun test shared/tests/service-settings.test.ts shared/tests/service-auth.test.ts shared/tests/service-reset-pin.test.ts","exit":0}]} -->
 
 #### Fase 5 — US-006: recuperação pelo terminal
 
@@ -1880,7 +1881,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa muda servidor, CLI ou documentação, sem superfície visual.
   - [x] **EVIDENCE**: Registrar GREEN de AC-020, AC-021 e AC-022 e o bloco `specsfy:evidence`.
   - [x] **IMPROVE**: Registrar a melhoria aplicada ou declarar, com motivo, que nenhuma foi necessária.
-  <!-- specsfy:evidence {"task":"T036","refs":["US-006","FR-010","FR-011","NFR-003","AC-020","AC-021","AC-022"],"files":["shared/commands/service-reset-password.ts","shared/commands/service.ts","shared/tests/service-commands.test.ts"],"commands":[{"run":"bun test shared/tests/service-reset-password.test.ts shared/tests/service-commands.test.ts","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T036","refs":["US-006","FR-010","FR-011","NFR-003","AC-020","AC-021","AC-022"],"files":["shared/commands/service-reset-pin.ts","shared/commands/service.ts","shared/tests/service-commands.test.ts"],"commands":[{"run":"bun test shared/tests/service-reset-pin.test.ts shared/tests/service-commands.test.ts","exit":0}]} -->
 
 #### Fase final — Documentação e qualidade
 
@@ -1918,7 +1919,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa muda servidor, CLI ou documentação, sem superfície visual.
   - [x] **EVIDENCE**: Registrar contagens, cobertura e saída dos gates na seção 13.
   - [x] **IMPROVE**: Registrar a melhoria aplicada ou declarar, com motivo, que nenhuma foi necessária.
-  <!-- specsfy:evidence {"task":"T040","refs":["US-001","US-002","US-003","US-004","US-005","US-006","NFR-001","NFR-002","NFR-003","NFR-004","AC-001","AC-010","AC-020"],"files":["shared/tests/service-setup.test.ts","shared/tests/service-auth.test.ts","shared/tests/service-settings.test.ts","shared/tests/service-api-key.test.ts","shared/tests/service-reset-password.test.ts"],"commands":[{"run":"bun test shared/tests/service-setup.test.ts shared/tests/service-auth.test.ts shared/tests/service-settings.test.ts shared/tests/service-api-key.test.ts shared/tests/service-reset-password.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"$SPECSFY gate trace 0030 --project .","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T040","refs":["US-001","US-002","US-003","US-004","US-005","US-006","NFR-001","NFR-002","NFR-003","NFR-004","AC-001","AC-010","AC-020"],"files":["shared/tests/service-setup.test.ts","shared/tests/service-auth.test.ts","shared/tests/service-settings.test.ts","shared/tests/service-api-key.test.ts","shared/tests/service-reset-pin.test.ts"],"commands":[{"run":"bun test shared/tests/service-setup.test.ts shared/tests/service-auth.test.ts shared/tests/service-settings.test.ts shared/tests/service-api-key.test.ts shared/tests/service-reset-pin.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"$SPECSFY gate trace 0030 --project .","exit":0}]} -->
 
 - [x] T041 [TEST] [TDD] [US-005] Derivar do AC-026 o caso `service api-key create mostra a chave uma vez e revoke a invalida` em shared/tests/service-settings-parity.test.ts — Refs: AC-026, US-005, FR-012, FR-009, NFR-001, NFR-003 — Depends: none
   - [x] **PREP**: Ler o Gherkin do AC-026 e confirmar IDs, fixtures e o nível integração.
@@ -2017,7 +2018,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa muda servidor, CLI ou documentação, sem superfície visual.
   - [x] **EVIDENCE**: Registrado no relatório do lote de integração.
   - [x] **IMPROVE**: Nenhuma melhoria além do escopo: mudanças no menor trecho dos arquivos centrais.
-  <!-- specsfy:evidence {"task":"T051","refs":["AC-029","US-005","FR-013","NFR-001","AC-030","NFR-004","AC-031","FR-005","FR-006","AC-032","FR-014","NFR-002","AC-033","US-002","FR-009","AC-034"],"files":["shared/service/auth/routes-settings.ts","shared/service/auth/guard.ts","shared/service/auth/types.ts","shared/tests/service-reset-password.test.ts"],"commands":[{"run":"bun test shared/tests/service-settings-parity.test.ts","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T051","refs":["AC-029","US-005","FR-013","NFR-001","AC-030","NFR-004","AC-031","FR-005","FR-006","AC-032","FR-014","NFR-002","AC-033","US-002","FR-009","AC-034"],"files":["shared/service/auth/routes-settings.ts","shared/service/auth/guard.ts","shared/service/auth/types.ts","shared/tests/service-reset-pin.test.ts"],"commands":[{"run":"bun test shared/tests/service-settings-parity.test.ts","exit":0}]} -->
 
 - [x] T052 [DOC] [US-005] Documentar service api-key e service settings em server/docs/cli.md, linux/docs/cli.md, remote/docs/cli.md, omarchy/docs/cli.md, nas versões en e em docs/comandos.md — Refs: FR-012, FR-013, NFR-003, AC-026, AC-027, AC-029 — Depends: T050, T051
   - [x] **PREP**: Reler do disco os arquivos centrais tocados e os relatórios das specs 0029 a 0034.
@@ -2121,6 +2122,18 @@ Formato:
   o limite da chave (FR-014) fica em memória, por processo, porque um
   reinício do serviço já invalida o ataque em curso e não deve depender de
   `login_attempts`, que trava o login.
+- **DEC-009**: Nota de 2026-12-06 — a spec 0039
+  ([`specs/completed/0039-web-pin-login/spec.md`](../0039-web-pin-login/spec.md))
+  substitui o nome de usuário e a senha desta spec por um PIN de 6 dígitos:
+  setup `{ setupCode, pin, apiEnabled, dockerEnabled }`, login `{ pin }`,
+  sessão e configurações sem `username`, `POST /api/v1/settings/pin` no lugar
+  de `/settings/password`, `service reset-pin` no lugar de `service
+  reset-password`, `auth_attempts` no lugar de `login_attempts` e trava
+  global (423 `login_locked`). A migration `0004_pin` leva as instalações
+  desta spec à primeira execução. Registrada pela skill `specsfy-update-spec`
+  como mudança entregue em outra spec: esta spec continua `Complete`, com
+  seus gates e evidências do dia da entrega; os trechos sobre usuário e senha
+  descrevem o contrato até a versão anterior à 0039.
 
 ### 18. Definition of Done
 

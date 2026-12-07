@@ -159,7 +159,7 @@ async function run(id: EditionId, path: string[], args: string[] = [], options: 
 /** Service account with the Docker access on or off (spec 0030). */
 function serviceAccount(dockerEnabled: boolean) {
   const db = openServiceDb();
-  createAccount(db, { username: "admin", passwordHash: "x", settings: { apiEnabled: false, dockerEnabled } });
+  createAccount(db, { pinHash: "x", settings: { apiEnabled: false, dockerEnabled } });
   db.close();
 }
 

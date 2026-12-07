@@ -27,7 +27,7 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 | 6 Máquina | primeira linha, à direita | CPU, RAM, disco raiz, carga, rede por segundo e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | segunda linha, à direita | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
 | 8 Docker | segunda linha, à direita | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
-| 9 Serviço | primeira linha, à direita | estado do serviço da web, endereços, acessos da API e do Docker, chave da API e URL do MCP pelo prefixo |
+| 9 Serviço | primeira linha, à direita | estado do serviço da web, endereços, acessos da API e do Docker, chave da API e URL do MCP pelo prefixo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
 
 Acima dos cartões, o **próximo passo** recomendado: migrar o SetupVibe 1,
 concluir o `init`, corrigir itens com falha, atualizar versões ou instalar o
@@ -243,7 +243,7 @@ da TUI.
 
 ### Docker
 
-Abra o cartão 9 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços, se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, e a chave da API e a URL do MCP só pelo prefixo. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede a senha nova duas vezes e a entrega a `{{bin}} service reset-password --password-stdin` pela entrada padrão, nunca na linha de comando. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`).
+Abra o cartão 9 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços, se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, e a chave da API e a URL do MCP só pelo prefixo. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede o PIN novo de 6 dígitos duas vezes, recusa na tela o que não tem 6 dígitos e o entrega a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, nunca na linha de comando; um PIN fraco volta com a mensagem do command. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`).
 
 Abra o cartão 8 ou execute `{{bin}} tui --tab docker`. O módulo mostra o Docker local em cinco coleções, trocadas com `Tab`: **Contêineres** (ID curto, nome, imagem, estado com símbolo, situação, portas, CPU, memória e criação), **Serviços** do Swarm (modo, réplicas e imagem), **Redes** (driver, escopo e contêineres), **Volumes** (driver, montagem e o tamanho medido pelo serviço, ou `medindo`) e **Imagens** (tags, tamanho, criação e uso). O painel de baixo mostra os campos do item selecionado.
 

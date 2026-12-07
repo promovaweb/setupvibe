@@ -9,9 +9,12 @@
  * session, settings and secrets are simulated; nothing is written to disk
  * and no command runs.
  *
- *   bun run web/dev/preview.ts [--port 7391] [--state setup|login|ready] [--empty] [--theme night|day|terminal] [--lang pt-BR|en] [--sudo] [--insecure]
+ *   bun run web/dev/preview.ts [--port 7391] [--state setup|login|ready] [--hold throttled|locked] [--empty] [--theme night|day|terminal] [--lang pt-BR|en] [--sudo] [--insecure]
  *
- * The first run starts at `--state setup` with the code K7Q2M-9XH4P.
+ * The first run starts at `--state setup` with the code K7Q2M-9XH4P. The
+ * sign-in takes the PIN 482915 (spec 0039); `--hold throttled` answers the
+ * login with 429 too_many_attempts for 60 s and `--hold locked` with 423
+ * login_locked for 15 minutes, to see the waiting states of spec 0037.
  * `--empty` answers without history, overview cards or secrets.
  *
  * The modules of spec 0034 answer with the sample data of the tests
@@ -41,13 +44,15 @@ const flag = (name: string) => {
 const port = Number(flag("port") ?? 7391);
 const empty = process.argv.includes("--empty");
 const SETUP_CODE = "K7Q2M9XH4P";
+const PREVIEW_PIN = "482915";
+const hold = flag("hold");
 
 const dir = mkdtempSync(join(tmpdir(), "sv-web-preview-"));
 await buildWeb({ outDir: join(dir, "dist"), manifestPath: join(dir, "assets.gen.ts") });
 const web = (await import(join(dir, "assets.gen.ts"))) as WebManifest;
 
 const state = {
-  account: flag("state") === "setup" ? undefined : { username: "admin", password: "preview-password" },
+  account: flag("state") === "setup" ? undefined : ({ username: "admin", password: "preview-password", pin: PREVIEW_PIN } as { username: string; password: string; pin: string }),
   session: (flag("state") ?? "ready") === "ready",
   apiEnabled: true,
   dockerEnabled: false,
@@ -93,27 +98,35 @@ setInterval(() => {
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(body === undefined ? null : JSON.stringify(status < 400 ? { ok: true, data: body } : body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...WEB_SECURITY_HEADERS, ...headers } });
 let sudoErrors = 0;
-const fail = (status: number, code: string) => json({ ok: false, error: { code, message: code } }, status);
+const fail = (status: number, code: string, headers: Record<string, string> = {}) => {
+  const response = json({ ok: false, error: { code, message: code } }, status);
+  for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+  return response;
+};
 const settings = () => ({ username: state.account?.username ?? "", apiEnabled: state.apiEnabled, dockerEnabled: state.dockerEnabled, apiKey: state.apiKey, mcpUrl: state.mcpUrl, connection: process.argv.includes("--insecure") ? { secure: false, reason: "plain" } : { secure: true, reason: "loopback" } });
 const secret = (prefix: string) => `${prefix}${[...crypto.getRandomValues(new Uint8Array(24))].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 
 async function api(request: Request, url: URL): Promise<Response> {
   const route = `${request.method} ${url.pathname.replace("/api/v1", "")}`;
   const body = request.method === "GET" || request.method === "DELETE" ? {} : ((await request.json().catch(() => ({}))) as Record<string, any>);
-  if (route === "GET /auth/session") return json({ authenticated: state.session && Boolean(state.account), username: state.session ? state.account?.username : undefined, setupRequired: !state.account, apiEnabled: state.apiEnabled, dockerEnabled: state.dockerEnabled });
+  if (route === "GET /auth/session") return json({ authenticated: state.session && Boolean(state.account), setupRequired: !state.account, apiEnabled: state.apiEnabled, dockerEnabled: state.dockerEnabled });
   if (route === "POST /setup") {
     if (state.account) return fail(409, "already_configured");
     if (String(body.setupCode).replace("-", "") !== SETUP_CODE) return fail(403, "invalid_setup_code");
-    state.account = { username: body.username, password: body.password };
+    if (!/^\d{6}$/.test(String(body.pin ?? ""))) return fail(400, "invalid_pin");
+    if (/^(\d)\1{5}$/.test(body.pin) || "0123456789012345".includes(body.pin) || "9876543210987654".includes(body.pin)) return fail(400, "weak_pin");
+    state.account = { username: "admin", password: "preview-password", pin: body.pin };
     state.apiEnabled = Boolean(body.apiEnabled);
     state.dockerEnabled = Boolean(body.dockerEnabled);
     state.session = true;
     return json(settings(), 201);
   }
   if (route === "POST /auth/login") {
-    if (!state.account || body.username !== state.account.username || body.password !== state.account.password) return fail(401, "invalid_credentials");
+    if (hold === "locked") return fail(423, "login_locked", { "Retry-After": "900" });
+    if (hold === "throttled") return fail(429, "too_many_attempts", { "Retry-After": "60" });
+    if (!state.account || body.pin !== state.account.pin) return fail(401, "invalid_credentials");
     state.session = true;
-    return json({ username: state.account.username, expiresAt: new Date(Date.now() + 86_400_000).toISOString() });
+    return json({ expiresAt: new Date(Date.now() + 86_400_000).toISOString() });
   }
   if (route === "POST /auth/logout") {
     state.session = false;

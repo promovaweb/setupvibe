@@ -4,22 +4,22 @@
  * and the WebSocket after a whole visit.
  */
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { API_KEY, browserLeftovers, FakeSocket, fireEvent, MCP_URL, mount, PASSWORD, reset, SETUP_CODE, waitFor, within, world } from "./harness.tsx";
+import { API_KEY, browserLeftovers, FakeSocket, fireEvent, MCP_URL, mount, PASSWORD, PIN, reset, SETUP_CODE, waitFor, within, world } from "./harness.tsx";
 
 afterEach(reset);
 
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 
 // SPECSFY: SPEC-0033 AC-003 AC-015 AC-018 AC-020 US-001 US-005 FR-001 FR-002 FR-012 NFR-001
+// SPECSFY: SPEC-0039 FR-001
 test("NFR-001: a visit that creates the account and both secrets leaves none of them behind", async () => {
   const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) => spyOn(console, level));
   const w = world({ account: undefined, session: false });
   const ui = mount("/", w);
   await ui.findByRole("heading", { name: "Primeira execução" });
   type(ui.getByLabelText("Código de configuração"), SETUP_CODE);
-  type(ui.getByLabelText("Usuário"), "luiz");
-  type(ui.getByLabelText("Senha"), PASSWORD);
-  type(ui.getByLabelText("Confirmação da senha"), PASSWORD);
+  type(ui.getByLabelText("PIN de 6 dígitos"), PIN);
+  type(ui.getByLabelText("Confirmação do PIN"), PIN);
   fireEvent.click(ui.getByRole("switch", { name: "Habilitar a API" }));
   fireEvent.click(ui.getByRole("button", { name: "Criar conta" }));
   await ui.findByRole("heading", { name: "Painel" });
@@ -35,7 +35,7 @@ test("NFR-001: a visit that creates the account and both secrets leaves none of 
   const printed = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
   const sockets = JSON.stringify(FakeSocket.instances.flatMap((socket) => [socket.url, ...socket.sent]));
   const everything = `${browserLeftovers()}\n${printed}\n${sockets}\n${location.href}`;
-  for (const secret of [PASSWORD, SETUP_CODE, API_KEY, MCP_URL, MCP_URL.split("/").at(-1)!]) expect(everything).not.toContain(secret);
+  for (const secret of [PIN, PASSWORD, SETUP_CODE, API_KEY, MCP_URL, MCP_URL.split("/").at(-1)!]) expect(everything).not.toContain(secret);
   // The browser keeps the theme and the language, nothing else.
   for (let i = 0; i < localStorage.length; i++) expect(["sv.theme", "sv.lang"]).toContain(localStorage.key(i)!);
   expect(sessionStorage.length).toBe(0);

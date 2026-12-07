@@ -7,7 +7,7 @@
  * binary carries on. Spec sections 10 and 11.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { VERSION_MANIFEST_URL } from "../repo.ts";
+import { INSTALL_SH_URL, VERSION_MANIFEST_URL } from "../repo.ts";
 import { statePath, writeJsonAtomic } from "./store.ts";
 
 export type Channel = "stable" | "beta";
@@ -120,4 +120,24 @@ export async function checkForUpdate(
   } catch {
     return { current, updateAvailable: false, updateRequired: false, checkedAt: now.toISOString(), source: "offline" };
   }
+}
+
+/**
+ * One-line installer of the README, the command that updates the binary
+ * (spec 0038, R-002): there is no `self update`.
+ */
+export const INSTALL_COMMAND = `curl --proto '=https' --tlsv1.2 -fsSL ${INSTALL_SH_URL} | sh`;
+
+/**
+ * SemVer printed by `<binary> --version` (`setupvibe 2.0.0-dev.51`); the
+ * last line ending with a version wins, so a warning before it is ignored.
+ * Undefined when no line carries one.
+ */
+export function parseVersionOutput(text: string): string | undefined {
+  let found: string | undefined;
+  for (const line of text.split(/\r?\n/)) {
+    const match = /(?:^|\s)v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(line.trim());
+    if (match) found = match[1];
+  }
+  return found;
 }

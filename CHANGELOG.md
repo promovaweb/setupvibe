@@ -4,6 +4,27 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.52] - 2026-12-06
+
+Entrada por PIN, telas de entrada redesenhadas e aviso de versão nova na web (specs 0037, 0038 e 0039).
+
+### Alterado
+
+- A conta única do serviço deixa de ter usuário e senha e passa a ter um PIN de 6 dígitos, guardado em hash argon2id (spec 0039). PIN fraco é recusado: seis dígitos iguais, sequências e PINs comuns.
+- `service reset-password` virou `service reset-pin [--pin-stdin]`: troca o PIN pelo terminal, encerra as sessões e destrava a entrada. Na TUI, a tecla `p` do módulo Serviço faz o mesmo.
+- Nas configurações da web, a troca de senha virou troca de PIN (`POST /api/v1/settings/pin`); `/settings/password` deixa de existir.
+- Telas de entrada e de primeira execução redesenhadas em tela dividida (spec 0037): painel da marca com uma foto de infraestrutura sorteada a cada carregamento, embutida no binário, com crédito ao autor no Unsplash, e o formulário ao lado, com o PIN em seis caixas. A primeira execução tem três passos: código do terminal, PIN e permissões. No celular, o painel vira uma faixa no topo. Antes da entrada a tela não mostra o nome da máquina nem dado do servidor.
+
+### Adicionado
+
+- Trava global da entrada: com 20 PINs errados em 1 hora, somando todos os IPs, a entrada trava por 15 minutos (`423 login_locked`), além do limite de 5 erros por IP em 15 minutos. `service status` mostra a trava e `service reset-pin` destrava.
+- Aviso de versão nova na web (spec 0038), numa faixa no topo das telas: versão publicada, com o changelog e o command do instalador; binário novo no disco, com o command para reiniciar o serviço; e aba aberta com a interface antiga, com o botão Recarregar. O módulo Serviço da TUI mostra o aviso de reinício.
+- `service status --json` e `GET /api/v1/system` trazem `update.installed` (versão em disco e se o serviço precisa reiniciar).
+
+### Migração
+
+- Na primeira subida desta versão, uma instalação que tinha usuário e senha volta à primeira execução, com um código de configuração novo no terminal (`setupvibe <edição> service status`), para criar o PIN. A chave da API, a URL do MCP, as permissões e as métricas são mantidas.
+
 ## [v2.0.0-dev.51] - 2026-12-06
 
 Correções da versão web encontradas no CI da `v2.0.0-dev.50`, que saiu sem o binário do Windows.

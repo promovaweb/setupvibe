@@ -12,8 +12,9 @@
  *   each source, the database and, before the account exists, the setup
  *   code (spec 0030); `service url` lists one address per useful
  *   interface, marking Tailscale.
- * - `service reset-password` sets a new account password from the
- *   terminal (spec 0030, `service-reset-password.ts`).
+ * - `service reset-pin` sets a new 6-digit account PIN from the
+ *   terminal (spec 0039, `service-reset-pin.ts`; it replaced
+ *   `reset-password` of spec 0030).
  * - `service api-key create|revoke` and `service settings` manage the API
  *   key and the two permissions from the terminal (spec 0030, FR-012,
  *   `service-settings.ts`); `service status --json` also reports the API
@@ -40,12 +41,13 @@ import { lastCollection, openServiceDb, serviceDbPath, serviceDbStats, storedSou
 import { serviceAddress, serviceLockOwner, startService, type ServiceAddress } from "../service/server.ts";
 import { hasSystemd, planInstall, planUninstall, SYSTEMD_RUNTIME_DIR, UNIT_DIR, UNIT_NAME, unitPath, unitState } from "../service/systemd.ts";
 import { SOURCES } from "../service/types.ts";
-import { getCredential, getPermissions, readSetupState } from "../service/auth/store.ts";
+import { getCredential, getPermissions, readLoginLock, readSetupState } from "../service/auth/store.ts";
 import { mcpUrlStatus } from "../service/mcp-http/token.ts";
 import { apiKeyCommand, settingsCommand } from "./service-settings.ts";
 import { formatSetupCode } from "../service/auth/tokens.ts";
-import { resetPasswordCommand } from "./service-reset-password.ts";
+import { resetPinCommand } from "./service-reset-pin.ts";
 import { mcpUrlCommand } from "./service-mcp-url.ts";
+import { defaultProbe, installedState, pidAlive, readServiceRuntime, restartFor, runningAsRoot, type InstalledState, type VersionSource } from "../service/installed.ts";
 
 /** Editions with the `service` command and the `--service` option: the Linux editions with systemd. */
 export const SERVICE_EDITIONS: readonly EditionId[] = Object.freeze(["remote", "server", "linux", "omarchy"]);
@@ -80,7 +82,27 @@ export const serviceDeps = {
   binary: defaultBinary,
   user: (): string => process.env.SUDO_USER || os.userInfo().username,
   startService,
+  /** Version of an executable on disk (spec 0038); tests pass a double. */
+  installedProbe: (executable: string): VersionSource => defaultProbe(executable),
 };
+
+/**
+ * `update.installed` of `service status` (spec 0039, from the probe of spec
+ * 0038): the version of the executable on disk against the running service.
+ * With a live service (state/service-runtime.json and its PID), the running
+ * version is the registry one and restartRequired is true when the disk is
+ * newer; without one, the CLI executable is probed and restartRequired is
+ * false, since nothing runs an old version. Null when the version on disk is
+ * unknown (running from source, or --version failed).
+ */
+async function statusInstalled(unitInstalled: boolean, edition: string): Promise<InstalledState | null> {
+  const runtime = readServiceRuntime();
+  const live = runtime && pidAlive(runtime.pid) ? runtime : undefined;
+  const executable = live?.executable ?? process.execPath;
+  const onDisk = await serviceDeps.installedProbe(executable).read();
+  const restart = restartFor({ unitInstalled, root: runningAsRoot(), executable, edition: live?.edition ?? edition });
+  return installedState(live?.version ?? onDisk ?? manifest.version, onDisk, restart);
+}
 
 const CONTAINER_INTERFACES = /^(lo|veth|br-|docker|virbr|vnet|cni|flannel|cali|kube|tunl|weave|podman|lxc|lxd)/;
 
@@ -243,6 +265,7 @@ const statusCommand: Command = {
     let access = { apiEnabled: false, dockerEnabled: false };
     let apiKey: { exists: false } | { exists: true; prefix: string } = { exists: false };
     let mcpUrl: { enabled: false } | { enabled: true; prefix: string } = { enabled: false };
+    let loginLock: ReturnType<typeof readLoginLock> = { locked: false };
     if (existsSync(path)) {
       const db = openServiceDb({ readonly: true, path });
       try {
@@ -257,6 +280,7 @@ const statusCommand: Command = {
             if (key) apiKey = { exists: true, prefix: key.prefix };
             const mcp = mcpUrlStatus(db);
             if (mcp.enabled && mcp.prefix) mcpUrl = { enabled: true, prefix: mcp.prefix };
+            loginLock = readLoginLock(db, Math.floor(Date.now() / 1000));
           }
         }
       } finally {
@@ -265,6 +289,7 @@ const statusCommand: Command = {
     }
     const sources = Object.fromEntries(SOURCES.map((s) => [s, stored[s] ? { status: stored[s].status, message: stored[s].message, since: new Date(stored[s].since * 1000).toISOString() } : { status: s === "docker" ? "disabled" : "unknown" }]));
     const pid = serviceLockOwner();
+    const installed = await statusInstalled(unit.installed, currentEditionId());
     const data = {
       unit,
       running: pid ? { pid } : null,
@@ -273,12 +298,14 @@ const statusCommand: Command = {
       schemaVersion: stats.schemaVersion,
       setupRequired: setup.setupRequired,
       ...(setup.setupCode ? { setupCode: formatSetupCode(setup.setupCode) } : {}),
+      loginLock,
       api: { enabled: access.apiEnabled },
       docker: { enabled: access.dockerEnabled },
       apiKey,
       mcpUrl,
       sources,
       database: { path: stats.path, exists: stats.exists, sizeBytes: stats.sizeBytes, tables: stats.tables },
+      update: { installed },
     };
     const yes = (b: boolean) => (b ? color.ok("yes") : "no");
     return {
@@ -292,10 +319,12 @@ const statusCommand: Command = {
             ["Address", `${address.host}:${address.port}`],
             ["Last collection", data.lastCollectionAt ?? "never"],
             ["Account", setup.setupRequired ? (data.setupCode ? `not created; setup code ${data.setupCode}` : "not created; start the service to get the setup code") : color.ok("created")],
+            ["Entry", loginLock.locked ? color.warn(`locked until ${loginLock.until} (too many wrong PINs); unlock with ${manifest.bin} ${currentEditionId()} service reset-pin`) : color.ok("open")],
             ["API", access.apiEnabled ? color.ok("on") : "off"],
             ["Docker access", access.dockerEnabled ? color.ok("on") : "off"],
             ["API key", apiKey.exists ? `${apiKey.prefix}...` : "none"],
             ["MCP URL", mcpUrl.enabled ? `/mcp/${mcpUrl.prefix}...` : "off"],
+            ["Executable", installed ? (installed.restartRequired ? color.warn(`${installed.version} on disk; restart with ${installed.restartCommand}`) : installed.version) : "version unknown"],
           ]),
           section("Sources"),
           table(SOURCES.map((s) => [s, `${STATUS_MARK[sources[s]!.status] ?? "?"} ${sources[s]!.status}${"message" in sources[s]! && sources[s]!.status !== "ok" ? `  ${color.dim(String(sources[s]!.message))}` : ""}`])),
@@ -330,6 +359,6 @@ export const serviceCommand: Command = {
   description: "Run, install and inspect the SetupVibe service (HTTP, statistics and web interface).",
   longDescription:
     "The service keeps an HTTP server on service.host:service.port, collects system statistics every minute (and Docker ones when the access is on), keeps 7 days in service.db and serves the web interface. It has no TLS of its own: reach it through Tailscale or a proxy.",
-  subcommands: [runCommand, installCommand, uninstallCommand, statusCommand, urlCommand, resetPasswordCommand, mcpUrlCommand, apiKeyCommand, settingsCommand],
+  subcommands: [runCommand, installCommand, uninstallCommand, statusCommand, urlCommand, resetPinCommand, mcpUrlCommand, apiKeyCommand, settingsCommand],
   examples: [`${manifest.bin} linux service install --dry-run`, `${manifest.bin} server service status`, `${manifest.bin} server service url`],
 };

@@ -4,19 +4,21 @@ scope: view
 id: "0005"
 slug: web-settings
 title: Configurações
-summary: A pessoa dona da conta troca a senha, liga ou desliga acessos, gera ou revoga segredos e escolhe a edição padrão.
+summary: A pessoa dona da conta troca o PIN, liga ou desliga acessos, gera ou revoga segredos e escolhe a edição padrão.
 status: in_progress
 kind: settings
 surface: webapp
 framework: react
 route: /settings
 createdAt: 2026-12-06T17:30:00-03:00
-updatedAt: 2026-12-06T17:30:00-03:00
+updatedAt: 2026-12-06T21:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, Panel, PasswordForm, AccessToggles, Switch, SecretCard, SecretRevealDialog, EditionCard, AlertDialog, Dialog]
+components: [PageHeader, Panel, PinForm, AccessToggles, Switch, SecretCard, SecretRevealDialog, EditionCard, AlertDialog, Dialog]
 relatedFiles:
   - web/src/features/settings/SettingsPage.tsx
-  - web/src/features/settings/PasswordForm.tsx
+  - web/src/features/settings/PinForm.tsx
+  - web/src/features/settings/pin-messages.ts
+  - web/src/features/settings/pin-api.ts
   - web/src/features/settings/AccessToggles.tsx
   - web/src/features/settings/SecretCard.tsx
   - web/src/features/settings/SecretRevealDialog.tsx
@@ -29,6 +31,9 @@ trackedBy:
   - system: specsfy
     id: "0033"
     path: specs/in-progress/0033-web-interface-shell-dashboard/spec.md
+  - system: specsfy
+    id: "0039"
+    path: specs/completed/0039-web-pin-login/spec.md
 source: spec 0033 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -36,11 +41,11 @@ source: spec 0033 do Specsfy, com design pela skill Hallmark
 
 ## Objetivo
 
-Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seção tem a sua ação: "Trocar senha", as duas chaves de acesso, "Gerar chave", "Gerar URL" e "Salvar" a edição padrão.
+Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seção tem a sua ação: "Trocar PIN", as duas chaves de acesso, "Gerar chave", "Gerar URL" e "Salvar" a edição padrão.
 
 ## Conteúdo
 
-- Senha atual, nova e confirmação: `POST /api/v1/settings/password` (spec 0030).
+- PIN atual, novo PIN e confirmação, cada um com 6 dígitos: `POST /api/v1/settings/pin` com `{ currentPin, newPin }` (spec 0039, que substituiu a senha da spec 0030).
 - API e acesso ao socket do Docker: `GET` e `PATCH /api/v1/settings`.
 - Chave da API: prefixo, criação e último uso; `POST` e `DELETE /api/v1/settings/api-key`.
 - URL do MCP: `POST` e `DELETE /api/v1/settings/mcp-url`: **lacuna**, a rota HTTP não está nas specs 0030 e 0032.
@@ -49,7 +54,7 @@ Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seç
 ## Estrutura
 
 1. Cabeçalho: `PageHeader` "Configurações".
-2. Senha (`#senha`): `PasswordForm`.
+2. PIN (`#pin`): `PinForm`, três campos mascarados de 6 dígitos com teclado numérico (`inputMode="numeric"`, só dígitos), em fonte mono.
 3. Acessos (`#acessos`): `AccessToggles`, com confirmação.
 4. Segredos (`#segredos`): dois `SecretCard`, separados por uma linha.
 5. Edição (`#edicao`): `EditionCard`, com o plano num diálogo.
@@ -58,8 +63,8 @@ Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seç
 
 - Carregando: três esqueletos na altura das seções.
 - Vazio: "Nenhuma gerada." em cada segredo; com a API desligada, "Ligue a API para gerar uma chave." e a chave existente continua revogável.
-- Erro: "Não foi possível carregar as Configurações." com "Tentar de novo"; senha atual errada no próprio campo; falha de gravação ao lado do controle.
-- Sucesso: "Senha alterada.", "API desligada.", "Revogada." e a frase da edição salva, em `role="status"`.
+- Erro: "Não foi possível carregar as Configurações." com "Tentar de novo"; PIN atual errado (`invalid_current_pin`) no próprio campo; PIN fraco (`weak_pin`), fora do formato, igual ao atual ou confirmação diferente no campo do novo PIN ou da confirmação, sem chamar a API; entrada travada (423 `login_locked`) com os minutos de espera e `service reset-pin`, e limite do endereço (429), em `role="alert"`; falha de gravação ao lado do controle.
+- Sucesso: "PIN alterado." (com quantas outras sessões terminaram), "API desligada.", "Revogada." e a frase da edição salva, em `role="status"`.
 - Segredo gerado: um diálogo mostra o valor uma vez, com "Copiar" e "Já guardei".
 
 ## Responsivo
@@ -77,7 +82,7 @@ Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seç
 
 ## Acessibilidade
 
-- Marcos e títulos: `h1` "Configurações"; regiões "Senha", "Acessos", "Segredos" e "Edição".
+- Marcos e títulos: `h1` "Configurações"; regiões "PIN", "Acessos", "Segredos" e "Edição".
 - Foco e teclado: diálogos nativos prendem o foco e o devolvem ao fechar; `Esc` cancela.
 - Leitor de tela: confirmações são `alertdialog` com a consequência no texto; as chaves são `role="switch"`.
 
@@ -92,4 +97,5 @@ Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seç
 ## Notas
 
 - Gates da Hallmark: `sloplint.mjs --render --scope app` com 0 FAIL, 0 REFLEX e 0 WARN em 2026-12-06.
+- Spec 0039 (2026-12-06): a seção Senha virou PIN (`#pin`, `PinForm`, `/settings/pin`); testes em `web/tests/settings.test.tsx` (AC-015, AC-024, AC-025 e AC-026).
 - O estado fica `in_progress` até a conferência de ponta a ponta contra o serviço real.

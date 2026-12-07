@@ -6,7 +6,8 @@
  * The shell owns the keyboard shortcuts of the TUI: digits open the numbered
  * modules, `?` opens the help, `Esc` closes the open dialog or returns to the
  * dashboard. The content is capped and centred, so at wide screens only the
- * gutters grow.
+ * gutters grow. The update banner of spec 0038 sits at the top of the
+ * content, inside `main`, so it never pushes the fixed sidebar.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -17,6 +18,7 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { shortcutFor } from "../../lib/shortcuts.ts";
 import { Button } from "../ui/button.tsx";
 import { Dialog, closeTopDialog } from "../ui/dialog.tsx";
+import { UpdateBanner } from "../update/UpdateBanner.tsx";
 import { AppSidebar } from "./AppSidebar.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
 import { Preferences, TopBar } from "./TopBar.tsx";
@@ -68,6 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
         <main id="sv-content" tabIndex={-1} className="min-w-0 outline-none">
+          <UpdateBanner />
           <div className="mx-auto flex w-full max-w-(--container) flex-col gap-6 p-4 lg:p-6">{children}</div>
         </main>
       </div>

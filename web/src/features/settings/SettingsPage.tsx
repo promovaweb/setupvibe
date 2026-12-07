@@ -1,7 +1,7 @@
 /**
- * Settings (`/settings`): the password, the two access switches, the two
- * secrets and the default edition, each in its own section with an anchor
- * (`#senha`, `#acessos`, `#segredos`, `#edicao`). The page reads
+ * Settings (`/settings`): the 6-digit PIN (spec 0039), the two access
+ * switches, the two secrets and the default edition, each in its own section
+ * with an anchor (`#pin`, `#acessos`, `#segredos`, `#edicao`). The page reads
  * `GET /settings` once and every section updates it in place.
  */
 import { useEffect, useId, type ReactNode } from "react";
@@ -14,7 +14,8 @@ import type { SettingsView } from "../../lib/types.ts";
 import { useResource } from "../dashboard/useResource.ts";
 import { AccessToggles } from "./AccessToggles.tsx";
 import { EditionCard } from "./EditionCard.tsx";
-import { PasswordForm } from "./PasswordForm.tsx";
+import { PinForm } from "./PinForm.tsx";
+import { pinText } from "./pin-messages.ts";
 import { SecretCard } from "./SecretCard.tsx";
 
 function Section({ anchor, title, children }: { anchor: string; title: string; children: ReactNode }) {
@@ -28,7 +29,7 @@ function Section({ anchor, title, children }: { anchor: string; title: string; c
 }
 
 export function SettingsPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { system, setAccess } = useApp();
   const settings = useResource<SettingsView>(api.settings, []);
   const data = settings.data;
@@ -59,8 +60,8 @@ export function SettingsPage() {
         )
       ) : (
         <div className="flex max-w-3xl flex-col gap-6">
-          <Section anchor="senha" title={t("settings.password")}>
-            <PasswordForm />
+          <Section anchor="pin" title={pinText(language, "title")}>
+            <PinForm />
           </Section>
           <Section anchor="acessos" title={t("settings.access")}>
             <AccessToggles settings={data} onChange={update} />

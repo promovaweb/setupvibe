@@ -1,44 +1,113 @@
-/** Settings of the web: password, access, secrets and default edition (spec 0033, US-005). */
+/** Settings of the web: PIN (spec 0039), access, secrets and default edition (spec 0033, US-005). */
 import { afterEach, expect, test } from "bun:test";
-import { API_KEY, browserLeftovers, callsTo, fireEvent, MCP_URL, mount, PASSWORD, reset, waitFor, within, world } from "./harness.tsx";
+import { API_KEY, browserLeftovers, callsTo, fireEvent, MCP_URL, mount, reset, waitFor, within, world } from "./harness.tsx";
 
 afterEach(reset);
 
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 const section = async (ui: ReturnType<typeof mount>, name: string) => within(await ui.findByRole("region", { name }));
 
+/** PIN of the account in these tests (spec 0039). */
+const PIN = "482915";
+
+/**
+ * Adds POST /api/v1/settings/pin to the fake service of the harness (the
+ * harness belongs to the screens of spec 0037): it records the call like the
+ * others and answers like the service of spec 0039.
+ */
+function pinRoute(w: ReturnType<typeof world>, answer?: { status: number; code: string; retryAfter?: number }) {
+  const state = { pin: PIN };
+  const fake = (globalThis as any).fetch;
+  (globalThis as any).fetch = async (input: string | URL | Request, init: RequestInit = {}) => {
+    const url = new URL(String(input), location.origin);
+    if (url.pathname !== "/api/v1/settings/pin") return fake(input, init);
+    const body = JSON.parse(String(init.body));
+    w.calls.push({ method: "POST", path: url.pathname, query: url.searchParams, body });
+    const json = (status: number, payload: unknown, headers: Record<string, string> = {}) => new Response(JSON.stringify(payload), { status, headers: { "Content-Type": "application/json", ...headers } });
+    if (answer) return json(answer.status, { ok: false, error: { code: answer.code, message: answer.code, ...(answer.retryAfter ? { retry_after: answer.retryAfter } : {}) } }, answer.retryAfter ? { "Retry-After": String(answer.retryAfter) } : {});
+    if (body.currentPin !== state.pin) return json(403, { ok: false, error: { code: "invalid_current_pin", message: "The current PIN is wrong." } });
+    state.pin = body.newPin;
+    return json(200, { ok: true, data: { sessionsRevoked: 1 } });
+  };
+  return state;
+}
+
+const fill = (form: ReturnType<typeof within>, current: string, next: string, confirmation = next) => {
+  type(form.getByLabelText("PIN atual"), current);
+  type(form.getByLabelText("Novo PIN"), next);
+  type(form.getByLabelText("Confirmação do PIN"), confirmation);
+  fireEvent.click(form.getByRole("button", { name: "Trocar PIN" }));
+};
+
 // SPECSFY: SPEC-0033 AC-013 US-005 FR-010 FR-011 FR-012 FR-013 NFR-001
-test("AC-013: the password changes with the current one and the fields are emptied", async () => {
+// SPECSFY: SPEC-0039 AC-015 US-004 FR-010 FR-004 NFR-001
+test("AC-015: the PIN changes with the current one, the fields are emptied and the PIN leaves no trace", async () => {
   const w = world();
   const ui = mount("/settings", w);
-  const form = await section(ui, "Senha");
-  type(form.getByLabelText("Senha atual"), PASSWORD);
-  type(form.getByLabelText("Nova senha"), "novasenhaforte99");
-  type(form.getByLabelText("Confirmação da senha"), "novasenhaforte99");
-  fireEvent.click(form.getByRole("button", { name: "Trocar senha" }));
+  const state = pinRoute(w);
+  const form = await section(ui, "PIN");
+  const field = form.getByLabelText("Novo PIN") as HTMLInputElement;
+  expect(field.type).toBe("password");
+  expect(field.inputMode).toBe("numeric");
+  expect(field.maxLength).toBe(6);
+  fill(form, PIN, "205817");
 
-  expect((await form.findByRole("status")).textContent).toContain("Senha alterada.");
-  expect(callsTo(w, "POST", "/api/v1/settings/password")[0]!.body).toEqual({ currentPassword: PASSWORD, newPassword: "novasenhaforte99" });
-  for (const label of ["Senha atual", "Nova senha", "Confirmação da senha"]) expect((form.getByLabelText(label) as HTMLInputElement).value).toBe("");
+  expect((await form.findByRole("status")).textContent).toContain("PIN alterado.");
+  expect(callsTo(w, "POST", "/api/v1/settings/pin")[0]!.body).toEqual({ currentPin: PIN, newPin: "205817" });
+  expect(callsTo(w, "POST", "/api/v1/settings/password")).toHaveLength(0);
+  expect(state.pin).toBe("205817");
+  for (const label of ["PIN atual", "Novo PIN", "Confirmação do PIN"]) expect((form.getByLabelText(label) as HTMLInputElement).value).toBe("");
   // This session goes on: the page is still the Settings.
   expect(location.pathname).toBe("/settings");
-  expect(browserLeftovers()).not.toContain("novasenhaforte99");
+  expect(browserLeftovers()).not.toContain("205817");
 });
 
 // SPECSFY: SPEC-0033 AC-013 US-005 FR-010 NFR-001
-test("AC-013: a wrong current password is reported at its field and nothing changes", async () => {
+// SPECSFY: SPEC-0039 AC-024 US-004 FR-010 FR-002
+test("AC-024: letters are dropped, and a short, weak or unconfirmed PIN is reported at its field without a call", async () => {
   const w = world();
   const ui = mount("/settings", w);
-  const form = await section(ui, "Senha");
-  type(form.getByLabelText("Senha atual"), "senhaerrada123");
-  type(form.getByLabelText("Nova senha"), "novasenhaforte99");
-  type(form.getByLabelText("Confirmação da senha"), "novasenhaforte99");
-  fireEvent.click(form.getByRole("button", { name: "Trocar senha" }));
+  pinRoute(w);
+  const form = await section(ui, "PIN");
+  type(form.getByLabelText("Novo PIN"), "12ab3456789");
+  expect((form.getByLabelText("Novo PIN") as HTMLInputElement).value).toBe("123456");
+  const errorOf = (label: string) => {
+    const input = form.getByLabelText(label);
+    return document.getElementById(input.getAttribute("aria-describedby")!.split(" ").at(-1)!)!.textContent;
+  };
+  fill(form, PIN, "123456");
+  await waitFor(() => expect(form.getByLabelText("Novo PIN").getAttribute("aria-invalid")).toBe("true"));
+  expect(errorOf("Novo PIN")).toContain("fácil de adivinhar");
+  fill(form, "4829", "205817");
+  await waitFor(() => expect(errorOf("PIN atual")).toBe("O PIN tem exatamente 6 dígitos."));
+  fill(form, PIN, "205817", "205818");
+  await waitFor(() => expect(errorOf("Confirmação do PIN")).toBe("A confirmação não confere com o novo PIN."));
+  expect(callsTo(w, "POST", "/api/v1/settings/pin")).toHaveLength(0);
+});
 
-  const field = form.getByLabelText("Senha atual");
+// SPECSFY: SPEC-0039 AC-025 US-004 FR-010 FR-004
+test("AC-025: a wrong current PIN is reported at its field and nothing changes", async () => {
+  const w = world();
+  const ui = mount("/settings", w);
+  const state = pinRoute(w);
+  const form = await section(ui, "PIN");
+  fill(form, "730418", "205817");
+
+  const field = form.getByLabelText("PIN atual");
   await waitFor(() => expect(field.getAttribute("aria-invalid")).toBe("true"));
-  expect(document.getElementById(field.getAttribute("aria-describedby")!.split(" ").at(-1)!)!.textContent).toBe("A senha atual não confere.");
-  expect(w.account!.password).toBe(PASSWORD);
+  expect(document.getElementById(field.getAttribute("aria-describedby")!.split(" ").at(-1)!)!.textContent).toBe("O PIN atual não confere.");
+  expect(state.pin).toBe(PIN);
+});
+
+// SPECSFY: SPEC-0039 AC-026 US-003 FR-010 FR-006
+test("AC-026: the global lock (423) and the limit of the address (429) are explained in the form", async () => {
+  const w = world();
+  const ui = mount("/settings", w);
+  pinRoute(w, { status: 423, code: "login_locked", retryAfter: 840 });
+  const form = await section(ui, "PIN");
+  fill(form, PIN, "205817");
+  expect((await form.findByRole("alert")).textContent).toContain("travada por excesso de PINs errados. Tente de novo em 14 min");
+  expect(form.getByRole("alert").textContent).toContain("service reset-pin");
 });
 
 // SPECSFY: SPEC-0033 AC-014 US-005 FR-010 FR-011 FR-012 FR-013 NFR-001

@@ -148,7 +148,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`service uninstall`](#service-uninstall) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service status`](#service-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service url`](#service-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
-| [`service reset-password`](#service-reset-password) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service reset-pin`](#service-reset-pin) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service mcp-url`](#service-mcp-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service api-key`](#service-api-key) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service api-key create`](#service-api-key-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -2710,26 +2710,26 @@ Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`.
 setupvibe server service url
 ```
 
-### `service reset-password`
+### `service reset-pin`
 
-Redefina pelo terminal a senha da conta do serviço e encerre todas as sessões.
+Redefina pelo terminal o PIN de 6 dígitos da conta do serviço, encerre todas as sessões e destrave a entrada. Substitui o `service reset-password`, que não existe mais.
 
 ```bash
-setupvibe server service reset-password [--password-stdin]
+setupvibe server service reset-pin [--pin-stdin]
 ```
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--password-stdin` | – | booleano | desligado | não | R, O, L, S | Lê a nova senha da primeira linha do stdin. |
+| `--pin-stdin` | – | booleano | desligado | não | R, O, L, S | Lê o novo PIN da primeira linha do stdin. |
 
 Códigos de saída `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Exemplo
 
 ```bash
-printf '%s\n' "$NOVA_SENHA" | setupvibe server service reset-password --password-stdin
+printf '%s\n' "$NOVO_PIN" | setupvibe server service reset-pin --pin-stdin
 ```
 
 ### `service mcp-url`

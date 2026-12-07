@@ -148,7 +148,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`service uninstall`](#service-uninstall) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service status`](#service-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service url`](#service-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
-| [`service reset-password`](#service-reset-password) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service reset-pin`](#service-reset-pin) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service mcp-url`](#service-mcp-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service api-key`](#service-api-key) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service api-key create`](#service-api-key-create) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -2710,26 +2710,26 @@ Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
 setupvibe server service url
 ```
 
-### `service reset-password`
+### `service reset-pin`
 
-Reset the service account password from the terminal and end every session.
+Reset from the terminal the 6-digit PIN of the service account, end every session and unlock the entry. It replaces `service reset-password`, which no longer exists.
 
 ```bash
-setupvibe server service reset-password [--password-stdin]
+setupvibe server service reset-pin [--pin-stdin]
 ```
 
 #### Options
 
 | Name | Alias | Type / values | Default¹ | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--password-stdin` | – | boolean | off | no | R, O, L, S | Reads the new password from the first line of stdin. |
+| `--pin-stdin` | – | boolean | off | no | R, O, L, S | Reads the new PIN from the first line of stdin. |
 
 Exit codes `0`, `1`, `2`, `3`, `6`, `7`, `11`, `12`.
 
 #### Example
 
 ```bash
-printf '%s\n' "$NOVA_SENHA" | setupvibe server service reset-password --password-stdin
+printf '%s\n' "$NOVO_PIN" | setupvibe server service reset-pin --pin-stdin
 ```
 
 ### `service mcp-url`

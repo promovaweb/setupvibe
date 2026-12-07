@@ -54,8 +54,10 @@ máquina e do Docker, e oferece a interface web, a API e o MCP por HTTP.
   `uninstall`, `status` e `url`, a option `--service`, o coletor e o
   `service.db`, nas edições Remote, Server, Linux e Omarchy. A spec 0030
   acrescenta a conta única com código de configuração no terminal, sessão
-  por cookie, chave da API, as permissões de API e Docker e o
-  `service reset-password`.
+  por cookie, chave da API e as permissões de API e Docker; desde a
+  spec 0039 a conta não tem usuário nem senha, só um PIN de 6 dígitos
+  (sem PIN fraco, com limite por IP e trava global depois de 20 erros em
+  uma hora), recuperado por `service reset-pin`.
   A spec 0031 entrega a API HTTP em `/api/v1/`: leitura do sistema, dos
   módulos da TUI, das estatísticas e do Docker, operações do catálogo
   fechado com plano e confirmação, tempo real por WebSocket e SSE e o
@@ -66,7 +68,7 @@ máquina e do Docker, e oferece a interface web, a API e o MCP por HTTP.
   A spec 0033 entrega a interface web embutida no binário: primeira
   execução, login, casca com os módulos da edição e as teclas da TUI,
   painel com medidores ao vivo, histórico de 6 horas e 7 dias, próximo
-  passo e cartões dos módulos, e Configurações (senha, acessos, chave da
+  passo e cartões dos módulos, e Configurações (PIN, acessos, chave da
   API, URL do MCP e edição padrão). Na TUI, o módulo Máquina ganha o
   painel Histórico e o módulo Serviço (estado, endereços, acessos e
   segredos) fecha a lista de módulos, depois do Docker: tecla 9, ou 0

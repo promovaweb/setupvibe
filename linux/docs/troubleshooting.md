@@ -419,27 +419,21 @@ exec $SHELL -l
 **Exit code.** 0 quando o bloco é reaplicado; 10 (`PARTIAL`) quando algum passo
 do plano falha.
 
-## Senha do serviço esquecida
+## PIN do serviço esquecido ou entrada travada
 
-**Sintoma.** A tela de entrada do serviço responde `Wrong username or
-password.` e, depois de 5 tentativas do mesmo endereço em 15 minutos, `Too
-many failed attempts from this address` (HTTP 429).
+**Sintoma.** A tela de entrada do serviço responde `Wrong PIN.`; depois de 5 tentativas do mesmo endereço em 15 minutos, `Too many failed attempts from this address` (HTTP 429); depois de 20 PINs errados em uma hora vindos de qualquer endereço, `login_locked` (HTTP 423) para todos.
 
-**Causa.** A senha não confere, ou o limite de tentativas foi atingido. O
-limite conta juntas as falhas de login, de código de configuração e de senha
-atual, e libera quando a falha mais antiga sai da janela de 15 minutos.
+**Causa.** O PIN não confere, ou um dos limites foi atingido. O limite do endereço conta juntas as falhas de login, de código de configuração e de PIN atual, e libera quando a falha mais antiga sai da janela de 15 minutos. A trava global dura 15 minutos e aparece em `{{bin}} service status` (linha `Entry`, campo `loginLock`).
 
-**Comando.** No terminal da máquina, como o usuário que roda o serviço (root na
-edição Server), defina uma nova senha. Todas as sessões são encerradas;
-estatísticas, configurações e a chave da API continuam:
+**Comando.** No terminal da máquina, como o usuário que roda o serviço (root na edição Server), defina um PIN novo de 6 dígitos. Todas as sessões são encerradas e a entrada é destravada; estatísticas, configurações, a chave da API e a URL do MCP continuam:
 
 ```bash
-{{bin}} service reset-password
-printf '%s\n' "$NOVA_SENHA" | {{bin}} service reset-password --password-stdin
+{{bin}} service reset-pin
+printf '%s\n' "$NOVO_PIN" | {{bin}} service reset-pin --pin-stdin
 ```
 
 **Exit code.** 6 (`NOT_FOUND`) sem conta criada, 2 (`USAGE`) sem terminal e
-sem `--password-stdin` ou com senhas diferentes, 7 (`PERMISSION`) sem
+sem `--pin-stdin`, com PINs diferentes, PIN sem 6 dígitos ou PIN fraco, 7 (`PERMISSION`) sem
 permissão de escrita em `service.db`.
 
 ## Código de configuração do serviço

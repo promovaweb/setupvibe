@@ -1,7 +1,12 @@
 /**
  * Repository of the authentication tables of service.db (spec 0030,
- * migration 0002): account, sessions, service settings, credentials, failed
- * attempts and events.
+ * migration 0002, and spec 0039, migration 0004): account, sessions, service
+ * settings, credentials, failed attempts and events.
+ *
+ * Since spec 0039 the account keeps only the argon2id hash of the 6-digit
+ * PIN (`pin_hash`), failed attempts live in `auth_attempts` (kinds
+ * `login`, `setup_code` and `current_pin`) and the global lock of the
+ * entry is the setting `login.locked_until` (Unix seconds).
  *
  * The account is the single row `id = 1`, created inside `BEGIN IMMEDIATE`
  * so two concurrent setups produce one account and one conflict. Sessions
@@ -31,10 +36,8 @@ export function hasAuthTables(db: Database): boolean {
 
 /** The account, or undefined before the setup. */
 export function getAccount(db: Database): Account | undefined {
-  const row = db.query("SELECT username, password_hash, created_at, password_changed_at FROM account WHERE id = 1").get() as
-    | { username: string; password_hash: string; created_at: string; password_changed_at: string }
-    | null;
-  return row ? { username: row.username, passwordHash: row.password_hash, createdAt: row.created_at, passwordChangedAt: row.password_changed_at } : undefined;
+  const row = db.query("SELECT pin_hash, created_at, pin_changed_at FROM account WHERE id = 1").get() as { pin_hash: string; created_at: string; pin_changed_at: string } | null;
+  return row ? { pinHash: row.pin_hash, createdAt: row.created_at, pinChangedAt: row.pin_changed_at } : undefined;
 }
 
 /** True when the account exists. */
@@ -51,8 +54,7 @@ export class AccountExists extends Error {
 }
 
 export interface CreateAccountInput {
-  username: string;
-  passwordHash: string;
+  pinHash: string;
   settings: ServiceSettings;
   /** Called inside the transaction before the insert; throw to abort (the setup code check). */
   precondition?: () => void;
@@ -69,16 +71,16 @@ export function createAccount(db: Database, input: CreateAccountInput, now = new
     if (accountExists(db)) throw new AccountExists();
     input.precondition?.();
     const iso = now.toISOString();
-    db.query("INSERT INTO account (id, username, password_hash, created_at, password_changed_at) VALUES (1, ?, ?, ?, ?)").run(input.username, input.passwordHash, iso, iso);
+    db.query("INSERT INTO account (id, pin_hash, created_at, pin_changed_at) VALUES (1, ?, ?, ?)").run(input.pinHash, iso, iso);
     setSetting(db, "api.enabled", String(input.settings.apiEnabled), now);
     setSetting(db, "docker.enabled", String(input.settings.dockerEnabled), now);
     deleteSetting(db, "setup.code");
   }).immediate();
 }
 
-/** Replaces the password hash and `password_changed_at`. */
-export function updatePassword(db: Database, passwordHash: string, now = new Date()): void {
-  db.query("UPDATE account SET password_hash = ?, password_changed_at = ? WHERE id = 1").run(passwordHash, now.toISOString());
+/** Replaces the PIN hash and `pin_changed_at`. */
+export function updatePin(db: Database, pinHash: string, now = new Date()): void {
+  db.query("UPDATE account SET pin_hash = ?, pin_changed_at = ? WHERE id = 1").run(pinHash, now.toISOString());
 }
 
 // Settings
@@ -210,16 +212,42 @@ export function touchCredential(db: Database, kind: CredentialKind, now = new Da
 
 /** Failures of this IP since `sinceSeconds`, and the oldest of them. */
 export function countFailures(db: Database, ip: string, sinceSeconds: number): { count: number; oldest?: number } {
-  const row = db.query("SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM login_attempts WHERE ip = ? AND ts > ?").get(ip, sinceSeconds) as { n: number; oldest: number | null };
+  const row = db.query("SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM auth_attempts WHERE ip = ? AND ts > ?").get(ip, sinceSeconds) as { n: number; oldest: number | null };
   return { count: row.n, ...(row.oldest !== null ? { oldest: row.oldest } : {}) };
 }
 
+/** Wrong PINs (login and current PIN) of every IP since `sinceSeconds` (spec 0039, global limit). */
+export function countPinFailures(db: Database, sinceSeconds: number): number {
+  return (db.query("SELECT COUNT(*) AS n FROM auth_attempts WHERE kind IN ('login', 'current_pin') AND ts > ?").get(sinceSeconds) as { n: number }).n;
+}
+
 export function recordFailure(db: Database, ip: string, kind: AttemptKind, nowSeconds: number): void {
-  db.query("INSERT INTO login_attempts (ip, ts, kind) VALUES (?, ?, ?)").run(ip, nowSeconds, kind);
+  db.query("INSERT INTO auth_attempts (ip, ts, kind) VALUES (?, ?, ?)").run(ip, nowSeconds, kind);
+}
+
+/** Deletes the wrong PINs of every IP (the reset from the terminal); returns how many. */
+export function clearPinFailures(db: Database): number {
+  return db.query("DELETE FROM auth_attempts WHERE kind IN ('login', 'current_pin')").run().changes;
 }
 
 export function pruneAttempts(db: Database, nowSeconds: number): number {
-  return db.query("DELETE FROM login_attempts WHERE ts < ?").run(nowSeconds - ATTEMPT_RETENTION_SECONDS).changes;
+  return db.query("DELETE FROM auth_attempts WHERE ts < ?").run(nowSeconds - ATTEMPT_RETENTION_SECONDS).changes;
+}
+
+// Global lock (spec 0039)
+
+/** Unix second when the global lock ends, or undefined when none was set. */
+export function getLockedUntil(db: Database): number | undefined {
+  const value = Number(getSetting(db, "login.locked_until"));
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/** State of the global lock read by `service status`, on a read-only handle too. */
+export function readLoginLock(db: Database, nowSeconds: number): { locked: false } | { locked: true; until: string; retryAfter: number } {
+  if (!hasAuthTables(db)) return { locked: false };
+  const until = getLockedUntil(db);
+  if (until === undefined || until <= nowSeconds) return { locked: false };
+  return { locked: true, until: new Date(until * 1000).toISOString(), retryAfter: until - nowSeconds };
 }
 
 // Events

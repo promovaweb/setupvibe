@@ -40,7 +40,10 @@
 | 33 | 0033-web-interface-shell-dashboard | Complete | — |
 | 34 | 0034-web-interface-tui-parity-modules | Complete | — |
 | 35 | 0036-web-sudo-password-prompt | Complete | — |
-| 36 | 0035-web-service-documentation | Draft | — |
+| 36 | 0037-web-auth-screens-redesign | Complete | — |
+| 37 | 0038-web-update-notice | Complete | — |
+| 38 | 0039-web-pin-login | Complete | — |
+| 39 | 0035-web-service-documentation | Draft | — |
 
 ## Marcos
 

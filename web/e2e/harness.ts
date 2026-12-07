@@ -11,6 +11,8 @@ import { config, type Viewport } from "../playwright.config.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 export const BASE = `http://${config.host}:${config.port}`;
+/** PIN of the account the first-run journey creates (spec 0039): six digits, not weak. */
+export const JOURNEY_PIN = "640273";
 
 export interface Check {
   file: string;

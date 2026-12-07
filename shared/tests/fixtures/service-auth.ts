@@ -1,5 +1,6 @@
 /**
- * Helpers for the authentication tests of spec 0030: a service on an
+ * Helpers for the authentication tests of specs 0030 and 0039 (the account
+ * has a 6-digit PIN and no username since 0039): a service on an
  * ephemeral loopback port with a fresh SETUPVIBE_HOME, cheap argon2id
  * parameters, a captured terminal line for the setup code, a controllable
  * clock and a small HTTP client that keeps the session cookie.
@@ -16,7 +17,10 @@ import type { InstallAuthOptions } from "../../service/auth/index";
 /** argon2id parameters small enough for unit tests (production uses 64 MiB and 3 iterations). */
 export const TEST_PASSWORD_PARAMS = { memoryCost: 1024, timeCost: 1 } as const;
 
-export const PASSWORD = "senha-boa-e-longa-1";
+/** PIN of the test account (spec 0039): six digits, not weak. */
+export const PIN = "482915";
+/** @deprecated alias kept for older tests: the account secret is the PIN. */
+export const PASSWORD = PIN;
 
 /** A port nobody listens on right now. */
 export function freePort(): number {
@@ -124,15 +128,15 @@ export function storedSetupCode(service: TestService): string {
 /** Creates the account through the API and returns the session cookie. */
 export async function createAccount(service: TestService, extra: Record<string, unknown> = {}): Promise<string> {
   const reply = await call(service.base, "POST", "/api/v1/setup", {
-    body: { setupCode: storedSetupCode(service), username: "luiz", password: PASSWORD, apiEnabled: true, dockerEnabled: false, ...extra },
+    body: { setupCode: storedSetupCode(service), pin: PIN, apiEnabled: true, dockerEnabled: false, ...extra },
   });
   if (reply.status !== 201) throw new Error(`setup failed: ${reply.status} ${reply.text}`);
   return reply.cookie!;
 }
 
 /** Logs in and returns the session cookie. */
-export async function login(service: TestService, password = PASSWORD): Promise<string> {
-  const reply = await call(service.base, "POST", "/api/v1/auth/login", { body: { username: "luiz", password } });
+export async function login(service: TestService, pin = PIN): Promise<string> {
+  const reply = await call(service.base, "POST", "/api/v1/auth/login", { body: { pin } });
   if (reply.status !== 200) throw new Error(`login failed: ${reply.status} ${reply.text}`);
   return reply.cookie!;
 }
@@ -140,7 +144,7 @@ export async function login(service: TestService, password = PASSWORD): Promise<
 /** Everything a leak scan must look at: the service log and every auth table. */
 export function persistedText(service: TestService): string {
   const db = service.handle.db;
-  const dump = ["account", "sessions", "service_settings", "credentials", "login_attempts", "auth_events"]
+  const dump = ["account", "sessions", "service_settings", "credentials", "auth_attempts", "auth_events"]
     .map((t) => JSON.stringify(db.query(`SELECT * FROM ${t}`).all(), (_k, v) => (v instanceof Uint8Array ? Buffer.from(v).toString("hex") : v)))
     .join("\n");
   let log = "";

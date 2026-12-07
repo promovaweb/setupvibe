@@ -369,9 +369,9 @@ export const operationRoutes: ApiRoute[] = [
         if (error instanceof ApiError) auditOperation(runtime.log, "operation_refused", { command: undefined, status: error.code, actor: actorFor(ctx, runtime), ip: ctx.ip, code: error.status });
         throw error;
       });
-      const principal = ctx.principal as { kind?: string; sessionId?: number; username?: string } | undefined;
+      const principal = ctx.principal as { kind?: string; sessionId?: number } | undefined;
       const session = principal?.kind === "session";
-      const answer = await submitOperation(runtime, body, { actor: actorFor(ctx, runtime), ip: clientIp(ctx.request, ctx.ip), session, ...(session ? { sessionKey: `session:${principal?.sessionId ?? principal?.username ?? ""}` } : {}) });
+      const answer = await submitOperation(runtime, body, { actor: actorFor(ctx, runtime), ip: clientIp(ctx.request, ctx.ip), session, ...(session ? { sessionKey: `session:${principal?.sessionId ?? ""}` } : {}) });
       return new Answer(answer.status, answer.data);
     },
   },

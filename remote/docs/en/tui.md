@@ -33,7 +33,7 @@ TUI runs where the binary runs.
 | 6 Machine | CPU, memory, disk, network, load and processes |
 | 7 About | version, edition, update, system and language |
 | 8 Docker | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
-| 9 Service | state of the web service, its addresses, the API and Docker accesses, the API key and the MCP URL by prefix |
+| 9 Service | state of the web service, its addresses, the API and Docker accesses, the API key and the MCP URL by prefix; a restart notice with the command when the binary on disk is newer than the service |
 
 The Home card summarises the state and the recommended next step. A click or
 `Enter` opens the matching module.
@@ -115,7 +115,7 @@ still an administration step.
 
 ![Remote Tailscale: tailnet state and online machines](../../../docs/images/tui/en/remote-tailscale.png)
 
-Open card 9 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses, whether the account exists (with the setup code while it does not), the API and Docker accesses, and the API key and the MCP URL by their prefix only. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new password twice and hands it to `{{bin}} service reset-password --password-stdin` by standard input, never on the command line. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`).
+Open card 9 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses, whether the account exists (with the setup code while it does not), the API and Docker accesses, and the API key and the MCP URL by their prefix only. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new 6-digit PIN twice, refuses on the screen what does not have 6 digits and hands it to `{{bin}} service reset-pin --pin-stdin` by standard input, never on the command line; a weak PIN comes back with the message of the command. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`).
 
 Open card 8 or run `{{bin}} tui --tab docker`. The module shows the local Docker in five collections, switched with `Tab`: **Containers** (short ID, name, image, state with a symbol, status, ports, CPU, memory and creation), Swarm **Services** (mode, replicas and image), **Networks** (driver, scope and containers), **Volumes** (driver, mount point and the size measured by the service, or `measuring`) and **Images** (tags, size, creation and use). The bottom panel shows the fields of the selected item.
 

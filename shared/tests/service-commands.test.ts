@@ -155,13 +155,14 @@ describe("service commands", () => {
   });
 
   // SPECSFY: SPEC-0029 AC-021 US-002 FR-003 FR-005 NFR-004
+  // SPECSFY: SPEC-0039 AC-011 FR-007
   test("service existe só em remote, server, linux e omarchy", async () => {
     expect([...SERVICE_EDITIONS].sort()).toEqual(["linux", "omarchy", "remote", "server"]);
     for (const id of EDITIONS) {
       const service = find(id, ["service"]);
       const rootOptions = withEdition(id, () => (root.options ?? []).map((o) => o.name));
       if (SERVICE_EDITIONS.includes(id)) {
-        expect(service?.subcommands?.map((s) => s.name)).toEqual(["run", "install", "uninstall", "status", "url", "reset-password", "mcp-url", "api-key", "settings"]);
+        expect(service?.subcommands?.map((s) => s.name)).toEqual(["run", "install", "uninstall", "status", "url", "reset-pin", "mcp-url", "api-key", "settings"]);
         expect(rootOptions).toContain("--service");
         const help = withEdition(id, () => renderHelp(root, ["service", "install"], find(id, ["service", "install"])!));
         expect(help).toContain("--dry-run");

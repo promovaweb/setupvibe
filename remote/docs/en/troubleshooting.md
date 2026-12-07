@@ -250,10 +250,10 @@ exec $SHELL -l
 
 **Symptom.** The service asks for a setup code (API: 409 `setup_required`) or the sign-in fails and reaches HTTP 429 (5 failures in 15 min).
 
-**Command.** Without an account, the code is on the terminal; with one, reset
-the password as the service user (sessions end, the rest stays):
+**Command.** Without an account, the code is on the terminal; with one, reset the PIN
+as the service user (sessions end, the entry unlocks, the rest stays):
 
 ```bash
 {{bin}} service status --json | jq -r .data.setupCode
-{{bin}} service reset-password
+{{bin}} service reset-pin
 ```

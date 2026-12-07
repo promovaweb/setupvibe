@@ -61,7 +61,7 @@ describe("API with the real guard of spec 0030", () => {
     expect(before.status).toBe(409);
     expect(((await before.json()) as any).error.code).toBe("setup_required");
 
-    createAccount(s.db, { username: "luiz", passwordHash: "not-used-here", settings: { apiEnabled: false, dockerEnabled: false } });
+    createAccount(s.db, { pinHash: "not-used-here", settings: { apiEnabled: false, dockerEnabled: false } });
     const token = newSessionToken();
     createSession(s.db, digest(token), Math.floor(Date.now() / 1000), "127.0.0.1", "test");
     const cookie = `setupvibe_session=${token}`;
@@ -93,7 +93,7 @@ describe("API with the real guard of spec 0030", () => {
   // SPECSFY: SPEC-0031 AC-016 FR-002 FR-008
   test("upgrade com sessão de outra origem é recusado e a chave apagada fecha o socket com 4401", async () => {
     const s = await start();
-    createAccount(s.db, { username: "luiz", passwordHash: "not-used-here", settings: { apiEnabled: true, dockerEnabled: false } });
+    createAccount(s.db, { pinHash: "not-used-here", settings: { apiEnabled: true, dockerEnabled: false } });
     const token = newSessionToken();
     createSession(s.db, digest(token), Math.floor(Date.now() / 1000), "127.0.0.1", "test");
     const foreign = await fetch(`${s.url}/api/v1/live`, { headers: { ...upgrade, Cookie: `setupvibe_session=${token}`, Origin: "http://evil.example" } });
@@ -116,7 +116,7 @@ describe("API with the real guard of spec 0030", () => {
   // SPECSFY: SPEC-0031 AC-018 US-005 FR-002 NFR-003
   test("AC-018 com o guarda real, cinco chaves erradas do mesmo IP levam a 429 mesmo com a chave certa", async () => {
     const s = await start();
-    createAccount(s.db, { username: "luiz", passwordHash: "not-used-here", settings: { apiEnabled: true, dockerEnabled: false } });
+    createAccount(s.db, { pinHash: "not-used-here", settings: { apiEnabled: true, dockerEnabled: false } });
     const { key, prefix } = newApiKey();
     replaceCredential(s.db, "api_key", digest(key), prefix);
     for (let i = 0; i < 5; i++) {

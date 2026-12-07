@@ -68,6 +68,8 @@ const { act, cleanup, fireEvent, render, waitFor, within } = await import("@test
 export { act, fireEvent, waitFor, within };
 
 export const PASSWORD = "senhaforte1234";
+/** PIN of the account of every world (spec 0039); not weak. */
+export const PIN = "482915";
 export const SETUP_CODE = "K7Q2M-9XH4P";
 export const API_KEY = "svk_3f9a1c7e5b2d4f6a8c0e1b3d5f7a9c2e";
 export const MCP_URL = "http://127.0.0.1:7373/mcp/Zm9vYmFyYmF6cXV4MDEyMzQ1Njc4OWFiY2RlZmdoaWprbG0";
@@ -80,7 +82,8 @@ export interface Call {
 }
 
 export interface World {
-  account?: { username: string; password: string };
+  /** The account: the PIN signs in (spec 0039); the password stays for the Settings tests until they move to the PIN. */
+  account?: { username?: string; password?: string; pin?: string };
   session: boolean;
   apiEnabled: boolean;
   dockerEnabled: boolean;
@@ -107,9 +110,15 @@ export interface World {
   dockerCause?: string;
   /** Whether the connection of the session is safe for a password (spec 0036). */
   connection?: { secure: boolean; reason: "https" | "loopback" | "tailnet" | "plain" };
+  /** Fields merged into GET /api/v1/system, such as `version` and `update` (spec 0038). */
+  system?: Record<string, unknown>;
   ops: OpsWorld;
   /** Seconds of Retry-After the login answers with 429, when set. */
   throttle?: number;
+  /** Seconds of Retry-After the login answers with 423 login_locked, when set (spec 0039). */
+  locked?: number;
+  /** More PINs the setup refuses as weak, as a newer list of the service would. */
+  weakPins?: string[];
   /** Status every call answers with, to simulate an outage or a lost session. */
   failAll?: number;
   calls: Call[];
@@ -149,7 +158,7 @@ export function overviewWithFailures(failed = 2): Overview {
 
 export function world(overrides: Partial<World> = {}): World {
   return {
-    account: { username: "luiz", password: PASSWORD },
+    account: { username: "luiz", password: PASSWORD, pin: PIN },
     session: true,
     apiEnabled: true,
     dockerEnabled: false,
@@ -214,20 +223,24 @@ function answer(w: World, call: Call): Response {
   switch (route) {
     case "GET /api/v1/auth/session":
       if (w.failAll && w.failAll !== 401) return fail(503, "generic_error");
-      return ok({ authenticated: w.session && !!w.account, username: w.session ? w.account?.username : undefined, setupRequired: !w.account, apiEnabled: w.apiEnabled, dockerEnabled: w.dockerEnabled });
+      return ok({ authenticated: w.session && !!w.account, setupRequired: !w.account, apiEnabled: w.apiEnabled, dockerEnabled: w.dockerEnabled });
     case "POST /api/v1/setup":
       if (w.account) return fail(409, "already_configured");
       if (call.body.setupCode !== SETUP_CODE) return fail(403, "invalid_setup_code");
-      w.account = { username: call.body.username, password: call.body.password };
+      if (!/^\d{6}$/.test(String(call.body.pin ?? ""))) return fail(400, "invalid_pin");
+      if (/^(\d)\1{5}$/.test(call.body.pin) || "0123456789012345".includes(call.body.pin) || "9876543210987654".includes(call.body.pin) || w.weakPins?.includes(call.body.pin)) return fail(400, "weak_pin");
+      w.account = { pin: call.body.pin };
       w.apiEnabled = call.body.apiEnabled;
       w.dockerEnabled = call.body.dockerEnabled;
       w.session = true;
       return ok(settingsView(w), 201);
     case "POST /api/v1/auth/login":
-      if (w.throttle) return fail(429, "rate_limited", { "Retry-After": String(w.throttle) });
-      if (!w.account || call.body.username !== w.account.username || call.body.password !== w.account.password) return fail(401, "invalid_credentials");
+      if (w.locked) return fail(423, "login_locked", { "Retry-After": String(w.locked) });
+      if (w.throttle) return fail(429, "too_many_attempts", { "Retry-After": String(w.throttle) });
+      if (!/^\d{6}$/.test(String(call.body.pin ?? ""))) return fail(400, "invalid_pin");
+      if (!w.account || call.body.pin !== w.account.pin) return fail(401, "invalid_credentials");
       w.session = true;
-      return ok({ username: w.account.username, expiresAt: "2026-12-07T12:00:00.000Z" });
+      return ok({ expiresAt: "2026-12-07T12:00:00.000Z" });
     case "POST /api/v1/auth/logout":
       w.session = false;
       return new Response(null, { status: 204 });
@@ -235,7 +248,7 @@ function answer(w: World, call: Call): Response {
   if (!w.session) return fail(401, "session_required");
   switch (route) {
     case "GET /api/v1/system":
-      return ok({ version: "2.0.0-dev.50", edition: w.edition, hostname: w.hostname, default_edition: w.defaultEdition, tui: w.tui });
+      return ok({ version: "2.0.0-dev.50", edition: w.edition, hostname: w.hostname, default_edition: w.defaultEdition, tui: w.tui, ...w.system });
     case "GET /api/v1/modules":
       return ok(modulesOf(w.edition));
     case "GET /api/v1/settings":

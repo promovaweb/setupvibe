@@ -63,9 +63,12 @@ vazio, upload ou ação em lote.
 | PageHeader | Composição | web/src/components/shell/PageHeader.tsx | próprio | `title`, `description`, `actions` | Único `h1` da tela | DashboardPage, SettingsPage, ModulePage | Cabeçalho de toda tela; a spec 0034 reutiliza este |
 | ShortcutsDialog | Composição | web/src/components/shell/ShortcutsDialog.tsx | próprio | `open`, `onClose`, `moduleKeys` | Diálogo com as teclas do módulo antes das globais | AppShell | Ajuda de teclado (`?`) |
 | ConnectionBadge | Composição | web/src/components/shell/ConnectionBadge.tsx | próprio | `state` do WebSocket | `role="status"`, símbolo, cor e palavra | TopBar | Estado da conexão ao vivo |
-| AuthLayout, PasswordInput | Domínio | web/src/features/auth/ | próprio | Moldura das telas sem sessão; campo de senha com mostrar e ocultar | `aria-pressed` no botão do olho | SetupPage, LoginPage, PasswordForm | Telas de conta |
-| SetupForm | Domínio | web/src/features/setup/SetupForm.tsx | próprio | `onCreated`; valida pelas regras de `lib/validate.ts` | Erro por campo, foco no primeiro inválido, ocupado | SetupPage | Primeira execução |
-| LoginForm | Domínio | web/src/features/auth/LoginForm.tsx | próprio | `onSignedIn`; trata 401 e 429 | Mesma frase para credencial errada, espera do `Retry-After` | LoginPage | Entrar |
+| AuthLayout | Domínio | web/src/features/auth/AuthLayout.tsx | próprio | `title`, `lead`, `variant` login ou setup; tela dividida 5fr/6fr com BrandPanel à esquerda e coluna de 420 px à direita; abaixo de 60rem o painel vira faixa no alto (spec 0037) | `aside` e `main`, um `h1`, aviso de conexão sem cifra | SetupPage, LoginPage | Telas sem sessão |
+| PasswordInput | Domínio | web/src/features/auth/PasswordInput.tsx | próprio | Campo de senha com mostrar e ocultar | `aria-pressed` no botão do olho | PasswordForm (até a troca de PIN da spec 0039) | Senha nas Configurações |
+| BrandPanel | Domínio | web/src/components/auth/BrandPanel.tsx | próprio | `variant`, `photo` (padrão: a foto sorteada no carregamento); símbolo de `brand/logo/icon-dark.svg` com o nome em Manrope, frase do painel, bloco de terminal fixo (`setupvibe service status` com `XXXXX-XXXXX` ou `setupvibe service reset-pin`) e crédito em texto da foto; tokens `veil-*`, escuros nos dois temas (spec 0037) | Só textos fixos: nenhum dado do serviço, nenhuma requisição, nenhuma URL externa | AuthLayout | Painel de marca de tela sem sessão |
+| PinInput | Domínio | web/src/components/auth/PinInput.tsx | próprio | `label`, `name`, `value`, `onChange`, `autoComplete`, `onComplete`, `help`, `error`, `disabled`, `inputRef`; um `<input>` real (`inputmode=numeric`, `pattern=[0-9]*`) sob seis caixas `aria-hidden` (spec 0037, contrato da 0039) | Caixa ativa com contorno de foco, cursor que para em movimento reduzido, borda de erro, mostrar e esconder com `aria-pressed`, colar e Backspace nativos | LoginForm, SetupForm | Todo campo de PIN (inclusive a troca de PIN das Configurações) |
+| SetupForm | Domínio | web/src/features/setup/SetupForm.tsx | próprio | `onCreated`, `onTaken`; três passos numerados (código, PIN e confirmação, permissões) num só formulário; valida por `lib/validate.ts` (`setupCodeError`, `newPinError`, `pinConfirmationError`); envia `{ setupCode, pin, apiEnabled, dockerEnabled }` | Erro por campo, foco no primeiro inválido, `weak_pin` do serviço esvazia os PINs, check no número do passo válido, ocupado | SetupPage | Primeira execução |
+| LoginForm | Domínio | web/src/features/auth/LoginForm.tsx | próprio | `onSignedIn`; envia `{ pin }` sozinho no sexto dígito; trata 401, 429 `too_many_attempts` e 423 `login_locked` | Mesma frase para PIN errado, espera e trava com contagem `m:ss` e barra, dica de `reset-pin` | LoginPage | Entrar |
 | LiveGauges | Domínio | web/src/features/dashboard/LiveGauges.tsx | próprio | Leitura de `stats/live` e do tópico `stats` | Carregando, erro, última leitura quando a conexão cai | DashboardPage | CPU, memória, disco e rede agora |
 | HistoryChart | Domínio | web/src/features/dashboard/HistoryChart.tsx | próprio (SVG) | Métrica e período pela URL; `PERIODS` | Carregando, vazio, erro; `role="img"` com resumo | DashboardPage | Séries de 6 horas e 7 dias |
 | NextStepBanner, ModuleCards | Domínio | web/src/features/dashboard/ | próprio | `Overview` de `shared/overview.ts` | Carregando, erro; cartão sem resumo convida a abrir | DashboardPage | Próximo passo e resumo por módulo, iguais aos da TUI |
@@ -87,8 +90,8 @@ vazio, upload ou ação em lote.
 
 | Tela ou rota | Arquivo | Componentes React usados | Dados e ações | Estados |
 | --- | --- | --- | --- | --- |
-| Primeira execução, `/setup` | web/src/features/setup/SetupPage.tsx | AuthLayout, SetupForm | `GET /api/v1/auth/session`, `POST /api/v1/setup` | Carregando, vazio, erro por campo, conta já criada |
-| Entrar, `/login` | web/src/features/auth/LoginPage.tsx | AuthLayout, LoginForm | `POST /api/v1/auth/login`; volta à rota de `next` | Vazio, erro, espera, sessão terminada |
+| Primeira execução, `/setup` | web/src/features/setup/SetupPage.tsx | AuthLayout, BrandPanel, SetupForm, PinInput | `GET /api/v1/auth/session`, `POST /api/v1/setup` | Erro por campo, PIN fraco, código errado, conta já criada |
+| Entrar, `/login` | web/src/features/auth/LoginPage.tsx | AuthLayout, BrandPanel, LoginForm, PinInput | `POST /api/v1/auth/login`; volta à rota de `next` | Vazio, PIN errado, espera (429), trava (423), sessão terminada |
 | Painel, `/` | web/src/features/dashboard/DashboardPage.tsx | PageHeader, Panel, LiveGauges, HistoryChart, NextStepBanner, ModuleCards | `stats/live`, `stats/history`, `overview`, WebSocket `/api/v1/live` | Carregando, vazio, erro e cheio por região |
 | Configurações, `/settings` | web/src/features/settings/SettingsPage.tsx | PageHeader, Panel, PasswordForm, AccessToggles, SecretCard, EditionCard | `settings`, `settings/password`, `settings/api-key`, `settings/mcp-url`, `operations` | Carregando, vazio, erro, sucesso, confirmação |
 | Inventário, `/inventory` | web/src/modules/inventory/InventoryPage.tsx | PageHeader, CategoryList, FilterBar, InventoryGrid (DataGrid), ItemDetail (DetailPanel), OperationDialog, RemoveAction | `GET /api/v1/inventory`; `install`, `update` e `remove` por operação | Carregando, vazio do filtro, erro, pronto; seleção com barra de ações |
@@ -101,6 +104,21 @@ vazio, upload ou ação em lote.
 | QEMU, `/qemu` (Omarchy) | web/src/modules/qemu/QemuPage.tsx | PageHeader, DataGrid, DetailPanel, VmForm, OperationDialog, RemoveAction, MissingModule | `GET /api/v1/qemu`; os commands `qemu vm` e `qemu iso` por operação; o console fica no terminal | Host sem KVM, sem VM, carregando, erro, pronto |
 | Docker, `/docker` | web/src/modules/docker/DockerPage.tsx | PageHeader, abas das cinco coleções, DataGrid, DetailPanel, OperationDialog, RemoveAction | `GET /api/v1/docker/*` a cada 5 s; iniciar, parar, reiniciar e remover por operação | Acesso desligado (leva às Configurações), Docker ausente, carregando, coleção vazia, erro, pronto |
 | Módulo desconhecido, `/<id>` | web/src/features/modules/ModulePage.tsx | PageHeader, Panel | Título do módulo e caminho de volta | Módulo que a edição não tem |
+
+## Fotos do painel de marca
+
+Fotos do Unsplash sob a [Licença Unsplash](https://unsplash.com/license),
+embutidas no binário em `web/src/features/auth/photos/` (WebP de 1600 px). A
+tela credita cada uma em texto, `Foto: <autor> no Unsplash`, sem link, porque
+o bundle não leva endereço externo; os links ficam aqui e em
+`web/src/features/auth/photos/CREDITS.md` (spec 0037).
+
+| Arquivo | Autor | Perfil | Página da foto |
+| --- | --- | --- | --- |
+| `server-room-taylor-vick.webp` | Taylor Vick | <https://unsplash.com/@tvick> | <https://unsplash.com/photos/M5tzZtFCOfs> |
+| `fiber-kirill-sh.webp` | Kirill Sh | <https://unsplash.com/@kirill2020> | <https://unsplash.com/photos/eVWWr6nmDf8> |
+| `network-albert-stoynov.webp` | Albert Stoynov | <https://unsplash.com/@albertstoynov> | <https://unsplash.com/photos/dyUp7WPu5q4> |
+| `switch-user-pascal.webp` | User_Pascal | <https://unsplash.com/@user_pascal> | <https://unsplash.com/photos/vE5AKQRUs7c> |
 
 ## Regras de composição
 

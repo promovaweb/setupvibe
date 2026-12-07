@@ -32,7 +32,7 @@ abaixo (spec 0029).
 | Tecnologia | SQLite pelo `bun:sqlite` (`strict: true`) |
 | Arquivo | `~/.setupvibe/service.db`, ou `$SETUPVIBE_HOME/service.db`, modo 0600 |
 | Configuração | nenhum segredo; `journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_timeout=5000`, `auto_vacuum=INCREMENTAL` gravado antes da primeira tabela |
-| Migrations | `migrations/service/index.ts` (`SERVICE_MIGRATIONS`), `migrations/service/0001_metrics.ts` e `migrations/service/0002_auth.ts` (spec 0030) e `migrations/service/0003_operations.ts` (spec 0031); uma transação por migration; versão em `schema_migrations` |
+| Migrations | `migrations/service/index.ts` (`SERVICE_MIGRATIONS`), `migrations/service/0001_metrics.ts` e `migrations/service/0002_auth.ts` (spec 0030) e `migrations/service/0003_operations.ts` (spec 0031) e `migrations/service/0004_pin.ts` (spec 0039); uma transação por migration; versão em `schema_migrations` |
 | Executor | `openServiceDb()` em `shared/service/db.ts`; esquema mais novo que o binário ou arquivo corrompido recusam com `CONFIG` (3) sem tocar o arquivo |
 | Dono | processo `setupvibe <edição> service run` (escrita); `service status` abre só para leitura |
 | Retenção | 7 dias (`RETENTION_SECONDS`), aplicada na mesma transação de cada ciclo; `PRAGMA incremental_vacuum` a cada hora |
@@ -59,16 +59,18 @@ por novas migrations em `migrations/service/`.
 
 | Estrutura | Tipo | Campos | Chave e índices | Constraints |
 | --- | --- | --- | --- | --- |
-| `account` | tabela | `id`, `username`, `password_hash`, `created_at`, `password_changed_at` | PK `id` | `id = 1` (uma conta por instalação); `password_hash` argon2id do `Bun.password` |
+| `account` | tabela | `id`, `pin_hash`, `created_at`, `pin_changed_at` (desde `0004_pin`) | PK `id` | `id = 1` (uma conta por instalação, sem nome de usuário); `pin_hash` argon2id do `Bun.password` sobre o PIN de 6 dígitos |
 | `sessions` | tabela | `id`, `account_id`, `token_digest`, `created_at`, `last_seen_at`, `expires_at`, `ip`, `user_agent` | PK `id`; UNIQUE `token_digest`; índice `sessions_expires` | FK `account_id` → `account.id` (ON DELETE CASCADE); `token_digest` SHA-256 do token do cookie; `user_agent` até 200 caracteres; 7 dias sem uso, 30 dias no máximo, até 20 sessões |
-| `service_settings` | tabela | `key`, `value`, `updated_at` | PK `key` | chaves `api.enabled` e `docker.enabled` (`true`/`false`, semeadas `false`) e `setup.code` (apagada na criação da conta) |
+| `service_settings` | tabela | `key`, `value`, `updated_at` | PK `key` | chaves `api.enabled` e `docker.enabled` (`true`/`false`, semeadas `false`), `setup.code` (apagada na criação da conta) e `login.locked_until` (segundos Unix do fim da trava global, spec 0039) |
 | `credentials` | tabela | `kind`, `digest`, `prefix`, `created_at`, `last_used_at` | PK `kind` | `kind` em `api_key`, `mcp_url` (URL do MCP por HTTP, spec 0032); `prefix` com 8 caracteres; `digest` SHA-256 da chave ou do hash da URL |
-| `login_attempts` | tabela | `id`, `ip`, `ts`, `kind` | PK `id`; índice `login_attempts_ip_ts` (`ip`, `ts`) | `kind` em `login`, `setup_code`, `current_password`; só falhas; limite de 5 por IP em 15 minutos |
+| `login_attempts` | tabela | `id`, `ip`, `ts`, `kind` | PK `id`; índice `login_attempts_ip_ts` (`ip`, `ts`) | vazia e sem uso desde `0004_pin` (o CHECK ainda cita `current_password`); as migrations não apagam tabelas |
+| `auth_attempts` | tabela (`0004_pin`) | `id`, `ip`, `ts`, `kind` | PK `id`; índices `auth_attempts_ip_ts` (`ip`, `ts`) e `auth_attempts_kind_ts` (`kind`, `ts`) | `kind` em `login`, `setup_code`, `current_pin`; só falhas; 5 por IP em 15 minutos e 20 PINs errados (`login` e `current_pin`) em 1 hora para a trava global de 15 minutos |
 | `auth_events` | tabela | `id`, `ts`, `event`, `ip`, `detail` | PK `id`; índice `auth_events_ts` | `detail` JSON sem segredo; retenção de 30 dias |
 
-Dono e retenção: o processo `service run` grava as seis tabelas;
-`service reset-password` grava `account`, `sessions` e `auth_events` com o
-serviço rodando (WAL). A limpeza de sessões vencidas, tentativas antigas e
+Dono e retenção: o processo `service run` grava as tabelas;
+`service reset-pin` (spec 0039) grava `account`, `sessions`,
+`service_settings` (remove `login.locked_until`), `auth_attempts` e
+`auth_events` com o serviço rodando (WAL). A limpeza de sessões vencidas, tentativas antigas e
 eventos com mais de 30 dias roda a cada ciclo do coletor (`pruneAuth`).
 
 A linha `credentials` com `kind = 'mcp_url'` (spec 0032) guarda o digest
@@ -77,7 +79,14 @@ e as datas; o hash não é gravado. `service mcp-url --rotate` a substitui
 (`INSERT OR REPLACE`), `--revoke` a apaga, e o serviço a lê por chave primária
 a cada requisição a `/mcp/:hash`, gravando `last_used_at` no máximo uma vez por
 minuto. Sem linha, o MCP por HTTP está desligado. As falhas de hash não entram
-em `login_attempts`: o limitador do MCP fica em memória. Sem migration nova.
+em `auth_attempts`: o limitador do MCP fica em memória. Sem migration nova.
+
+A migration `0004_pin` (spec 0039) apaga a linha de `account` e todas as
+sessões, remove `username`, renomeia `password_hash` e `password_changed_at`
+para `pin_hash` e `pin_changed_at`, cria `auth_attempts`, esvazia
+`login_attempts`, grava um `setup.code` novo e registra `pin_migration` em
+`auth_events` quando havia conta. Chave da API, URL do MCP, permissões e
+métricas ficam. O serviço volta à primeira execução.
 
 ### Estruturas de operações (`0003_operations`, spec 0031)
 

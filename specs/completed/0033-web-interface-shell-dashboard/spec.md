@@ -1674,7 +1674,7 @@ Hallmark no escopo "app screens" (seção 10).
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia contra os tokens de `brand/` em 390 px e 1440 px, nos temas claro e escuro e nos quatro estados (carregando, vazio, erro, cheio), e rodar `node ~/.claude/skills/hallmark/scripts/sloplint.mjs <arquivos> --render --scope app` até ficar limpo.
   - [x] **EVIDENCE**: Registrar GREEN, arquivos alterados e o comentário `specsfy:evidence` desta tarefa.
   - [x] **IMPROVE**: Aplicar uma melhoria de código ou de processo encontrada, ou justificar nenhuma; revisar `PROJECT.md`.
-  <!-- specsfy:evidence {"task":"T035","refs":["AC-013","US-005","FR-010","FR-011","FR-012","FR-013","NFR-001","AC-014","AC-015"],"files":["web/src/features/settings/PasswordForm.tsx","web/src/features/settings/AccessToggles.tsx","web/src/features/settings/EditionCard.tsx"],"commands":[{"run":"bun test web/tests/settings.test.tsx","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T035","refs":["AC-013","US-005","FR-010","FR-011","FR-012","FR-013","NFR-001","AC-014","AC-015"],"files":["web/src/features/settings/PinForm.tsx","web/src/features/settings/AccessToggles.tsx","web/src/features/settings/EditionCard.tsx"],"commands":[{"run":"bun test web/tests/settings.test.tsx","exit":0}]} -->
 
 - [x] T036 [DOC] Atualizar INTERFACE.md e DESIGNSYSTEM.MD com os blocos, as telas, os tokens e as regras da Hallmark — Refs: US-003, US-004, US-005, FR-005 — Depends: T030, T031, T032, T033, T034, T035
   - [x] **PREP**: Ler as fontes citadas na tarefa e o estado atual do arquivo de destino.
@@ -1907,3 +1907,5 @@ Hallmark no escopo "app screens" (seção 10).
   `designfy viewspec validate` passa.
 - [ ] O sloplint da Hallmark (`--render --scope app`) roda limpo nas cinco
   telas web.
+
+> Nota de 2026-12-06 (spec 0039): a troca de senha virou troca de PIN. A evidência material de T035 aponta para `web/src/features/settings/PinForm.tsx`; o `PasswordForm.tsx` original fica no commit `1c3f987`.

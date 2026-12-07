@@ -6,12 +6,18 @@
  * (`/modules`) load once the session exists. A lost session, from a 401 or
  * from the WebSocket close 4401, drops everything kept in memory, closes the
  * live connection and marks the session as expired for the login screen.
+ *
+ * Spec 0038: the version of the first `/system` of the session is the
+ * version of this page (`loadedVersion`). The machine is read again when
+ * the live connection comes back after a drop and every 120 s, so the
+ * update banner notices a newer binary on disk and a restarted service.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, onUnauthorized } from "../lib/api.ts";
 import { useI18n } from "../lib/i18n.tsx";
 import { live } from "../lib/live.ts";
 import { applyTheme, initialTheme, THEME_KEY, writeStored, type Theme } from "../lib/theme.ts";
+import { SYSTEM_REFRESH_MS } from "../lib/update.ts";
 import type { ModuleEntry, SessionState, SystemInfo } from "../lib/types.ts";
 
 /** Topics every screen needs; a screen holds its own (stats, docker) while it is open. */
@@ -23,6 +29,8 @@ interface AppState {
   boot: Boot;
   session?: SessionState;
   system?: SystemInfo;
+  /** Version of the first `/system` of the session: the version of the interface of this page. */
+  loadedVersion?: string;
   modules: ModuleEntry[];
   /** True after a session ended by itself, until the next sign-in. */
   expired: boolean;
@@ -48,6 +56,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [boot, setBoot] = useState<Boot>("loading");
   const [session, setSession] = useState<SessionState>();
   const [system, setSystem] = useState<SystemInfo>();
+  const [loadedVersion, setLoadedVersion] = useState<string>();
   const [modules, setModules] = useState<ModuleEntry[]>([]);
   const [expired, setExpired] = useState(false);
   const [lostAt, setLostAt] = useState<string>();
@@ -59,6 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     live.disconnect();
     authenticated.current = false;
     setSystem(undefined);
+    setLoadedVersion(undefined);
     setModules([]);
   }, []);
 
@@ -95,6 +105,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .then(([info, list]) => {
         if (stale) return;
         setSystem(info);
+        setLoadedVersion((current) => current ?? info.version);
         setModules(list);
         setMachineDefault(info.tui?.language);
         setThemeState(initialTheme(info.tui?.theme));
@@ -105,6 +116,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [session?.authenticated, setMachineDefault]);
 
+  // Spec 0038: read the machine again after a reconnection and every 120 s.
+  useEffect(() => {
+    if (!session?.authenticated) return;
+    let stale = false;
+    const reread = () => {
+      void api
+        .system()
+        .then((info) => {
+          if (!stale) setSystem(info);
+        })
+        .catch(() => undefined);
+    };
+    let last = live.getSnapshot().status;
+    let seen = last === "connected";
+    const unsubscribe = live.subscribe(() => {
+      const status = live.getSnapshot().status;
+      if (status === last) return;
+      if (status === "connected") {
+        if (seen) reread();
+        seen = true;
+      }
+      last = status;
+    });
+    const timer = setInterval(reread, SYSTEM_REFRESH_MS);
+    return () => {
+      stale = true;
+      unsubscribe();
+      clearInterval(timer);
+    };
+  }, [session?.authenticated]);
+
   useEffect(
     () =>
       onUnauthorized(() => {
@@ -112,7 +154,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setLostAt(`${location.pathname}${location.search}`);
         forget();
         setExpired(true);
-        setSession((current) => (current ? { ...current, authenticated: false, username: undefined } : current));
+        setSession((current) => (current ? { ...current, authenticated: false } : current));
       }),
     [forget],
   );
@@ -122,6 +164,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       boot,
       session,
       system,
+      loadedVersion,
       modules,
       expired,
       lostAt,
@@ -138,11 +181,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         forget();
         setExpired(false);
         setLostAt(undefined);
-        setSession((current) => (current ? { ...current, authenticated: false, username: undefined } : current));
+        setSession((current) => (current ? { ...current, authenticated: false } : current));
       },
       setAccess: (access) => setSession((current) => (current ? { ...current, ...access } : current)),
     }),
-    [boot, session, system, modules, expired, lostAt, notice, theme, refresh, forget],
+    [boot, session, system, loadedVersion, modules, expired, lostAt, notice, theme, refresh, forget],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

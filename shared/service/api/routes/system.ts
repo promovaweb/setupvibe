@@ -14,6 +14,12 @@
  * state never waits for the network: the route reads the cache of
  * `checkForUpdate`, and the running service refreshes it in the background
  * (`refreshUpdate`, started by `installApi` with `checkUpdates`).
+ *
+ * Spec 0038 adds what the update banner of the web needs: `changelog` and
+ * `installCommand` (the one-line installer of the README) for a published
+ * version, and `installed`, the version of the executable on disk with the
+ * restart it asks for. `installed` comes from `refreshInstalled`, which
+ * the running service calls once a minute; the route only reads it.
  */
 import os from "node:os";
 import { z } from "zod";
@@ -24,7 +30,8 @@ import { detectSystem, type DetectedSystem } from "../../../system/detect.ts";
 import { aboutData } from "../../../core/cli/commands/about.ts";
 import { readSettings } from "../../../core/config/settings.ts";
 import { savedEdition } from "../../../commands/edition.ts";
-import { checkForUpdate, type UpdateStatus } from "../../../state/update.ts";
+import { checkForUpdate, INSTALL_COMMAND, type UpdateStatus } from "../../../state/update.ts";
+import { defaultProbe, installedState, restartFor, runningAsRoot, unitInstalled, type InstalledState, type VersionSource } from "../../installed.ts";
 import type { ApiRoute } from "../runtime.ts";
 
 const DETECT_TTL_MS = 60_000;
@@ -53,13 +60,56 @@ export const systemSchema = z.object({
   default_edition: z.string().nullable().describe("Edition saved with edition set, or null."),
   binary: z.object({ executable: z.string(), runtime: z.string(), platform: z.string(), data_dir: z.string() }).describe("The binary, as the About screen shows it."),
   update: z
-    .object({ current: z.string(), latest: z.string().nullable(), updateAvailable: z.boolean(), source: z.enum(["network", "cache", "offline", "unknown"]) })
-    .describe("Update state of the About screen, from the cache of the update check; never waits for the network."),
+    .object({
+      current: z.string(),
+      latest: z.string().nullable(),
+      updateAvailable: z.boolean(),
+      source: z.enum(["network", "cache", "offline", "unknown"]),
+      changelog: z.string().nullable().describe("Release notes of the published version, or null."),
+      installCommand: z.string().describe("One-line installer that updates the binary (spec 0038)."),
+      installed: z
+        .object({
+          version: z.string().describe("Version of the executable on disk."),
+          restartRequired: z.boolean().describe("True when the version on disk is newer than the running one."),
+          restartCommand: z.string().describe("Command that restarts the service; the service never runs it."),
+          restartMode: z.enum(["systemd", "manual"]).describe("systemd with the unit installed, manual for a service run started by hand."),
+        })
+        .nullable()
+        .describe("Executable on disk, probed once a minute by the running service; null outside a compiled binary or when unknown."),
+    })
+    .describe("Update state of the About screen and of the update banner, from the cache of the update check; never waits for the network nor runs a process."),
 });
 
 export type SystemData = z.infer<typeof systemSchema>;
 
 let update: UpdateStatus | undefined;
+let installed: InstalledState | null = null;
+
+/** Forgets the update and disk states (tests). */
+export function resetUpdateState(): void {
+  update = undefined;
+  installed = null;
+}
+
+/**
+ * Probes the executable on disk and keeps its state for the route. The probe
+ * creates a process only when the file changed; the running service calls
+ * this at start and once a minute.
+ */
+export async function refreshInstalled(
+  edition: EditionId,
+  deps: { probe?: VersionSource; unitInstalled?: boolean; root?: boolean; executable?: string } = {},
+): Promise<void> {
+  const executable = deps.executable ?? process.execPath;
+  try {
+    const onDisk = await (deps.probe ?? (probe ??= defaultProbe(executable))).read();
+    installed = installedState(manifest.version, onDisk, restartFor({ unitInstalled: deps.unitInstalled ?? unitInstalled(), root: deps.root ?? runningAsRoot(), executable, edition }));
+  } catch {
+    installed = null;
+  }
+}
+
+let probe: VersionSource | undefined;
 
 /** Reads the cached update state without the network (an expired cache counts as offline). */
 async function cachedUpdate(): Promise<UpdateStatus> {
@@ -123,9 +173,13 @@ export function systemData(edition: EditionId): SystemData {
     tui: tuiPreferences(),
     default_edition: saved ?? null,
     binary: { executable: about.executable, runtime: about.runtime, platform: about.platform, data_dir: about.dataDir },
-    update: update
-      ? { current: update.current, latest: update.latest ?? null, updateAvailable: update.updateAvailable, source: update.source }
-      : { current: manifest.version, latest: null, updateAvailable: false, source: "unknown" },
+    update: {
+      ...(update
+        ? { current: update.current, latest: update.latest ?? null, updateAvailable: update.updateAvailable, source: update.source, changelog: update.changelog ?? null }
+        : { current: manifest.version, latest: null, updateAvailable: false, source: "unknown" as const, changelog: null }),
+      installCommand: INSTALL_COMMAND,
+      installed,
+    },
   };
 }
 

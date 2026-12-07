@@ -13,7 +13,7 @@ export function LoginPage() {
   const { expired, notice, refresh } = useApp();
   const message = expired ? t("login.expired") : notice ? t(notice) : "";
   return (
-    <AuthLayout title={t("login.title")} lead={t("login.lead")}>
+    <AuthLayout title={t("login.title")} lead={t("login.lead")} variant="login">
       {message ? (
         <p role="status" className="rounded-sm border border-rule bg-paper-2 px-3 py-2 text-sm">
           {message}

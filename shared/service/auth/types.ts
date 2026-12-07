@@ -1,17 +1,17 @@
 /**
- * Types of the service authentication (spec 0030, section 9).
+ * Types of the service authentication (spec 0030, section 9; PIN of spec 0039).
  *
  * Row types mirror the tables of migration 0002. Response types
  * (`SettingsView`, `SessionView`, `SessionState`) carry no secret field:
- * no password hash, token digest or key digest ever reaches a response.
+ * no PIN hash, token digest or key digest ever reaches a response. Since
+ * spec 0039 the account has no username: it is unlocked by a 6-digit PIN.
  */
 
 /** The only account of the installation (row `id = 1`). */
 export interface Account {
-  username: string;
-  passwordHash: string;
+  pinHash: string;
   createdAt: string;
-  passwordChangedAt: string;
+  pinChangedAt: string;
 }
 
 /** One session row; times are Unix seconds. */
@@ -25,7 +25,7 @@ export interface Session {
 }
 
 /** Keys of `service_settings`. */
-export type SettingKey = "api.enabled" | "docker.enabled" | "setup.code";
+export type SettingKey = "api.enabled" | "docker.enabled" | "setup.code" | "login.locked_until";
 
 /** Permissions the account controls. */
 export interface ServiceSettings {
@@ -45,9 +45,13 @@ export interface CredentialInfo {
 }
 
 /** Kinds of failed attempts counted by the limit. */
-export type AttemptKind = "login" | "setup_code" | "current_password";
+export type AttemptKind = "login" | "setup_code" | "current_pin";
 
-/** Events of FR-011 (plus `setup_pending`, written to the log only), the MCP URL of FR-013 and the key limit of FR-014. */
+/**
+ * Events of FR-011 (plus `setup_pending`, written to the log only), the MCP
+ * URL of FR-013, the key limit of FR-014 and the PIN of spec 0039
+ * (`pin_changed`, `pin_reset_cli`, `login_locked`, `pin_migration`).
+ */
 export const AUTH_EVENTS = [
   "setup_completed",
   "login_ok",
@@ -55,8 +59,10 @@ export const AUTH_EVENTS = [
   "login_rate_limited",
   "logout",
   "settings_changed",
-  "password_changed",
-  "password_reset_cli",
+  "pin_changed",
+  "pin_reset_cli",
+  "login_locked",
+  "pin_migration",
   "api_key_created",
   "api_key_revoked",
   "api_key_rate_limited",
@@ -75,12 +81,11 @@ export interface AuthEvent {
 
 /** Who made a request: a browser session or the API key. */
 export type Principal =
-  | { kind: "session"; username: string; sessionId: number }
+  | { kind: "session"; sessionId: number }
   | { kind: "key"; credential: "api_key" };
 
 /** `GET /api/v1/settings` and the answers that change settings. */
 export interface SettingsView {
-  username: string;
   apiEnabled: boolean;
   dockerEnabled: boolean;
   docker: { socketAccessible: boolean; hint?: string };
@@ -91,18 +96,16 @@ export interface SettingsView {
 
 /** Answer of the login. */
 export interface SessionView {
-  username: string;
   expiresAt: string;
 }
 
 /** `GET /api/v1/auth/session`. */
 export interface SessionState {
   authenticated: boolean;
-  username?: string;
   setupRequired: boolean;
   apiEnabled: boolean;
   dockerEnabled: boolean;
 }
 
 /** Field error codes of `error.fields`. */
-export type FieldCode = "required" | "too_short" | "too_long" | "invalid_format" | "invalid_type" | "unknown_field" | "same_as_current";
+export type FieldCode = "required" | "too_short" | "too_long" | "invalid_format" | "invalid_type" | "unknown_field" | "same_as_current" | "invalid_pin" | "weak_pin";

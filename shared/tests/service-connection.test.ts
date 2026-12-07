@@ -56,7 +56,7 @@ describe("segurança da conexão", () => {
       auth: { announce: () => {} },
       api: { edition: "linux", live: new FakeLive(), executor: new FakeExecutor().exec },
     });
-    createAccount(handle.db, { username: "luiz", passwordHash: "not-used-here", settings: { apiEnabled: true, dockerEnabled: false } });
+    createAccount(handle.db, { pinHash: "not-used-here", settings: { apiEnabled: true, dockerEnabled: false } });
     const token = newSessionToken();
     createSession(handle.db, digest(token), Math.floor(Date.now() / 1000), "127.0.0.1", "test");
     const settings = await fetch(`${handle.url}/api/v1/settings`, { headers: { Cookie: `setupvibe_session=${token}` } });

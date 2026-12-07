@@ -169,7 +169,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       { label: "turn accesses on and off", command: ["service", "settings"], route: "PATCH /api/v1/settings", changes: true },
       { label: "API key", command: ["service", "api-key", "create"], route: "POST /api/v1/settings/api-key", changes: true },
       { label: "MCP URL", command: ["service", "mcp-url"], changes: true },
-      { label: "change password", command: ["service", "reset-password"], changes: true },
+      { label: "change PIN", command: ["service", "reset-pin"], changes: true },
     ],
   },
 ]);

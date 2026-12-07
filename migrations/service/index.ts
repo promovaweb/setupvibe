@@ -5,12 +5,15 @@
  * a module imported here. `openServiceDb` reads `MAX(version)` from
  * `schema_migrations` and applies the missing ones, one transaction each.
  * Migrations only add tables, columns with a default and indexes; there is
- * no down migration. Spec 0030 appends `0002` (account and sessions).
+ * no down migration. Spec 0030 appends `0002` (account and sessions), spec
+ * 0031 `0003` (operations) and spec 0039 `0004` (the PIN: the only migration
+ * that removes data, the old password and the sessions).
  */
 import type { Database } from "bun:sqlite";
 import { metricsMigration } from "./0001_metrics.ts";
 import { authMigration } from "./0002_auth.ts";
 import { operationsMigration } from "./0003_operations.ts";
+import { pinMigration } from "./0004_pin.ts";
 
 /** One versioned schema change. */
 export interface ServiceMigration {
@@ -23,7 +26,7 @@ export interface ServiceMigration {
 }
 
 /** Every migration the binary knows, in version order. */
-export const SERVICE_MIGRATIONS: readonly ServiceMigration[] = Object.freeze([metricsMigration, authMigration, operationsMigration]);
+export const SERVICE_MIGRATIONS: readonly ServiceMigration[] = Object.freeze([metricsMigration, authMigration, operationsMigration, pinMigration]);
 
 /** Latest schema version this binary knows. */
 export function latestServiceSchema(migrations: readonly ServiceMigration[] = SERVICE_MIGRATIONS): number {
