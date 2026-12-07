@@ -107,6 +107,7 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Inventário | `espaço` | marca ou desmarca o item |
 | Inventário | `a` | marca todos os itens visíveis que podem ser instalados ou corrigidos; de novo, desmarca |
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
+| Inventário | `e` | mostra ou esconde a legenda dos status no lugar da lista: símbolo, palavra, o que cada status quer dizer e o que fazer; `j` `k` rolam a legenda |
 | Inventário | `i` | instala os itens marcados, ou o item atual quando nada está marcado |
 | Inventário | `r` | remove os itens marcados, ou o item atual quando nada está marcado |
 | Inventário | `U` | atualiza os itens marcados, ou o item atual, com `update <ids>`; a primeira tecla monta o plano com `--dry-run` e a segunda executa |
@@ -168,6 +169,15 @@ mesmo painel vira o progresso da execução: barra com passos concluídos e tota
 segundos decorridos, os últimos passos com `✓` (ok), `✗` (falha) e `↷` (pulado),
 e a mensagem de erro de cada falha, lida do log da execução. Ao terminar, a
 borda fica verde ou vermelha; qualquer tecla volta aos detalhes.
+
+A barra do módulo diz o que é o Inventário: o que a SetupVibe instala nesta
+máquina, com versões fixadas. `e` troca a lista de ferramentas pela legenda dos
+status, com os cinco status sempre explicados (instalado, desatualizado, falhou,
+disponível e outro gerenciador) e gráfico, do sistema, do init e indisponível
+quando a categoria tem itens com eles, cada um com a contagem. O detalhe
+acrescenta o que quer dizer o status do item e uma frase simples do método de
+instalação (mise, pacote do sistema, instalador oficial e os demais). Uma lista
+vazia diz por que está vazia e que `s` troca o filtro.
 
 ![Inventário da edição Server: categorias à esquerda, ferramentas e detalhes do item](../../docs/images/tui/server-inventario-categorias.png)
 

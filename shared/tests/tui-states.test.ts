@@ -232,7 +232,7 @@ describe("inventory: empty filter and blocked actions", () => {
       await h.press("s");
       const empty = h.frame();
       expect(empty).toContain("with problems");
-      expect(empty).toContain("no item in this filter; s switches it");
+      expect(empty).toContain("No item with problems: nothing failed and nothing is outdated. · s changes the filter");
       expect(empty).toMatch(/0\/\d+ · with problems/);
 
       // s goes back to all and the list shows again.

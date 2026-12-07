@@ -6,6 +6,9 @@
  * the commands `install`, `update` and `remove` through the operation
  * dialog, over the marked items or over the open one.
  *
+ * Spec 0042: the heading explains the inventory and the detected system,
+ * the legend says what each status means, and an empty list says why.
+ *
  * Keys, as in the TUI: `i` installs, `U` updates and `r` removes the marked
  * items, `a` marks the visible ones and `s` moves to the next status filter.
  */
@@ -27,7 +30,9 @@ import { useUrlState } from "../../lib/url.ts";
 import { CategoryList } from "./CategoryList.tsx";
 import { InventoryGrid } from "./InventoryGrid.tsx";
 import { ItemDetail } from "./ItemDetail.tsx";
-import { FILTERS, isFilter, passes, type Filter } from "./model.ts";
+import { InventoryIntro } from "./InventoryIntro.tsx";
+import { StatusLegend } from "./StatusLegend.tsx";
+import { emptyKey, FILTERS, isFilter, passes, type Filter } from "./model.ts";
 
 type Verb = "install" | "update" | "remove";
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -43,7 +48,9 @@ export function InventoryPage() {
   const filter: Filter = isFilter(url.get("status")) ? (url.get("status") as Filter) : "all";
   const categories = data.data?.categories ?? [];
   const all = useMemo(() => categories.flatMap((entry) => entry.items), [categories]);
-  const visible = useMemo(() => (category ? (categories.find((entry) => entry.id === category)?.items ?? []) : all).filter((item) => passes(item, filter)), [categories, all, category, filter]);
+  const scope = useMemo(() => (category ? (categories.find((entry) => entry.id === category)?.items ?? []) : all), [categories, all, category]);
+  const visible = useMemo(() => scope.filter((item) => passes(item, filter)), [scope, filter]);
+  const unsupported = !!data.data && !data.data.system && !categories.length;
   const open = all.find((item) => item.id === url.get("item"));
 
   const act = (verb: Verb, ids: string[]) => {
@@ -70,42 +77,58 @@ export function InventoryPage() {
     <>
       <PageHeader title={t("tab.inventory")} description={t("sub.inventory")} actions={<Button onClick={data.reload}>{t("mod.reload")}</Button>} />
       <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<GridSkeleton columns={6} rows={8} />} error={t("inv.error")} onRetry={data.reload}>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-          <CategoryList categories={categories} current={category} />
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <FilterBar aside={t("inv.count", { n: visible.length })}>
-              <Segmented label={t("inv.filter")} value={filter} onChange={(value) => url.set({ status: value === "all" ? null : value, item: null })} options={FILTERS.map((value) => ({ value, label: upper(t(`filter.${value}`)) }))} />
-            </FilterBar>
-            {marked.size ? (
-              <div role="region" aria-label={t("inv.selection")} className="flex flex-wrap items-center gap-2 rounded-md border border-accent px-3 py-2">
-                <p role="status" className="mr-auto text-sm font-medium">
-                  {t(marked.size === 1 ? "inv.markedOne" : "inv.markedMany", { n: marked.size })}
-                </p>
-                <Button variant="primary" onClick={() => act("install", [...marked])}>
-                  {t("btn.install")}
-                </Button>
-                <Button onClick={() => act("update", [...marked])}>{t("btn.update")}</Button>
-                <Button variant="danger" onClick={() => act("remove", [...marked])}>
-                  {t("btn.remove")}
-                </Button>
-                <Button variant="ghost" onClick={() => setMarked(new Set())}>
-                  {t("inv.clear")}
-                </Button>
+        {unsupported ? (
+          <EmptyNote title={t("empty.unsupported")} />
+        ) : (
+          <div className="flex flex-col gap-4">
+            <InventoryIntro system={data.data?.system ?? null} />
+            <StatusLegend items={scope} />
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+              <CategoryList categories={categories} current={category} />
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <FilterBar aside={t("inv.count", { n: visible.length })}>
+                  <Segmented
+                    label={t("inv.filter")}
+                    value={filter}
+                    onChange={(value) => url.set({ status: value === "all" ? null : value, item: null })}
+                    options={FILTERS.map((value) => ({ value, label: upper(t(`filter.${value}`)) }))}
+                  />
+                </FilterBar>
+                {marked.size ? (
+                  <div role="region" aria-label={t("inv.selection")} className="flex flex-wrap items-center gap-2 rounded-md border border-accent px-3 py-2">
+                    <p role="status" className="mr-auto text-sm font-medium">
+                      {t(marked.size === 1 ? "inv.markedOne" : "inv.markedMany", { n: marked.size })}
+                    </p>
+                    <Button variant="primary" onClick={() => act("install", [...marked])}>
+                      {t("btn.install")}
+                    </Button>
+                    <Button onClick={() => act("update", [...marked])}>{t("btn.update")}</Button>
+                    <Button variant="danger" onClick={() => act("remove", [...marked])}>
+                      {t("btn.remove")}
+                    </Button>
+                    <Button variant="ghost" onClick={() => setMarked(new Set())}>
+                      {t("inv.clear")}
+                    </Button>
+                  </div>
+                ) : null}
+                {visible.length ? (
+                  <InventoryGrid
+                    items={visible}
+                    activeId={open?.id}
+                    href={(item: InventoryItem) => url.href({ item: item.id })}
+                    selection={{ selected: marked, onChange: setMarked, rowLabel: (id) => t("inv.mark", { id }), allLabel: t("inv.markVisible") }}
+                  />
+                ) : (
+                  <EmptyNote
+                    title={t(filter === "all" ? "empty.all" : emptyKey(filter))}
+                    action={filter !== "all" || category ? <Button onClick={() => url.set({ status: null, category: null, item: null })}>{t("inv.showAll")}</Button> : undefined}
+                  />
+                )}
               </div>
-            ) : null}
-            {visible.length ? (
-              <InventoryGrid
-                items={visible}
-                activeId={open?.id}
-                href={(item: InventoryItem) => url.href({ item: item.id })}
-                selection={{ selected: marked, onChange: setMarked, rowLabel: (id) => t("inv.mark", { id }), allLabel: t("inv.markVisible") }}
-              />
-            ) : (
-              <EmptyNote title={t("inv.empty")} action={<Button onClick={() => url.set({ status: null, category: null, item: null })}>{t("inv.showAll")}</Button>} />
-            )}
+              {open ? <ItemDetail item={open} closeHref={url.href({ item: null })} onAction={act} /> : null}
+            </div>
           </div>
-          {open ? <ItemDetail item={open} closeHref={url.href({ item: null })} onAction={act} /> : null}
-        </div>
+        )}
       </RegionState>
       {ask ? (
         <OperationDialog

@@ -32,7 +32,7 @@ import type { SelectedItem } from "../ops/inventory-ops.ts";
 import { selfArgv } from "../commands/auto.ts";
 import { declaresElevation, elevationArgs } from "../commands/elevation.ts";
 import { machineFindings } from "../commands/maintenance.ts";
-import { tr, tuiLanguage, type TextKey, findingFix, findingText } from "./i18n.ts";
+import { hasText, tr, tuiLanguage, type TextKey, findingFix, findingText } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import { accountPanel } from "./accounts.ts";
 import { meter, tint } from "./style.ts";
@@ -220,6 +220,19 @@ function listSummary(theme: Theme, rows: InventoryRow[], marks: number): StyledT
   return new StyledText([fg(theme.text)(" "), ...chunks, ...tail]);
 }
 
+/** Statuses the legend always explains; the others appear when the category has them (spec 0042, FR-002). */
+const LEGEND_ALWAYS = ["installed", "outdated", "failed", "available", "other"];
+const LEGEND_SOMETIMES = ["gui", "system", "init", "unavailable"];
+
+/** Plain sentence of an install method ("mise node" → method.mise), or "" when there is none (spec 0042, FR-003). */
+function methodSentence(method: string): string {
+  const key = `method.${method.split(" ")[0]}`;
+  return hasText(key) ? tr(key) : "";
+}
+
+/** Why the list of a filter is empty, and how to change it (spec 0042, FR-007). */
+const emptyText = (filter: InventoryFilter) => `${tr(filter === "all" ? "empty.all" : (`empty.${filter}` as TextKey))} · ${tr("empty.hint")}`;
+
 /** Thin progress line: the done part in the status color, the rest dim. */
 function thinBar(done: number, total: number, width: number): [string, string] {
   const filled = total > 0 ? Math.round((done / total) * width) : 0;
@@ -254,6 +267,10 @@ export const inventoryScreen: Screen = (() => {
   let progressTimer: ReturnType<typeof setInterval> | undefined;
   /** Status filter of the tool list (s cycles it). */
   let filter: InventoryFilter = "all";
+  /** The status legend shown in place of the tool list (e toggles it, spec 0042). */
+  let legend = false;
+  /** Scrolls the open legend; set by mount. */
+  let scrollLegend = (_delta: number) => {};
   /** Rows of a category that pass the filter. */
   const shown = (c: InventoryCategory | undefined): InventoryRow[] => (c ? c.rows.filter((r) => passesFilter(r, filter)) : []);
 
@@ -329,12 +346,14 @@ export const inventoryScreen: Screen = (() => {
     get title() {
       return tr("tab.inventory");
     },
-    description: "Pinned tools by category: mark with space, install with i, remove with r",
+    description: "What SetupVibe installs on this machine, at pinned versions: e explains the statuses",
     get keys() {
       return [
         { key: "c", action: tr("inv.categories").toLowerCase(), press: "c" },
         { key: "f", action: tr("inv.tools").toLowerCase(), press: "f" },
         { key: "j/k", action: tr("key.item"), press: "j" },
+        // Right after moving: the explanation is what a newcomer looks for (spec 0042).
+        { key: "e", action: tr("key.explain"), press: "e" },
         { key: "space", action: tr("key.mark"), press: "space" },
         { key: "a", action: tr("key.markAll"), press: "a" },
         { key: "s", action: tr("key.filter"), press: "s" },
@@ -354,6 +373,7 @@ export const inventoryScreen: Screen = (() => {
       row = 0;
       focus = "items";
       filter = "all";
+      legend = false;
       progress = undefined;
       load();
       const short = renderer.height < 32;
@@ -412,10 +432,16 @@ export const inventoryScreen: Screen = (() => {
         itemLines.push(l);
         return box;
       });
+      // The legend takes the place of the list while it is open; it scrolls with j/k.
+      const legendBox = scrollBox(renderer, theme);
+      legendBox.visible = false;
+      right.add(legendBox);
+      scrollLegend = (delta) => legendBox.scrollBy(delta);
       top.add(left);
       top.add(right);
 
-      const detail = panel(renderer, theme, { title: tr("inv.details"), height: short ? 7 : 10 });
+      // Tall terminals give the detail room for the status and method sentences.
+      const detail = panel(renderer, theme, { title: tr("inv.details"), height: short ? 7 : renderer.height >= 40 ? 12 : 10 });
       const detailBody = new BoxRenderable(renderer, { flexDirection: "row", gap: 3, flexGrow: 1, paddingTop: short ? 0 : 1 });
       const detailLeft = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, flexShrink: 1, minWidth: 0 });
       const detailTitle = line(renderer, theme, { bold: true, height: 1 });
@@ -476,7 +502,23 @@ export const inventoryScreen: Screen = (() => {
         const visible = shown(c);
         const count = filter === "all" ? String(c?.rows.length ?? 0) : `${visible.length}/${c?.rows.length ?? 0}`;
         right.title = ` f · ${c ? icon(c.id) : icon("inventory")} ${c?.title ?? tr("inv.items")} · ${count}${filter !== "all" ? ` · ${tr(`filter.${filter}`)}` : ""}${marked.size ? ` · ${marked.size} ${tr("inv.marked")}` : ""} `;
-        summary.content = c ? (visible.length ? listSummary(theme, c.rows, marked.size) : t` ${fg(theme.textDim)(tr("filter.empty"))}`) : "";
+        list.visible = !legend;
+        legendBox.visible = legend;
+        if (legend) {
+          summary.content = t` ${bold(fg(theme.textStrong)(tr("guide.legend")))}   ${fg(theme.textDim)(tr("guide.legendHint"))}`;
+          clear(legendBox);
+          const rows = c?.rows ?? [];
+          const count = (status: string) => rows.filter((x) => x.status === status).length;
+          for (const st of [...LEGEND_ALWAYS, ...LEGEND_SOMETIMES.filter((x) => count(x) > 0)]) {
+            const color = statusColor(theme, st);
+            legendBox.add(new TextRenderable(renderer, { content: t`${fg(color)(STATUS_GLYPH[st] ?? " ")} ${bold(fg(theme.textStrong)(statusText(st)))}  ${fg(theme.textDim)(String(count(st)))}`, height: 1, flexShrink: 0, wrapMode: "none" }));
+            legendBox.add(hangingRow(renderer, "", 2, t`${fg(theme.text)(tr(`legend.${st}` as TextKey))}`));
+          }
+        } else summary.content = c ? (visible.length ? listSummary(theme, c.rows, marked.size) : t` ${fg(theme.textDim)(emptyText(filter))}`) : "";
+        // The reason of an empty list may take two lines; the counts keep one.
+        const empty = !legend && Boolean(c) && !visible.length;
+        summary.height = empty ? 2 : 1;
+        summary.wrapMode = empty ? "word" : "none";
         itemBoxes.forEach((box, i) => {
           const r = visible[i];
           box.visible = Boolean(r);
@@ -519,7 +561,9 @@ export const inventoryScreen: Screen = (() => {
           detail.borderColor = theme.border;
           detailTitle.content = t`${fg(theme.textStrong)(r.item.name)}   ${dim(r.item.id)}`;
           const note = r.status === "gui" ? `\n\n${r.item.id === "nerd-fonts" ? tr("inv.fontsNote") : tr("inv.guiNote")}` : "";
-          detailText.content = `${r.item.description[tuiLanguage()]}${note}`;
+          const how = methodSentence(r.method);
+          detailText.content = t`${fg(theme.text)(r.item.description[tuiLanguage()])}${note}
+${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText(r.status)}`)}${fg(theme.textDim)(`: ${tr(`legend.${r.status}` as TextKey)}`)}${how ? fg(theme.textDim)(`\n${tr("inv.method")} ${r.method}: ${how}`) : ""}`;
           const k = (key: TextKey) => dim(fit(tr(key), 12));
           detailFacts.content = t`${k("inv.pinned")}${fg(theme.text)(`${r.item.version} (${r.item.versionPolicy})`)}\n${k("inv.installedVersion")}${fg(r.installed ? theme.ok : theme.textDim)(r.installed ?? "-")}\n${k("inv.method")}${fg(theme.text)(r.method)}\n${k("inv.status")}${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText(r.status)}`)}\n${r.elsewhere ? k("inv.elsewhere") : k("inv.site")}${fg(r.elsewhere ? theme.warn : theme.accentSecondary)(r.elsewhere ?? r.item.homepage)}`;
         } else {
@@ -578,6 +622,8 @@ export const inventoryScreen: Screen = (() => {
         nextCategory(1);
       } else if (name === "h" || name === "[" || name === "left") {
         nextCategory(-1);
+      } else if (legend && (name === "j" || name === "down" || name === "k" || name === "up")) {
+        scrollLegend(name === "j" || name === "down" ? 1 : -1);
       } else if (name === "j" || name === "down") {
         if (focus === "categories") nextCategory(1);
         else row = Math.min(row + 1, Math.max(shown(c).length - 1, 0));
@@ -588,6 +634,8 @@ export const inventoryScreen: Screen = (() => {
         row = 0;
       } else if (name === "end") {
         row = Math.max(shown(c).length - 1, 0);
+      } else if (name === "e") {
+        legend = !legend;
       } else if (name === "s") {
         // Cycles the status filter: all, actionable, installed, problems.
         filter = FILTERS[(FILTERS.indexOf(filter) + 1) % FILTERS.length]!;

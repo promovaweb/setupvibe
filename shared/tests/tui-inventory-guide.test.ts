@@ -1,0 +1,175 @@
+import "../../linux/src/edition.ts";
+/**
+ * Inventory of the TUI made easier (spec 0042): the explanation in the
+ * module bar, the status legend on `e`, the install method explained in the
+ * detail, the empty list that says why, and the single source of the texts
+ * the web reuses (shared/tui/i18n.ts through messages.gen.json).
+ *
+ * Same scenario as tui-inventory-update.test.ts: a fixed Debian for the
+ * Linux inventory and a fake CLI in place of `Bun.spawn`, restored after the
+ * test.
+ */
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import developmentJson from "../../linux/inventory.json";
+import serverJson from "../../server/inventory.json";
+import omarchyJson from "../../omarchy/inventory.json";
+import generated from "../../web/src/i18n/messages.gen.json";
+import { webMessages } from "../../web/src/i18n/web-messages.ts";
+import type { Inventory } from "../inventory.ts";
+import * as detection from "../system/detect.ts";
+import type { DetectedSystem } from "../system/detect.ts";
+import { HOME_VARIABLE } from "../core/config/paths.ts";
+import { mountTui } from "../core/tui/index.ts";
+import { hasText, resetTuiLanguage, tr, type TextKey } from "../tui/i18n.ts";
+import { STATUS_GLYPH } from "../tui/model.ts";
+
+const inventory = developmentJson as Inventory;
+const version = (id: string) => inventory.items.find((i) => i.id === id)!.version;
+
+const DEBIAN: DetectedSystem = {
+  system: "debian",
+  id: "debian",
+  name: "Debian GNU/Linux 13 (trixie)",
+  version: "13",
+  arch: "x64",
+  wsl: false,
+  headless: true,
+  publicIp: false,
+  variant: "remote-headless",
+  distro: { distro: "debian", codename: "trixie" },
+};
+
+/** Every install method the inventories of the editions use. */
+const METHODS = [...new Set([developmentJson, serverJson, omarchyJson].flatMap((json) => (json as Inventory).items.flatMap((item) => Object.values(item.install).map((entry) => entry!.method))))].sort();
+/** Every status of the TUI. */
+const STATUSES = Object.keys(STATUS_GLYPH);
+
+const saved = { home: process.env[HOME_VARIABLE], lang: process.env.SETUPVIBE_LANG };
+const cleanup: Array<() => void | Promise<void>> = [];
+afterEach(async () => {
+  while (cleanup.length) await cleanup.pop()!();
+});
+
+/** Replaces `Bun.spawn`: the handler gets the argv built by the screen. */
+function fakeCli(handler: (argv: string[]) => { code: number; out: string }) {
+  const real = Bun.spawn;
+  const calls: string[][] = [];
+  const bun = Bun as unknown as { spawn: unknown };
+  bun.spawn = (argv: string[]) => {
+    calls.push(argv);
+    const result = handler(argv);
+    return { stdout: new Response(result.out).body, stderr: new Response("").body, exited: Bun.sleep(5).then(() => result.code) };
+  };
+  cleanup.push(() => {
+    bun.spawn = real;
+  });
+  return calls;
+}
+
+interface Harness {
+  setup: TestRendererSetup;
+  frame: () => string;
+  press: (key: string) => Promise<void>;
+}
+
+async function harness(width: number, height: number, selection: Array<{ id: string; version: string; status: string }> = []): Promise<Harness> {
+  spyOn(detection, "detectSystem").mockReturnValue(DEBIAN);
+  fakeCli(() => ({ code: 0, out: "{}" }));
+  const dir = mkdtempSync(join(tmpdir(), "sv-inv-guide-"));
+  process.env[HOME_VARIABLE] = dir;
+  process.env.SETUPVIBE_LANG = "en";
+  resetTuiLanguage();
+  writeFileSync(join(dir, "selection.json"), JSON.stringify({ schemaVersion: 1, items: selection }));
+  const setup = await createTestRenderer({ width, height });
+  const closed = mountTui(setup.renderer, { initialTab: "inventory" });
+  cleanup.push(async () => {
+    setup.renderer.destroy();
+    await closed.catch(() => undefined);
+    rmSync(dir, { recursive: true, force: true });
+    for (const [key, value] of [[HOME_VARIABLE, saved.home], ["SETUPVIBE_LANG", saved.lang]] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    resetTuiLanguage();
+  });
+  await setup.renderOnce();
+  return {
+    setup,
+    frame: () => setup.captureCharFrame(),
+    press: async (key) => {
+      setup.mockInput.pressKey(key);
+      await setup.renderOnce();
+    },
+  };
+}
+
+const en = (key: string) => tr(key as TextKey, {}, "en");
+/** Text of the frame with the line breaks and runs of spaces folded, so a wrapped sentence still matches. */
+const flat = (frame: string) => frame.replace(/[│╭╮╰╯─]/g, " ").replace(/\s+/g, " ");
+
+describe("inventory: explanation and legend (spec 0042, etapa 2)", () => {
+  // SPECSFY: SPEC-0042 AC-003 US-001 FR-001 FR-002 FR-007 NFR-001 NFR-003
+  test("AC-003 the module bar explains the inventory, e shows the legend and an empty filter says why", async () => {
+    const h = await harness(100, 30);
+    const first = h.frame();
+    expect(en("sub.inventory")).toContain("SetupVibe installs on this machine");
+    expect(first).toContain(en("sub.inventory"));
+    expect(first).toMatch(/e\s+explain/);
+
+    await h.press("e");
+    const legend = flat(h.frame());
+    expect(legend).toContain(en("guide.legend"));
+    for (const status of ["installed", "outdated", "failed", "available", "other"]) {
+      expect(legend).toContain(`${STATUS_GLYPH[status]} `);
+      expect(legend).toContain(en(`status.${status}`));
+      expect(legend).toContain(en(`legend.${status}`));
+    }
+    await h.press("e");
+    expect(flat(h.frame())).not.toContain(en("guide.legend"));
+
+    // all → to install → installed → with problems: nothing failed in the first category.
+    await h.press("s");
+    await h.press("s");
+    await h.press("s");
+    expect(flat(h.frame())).toContain(en("empty.problems"));
+  }, 30_000);
+
+  // SPECSFY: SPEC-0042 AC-004 US-001 US-003 FR-003 NFR-001
+  test("AC-004 the detail explains the install method with the same sentence the web reads", async () => {
+    // node is selected with an older pinned version, first item of the second category.
+    const h = await harness(200, 44, [{ id: "node", version: "1.0.0", status: "ok" }, { id: "python", version: version("python"), status: "ok" }]);
+    await h.press("l");
+    const frame = flat(h.frame());
+    expect(frame).toContain("mise node");
+    expect(frame).toContain(en("method.mise"));
+    for (const method of ["mise", "native", "installer", "unsupported"]) {
+      const key = `method.${method}`;
+      for (const language of ["pt-BR", "en"] as const) expect((generated as Record<string, Record<string, string>>)[language]![key]).toBe(tr(key as TextKey, {}, language));
+    }
+  }, 30_000);
+});
+
+describe("inventory: texts of one source (spec 0042)", () => {
+  // SPECSFY: SPEC-0042 AC-015 NFR-001 FR-001 FR-002 FR-003
+  test("AC-015 explanation, legend and methods exist in both languages, reach the web and are not copied there", () => {
+    const keys = ["sub.inventory", "guide.system", "guide.howTo", "guide.legend", "guide.legendHint", "key.explain", ...STATUSES.map((s) => `legend.${s}`), ...METHODS.map((m) => `method.${m}`), ...["all", "actionable", "installed", "problems", "unsupported", "hint"].map((f) => `empty.${f}`)];
+    expect(METHODS).toContain("mise");
+    expect(METHODS).toContain("native");
+    const gen = generated as Record<string, Record<string, string>>;
+    for (const key of keys) {
+      expect(hasText(key), `${key} missing from shared/tui/i18n.ts`).toBe(true);
+      for (const language of ["pt-BR", "en"] as const) {
+        const text = tr(key as TextKey, {}, language);
+        expect(text.length, `${key} (${language})`).toBeGreaterThan(3);
+        expect(gen[language]![key], `${key} (${language}) missing from messages.gen.json`).toBe(text);
+        expect((webMessages[language] as Record<string, string>)[key], `${key} copied in web-messages.ts`).toBeUndefined();
+        // The legend and the methods fit one line of the 80-column TUI.
+        if (key.startsWith("legend.") || key.startsWith("method.")) expect(text.length, `${key} (${language}) is longer than 60`).toBeLessThanOrEqual(60);
+      }
+    }
+  });
+});

@@ -4,6 +4,17 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.58] - 2026-12-07
+
+### Alterado
+
+- Inventário (spec 0042, etapa 2 de 5), na web e na TUI:
+  - explicação curta no cabeçalho do que é a lista;
+  - legenda dos status com ícone, cor, palavra e contagem (na web, recolhível; na TUI, na tecla `e`);
+  - método de instalação explicado no detalhe do item;
+  - estado vazio que diz o motivo e oferece Mostrar todos.
+- Os textos vêm de uma fonte só, `shared/tui/i18n.ts`. Manuais das sete edições, guia e capturas da TUI atualizados.
+
 ## [v2.0.0-dev.57] - 2026-12-07
 
 ### Alterado

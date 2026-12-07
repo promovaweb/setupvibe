@@ -65,6 +65,7 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Inventory | `c`, `f`, `Tab` | focus on categories, on tools or alternate |
 | Inventory | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move in the panel, switch category, first and last item |
 | Inventory | `space`, `a`, `s` | mark the item, mark the visible ones, cycle the filter |
+| Inventory | `e` | show or hide the status legend: what each status means and what to do; `j` `k` scroll it |
 | Inventory | `i`, `r` | install or remove; the first key builds the plan and the second runs it |
 | Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |
 | Users | `↑` `↓`, `/`, `n`, `s`, `u` | select, filter, create an account, grant sudo and reload |

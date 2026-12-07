@@ -88,6 +88,7 @@ valores aceitos por `--tab` estão na tabela acima, além de `overview`.
 | Inventário | `space` | marca ou desmarca o item |
 | Inventário | `a` | marca todos os itens visíveis; de novo, desmarca |
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
+| Inventário | `e` | mostra ou esconde a legenda dos status no lugar da lista: símbolo, palavra, o que cada status quer dizer e o que fazer; `j` `k` rolam a legenda |
 | Inventário | `i` | instala os itens marcados, ou o atual |
 | Inventário | `r` | pede a remoção, que o Windows recusa com 11 |
 | Inventário | `U` | pede a atualização dos itens marcados (`update <ids>`), que o catálogo Windows ainda não oferece |
@@ -136,6 +137,15 @@ CLIs, com marcador, nome, estado e versão fixada. O painel de detalhes mostra
 ID, descrição, versão, método (WinGet, Chocolatey, capability ou npm), estado
 e o caminho encontrado. Durante `i`, o mesmo painel mostra o progresso com os
 passos concluídos e o tempo.
+
+A barra do módulo diz o que é o Inventário: o que a SetupVibe instala nesta
+máquina, com versões fixadas. `e` troca a lista de ferramentas pela legenda dos
+status, com os cinco status sempre explicados (instalado, desatualizado, falhou,
+disponível e outro gerenciador) e gráfico, do sistema, do init e indisponível
+quando a categoria tem itens com eles, cada um com a contagem. O detalhe
+acrescenta o que quer dizer o status do item e uma frase simples do método de
+instalação (mise, pacote do sistema, instalador oficial e os demais). Uma lista
+vazia diz por que está vazia e que `s` troca o filtro.
 
 ![Inventário da edição Windows: categorias à esquerda, ferramentas e detalhes do item](../../../docs/images/tui/windows-inventario-categorias.png)
 

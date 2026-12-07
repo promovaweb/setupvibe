@@ -69,6 +69,7 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Inventário | `space` | marca ou desmarca o item |
 | Inventário | `a` | marca todos os itens visíveis que podem ser instalados ou corrigidos; de novo, desmarca |
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e com problema |
+| Inventário | `e` | mostra ou esconde a legenda dos status no lugar da lista: símbolo, palavra, o que cada status quer dizer e o que fazer; `j` `k` rolam a legenda |
 | Inventário | `i` | instala os itens marcados, ou o item atual |
 | Inventário | `r` | remove os itens marcados, ou o item atual |
 | Inventário | `U` | atualiza os itens marcados, ou o item atual, com `update <ids>`; a primeira tecla monta o plano com `--dry-run` e a segunda executa |
@@ -95,6 +96,15 @@ No Inventário, a primeira tecla `i` ou `r` monta o plano com `--dry-run` e most
 ## Dentro de cada módulo
 
 **Inventário.** Categorias à esquerda, com contagem `instalados/total`; ferramentas à direita, com marcador, nome, status, descrição e versão fixada. O painel de detalhes mostra nome, id, versão fixada e instalada, método (Homebrew, mise, instalador oficial, Git ou arquivo), status e site, ou o caminho da outra cópia quando a ferramenta veio de outro gerenciador. Durante `i` ou `r`, o painel vira o progresso, com `✓`, `✗` e `↷` por passo.
+
+A barra do módulo diz o que é o Inventário: o que a SetupVibe instala nesta
+máquina, com versões fixadas. `e` troca a lista de ferramentas pela legenda dos
+status, com os cinco status sempre explicados (instalado, desatualizado, falhou,
+disponível e outro gerenciador) e gráfico, do sistema, do init e indisponível
+quando a categoria tem itens com eles, cada um com a contagem. O detalhe
+acrescenta o que quer dizer o status do item e uma frase simples do método de
+instalação (mise, pacote do sistema, instalador oficial e os demais). Uma lista
+vazia diz por que está vazia e que `s` troca o filtro.
 
 ![Inventário da edição macOS: categorias à esquerda, ferramentas e detalhes do item](../../../docs/images/tui/macos-inventario-categorias.png)
 

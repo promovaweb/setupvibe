@@ -2,12 +2,14 @@
  * Detail of an item of the Inventory (spec 0034, FR-001): name, id,
  * description, versions, method, status and site (or the other copy), with
  * the actions its status allows. Each action opens the plan of its command.
+ * Spec 0042: the status says what it means and the method how it installs.
  */
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { InventoryItem } from "../../lib/types.ts";
+import { MethodNote } from "./MethodNote.tsx";
 import { canInstall, canRemove, canUpdate, toneOf } from "./model.ts";
 
 interface ItemDetailProps {
@@ -44,27 +46,33 @@ export function ItemDetail({ item, closeHref, onAction }: ItemDetailProps) {
         </>
       }
     >
-      <p className="text-ink-2">{description}</p>
-      <Facts
-        rows={[
-          [t("inv.c.id"), <span className="font-mono">{item.id}</span>],
-          [t("inv.status"), <StatusBadge tone={toneOf(item.status)}>{t(`status.${item.status}`)}</StatusBadge>],
-          [t("inv.pinned"), <span className="num">{item.version}</span>],
-          [t("inv.installedVersion"), item.installed ? <span className="num">{item.installed}</span> : undefined],
-          [t("inv.method"), item.method],
-          ...(item.elsewhere ? ([[t("inv.elsewhere"), <span className="font-mono text-sm">{item.elsewhere}</span>]] as const) : []),
-          ...(item.homepage
-            ? ([
-                [
-                  t("inv.site"),
-                  <a href={item.homepage} target="_blank" rel="noreferrer" className="text-accent">
-                    {item.homepage}
-                  </a>,
-                ],
-              ] as const)
-            : []),
-        ]}
-      />
+      {/* One column with its own gap: the phone sheet of DetailPanel stacks its children with none. */}
+      <div className="flex flex-col gap-4">
+        <p className="text-ink-2">{description}</p>
+        <p data-status-note className="text-sm">
+          <StatusBadge tone={toneOf(item.status)}>{t(`status.${item.status}`)}</StatusBadge> <span className="text-ink-2">{t(`legend.${item.status}`)}</span>
+        </p>
+        <Facts
+          rows={[
+            [t("inv.c.id"), <span className="font-mono">{item.id}</span>],
+            [t("inv.status"), <StatusBadge tone={toneOf(item.status)}>{t(`status.${item.status}`)}</StatusBadge>],
+            [t("inv.pinned"), <span className="num">{item.version}</span>],
+            [t("inv.installedVersion"), item.installed ? <span className="num">{item.installed}</span> : undefined],
+            [t("inv.method"), <MethodNote method={item.method} />],
+            ...(item.elsewhere ? ([[t("inv.elsewhere"), <span className="font-mono text-sm">{item.elsewhere}</span>]] as const) : []),
+            ...(item.homepage
+              ? ([
+                  [
+                    t("inv.site"),
+                    <a href={item.homepage} target="_blank" rel="noreferrer" className="text-accent">
+                      {item.homepage}
+                    </a>,
+                  ],
+                ] as const)
+              : []),
+          ]}
+        />
+      </div>
     </DetailPanel>
   );
 }

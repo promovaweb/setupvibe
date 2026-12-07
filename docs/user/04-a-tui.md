@@ -105,11 +105,17 @@ desatualizado ou falhou.
 | `espaço` | marca ou desmarca o item |
 | `a` | marca todas as ferramentas que ainda podem ser instaladas; de novo, desmarca |
 | `s` | alterna o filtro: todos, para instalar, instalados, com problema |
+| `e` | mostra ou esconde a legenda: o que cada status quer dizer e o que fazer |
 | `i` | instala os itens marcados, ou o item atual quando nada está marcado |
 | `r` | remove os itens marcados, ou o item atual |
 
 O filtro aparece no título do painel, com a contagem de itens visíveis sobre o
 total. `s` percorre os quatro estados e volta ao primeiro.
+
+A barra do módulo diz o que é o Inventário: o que a SetupVibe instala nesta
+máquina, com versões fixadas. `e` troca a lista pela legenda dos status, com a
+contagem de cada um. O detalhe explica o status do item e o método de
+instalação numa frase simples, e uma lista vazia diz por que está vazia.
 
 ![Inventário Linux filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/linux-inventario.png)
 

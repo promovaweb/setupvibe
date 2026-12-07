@@ -88,6 +88,7 @@ one. The values accepted by `--tab` are in the table above, plus `overview`.
 | Inventory | `space` | marks or unmarks the item |
 | Inventory | `a` | marks every visible item; again, unmarks |
 | Inventory | `s` | cycles the filter through all, to install, installed and problems |
+| Inventory | `e` | show or hide the status legend in place of the tool list: symbol, word, what each status means and what to do; `j` `k` scroll it |
 | Inventory | `i` | installs the marked items, or the current one |
 | Inventory | `r` | asks for removal, which Windows refuses with 11 |
 | Inventory | `U` | asks to update the marked items (`update <ids>`), which the Windows catalog does not offer yet |
@@ -136,6 +137,15 @@ and the CLIs, with marker, name, state and pinned version. The details panel
 shows ID, description, version, method (WinGet, Chocolatey, capability or
 npm), state and the path found. During `i`, the same panel shows the progress
 with the completed steps and the time.
+
+The module bar says what the Inventory is: what SetupVibe installs on this
+machine, at pinned versions. `e` swaps the tool list for the status legend, with
+the five statuses always explained (installed, outdated, failed, available and
+other manager) and graphical, system, init and unavailable when the category has
+them, each with the count of items. The detail adds the meaning of the item
+status and a plain sentence of its install method (mise, system package,
+official installer and the others). An empty list says why it is empty and that
+`s` changes the filter.
 
 ![Windows Inventory: categories on the left, tools and item details](../../../../docs/images/tui/en/windows-inventario-categorias.png)
 

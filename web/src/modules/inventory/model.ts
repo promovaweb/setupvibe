@@ -30,3 +30,19 @@ export const canRemove = (item: InventoryItem) => ["installed", "outdated", "fai
 
 /** Installed over total of a category, as the TUI counts it. */
 export const installedOf = (category: InventoryCategory) => `${category.counts.installed}/${category.items.length}`;
+
+/** Order of the legend: the five statuses it always explains, then the others when an item has them. */
+export const LEGEND_ALWAYS = ["installed", "outdated", "failed", "available", "other"] as const;
+export const LEGEND_SOMETIMES = ["gui", "system", "init", "unavailable"] as const;
+
+/** Statuses of the legend for these items, each with how many items have it. */
+export function legendOf(items: readonly InventoryItem[]): Array<{ status: string; count: number }> {
+  const count = (status: string) => items.filter((item) => item.status === status).length;
+  return [...LEGEND_ALWAYS.map((status) => ({ status, count: count(status) })), ...LEGEND_SOMETIMES.map((status) => ({ status, count: count(status) })).filter((entry) => entry.count > 0)];
+}
+
+/** Install method of an item as the API names it ("mise node", "native"): the first word is the method, explained by `method.<id>`. */
+export const methodOf = (method: string) => method.split(" ")[0] ?? method;
+
+/** Text key that says why a filter shows nothing (spec 0042, FR-007). */
+export const emptyKey = (filter: Filter) => `empty.${filter}`;

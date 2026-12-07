@@ -102,3 +102,75 @@ test("AC-003: another run in progress is announced with the way to its progress"
   fireEvent.click(dialog.getByRole("button", { name: "Ver o progresso" }));
   await waitFor(() => expect(callsTo(w, "GET", "/api/v1/operations/run-9").length).toBeGreaterThan(0));
 });
+
+/* ------------------------------------------------------------------ Spec 0042, etapa 2 */
+
+import generated from "../../src/i18n/messages.gen.json";
+import { webMessages } from "../../src/i18n/web-messages.ts";
+
+const gen = (generated as Record<string, Record<string, string>>)["pt-BR"]!;
+const webOnly = webMessages["pt-BR"] as Record<string, string>;
+
+// SPECSFY: SPEC-0042 AC-001 US-001 FR-001 NFR-001
+test("AC-001 (0042): the header explains the inventory, the detected system and how to act, with texts of shared/tui/i18n.ts", async () => {
+  const w = world({ inventory: inventory() });
+  const ui = mount("/inventory", w);
+  await ui.findByRole("grid", { name: "Itens" });
+  ui.getByRole("heading", { level: 1, name: "Inventário" });
+  for (const key of ["sub.inventory", "guide.howTo"]) {
+    expect(gen[key], `${key} missing from messages.gen.json`).toBeTruthy();
+    expect(webOnly[key], `${key} must not be copied in web-messages.ts`).toBeUndefined();
+    ui.getByText(gen[key]!);
+  }
+  expect(gen["sub.inventory"]).toContain("SetupVibe instala nesta máquina");
+  ui.getByText(gen["guide.system"]!.replace("{system}", "debian"));
+});
+
+// SPECSFY: SPEC-0042 AC-002 US-001 FR-002 NFR-002
+test("AC-002 (0042): the legend explains each status with the badge of the table, sentence and count, and opens and closes", async () => {
+  const data = inventory();
+  data.categories[0]!.items.push({ id: "git", name: "Git", description: { en: "git", "pt-BR": "git" }, version: "2", status: "system", method: "preinstalled" });
+  const ui = mount("/inventory", world({ inventory: data }));
+  await ui.findByRole("grid", { name: "Itens" });
+  const toggle = ui.getByRole("button", { name: "O que cada status quer dizer" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  const legend = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+  expect(legend).not.toBeNull();
+  const rows = [...legend.querySelectorAll("[data-status]")];
+  const expected: Array<[string, string, number]> = [
+    ["installed", "instalado", 3],
+    ["outdated", "desatualizado", 1],
+    ["failed", "falhou", 1],
+    ["available", "disponível", 1],
+    ["other", "outro gerenciador", 0],
+    ["system", "do sistema", 1],
+  ];
+  expect(rows.map((row) => row.getAttribute("data-status"))).toEqual(expected.map(([status]) => status));
+  for (const [status, word, count] of expected) {
+    const row = legend.querySelector(`[data-status="${status}"]`)!;
+    const text = row.textContent ?? "";
+    for (const part of [word, gen[`legend.${status}`]!, String(count)]) expect(text, `${status}: ${part}`).toContain(part);
+    // The same badge as the table: an icon next to the word, not colour alone.
+    expect(within(row as HTMLElement).getByText(word).querySelector("svg") ?? within(row as HTMLElement).getByText(word).parentElement?.querySelector("svg")).not.toBeNull();
+  }
+  // Statuses with no item stay out, except the five the legend always explains.
+  expect(legend.querySelector('[data-status="gui"]')).toBeNull();
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(document.getElementById(toggle.getAttribute("aria-controls")!)?.hidden ?? true).toBe(true);
+});
+
+// SPECSFY: SPEC-0042 AC-005 US-001 FR-001 FR-007
+test("AC-005 (0042): an empty filter says why and offers the way out; an unsupported system explains itself without a table", async () => {
+  const data = inventory();
+  data.categories[1] = { id: "languages", title: "Languages", counts: { installed: 1, outdated: 0, failed: 0, available: 0, other: 0, markable: 1 }, items: [{ id: "go", name: "Go", description: { en: "go", "pt-BR": "go" }, version: "1.23", status: "installed", method: "mise go", installed: "1.23" }] };
+  const ui = mount("/inventory?category=languages&status=problems", world({ inventory: data }));
+  await ui.findByText(gen["empty.problems"]!);
+  fireEvent.click(ui.getByRole("button", { name: "Mostrar todos" }));
+  await ui.findByRole("grid", { name: "Itens" });
+
+  reset();
+  const none = mount("/inventory", world({ inventory: { system: null, categories: [] } }));
+  await none.findByText(gen["empty.unsupported"]!);
+  expect(none.queryByRole("grid")).toBeNull();
+});
