@@ -25,6 +25,15 @@ const mac: DetectedSystem = { ...debian, system: "macos", id: "darwin", name: "m
 const commands = (id: EditionId) => withEdition(id, () => root.subcommands!.map((c) => c.name));
 const main = join(import.meta.dir, "../../main.ts");
 
+/** The host as a fresh process detects it, free of spies left by other test files of the run. */
+function hostSystem(): DetectedSystem {
+  const source = `import { detectSystem } from ${JSON.stringify(join(import.meta.dir, "../system/detect.ts"))};
+import { ALL_SYSTEMS } from ${JSON.stringify(join(import.meta.dir, "../inventory.ts"))};
+console.log(JSON.stringify(detectSystem(ALL_SYSTEMS)));`;
+  const probe = Bun.spawnSync([process.execPath, "-e", source], { stdin: "ignore" });
+  return JSON.parse(probe.stdout.toString()) as DetectedSystem;
+}
+
 // SPECSFY: SPEC-0023 AC-004 US-002 FR-002
 // SPECSFY: SPEC-0026 AC-002 US-001 FR-001
 test("the seven editions are registered in order, with the core capabilities", () => {
@@ -205,7 +214,9 @@ test("the CLI refuses an incompatible edition before touching the saved choice a
       expect(run(args).exitCode).toBe(11);
       expect(readFileSync(file, "utf8")).toBe(saved);
     }
-    const detected = detectSystem(ALL_SYSTEMS);
+    // The host is read in a fresh process, like the CLI: another test file of the same `bun test`
+    // run may still hold a spied detectSystem, which made this comparison flaky on CI.
+    const detected = hostSystem();
     const result = JSON.parse(run([incompatible, "system"]).stdout.toString());
     expect(result.error.details).toEqual({ edition: incompatible, system: detected.id, version: detected.version, arch: detected.arch });
     expect(run([incompatible, "--help"]).exitCode).toBe(0);

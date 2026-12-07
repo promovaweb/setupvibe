@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.53] - 2026-12-06
+
+Mesmo conteúdo da `v2.0.0-dev.52`, que saiu sem binários: o CI parou num teste instável.
+
+### Corrigido
+
+- Teste da edição incompatível: o sistema esperado passa a ser lido num processo novo, como o do CLI. Antes, o processo do `bun test` podia herdar a detecção simulada de outro arquivo de teste, e o CI falhava às vezes desde a `v2.0.0-dev.50`.
+
 ## [v2.0.0-dev.52] - 2026-12-06
 
 Entrada por PIN, telas de entrada redesenhadas e aviso de versão nova na web (specs 0037, 0038 e 0039).
