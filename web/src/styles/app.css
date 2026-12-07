@@ -230,7 +230,7 @@
 @utility auth-veil {
   background: color-mix(in oklab, var(--color-veil) 86%, transparent);
   @media (width >= 60rem) {
-    background: linear-gradient(180deg, color-mix(in oklab, var(--color-veil) 72%, transparent) 0%, color-mix(in oklab, var(--color-veil) 84%, transparent) 32%, color-mix(in oklab, var(--color-veil) 88%, transparent) 60%, color-mix(in oklab, var(--color-veil) 94%, transparent) 100%);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--color-veil) 72%, transparent) 0%, color-mix(in oklab, var(--color-veil) 88%, transparent) 28%, color-mix(in oklab, var(--color-veil) 91%, transparent) 60%, color-mix(in oklab, var(--color-veil) 94%, transparent) 100%);
   }
 }
 @utility auth-photo {
@@ -269,6 +269,128 @@
 @keyframes sv-scan {
   to {
     transform: translateY(600%);
+  }
+}
+/*
+ * Map of the modules (spec 0041, FR-002). The figure is a size container:
+ * the drawing is the largest square that fits, up to 26rem (the width of the
+ * column), and the names
+ * hide when the square is too small to hold them. One round of the eight
+ * pulses takes 4 s: pulse i leaves the service at i x 0.5 s, crosses its
+ * link (--d, in SVG units) and fades under the module, whose ring lights as
+ * it arrives. The service sends one slow ring out per round. Transform and
+ * opacity only.
+ */
+.module-map {
+  container: map / size;
+}
+.module-map-square {
+  width: min(100cqw, 100cqh, 26rem);
+  aspect-ratio: 1;
+}
+@container map (height < 15rem) {
+  .map-label {
+    display: none;
+  }
+}
+.map-orbit {
+  fill: none;
+  stroke: var(--color-veil-rule);
+  stroke-dasharray: 2 6;
+  opacity: 0.7;
+}
+.map-link {
+  stroke: var(--color-veil-rule);
+  stroke-width: 1;
+}
+.map-trail {
+  stroke: var(--color-veil-signal);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+.map-dot {
+  fill: var(--color-veil-signal);
+}
+.map-pulse {
+  --d: 102px;
+  opacity: 0;
+  animation: sv-map-pulse 4s var(--ease-in-out) infinite;
+  animation-delay: calc(var(--i) * 0.5s);
+}
+@keyframes sv-map-pulse {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  8% {
+    opacity: 1;
+  }
+  22% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+    transform: translateX(var(--d));
+  }
+}
+.map-node-mark::after,
+.map-hub-mark::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--color-veil-signal);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.map-node-mark::after {
+  animation: sv-map-arrive 4s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * 0.5s);
+}
+@keyframes sv-map-arrive {
+  0%,
+  24% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  48%,
+  100% {
+    opacity: 0;
+  }
+}
+.map-hub-mark::after {
+  animation: sv-map-ring 4s var(--ease-out) infinite;
+}
+@keyframes sv-map-ring {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+/* Signal line beside the name: the trace slides left by its own width, without a seam. */
+.signal-trace {
+  fill: none;
+  stroke: var(--color-veil-signal);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  opacity: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+.signal-line {
+  animation: sv-signal 3.2s linear infinite;
+}
+@keyframes sv-signal {
+  to {
+    transform: translateX(-120px);
   }
 }
 @keyframes sv-caret {
@@ -336,5 +458,12 @@
   .auth-scan::after {
     animation: none;
     opacity: 0;
+  }
+  /* The map stays drawn and still: links and modules, no pulse, no ring. */
+  .map-pulse,
+  .map-node-mark::after,
+  .map-hub-mark::after,
+  .signal-line {
+    animation: none;
   }
 }

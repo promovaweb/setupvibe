@@ -84,7 +84,7 @@ test("AC-002: the textures are drawn for the eye only and never take a click or 
 });
 
 // SPECSFY: SPEC-0041 AC-003 US-001 US-002 FR-002 NFR-001
-test.todo("AC-003: the panel maps the eight real modules around the service, each with its icon and its name", async () => {
+test("AC-003: the panel maps the eight real modules around the service, each with its icon and its name", async () => {
   await openSetup();
   const map = panel().querySelector("[data-module-map]")!;
   expect(map).toBeTruthy();
@@ -98,7 +98,7 @@ test.todo("AC-003: the panel maps the eight real modules around the service, eac
 });
 
 // SPECSFY: SPEC-0041 AC-004 US-001 FR-002 NFR-002
-test.todo("AC-004: the map is one named picture with no number and nothing of this machine", async () => {
+test("AC-004: the map is one named picture with no number and nothing of this machine", async () => {
   const { w } = await openLogin();
   const map = panel().querySelector("[data-module-map]")!;
   expect(map.getAttribute("role")).toBe("img");
@@ -112,7 +112,7 @@ test.todo("AC-004: the map is one named picture with no number and nothing of th
 });
 
 // SPECSFY: SPEC-0041 AC-005 US-001 US-003 FR-002 FR-005
-test.todo("AC-005: a pulse travels each link of the map in its turn, by transform and opacity only", async () => {
+test("AC-005: a pulse travels each link of the map in its turn, by transform and opacity only", async () => {
   await openLogin();
   const pulses = [...panel().querySelectorAll("[data-map-pulse]")] as HTMLElement[];
   expect(pulses).toHaveLength(8);
@@ -266,7 +266,7 @@ test.todo("AC-014: a button pauses every loop of the panel and starts them again
 });
 
 // SPECSFY: SPEC-0041 AC-015 US-001 US-002 NFR-001
-test.todo("AC-015: the panel keeps the 2fr/3fr split and the map is the only part that gives height back", async () => {
+test("AC-015: the panel keeps the 2fr/3fr split and the map is the only part that gives height back", async () => {
   await openLogin();
   expect(screen().className).toContain("lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]");
   expect(panel().className).toContain("lg:h-dvh");

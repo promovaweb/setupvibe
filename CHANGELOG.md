@@ -4,6 +4,12 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.57] - 2026-12-07
+
+### Alterado
+
+- Telas de entrada (spec 0041, etapa 3 de 7): o painel da marca ganhou o mapa vivo dos oito módulos reais (Máquina, Inventário, Usuários, Docker, Tailscale, QEMU, Logs e Doctor) em volta do `setupvibe service`, com os ícones do menu, pulsos percorrendo cada ligação, anel de chegada e linha de sinal. Nenhum número nem dado da máquina; parado em movimento reduzido.
+
 ## [v2.0.0-dev.56] - 2026-12-07
 
 ### Alterado
