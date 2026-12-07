@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0041 |
 | Slug | 0041-web-auth-alive |
-| Status | Planned |
+| Status | Implementing |
 | Effort | 6 |
 | Effort updated at | 2026-12-07 |
 | Effort rationale | Redesenho completo das duas telas de entrada pela Hallmark: textura, mapa animado dos módulos, terminal que digita, microinterações com a biblioteca motion, entrada orquestrada, pausa dos loops e movimento reduzido, preservando as metas de altura da spec 0040, a CSP, o contrato do PIN e o limite do bundle; entregue em sete etapas pequenas, cada uma verde sozinha. |
@@ -693,8 +693,8 @@ package.json, bun.lock
 
 | IDs | BDD de referência | Teste TDD informado pelo BDD | RED observado | GREEN observado | Refactor/regressão |
 | --- | --- | --- | --- | --- | --- |
-| US-001, US-002, FR-001, NFR-003, AC-001 | AC-001 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-001` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por `[data-auth-texture]` ausente e tokens `--color-grid` e `--color-glow` inexistentes (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 2 (fundo e textura) | Pending | Pending |
-| US-001, FR-001, NFR-002, AC-002 | AC-002 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-002` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhuma camada de textura e utilitário `auth-grid` ausente em `app.css` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 2 (fundo e textura) | Pending | Pending |
+| US-001, US-002, FR-001, NFR-003, AC-001 | AC-001 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-001` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por `[data-auth-texture]` ausente e tokens `--color-grid` e `--color-glow` inexistentes (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 2 (fundo e textura) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 2 (37 pass, 15 todo, 0 fail com login e setup) | `tsc -p web` limpo; `bun test` sem falha da 0041 |
+| US-001, FR-001, NFR-002, AC-002 | AC-002 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-002` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhuma camada de textura e utilitário `auth-grid` ausente em `app.css` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 2 (fundo e textura) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 2 (37 pass, 15 todo, 0 fail com login e setup) | `tsc -p web` limpo; `bun test` sem falha da 0041 |
 | US-001, US-002, FR-002, NFR-001, AC-003 | AC-003 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-003` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por `[data-module-map]` ausente no painel (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 3 (painel vivo) | Pending | Pending |
 | US-001, FR-002, NFR-002, AC-004 | AC-004 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-004` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por mapa ausente, sem `role="img"` nem nome (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 3 (painel vivo) | Pending | Pending |
 | US-001, US-003, FR-002, FR-005, AC-005 | AC-005 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-005` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum `[data-map-pulse]` nem keyframes `sv-map-pulse` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 3 (painel vivo) | Pending | Pending |
@@ -912,14 +912,15 @@ Formato:
 
 #### Fase 2 — Fundo e textura (etapa 2)
 
-- [ ] T018 [CODE] [US-001] Desenhar a grade do formulário, a varredura do painel e os tokens novos em web/src/styles/app.css e web/src/features/auth/AuthLayout.tsx — Refs: AC-001, AC-002, AC-013, US-001, US-002, FR-001, NFR-002, NFR-003 — Depends: T001, T002, T013
+- [x] T018 [CODE] [US-001] Desenhar a grade do formulário, a varredura do painel e os tokens novos em web/src/styles/app.css e web/src/features/auth/AuthLayout.tsx — Refs: AC-001, AC-002, AC-013, US-001, US-002, FR-001, NFR-002, NFR-003 — Depends: T001, T002, T013
   - Especialista: specsfy-specialist-interface (ui, ux, accessibility)
-  - [ ] **PREP**: Confirmar o RED das tarefas T001, T002, T013, os contratos da seção 10 e as restrições do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Desenhar a grade do formulário, a varredura do painel e os tokens novos em web/src/styles/app.css e web/src/features/auth/AuthLayout.tsx; trocar para `test` os casos `test.todo` desta etapa.
-  - [ ] **VERIFY**: `bun test web/tests/auth-alive.test.tsx web/tests/login.test.tsx web/tests/setup.test.tsx` com saída 0, e `bun run validate` verde.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+  - [x] **PREP**: Confirmar o RED das tarefas T001, T002, T013, os contratos da seção 10 e as restrições do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [x] **EXECUTE**: Desenhar a grade do formulário, a varredura do painel e os tokens novos em web/src/styles/app.css e web/src/features/auth/AuthLayout.tsx; trocar para `test` os casos `test.todo` desta etapa. Feito: tokens `--color-grid`, `--color-glow` (claro e escuro), `--color-veil-grid` e `--color-veil-signal`; utilitários `auth-grid` e `auth-scan` (com a faixa de luz `sv-scan`, parada em movimento reduzido); véu da foto mais denso; AC-001 e AC-002 viraram `test`. A parte de AC-013 (bloco de movimento reduzido completo) segue em T022.
+  - [x] **VERIFY**: `bun test web/tests/auth-alive.test.tsx web/tests/login.test.tsx web/tests/setup.test.tsx` com saída 0, e `bun run validate` verde. Resultado em 2026-12-07: 37 pass, 15 todo, 0 fail; `tsc -p web` limpo; `bun test` 1186 pass, 0 fail meu (as 8 falhas e o erro de typecheck vêm do trabalho em andamento da spec 0042 em `web/src/modules/inventory/` e `shared/tui/`); build ok.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/` (`before/` refeito com o tema gravado em `sv.theme`, `e2/` desta etapa): sem rolagem nas 24 combinações, grade e varredura conferidas no claro e no escuro, textos do painel sobre o véu.
+  - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+  <!-- specsfy:evidence {"task":"T018","refs":["AC-001","AC-002","AC-013","US-001","US-002","FR-001","NFR-002","NFR-003"],"files":["web/src/styles/app.css","web/src/features/auth/AuthLayout.tsx","web/src/components/auth/BrandPanel.tsx","web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx web/tests/login.test.tsx web/tests/setup.test.tsx","exit":0}]} -->
 
 #### Fase 3 — Painel da marca vivo (etapa 3)
 

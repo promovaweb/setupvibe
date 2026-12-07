@@ -14,6 +14,9 @@
  * makes no request. Below 60rem it becomes a short band above the form with
  * the mark, the name and the credit; the login then shows the reset-pin hint
  * under the form.
+ *
+ * Over the photograph and its veil lie the grid, the scan lines and the slow
+ * band of light of the control room (spec 0041, FR-001), for the eye only.
  */
 import mark from "../../../../brand/logo/icon-dark.svg";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -27,6 +30,7 @@ export function BrandPanel({ variant, photo = pagePhoto }: { variant: PanelVaria
     <aside data-auth-panel="" className="auth-panel relative isolate flex flex-col justify-between gap-6 overflow-hidden px-4 py-3 text-veil-ink sm:px-6 lg:sticky lg:top-0 lg:h-dvh lg:px-10 lg:py-8">
       <img src={photo.src} alt="" decoding="async" style={{ objectPosition: photo.position }} className="auth-photo absolute inset-0 -z-20 h-full w-full object-cover" />
       <div aria-hidden="true" className="auth-veil absolute inset-0 -z-10" />
+      <div aria-hidden="true" data-panel-texture="" className="auth-scan pointer-events-none absolute inset-0 -z-10" />
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <p className="flex items-center gap-2.5 font-display text-lg font-extrabold lg:text-xl">

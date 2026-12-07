@@ -46,7 +46,7 @@
 | 39 | 0040-web-auth-compact | Complete | — |
 | 40 | 0042-inventory-easier | Defined | — |
 | 41 | 0035-web-service-documentation | Draft | — |
-| 42 | 0041-web-auth-alive | Planned | — |
+| 42 | 0041-web-auth-alive | Implementing | — |
 
 ## Marcos
 

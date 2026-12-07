@@ -32,6 +32,10 @@
   --color-warn: #92400E;
   --color-error: #B91C1C;
   --color-scrim: #001117;
+  /* Texture of the entry screens (spec 0041): the fine grid behind the form
+   * and the soft light of a focused field, from ink-2 and focus at low alpha. */
+  --color-grid: #2D4C5817;
+  --color-glow: #15626A3D;
   /* Brand panel of /login and /setup (spec 0037): dark in both modes, so the
    * veil over the photograph and its texts never change with the theme.
    * Neutrals of brand/colors/palette.json and the cyan of brand/logo. */
@@ -41,6 +45,9 @@
   --color-veil-ink-2: #B2C6CE;
   --color-veil-rule: #2D4C58;
   --color-veil-mark: #00B4FC;
+  /* Grid, scan lines and signal of the living panel (spec 0041). */
+  --color-veil-grid: #B2C6CE14;
+  --color-veil-signal: #00B4FC;
 
   --font-*: initial;
   --font-display: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
@@ -93,6 +100,8 @@
   --color-warn: #FCD34D;
   --color-error: #FCA5A5;
   --color-scrim: #000A0E;
+  --color-grid: #B2C6CE12;
+  --color-glow: #5EEDE133;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -111,6 +120,8 @@
     --color-warn: #FCD34D;
     --color-error: #FCA5A5;
     --color-scrim: #000A0E;
+    --color-grid: #B2C6CE12;
+    --color-glow: #5EEDE133;
   }
 }
 
@@ -217,13 +228,48 @@
  * moves under reduced motion.
  */
 @utility auth-veil {
-  background: color-mix(in oklab, var(--color-veil) 82%, transparent);
+  background: color-mix(in oklab, var(--color-veil) 86%, transparent);
   @media (width >= 60rem) {
-    background: linear-gradient(180deg, color-mix(in oklab, var(--color-veil) 62%, transparent) 0%, color-mix(in oklab, var(--color-veil) 80%, transparent) 32%, color-mix(in oklab, var(--color-veil) 84%, transparent) 60%, color-mix(in oklab, var(--color-veil) 92%, transparent) 100%);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--color-veil) 72%, transparent) 0%, color-mix(in oklab, var(--color-veil) 84%, transparent) 32%, color-mix(in oklab, var(--color-veil) 88%, transparent) 60%, color-mix(in oklab, var(--color-veil) 94%, transparent) 100%);
   }
 }
 @utility auth-photo {
-  filter: saturate(0.7);
+  filter: saturate(0.5) contrast(0.9);
+}
+/*
+ * Texture of the entry screens (spec 0041, FR-001). Behind the form, a fine
+ * grid of 32px that fades out from the column, as on a plotting table. Over
+ * the panel, a grid of 24px, scan lines of 3px and a slow band of light that
+ * runs down the panel once every 9 seconds (a loop: it pauses with the other
+ * loops and stops under reduced motion). Every layer is for the eye only.
+ */
+@utility auth-grid {
+  background-image: linear-gradient(var(--color-grid) 1px, transparent 1px), linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: center center;
+  mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, var(--color-ink) 0%, transparent 100%);
+}
+@utility auth-scan {
+  background-image:
+    repeating-linear-gradient(180deg, var(--color-veil-grid) 0 1px, transparent 1px 3px),
+    linear-gradient(var(--color-veil-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-veil-grid) 1px, transparent 1px);
+  background-size: auto, 24px 24px, 24px 24px;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -20% 0 auto 0;
+    height: 20%;
+    background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--color-veil-signal) 7%, transparent), transparent);
+    transform: translateY(0);
+    animation: sv-scan 9s linear infinite;
+  }
+}
+@keyframes sv-scan {
+  to {
+    transform: translateY(600%);
+  }
 }
 @keyframes sv-caret {
   50% {
@@ -286,5 +332,9 @@
   }
   .spinner {
     animation: none;
+  }
+  .auth-scan::after {
+    animation: none;
+    opacity: 0;
   }
 }

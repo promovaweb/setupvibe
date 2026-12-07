@@ -4,6 +4,12 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.56] - 2026-12-07
+
+### Alterado
+
+- Telas de entrada (spec 0041, etapa 2 de 7): grade fina atrás do formulário, varredura e faixa de luz no painel da marca, com os tokens `grid`, `glow`, `veil-grid` e `veil-signal` nos temas claro e escuro. Tudo parado em movimento reduzido.
+
 ## [v2.0.0-dev.55] - 2026-12-07
 
 ### Adicionado

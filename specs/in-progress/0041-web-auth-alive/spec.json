@@ -1,0 +1,45 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0041",
+  "tasks": {
+    "T018": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-07T08:38:50Z",
+      "time": [
+        {
+          "id": "t-20261207-083641-96",
+          "start": "2026-12-07T08:36:41Z",
+          "end": "2026-12-07T08:38:50Z",
+          "agent": "claude-code",
+          "model": null,
+          "role": "code",
+          "source": "recorded",
+          "note": null
+        }
+      ]
+    }
+  },
+  "stages": {},
+  "reviews": [],
+  "history": [
+    {
+      "at": "2026-12-07T08:25:15Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-07T08:25:23Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-07T08:36:41Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "claude-code"
+    }
+  ]
+}

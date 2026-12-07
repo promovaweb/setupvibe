@@ -51,7 +51,7 @@ async function openSetup() {
 const MODULES = ["Máquina", "Inventário", "Usuários", "Docker", "Tailscale", "QEMU", "Logs", "Doctor"];
 
 // SPECSFY: SPEC-0041 AC-001 US-001 US-002 FR-001 NFR-003
-test.todo("AC-001: both screens lay a fine grid behind the form and scan lines over the panel, from tokens of both themes", async () => {
+test("AC-001: both screens lay a fine grid behind the form and scan lines over the panel, from tokens of both themes", async () => {
   for (const open of [openLogin, openSetup]) {
     await open();
     expect(screen()).toBeTruthy();
@@ -71,7 +71,7 @@ test.todo("AC-001: both screens lay a fine grid behind the form and scan lines o
 });
 
 // SPECSFY: SPEC-0041 AC-002 US-001 FR-001 NFR-002
-test.todo("AC-002: the textures are drawn for the eye only and never take a click or cover the panel text", async () => {
+test("AC-002: the textures are drawn for the eye only and never take a click or cover the panel text", async () => {
   await openLogin();
   for (const layer of document.querySelectorAll("[data-auth-texture], [data-panel-texture]")) {
     expect(layer.getAttribute("aria-hidden")).toBe("true");

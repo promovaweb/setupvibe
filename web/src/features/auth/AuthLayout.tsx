@@ -12,6 +12,10 @@
  * tightens the gutters and the card padding by a few pixels.
  * Over plain HTTP from outside this machine and the Tailscale range, the
  * warning that the connection is not encrypted is an `Alert` above the card.
+ *
+ * Behind the form lies a fine grid that fades out from the column (spec
+ * 0041, FR-001): a layer for the eye only, under everything, that takes no
+ * click. `data-auth-screen` marks the root of both screens.
  */
 import type { ReactNode } from "react";
 import { ShieldAlert } from "lucide-react";
@@ -25,9 +29,10 @@ export function AuthLayout({ title, lead, variant, children }: { title: string; 
   const { t } = useI18n();
   const insecure = insecureOrigin(location.protocol, location.hostname);
   return (
-    <div className="grid min-h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)] bg-paper lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-1">
+    <div data-auth-screen="" className="grid min-h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)] bg-paper lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-1">
       <BrandPanel variant={variant} />
-      <main className="flex w-full items-start justify-center px-4 pt-5 pb-6 sm:px-6 lg:items-center lg:py-6 lg:[@media(max-height:44rem)]:py-3">
+      <main className="relative isolate flex w-full items-start justify-center px-4 pt-5 pb-6 sm:px-6 lg:items-center lg:py-6 lg:[@media(max-height:44rem)]:py-3">
+        <div aria-hidden="true" data-auth-texture="" className="auth-grid pointer-events-none absolute inset-0 -z-10" />
         <div data-auth-column="" className="flex w-full max-w-[25rem] flex-col gap-3">
           {insecure ? (
             <Alert role="note" variant="warning">
