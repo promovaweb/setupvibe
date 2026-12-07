@@ -28,7 +28,7 @@
 O Luiz pediu "tudo que tem no TUI dentro dessa interface web": instalar
 requisitos e recursos, atualizar, manter, Docker, Tailscale, "tudo isso", e
 que o serviço execute os commands no servidor (pedido original em
-`specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md`). A regra de
+`specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md`). A regra de
 paridade registrada no `AGENTS.md` em 06/12/2026 vale nos dois sentidos: o
 que a web ganhar, a TUI também ganha. Hoje a TUI tem sete módulos (oito na
 Omarchy, com QEMU), cada um com dados e ações próprios, e nenhum existe na
@@ -91,7 +91,7 @@ pedir ao serviço.
 
 #### Fontes e contexto consultados
 
-- Pedido original em `specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
+- Pedido original em `specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
 - Escolhas de arquitetura do orquestrador para as specs 0029 a 0035
   (06/12/2026) e as orientações do Luiz repassadas pelo orquestrador: design
   pela Hallmark no escopo "app screens" e implementação da interface por um

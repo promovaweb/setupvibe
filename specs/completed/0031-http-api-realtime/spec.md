@@ -108,7 +108,7 @@ aqui. Um documento OpenAPI descreve todas as rotas.
 #### Fontes e contexto consultados
 
 - Pedido original do Luiz em
-  `specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
+  `specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
 - Escolhas de arquitetura do orquestrador de 06/12/2026 (seção "API" e
   "Princípios"), registradas aqui como Decisões.
 - Código: `shared/core/run.ts`, `shared/core/cli/registry.ts`,
@@ -1581,7 +1581,7 @@ com TLS; o manual (spec 0035) recomenda Tailscale ou proxy, e o
 - **Resultado**: Passed (READY) em 2026-12-06
 - **Comando**: `$SPECSFY gate spec 0031 --project .`
 - **Achados**: estrutura sem erro nem aviso (US 6, FR 10, NFR 4, AC 25, DEC 7); cobertura mínima de três AC por feature, US, FR e NFR conferida; nenhum `BLOCKER`; revisão semântica pelas lentes PROD, ARCH e SEC com os achados abaixo; comentários abertos: nenhum. Especialistas `application-security` e `architecture` não instalados: a revisão seguiu `references/review-lenses.md` da skill `specsfy-04-validate`.
-- **FIND-SEC-001** [P2] [Accepted] A chave da API e o cookie trafegam sem TLS em `0.0.0.0:7373` — Refs: FR-002, NFR-001 — Evidence: specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md:18 — Effect: quem observa a rede fora do Tailscale lê a credencial — Suggestion: manter o aceite da DEC-007, recomendar Tailscale ou proxy com TLS no manual (spec 0035) e o aviso do `service status` (spec 0029).
+- **FIND-SEC-001** [P2] [Accepted] A chave da API e o cookie trafegam sem TLS em `0.0.0.0:7373` — Refs: FR-002, NFR-001 — Evidence: specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md:18 — Effect: quem observa a rede fora do Tailscale lê a credencial — Suggestion: manter o aceite da DEC-007, recomendar Tailscale ou proxy com TLS no manual (spec 0035) e o aviso do `service status` (spec 0029).
 - **FIND-SEC-002** [P2] [Accepted] As operações rodam como o usuário do serviço, root na edição server — Refs: FR-006, US-003 — Evidence: shared/commands/auto.ts:187 — Effect: um pedido aceito pela API altera a máquina inteira — Suggestion: manter catálogo fechado, argv sem shell, plano obrigatório (DEC-001) e execução pelo próprio binário (DEC-002).
 - **FIND-ARCH-001** [P2] [Resolved] A spec 0030 ainda não expõe três itens que esta spec usa: contar `invalid_key` no limitador por IP, `principalOf(request)` com o prefixo público da chave e o aviso de revogação para fechar conexões de tempo real — Refs: FR-002, FR-008, FR-010 — Evidence: shared/service/auth/guard.ts:187 — Effect: T028 e T039 ficam sem o contrato do guarda; os demais nomes já seguem as specs 0029 e 0030 — Suggestion: o orquestrador leva os três itens para a spec 0030 antes do Plan Gate. Resolvido em 2026-12-06: o guarda real da 0030 expõe o principal, a revogação é coberta pela revalidação de 5 s e `invalid_key` conta no limitador por IP (`keyFailures.fail(ip)`), provado pelo caso AC-018 de `shared/tests/service-api-realauth.test.ts`.
 

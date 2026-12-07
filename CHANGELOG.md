@@ -4,6 +4,23 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.64] - 2026-12-07
+
+### Adicionado
+
+- Guia do usuário: capítulo novo **Serviço, interface web, API e MCP por HTTP** (spec 0035), com a instalação do serviço, a primeira execução com código e PIN, os módulos da web, todas as rotas de `/api/v1` com exemplos `curl`, o MCP por HTTP, a segurança e os problemas comuns. Traz seis capturas da web e entra no ebook.
+- README: seção **Interface web**, com a captura do Painel e o link do capítulo.
+- Glossário do guia: serviço, código de configuração, PIN, chave da API e hash do MCP.
+- Teste que falha quando uma rota de `/api/v1` ou um subcommand de `service` não aparece no capítulo.
+
+### Alterado
+
+- Inventário, na TUI e na web: com um filtro sem itens, a mensagem fala da lista em vez da máquina inteira. "Nenhum item instalado ainda." virou "Nenhum item instalado nesta lista.", e a de problemas virou "Nesta lista, nada falhou nem está desatualizado.".
+
+### Corrigido
+
+- Manuais embutidos das edições Remote, Linux, Omarchy e Server: o grupo `service` lista os nove subcommands, o manual do MCP explica o MCP por HTTP do serviço, e a tecla `p` do módulo Serviço fala em PIN de 6 dígitos.
+
 ## [v2.0.0-dev.63] - 2026-12-07
 
 ### Alterado

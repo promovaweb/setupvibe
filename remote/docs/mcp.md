@@ -77,6 +77,18 @@ Cada tool tem a sua seção abaixo, com os campos de entrada, a saída, as recus
 { "name": "init", "arguments": { "edition": "remote", "user": "dev", "ssh_key": "ssh-ed25519 AAAA...", "dry_run": true } }
 ```
 
+## MCP por HTTP do serviço
+
+Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
+
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também `docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes` e `docker_images`. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada.
+
+```json
+{ "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
+```
+
+Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou ausente recebe 404, e cinco erros do mesmo IP em 15 minutos levam a 429 com `Retry-After`. Um `Origin` de outro host recebe 403, o corpo passa de 1 MiB com 413 e a nona requisição simultânea recebe 503. O log do serviço grava o caminho como `/mcp/***` e nunca os argumentos das tools. O serviço não tem TLS próprio: use a URL pelo Tailscale ou atrás de um proxy com HTTPS.
+
 ## Tools
 
 ### Tool `about`

@@ -87,7 +87,7 @@ o MCP stdio continua igual.
 #### Fontes e contexto consultados
 
 - Pedido original do Luiz em
-  `specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
+  `specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
 - Escolhas de arquitetura do orquestrador de 06/12/2026 (seção "MCP por
   HTTP"), registradas aqui como Decisões.
 - Código: `shared/core/mcp/server.ts`, `shared/core/mcp/tools/base.ts`,
@@ -1004,8 +1004,8 @@ devolve valores).
 - **Resultado**: Passed (READY) em 2026-12-06
 - **Comando**: `$SPECSFY gate spec 0032 --project .`
 - **Achados**: estrutura sem erro nem aviso (US 5, FR 9, NFR 4, AC 19, DEC 7); cobertura mínima de três AC por feature, US, FR e NFR conferida; nenhum `BLOCKER`; revisão semântica pelas lentes PROD, ARCH e SEC com os achados abaixo; comentários abertos: nenhum. Especialistas `application-security` e `architecture` não instalados: a revisão seguiu `references/review-lenses.md` da skill `specsfy-04-validate`.
-- **FIND-SEC-001** [P2] [Accepted] O hash viaja no caminho da URL e aparece em logs de proxy e no histórico do cliente — Refs: FR-002, NFR-001 — Evidence: specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md:18 — Effect: um log de terceiro com o caminho entrega o controle da máquina — Suggestion: manter o aceite da DEC-006, mascarar o caminho no log próprio, recomendar Tailscale ou proxy que não registre o caminho e trocar a URL ao menor sinal de vazamento.
-- **FIND-SEC-002** [P3] [Open] O MCP HTTP fica ligado pela existência da URL, independente do botão "habilitar a API" — Refs: FR-002, FR-003 — Evidence: specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md:18 — Effect: desligar a API na web não desliga o MCP HTTP — Suggestion: o Luiz confirma a suposição da seção 16 ou pede que o botão da API também desligue o MCP HTTP.
+- **FIND-SEC-001** [P2] [Accepted] O hash viaja no caminho da URL e aparece em logs de proxy e no histórico do cliente — Refs: FR-002, NFR-001 — Evidence: specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md:18 — Effect: um log de terceiro com o caminho entrega o controle da máquina — Suggestion: manter o aceite da DEC-006, mascarar o caminho no log próprio, recomendar Tailscale ou proxy que não registre o caminho e trocar a URL ao menor sinal de vazamento.
+- **FIND-SEC-002** [P3] [Open] O MCP HTTP fica ligado pela existência da URL, independente do botão "habilitar a API" — Refs: FR-002, FR-003 — Evidence: specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md:18 — Effect: desligar a API na web não desliga o MCP HTTP — Suggestion: o Luiz confirma a suposição da seção 16 ou pede que o botão da API também desligue o MCP HTTP.
 - **FIND-ARCH-001** [P3] [Open] A refatoração de `createServer` toca o caminho do MCP stdio — Refs: FR-009, NFR-004 — Evidence: shared/core/mcp/server.ts:37 — Effect: quebra do stdio usado pelo Claude Code e pelo Codex — Suggestion: executar T015 a T017 antes de T020 e manter o snapshot de `mcp --list` como guarda.
 - **FIND-ARCH-002** [P2] [Resolved] A spec 0029 não declara rota por prefixo nem máscara do caminho `/mcp/<hash>` no evento `http` do log — Refs: FR-001, FR-007, NFR-001 — Evidence: shared/service/log.ts:108 — Effect: sem a máscara, o hash vai para `logs/service.log` e para o journald — Suggestion: o orquestrador leva à spec 0029 a rota `POST /mcp/*` com `auth: "none"` e a máscara `/mcp/***` antes do Plan Gate. Resolvido em 2026-12-06 pela máscara `/mcp/***` em `shared/service/log.ts` (seção 13, Ato III).
 

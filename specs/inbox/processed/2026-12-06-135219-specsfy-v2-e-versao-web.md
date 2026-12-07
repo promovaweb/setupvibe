@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-06T18:52:19Z |
 | Slug | specsfy-v2-e-versao-web |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `32be64932452428bbace97bd5b7dbb697edc9638fba09352fe435f34d9c6e38f` |
 | Backlog derivado | Nenhum |
-| Spec derivada | Nenhuma |
+| Spec derivada | specs/completed/0028-specsfy-adoption-tui-web-parity/spec.md, specs/completed/0029-service-mode-metrics-store/spec.md, specs/completed/0030-web-auth-first-run-settings/spec.md, specs/completed/0031-http-api-realtime/spec.md, specs/completed/0032-mcp-http-hash-url/spec.md, specs/completed/0033-web-interface-shell-dashboard/spec.md, specs/completed/0034-web-interface-tui-parity-modules/spec.md |
+| Processada em | 2026-12-07T19:07:15Z |
 
 ## Texto original
 

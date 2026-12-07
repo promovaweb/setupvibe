@@ -2423,12 +2423,12 @@ removed. Without the record, the command does not guess the previous state.
 
 ### `{{bin}} service`
 
-Groups the SetupVibe service: a long-running process with an HTTP server on `service.host:service.port` (default `0.0.0.0:7373`), system statistics every minute (and Docker ones when the access is on), seven days of history in `service.db` and the base of the web interface. `run` starts it in the foreground, `install` and `uninstall` handle the systemd unit, `status` and `url` show the state and the addresses. Only the Remote, Server, Linux and Omarchy editions have it.
+Groups the SetupVibe service: a long-running process with an HTTP server on `service.host:service.port` (default `0.0.0.0:7373`), system statistics every minute (and Docker ones when the access is on), seven days of history in `service.db` and the base of the web interface. `run` starts it in the foreground, `install` and `uninstall` handle the systemd unit, `status` and `url` show the state and the addresses, `reset-pin` sets a new account PIN from the terminal, `mcp-url` shows, generates or revokes the URL of the MCP over HTTP, `api-key` generates or revokes the API key and `settings` shows or changes the permissions of the API and of the Docker socket. Chapter 12 of the user guide (`docs/user/12-servico-web-api-e-mcp.md`, in Portuguese) covers the whole use. Only the Remote, Server, Linux and Omarchy editions have it.
 
 #### Syntax
 
 ```bash
-{{bin}} service <run|install|uninstall|status|url> [options]
+{{bin}} service <run|install|uninstall|status|url|reset-pin|mcp-url|api-key|settings> [options]
 ```
 
 #### Arguments and options
@@ -2445,7 +2445,7 @@ Without a subcommand, the help exits with code 2. With `--json`, the help comes 
 
 #### Output
 
-Depends on the subcommand. See `service run`, `service install`, `service uninstall`, `service status` and `service url`.
+Depends on the subcommand. See `service run`, `service install`, `service uninstall`, `service status`, `service url`, `service reset-pin`, `service mcp-url`, `service api-key` and `service settings`.
 
 #### Persistent effects
 

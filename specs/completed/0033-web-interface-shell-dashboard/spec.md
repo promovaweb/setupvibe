@@ -33,7 +33,7 @@ Tailwind, totalmente reativa, com paridade total com a TUI, que na primeira
 abertura cria usuário e senha e deixa a pessoa habilitar a API e o acesso ao
 socket do Docker, e que tenha Configurações para trocar a senha e mudar esses
 acessos (pedido original em
-`specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md`).
+`specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md`).
 
 Esta spec entrega a base da web: o empacotamento no binário, a estrutura das
 telas, a primeira execução, o login, o painel inicial em tempo real e as
@@ -96,7 +96,7 @@ do mesmo executável `setupvibe`, sem CDN nem runtime extra.
 #### Fontes e contexto consultados
 
 - Pedido original do Luiz em
-  `specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
+  `specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
 - Escolhas de arquitetura do orquestrador para as specs 0029 a 0035
   (06/12/2026), registradas aqui como respostas às perguntas da descoberta.
 - Código: `shared/tui/home.ts`, `shared/tui/i18n.ts`,

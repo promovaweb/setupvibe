@@ -94,7 +94,7 @@ nos arquivos de contexto e nas skills, guardada por um teste.
 #### Fontes e contexto consultados
 
 - Pedido original em
-  `specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
+  `specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
 - `.specsfy/Spec.md`, `AGENTS.md`, `V2.md` (seção Specs), `PROJECT.md`,
   `CONTRIBUTING.md`, o arquivo de visão macro do Termfy antes da retirada e
   `specs/completed/0001-binary-core-state/spec.md` como modelo de forma.

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "version": "2.0.0-dev.63",
-  "edition": "v2.0.0-dev.63",
+  "version": "2.0.0-dev.64",
+  "edition": "v2.0.0-dev.64",
   "design_system": "1.0.0",
-  "generated_at": "2026-12-07T18:00:02Z",
-  "source_sha256": "4a1eb1451478e387b7be9e675e7e3560b0aba4257250021ad2e89a49dff05912",
+  "generated_at": "2026-12-07T19:26:33Z",
+  "source_sha256": "cc801709a913a74db1acc8f999a3c70c77f27f62429a321035657ce143106220",
   "sources": [
     ".ebook/assets/logo.png",
     ".ebook/build-ebook.mjs",
@@ -56,6 +56,12 @@
     "docs/images/tui/wsl-wsl-erro.png",
     "docs/images/tui/wsl-wsl-plano.png",
     "docs/images/tui/wsl-wsl.png",
+    "docs/images/web/configuracoes.png",
+    "docs/images/web/dashboard.png",
+    "docs/images/web/entrada.png",
+    "docs/images/web/inventario-item.png",
+    "docs/images/web/inventario.png",
+    "docs/images/web/primeira-execucao.png",
     "docs/user/00-visao-geral.md",
     "docs/user/01-instalacao-e-primeiro-uso.md",
     "docs/user/02-instalacao-automatica.md",
@@ -68,6 +74,7 @@
     "docs/user/09-windows-e-wsl.md",
     "docs/user/10-vindo-do-setupvibe-1.md",
     "docs/user/11-problemas-e-glossario.md",
+    "docs/user/12-servico-web-api-e-mcp.md",
     "docs/user/README.md",
     "docs/user/reading-order.txt",
     "ebook/VERSION",
@@ -79,12 +86,12 @@
   ],
   "artifacts": {
     "pdf": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.63.pdf",
-      "sha256": "880d71e5a4fbea5f3f31b54bac330454ff92b63b672ce685bb5c91ef44aad281"
+      "file": "SetupVibe-Guia-v2.0.0-dev.64.pdf",
+      "sha256": "0f01d4f9beb95cb27be89faa2499c3bbbed50abe09ec6d401805d32028d894e7"
     },
     "epub": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.63.epub",
-      "sha256": "0408ef248cd181ca3385085b32171abf8a89512274481e171859420515a25ca9"
+      "file": "SetupVibe-Guia-v2.0.0-dev.64.epub",
+      "sha256": "fba38b362f198f3110158343a6309df1825dd413d1c7ec5f529bf53071212eae"
     }
   }
 }

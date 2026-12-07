@@ -187,6 +187,13 @@ O `doctor` mostra o estado do Swarm, das portas publicadas, do firewall e dos
 itens. O `report` gera o Markdown para uma issue quando a falha precisa de
 investigação pelo suporte.
 
+Para acompanhar o servidor pelo navegador, instale o serviço com
+`setupvibe server service install`. Na Server, a unit roda como root e a porta
+padrão é a 7373, sem TLS próprio: abra a interface pelo endereço do Tailscale
+ou atrás de um proxy com HTTPS. O capítulo
+[Serviço, web, API e MCP por HTTP](12-servico-web-api-e-mcp.md) mostra a
+primeira execução, a API e as permissões.
+
 ## Se algo der errado
 
 | Sintoma | Exit code | O que fazer |

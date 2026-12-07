@@ -39,14 +39,14 @@
 | 32 | 0032-mcp-http-hash-url | Complete | — |
 | 33 | 0033-web-interface-shell-dashboard | Complete | — |
 | 34 | 0034-web-interface-tui-parity-modules | Complete | — |
-| 35 | 0036-web-sudo-password-prompt | Complete | — |
-| 36 | 0037-web-auth-screens-redesign | Complete | — |
-| 37 | 0038-web-update-notice | Complete | — |
-| 38 | 0039-web-pin-login | Complete | — |
-| 39 | 0040-web-auth-compact | Complete | — |
-| 40 | 0041-web-auth-alive | Complete | — |
-| 41 | 0042-inventory-easier | Complete | — |
-| 42 | 0035-web-service-documentation | Draft | — |
+| 35 | 0035-web-service-documentation | Complete | — |
+| 36 | 0036-web-sudo-password-prompt | Complete | — |
+| 37 | 0037-web-auth-screens-redesign | Complete | — |
+| 38 | 0038-web-update-notice | Complete | — |
+| 39 | 0039-web-pin-login | Complete | — |
+| 40 | 0040-web-auth-compact | Complete | — |
+| 41 | 0041-web-auth-alive | Complete | — |
+| 42 | 0042-inventory-easier | Complete | — |
 
 ## Marcos
 

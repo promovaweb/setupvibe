@@ -97,6 +97,7 @@ inglês, como o binário escreve. A explicação em volta é em português do Br
 | [Windows e WSL](user/09-windows-e-wsl.md) | O que muda no Windows, como o WSL entra e o que o binário não altera? |
 | [Vindo do SetupVibe 1](user/10-vindo-do-setupvibe-1.md) | O que o `migrate` converte, o que ele pergunta e o que você precisa conferir depois? |
 | [Problemas comuns e glossário](user/11-problemas-e-glossario.md) | O que fazer com cada sintoma conhecido e o que significa cada termo do guia? |
+| [Serviço, interface web, API e MCP por HTTP](user/12-servico-web-api-e-mcp.md) | Como subir o serviço, entrar pela web, chamar a API e ligar um agente pelo MCP por HTTP? |
 
 ### Parte 3. Referência
 
@@ -132,6 +133,7 @@ relida antes de qualquer capítulo da Parte 2.
 | `user/09-windows-e-wsl.md` | installer do Windows, PowerShell, WSL 2, `.wslconfig`, o que o binário preserva | Windows preparado com o shell original |
 | `user/10-vindo-do-setupvibe-1.md` | detecção, `migrate --dry-run`, backups, duplicidades, o que fica | migração conferida, sem carregar configuração duas vezes |
 | `user/11-problemas-e-glossario.md` | sintoma, causa, comando e exit code; termos do guia | resposta rápida e leitura sem ambiguidade |
+| `user/12-servico-web-api-e-mcp.md` | `service`, primeira execução com código e PIN, módulos da web, rotas de `/api/v1`, MCP por HTTP, segurança | serviço no ar, com a web, a API e o MCP conferidos |
 | apêndices gerados | CLI, configuração, exit codes e MCP, lidos de `linux/docs/` no build | consulta exata do que o binário implementa |
 
 ## Escolhas de escrita

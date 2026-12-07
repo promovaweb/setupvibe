@@ -21,6 +21,10 @@ O mesmo executável atende três públicos, sem três bases de código.
 | CLI | `setupvibe <edição> <command> [options]`, com saída em texto ou `--json` | executar comandos diretamente ou por scripts e agentes |
 | MCP | `setupvibe <edição> mcp`, servidor Model Context Protocol via stdio | agentes de IA que operam a máquina |
 
+Nas edições Remote, Linux, Omarchy e Server, o binário também roda como
+serviço, com interface web, API HTTP e MCP por HTTP. O capítulo
+[Serviço, web, API e MCP por HTTP](12-servico-web-api-e-mcp.md) mostra esse uso.
+
 Os três leem a mesma identidade, a mesma configuração, o mesmo cofre de
 credenciais e a mesma tabela de exit codes. Um comando novo entra no mesmo
 registro e chega ao `--help`, ao `--json`, à descrição OpenCLI e à referência
@@ -88,6 +92,7 @@ o procedimento ao servidor, ao Windows e à migração da versão anterior.
 | [Manutenção](06-manutencao.md) | `doctor`, `upgrade`, `report`, `config export`, SSH de saída, skills e os logs |
 | [Servidor e segurança](07-servidor-e-seguranca.md) | `setupvibe server`, usuário de trabalho, UFW, fail2ban e Swarm |
 | [Agentes de IA e MCP](08-agentes-e-mcp.md) | como um agente lê o estado e executa o SetupVibe por MCP, com as tools de cada edição |
+| [Serviço, web, API e MCP por HTTP](12-servico-web-api-e-mcp.md) | o serviço com systemd, a primeira execução com código e PIN, a interface web, a API em `/api/v1`, o MCP por HTTP e a segurança do acesso |
 | [Windows e WSL](09-windows-e-wsl.md) | o kit nativo do Windows, o SSH de saída, o WSL 2 e a Remote dentro da distro |
 | [Vindo do SetupVibe 1](10-vindo-do-setupvibe-1.md) | o que o `migrate` converte, o que ele pergunta e o que conferir |
 | [Problemas comuns e glossário](11-problemas-e-glossario.md) | sintoma, causa, comando e exit code, termo por termo |

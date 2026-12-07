@@ -84,7 +84,7 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Docker | `u` | reads the collections again; the module also reads them every 5 seconds |
 | Service | `k` | creates a new API key: the first key shows the plan, `s` runs it and the key appears once |
 | Service | `m` | creates a new MCP URL, with the same plan and confirmation; the URL appears once |
-| Service | `p` | changes the password of the account: typed twice, sent by standard input, and every session ends |
+| Service | `p` | changes the 6-digit PIN of the account: typed twice, sent to `{{bin}} service reset-pin --pin-stdin` by standard input, and every session ends |
 | Service | `u` | reads the state of the service again |
 
 ![Remote Inventory help, with the screen keys](../../../docs/images/tui/en/remote-ajuda.png)

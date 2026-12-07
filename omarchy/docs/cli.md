@@ -3768,12 +3768,12 @@ Não cria usuário. Só mexe na regra do SetupVibe; outras regras em
 
 ### `{{bin}} service`
 
-Agrupa o serviço do SetupVibe: um processo de longa duração com servidor HTTP em `service.host:service.port` (padrão `0.0.0.0:7373`), coleta de estatísticas do sistema a cada minuto (e do Docker quando o acesso estiver ligado), sete dias de histórico em `service.db` e a base da interface web. `run` sobe o serviço em primeiro plano, `install` e `uninstall` cuidam da unit do systemd, `status` e `url` mostram o estado e os endereços. Só existe nas edições Remote, Server, Linux e Omarchy.
+Agrupa o serviço do SetupVibe: um processo de longa duração com servidor HTTP em `service.host:service.port` (padrão `0.0.0.0:7373`), coleta de estatísticas do sistema a cada minuto (e do Docker quando o acesso estiver ligado), sete dias de histórico em `service.db` e a base da interface web. `run` sobe o serviço em primeiro plano, `install` e `uninstall` cuidam da unit do systemd, `status` e `url` mostram o estado e os endereços, `reset-pin` troca o PIN da conta pelo terminal, `mcp-url` mostra, gera ou revoga a URL do MCP por HTTP, `api-key` gera ou revoga a chave da API e `settings` mostra ou muda as permissões da API e do socket do Docker. O guia do usuário explica o uso completo no capítulo 12 (`docs/user/12-servico-web-api-e-mcp.md`). Só existe nas edições Remote, Server, Linux e Omarchy.
 
 #### Sintaxe
 
 ```bash
-{{bin}} service <run|install|uninstall|status|url> [options]
+{{bin}} service <run|install|uninstall|status|url|reset-pin|mcp-url|api-key|settings> [options]
 ```
 
 #### Argumentos e options
@@ -3790,7 +3790,7 @@ Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.hel
 
 #### Saída
 
-Depende do subcommand. Consulte `service run`, `service install`, `service uninstall`, `service status` e `service url`.
+Depende do subcommand. Consulte `service run`, `service install`, `service uninstall`, `service status`, `service url`, `service reset-pin`, `service mcp-url`, `service api-key` e `service settings`.
 
 #### Efeitos persistentes
 

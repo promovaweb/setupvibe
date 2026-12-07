@@ -211,6 +211,16 @@ capítulo [Manutenção](06-manutencao.md), ou pela tool `edition_skills`. A
 skill e o servidor MCP se complementam: a skill diz como conduzir o trabalho, o
 servidor entrega o estado em objetos.
 
+## MCP pela rede
+
+O servidor deste capítulo roda por stdio, na máquina do agente ou por SSH.
+Nas edições Remote, Linux, Omarchy e Server, o serviço do SetupVibe também
+responde MCP por HTTP, numa URL com hash gerada por
+`setupvibe <edição> service mcp-url --rotate`, com as tools de estatística e de
+Docker além das desta lista. O capítulo
+[Serviço, web, API e MCP por HTTP](12-servico-web-api-e-mcp.md) mostra como
+gerar, configurar e revogar essa URL.
+
 ## Limites
 
 O servidor MCP não substitui o CLI para configuração. Ele também não executa
@@ -221,5 +231,5 @@ credencial nem mudar uma key de `settings.json` por MCP.
 ## Próximo passo
 
 O agente já consegue operar a máquina por protocolo. O capítulo
-[Windows e WSL](09-windows-e-wsl.md) mostra o que muda quando o alvo é o Windows
-nativo e como o WSL entra nessa história.
+[Serviço, web, API e MCP por HTTP](12-servico-web-api-e-mcp.md) leva o mesmo
+acesso para a rede, com a interface web, a API e o MCP por HTTP.

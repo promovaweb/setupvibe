@@ -105,6 +105,22 @@ detalha os requisitos de cada sistema.
 
 A lista completa por sistema sai de `setupvibe <edição> list`, como `setupvibe linux list`.
 
+## Interface web
+
+Nas edições Remote, Linux, Omarchy e Server, você acompanha e opera a máquina
+pelo navegador. `setupvibe <edição> service install` instala o serviço no
+systemd, com a interface web, a API HTTP em `/api/v1`, o MCP por HTTP e sete
+dias de estatísticas. Na primeira execução, você digita o código mostrado no
+terminal e escolhe um PIN de 6 dígitos. A web tem os mesmos módulos e as mesmas
+teclas da TUI. O serviço não tem TLS próprio: abra-o pelo Tailscale ou atrás de
+um proxy com HTTPS.
+
+![Painel da interface web com CPU, memória, disco e rede ao vivo e o histórico](docs/images/web/dashboard.png)
+
+O capítulo [Serviço, web, API e MCP por HTTP](docs/user/12-servico-web-api-e-mcp.md)
+do guia mostra a instalação, a primeira execução, cada rota da API e o MCP por
+HTTP.
+
 ## Documentação
 
 - [Referência de comandos](docs/comandos.md) · [Command map](docs/en/commands.md)
@@ -113,6 +129,7 @@ A lista completa por sistema sai de `setupvibe <edição> list`, como `setupvibe
 - Edition guides: [Remote](docs/en/guides/remote.md), [macOS](docs/en/guides/macos.md), [Windows](docs/en/guides/windows.md), [WSL](docs/en/guides/wsl.md), [Omarchy](docs/en/guides/omarchy.md), [Linux](docs/en/guides/linux.md), [Server](docs/en/guides/server.md)
 
 - [Guia do usuário](docs/user/README.md) e [edições do guia em PDF e EPUB](ebook/)
+- [Serviço, interface web, API e MCP por HTTP](docs/user/12-servico-web-api-e-mcp.md)
 - [Shell, presets do Starship e plugins](docs/user/05-shell-e-terminal.md)
 - Referência por edição: [Remote](remote/docs/README.md), [macOS](platforms/macos/docs/README.md), [Windows](platforms/windows/docs/README.md), [WSL](platforms/wsl/docs/README.md), [Omarchy](omarchy/docs/README.md), [Linux](linux/docs/README.md) e [Server](server/docs/README.md)
 - [Arquitetura da v2](V2.md), construída com [Termfy](https://github.com/promovaweb/termfy)

@@ -89,7 +89,7 @@ por HTTP) e 0033 (interface web) registram as suas rotas.
 #### Fontes e contexto consultados
 
 - Pedido original do Luiz em
-  `specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
+  `specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
 - Escolhas de arquitetura do orquestrador para as specs 0029 a 0035
   (06/12/2026), que respondem as perguntas desta etapa.
 - Código: `shared/core/run.ts`, `shared/core/cli/registry.ts`,

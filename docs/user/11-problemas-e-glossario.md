@@ -93,6 +93,9 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 - O apêndice de configuração explica cada arquivo de `~/.setupvibe/`.
 - `setupvibe linux report` gera o Markdown para anexar numa issue e encaminhar a
   investigação ao suporte.
+- Os problemas do serviço, da interface web, da API e do MCP por HTTP têm
+  tabela própria no fim do capítulo
+  [Serviço, web, API e MCP por HTTP](12-servico-web-api-e-mcp.md#problemas-comuns).
 
 ## Glossário
 
@@ -121,6 +124,11 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 | exit code | número que classifica o resultado do comando, de 0 a 130 |
 | OpenCLI | descrição JSON da árvore de commands, impressa por `--opencli` |
 | envelope | objeto `{ ok, command, data }` ou `{ ok, command, error }` do `--json` |
+| serviço | o binário rodando sem parar com `service run` ou a unit `setupvibe.service`: servidor HTTP, interface web, API, MCP por HTTP e coletor de estatísticas |
+| código de configuração | código mostrado no terminal enquanto a conta do serviço não existe; a tela Primeira execução pede esse código |
+| PIN | os 6 dígitos que abrem a interface web; troca em Configurações ou com `service reset-pin` |
+| chave da API | credencial `svk_…` enviada em `Authorization: Bearer`, gerada com `service api-key create` e mostrada uma vez |
+| hash do MCP | parte final da URL `/mcp/<hash>` do MCP por HTTP; é a única credencial dessa conexão e gira com `service mcp-url --rotate` |
 
 ## Fechamento
 

@@ -106,6 +106,12 @@ Nada nesse ciclo depende de um serviço do SetupVibe estar no ar. O binário
 consulta a versão nova uma vez e avisa. A instalação e a conferência são
 locais, com downloads dos fornecedores de cada ferramenta.
 
+Se você quiser acompanhar a máquina pelo navegador, nas edições Remote, Linux,
+Omarchy e Server o mesmo binário roda como serviço, com interface web, API
+HTTP, MCP por HTTP e sete dias de estatísticas. O serviço é opcional, e o
+capítulo [Serviço, web, API e MCP por HTTP](12-servico-web-api-e-mcp.md)
+mostra como subir e proteger esse acesso.
+
 ## Versões fixadas
 
 Cada item carrega uma política de versão. Uma linguagem instalada pelo mise

@@ -87,7 +87,7 @@ nem num log.
 #### Fontes e contexto consultados
 
 - Pedido original do Luiz em
-  `specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
+  `specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md`.
 - Escolhas de arquitetura do orquestrador para as specs 0029 a 0035
   (06/12/2026).
 - Spec 0029 (`specs/defined/0029-service-mode-metrics-store/spec.md`):
@@ -1501,10 +1501,10 @@ de segurança da spec 0029.
   três AC em `**Cobre**`. Nenhum BLOCKER. WARNING: o código de configuração
   (DEC-001) muda a tela da spec 0033 e espera confirmação do Luiz. NOTE: a
   URL do MCP ficou na spec 0032 por DEC-007.
-- **FIND-SEC-001** [P2] [Accepted] Na primeira subida em 0.0.0.0, qualquer pessoa na rede poderia criar a conta antes do dono — Refs: FR-001, AC-003, AC-024 — Evidence: specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md:1 — Effect: tomada do serviço e execução de commands na máquina — Suggestion: código de configuração de uso único mostrado só no terminal, com limite de tentativas (DEC-001).
+- **FIND-SEC-001** [P2] [Accepted] Na primeira subida em 0.0.0.0, qualquer pessoa na rede poderia criar a conta antes do dono — Refs: FR-001, AC-003, AC-024 — Evidence: specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md:1 — Effect: tomada do serviço e execução de commands na máquina — Suggestion: código de configuração de uso único mostrado só no terminal, com limite de tentativas (DEC-001).
 - **FIND-SEC-002** [P2] [Accepted] O cookie de sessão trafega sem TLS quando o acesso é por HTTP fora do Tailscale — Refs: FR-004, NFR-001 — Evidence: shared/core/config/settings.ts:52 — Effect: sessão capturável numa rede não confiável — Suggestion: Secure quando houver HTTPS ou proxy local, prazos curtos, revogação na troca de senha e recomendação de Tailscale ou proxy (DEC-005).
 - **FIND-SEC-003** [P2] [Resolved] Uma chave da API vazada poderia trocar a senha, gerar outra chave ou religar o Docker — Refs: FR-006, AC-010, AC-013, AC-019 — Evidence: shared/core/config/credentials.ts:9 — Effect: perda do controle da conta — Suggestion: resolvido por DEC-004 e FR-006, que aceitam só sessão nas rotas de conta e configuração.
-- **FIND-PROD-001** [P3] [Resolved] O código de configuração não estava no pedido do Luiz — Refs: FR-001, AC-024 — Evidence: specs/inbox/2026-12-06-135219-specsfy-v2-e-versao-web.md:1 — Effect: um campo a mais na primeira tela — Suggestion: confirmar com o Luiz; se ele recusar, trocar por criação aceita só de loopback ou do Tailscale. Resolvido em 2026-12-06: o Luiz confirmou o código de configuração do terminal (specs/inbox/processed/2026-12-06-165702-decisoes-web-senha-sudo.md, item 1, e spec 0036, DEC-002).
+- **FIND-PROD-001** [P3] [Resolved] O código de configuração não estava no pedido do Luiz — Refs: FR-001, AC-024 — Evidence: specs/inbox/processed/2026-12-06-135219-specsfy-v2-e-versao-web.md:1 — Effect: um campo a mais na primeira tela — Suggestion: confirmar com o Luiz; se ele recusar, trocar por criação aceita só de loopback ou do Tailscale. Resolvido em 2026-12-06: o Luiz confirmou o código de configuração do terminal (specs/inbox/processed/2026-12-06-165702-decisoes-web-senha-sudo.md, item 1, e spec 0036, DEC-002).
 - **Nota de 2026-12-06 (spec 0039)**: a entrada por PIN substituiu usuário e senha. `service reset-password` virou `service reset-pin`, e a evidência material de T036 e T051 aponta para `shared/commands/service-reset-pin.ts` e `shared/tests/service-reset-pin.test.ts`, cujos casos levam também os marcadores `SPEC-0030 AC-020`, `AC-021` e `AC-022`. Os arquivos originais ficam no commit `1c3f987`.
 
 #### Gate do Ato II — Plano

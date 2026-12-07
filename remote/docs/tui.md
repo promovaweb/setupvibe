@@ -83,7 +83,7 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 | Docker | `u` | relê as coleções; o módulo também relê sozinho a cada 5 segundos |
 | Serviço | `k` | gera uma chave nova da API: a primeira tecla mostra o plano, `s` executa e a chave aparece uma vez |
 | Serviço | `m` | gera uma URL nova do MCP, com o mesmo plano e confirmação; a URL aparece uma vez |
-| Serviço | `p` | troca a senha da conta: digitada duas vezes, enviada pela entrada padrão, e todas as sessões são encerradas |
+| Serviço | `p` | troca o PIN de 6 dígitos da conta: digitado duas vezes, enviado a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, e todas as sessões são encerradas |
 | Serviço | `u` | relê o estado do serviço |
 
 ![Ajuda do Inventário da edição Remote, com as teclas da tela](../../docs/images/tui/remote-ajuda.png)

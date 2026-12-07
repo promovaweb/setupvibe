@@ -8,6 +8,7 @@ docs/user/05-shell-e-terminal.md
 docs/user/06-manutencao.md
 docs/user/07-servidor-e-seguranca.md
 docs/user/08-agentes-e-mcp.md
+docs/user/12-servico-web-api-e-mcp.md
 docs/user/09-windows-e-wsl.md
 docs/user/10-vindo-do-setupvibe-1.md
 docs/user/11-problemas-e-glossario.md

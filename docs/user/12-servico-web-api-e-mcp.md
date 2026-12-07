@@ -1,0 +1,748 @@
+# Serviço, interface web, API e MCP por HTTP
+
+Com o serviço do SetupVibe, você acompanha e opera a máquina pelo navegador,
+por uma API HTTP e por um servidor MCP que um agente alcança pela rede. O
+serviço é o mesmo binário rodando sem parar: um servidor HTTP, um coletor que
+mede o sistema a cada minuto e um banco com sete dias de histórico.
+
+Este capítulo segue a ordem de uso: subir o serviço, criar o acesso na primeira
+execução, entrar, percorrer a interface web, chamar a API, conectar um agente
+por HTTP e proteger o acesso. No fim, uma tabela resume os problemas comuns.
+
+## Quando usar o serviço
+
+Use o serviço quando você quer ver a máquina sem abrir um terminal nela: uma
+VPS que você acompanha pelo navegador, um servidor da equipe com painel
+compartilhado ou um agente de IA que roda em outra máquina e precisa do estado
+desta. Para operar a máquina em que você está sentado, a [TUI](04-a-tui.md)
+continua mais direta, e o [MCP por stdio](08-agentes-e-mcp.md) basta para um
+agente local.
+
+O serviço existe nas edições Remote, Linux, Omarchy e Server, as que rodam em
+Linux com systemd. macOS, Windows e WSL não têm o command `service`.
+
+Os exemplos deste capítulo vêm de um serviço de ensaio na máquina de exemplo
+do guia, com a edição Linux, uma pasta de dados temporária e a porta 7641. As
+saídas são reais, com três ajustes: a pasta pessoal aparece como `~`, o usuário
+como `ana`, e endereços, códigos, chaves e hashes aparecem como marcadores
+entre `<` e `>`. Numa instalação comum, a porta é a 7373.
+
+## Subir e instalar o serviço
+
+Você pode rodar o serviço em primeiro plano para experimentar e, depois,
+instalá-lo como unit do systemd para ele subir com a máquina.
+
+### Em primeiro plano
+
+`service run` escuta em `service.host:service.port`, por padrão
+`0.0.0.0:7373`. As options `--host` e `--port` vencem as chaves naquela
+execução.
+
+```bash
+setupvibe linux service run --port 7641
+```
+
+```text
+SetupVibe setup code: <código>  (open the web interface, type it and choose the 6-digit PIN)
+{"time":"2026-12-07T19:09:06.652Z","event":"auth","source":"auth","message":"No account yet: the setup code is shown on the terminal of the machine.","name":"setup_pending"}
+{"time":"2026-12-07T19:09:06.658Z","event":"start","message":"Service listening on 0.0.0.0:7641."}
+SetupVibe service listening on 0.0.0.0:7641. Stop it with Ctrl+C.
+```
+
+As linhas JSON são o log do serviço, que também fica em
+`~/.setupvibe/logs/service.log`. A option global `--service` tem o mesmo efeito
+de `service run`. `Ctrl+C` ou SIGTERM param o serviço com o banco gravado.
+
+### Como unit do systemd
+
+`service install` grava `/etc/systemd/system/setupvibe.service`, roda
+`systemctl daemon-reload` e `systemctl enable --now`. Fora da edição Server, os
+passos usam `sudo -n`. Veja o plano antes:
+
+```bash
+setupvibe linux service install --dry-run
+```
+
+```text
+service install (dry run)
+
+Unit: /etc/systemd/system/setupvibe.service
+
+# Written by setupvibe service install. Remove it with setupvibe service uninstall.
+[Unit]
+Description=SetupVibe service (HTTP, statistics and web interface)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=ana
+ExecStart=~/hub/setupvibe/dist/setupvibe linux service run
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=multi-user.target
+
+Steps
+
+1. Prepare the unit text for /etc/systemd/system/setupvibe.service
+   → write the unit to a temporary file (User=ana)
+2. Install the unit at /etc/systemd/system/setupvibe.service
+   → sudo install -m 0644 <temporary file> /etc/systemd/system/setupvibe.service.new && sudo mv -f /etc/systemd/system/setupvibe.service.new /etc/systemd/system/setupvibe.service
+3. Reload the systemd units
+   $ sudo systemctl daemon-reload
+4. Enable and start setupvibe.service
+   $ sudo systemctl enable --now setupvibe.service
+```
+
+`User=` é a conta que rodou o comando, e root na edição Server. Para aplicar,
+tire o `--dry-run`; `--yes` pula a confirmação. A unit não carrega segredo.
+
+### Conferir o estado e os endereços
+
+`service status` mostra a unit, o processo, a conta, as permissões, as fontes
+do coletor e o banco:
+
+```bash
+setupvibe linux service status
+```
+
+```text
+Service
+
+  Unit             not installed
+  Process          running (PID 3506605)
+  Address          0.0.0.0:7373
+  Last collection  2026-12-07T19:10:00.000Z
+  Account          not created; setup code <código>
+  Entry            open
+  API              off
+  Docker access    off
+  API key          none
+  MCP URL          off
+  Executable       2.0.0-dev.63
+
+Sources
+
+  system    ✓ ok
+  docker    - disabled  Docker access is off.
+  sizes     ✓ ok
+  database  ✓ ok
+
+Database
+
+  File               ~/.setupvibe/service.db
+  Size               255448 bytes
+  Schema             4
+  samples            1 rows
+  disk_samples       1 rows
+  net_samples        2 rows
+  docker_samples     0 rows
+  container_samples  0 rows
+  collector_events   4 rows
+  size_measurements  0 rows
+  schema_migrations  4 rows
+
+Installed at boot: no
+```
+
+`service url` lista um endereço por interface útil e marca o do Tailscale:
+
+```bash
+setupvibe linux service url
+```
+
+```text
+http://<ip-da-rede-local>:7641  ens18
+http://<ip-do-tailscale>:7641  tailscale0  Tailscale
+```
+
+`status` e `url` leem o endereço das chaves `service.host` e `service.port`,
+não das options de um `service run` em andamento. No ensaio, a porta só
+apareceu como 7641 depois de `setupvibe linux config set service.port 7641`.
+
+### Remover a unit
+
+`service uninstall` roda `systemctl disable --now`, apaga a unit e recarrega o
+systemd. O `service.db`, a conta e as chaves ficam na pasta de dados. Sem unit
+instalada, nada muda:
+
+```bash
+setupvibe linux service uninstall --dry-run
+```
+
+```text
+No unit setupvibe.service is installed; nothing to remove.
+```
+
+## Primeira execução
+
+Na primeira vez, você cria o único acesso da máquina em três passos, numa
+tela só. Abra um dos endereços de `service url` no navegador: sem conta, o
+serviço leva qualquer página para `/setup`.
+
+![Tela Primeira execução com o código do terminal, o PIN de seis dígitos e as permissões da API e do Docker](../images/web/primeira-execucao.png)
+
+1. **Código do terminal.** Copie o código que `service run` mostrou, ou que
+   `service status` repete na linha `Account`. O código prova que você tem
+   acesso ao terminal da máquina. Errar o código conta no limite de tentativas.
+2. **PIN de entrada.** Escolha um PIN de exatamente 6 dígitos e confirme. O
+   serviço recusa PIN fraco: seis dígitos iguais, sequências como `123456` ou
+   `654321` e PINs comuns.
+3. **Permissões.** Ligue ou deixe desligadas as duas permissões:
+   - **Habilitar a API** aceita chamadas com a chave da API em `/api/v1`. A
+     sessão do navegador funciona com ela desligada.
+   - **Habilitar o Docker** deixa o serviço abrir o socket do Docker para ler e
+     mudar contêineres, coletar as estatísticas do Docker e mostrar o módulo
+     Docker na web.
+
+**Criar conta** grava a conta, apaga o código e já abre a sessão. Uma segunda
+tentativa de criar conta recebe `409 already_configured`. Você muda as
+permissões depois em Configurações ou pelo terminal com `service settings`:
+
+```bash
+setupvibe linux service settings
+setupvibe linux service settings --docker on --dry-run
+```
+
+```text
+Service settings
+
+  API            on
+  Docker access  off
+  Docker socket  opens
+Service settings (dry run)
+
+  API            on
+  Docker access  on
+  Docker socket  opens
+
+Would change: dockerEnabled.
+```
+
+`Docker socket` diz se o socket abre para o usuário do serviço. Quando não
+abre, a web mostra a dica de adicionar o usuário ao grupo `docker` e
+reiniciar o serviço.
+
+## Entrar, trocar o PIN e recuperar o acesso
+
+Com a conta criada, você entra só com o PIN. A sessão dura até 7 dias sem uso
+e no máximo 30 dias.
+
+![Tela Entrar com os seis campos do PIN](../images/web/entrada.png)
+
+O serviço limita os erros de duas formas. Cinco PINs errados do mesmo IP em 15
+minutos levam a `429 too_many_attempts` com `Retry-After`. Vinte PINs errados
+em uma hora, de qualquer IP, travam a entrada por 15 minutos com
+`423 login_locked`.
+
+Para trocar o PIN na web, abra **Configurações**, digite o PIN atual e o novo
+duas vezes e use **Trocar PIN**. As outras sessões terminam; a sua continua.
+
+Se você esqueceu o PIN, troque-o pelo terminal da máquina com
+`service reset-pin`. O command pede o PIN novo duas vezes sem eco, ou lê uma
+linha da entrada padrão com `--pin-stdin`:
+
+```bash
+printf '%s\n' "$NOVO_PIN" | setupvibe linux service reset-pin --pin-stdin
+```
+
+```text
+✓ New PIN saved. 1 session ended. Sign in again in the web interface.
+```
+
+`reset-pin` encerra todas as sessões, destrava a entrada e zera os erros
+contados. Estatísticas, permissões, chave da API e URL do MCP ficam como
+estavam. Um PIN fraco é recusado sem mudar nada:
+
+```text
+error This PIN is too easy to guess: avoid six equal digits, runs like 123456 or 654321 and common PINs. Nothing changed. [2 USAGE]
+```
+
+Rode `reset-pin`, `api-key`, `mcp-url` e `settings` com a mesma conta que roda
+o serviço, que é root na edição Server.
+
+## A interface web
+
+A web mostra os mesmos módulos da TUI da edição, na mesma ordem e com as
+mesmas teclas. Tudo o que muda a máquina passa pelos mesmos commands
+registrados, com plano, confirmação, progresso e resultado.
+
+![Painel da web com CPU, memória, disco e rede ao vivo e o gráfico de histórico](../images/web/dashboard.png)
+
+A barra lateral numera os módulos de `1` a `9` e `0`. `Esc` volta ao Painel. No
+topo ficam a edição, o estado da conexão ao vivo, o idioma (PT ou EN), o tema
+(claro, escuro ou do sistema) e o menu da conta, com a saída.
+
+| Na web | Tecla | Na TUI | O que você faz |
+| --- | --- | --- | --- |
+| Painel | `Esc` | Início | vê CPU, memória, disco e rede ao vivo, o histórico de 6 horas ou 7 dias, o próximo passo e o resumo de cada módulo |
+| Inventário | `1` | Inventário | consulta os itens por categoria e status, instala, remove ou atualiza um item ou um lote |
+| Usuários | `2` | Usuários | confere o usuário de trabalho, abre a ficha de uma conta e cria um usuário |
+| Doctor | `3` | Doctor | lê problemas e avisos com o comando que resolve e aplica as correções seguras |
+| Logs | `4` | Logs | relê as execuções do SetupVibe e os eventos de cada uma |
+| Tailscale | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
+| Máquina | `6` | Máquina | acompanha sistema, CPU, memória, discos e rede ao vivo |
+| Sobre | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
+| Docker | `8` | Docker | lista contêineres, serviços, redes, volumes e imagens; aparece desabilitado com o acesso ao Docker desligado |
+| Configurações | `9` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP e escolhe a edição padrão |
+
+Os números seguem a ordem da edição. Na Omarchy, o módulo QEMU entra na lista
+e os números seguintes mudam.
+
+### Inventário e a tela de um item
+
+O Inventário explica cada status com o que fazer, filtra por categoria e por
+situação e marca itens para agir em lote.
+
+![Inventário da web com a legenda dos status, as categorias e a tabela de itens](../images/web/inventario.png)
+
+**Ver detalhes** abre a tela do item em `/inventory/<id>`, com o status
+explicado, o método de instalação, as versões fixada e instalada, o site e os
+botões que o status permite. **Ver o que a instalação faz** pede o plano em
+dry-run, sem mudar nada.
+
+![Tela do item sshpass com o status, o método de instalação, as versões e o botão Instalar](../images/web/inventario-item.png)
+
+### Ações, sudo e aviso de versão
+
+Uma ação na web monta primeiro o plano com `--dry-run` e mostra os passos.
+Você confirma ou cancela. Quando o plano precisa de `sudo` com senha, a web pede
+a senha do sudo uma vez, entrega ao command por um canal próprio e roda
+`sudo -k` no fim. Sem HTTPS, a web avisa antes do campo que a senha vai sem
+criptografia pela rede. A senha nunca fica gravada.
+
+Quando o binário em disco fica mais novo que o serviço em execução, a web
+mostra o aviso de reinício com o comando para reiniciar.
+
+### Configurações
+
+**Configurações** reúne o que a TUI mostra no módulo Serviço: PIN, acessos,
+chave da API, URL do MCP e a edição padrão do CLI e da TUI.
+
+![Configurações da web com a troca de PIN e os acessos da API e do Docker](../images/web/configuracoes.png)
+
+A chave e a URL aparecem por inteiro só na hora em que você as gera. Depois,
+a tela mostra só o prefixo, a criação e o último uso.
+
+## A API HTTP
+
+Com a API ligada e uma chave gerada, um script ou outro sistema lê o estado da
+máquina e pede operações por HTTP.
+
+### Gerar a chave
+
+```bash
+setupvibe linux service api-key create
+```
+
+```text
+API key
+
+<chave>
+
+This key is shown only now: keep it like a password. Send it as Authorization: Bearer <key>.
+
+Revoke it with: setupvibe linux service api-key revoke
+```
+
+A chave começa com `svk_` e aparece uma vez. Gerar outra invalida a anterior.
+`service api-key revoke` derruba a chave na hora:
+
+```bash
+setupvibe linux service api-key revoke
+```
+
+```text
+✓ API key revoked.
+```
+
+### Autenticação
+
+Toda rota de dados aceita a sessão do navegador (cookie `setupvibe_session`)
+ou a chave no cabeçalho `Authorization: Bearer <chave>`. As rotas de
+Configurações aceitam só a sessão. Os exemplos usam duas variáveis:
+
+```bash
+export SV=http://<endereço>:7373
+export SV_KEY=<chave>
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/system"
+```
+
+```text
+{"ok":true,"data":{"version":"2.0.0-dev.63","edition":"linux","os":"Debian GNU/Linux 13 (trixie)","os_version":"13","kernel":"6.12.74+deb13+1-amd64","arch":"x64","hostname":"maquina-exemplo",…}}
+```
+
+Toda resposta usa o envelope `{"ok":true,"data":…}` ou
+`{"ok":false,"error":{"code","message"}}`. As recusas mais comuns:
+
+| Situação | Resposta |
+| --- | --- |
+| sem sessão nem chave | `401 session_required` |
+| chave errada, revogada ou em outro formato | `401 invalid_key` |
+| chave certa com a API desligada | `403 api_disabled` |
+| chave numa rota só de sessão | `403 session_required` |
+| cinco chaves erradas do mesmo IP em 15 minutos | `429 too_many_attempts` com `Retry-After` |
+| antes da primeira execução | `409 setup_required` |
+| rota do Docker com o acesso desligado | `docker_disabled` |
+| mudança por sessão vinda de outra origem | `403 cross_origin` |
+
+Uma mudança feita com a sessão precisa de corpo JSON
+(`Content-Type: application/json`) e da mesma origem do serviço.
+
+### Todas as rotas de `/api/v1`
+
+A tabela vem das rotas registradas no código. `GET /api/v1/openapi.json`
+devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
+
+| Rota | Acesso | O que devolve |
+| --- | --- | --- |
+| `GET /api/v1/setup` | livre | `required: true` enquanto a conta não existe |
+| `POST /api/v1/setup` | só antes da conta | cria a conta com `setupCode`, `pin`, `apiEnabled` e `dockerEnabled` e abre a sessão |
+| `POST /api/v1/auth/login` | livre | abre a sessão com `{ "pin": "<pin>" }` e devolve `expiresAt` |
+| `POST /api/v1/auth/logout` | sessão | encerra a sessão e apaga o cookie (204) |
+| `GET /api/v1/auth/session` | livre | `authenticated`, `setupRequired`, `apiEnabled` e `dockerEnabled`, sem mudar nada |
+| `GET /api/v1/settings` | sessão | permissões, acesso ao socket do Docker, metadados da chave e da URL do MCP, sem segredo |
+| `PATCH /api/v1/settings` | sessão | liga ou desliga `apiEnabled` e `dockerEnabled` |
+| `POST /api/v1/settings/pin` | sessão | troca o PIN com `currentPin` e `newPin` e encerra as outras sessões |
+| `POST /api/v1/settings/api-key` | sessão | gera a chave e a devolve só nesta resposta (201) |
+| `DELETE /api/v1/settings/api-key` | sessão | revoga a chave (204) |
+| `GET /api/v1/settings/mcp-url` | sessão | estado da URL do MCP, sem o hash |
+| `POST /api/v1/settings/mcp-url` | sessão | gera a URL do MCP e a devolve só nesta resposta (201) |
+| `DELETE /api/v1/settings/mcp-url` | sessão | revoga a URL do MCP (204) |
+| `GET /api/v1/system` | sessão ou chave | versão, edição, sistema, kernel, arquitetura, uptime e aviso de versão |
+| `GET /api/v1/modules` | sessão ou chave | os módulos da TUI da edição, em ordem, cada um com a rota de leitura |
+| `GET /api/v1/overview` | sessão ou chave | o resumo de cada módulo e o próximo passo, como no Início da TUI |
+| `GET /api/v1/inventory` | sessão ou chave | categorias e itens com status e versões |
+| `GET /api/v1/doctor` | sessão ou chave | os achados do Doctor |
+| `GET /api/v1/tailscale` | sessão ou chave | cliente local do Tailscale: esta máquina, tailnet, pares e serve |
+| `GET /api/v1/tailscale/netcheck` | sessão ou chave | teste de rede do Tailscale; `null` sem cliente rodando |
+| `GET /api/v1/machine` | sessão ou chave | fatos da máquina e a última leitura ao vivo |
+| `GET /api/v1/users` | sessão ou chave | contas e checklist do módulo Usuários |
+| `GET /api/v1/users/:name` | sessão ou chave | ficha de uma conta: grupos, pasta, shell, regras de sudo e datas da senha |
+| `GET /api/v1/logs` | sessão ou chave | execuções, da mais nova para a mais antiga, e os eventos de uma delas |
+| `GET /api/v1/qemu` | sessão ou chave | VMs do QEMU, mídias e conferência do host; só na Omarchy |
+| `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
+| `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `from`, `to` e `step`, em pontos com média, mínimo e máximo |
+| `GET /api/v1/disks` | sessão ou chave | pontos de montagem com tamanho, uso e taxas de leitura e escrita |
+| `GET /api/v1/directories` | sessão ou chave | último tamanho medido de cada pasta de `service.directories` |
+| `GET /api/v1/docker/info` | sessão ou chave | versão do Docker Engine, contagens e uso de disco |
+| `GET /api/v1/docker/containers` | sessão ou chave | contêineres com estado, portas e o último uso de CPU e memória |
+| `GET /api/v1/docker/services` | sessão ou chave | serviços do Swarm; vazio fora de um manager |
+| `GET /api/v1/docker/networks` | sessão ou chave | redes com driver, escopo e contêineres |
+| `GET /api/v1/docker/volumes` | sessão ou chave | volumes com o último tamanho medido |
+| `GET /api/v1/docker/images` | sessão ou chave | imagens com tags e tamanho |
+| `POST /api/v1/operations` | sessão ou chave | planeja uma operação do catálogo ou executa um plano confirmado |
+| `GET /api/v1/operations` | sessão ou chave | as 50 operações mais novas, sem eventos |
+| `GET /api/v1/operations/:id` | sessão ou chave | uma operação com os eventos |
+| `DELETE /api/v1/operations/:id` | sessão ou chave | cancela a operação em andamento com SIGINT |
+| `GET /api/v1/events` | sessão ou chave | eventos por SSE dos tópicos pedidos |
+| `GET /api/v1/live` | sessão ou chave | WebSocket com os mesmos tópicos |
+| `GET /api/v1/openapi.json` | sessão ou chave | o documento OpenAPI 3.1 das rotas da edição |
+
+As rotas do Docker só respondem com o acesso ao Docker ligado. Fora de
+`/api/v1`, `GET /healthz` responde `{"ok":true,"data":{"status":"ok"}}` sem
+autenticação e sem versão, edição ou nome da máquina.
+
+### Exemplos `curl`
+
+Leituras com a chave seguem o mesmo formato. Troque o caminho:
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/modules"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/overview"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/inventory"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/doctor"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/tailscale"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/tailscale/netcheck"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/machine"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/users"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/users/ana"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/logs"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/qemu"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/live"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/disks"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/directories"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/docker/info"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/docker/containers"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/docker/services"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/docker/networks"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/docker/volumes"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/docker/images"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/openapi.json"
+```
+
+Na máquina do ensaio, fora da Omarchy, `/api/v1/qemu` respondeu
+`{"ok":false,"error":{"code":"not_found","message":"Not found."}}`, e as rotas
+do Docker, com o acesso desligado:
+
+```text
+{"ok":false,"error":{"code":"docker_disabled","message":"Docker access is off; turn it on in the service settings."}}
+```
+
+As rotas de sessão usam um arquivo de cookies. Entre com o PIN e reaproveite
+o cookie nas chamadas seguintes:
+
+```bash
+curl -s -c sv.cookies -H "Content-Type: application/json" -d '{"pin":"<pin>"}' "$SV/api/v1/auth/login"
+curl -s -b sv.cookies "$SV/api/v1/auth/session"
+curl -s -b sv.cookies "$SV/api/v1/settings"
+curl -s -b sv.cookies -X PATCH -H "Content-Type: application/json" -d '{"dockerEnabled":false}' "$SV/api/v1/settings"
+curl -s -b sv.cookies -H "Content-Type: application/json" -d '{"currentPin":"<pin>","newPin":"<novo-pin>"}' "$SV/api/v1/settings/pin"
+curl -s -b sv.cookies -X POST -H "Content-Type: application/json" -d '{}' "$SV/api/v1/settings/api-key"
+curl -s -b sv.cookies -X DELETE "$SV/api/v1/settings/api-key"
+curl -s -b sv.cookies "$SV/api/v1/settings/mcp-url"
+curl -s -b sv.cookies -X POST -H "Content-Type: application/json" -d '{}' "$SV/api/v1/settings/mcp-url"
+curl -s -b sv.cookies -X DELETE "$SV/api/v1/settings/mcp-url"
+curl -s -b sv.cookies -X POST -H "Content-Type: application/json" -d '{}' "$SV/api/v1/auth/logout"
+```
+
+```text
+{"ok":true,"data":{"expiresAt":"2027-01-06T19:14:49.000Z"}}
+{"ok":true,"data":{"authenticated":true,"setupRequired":false,"apiEnabled":true,"dockerEnabled":false}}
+```
+
+`POST /api/v1/setup` é a chamada que a tela Primeira execução faz. Depois da
+conta criada, ela recebe:
+
+```bash
+curl -s -H "Content-Type: application/json" -d '{"setupCode":"<código>","pin":"<pin>","apiEnabled":true,"dockerEnabled":false}' "$SV/api/v1/setup"
+```
+
+```text
+{"ok":false,"error":{"code":"already_configured","message":"The account already exists. Sign in instead."}}
+```
+
+### Operações
+
+Mudanças na máquina só passam por `POST /api/v1/operations`, e só os commands
+que a web também executa, os da tabela de paridade entre a TUI e a web. Um
+command fora dela recebe `403 command_not_allowed`. A operação tem dois passos:
+
+1. Sem `confirm`, o serviço monta o plano com `--dry-run --json` e devolve o
+   `id` do plano, válido por 10 minutos.
+2. Com `confirm: true` e o `plan_id` desse plano, ele executa (202). Só uma
+   operação roda por vez; outra recebe `409 locked`.
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" -H "Content-Type: application/json" -d '{"command":["install"],"args":["sshpass"]}' "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/operations"
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/operations/<id>"
+curl -s -H "Authorization: Bearer $SV_KEY" -X DELETE "$SV/api/v1/operations/<id>"
+```
+
+No ensaio, a pasta de dados nova ainda não tinha passado pelo `init`, e o plano
+voltou com a recusa do próprio command:
+
+```text
+{"ok":true,"data":{"id":"<id>","status":"failed","plan":null,"result":{"ok":false,"command":"setupvibe install","error":{"code":3,"name":"CONFIG","message":"✗ init has not been completed. Run: setupvibe linux init"},"data":{"init":false}},"expires_at":"2026-12-07T19:22:00.376Z"}}
+```
+
+A senha de `user create` vai em `stdin_secret`, só com sessão, direto para a
+entrada padrão do command. O serviço nunca grava essa senha.
+
+### Tempo real
+
+Quatro tópicos saem ao vivo: `stats` (uma leitura a cada 2 segundos),
+`docker` (a cada ciclo do coletor, com o acesso ao Docker ligado),
+`operations` (cada evento de uma operação) e `overview` (o resumo dos
+módulos). Você assina por SSE:
+
+```bash
+curl -sN -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/events?topics=stats"
+```
+
+```text
+retry: 5000
+
+event: stats
+data: {"topic":"stats","channel":"stats","at":"2026-12-07T19:11:56.471Z","data":{"cpu":20,"per_core":[38,21,18,15,15,23,11,21],…}}
+```
+
+Ou pelo WebSocket `/api/v1/live`, enviando
+`{"type":"subscribe","topics":["stats"]}` depois de conectar. Cada mensagem
+traz `topic`, `at` e `data`. O serviço atende até 32 clientes ao vivo e confere
+a credencial de cada um a cada 5 segundos: uma sessão encerrada ou uma chave
+revogada fecha a conexão.
+
+### Estatísticas de 7 dias
+
+A cada minuto, o coletor grava em `service.db` uma amostra de CPU, carga,
+memória, swap, uso de cada disco real e tráfego de cada interface de rede. Com
+o acesso ao Docker ligado, grava também o estado do Docker e o uso de CPU e
+memória de cada contêiner. A cada 10 minutos, mede o tamanho dos volumes, das
+imagens e do cache do Docker e das pastas da chave `service.directories`. O
+que passa de 7 dias é apagado sozinho.
+
+`GET /api/v1/stats/history` lê uma métrica: `cpu`, `load1`, `load5`, `load15`,
+`mem_used`, `swap_used`, ou uma por item com `:<item>`, como `disk_used:/`,
+`net_rx:ens18`, `net_tx:ens18`, `container_cpu:<nome>` e
+`container_mem:<nome>`. `from` e `to` aceitam ISO 8601 ou milissegundos, e
+`step` agrupa os pontos em segundos, no mínimo 60.
+
+```bash
+curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/history?metric=cpu&step=60"
+```
+
+```text
+{"ok":true,"data":{"metric":"cpu","step":60,"from":"2026-12-07T18:11:51.000Z","to":"2026-12-07T19:11:51.000Z","points":[{"at":"2026-12-07T19:09:51.000Z","avg":23,"min":23,"max":23},{"at":"2026-12-07T19:10:51.000Z","avg":23,"min":23,"max":23}]}}
+```
+
+Para medir pastas, grave a lista com caminhos absolutos separados por vírgula:
+
+```bash
+setupvibe linux config set service.directories /srv/app,/var/backups
+```
+
+## MCP por HTTP
+
+Com o MCP por HTTP, um agente em outra máquina usa as mesmas tools do
+[MCP por stdio](08-agentes-e-mcp.md), mais as de estatística e de Docker, sem
+SSH. O endereço é `POST /mcp/<hash>` na porta do serviço.
+
+### Gerar, ver e revogar a URL
+
+```bash
+setupvibe linux service mcp-url --rotate
+```
+
+```text
+MCP over HTTP
+
+http://<endereço>:7373/mcp/<hash>
+
+This URL is shown only now and gives control of this machine: keep it like a password. Configure it in the MCP client as an HTTP server.
+
+Revoke it with: setupvibe linux service mcp-url --revoke
+```
+
+O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o
+SHA-256 dele. Sem option, `mcp-url` mostra o estado sem o hash:
+
+```bash
+setupvibe linux service mcp-url
+```
+
+```text
+MCP over HTTP
+
+  MCP over HTTP  on
+  Prefix         <prefixo>
+  Generated      2026-12-07T19:11:43.456Z
+  Last used      never
+```
+
+Girar com `--rotate` de novo derruba a URL anterior na hora. `--revoke`
+desliga o MCP por HTTP; todo endereço `/mcp/` responde 404 até você gerar
+outro:
+
+```bash
+setupvibe linux service mcp-url --revoke
+```
+
+```text
+✓ MCP URL revoked; the MCP over HTTP is off.
+```
+
+A URL usa o endereço das chaves do serviço. Gerada na web, ela usa o endereço
+que o navegador abriu.
+
+### Configurar o cliente
+
+No cliente MCP, cadastre a URL como servidor HTTP:
+
+```json
+{ "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<endereço>:7373/mcp/<hash>" } } }
+```
+
+Para conferir o que a conexão oferece sem subir nada, liste as tools do MCP
+por HTTP:
+
+```bash
+setupvibe linux mcp --list --http
+```
+
+No ensaio, com o acesso ao Docker desligado, a conexão registrou 24 tools: as
+20 da edição Linux e `stats_live`, `stats_history`, `disks` e `directories`.
+Com o acesso ao Docker ligado, entram `docker_info`, `docker_containers`,
+`docker_services`, `docker_networks`, `docker_volumes` e `docker_images`.
+
+### Diferença para o MCP por stdio
+
+| | MCP por stdio | MCP por HTTP |
+| --- | --- | --- |
+| Como começa | o cliente roda `setupvibe <edição> mcp` | o cliente chama a URL do serviço |
+| Onde o agente roda | na mesma máquina, ou por SSH | em qualquer máquina que alcance o serviço |
+| Credencial | a conta que roda o processo | o hash da URL |
+| Tools | as da edição | as da edição, mais estatísticas e, com o acesso ligado, Docker |
+| Escritas | dry run por padrão, como no CLI | as mesmas regras, uma operação por vez com as da API |
+
+O MCP por HTTP aceita só `POST`; outros métodos recebem 405. Um hash errado,
+revogado ou ausente recebe 404, e cinco erros do mesmo IP em 15 minutos levam
+a 429. Um `Origin` de outro host recebe 403, para uma página web não usar uma
+URL vazada pelo navegador.
+
+## Segurança
+
+O serviço não tem TLS próprio. A sessão, o PIN, a chave e o hash vão em texto
+pela rede se você abrir o serviço por HTTP numa rede que não controla.
+
+- **Use o Tailscale.** O endereço marcado `Tailscale` em `service url` já vai
+  cifrado pela tailnet. É o caminho recomendado para uma VPS.
+- **Ou use um proxy com HTTPS** na frente do serviço. Atrás de um proxy local,
+  o serviço lê `X-Forwarded-Host` e `X-Forwarded-Proto` para montar a URL do
+  MCP.
+- **Ou deixe só local** com `setupvibe linux config set service.host 127.0.0.1`
+  e acesse por um túnel SSH.
+
+O que cada permissão libera:
+
+| Permissão | Ligada | Desligada |
+| --- | --- | --- |
+| API | a chave `svk_` lê os dados e pede operações em `/api/v1` | só a sessão do navegador usa a API; a chave recebe `403 api_disabled` |
+| Docker | o serviço abre o socket do Docker para ler e mudar contêineres, coletar estatísticas do Docker e atender as tools de Docker do MCP | nada abre o socket; o módulo Docker fica desabilitado e as rotas recebem `docker_disabled` |
+
+Quem tem a chave da API ou a URL do MCP pode pedir operações que mudam a
+máquina. Guarde as duas como senha e revogue na hora em que vazarem.
+
+Onde ficam os arquivos, todos com modo 0600 numa pasta 0700:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `~/.setupvibe/service.db` | conta, sessões, permissões, chave e URL do MCP só como resumo SHA-256, estatísticas de 7 dias e operações |
+| `~/.setupvibe/service.lock` | o PID do serviço em execução |
+| `~/.setupvibe/logs/service.log` | uma linha JSON por evento; gira aos 10 MiB e guarda 3 arquivos |
+
+Na edição Server, a pasta é a de root. Com a unit instalada, o mesmo log sai
+também no journald da unit `setupvibe.service`. O log nunca grava PIN, chave,
+hash, senha de sudo nem os argumentos das tools; o caminho do MCP aparece como
+`/mcp/***`.
+
+O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apague
+`service.db` à mão. A conta, as chaves e a URL do MCP vão junto.
+
+## Problemas comuns
+
+| Sintoma | Causa | O que fazer |
+| --- | --- | --- |
+| `service run` sai com 30 `LOCKED` | outro serviço segura `service.lock` | pare o outro processo ou a unit; a mensagem traz o PID |
+| `service run` sai com 5 `NETWORK_OR_API` | a porta está ocupada ou o endereço não existe na máquina | escolha outra porta com `--port` ou `service.port` |
+| `service run` sai com 3 `CONFIG` | chave `service.*` inválida ou `service.db` mais novo que o binário | corrija a chave ou atualize o binário |
+| `service install` sai com 13 `SUDO_PASSWORD` | o sudo pede senha sem terminal | rode num terminal interativo ou como root |
+| não lembro o código da primeira execução | o código só aparece no terminal | rode `service status` e copie a linha `Account` |
+| esqueci o PIN | o PIN não é recuperável | rode `service reset-pin` no terminal da máquina |
+| a entrada responde 423 `login_locked` | vinte PINs errados em uma hora | espere 15 minutos ou rode `service reset-pin` |
+| `curl` com a chave recebe `403 api_disabled` | a API está desligada | `service settings --api on` |
+| o módulo Docker aparece desabilitado | o acesso ao Docker está desligado | `service settings --docker on`; confira `Docker socket` |
+| `Docker socket` não abre | o usuário do serviço não está no grupo `docker` | `sudo usermod -aG docker <usuário>` e reinicie o serviço |
+| o cliente MCP recebe 404 | a URL foi girada ou revogada | gere outra com `service mcp-url --rotate` |
+| `service url` mostra a porta errada | o serviço subiu com `--port`, e `url` lê as chaves | grave `service.port` com `config set` |
+| o gráfico de histórico está vazio | o serviço acabou de subir | a primeira leitura chega em até 1 minuto |
+
+## Próximo passo
+
+O capítulo [Windows e WSL](09-windows-e-wsl.md) mostra o que muda quando o
+alvo é o Windows nativo e como o WSL entra nessa história.
