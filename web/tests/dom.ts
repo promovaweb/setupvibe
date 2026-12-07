@@ -31,3 +31,9 @@ if (!GlobalRegistrator.isRegistered) {
   GlobalRegistrator.register({ url: `${TEST_ORIGIN}/`, width: 1440, height: 900 });
   for (const [name, value] of native) scope[name] = value;
 }
+
+// happy-dom plays Web Animations but rejects their `finished` promise when a
+// test tears the tree down, and the rejection surfaces inside the motion
+// library, out of reach. The screens already take their final state at once
+// without `Element.animate` (spec 0041), so the tests run them that way.
+if (typeof Element !== "undefined") Reflect.deleteProperty(Element.prototype, "animate");

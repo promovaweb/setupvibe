@@ -4,6 +4,18 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.61] - 2026-12-07
+
+### Alterado
+
+- Telas de entrada (spec 0041, etapa 5 de 7), com microinterações do formulário:
+  - **PIN:** cada dígito entra com um pequeno salto; as seis caixas respondem quando o PIN se completa e tremem quando o PIN está errado.
+  - **Botão:** mostra os estados de envio e de sucesso, com o visto por 450 ms antes de seguir.
+  - **Permissões:** cada uma tem ícone, e o interruptor mostra um visto quando ligado.
+  - **Passos e foco:** o trilho dos passos da primeira execução enche conforme o preenchimento, e o foco ganha brilho.
+  - Tudo fica parado em movimento reduzido.
+- Biblioteca `motion` (versão mínima, `motion/react-mini`) embutida, com o `bun.lock` que faltava na v2.0.0-dev.60.
+
 ## [v2.0.0-dev.60] - 2026-12-07
 
 ### Alterado

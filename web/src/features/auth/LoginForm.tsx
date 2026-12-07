@@ -15,6 +15,7 @@ import { PinInput } from "../../components/auth/PinInput.tsx";
 import { ApiError, api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { pinError } from "../../lib/validate.ts";
+import { settle } from "./settle.ts";
 
 type Hold = "throttled" | "locked";
 
@@ -37,6 +38,8 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
   const [hold, setHold] = useState<Hold>();
   const [wait, setWait] = useState(0);
   const [asked, setAsked] = useState(0);
+  const [refused, setRefused] = useState(0);
+  const [done, setDone] = useState(false);
   const pinRef = useRef<HTMLInputElement>(null);
   const sending = useRef(false);
 
@@ -67,6 +70,10 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
     try {
       await api.login({ pin: value });
       setPin("");
+      // The button shows its check for a moment before the screen moves on (spec 0041, FR-004).
+      setBusy(false);
+      setDone(true);
+      await settle();
       onSignedIn();
     } catch (caught) {
       setPin("");
@@ -77,7 +84,10 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
         setAsked(seconds);
         setWait(seconds);
       } else {
-        setError(caught instanceof ApiError && (caught.status === 401 || caught.status === 400) ? "invalid" : "failed");
+        const wrong = caught instanceof ApiError && (caught.status === 401 || caught.status === 400);
+        setError(wrong ? "invalid" : "failed");
+        // A refused PIN shakes the boxes once (spec 0041, FR-004).
+        if (wrong) setRefused((count) => count + 1);
         requestAnimationFrame(() => pinRef.current?.focus());
       }
     } finally {
@@ -104,7 +114,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <PinInput label={t("form.pin")} name="pin" value={pin} onChange={setPin} onComplete={(value) => void send(value)} autoComplete="current-password" disabled={held} reserve={false} inputRef={pinRef} />
+      <PinInput label={t("form.pin")} name="pin" value={pin} onChange={setPin} onComplete={(value) => void send(value)} autoComplete="current-password" disabled={held} reserve={false} inputRef={pinRef} shake={refused} />
       {message ? (
         <div className="-mt-1 flex flex-col gap-2 text-sm">
           <p role="alert" className={held ? "text-ink" : "text-error"}>
@@ -123,7 +133,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
           ) : null}
         </div>
       ) : null}
-      <Button type="submit" variant="primary" size="lg" busy={busy} disabled={held} className="mt-1">
+      <Button type="submit" variant="primary" size="lg" busy={busy} success={done} disabled={held} className="mt-1">
         {busy ? t("form.sending") : t("login.submit")}
       </Button>
       {/* On phones the brand panel is a band without the terminal: the way back from a forgotten PIN stays in view here. */}

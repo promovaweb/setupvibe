@@ -16,8 +16,13 @@
  * the sixth digit calls `onComplete` once (the login sends itself there).
  * `inputMode="numeric"` and `pattern="[0-9]*"` open the number pad on
  * phones; the pattern accepts any text, so the digits are kept here.
+ *
+ * Spec 0041 (FR-004): each digit enters its box with a pop, the six boxes
+ * answer together when the PIN is complete (`data-complete`) and a refused
+ * attempt shakes the row once: a new `shake` value remounts the row, which
+ * plays the `pin-shake` animation. Both stop under reduced motion.
  */
-import { useState, type Ref } from "react";
+import { useState, type CSSProperties, type Ref } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Field } from "../ui/field.tsx";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "../ui/input-otp.tsx";
@@ -39,9 +44,11 @@ export interface PinInputProps {
   /** Keep the empty line of help and error under the slots (default true). */
   reserve?: boolean;
   inputRef?: Ref<HTMLInputElement>;
+  /** Count of refused attempts: each new value shakes the boxes once (spec 0041, FR-004). */
+  shake?: number;
 }
 
-export function PinInput({ label, name, value, onChange, autoComplete, onComplete, help, error, disabled, reserve, inputRef }: PinInputProps) {
+export function PinInput({ label, name, value, onChange, autoComplete, onComplete, help, error, disabled, reserve, inputRef, shake = 0 }: PinInputProps) {
   const { t } = useI18n();
   const [shown, setShown] = useState(false);
 
@@ -81,9 +88,16 @@ export function PinInput({ label, name, value, onChange, autoComplete, onComplet
           }}
           containerClassName="w-full"
         >
-          <InputOTPGroup aria-hidden="true" className="w-full justify-between">
+          <InputOTPGroup
+            key={shake}
+            aria-hidden="true"
+            data-pin-group=""
+            data-complete={value.length === PIN_LENGTH ? "" : undefined}
+            data-shake={shake ? "1" : undefined}
+            className={`w-full justify-between ${shake ? "pin-shake" : ""}`}
+          >
             {Array.from({ length: PIN_LENGTH }, (_, index) => (
-              <InputOTPSlot key={index} index={index} mask={!shown} invalid={Boolean(error)} data-box="" />
+              <InputOTPSlot key={index} index={index} mask={!shown} invalid={Boolean(error)} data-box="" style={{ "--i": index } as CSSProperties} />
             ))}
           </InputOTPGroup>
         </InputOTP>

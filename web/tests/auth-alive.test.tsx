@@ -160,7 +160,7 @@ test("AC-008: the whole command is in the page from the start and the typing is 
 });
 
 // SPECSFY: SPEC-0041 AC-009 US-001 FR-004 NFR-001
-test.todo("AC-009: each PIN box takes its digit with a pop and the six boxes answer together when the PIN is complete", async () => {
+test("AC-009: each PIN box takes its digit with a pop and the six boxes answer together when the PIN is complete", async () => {
   const { ui } = await openLogin();
   const field = ui.getByLabelText("PIN de 6 dígitos");
   type(field, "482");
@@ -173,32 +173,30 @@ test.todo("AC-009: each PIN box takes its digit with a pop and the six boxes ans
 });
 
 // SPECSFY: SPEC-0041 AC-010 US-001 US-002 FR-004
-test.todo("AC-010: a wrong PIN shakes the boxes, and the button shows busy and then success", async () => {
+test("AC-010: a wrong PIN shakes the boxes, and the button shows busy and then success", async () => {
   const { ui } = await openLogin();
   type(ui.getByLabelText("PIN de 6 dígitos"), "111222");
   await ui.findByRole("alert");
   expect(document.querySelector("[data-pin-group]")!.getAttribute("data-shake")).toBe("1");
 
-  // `success` arrives with stage 5 of the spec; until then the prop is typed loosely.
-  const done = { success: true } as Record<string, unknown>;
   const view = render(
     <div>
       <Button variant="primary" busy>
         Entrar
       </Button>
-      <Button variant="primary" {...done}>
+      <Button variant="primary" success>
         Entrar
       </Button>
     </div>,
   );
-  const [busy, ok] = view.getAllByRole("button");
+  const [busy, ok] = view.container.querySelectorAll("button");
   expect(busy!.getAttribute("data-state")).toBe("busy");
   expect(ok!.getAttribute("data-state")).toBe("success");
   expect(ok!.querySelector("[data-slot='success']")).not.toBeNull();
 });
 
 // SPECSFY: SPEC-0041 AC-011 US-002 FR-004
-test.todo("AC-011: each access row shows its icon and a check in the thumb when on, and the step rail fills with the valid steps", async () => {
+test("AC-011: each access row shows its icon and a check in the thumb when on, and the step rail fills with the valid steps", async () => {
   const { ui } = await openSetup();
   const rows = document.querySelectorAll("[data-slot='switch-row']");
   for (const row of rows) expect(row.querySelector("[data-slot='switch-icon'] svg")).not.toBeNull();
@@ -277,7 +275,7 @@ test("AC-015: the panel keeps the 2fr/3fr split and the map is the only part tha
 });
 
 // SPECSFY: SPEC-0041 AC-016 US-001 US-002 NFR-002 FR-004
-test.todo("AC-016: the motion library joins the project and mounts no style element and no outside address", async () => {
+test("AC-016: the motion library joins the project and mounts no style element and no outside address", async () => {
   expect(pkg.dependencies.motion).toBeDefined();
   const { ui } = await openSetup();
   type(ui.getByLabelText("PIN de 6 dígitos"), PIN);

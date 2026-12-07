@@ -409,6 +409,59 @@
     sv-type calc(var(--term-start) + var(--c) * 42ms) linear both,
     sv-caret 1.1s steps(1) calc(var(--term-start) + var(--c) * 42ms) infinite;
 }
+/*
+ * Micro-interactions of the form (spec 0041, FR-004). A digit, a dot, the
+ * check of a switch or of a button enters with a short pop; the six PIN boxes
+ * answer together once the PIN is complete, one after the other by 40 ms; a
+ * refused PIN shakes the row once. The field in focus gets a soft glow of the
+ * focus colour around its outline. Transform and opacity only; all of it stops
+ * under reduced motion.
+ */
+.pin-pop {
+  animation: sv-pop var(--dur-micro) var(--ease-out) both;
+}
+@keyframes sv-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+[data-pin-group][data-complete] [data-box] {
+  animation: sv-box 420ms var(--ease-out) calc(var(--i) * 40ms) both;
+}
+@keyframes sv-box {
+  40% {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.pin-shake {
+  animation: sv-shake 360ms var(--ease-in-out);
+}
+@keyframes sv-shake {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+[data-auth-screen] input:focus-visible,
+[data-auth-screen] [data-box][data-active] {
+  box-shadow: 0 0 0 4px var(--color-glow);
+}
 /* Signal line beside the name: the trace slides left by its own width, without a seam. */
 .signal-trace {
   fill: none;
@@ -497,6 +550,12 @@
   .map-node-mark::after,
   .map-hub-mark::after,
   .signal-line {
+    animation: none;
+  }
+  /* Digits and checks appear in place; the PIN row neither jumps nor shakes. */
+  .pin-pop,
+  .pin-shake,
+  [data-pin-group][data-complete] [data-box] {
     animation: none;
   }
   /* The whole command is there at once, and the cursor stands still. */

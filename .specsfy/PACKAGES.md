@@ -14,6 +14,7 @@
 | npm | produção | clsx | ^2.1.1 | A tiny (239B) utility for constructing className strings conditionally. | lukeed/clsx |
 | npm | produção | input-otp | ^1.5.0 | One-time password input component for React. | https://github.com/guilhermerodz/input-otp |
 | npm | produção | lucide-react | ^1.88.0 | A Lucide icon library package for React applications. | https://github.com/lucide-icons/lucide |
+| npm | produção | motion | ^15.0.1 | An animation library for JavaScript and React. | https://github.com/motiondivision/motion |
 | npm | produção | qrcode-generator | ^2.0.4 | QR Code Generator implementation in JavaScript. | https://github.com/kazuhikoarase/qrcode-generator |
 | npm | produção | radix-ui | ^1.8.3 | Finalidade não descrita nos metadados locais. | https://github.com/radix-ui/primitives |
 | npm | produção | react | 19 | React is a JavaScript library for building user interfaces. | https://github.com/react/react |
@@ -43,5 +44,9 @@
 - `input-otp` (spec 0040): campo de PIN de seis dígitos da primitive
   `InputOTP`. O `<style>` que ele criaria fica recusado pela CSP: a primitive
   marca as regras como presentes e elas vivem em `web/src/styles/app.css`.
+- `motion` (spec 0041): só a entrada `motion/react-mini` (`useAnimate` sobre
+  Web Animations), usada pelo trilho dos passos do `/setup`. Não cria
+  `<style>` nem carrega endereço de fora; sem Web Animations ou com movimento
+  reduzido, o estado final entra de uma vez.
 - `docs/` guarda os manuais do produto e não recebe a projeção do
   documentator; só este arquivo é reconstruído pelo `specsfy docs build`.

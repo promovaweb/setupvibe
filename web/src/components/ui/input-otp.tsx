@@ -68,7 +68,12 @@ export function InputOTPSlot({ index, mask, invalid, className, ...props }: Comp
       )}
       {...props}
     >
-      {char ? mask ? <span className="size-2 rounded-full bg-ink" /> : char : null}
+      {/* The digit or its dot enters with a short pop (spec 0041, FR-004; still under reduced motion). */}
+      {char ? (
+        <span data-pin-fill="" className="pin-pop flex items-center justify-center">
+          {mask ? <span className="size-2 rounded-full bg-ink" /> : char}
+        </span>
+      ) : null}
       {hasFakeCaret ? (
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <span className="pin-caret h-4 w-px bg-ink" />

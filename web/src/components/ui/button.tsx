@@ -12,7 +12,7 @@
  */
 import type { ButtonHTMLAttributes } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 import { cn } from "../../lib/cn.ts";
 
@@ -39,11 +39,13 @@ export const buttonVariants = cva(
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   /** True while the request of this button is in flight. */
   busy?: boolean;
+  /** True once the request succeeded, while the screen moves on: a check pops in (spec 0041, FR-004). */
+  success?: boolean;
   /** Renders the only child with the button classes, as the shadcn/ui `asChild`. */
   asChild?: boolean;
 }
 
-export function Button({ className, variant, size, busy, disabled, asChild, type = "button", children, ...props }: ButtonProps) {
+export function Button({ className, variant, size, busy, success, disabled, asChild, type = "button", children, ...props }: ButtonProps) {
   const classes = cn(buttonVariants({ variant, size }), className);
   if (asChild) {
     return (
@@ -53,8 +55,9 @@ export function Button({ className, variant, size, busy, disabled, asChild, type
     );
   }
   return (
-    <button data-slot="button" type={type} className={classes} aria-busy={busy || undefined} disabled={disabled || busy} {...props}>
+    <button data-slot="button" data-state={busy ? "busy" : success ? "success" : undefined} type={type} className={classes} aria-busy={busy || undefined} disabled={disabled || busy} {...props}>
       {busy ? <LoaderCircle data-slot="spinner" size={16} aria-hidden="true" className="spinner" /> : null}
+      {success && !busy ? <Check data-slot="success" size={16} strokeWidth={2.5} aria-hidden="true" className="pin-pop" /> : null}
       {children}
     </button>
   );
