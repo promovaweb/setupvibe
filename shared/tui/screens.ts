@@ -273,6 +273,12 @@ export const inventoryScreen: Screen = (() => {
   let legend = false;
   /** Scrolls the open legend; set by mount. */
   let scrollLegend = (_delta: number) => {};
+  /** The selected item shown as a screen in place of the list (Enter opens it, Esc closes it, spec 0042 AC-014). */
+  let itemOpen = false;
+  /** Scrolls the open item; set by mount. */
+  let scrollItem = (_delta: number) => {};
+  /** Redraws the key bar when the item screen opens or closes; set by mount. */
+  let keysChanged = () => {};
   /** Rows of a category that pass the filter. */
   const shown = (c: InventoryCategory | undefined): InventoryRow[] => (c ? c.rows.filter((r) => passesFilter(r, filter)) : []);
 
@@ -365,6 +371,12 @@ export const inventoryScreen: Screen = (() => {
     },
     description: "What SetupVibe installs on this machine, at pinned versions: e explains the statuses",
     get keys() {
+      // On the item screen the bar leads back to the list and keeps the actions of the item.
+      if (itemOpen) {
+        const r = shown(categories[cat])[row];
+        const verbs = r ? actionsFor(r.status) : [];
+        return [{ key: "esc", action: tr("key.backToList"), press: "escape" }, { key: "j/k", action: tr("key.scroll"), press: "j" }, ...verbs.map((verb) => ({ key: VERB_KEY[verb], action: tr(`key.${verb}` as TextKey), press: VERB_KEY[verb] }))];
+      }
       return [
         { key: "c", action: tr("inv.categories").toLowerCase(), press: "c" },
         { key: "f", action: tr("inv.tools").toLowerCase(), press: "f" },
@@ -379,7 +391,8 @@ export const inventoryScreen: Screen = (() => {
         { key: "U", action: tr("key.update"), press: "U" },
       ];
     },
-    mount: ({ renderer, theme }) => {
+    mount: ({ renderer, theme, refreshKeys }) => {
+      keysChanged = refreshKeys ?? (() => {});
       // Each mount is a new session: no marks, plan or message from a previous one.
       marked.clear();
       pending = undefined;
@@ -391,6 +404,7 @@ export const inventoryScreen: Screen = (() => {
       focus = "items";
       filter = "all";
       legend = false;
+      itemOpen = false;
       progress = undefined;
       load();
       const short = renderer.height < 32;
@@ -471,13 +485,29 @@ export const inventoryScreen: Screen = (() => {
       legendBox.visible = false;
       right.add(legendBox);
       scrollLegend = (delta) => legendBox.scrollBy(delta);
+      // The item screen takes the place of the list too: everything about the item, then its buttons.
+      const itemBox = scrollBox(renderer, theme);
+      itemBox.visible = false;
+      const itemText = new TextRenderable(renderer, { content: "", wrapMode: "word", flexShrink: 0 });
+      const itemActions = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 1, flexShrink: 0, marginTop: 1 });
+      itemBox.add(itemText);
+      itemBox.add(itemActions);
+      right.add(itemBox);
+      scrollItem = (delta) => itemBox.scrollBy(delta);
+      let itemDrawn = "";
+      const setItemActions = (verbs: InventoryVerb[]) => {
+        if (verbs.join() === itemDrawn) return;
+        itemDrawn = verbs.join();
+        for (const child of itemActions.getChildren()) itemActions.remove(child);
+        verbs.forEach((verb, i) => itemActions.add(button(renderer, theme, `${VERB_KEY[verb]}  ${tr(`btn.${verb}` as TextKey)}`, i === 0 ? theme.keyBackground : theme.border, () => run(verb))));
+      };
       top.add(left);
       top.add(right);
 
       // Tall terminals give the detail room for the status and method sentences.
       const detail = panel(renderer, theme, { title: tr("inv.details"), height: short ? 7 : renderer.height >= 40 ? 12 : 10 });
-      const detailBody = new BoxRenderable(renderer, { flexDirection: "row", gap: 3, flexGrow: 1, paddingTop: short ? 0 : 1 });
-      const detailLeft = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, flexShrink: 1, minWidth: 0 });
+      const detailBody = new BoxRenderable(renderer, { flexDirection: "row", gap: short ? 2 : 3, flexGrow: 1, paddingTop: short ? 0 : 1 });
+      const detailLeft = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, flexShrink: 1, minWidth: 0, overflow: "hidden" });
       const detailTitle = line(renderer, theme, { bold: true, height: 1 });
       const detailText = line(renderer, theme, { wrap: true });
       detailLeft.add(detailTitle);
@@ -489,18 +519,31 @@ export const inventoryScreen: Screen = (() => {
         detailText.minHeight = 0;
         detailText.overflow = "hidden";
       }
-      const factsBox = new BoxRenderable(renderer, { width: Math.min(54, Math.floor(renderer.width * 0.45)), flexShrink: 0, flexDirection: "column" });
+      const factsBox = new BoxRenderable(renderer, { width: renderer.width < 100 ? Math.min(31, Math.floor(renderer.width * 0.4)) : Math.min(54, Math.floor(renderer.width * 0.45)), flexShrink: 0, flexDirection: "column" });
       // On short terminals each fact keeps one line, so a long path cannot push into the counts below.
       const detailFacts = line(renderer, theme, { wrap: !short });
       factsBox.add(detailFacts);
-      const actions = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 1, flexShrink: 0, marginTop: short ? 0 : 1 });
+      const actions = new BoxRenderable(renderer, { flexDirection: "row", gap: renderer.width < 100 ? 1 : 2, height: 1, flexShrink: 0, marginTop: short ? 0 : 1 });
       /** Draws the buttons of these actions: the first one in the key colour, the others in the border colour. */
       let drawn = "";
-      const setActions = (verbs: InventoryVerb[]) => {
-        if (verbs.join() === drawn) return;
-        drawn = verbs.join();
+      const keySep = renderer.width < 100 ? " " : "  ";
+      const setActions = (verbs: InventoryVerb[], details = false) => {
+        const signature = `${verbs.join()}|${details}`;
+        if (signature === drawn) return;
+        drawn = signature;
         for (const child of actions.getChildren()) actions.remove(child);
-        verbs.forEach((verb, i) => actions.add(button(renderer, theme, `${VERB_KEY[verb]}  ${tr(`btn.${verb}` as TextKey)}`, i === 0 ? theme.keyBackground : theme.border, () => run(verb))));
+        verbs.forEach((verb, i) => actions.add(button(renderer, theme, `${VERB_KEY[verb]}${keySep}${tr(`btn.${verb}` as TextKey)}`, i === 0 ? theme.keyBackground : theme.border, () => run(verb))));
+        // Enter opens the item as a screen (spec 0042, AC-014); the button does the same.
+        if (details) actions.add(button(renderer, theme, `Enter${keySep}${tr("inv.details")}`, theme.border, () => openItem()));
+      };
+      const openItem = () => {
+        if (!shown(categories[cat])[row] || legend) return;
+        pending = undefined;
+        planLines = [];
+        itemOpen = true;
+        itemBox.scrollTo(0);
+        refresh();
+        keysChanged();
       };
       // The five facts fill a short panel, so there the buttons go under the description.
       if (short) {
@@ -541,8 +584,31 @@ export const inventoryScreen: Screen = (() => {
         const visible = shown(c);
         const count = filter === "all" ? String(c?.rows.length ?? 0) : `${visible.length}/${c?.rows.length ?? 0}`;
         right.title = ` f · ${c ? icon(c.id) : icon("inventory")} ${c?.title ?? tr("inv.items")} · ${count}${filter !== "all" ? ` · ${tr(`filter.${filter}`)}` : ""}${marked.size ? ` · ${marked.size} ${tr("inv.marked")}` : ""} `;
-        list.visible = !legend;
-        legendBox.visible = legend;
+        const open = itemOpen ? shown(c)[row] : undefined;
+        if (itemOpen && !open) itemOpen = false;
+        list.visible = !legend && !itemOpen;
+        legendBox.visible = legend && !itemOpen;
+        itemBox.visible = itemOpen;
+        summaryRow.visible = !itemOpen;
+        listTools.visible = !legend;
+        // While the item is open the panel below gives its room, unless a plan or a run needs it.
+        detail.visible = !itemOpen || Boolean(progress) || Boolean(pending && planLines.length);
+        if (open) {
+          right.title = ` esc ← · ${icon(c!.id)} ${open.item.name} `;
+          const k = (key: TextKey) => dim(fit(tr(key), 14));
+          const how = methodSentence(open.method);
+          const note = open.status === "gui" ? `\n${open.item.id === "nerd-fonts" ? tr("inv.fontsNote") : tr("inv.guiNote")}` : "";
+          itemText.content = t`${bold(fg(theme.textStrong)(open.item.name))}   ${dim(open.item.id)}
+
+${fg(theme.text)(open.item.description[tuiLanguage()])}${note}
+
+${fg(statusColor(theme, open.status))(`${STATUS_GLYPH[open.status] ?? ""} ${statusText(open.status)}`)}${fg(theme.textDim)(`: ${tr(`legend.${open.status}` as TextKey)}`)}
+
+${k("inv.pinned")}${fg(theme.text)(`${open.item.version} (${open.item.versionPolicy})`)}
+${k("inv.installedVersion")}${fg(open.installed ? theme.ok : theme.textDim)(open.installed ?? "-")}
+${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${" ".repeat(14)}${how}`) : ""}${open.item.homepage ? "\n" : ""}${open.item.homepage ? k("inv.site") : ""}${open.item.homepage ? fg(theme.accentSecondary)(open.item.homepage) : ""}${open.elsewhere ? "\n" : ""}${open.elsewhere ? k("inv.elsewhere") : ""}${open.elsewhere ? fg(theme.warn)(open.elsewhere) : ""}`;
+          setItemActions(actionsFor(open.status));
+        }
         if (legend) {
           summary.content = t` ${bold(fg(theme.textStrong)(tr("guide.legend")))}   ${fg(theme.textDim)(tr("guide.legendHint"))}`;
           clear(legendBox);
@@ -601,7 +667,7 @@ export const inventoryScreen: Screen = (() => {
           setActions([pending.verb]);
         } else if (r) {
           // Marked items: the keys act on them, so every action stays; otherwise only what the status allows.
-          setActions(marked.size ? ["install", "remove", "update"] : actionsFor(r.status));
+          setActions(marked.size ? ["install", "remove", "update"] : actionsFor(r.status), !itemOpen);
           detail.title = ` ${icon("details")}  ${tr("inv.details")} `;
           detail.borderColor = theme.border;
           detailTitle.content = t`${fg(theme.textStrong)(r.item.name)}   ${dim(r.item.id)}`;
@@ -638,6 +704,20 @@ ${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText
       const c = categories[cat];
       // A finished run stays on screen until the next key.
       if (progress && progress.done !== undefined) progress = undefined;
+      // Enter opens the selected item as a screen; Esc brings the list back with the same item (spec 0042, AC-014).
+      if (itemOpen && (name === "escape" || name === "backspace")) {
+        itemOpen = false;
+        pending = undefined;
+        planLines = [];
+        if (!busy) message = undefined;
+        refresh();
+        keysChanged();
+        return true;
+      }
+      if (itemOpen && (name === "j" || name === "down" || name === "k" || name === "up")) {
+        scrollItem(name === "j" || name === "down" ? 1 : -1);
+        return true;
+      }
       if (name === "i") {
         run("install");
         return true;
@@ -658,7 +738,14 @@ ${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText
         cat = (cat + delta + categories.length) % Math.max(categories.length, 1);
         row = 0;
       };
-      if (name === "c") {
+      // Any other key of the list closes the item screen first.
+      const wasOpen = itemOpen;
+      if (!["return", "enter", "space", " "].includes(name)) itemOpen = false;
+      if (wasOpen !== itemOpen) keysChanged();
+      if ((name === "return" || name === "enter") && focus === "items" && !legend && shown(c)[row]) {
+        itemOpen = true;
+        if (wasOpen !== itemOpen) keysChanged();
+      } else if (name === "c") {
         focus = "categories";
       } else if (name === "f") {
         focus = "items";

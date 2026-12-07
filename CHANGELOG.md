@@ -4,6 +4,26 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.62] - 2026-12-07
+
+### Adicionado
+
+- Inventário (spec 0042, etapas 4 e 5 de 5):
+  - **Tela do item na web:** cada item tem a sua página em `/inventory/<id>`, com trilha, status explicado, método de instalação, versões, site e as ações permitidas. Chega-se a ela pelo botão Ver detalhes da linha e pelo link Abrir tela do item do detalhe lateral.
+  - **O que a ação faz:** um botão pede o plano em dry-run e lista os passos antes de instalar, atualizar ou remover. Pedir o plano não muda nada na máquina.
+  - **Detalhe do item na TUI:** `Enter` abre o detalhe do item na área da lista, com o plano, e `Esc` volta.
+  - Os manuais das edições explicam a legenda, os botões e a tela do item, em português e inglês.
+- Telas de entrada (spec 0041, etapas 6 e 7 de 7):
+  - **Entrada em sequência:** marca, frase, mapa, terminal e formulário sobem um depois do outro ao abrir a tela.
+  - **Pausa da animação:** um botão no painel pausa os laços; eles também param com a aba oculta e ficam parados em movimento reduzido.
+
+### Alterado
+
+- O foco de teclado do PIN contorna a linha inteira das seis caixas.
+- O mapa do painel perdeu a órbita tracejada, e os ícones das permissões perderam a moldura.
+- A partir de 80rem, a coluna do painel da marca fica centrada.
+- O item Inventário do menu fica ativo também na tela de um item.
+
 ## [v2.0.0-dev.61] - 2026-12-07
 
 ### Alterado

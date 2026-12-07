@@ -9,6 +9,8 @@ import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { InventoryItem } from "../../lib/types.ts";
+import { ArrowRight } from "lucide-react";
+import { Link } from "wouter";
 import { MethodNote } from "./MethodNote.tsx";
 import { canInstall, canRemove, canUpdate, toneOf } from "./model.ts";
 
@@ -72,6 +74,11 @@ export function ItemDetail({ item, closeHref, onAction }: ItemDetailProps) {
               : []),
           ]}
         />
+        {/* The whole screen of the item, with the plan and the versions side by side (spec 0042, AC-013). */}
+        <Link href={`/inventory/${encodeURIComponent(item.id)}`} className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-accent">
+          {t("item.open")}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
     </DetailPanel>
   );

@@ -21,6 +21,11 @@
  * answer together when the PIN is complete (`data-complete`) and a refused
  * attempt shakes the row once: a new `shake` value remounts the row, which
  * plays the `pin-shake` animation. Both stop under reduced motion.
+ *
+ * Keyboard focus rings the whole row, as on every other field (spec 0041,
+ * Hallmark sweep, gate 26a): the ring belongs to the container of the real
+ * input, which input-otp keeps transparent at opacity 1 so that iOS can paste
+ * into it. The active box keeps the focus border and the glow.
  */
 import { useState, type CSSProperties, type Ref } from "react";
 import { Eye, EyeOff } from "lucide-react";
@@ -86,7 +91,7 @@ export function PinInput({ label, name, value, onChange, autoComplete, onComplet
             onChange(digits);
             if (digits.length === PIN_LENGTH && digits !== value) onComplete?.(digits);
           }}
-          containerClassName="w-full"
+          containerClassName="w-full rounded-sm outline-offset-4 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus"
         >
           <InputOTPGroup
             key={shake}

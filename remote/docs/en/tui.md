@@ -66,6 +66,7 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Inventory | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move in the panel, switch category, first and last item |
 | Inventory | `space`, `a`, `s` | mark the item, mark the visible ones, cycle the filter |
 | Inventory | `e` | show or hide the status legend: what each status means and what to do; `j` `k` scroll it |
+| Inventory | `Enter` | open the item detail screen in place of the tool list, with explained status, versions, method, site and allowed actions; `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
 | Inventory | `i`, `r` | install or remove; the first key builds the plan and the second runs it |
 | Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |
 | Users | `↑` `↓`, `/`, `n`, `s`, `u` | select, filter, create an account, grant sudo and reload |
@@ -87,6 +88,16 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Service | `u` | reads the state of the service again |
 
 ![Remote Inventory help, with the screen keys](../../../docs/images/tui/en/remote-ajuda.png)
+
+In the **Inventory**, the module bar explains what SetupVibe installs on this
+machine, at pinned versions, and `e` swaps the tool list for the status legend
+with item counts. The detail panel shows only the buttons of the actions the
+status allows plus **Enter Details**, while **Mark visible** and **Filter** do
+with the mouse what `a` and `s` do. Pressing `Enter` (or clicking **Enter
+Details**) opens the full item detail in place of the list, with explained
+status and method, pinned and installed versions, site, other copy and the
+allowed actions; `j` `k` scroll it, `i`/`U`/`r` build the plan in the panel
+below and `Esc` or `Backspace` return to the list on the same item.
 
 ![Remote Inventory: categories on the left, tools and item details](../../../docs/images/tui/en/remote-inventario-categorias.png)
 

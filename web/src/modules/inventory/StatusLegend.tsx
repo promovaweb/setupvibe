@@ -31,7 +31,7 @@ export function StatusLegend({ items }: { items: readonly InventoryItem[] }) {
         aria-expanded={open}
         aria-controls={id}
         onClick={toggle}
-        className="flex w-full items-center justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm font-medium outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) hover:bg-paper-2 focus-visible:outline-focus"
+        className="flex w-full items-center justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm font-medium outline-2 -outline-offset-2 outline-transparent motion-safe:transition-colors motion-safe:duration-(--dur-micro) hover:bg-paper-2 focus-visible:outline-focus"
       >
         {t("guide.legend")}
         <ChevronDown size={16} aria-hidden="true" className={cn("shrink-0 text-ink-2 motion-safe:transition-transform motion-safe:duration-(--dur-short)", open && "rotate-180")} />

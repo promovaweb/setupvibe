@@ -18,24 +18,30 @@
  * click. `data-auth-screen` marks the root of both screens; `data-motion-root`
  * marks where the state animations of spec 0041 (FR-004) play: CSS pops and
  * shakes, and the step rail through `motion/react-mini` (Web Animations).
+ * The root also carries `data-motion` and `data-loops` from `useLoops`
+ * (FR-005): the loops of the panel pause with the button of the panel, with
+ * a hidden tab and under reduced motion. The form column is the last step of
+ * the orchestrated entry (`enter-rise`, `--enter` 4).
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ShieldAlert } from "lucide-react";
 import { BrandPanel, type PanelVariant } from "../../components/auth/BrandPanel.tsx";
 import { Alert, AlertDescription } from "../../components/ui/alert.tsx";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import { insecureOrigin } from "../../lib/validate.ts";
+import { useLoops } from "./useLoops.ts";
 
 export function AuthLayout({ title, lead, variant, children }: { title: string; lead: string; variant: PanelVariant; children: ReactNode }) {
   const { t } = useI18n();
   const insecure = insecureOrigin(location.protocol, location.hostname);
+  const loops = useLoops();
   return (
-    <div data-auth-screen="" data-motion-root="" className="grid min-h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)] bg-paper lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-1">
-      <BrandPanel variant={variant} />
+    <div data-auth-screen="" data-motion-root="" data-motion={loops.motion} data-loops={loops.loops} className="grid min-h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)] bg-paper lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-1">
+      <BrandPanel variant={variant} paused={loops.paused} onTogglePause={loops.toggle} />
       <main className="relative isolate flex w-full items-start justify-center px-4 pt-5 pb-6 sm:px-6 lg:items-center lg:py-6 lg:[@media(max-height:44rem)]:py-3">
         <div aria-hidden="true" data-auth-texture="" className="auth-grid pointer-events-none absolute inset-0 -z-10" />
-        <div data-auth-column="" className="flex w-full max-w-[25rem] flex-col gap-3">
+        <div data-auth-column="" style={{ "--enter": 4 } as CSSProperties} className="enter-rise flex w-full max-w-[25rem] flex-col gap-3">
           {insecure ? (
             <Alert role="note" variant="warning">
               <ShieldAlert aria-hidden="true" />

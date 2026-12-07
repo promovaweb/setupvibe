@@ -70,6 +70,7 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Inventory | `a` | marks every visible item that can be installed or fixed; again, unmarks |
 | Inventory | `s` | cycles the filter between all, to install, installed and with problems |
 | Inventory | `e` | show or hide the status legend in place of the tool list: symbol, word, what each status means and what to do; `j` `k` scroll it |
+| Inventory | `Enter` | open the item detail screen in place of the tool list, with explained status, versions, method, site and allowed actions; `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
 | Inventory | `i` | installs the marked items, or the current one |
 | Inventory | `r` | removes the marked items, or the current one |
 | Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |
@@ -105,8 +106,11 @@ them, each with the count of items. The detail adds the meaning of the item
 status and a plain sentence of its install method (mise, system package,
 official installer and the others). An empty list says why it is empty and that
 `s` changes the filter. The detail shows only the buttons of the actions the
-status allows, and **Mark visible** and **Filter**, next to the counts, do with
-the mouse what `a` and `s` do.
+status allows plus **Enter Details**, and **Mark visible** and **Filter**, next to the counts, do with
+the mouse what `a` and `s` do. Pressing `Enter` (or clicking **Enter Details**)
+opens the full item detail in place of the list, with explained status and
+method, versions, site, other copy and the allowed actions; `Esc` or `Backspace`
+return to the list on the same item.
 
 ![macOS Inventory: categories on the left, tools and item details](../../../../docs/images/tui/en/macos-inventario-categorias.png)
 

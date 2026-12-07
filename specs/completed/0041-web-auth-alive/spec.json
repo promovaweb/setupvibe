@@ -69,6 +69,26 @@
           "note": null
         }
       ]
+    },
+    "T022": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-07T17:10:46Z"
+    },
+    "T023": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-07T17:10:46Z"
+    },
+    "T024": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-07T17:10:46Z"
+    },
+    "T025": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-07T17:10:46Z"
     }
   },
   "stages": {},
@@ -90,6 +110,18 @@
       "at": "2026-12-07T08:36:41Z",
       "from": "planned",
       "to": "in-progress",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-07T17:21:29Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-07T17:21:29Z",
+      "from": "review",
+      "to": "completed",
       "by": "claude-code"
     }
   ]

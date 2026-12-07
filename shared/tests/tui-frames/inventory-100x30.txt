@@ -1,0 +1,28 @@
+    Back     Inventory   What SetupVibe installs on this machine, at pinned versions
+ ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 13 ───────────────────────────────────────────╮
+ │ ▌   System        0/2 █ │  │  ↑ 1  ○ 12                          a  Mark visible   s  Filter  │
+ │ ▌ ───────────────────  █ │  │ ▌ 󰄱  Node.js                                       ↑ outdated  █ │
+ │ ▌   Languages    1/13 █ │  │ ▌    JavaScript runtime, LTS line.            1.0.0 → 24.22.3  █ │
+ │ ▌ ━──────────────────  █ │  │   󰄱  Python                                       ○ available  █ │
+ │ ▌   Terminal to… 0/25 █ │  │      Python with prebuilt binaries, independent fro…  3.14.10  █ │
+ │ ▌ ───────────────────  █ │  │   󰄱  uv                                           ○ available  █ │
+ │ ▌   Shell         0/8 █ │  │      Python package and tool manager. It downloads i…  0.13.7  █ │
+ │ ▌ ───────────────────  █ │  │   󰄱  PHP                                          ○ available  █ │
+ │ ▌   DevOps        0/7 █ │  │      PHP built by mise from the official source, with…  8.6.0  █ │
+ │ ▌ ───────────────────  █ │  │   󰄱  Composer                                     ○ available  ▀ │
+ │ ▌   Network and … 0/8 █ │  │      PHP dependency manager, from the official insta…  2.11.2    │
+ │ ▌ ───────────────────  █ │  │   󰄱  Laravel Installer                            ○ available    │
+ │ ▌ 󰚩  AI agents   0/11  █ │  │      `laravel new` command.                            5.33.0    │
+ │ ▌ ───────────────────  █ │  │   󰄱  Ruby                                         ○ available    │
+ │ ▌   Security      0/4   │  │      Ruby built by mise.                               3.4.13    │
+ │ ▌ ───────────────────    │  │   󰄱  Bundler                                      ○ available    │
+ ╰──────────────────────────╯  ╰──────────────────────────────────────────────────────────────────╯
+ ╭─   Details ───────────────────────────────────────────────────────────────────────────────────╮
+ │ Node.js   node                                   Pinned      24.22.3 (exact)                   │
+ │ JavaScript runtime, LTS line.                    Installed   1.0.0                             │
+ │ ↑ outdated: Installed at another version.        Method      mise node                         │
+ │ Update to the pinned one.                        Status      ↑ outdated                        │
+ │  U  Update    r  Remove    Enter  Details        Site        https://nodejs.org/               │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ● 0 installed    ↑ 1 outdated    ○ 78 available    ◐ 0 from another manager
+  c  categories   f  tools   j/k  item   e  explain   space  mark  │   ?  help   q  quit

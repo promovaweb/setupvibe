@@ -1,7 +1,7 @@
 /**
  * Buttons at the end of a row of the Inventory (spec 0042, FR-004 and
  * FR-006): the action the status allows (install, update or remove) and See
- * details. They sit outside the link of the row, so a click on them does not
+ * details, which opens the screen of the item (/inventory/:id). They sit outside the link of the row, so a click on them does not
  * open the detail; the rest of the row still does. Below 40rem See details
  * keeps only its icon, with the same accessible name. The button stays
  * neutral: the accent and the danger colour belong to the batch bar and to
@@ -18,15 +18,13 @@ import { primaryAction, type Verb } from "./model.ts";
 
 interface RowActionsProps {
   item: InventoryItem;
-  /** Address of the detail of the item. */
-  href: string;
   onAction(verb: Verb, ids: string[]): void;
 }
 
 /** Compact height of the buttons inside a row of 40px, narrower on phones. */
 const compact = "h-8 px-3 max-sm:px-2";
 
-export function RowActions({ item, href, onAction }: RowActionsProps) {
+export function RowActions({ item, onAction }: RowActionsProps) {
   const { t } = useI18n();
   const verb = primaryAction(item);
   return (
@@ -36,7 +34,7 @@ export function RowActions({ item, href, onAction }: RowActionsProps) {
           {t(`btn.${verb}`)}
         </Button>
       ) : null}
-      <Link href={href} aria-label={`${t("btn.details")}: ${item.name}`} className={cn(buttonVariants({ variant: "ghost" }), compact, "max-sm:w-8 max-sm:px-0 no-underline")}>
+      <Link href={`/inventory/${encodeURIComponent(item.id)}`} aria-label={`${t("btn.details")}: ${item.name}`} className={cn(buttonVariants({ variant: "ghost" }), compact, "max-sm:w-8 max-sm:px-0 no-underline")}>
         <PanelRight size={16} aria-hidden="true" className="sm:hidden" />
         <span className="max-sm:hidden">{t("btn.details")}</span>
       </Link>

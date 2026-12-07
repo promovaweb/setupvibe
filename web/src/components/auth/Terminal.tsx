@@ -12,7 +12,8 @@
  * times 42 ms, after `--term-start`), and the answer comes a beat after the
  * last one. Under reduced motion nothing is hidden and the cursor stands
  * still (rules in styles/app.css). The texts are fixed: nothing of the
- * service is read.
+ * service is read. A line longer than the block wraps instead of scrolling
+ * sideways (a narrow panel at 64rem).
  */
 import type { CSSProperties } from "react";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -36,7 +37,7 @@ export function Terminal({ variant, className = "", style }: { variant: PanelVar
   const cursor = <span data-term-cursor="" aria-hidden="true" className="term-cursor" style={{ "--c": command.length + (variant === "setup" ? 12 : 4) } as CSSProperties} />;
 
   return (
-    <pre data-terminal="" aria-label={t("auth.terminal")} style={style} className={`overflow-x-auto rounded-sm border border-veil-rule bg-veil-deep px-3 py-2.5 font-mono text-sm leading-relaxed text-veil-ink ${className}`}>
+    <pre data-terminal="" aria-label={t("auth.terminal")} style={style} className={`overflow-hidden rounded-sm border border-veil-rule bg-veil-deep px-3 py-2.5 font-mono text-sm leading-relaxed whitespace-pre-wrap text-veil-ink ${className}`}>
       {variant === "setup" ? (
         <>
           <span className="text-veil-mark">$</span> {typed}

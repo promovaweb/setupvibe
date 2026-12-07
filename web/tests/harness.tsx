@@ -38,6 +38,8 @@ export interface OpsWorld {
   steps: PlanStep[];
   /** A plan the command refused carries this envelope. */
   refuse?: CliEnvelope;
+  /** argv of a command without a preview: the plan answers `preview: false` with it (spec 0042). */
+  noPreview?: string[];
   /** Id of a run that holds the machine: every new operation gets 409 locked. */
   locked?: string;
   /** While true the run stays `running`; the test ends it by setting this to false. */
@@ -187,6 +189,7 @@ function operate(w: World, body: any): Response {
   if (!body.confirm) {
     ops.count += 1;
     if (ops.refuse) return ok({ id: `plan-${ops.count}`, status: "failed", plan: null, result: ops.refuse, expires_at: null }, 201);
+    if (ops.noPreview) return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: false, argv: ops.noPreview }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
     return ok({ id: `plan-${ops.count}`, status: "planned", plan: { preview: true, data: { dryRun: true, steps: ops.steps }, ...(ops.sudo ? { sudo: ops.sudo } : {}) }, expires_at: "2026-12-06T12:10:00.000Z" }, 201);
   }
   if (body.plan_id !== `plan-${ops.count}`) return fail(409, "plan_mismatch");

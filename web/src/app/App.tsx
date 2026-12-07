@@ -22,6 +22,7 @@ import { AboutPage } from "../modules/about/AboutPage.tsx";
 import { DockerPage } from "../modules/docker/DockerPage.tsx";
 import { DoctorPage } from "../modules/doctor/DoctorPage.tsx";
 import { InventoryPage } from "../modules/inventory/InventoryPage.tsx";
+import { ItemPage } from "../modules/inventory/ItemPage.tsx";
 import { LogsPage } from "../modules/logs/LogsPage.tsx";
 import { MachinePage } from "../modules/machine/MachinePage.tsx";
 import { QemuPage } from "../modules/qemu/QemuPage.tsx";
@@ -35,6 +36,8 @@ import { AppProvider, useApp } from "./state.tsx";
 /** Page of each module (spec 0034); a module the edition lacks answers with the missing-module page. */
 const MODULE_ROUTES = [
   ["/inventory", ofEdition("inventory", InventoryPage)],
+  // Screen of one item (spec 0042, FR-005).
+  ["/inventory/:id", ofEdition("inventory", ItemPage)],
   ["/users", ofEdition("user", UsersPage)],
   ["/doctor", ofEdition("doctor", DoctorPage)],
   ["/logs", ofEdition("logs", LogsPage)],

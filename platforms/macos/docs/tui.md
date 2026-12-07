@@ -70,6 +70,7 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Inventário | `a` | marca todos os itens visíveis que podem ser instalados ou corrigidos; de novo, desmarca |
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e com problema |
 | Inventário | `e` | mostra ou esconde a legenda dos status no lugar da lista: símbolo, palavra, o que cada status quer dizer e o que fazer; `j` `k` rolam a legenda |
+| Inventário | `Enter` | abre a tela de detalhes do item selecionado no lugar da lista, com status explicado, versões, método, site e ações permitidas; `j` `k` rolam e `Esc` ou `Backspace` voltam à lista no mesmo item |
 | Inventário | `i` | instala os itens marcados, ou o item atual |
 | Inventário | `r` | remove os itens marcados, ou o item atual |
 | Inventário | `U` | atualiza os itens marcados, ou o item atual, com `update <ids>`; a primeira tecla monta o plano com `--dry-run` e a segunda executa |
@@ -105,8 +106,11 @@ quando a categoria tem itens com eles, cada um com a contagem. O detalhe
 acrescenta o que quer dizer o status do item e uma frase simples do método de
 instalação (mise, pacote do sistema, instalador oficial e os demais). Uma lista
 vazia diz por que está vazia e que `s` troca o filtro. O detalhe mostra só os
-botões das ações que o status permite, e **Marcar visíveis** e **Filtro**, ao
-lado das contagens, fazem com o mouse o que `a` e `s` fazem.
+botões das ações que o status permite e o botão **Enter Detalhes**, e **Marcar visíveis** e **Filtro**, ao
+lado das contagens, fazem com o mouse o que `a` e `s` fazem. Pressionar `Enter`
+(ou clicar em **Enter Detalhes**) abre o detalhe completo do item no lugar da
+lista, com status e método explicados, versões, site, outra cópia e as ações
+permitidas; `Esc` ou `Backspace` voltam à lista no mesmo item.
 
 ![Inventário da edição macOS: categorias à esquerda, ferramentas e detalhes do item](../../../docs/images/tui/macos-inventario-categorias.png)
 

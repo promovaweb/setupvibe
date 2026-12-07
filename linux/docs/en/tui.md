@@ -107,6 +107,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Inventory | `a` | mark every visible item that can be installed or fixed; again, unmark them |
 | Inventory | `s` | cycle the filter: all, actionable, installed, problems |
 | Inventory | `e` | show or hide the status legend in place of the tool list: symbol, word, what each status means and what to do; `j` `k` scroll it |
+| Inventory | `Enter` | open the item detail screen in place of the tool list, with explained status, versions, method, site and allowed actions; `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
 | Inventory | `i` | install the marked items, or the current item when nothing is marked |
 | Inventory | `r` | remove the marked items, or the current item when nothing is marked |
 | Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |
@@ -165,8 +166,8 @@ version, installed version, method, status and the item site, or the path of the
 other copy when the tool comes from another manager. The detail panel shows only
 the buttons of the actions the status allows: **Install** for available,
 failed and other manager, **Update** for outdated, **Remove** for installed,
-outdated and failed; with items marked, the three stay, because the keys act on
-the marked items. Next to the counts above the list, **Mark visible** and
+outdated and failed, plus the **Enter Details** button; with items marked, the three stay, because the keys act on
+the marked items. `Enter` (or clicking **Enter Details**) opens the item detail in place of the list, with name, id, description, explained status, pinned and installed versions, explained method, site, other copy and the buttons of the allowed actions; `j` `k` scroll it, `i`/`U`/`r` build the plan in the panel below and `Esc` or `Backspace` return to the list with the same item selected. Next to the counts above the list, **Mark visible** and
 **Filter** do with the mouse what `a` and `s` do. During `i` or `r`, the same panel
 becomes the run progress: a bar with finished and total steps, elapsed seconds,
 the last steps with `✓` (ok), `✗` (failure) and `↷` (skipped), and the error

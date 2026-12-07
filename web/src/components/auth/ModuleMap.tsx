@@ -55,7 +55,6 @@ export function ModuleMap({ className = "", style }: { className?: string; style
     <figure data-module-map="" role="img" aria-label={t("auth.map", { modules: names.join(", ") })} style={style} className={`module-map relative m-0 min-h-0 w-full flex-1 ${className}`}>
       <div className="module-map-square absolute inset-0 m-auto">
         <svg aria-hidden="true" viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 size-full overflow-visible">
-          <circle cx={CENTRE} cy={CENTRE} r={ORBIT} className="map-orbit" />
           {nodes.map((node, index) => (
             <g key={node.id} transform={`rotate(${node.angle} ${CENTRE} ${CENTRE})`}>
               <line x1={CENTRE + HUB_RADIUS} y1={CENTRE} x2={CENTRE + ORBIT - NODE_RADIUS} y2={CENTRE} className="map-link" />
@@ -71,7 +70,7 @@ export function ModuleMap({ className = "", style }: { className?: string; style
           <span className="map-hub-mark relative flex size-14 items-center justify-center rounded-md border border-veil-rule bg-veil-deep text-veil-signal">
             <Server size={22} strokeWidth={1.75} aria-hidden="true" />
           </span>
-          <span className="map-label absolute top-full left-1/2 mt-1.5 -translate-x-1/2 rounded-sm bg-veil-deep px-1.5 py-0.5 font-mono text-xs whitespace-nowrap text-veil-ink">setupvibe service</span>
+          <span className="map-label absolute top-full left-1/2 mt-1.5 -translate-x-1/2 rounded-sm bg-veil-deep px-1.5 py-0.5 font-body text-xs font-medium whitespace-nowrap text-veil-ink">setupvibe service</span>
         </div>
 
         {nodes.map((node, index) => {

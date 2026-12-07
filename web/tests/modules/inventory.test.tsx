@@ -196,7 +196,8 @@ test("AC-006 (0042): each row has the button of its allowed action and See detai
     const row = within(rowOf(grid, id));
     row.getByRole("button", { name: new RegExp(`^${action}\\b`) });
     for (const other of absent) expect(row.queryByRole("button", { name: new RegExp(`^${other}\\b`) }), `${id}: ${other}`).toBeNull();
-    expect(row.getByRole("link", { name: /^Ver detalhes/ }).getAttribute("href")).toContain(`item=${id}`);
+    // See details leads to the screen of the item (AC-013).
+    expect(row.getByRole("link", { name: /^Ver detalhes/ }).getAttribute("href")).toBe(`/inventory/${id}`);
   }
   // The web and the TUI allow the same actions for every status.
   for (const status of ["installed", "outdated", "failed", "available", "other", "gui", "system", "init", "unavailable"]) {
@@ -259,4 +260,56 @@ test("AC-008 (0042): the row button and the batch bar go through the operation d
   remove.getByRole("note");
   await waitFor(() => expect(operations(w).at(-1)).toEqual({ command: ["remove"], args: ["btop", "kubectl"], options: {}, dry_run: true }));
   expect(operations(w).some((body) => "confirm" in (body as object))).toBe(false);
+});
+
+// SPECSFY: SPEC-0042 AC-013 US-003 FR-005 FR-006
+test("AC-013 (0042): the row opens the side detail with ?item=, the detail links to the item screen, and See details opens it", async () => {
+  const ui = mount("/inventory", world({ inventory: inventory() }));
+  const grid = within(await ui.findByRole("grid", { name: "Itens" }));
+  fireEvent.click(within(rowOf(grid, "jq")).getByText("Jq"));
+  const detail = within(await ui.findByRole("complementary", { name: "Jq" }));
+  expect(new URLSearchParams(location.search).get("item")).toBe("jq");
+  expect(detail.getByRole("link", { name: gen["item.open"]! }).getAttribute("href")).toBe("/inventory/jq");
+  // The keyboard: focus the row and press Enter.
+  fireEvent.keyDown(rowOf(grid, "node"), { key: "Enter" });
+  await ui.findByRole("complementary", { name: "Node" });
+  fireEvent.click(within(rowOf(grid, "jq")).getByRole("link", { name: /^Ver detalhes/ }));
+  await ui.findByRole("heading", { level: 1, name: "Jq" });
+  expect(location.pathname).toBe("/inventory/jq");
+});
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// SPECSFY: SPEC-0042 AC-016 NFR-002 FR-006
+test("AC-016 (0042): accessible button names, row link separated from actions, motion-safe transitions and no external URLs", async () => {
+  for (const route of ["/inventory", "/inventory/jq"]) {
+    const ui = mount(route, world({ inventory: inventory() }));
+    if (route === "/inventory") await ui.findByRole("grid", { name: "Itens" });
+    else await ui.findByRole("heading", { level: 1, name: "Jq" });
+    for (const button of document.querySelectorAll("button")) {
+      const name = (button.getAttribute("aria-label") || button.textContent || "").trim();
+      expect(name.length, `${route}: button without accessible name`).toBeGreaterThan(0);
+      expect(button.tabIndex, `${route}: button ${name} not focusable`).toBeGreaterThanOrEqual(0);
+    }
+    if (route === "/inventory") {
+      for (const row of document.querySelectorAll("tr[data-row]")) {
+        const id = row.getAttribute("data-row")!;
+        const detailLinks = [...row.querySelectorAll("a")].filter((a) => a.getAttribute("href")?.includes(`item=${id}`));
+        expect(detailLinks.length, `row ${id} must have one side-detail link`).toBe(1);
+        expect(detailLinks[0]!.querySelector("button, a"), "no nested interactive inside row link").toBeNull();
+        for (const control of row.querySelectorAll("td:last-child button, td:last-child a")) {
+          expect(detailLinks[0]!.contains(control), `row ${id}: action control inside row link`).toBe(false);
+        }
+      }
+    }
+    reset();
+  }
+  const folder = join(import.meta.dir, "../../src/modules/inventory");
+  for (const file of readdirSync(folder).filter((name) => name.endsWith(".tsx"))) {
+    const source = readFileSync(join(folder, file), "utf8");
+    const bareTransitions = [...source.matchAll(/(?<![\w:-])transition(?:-[a-z]+)?\b/g)].map((m) => m[0]);
+    expect(bareTransitions, `${file} uses transition without motion-safe:`).toEqual([]);
+    expect(source, `${file} must not hardcode external URLs`).not.toMatch(/https?:\/\//);
+  }
 });

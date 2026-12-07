@@ -6,6 +6,7 @@
  * effects stay in the isolated HOME of the service.
  */
 // SPECSFY: SPEC-0034 AC-002 AC-005 AC-020 AC-023 US-001 US-002 US-007 US-008 FR-001 FR-002 FR-003 FR-004 FR-010 FR-011 FR-012 FR-013 FR-017 NFR-001 NFR-002
+// SPECSFY: SPEC-0042 AC-010 AC-011 AC-012 AC-013 US-003 FR-003 FR-005 FR-006 FR-007 NFR-002
 import { BASE, expect, open, type Journey } from "./harness.ts";
 
 export default async function modules(journey: Journey): Promise<void> {
@@ -50,6 +51,32 @@ export default async function modules(journey: Journey): Promise<void> {
     await dialog.waitFor({ state: "hidden" });
     const sent = posts.filter((post) => post.body?.command?.[0] === "install");
     expect(sent.length === 1 && sent[0]!.body.dry_run === true && sent[0]!.status === 201, `install requests: ${JSON.stringify(sent)}`);
+  });
+
+  await journey.check("AC-010 to AC-013 (0042): the item screen opens from See details, asks for the plan only on click, and handles unknown ids", async () => {
+    const before = posts.length;
+    const row = page.getByRole("grid", { name: "Itens" }).locator("tr[data-row]").first();
+    const id = await row.getAttribute("data-row");
+    expect(Boolean(id), "first row has no data-row id");
+    await row.getByRole("link", { name: /^Ver detalhes/ }).click();
+    await page.waitForURL(new RegExp(`/inventory/${id}$`));
+    await page.getByRole("navigation", { name: "Trilha" }).waitFor();
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    await page.getByRole("region", { name: "Versões e origem" }).waitFor();
+    // Opening the item screen must not ask for any plan on its own.
+    expect(posts.length === before, `opening /inventory/${id} triggered ${posts.length - before} operation call(s)`);
+
+    const askPlan = page.getByRole("button", { name: /^Ver o que a (instalação|atualização|remoção) faz$/ });
+    if (await askPlan.isVisible()) {
+      await askPlan.click();
+      const planRegion = page.getByRole("region", { name: /^O que a (instalação|atualização|remoção) faz$/ });
+      await planRegion.getByRole("listitem").first().or(planRegion.getByRole("alert")).or(planRegion.locator("code")).first().waitFor();
+      expect(posts.length === before + 1 && posts.at(-1)!.body.dry_run === true && !posts.at(-1)!.body.confirm, "item plan must send a single dry_run request");
+    }
+
+    await open(page, "/inventory/nao-existe");
+    await page.getByText("Este item não está no inventário desta edição.").waitFor();
+    expect((await page.getByRole("link", { name: "Voltar ao inventário" }).getAttribute("href")) === "/inventory", "missing item must link back to /inventory");
   });
 
   await journey.check("AC-004: Users shows the accounts, the checklist and the details of an account", async () => {

@@ -112,6 +112,7 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Inventário | `a` | marca todos os itens visíveis que podem ser instalados ou corrigidos; de novo, desmarca |
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
 | Inventário | `e` | mostra ou esconde a legenda dos status no lugar da lista: símbolo, palavra, o que cada status quer dizer e o que fazer; `j` `k` rolam a legenda |
+| Inventário | `Enter` | abre a tela de detalhes do item selecionado no lugar da lista, com status explicado, versões, método, site e ações permitidas; `j` `k` rolam e `Esc` ou `Backspace` voltam à lista no mesmo item |
 | Inventário | `i` | instala os itens marcados, ou o item atual quando nada está marcado |
 | Inventário | `r` | remove os itens marcados, ou o item atual quando nada está marcado |
 | Inventário | `U` | atualiza os itens marcados, ou o item atual, com `update <ids>`; a primeira tecla monta o plano com `--dry-run` e a segunda executa |
@@ -175,8 +176,8 @@ versão fixada, versão instalada, método, status e o site do item, ou o caminh
 da outra cópia quando a ferramenta vem de outro gerenciador. O painel de detalhes
 mostra só os botões das ações que o status permite: **Instalar** para
 disponível, falhou e outro gerenciador, **Atualizar** para desatualizado,
-**Remover** para instalado, desatualizado e falhou; com itens marcados, os três
-ficam, porque as teclas agem sobre os marcados. Ao lado das contagens acima da
+**Remover** para instalado, desatualizado e falhou, além do botão **Enter Detalhes**; com itens marcados, os três
+ficam, porque as teclas agem sobre os marcados. `Enter` (ou clicar em **Enter Detalhes**) abre o detalhe do item ocupando a área da lista, com nome, id, descrição, status explicado, versões fixada e instalada, método explicado, site, outra cópia e os botões das ações permitidas; `j` `k` rolam, `i`/`U`/`r` montam o plano no painel de baixo e `Esc` ou `Backspace` voltam à lista com o mesmo item selecionado. Ao lado das contagens acima da
 lista, **Marcar visíveis** e **Filtro** fazem com o mouse o que `a` e `s` fazem. Durante `i` ou `r`, o
 mesmo painel vira o progresso da execução: barra com passos concluídos e total,
 segundos decorridos, os últimos passos com `✓` (ok), `✗` (falha) e `↷` (pulado),

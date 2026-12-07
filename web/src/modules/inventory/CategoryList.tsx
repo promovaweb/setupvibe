@@ -28,7 +28,7 @@ export function CategoryList({ categories, current }: { categories: readonly Inv
               key={entry.id}
               href={url.href({ category: entry.id, item: null })}
               aria-current={active ? "true" : undefined}
-              className={cn("flex flex-col gap-1.5 rounded-sm px-3 py-2 text-ink no-underline transition-colors duration-(--dur-micro) hover:bg-paper-2", active && "bg-paper-3 hover:bg-paper-3")}
+              className={cn("flex flex-col gap-1.5 rounded-sm px-3 py-2 text-ink no-underline motion-safe:transition-colors motion-safe:duration-(--dur-micro) hover:bg-paper-2", active && "bg-paper-3 hover:bg-paper-3")}
             >
               <span className="flex items-baseline justify-between gap-3 text-sm">
                 <span className={cn("min-w-0 break-words", active && "font-semibold")}>{entry.title}</span>

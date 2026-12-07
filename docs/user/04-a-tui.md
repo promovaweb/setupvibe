@@ -106,7 +106,9 @@ desatualizado ou falhou.
 | `a` | marca todas as ferramentas que ainda podem ser instaladas; de novo, desmarca |
 | `s` | alterna o filtro: todos, para instalar, instalados, com problema |
 | `e` | mostra ou esconde a legenda: o que cada status quer dizer e o que fazer |
+| `Enter` | abre a tela de detalhes do item no lugar da lista; `j` `k` rolam e `Esc` volta à lista no mesmo item |
 | `i` | instala os itens marcados, ou o item atual quando nada está marcado |
+| `U` | atualiza os itens marcados, ou o item atual |
 | `r` | remove os itens marcados, ou o item atual |
 
 O filtro aparece no título do painel, com a contagem de itens visíveis sobre o
@@ -118,8 +120,14 @@ contagem de cada um. O detalhe explica o status do item e o método de
 instalação numa frase simples, e uma lista vazia diz por que está vazia.
 
 O painel de detalhes mostra só os botões das ações que o status do item
-permite, e os botões **Marcar visíveis** e **Filtro**, ao lado das contagens,
-fazem com o mouse o que `a` e `s` fazem.
+permite e o botão **Enter Detalhes**, e os botões **Marcar visíveis** e **Filtro**, ao lado das contagens,
+fazem com o mouse o que `a` e `s` fazem. Pressionar `Enter` (ou clicar em **Enter
+Detalhes**) abre o detalhe completo do item ocupando a área da lista, com status
+e método explicados, versões fixada e instalada, site, outra cópia e os botões
+das ações permitidas; `Esc` ou `Backspace` voltam à lista com o mesmo item
+selecionado. Na interface web, a mesma informação tem tela própria em
+`/inventory/<id>`, aberta por **Ver detalhes** na linha ou por **Abrir tela do
+item** no detalhe lateral, com o plano em dry-run pedido sob demanda.
 
 ![Inventário Linux filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/linux-inventario.png)
 

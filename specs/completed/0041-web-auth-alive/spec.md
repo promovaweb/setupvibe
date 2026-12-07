@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0041 |
 | Slug | 0041-web-auth-alive |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 6 |
 | Effort updated at | 2026-12-07 |
 | Effort rationale | Redesenho completo das duas telas de entrada pela Hallmark: textura, mapa animado dos módulos, terminal que digita, microinterações com a biblioteca motion, entrada orquestrada, pausa dos loops e movimento reduzido, preservando as metas de altura da spec 0040, a CSP, o contrato do PIN e o limite do bundle; entregue em sete etapas pequenas, cada uma verde sozinha. |
@@ -14,7 +14,7 @@
 | Especialistas | interface (ui, ux, accessibility), ui-components (components) |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | Pending |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim, telas web `/login` e `/setup` |
 | Atualizada em | 2026-12-07 |
@@ -101,8 +101,9 @@ não responde ao que a pessoa faz além da troca de borda.
 
 #### Artefatos de pesquisa armazenados
 
-- Nenhum artefato no repositório: capturas e medidas ficam em
-  `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/` e o registro da Hallmark em `.hallmark/` (ignorado pelo Git).
+- Nenhum artefato no repositório: capturas e medidas das etapas 2 a 5 ficaram em
+  `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/` (pasta que não existe mais);
+  as da etapa 6 em diante ficam em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0041/`; o registro da Hallmark fica em `.hallmark/` (ignorado pelo Git).
 
 #### Dúvidas respondidas
 
@@ -704,28 +705,28 @@ package.json, bun.lock
 | US-001, FR-004, NFR-001, AC-009 | AC-009 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-009` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum `[data-pin-fill]` nem `[data-pin-group]` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 5 (formulário) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 5 (`bun test web/tests` 133 pass, 4 todo, 0 fail) | `bun run validate` 1209 pass, 0 fail |
 | US-001, US-002, FR-004, AC-010 | AC-010 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-010` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por grupo sem `data-shake` e `Button` sem `data-state` nem `success` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 5 (formulário) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 5 (`bun test web/tests` 133 pass, 4 todo, 0 fail) | `bun run validate` 1209 pass, 0 fail |
 | US-002, FR-004, AC-011 | AC-011 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-011` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por linhas sem `[data-slot="switch-icon"]` e nenhum `[data-step-rail]` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 5 (formulário) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 5 (`bun test web/tests` 133 pass, 4 todo, 0 fail) | `bun run validate` 1209 pass, 0 fail |
-| US-001, US-002, FR-005, FR-001, AC-012 | AC-012 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-012` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum elemento com `enter-rise` nem keyframes `sv-enter` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 6 (entrada e acabamento) | Pending | Pending |
-| US-003, FR-005, FR-001, NFR-002, NFR-003, AC-013 | AC-013 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-013` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por a tela não tem `data-motion` nem `data-loops` e `app.css` não para as animações novas (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 6 (entrada e acabamento) | Pending | Pending |
-| US-003, FR-005, FR-002, AC-014 | AC-014 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-014` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum botão "Pausar animação" e nenhum `data-loops` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 6 (entrada e acabamento) | Pending | Pending |
+| US-001, US-002, FR-005, FR-001, AC-012 | AC-012 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-012` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum elemento com `enter-rise` nem keyframes `sv-enter` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 6 (entrada e acabamento) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 6 (17 pass com AC-017, 0 fail; `bun test web/tests` 142 pass, 0 fail) | `tsc -p web` limpo; `bun run validate` 1222 pass, 1 fail fora da 0041 (`docs/images/tui`, imagem do inventário da spec 0042) |
+| US-003, FR-005, FR-001, NFR-002, NFR-003, AC-013 | AC-013 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-013` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por a tela não tem `data-motion` nem `data-loops` e `app.css` não para as animações novas (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 6 (entrada e acabamento) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 6 (17 pass com AC-017, 0 fail; `bun test web/tests` 142 pass, 0 fail) | `tsc -p web` limpo; `bun run validate` 1222 pass, 1 fail fora da 0041 (`docs/images/tui`, imagem do inventário da spec 0042) |
+| US-003, FR-005, FR-002, AC-014 | AC-014 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-014` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum botão "Pausar animação" e nenhum `data-loops` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 6 (entrada e acabamento) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 6 (17 pass com AC-017, 0 fail; `bun test web/tests` 142 pass, 0 fail) | `tsc -p web` limpo; `bun run validate` 1222 pass, 1 fail fora da 0041 (`docs/images/tui`, imagem do inventário da spec 0042) |
 | US-001, US-002, NFR-001, AC-015 | AC-015 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-015` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum `[data-auth-screen]` e nenhum mapa flexível no painel (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 3 (painel vivo) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 3 (42 pass, 11 todo, 0 fail com login, setup e i18n) | `bun run validate` 1198 pass, 0 fail |
 | US-001, US-002, NFR-002, FR-004, AC-016 | AC-016 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-016` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por `motion` ausente de `package.json` e nenhum `[data-motion-root]` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 5 (formulário) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 5 (`bun test web/tests` 133 pass, 4 todo, 0 fail) | `bun run validate` 1209 pass, 0 fail |
-| US-001, US-002, NFR-003, AC-017 | AC-017 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-017` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por carimbo da spec 0041 ausente nas 40 primeiras linhas de `app.css` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 7 (sweep) | Pending | Pending |
+| US-001, US-002, NFR-003, AC-017 | AC-017 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-017` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por carimbo da spec 0041 ausente nas 40 primeiras linhas de `app.css` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 7 (sweep) | 2026-12-07, `bun test web/tests/auth-alive.test.tsx`: passou na etapa 7 (17 pass, 0 fail) depois do carimbo em `app.css` | sloplint `--scope app --render` nas duas rotas: 1 FAIL (40, input transparente da `input-otp`, julgado pela regra escrita do gate, DEC-007), 0 REFLEX, 0 WARN |
 
 ### 12. Plano de testes e rastreabilidade
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| US-001 | AC-001, AC-002, AC-003, AC-004, AC-005, AC-007, AC-009, AC-010, AC-012, AC-015, AC-016, AC-017 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
-| US-002 | AC-001, AC-003, AC-006, AC-010, AC-011, AC-012, AC-015, AC-016, AC-017 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
-| US-003 | AC-005, AC-008, AC-013, AC-014 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
-| FR-001 | AC-001, AC-002, AC-012, AC-013 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
-| FR-002 | AC-003, AC-004, AC-005, AC-014 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
-| FR-003 | AC-006, AC-007, AC-008 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
-| FR-004 | AC-009, AC-010, AC-011, AC-016 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
-| FR-005 | AC-005, AC-012, AC-013, AC-014 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
-| NFR-001 | AC-003, AC-009, AC-015 | Integração e E2E | `bun test web/tests/auth-alive.test.tsx`, `bun run web/e2e/run.ts first-run` | Pending |
-| NFR-002 | AC-002, AC-004, AC-008, AC-013, AC-016 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
-| NFR-003 | AC-001, AC-013, AC-017 | Integração | `bun test web/tests/auth-alive.test.tsx`, sloplint `--scope app --render` | Pending |
+| US-001 | AC-001, AC-002, AC-003, AC-004, AC-005, AC-007, AC-009, AC-010, AC-012, AC-015, AC-016, AC-017 | Integração | `bun test web/tests/auth-alive.test.tsx` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass, 0 fail (2026-12-07) |
+| US-002 | AC-001, AC-003, AC-006, AC-010, AC-011, AC-012, AC-015, AC-016, AC-017 | Integração | `bun test web/tests/auth-alive.test.tsx` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass, 0 fail (2026-12-07) |
+| US-003 | AC-005, AC-008, AC-013, AC-014 | Integração | `bun test web/tests/auth-alive.test.tsx` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass, 0 fail (2026-12-07) |
+| FR-001 | AC-001, AC-002, AC-012, AC-013 | Integração | `bun test web/tests/auth-alive.test.tsx` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass, 0 fail (2026-12-07) |
+| FR-002 | AC-003, AC-004, AC-005, AC-014 | Integração | `bun test web/tests/auth-alive.test.tsx` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass, 0 fail (2026-12-07) |
+| FR-003 | AC-006, AC-007, AC-008 | Integração | `bun test web/tests/auth-alive.test.tsx` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass, 0 fail (2026-12-07) |
+| FR-004 | AC-009, AC-010, AC-011, AC-016 | Integração | `bun test web/tests/auth-alive.test.tsx` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass, 0 fail (2026-12-07) |
+| FR-005 | AC-005, AC-012, AC-013, AC-014 | Integração | `bun test web/tests/auth-alive.test.tsx` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass, 0 fail (2026-12-07) |
+| NFR-001 | AC-003, AC-009, AC-015 | Integração e E2E | `bun test web/tests/auth-alive.test.tsx`, `bun run web/e2e/run.ts first-run` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass; `first-run` 12 pass, 0 fail, sem rolagem nas seis janelas das duas rotas (2026-12-07) |
+| NFR-002 | AC-002, AC-004, AC-008, AC-013, AC-016 | Integração | `bun test web/tests/auth-alive.test.tsx` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass, 0 fail (2026-12-07) |
+| NFR-003 | AC-001, AC-013, AC-017 | Integração | `bun test web/tests/auth-alive.test.tsx`, sloplint `--scope app --render` | Passed: `bun test web/tests/auth-alive.test.tsx` 17 pass; sloplint 1 FAIL julgado (DEC-007), 0 REFLEX, 0 WARN; finish review em contexto novo (2026-12-07) |
 
 ### 13. Validações
 
@@ -746,9 +747,9 @@ package.json, bun.lock
 
 #### Gate do Ato III — Entrega
 
-- **Resultado**: Pending
+- **Resultado**: Passed, 2026-12-07: as tarefas T001 a T025 estão concluídas; `gate spec`, `gate tasks` (25 de 25, 150 itens), `gate trace` (28 de 28), `gate acceptance` (17 AC), `gate findings`, `gate evidence --delivery` e `verify --spec 41` passaram sem erro; `bun run validate` final com os lotes das specs 0041 e 0042 juntos: 1224 pass, 9 skip, 0 fail, bundle web de 207,8 KB com gzip.
 - **Comando**: `$SPECSFY gate spec|tasks|trace|acceptance|findings 41 --project .`, `gate evidence 41 --delivery` e `verify --spec 41`
-- **Achados**: Pending.
+- **Achados**: sloplint com 1 FAIL do gate 40 sobre o `<input>` transparente da `input-otp`, julgado pela regra escrita do gate (DEC-007); o ícone do QEMU e a face de código da ajuda do código ficam fora deste lote (DEC-009); a falha de `validate` vinha das capturas da TUI do inventário (spec 0042) e saiu com `bun run screenshots`.
 
 ### 14. Tarefas
 
@@ -960,42 +961,46 @@ Formato:
 
 #### Fase 6 — Entrada orquestrada e acabamento (etapa 6)
 
-- [ ] T022 [CODE] [US-003] Orquestrar a entrada, o botão de pausa, a pausa da aba oculta e o movimento reduzido em web/src/features/auth/AuthLayout.tsx, web/src/components/auth/useLoops.ts e web/src/styles/app.css — Refs: AC-012, AC-013, AC-014, US-001, US-002, US-003, FR-001, FR-002, FR-005, NFR-002, NFR-003 — Depends: T012, T013, T014
+- [x] T022 [CODE] [US-003] Orquestrar a entrada, o botão de pausa, a pausa da aba oculta e o movimento reduzido em web/src/features/auth/AuthLayout.tsx, web/src/components/auth/useLoops.ts e web/src/styles/app.css — Refs: AC-012, AC-013, AC-014, US-001, US-002, US-003, FR-001, FR-002, FR-005, NFR-002, NFR-003 — Depends: T012, T013, T014
   - Especialista: specsfy-specialist-interface (ui, ux, accessibility)
-  - [ ] **PREP**: Confirmar o RED das tarefas T012, T013, T014, os contratos da seção 10 e as restrições do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Orquestrar a entrada, o botão de pausa, a pausa da aba oculta e o movimento reduzido em web/src/features/auth/AuthLayout.tsx, web/src/components/auth/useLoops.ts e web/src/styles/app.css; trocar para `test` os casos `test.todo` desta etapa.
-  - [ ] **VERIFY**: `bun test web/tests` com saída 0, e `bun run validate` verde.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+  - [x] **PREP**: Confirmar o RED das tarefas T012, T013, T014, os contratos da seção 10 e as restrições do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`. Conferido o que a sessão anterior deixou sem commit (`useLoops.ts`, `AuthLayout.tsx`, `BrandPanel.tsx`, `Terminal.tsx`, `app.css`, chave `auth.pause`) contra AC-012, AC-013 e AC-014.
+  - [x] **EXECUTE**: Orquestrar a entrada, o botão de pausa, a pausa da aba oculta e o movimento reduzido em web/src/features/auth/AuthLayout.tsx, web/src/features/auth/useLoops.ts e web/src/styles/app.css; trocar para `test` os casos `test.todo` desta etapa. Feito: `useLoops` (DEC-008) dá `data-motion` e `data-loops` à raiz a partir de `prefers-reduced-motion`, `visibilitychange` e do botão; marca, frase, mapa, terminal e coluna sobem na ordem (`enter-rise`, `--enter` 0 a 4, 90 ms entre eles, `sv-enter` só com `opacity` e `transform`); botão "Pausar animação" ao lado do crédito, com ícone, `aria-pressed` e alvo de 44 px; `[data-loops="paused"]` para pulsos, anéis, linha de sinal, varredura e cursor por `animation-play-state`; o bloco de movimento reduzido para também a entrada; o terminal quebra a linha em vez de rolar; a faixa de luz só corre a partir de 60rem; a foto ganha desfoque sob o mapa. AC-012, AC-013 e AC-014 viraram `test`. O `render` do AC-010 passou a ser importado dentro do caso (DEC-010): com o import estático, o arquivo falhava sozinho em AC-009 a AC-011.
+  - [x] **VERIFY**: `bun test web/tests` com saída 0, e `bun run validate` verde. Resultado em 2026-12-07: `bun test web/tests/auth-alive.test.tsx` 16 pass, 1 todo, 0 fail (o todo era o AC-017 da etapa 7); `bun test web/tests` 140 pass, 0 fail; `tsc -p web` limpo. O `validate` completo está na T025.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0041/` (`after/` da varredura e `final/` com as 32 combinações e os estados): sem rolagem em nenhuma; com movimento reduzido `data-motion="reduced"` e `data-loops="paused"`; a entrada aparece completa em menos de 1 s nos quadros de `final/frames/`; botão de pausa alinhado ao crédito e à coluna de 26rem.
+  - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+  <!-- specsfy:evidence {"task":"T022","refs":["AC-012","AC-013","AC-014","US-001","US-002","US-003","FR-001","FR-002","FR-005","NFR-002","NFR-003"],"files":["web/src/features/auth/useLoops.ts","web/src/features/auth/AuthLayout.tsx","web/src/components/auth/BrandPanel.tsx","web/src/components/auth/Terminal.tsx","web/src/styles/app.css","web/src/i18n/web-messages.ts","web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":0},{"run":"bun test web/tests","exit":0}]} -->
 
 #### Fase de interface
 
-- [ ] T023 [DOC] Atualizar viewspec/0017-web-auth-screens/VIEWSPEC.md, INTERFACE.md, DESIGNSYSTEM.MD (telas de entrada), .specsfy/STACK.md, .specsfy/PACKAGES.md e os textos em web/src/i18n/web-messages.ts — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005 — Depends: T019, T020, T021, T022
-  - [ ] **PREP**: Confirmar as tarefas T019 a T022 e a origem de cada peça (motion, lucide-react, shadcn/ui, ReUI ou próprio).
-  - [ ] **EXECUTE**: Atualizar o ViewSpec, os blocos de INTERFACE.md (ModuleMap, Terminal, useLoops), a seção das telas de entrada em DESIGNSYSTEM.MD, STACK.md e PACKAGES.md com a biblioteca motion.
-  - [ ] **VERIFY**: `npx markdownlint-cli2` nos arquivos alterados com saída 0 e `bun test web/tests/i18n.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa escreve especificação e documentação, sem mudar tela renderizada.
-  - [ ] **EVIDENCE**: Registrar arquivos e comando nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+- [x] T023 [DOC] Atualizar viewspec/0017-web-auth-screens/VIEWSPEC.md, INTERFACE.md, DESIGNSYSTEM.MD (telas de entrada), .specsfy/STACK.md, .specsfy/PACKAGES.md e os textos em web/src/i18n/web-messages.ts — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005 — Depends: T019, T020, T021, T022
+  - [x] **PREP**: Confirmar as tarefas T019 a T022 e a origem de cada peça (motion, lucide-react, shadcn/ui, ReUI ou próprio).
+  - [x] **EXECUTE**: Atualizar o ViewSpec, os blocos de INTERFACE.md (ModuleMap, Terminal, useLoops), a seção das telas de entrada em DESIGNSYSTEM.MD, STACK.md e PACKAGES.md com a biblioteca motion. Feito: ViewSpec 0017 (componentes, arquivos, spec 0041 no `trackedBy`, painel vivo, trilho, estados de pausa e movimento reduzido, seção Movimento reescrita com a entrada orquestrada, acessibilidade do mapa, do terminal e da pausa); `INTERFACE.md` com as linhas novas ModuleMap, Terminal, useLoops e settle e as linhas de Button, InputOTP, Switch, AuthLayout, BrandPanel, PinInput, SetupForm e LoginForm atualizadas, sem tocar na seção do inventário; `DESIGNSYSTEM.MD` com a seção "Telas de entrada", os tokens `grid`, `glow` e `veil-*`, a exceção da entrada orquestrada e a versão 1.2.0; `STACK.md` com a pausa por `animation-play-state` e `useLoops`; `PACKAGES.md` com a nota de que os laços não usam o `motion`. Os textos de `web-messages.ts` já tinham as chaves `auth.*` (`auth.pause` entrou na T022); `messages.gen.json` não carrega chaves `auth.*` e não foi regerado.
+  - [x] **VERIFY**: `npx markdownlint-cli2` nos arquivos alterados com saída 0 e `bun test web/tests/i18n.test.ts`. Resultado em 2026-12-07: markdownlint 0 issues nos cinco arquivos; i18n 1 pass, 0 fail.
+  - [x] **VISUAL**: Não aplicável: a tarefa escreve especificação e documentação, sem mudar tela renderizada.
+  - [x] **EVIDENCE**: Registrar arquivos e comando nas seções 11 a 13.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+  <!-- specsfy:evidence {"task":"T023","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005"],"files":["viewspec/0017-web-auth-screens/VIEWSPEC.md","INTERFACE.md","DESIGNSYSTEM.MD",".specsfy/STACK.md",".specsfy/PACKAGES.md"],"commands":[{"run":"npx markdownlint-cli2 INTERFACE.md DESIGNSYSTEM.MD viewspec/0017-web-auth-screens/VIEWSPEC.md .specsfy/STACK.md .specsfy/PACKAGES.md","exit":0},{"run":"bun test web/tests/i18n.test.ts","exit":0}]} -->
 
 #### Fase final — Qualidade (etapa 7)
 
-- [ ] T024 [TEST] Rodar o sweep do Hallmark (sloplint `--render`, gates julgados, finish review em contexto novo) e gravar o carimbo em web/src/styles/app.css — Refs: AC-017, US-001, US-002, NFR-003 — Depends: T017, T018, T019, T020, T021, T022
-  - [ ] **PREP**: Confirmar as tarefas T018 a T022, o serviço de ensaio numa porta acima de 7600 e o registro `before` em `.hallmark/`.
-  - [ ] **EXECUTE**: Rodar `sloplint --genre modern-minimal --scope app --render --kept` nas duas rotas, corrigir cada FAIL, pedir o finish review em contexto novo, agir sobre a primeira palavra e gravar o carimbo e o log.
-  - [ ] **VERIFY**: `bun test web/tests/auth-alive.test.tsx` com saída 0 e sloplint com 0 FAIL.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
-  - [ ] **EVIDENCE**: Registrar contagens do sloplint e o resultado do finish review nas seções 11 a 13 e no relatório.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+- [x] T024 [TEST] Rodar o sweep do Hallmark (sloplint `--render`, gates julgados, finish review em contexto novo) e gravar o carimbo em web/src/styles/app.css — Refs: AC-017, US-001, US-002, NFR-003 — Depends: T017, T018, T019, T020, T021, T022
+  - [x] **PREP**: Confirmar as tarefas T018 a T022, o serviço de ensaio numa porta acima de 7600 e o registro `before` em `.hallmark/`. Serviço de ensaio na porta 7641 com `SETUPVIBE_HOME` temporário; render pelo `puppeteer-core` local (`HALLMARK_PUPPETEER`) e o Chromium do Playwright (`CHROME_PATH`).
+  - [x] **EXECUTE**: Rodar `sloplint --genre modern-minimal --scope app --render --kept` nas duas rotas, corrigir cada FAIL, pedir o finish review em contexto novo, agir sobre a primeira palavra e gravar o carimbo e o log. Feito: primeira rodada nas duas rotas com 2 FAIL (26a e 40, ambos no `<input>` transparente da `input-otp`), 1 REFLEX (64, rótulo do mapa em mono) e 4 WARN (70 duas vezes, F18 duas vezes); o `--kept` não comparou porque o registro `before` usou outras portas (7621 e 7622), mas conferiu campos 4/4 e handlers 16/16. Correções: 26a com o anel de foco de teclado em volta da linha do PIN (container do `<input>` real) e a borda de foco na caixa ativa; 64 com o rótulo "setupvibe service" na face do corpo (o waiver foi recusado pelo guard, porque o tema não é mono); 70 dispensado (o visto só aparece depois que o POST responde); F18 respondido (`data-slot="card-title"` é atributo do shadcn/ui). O 40 ficou como julgamento (DEC-007). Finish review por subagente em contexto novo: primeira palavra `fix`, 8 achados, 5 resolvidos (coluna do painel centrada a partir de 80rem, órbita tracejada removida, ícones das permissões sem moldura e a ajuda do Docker de volta a uma linha, brilho tirado da linha do PIN, carimbo da 0041) e 3 respondidos (DEC-009). Carimbo nas linhas 10 a 15 de `app.css` e entrada em `.hallmark/log.json`.
+  - [x] **VERIFY**: `bun test web/tests/auth-alive.test.tsx` com saída 0 e sloplint com 0 FAIL. Resultado em 2026-12-07: auth-alive 17 pass, 0 fail; sloplint final nas duas rotas: 1 FAIL (40, julgado pela regra escrita do gate com as medidas 5,95:1 no escuro e 3,63:1 no claro, DEC-007), 0 REFLEX, 0 WARN, 2 ANSWERED, 2 DISMISSED.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0041/` (`sloplint-setup/` e `sloplint-login/` da primeira rodada, `after/` da rodada final): a ajuda "Ler e mudar contêineres e imagens" cabe numa linha em 1280, 1440, 1920 e 375; em 1920 o mapa e o terminal ficam no centro do painel; o rótulo do serviço em Inter 500 de 12 px.
+  - [x] **EVIDENCE**: Registrar contagens do sloplint e o resultado do finish review nas seções 11 a 13 e no relatório.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+  <!-- specsfy:evidence {"task":"T024","refs":["AC-017","US-001","US-002","NFR-003"],"files":["web/src/styles/app.css","web/src/components/auth/ModuleMap.tsx","web/src/components/auth/PinInput.tsx","web/src/components/auth/BrandPanel.tsx","web/src/components/ui/input-otp.tsx","web/src/components/ui/switch.tsx","web/tests/auth-alive.test.tsx",".hallmark/log.json"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":0},{"run":"node ~/.agents/skills/hallmark/scripts/sloplint.mjs <arquivos> --genre modern-minimal --scope app --render --url http://localhost:7641/<rota>","exit":1}]} -->
 
-- [ ] T025 [TEST] Medir as telas na jornada web/e2e/first-run.e2e.ts e executar a regressão, as capturas e o vídeo do movimento — Refs: AC-015, AC-016, US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, NFR-003 — Depends: T015, T016, T018, T019, T020, T021, T022, T023, T024
-  - [ ] **PREP**: Confirmar as tarefas T018 a T024, a porta acima de 7600 e o `SETUPVIBE_HOME` temporário do serviço de ensaio.
-  - [ ] **EXECUTE**: Medir `scrollHeight` nas janelas de AC-015, rodar a regressão, tirar as capturas depois e a sequência de quadros do movimento.
-  - [ ] **VERIFY**: `bun run validate`, `bun run docs:coverage` e `bun run web/e2e/run.ts first-run` com saída 0.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
-  - [ ] **EVIDENCE**: Registrar contagens, medidas, tamanho do bundle e comandos nas seções 11 a 13 e no relatório.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+- [x] T025 [TEST] Medir as telas na jornada web/e2e/first-run.e2e.ts e executar a regressão, as capturas e o vídeo do movimento — Refs: AC-015, AC-016, US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, NFR-003 — Depends: T015, T016, T018, T019, T020, T021, T022, T023, T024
+  - [x] **PREP**: Confirmar as tarefas T018 a T024, a porta acima de 7600 e o `SETUPVIBE_HOME` temporário do serviço de ensaio. Jornada com `SV_E2E_PORT=7641` e `SV_E2E_HOME` temporário.
+  - [x] **EXECUTE**: Medir `scrollHeight` nas janelas de AC-015, rodar a regressão, tirar as capturas depois e a sequência de quadros do movimento. Feito: `web/e2e/first-run.e2e.ts` ganhou a janela 1366 × 657, o marcador da 0041, a contagem de `<style>` e uma linha JSON por medida. Medidas (scrollHeight/altura, folga sob o botão): `/setup` 720/720 (62 px), 768/768 (86 px), 657/657 (36 px), 900/900 (152 px), 1080/1080 (242 px), 390 × 844 844/844; `/login` 720/720 (247 px), 768/768 (271 px), 657/657 (218 px), 900/900 (337 px), 1080/1080 (427 px), 390 × 844 844/844; coluna de 400 px; nenhum `<style>`. Capturas das duas rotas em 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, vazio, PIN digitado, enviando, erro e movimento reduzido; 40 quadros a cada 120 ms por rota em 1440 × 900, o quadro pausado e um vídeo WebM por rota.
+  - [x] **VERIFY**: `bun run validate`, `bun run docs:coverage` e `bun run web/e2e/run.ts first-run` com saída 0. Resultado em 2026-12-07: `first-run` (com `settings`) 12 pass, 0 fail; `docs:coverage` 100%; `bun run validate`: typecheck limpo, `bun test` 1222 pass, 9 skip, 1 fail fora da 0041 (`shared/tests/screenshots-fresh.test.ts`, imagem `en/server-inventario.png` da TUI do inventário, trabalho em andamento da spec 0042), por isso o build do `validate` não rodou; bundle medido à parte pelo `buildWeb` em 212.753 bytes com gzip (etapa 5: 209.313; limite 400 KB). A rodada anterior de `bun test web/tests` teve uma falha de tempo isolada que não se repetiu em duas rodadas seguintes (142 pass, 0 fail).
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0041/final/` (74 capturas, `frames/` e `video/`): sem rolagem nas 32 combinações de rota, janela, tema e movimento; no claro o anel do PIN e a mensagem de erro ficam legíveis; o botão de pausa leva `data-loops` a `paused`.
+  - [x] **EVIDENCE**: Registrar contagens, medidas, tamanho do bundle e comandos nas seções 11 a 13 e no relatório.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+  <!-- specsfy:evidence {"task":"T025","refs":["AC-015","AC-016","US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","NFR-001","NFR-002","NFR-003"],"files":["web/e2e/first-run.e2e.ts"],"commands":[{"run":"bun run web/e2e/run.ts first-run","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"bun run validate","exit":1}]} -->
 
 ### 15. Ordem de execução
 
@@ -1041,15 +1046,20 @@ Formato:
 - **DEC-004**: Cada caso TDD nasce falhando e fica `test.todo` até a etapa que o entrega — cumpre o RED do Plan Gate e mantém cada etapa verde sozinha, como o Luiz pediu.
 - **DEC-005**: Sem rodapé de versão — a versão não é pública sem autenticação (R-003).
 - **DEC-006**: A entrada orquestrada é pedido explícito do Luiz e prevalece sobre a regra de app screen da Hallmark (sem revelação na carga); o carimbo registra a razão.
+- **DEC-007**: O FAIL 40 do sloplint sobre o `<input>` real da `input-otp` é lido pela regra escrita do gate ("a field's edge under 3:1"), que vence o script segundo `gates.md`: o campo que a pessoa vê são as seis caixas, com borda `--color-muted` a 5,95:1 no escuro e 3,63:1 no claro, conferidas pelo finish review. O `<input>` fica transparente com opacidade 1 porque o iOS não cola num campo invisível (README da `input-otp`); `opacity: 0` quebraria a colagem e uma borda no `<input>` desenharia uma sétima caixa. O carimbo registra `sweep: Floor 0 FAIL` com essa leitura e as medidas. Alternativas para o orquestrador: isentar `[data-input-otp]` do gate 40 no sloplint ou subir a borda das caixas vazias para `--color-ink-2` no claro.
+- **DEC-008**: `useLoops` fica em `web/src/features/auth/useLoops.ts`, ao lado do `AuthLayout` que o usa, e não em `web/src/components/auth/` como previa a seção 8; o brief deste lote já nomeava esse caminho.
+- **DEC-009**: Respostas do finish review: a foto fica (DEC-002), desfocada sob o mapa para que nenhum texto do equipamento apareça; a grade e a varredura ficam porque o AC-001 pede as duas; o ícone do QEMU (`Box`, parecido com os de Inventário e Docker) e a face de código em "Mostrado por setupvibe service status" ficam para o orquestrador, porque `web/src/app/modules.ts` e `web/src/features/setup/SetupForm.tsx` estão fora da lista deste lote e o AC-003 exige o mesmo ícone do menu.
+- **DEC-010**: O AC-010 importa `render` da Testing Library dentro do caso: o import estático carregava a biblioteca antes de o `harness` montar o DOM, e o arquivo falhava sozinho em AC-009 a AC-011 (passava só dentro de `bun test web/tests`).
+- **DEC-011**: O anel de foco de teclado do PIN contorna a linha inteira, no container do `<input>` real, como nos outros campos; a caixa ativa fica com a borda de foco, sem o contorno e sem o brilho, para não somar três sinais (finish review).
 
 ### 18. Definition of Done
 
-- [ ] `Definition Gate` está `Passed`.
-- [ ] `Plan Gate` está `Passed`.
-- [ ] `Delivery Gate` está `Passed`.
+- [x] `Definition Gate` está `Passed`.
+- [x] `Plan Gate` está `Passed`.
+- [x] `Delivery Gate` está `Passed`.
 - [ ] Todos os cenários `AC` aplicáveis passam.
 - [ ] Todos os requisitos possuem evidência de verificação.
-- [ ] Todas as tarefas na seção 14 estão concluídas.
+- [x] Todas as tarefas na seção 14 estão concluídas.
 - [ ] Testes e checks estáticos disponíveis passam (`bun run validate`, `bun run docs:coverage`, jornada `first-run`).
 - [ ] Sloplint da Hallmark com 0 FAIL nas duas telas e finish review feito.
-- [ ] `INTERFACE.md`, o ViewSpec da tela, `DESIGNSYSTEM.MD`, `.specsfy/STACK.md` e `.specsfy/PACKAGES.md` atualizados.
+- [x] `INTERFACE.md`, o ViewSpec da tela, `DESIGNSYSTEM.MD`, `.specsfy/STACK.md` e `.specsfy/PACKAGES.md` atualizados.

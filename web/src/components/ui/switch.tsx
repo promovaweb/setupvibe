@@ -58,8 +58,9 @@ export function SwitchRow({ label, help, stateText, icon: Icon, className, ...pr
   return (
     <div data-slot="switch-row" className={cn("flex items-center justify-between gap-3", className)}>
       {Icon ? (
-        <span data-slot="switch-icon" aria-hidden="true" className="-mr-1 flex size-7 shrink-0 items-center justify-center rounded-sm border border-muted text-ink-2">
-          <Icon size={15} strokeWidth={1.75} />
+        // A bare icon, no tile: the tile is the device of the map on the panel, and the help keeps its one line (finish review of spec 0041).
+        <span data-slot="switch-icon" aria-hidden="true" className="flex shrink-0 items-center text-ink-2">
+          <Icon size={16} strokeWidth={1.75} />
         </span>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">

@@ -310,12 +310,46 @@ Então vê o estado de erro com causa compreensível
 E encontra uma ação para tentar novamente
 ```
 
+## Telas de entrada
+
+As telas `/login` e `/setup` ficam fora da casca e seguem a spec 0041, com
+o ViewSpec em `viewspec/0017-web-auth-screens/VIEWSPEC.md`:
+
+- Grade 2fr/3fr a partir de 60rem: o painel escuro da marca à esquerda, na
+  altura da janela, e a coluna de até 25rem com o cartão à direita, sobre uma
+  grade fina (`auth-grid`, token `--color-grid`). Abaixo de 60rem o painel
+  vira faixa no alto e o formulário perde o cartão.
+- O painel é a sala de controle do produto: marca com a linha de sinal, o
+  mapa dos módulos (assinatura da tela), o terminal que digita o comando da
+  tela, o crédito da foto e o botão "Pausar animação". Varredura e ruído sobre
+  a foto e o véu (`auth-scan`, tokens `--color-veil-grid` e
+  `--color-veil-signal`, escuros nos dois temas).
+- Antes da entrada só a marca e textos fixos: nenhum hostname, código real,
+  edição, versão ou medida; o mapa e a linha de sinal não têm número nem eixo.
+- O formulário responde: brilho de foco (`--color-glow`), pulo do dígito em
+  cada caixa do PIN, tremor no PIN errado, ícone em cada permissão e visto no
+  polegar ligado, botão com ocupado e sucesso, trilho dos passos que se
+  preenche em tinta. O acento continua só no botão principal e no foco.
+- Movimento: uma entrada orquestrada no carregamento (marca, frase, mapa,
+  terminal e formulário, 90 ms entre eles), por pedido do Luiz. Laços (pulsos,
+  linha de sinal, varredura, cursor) só por `transform` e `opacity`; pausam
+  pelo botão e com a aba oculta (`data-loops`); com
+  `prefers-reduced-motion` tudo fica no estado final (`data-motion`).
+- Altura: sem rolagem em 1280 × 720, 1366 × 768, 1366 × 657 e 1440 × 900;
+  `/login` sem rolagem e `/setup` com até 1097 px em 390 × 844. O mapa é a
+  única parte do painel que devolve altura.
+- CSP intacta: nenhum `<style>` injetado (o `input-otp` tem as regras em
+  `app.css` e o `motion` entra por `motion/react-mini`), nenhuma URL externa
+  e bundle abaixo de 400 KB com gzip.
+
 ## Tokens e componentes
 
 Na web do serviço os tokens ficam no `@theme` de `web/src/styles/app.css`:
 cores `paper`, `paper-2`, `paper-3`, `ink`, `ink-2`, `muted`, `rule`,
 `accent`, `accent-ink`, `focus`, `ok`, `warn` e `error`, com o par escuro em
-`data-theme="dark"`; Manrope nos títulos e Inter no texto; escala de razão
+`data-theme="dark"`; nas telas de entrada também `grid` e `glow` (claro e
+escuro) e a família `veil-*` do painel, escura nos dois temas (specs 0037 e
+0041); Manrope nos títulos e Inter no texto; escala de razão
 1.125; durações `--dur-micro` (120 ms) e `--dur-short` (220 ms).
 
 Tokens de cor, tipografia, espaçamento, raio, foco e movimento devem ser
@@ -331,6 +365,7 @@ tokens antes do item `EVIDENCE` da tarefa.
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-06 | Toda a web do serviço | Direção visual genérica de SaaS deste arquivo | A skill Hallmark, no escopo de telas de aplicação, prevalece em assunto visual: superfícies planas separadas por linha, acento só na ação principal, na seleção e na série do gráfico, estado com símbolo, cor e palavra, sem toast e sem cartão dentro de cartão. As regras estão no `VIEWSPEC.md` da raiz | Produto | Ordem do Luiz: design pela Hallmark (spec 0033, DEC-009) | Luiz |
 | 2026-12-06 | Toda a web do serviço | Primitives do shadcn/ui com Radix e composições ReUI | Primitives no formato do shadcn/ui sobre elementos nativos (`<dialog>`, `<select>`, checkbox com `role="switch"`), gráfico em SVG próprio | Produto | A política `style-src 'self'` do serviço recusa estilo injetado (spec 0033, DEC-010) | Agente de interface |
+| 2026-12-07 | Telas de entrada (`/login` e `/setup`) | Regra de tela de aplicação da Hallmark: sem revelação na carga, movimento só de estado | Entrada orquestrada uma vez no carregamento e laços ilustrativos no painel da marca, todos pausáveis e parados em movimento reduzido | Tela | Pedido do Luiz por uma tela viva (spec 0041, DEC-006) | Luiz |
 | 2026-12-06 | Painel | Filtros e tabela de investigação do dashboard canônico | Painel com pulso (agora e histórico), próximo passo e um cartão por módulo, igual ao Início da TUI; o período e a métrica do gráfico ficam na URL | Tela | Paridade entre TUI e web | Agente de interface |
 
 ## Histórico
@@ -339,5 +374,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | --- | --- | --- | --- |
 | 1.0.0 | A preencher | Criação dos defaults de SaaS e dos cenários CRUD | Produto |
 | 1.1.0 | 2026-12-06 | Exceções da web do serviço: Hallmark, primitives nativas e painel igual ao Início da TUI (spec 0033) | Produto |
+| 1.2.0 | 2026-12-07 | Seção das telas de entrada vivas e a exceção da entrada orquestrada (spec 0041) | Tela |
 
 <!-- markdownlint-enable MD013 -->

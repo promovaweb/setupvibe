@@ -11,7 +11,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Button } from "../src/components/ui/button.tsx";
-import { render } from "@testing-library/react";
 import { fireEvent, mount, PIN, reset, SETUP_CODE, waitFor, world } from "./harness.tsx";
 
 afterEach(reset);
@@ -179,6 +178,9 @@ test("AC-010: a wrong PIN shakes the boxes, and the button shows busy and then s
   await ui.findByRole("alert");
   expect(document.querySelector("[data-pin-group]")!.getAttribute("data-shake")).toBe("1");
 
+  // Loaded here, after the harness set up the DOM: a static import puts the
+  // testing library ahead of it when this file runs alone.
+  const { render } = await import("@testing-library/react");
   const view = render(
     <div>
       <Button variant="primary" busy>
@@ -215,7 +217,7 @@ test("AC-011: each access row shows its icon and a check in the thumb when on, a
 });
 
 // SPECSFY: SPEC-0041 AC-012 US-001 US-002 FR-005 FR-001
-test.todo("AC-012: the screen enters in one orchestrated reveal: the brand, the map, the terminal, then the form", async () => {
+test("AC-012: the screen enters in one orchestrated reveal: the brand, the map, the terminal, then the form", async () => {
   await openSetup();
   const order = ["[data-auth-panel] [data-enter='brand']", "[data-module-map]", "[data-terminal]", "[data-auth-column]"].map((selector) => document.querySelector(selector) as HTMLElement);
   for (const element of order) expect(element.className).toContain("enter-rise");
@@ -228,7 +230,7 @@ test.todo("AC-012: the screen enters in one orchestrated reveal: the brand, the 
 });
 
 // SPECSFY: SPEC-0041 AC-013 US-003 FR-005 FR-001 NFR-002 NFR-003
-test.todo("AC-013: under reduced motion every reveal, loop and pop stops and the screen shows its final state", async () => {
+test("AC-013: under reduced motion every reveal, loop and pop stops and the screen shows its final state", async () => {
   const original = globalThis.matchMedia;
   (globalThis as any).matchMedia = (query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false });
   try {
@@ -243,7 +245,7 @@ test.todo("AC-013: under reduced motion every reveal, loop and pop stops and the
 });
 
 // SPECSFY: SPEC-0041 AC-014 US-003 FR-005 FR-002
-test.todo("AC-014: a button pauses every loop of the panel and starts them again, and a hidden tab pauses them too", async () => {
+test("AC-014: a button pauses every loop of the panel and starts them again, and a hidden tab pauses them too", async () => {
   const { ui } = await openLogin();
   expect(screen().getAttribute("data-loops")).toBe("running");
   const pause = ui.getByRole("button", { name: "Pausar animação" });
@@ -286,7 +288,7 @@ test("AC-016: the motion library joins the project and mounts no style element a
 });
 
 // SPECSFY: SPEC-0041 AC-017 US-001 US-002 NFR-003
-test.todo("AC-017: the stylesheet carries the Hallmark stamp of this redesign with its picks and the sweep outcome", () => {
+test("AC-017: the stylesheet carries the Hallmark stamp of this redesign with its picks and the sweep outcome", () => {
   const head = css.split("\n").slice(0, 40).join("\n");
   expect(head).toContain("redesign: full · scope: app · screens: /login and /setup (spec 0041)");
   expect(head).toContain("signature: the map of the modules");

@@ -8,14 +8,20 @@
 // SPECSFY: SPEC-0033 AC-001 AC-004 US-001 US-002 FR-001 FR-002 FR-003 FR-004 NFR-003
 // SPECSFY: SPEC-0037 AC-002 AC-003 AC-009 US-001 US-002 FR-001 FR-002 FR-004 FR-005 FR-007 NFR-001 NFR-003
 // SPECSFY: SPEC-0040 AC-003 US-001 US-002 FR-001 NFR-001
+// SPECSFY: SPEC-0041 AC-015 AC-016 US-001 US-002 NFR-001 NFR-002
 import { BASE, expect, JOURNEY_PIN, type Journey } from "./harness.ts";
 
 const WRONG_PIN = "915372";
 
-/** Windows of spec 0040 (NFR-001): the three notebooks must not scroll, the phone may grow to 1.3 screens on /setup. */
+/**
+ * Windows of specs 0040 and 0041 (NFR-001): the notebooks must not scroll
+ * (1366 x 657 is 1366 x 768 under the bars of a browser, spec 0041 AC-015),
+ * the phone may grow to 1.3 screens on /setup (1097 px).
+ */
 const WINDOWS = [
   { width: 1280, height: 720, limit: 1 },
   { width: 1366, height: 768, limit: 1 },
+  { width: 1366, height: 657, limit: 1 },
   { width: 1440, height: 900, limit: 1 },
   { width: 1920, height: 1080, limit: 1 },
   { width: 390, height: 844, limit: 1.3 },
@@ -24,7 +30,9 @@ const WINDOWS = [
 /**
  * Opens a route without a session in each window and measures the page: its
  * height against the window and the room under the main button (spec 0040,
- * AC-003). At 1920 the form column stays at most 400px wide.
+ * AC-003). At 1920 the form column stays at most 400px wide. Each reading is
+ * printed as one JSON line, the record of spec 0041 (AC-015); the living
+ * panel mounts no <style> element (AC-016).
  */
 async function measure(journey: Journey, route: "/setup" | "/login", button: string): Promise<string[]> {
   const found: string[] = [];
@@ -36,9 +44,11 @@ async function measure(journey: Journey, route: "/setup" | "/login", button: str
     const size = await page.evaluate((name) => {
       const action = Array.from(document.querySelectorAll("button")).find((item) => item.textContent?.trim() === name)!;
       const column = document.querySelector("[data-auth-column]")!;
-      return { scroll: document.documentElement.scrollHeight, inner: innerHeight, bottom: action.getBoundingClientRect().bottom, column: column.getBoundingClientRect().width };
+      return { scroll: document.documentElement.scrollHeight, inner: innerHeight, bottom: action.getBoundingClientRect().bottom, column: column.getBoundingClientRect().width, styles: document.querySelectorAll("style").length };
     }, button);
     await context.close();
+    console.log(JSON.stringify({ measure: route, window: `${window.width}x${window.height}`, ...size }));
+    if (size.styles > 0) found.push(`${route} at ${window.width}x${window.height} holds ${size.styles} <style> element(s)`);
     const limit = route === "/login" ? 1 : window.limit;
     const room = size.inner - size.bottom;
     if (size.scroll > Math.floor(size.inner * limit)) found.push(`${route} at ${window.width}x${window.height} measures ${size.scroll}px`);
@@ -79,7 +89,7 @@ export default async function firstRun(journey: Journey): Promise<void> {
     expect(calls.every((call) => call === "GET /api/v1/auth/session"), `calls before the sign-in: ${calls.join(", ")}`);
   });
 
-  await journey.check("AC-003 (0040): /setup fits 1280x720, 1366x768 and 1440x900 with 24px under the button, and 1.3 screens on a phone", async () => {
+  await journey.check("AC-003 (0040), AC-015 (0041): /setup fits 1280x720, 1366x768, 1366x657 and 1440x900 with 24px under the button, and 1.3 screens on a phone", async () => {
     const found = await measure(journey, "/setup", "Criar conta");
     expect(found.length === 0, found.join("; "));
   });

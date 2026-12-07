@@ -1,0 +1,22 @@
+    Back     Inventory   What SetupVibe installs on this machine, at pinned v
+ ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 13 ───────────────────────╮
+ │ ▌   System        0/2 █ │  │  ↑ 1  ○ 12      a  Mark visible   s  Filter  │
+ │ ▌ ───────────────────  █ │  │ ▌ 󰄱  Node.js                   ↑ outdated  █ │
+ │ ▌   Languages    1/13 █ │  │ ▌    JavaScript runtime…  1.0.0 → 24.22.3  █ │
+ │ ▌ ━──────────────────  █ │  │   󰄱  Python                   ○ available  █ │
+ │ ▌   Terminal to… 0/25 █ │  │      Python with prebuilt binar…  3.14.10    │
+ │ ▌ ───────────────────  ▀ │  │   󰄱  uv                       ○ available    │
+ │ ▌   Shell         0/8   │  │      Python package and tool man…  0.13.7    │
+ │ ▌ ───────────────────    │  │   󰄱  PHP                      ○ available    │
+ │ ▌   DevOps        0/7   │  │      PHP built by mise from the o…  8.6.0    │
+ │ ▌ ───────────────────    │  │   󰄱  Composer                 ○ available    │
+ ╰──────────────────────────╯  ╰──────────────────────────────────────────────╯
+ ╭─   Details ───────────────────────────────────────────────────────────────╮
+ │ Node.js   node                             Pinned      24.22.3 (exact)     │
+ │ JavaScript runtime, LTS line.              Installed   1.0.0               │
+ │ ↑ outdated: Installed at another version.  Method      mise node           │
+ │ Update to the pinned one.                  Status      ↑ outdated          │
+ │  U Update   r Remove   Enter Details       Site        https://nodejs.org/ │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+  ● 0 installed    ↑ 1 outdated    ○ 78 available    ◐ 0 from another manager
+  c  categories   f  tools   j/k  item   e  explain  │   ?  help   q  quit

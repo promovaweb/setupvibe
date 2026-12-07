@@ -6,7 +6,7 @@
  * sidebar (from 60rem up, collapsible to icons) and the menu of small screens.
  */
 import { Link, useLocation } from "wouter";
-import type { NavItem } from "../../app/modules.ts";
+import { matchesRoute, type NavItem } from "../../app/modules.ts";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 
@@ -24,7 +24,7 @@ export function AppSidebar({ items, collapsed = false, onNavigate }: AppSidebarP
   return (
     <nav aria-label={t("nav.modules")} className="flex flex-col gap-0.5 p-2">
       {items.map((item) => {
-        const active = item.route === path;
+        const active = matchesRoute(item.route, path);
         const Icon = item.icon;
         return (
           <Link

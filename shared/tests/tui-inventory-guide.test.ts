@@ -22,6 +22,7 @@ import { webMessages } from "../../web/src/i18n/web-messages.ts";
 import type { Inventory } from "../inventory.ts";
 import * as detection from "../system/detect.ts";
 import type { DetectedSystem } from "../system/detect.ts";
+import * as otherManager from "../ops/other-manager.ts";
 import { HOME_VARIABLE } from "../core/config/paths.ts";
 import { mountTui } from "../core/tui/index.ts";
 import { hasText, resetTuiLanguage, tr, type TextKey } from "../tui/i18n.ts";
@@ -48,7 +49,7 @@ const METHODS = [...new Set([developmentJson, serverJson, omarchyJson].flatMap((
 /** Every status of the TUI. */
 const STATUSES = Object.keys(STATUS_GLYPH);
 
-const saved = { home: process.env[HOME_VARIABLE], lang: process.env.SETUPVIBE_LANG };
+const saved = { home: process.env[HOME_VARIABLE], lang: process.env.SETUPVIBE_LANG, icons: process.env.SETUPVIBE_ICONS };
 const cleanup: Array<() => void | Promise<void>> = [];
 afterEach(async () => {
   while (cleanup.length) await cleanup.pop()!();
@@ -79,11 +80,13 @@ interface Harness {
 }
 
 async function harness(width: number, height: number, selection: Array<{ id: string; version: string; status: string }> = []): Promise<Harness> {
-  spyOn(detection, "detectSystem").mockReturnValue(DEBIAN);
+  const detectSpy = spyOn(detection, "detectSystem").mockReturnValue(DEBIAN);
+  const otherSpy = spyOn(otherManager, "otherManagerPath").mockReturnValue(undefined);
   const calls = fakeCli(() => ({ code: 0, out: "{}" }));
   const dir = mkdtempSync(join(tmpdir(), "sv-inv-guide-"));
   process.env[HOME_VARIABLE] = dir;
   process.env.SETUPVIBE_LANG = "en";
+  delete process.env.SETUPVIBE_ICONS;
   resetTuiLanguage();
   writeFileSync(join(dir, "selection.json"), JSON.stringify({ schemaVersion: 1, items: selection }));
   const setup = await createTestRenderer({ width, height });
@@ -91,8 +94,10 @@ async function harness(width: number, height: number, selection: Array<{ id: str
   cleanup.push(async () => {
     setup.renderer.destroy();
     await closed.catch(() => undefined);
+    detectSpy.mockRestore();
+    otherSpy.mockRestore();
     rmSync(dir, { recursive: true, force: true });
-    for (const [key, value] of [[HOME_VARIABLE, saved.home], ["SETUPVIBE_LANG", saved.lang]] as const) {
+    for (const [key, value] of [[HOME_VARIABLE, saved.home], ["SETUPVIBE_LANG", saved.lang], ["SETUPVIBE_ICONS", saved.icons]] as const) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
@@ -104,7 +109,13 @@ async function harness(width: number, height: number, selection: Array<{ id: str
     calls,
     frame: () => setup.captureCharFrame(),
     press: async (key) => {
-      setup.mockInput.pressKey(key);
+      if (key === "return") setup.mockInput.pressEnter();
+      else if (key === "escape") {
+        setup.mockInput.pressEscape();
+        // A lone Esc is told apart from the start of an escape sequence after a short wait.
+        await Bun.sleep(60);
+      }
+      else setup.mockInput.pressKey(key);
       await setup.renderOnce();
     },
   };
@@ -192,6 +203,85 @@ describe("inventory: buttons (spec 0042, etapa 3)", () => {
     expect(old.frame()).toMatch(/r\s+Remove\b/);
     expect(old.frame()).not.toMatch(/i\s+Install\b/);
   }, 30_000);
+});
+
+describe("inventory: item screen (spec 0042, etapa 4)", () => {
+  // SPECSFY: SPEC-0042 AC-014 US-003 FR-003 FR-005 NFR-001 NFR-003
+  test("AC-014 Enter opens the item in the area of the list and Esc brings the list back with the same item", async () => {
+    const h = await harness(200, 44);
+    // Terminal tools is the third category; walk down to jq.
+    await h.press("l");
+    await h.press("l");
+    for (let i = 0; i < 40 && !/│ jq\s{3}jq\b/.test(h.frame()); i++) await h.press("j");
+    const before = h.frame();
+    expect(before).toMatch(/│ jq\s{3}jq\b/);
+    expect(before).toMatch(/Enter\s+Details/);
+    expect(before).toMatch(/i\s+Install\b/);
+
+    await h.press("return");
+    const open = h.frame();
+    const text = flat(open);
+    // The item takes the place of the list: no other tool of the category is drawn.
+    expect(open).not.toContain("lazygit");
+    for (const part of ["jq", en("status.available"), en("legend.available"), en("inv.pinned"), en("inv.installedVersion"), en("inv.method"), en("inv.site"), "https://"]) expect(text).toContain(part);
+    expect(text).toMatch(/i\s+Install\b/);
+    expect(open).toMatch(/esc\s+back to list/);
+
+    await h.press("escape");
+    const back = h.frame();
+    expect(back).toContain("Inventory");
+    expect(back).toMatch(/│ jq\s{3}jq\b/);
+    expect(back).not.toMatch(/esc\s+back to list/);
+  }, 30_000);
+});
+
+describe("inventory: reference sizes and frames (spec 0042, etapa 5)", () => {
+  const assertFits = (frame: string, width: number, height: number, label: string) => {
+    const lines = frame.replace(/\n$/, "").split("\n");
+    expect(lines.length, `${label}: line count`).toBe(height);
+    for (const [i, text] of lines.entries()) {
+      expect([...text].length, `${label} line ${i + 1} overflows ${width}`).toBeLessThanOrEqual(width);
+    }
+    expect(frame, `${label}: placeholder`).not.toMatch(/\[object Object\]|\bundefined\b|\bNaN\b/);
+    expect(lines.at(-1), `${label}: ? and q stay in key bar`).toMatch(/\?\s+help.*q\s+quit/);
+  };
+
+  // SPECSFY: SPEC-0042 AC-017 NFR-003 FR-002 FR-005
+  for (const [width, height] of [[80, 24], [100, 30], [130, 40], [200, 60]] as const) {
+    test(`AC-017 inventory, legend and item detail fit ${width}x${height}`, async () => {
+      const h = await harness(width, height, [{ id: "node", version: "1.0.0", status: "ok" }]);
+      await h.press("l");
+      const list = h.frame();
+      assertFits(list, width, height, `list ${width}x${height}`);
+      expect(list).toContain("Node.js");
+
+      // Reference frames at 80x24 and 100x30; SETUPVIBE_UPDATE_INVENTORY_FRAMES=1 writes them again.
+      if ((width === 80 && height === 24) || (width === 100 && height === 30)) {
+        const panels = list.split("\n").slice(2, height).map((line) => line.trimEnd()).join("\n") + "\n";
+        const file = Bun.file(new URL(`./tui-frames/inventory-${width}x${height}.txt`, import.meta.url));
+        if (process.env.SETUPVIBE_UPDATE_INVENTORY_FRAMES === "1") await Bun.write(file, panels);
+        expect(await file.exists(), `missing reference frame inventory-${width}x${height}.txt`).toBe(true);
+        expect(panels).toBe(await file.text());
+      }
+
+      await h.press("e");
+      const legend = h.frame();
+      assertFits(legend, width, height, `legend ${width}x${height}`);
+      expect(flat(legend)).toContain(en("guide.legend"));
+      await h.press("e");
+
+      await h.press("return");
+      const item = h.frame();
+      assertFits(item, width, height, `item ${width}x${height}`);
+      expect(item).toMatch(/esc\s+back to list/);
+      expect(flat(item)).toContain("Node.js");
+
+      await h.press("escape");
+      const back = h.frame();
+      assertFits(back, width, height, `back ${width}x${height}`);
+      expect(back).not.toMatch(/esc\s+back to list/);
+    }, 30_000);
+  }
 });
 
 describe("inventory: texts of one source (spec 0042)", () => {

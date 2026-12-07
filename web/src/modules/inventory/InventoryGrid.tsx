@@ -57,7 +57,7 @@ export function InventoryGrid({ items, activeId, href, selection, onAction }: In
       href={href}
       link="id"
       selection={selection}
-      actions={(item) => <RowActions item={item} href={href(item)} onAction={onAction} />}
+      actions={(item) => <RowActions item={item} onAction={onAction} />}
       actionsLabel={t("inv.rowActions")}
     />
   );

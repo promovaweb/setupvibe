@@ -59,7 +59,12 @@ export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean
   ];
 }
 
-/** Item of a path: the exact route, or the Dashboard for `/`. */
+/** True when a route matches the current path, either exactly or as a parent segment (such as `/inventory` for `/inventory/:id`). */
+export function matchesRoute(route: string, path: string): boolean {
+  return route === path || (route !== "/" && path.startsWith(`${route}/`));
+}
+
+/** Item of a path: the exact route, a parent module segment, or the Dashboard for `/`. */
 export function itemForPath(items: readonly NavItem[], path: string): NavItem | undefined {
-  return items.find((item) => item.route === path);
+  return items.find((item) => matchesRoute(item.route, path));
 }

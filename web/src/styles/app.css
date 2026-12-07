@@ -7,6 +7,12 @@
 /* Hallmark · dropped username, password, _r_5_ · the 6-digit PIN of spec 0039 replaces the username and password fields of /login and /setup */
 /* Hallmark · tune: in the project's system, no new theme · scope: app · screens: /login and /setup (spec 0040) · split 2fr/3fr, form column of 25rem in a card from 60rem · scale: 22.8px title, 14px help on one line, 40px controls, 44px PIN slots · accent only on the main button and the focus · primitives: shadcn/ui (input-otp, label, input, switch, button, card, alert) on radix-ui, compositions of ReUI c-card-12, c-field-6, c-field-10 */
 /* Hallmark · finish-review: subagent (fix) · 8 findings · 6 resolved (reset-pin hint on phones, credit on its own line, PIN boxes fill the column, no idle gap, blurred photo dropped, panel sentence one step down) · 2 answered (lower-case field messages are the house rule and PIN is an acronym; the off Switch look belongs to components/ui, sent to its owner) · gap: none */
+/* Hallmark · redesign: full · scope: app · screens: /login and /setup (spec 0041) · theme: brand (DEC-001) · signature: the map of the modules, the eight real modules around setupvibe service with a pulse on each link, and the terminal that types the command of the screen · entry: orchestrated once at load, by request of the owner over the app-screen rule (DEC-006) · loops: pulses, signal line, scan band and cursor, paused by a button and by a hidden tab, still under reduced motion · motion: motion/react-mini for the step rail, CSS for the rest · photo: blurred again from 60rem under the map, so no text printed on the equipment shows through it */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P and H, the panel had four textures under the map; cut the dotted orbit, the PIN glow and the mono label of the map, kept grid and scan lines because AC-001 asks for them */
+/* Hallmark · dismissed 70 · the check of the button shows only after POST /api/v1/auth/login or POST /api/v1/setup answers, in LoginForm and SetupForm */
+/* Hallmark · answered F18 · card-title is the data-slot attribute of the shadcn/ui card title, a line of text and not an image slot */
+/* Hallmark · sweep: Floor 0 FAIL · gate 40 judged on the drawn edge: sloplint reads the transparent input of input-otp, kept at opacity 1 so iOS can paste; the six slots it draws measure 5.95:1 dark and 3.63:1 light (finish review) · 26a fixed: keyboard focus rings the whole PIN row · Reflex 0 (64 fixed: the service label of the map in the body face) · 1 dismissed (70) · 1 answered (F18) */
+/* Hallmark · finish-review: subagent (fix) · 8 findings · 5 resolved (panel column centred from 80rem, dotted orbit dropped, bare switch icons keep the Docker help on one line, glow off the PIN row, stamp of spec 0041) · 3 answered (photo and textures stay by DEC-002 and AC-001; the QEMU glyph lives in app/modules.ts and the code face of the setup help in SetupForm, files outside this batch, sent to the orchestrator) · gap: none */
 @import "tailwindcss";
 
 /*
@@ -235,6 +241,16 @@
 }
 @utility auth-photo {
   filter: saturate(0.5) contrast(0.9);
+  /*
+   * From 60rem the map and the terminal sit over the photograph (spec 0041,
+   * review of stage 3): a soft blur keeps the picture as texture, so no text
+   * printed on the equipment shows through the map. The slight scale hides
+   * the faded edge of the blur.
+   */
+  @media (width >= 60rem) {
+    filter: saturate(0.45) contrast(0.85) blur(3px);
+    transform: scale(1.04);
+  }
 }
 /*
  * Texture of the entry screens (spec 0041, FR-001). Behind the form, a fine
@@ -263,7 +279,12 @@
     height: 20%;
     background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--color-veil-signal) 7%, transparent), transparent);
     transform: translateY(0);
-    animation: sv-scan 9s linear infinite;
+    opacity: 0;
+    /* The band runs only where the panel is the control room, from 60rem. */
+    @media (width >= 60rem) {
+      opacity: 1;
+      animation: sv-scan 9s linear infinite;
+    }
   }
 }
 @keyframes sv-scan {
@@ -292,12 +313,6 @@
   .map-label {
     display: none;
   }
-}
-.map-orbit {
-  fill: none;
-  stroke: var(--color-veil-rule);
-  stroke-dasharray: 2 6;
-  opacity: 0.7;
 }
 .map-link {
   stroke: var(--color-veil-rule);
@@ -458,9 +473,38 @@
     transform: translateX(2px);
   }
 }
-[data-auth-screen] input:focus-visible,
-[data-auth-screen] [data-box][data-active] {
+/* The PIN row has its own ring and the focus border of the active box (finish review of spec 0041), so the glow stays on the text fields. */
+[data-auth-screen] input:focus-visible {
   box-shadow: 0 0 0 4px var(--color-glow);
+}
+/*
+ * Orchestrated entry (spec 0041, FR-005): brand, sentence, map, terminal and
+ * then the form rise in turn, 90 ms apart (--enter on each block). Once, at
+ * load; the content is in the page from the start and only its opacity and
+ * position move.
+ */
+.enter-rise {
+  animation: sv-enter 560ms var(--ease-out) calc(var(--enter, 0) * 90ms) both;
+}
+@keyframes sv-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/*
+ * Loops paused (FR-005): by the button of the panel, by a hidden tab or by
+ * reduced motion, the screen root carries data-loops="paused" and every loop
+ * stops where it is. The one-off reveals (entry, typing, pops) are not loops
+ * and finish as usual.
+ */
+[data-loops="paused"] :is(.map-pulse, .signal-line, .term-cursor),
+[data-loops="paused"] :is(.map-node-mark, .map-hub-mark, .auth-scan)::after {
+  animation-play-state: paused;
 }
 /* Signal line beside the name: the trace slides left by its own width, without a seam. */
 .signal-trace {
@@ -550,6 +594,10 @@
   .map-node-mark::after,
   .map-hub-mark::after,
   .signal-line {
+    animation: none;
+  }
+  /* The screen is there at once: no block rises. */
+  .enter-rise {
     animation: none;
   }
   /* Digits and checks appear in place; the PIN row neither jumps nor shakes. */

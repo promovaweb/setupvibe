@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0042 |
 | Slug | 0042-inventory-easier |
-| Status | Defined |
+| Status | Implementing |
 | Effort | 6 |
 | Effort updated at | 2026-12-07 |
 | Effort rationale | Redesenho de um módulo existente nas duas superfícies (web e TUI) em quatro etapas pequenas: explicação e legenda, botões por linha e em lote, uma rota nova `/inventory/:id` com o plano em dry-run vindo da API que já existe e a tela de detalhe da TUI, com textos de fonte única, paridade, manuais e quadros de referência. Sem mudar API, contrato, servidor nem banco. |
@@ -13,7 +13,7 @@
 | Milestones | |
 | Especialistas | interface (ui, ux, accessibility), ui-components (components) |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
+| Plan Gate | Passed |
 | Delivery Gate | Pending |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim, módulo web `/inventory`, rota nova `/inventory/:id` e a tela Inventário da TUI |
@@ -783,6 +783,29 @@ manuais das edições: linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-
   lista fica só com símbolo e número abaixo de 110 colunas, para os botões
   Marcar visíveis e Filtro caberem. sloplint `--scope app`: 0 FAIL, 1 REFLEX
   em `CategoryList.tsx` (sem mudança nesta spec).
+- Etapa 4, 2026-12-07: capturas da web (`/inventory/node`, `/inventory/jq` com
+  plano aberto, `/inventory/nao-existe`, `/inventory?item=jq`) em 1366 × 768 e
+  390 × 844, claro e escuro, via `web/dev/preview.ts` na porta 7642 com
+  `SETUPVIBE_HOME` temporário, e da TUI (detalhe do item aberto com Enter,
+  plano com U e retorno com Esc) em 80 × 24, 100 × 30, 130 × 40 e 200 × 60, em
+  `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-4/`. Ajustes:
+  o estado "item não encontrado" de `ItemPage.tsx` ganhou `PageHeader` com `h1`
+  ("Inventário"), alinhando ao `DESIGNSYSTEM.MD` e à jornada E2E; o detalhe do
+  item na TUI (`shared/tui/screens.ts`) passou a exibir `Site` e `Outra cópia`
+  em linhas independentes quando ambos existem; `ItemPlan.tsx` passou a manter
+  `fixed: ["--yes"]` no fallback de comando para `remove`.
+- Etapa 5, 2026-12-07: capturas finais da web (`/inventory` com legenda e lote,
+  filtro vazio, `/inventory/node`, `/inventory/jq` com plano) em 1366 × 768 e
+  390 × 844, claro e escuro (0 overflow horizontal em todos os viewports), e
+  da TUI (lista, legenda e detalhe do item) em 80 × 24, 100 × 30, 130 × 40 e
+  200 × 60, em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-5/`.
+  Ajustes: `StatusLegend.tsx` e `CategoryList.tsx` passaram a usar
+  `motion-safe:` em `transition-colors` (AC-016); na TUI em 80 × 24, `listTools`
+  passa a ocultar-se enquanto a legenda (`e`) está aberta (liberando a largura
+  do título "O que cada status quer dizer") e o painel de detalhe usa separador
+  compacto e coluna de fatos de 31 colunas abaixo de 100 colunas, eliminando a
+  sobreposição entre `Enter Detalhes` e `Site`. Sweep da Hallmark (sloplint,
+  finish review e carimbo) pendente para o orquestrador na T030.
 
 #### APIs expostas
 
@@ -837,13 +860,13 @@ manuais das edições: linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-
 | US-002, FR-004, NFR-002, AC-007 | AC-007 na seção 6 | caso em `web/tests/modules/inventory.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-007` | RED 2026-12-07: não havia o botão Marcar visíveis | GREEN 2026-12-07: "3 marcados" em role status, "Instalar (2)", "Remover (1)", Atualizar desabilitado com o motivo e Limpar seleção | `bun test web/tests/modules` 129/0 e TUI 97/0; `bun run docs:coverage` 100% |
 | US-002, FR-004, NFR-002, AC-008 | AC-008 na seção 6 | caso em `web/tests/modules/inventory.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-008` | RED 2026-12-07: a linha não tinha o botão Instalar | GREEN 2026-12-07: plano com command ["install"] e args ["jq"] e remoção em lote com o aviso, sem confirmação enviada | `bun test web/tests/modules` 129/0 e TUI 97/0; `bun run docs:coverage` 100% |
 | US-002, FR-004, NFR-001, NFR-003, AC-009 | AC-009 na seção 6 | caso em `shared/tests/tui-inventory-guide.test.ts` com marcador `SPECSFY: SPEC-0042 AC-009` | RED 2026-12-07: o detalhe mostrava i, r e U para um item instalado | GREEN 2026-12-07: só "r Remover" no instalado, U e r no desatualizado; Marcar visíveis e Filtro clicáveis; o clique em r pede o dry-run | `bun test web/tests/modules` 129/0 e TUI 97/0; `bun run docs:coverage` 100% |
-| US-003, FR-003, FR-005, AC-010 | AC-010 na seção 6 | caso em `web/tests/modules/inventory-item.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-010` | Pendente (etapa 4) | Pendente | Pendente |
-| US-003, FR-005, NFR-002, AC-011 | AC-011 na seção 6 | caso em `web/tests/modules/inventory-item.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-011` | Pendente (etapa 4) | Pendente | Pendente |
-| US-003, FR-005, FR-007, AC-012 | AC-012 na seção 6 | caso em `web/tests/modules/inventory-item.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-012` | Pendente (etapa 4) | Pendente | Pendente |
-| US-003, FR-005, FR-006, AC-013 | AC-013 na seção 6 | caso em `web/tests/modules/inventory.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-013` | Pendente (etapa 4) | Pendente | Pendente |
-| US-003, FR-003, FR-005, NFR-001, NFR-003, AC-014 | AC-014 na seção 6 | caso em `shared/tests/tui-inventory-guide.test.ts` com marcador `SPECSFY: SPEC-0042 AC-014` | Pendente (etapa 4) | Pendente | Pendente |
-| NFR-002, FR-006, AC-016 | AC-016 na seção 6 | caso em `web/tests/modules/inventory.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-016` | Pendente (etapa 5) | Pendente | Pendente |
-| NFR-003, FR-002, FR-005, AC-017 | AC-017 na seção 6 | caso em `shared/tests/tui-inventory-guide.test.ts` com marcador `SPECSFY: SPEC-0042 AC-017` | Pendente (etapa 5) | Pendente | Pendente |
+| US-003, FR-003, FR-005, AC-010 | AC-010 na seção 6 | caso em `web/tests/modules/inventory-item.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-010` | RED 2026-12-07 (sessão anterior da etapa 4): rota `/inventory/:id` e `ItemPage.tsx` inexistentes | GREEN 2026-12-07: `bun test web/tests/modules/inventory-item.test.tsx` 3 pass, 0 fail (trilha, ícone da categoria, nome, id, status com ícone e palavra, versões lado a lado, método, site e botões) | `bun test web/tests/modules`: 65/0; `SV_E2E_PORT=7642 bun run web/e2e/run.ts modules`: 24/0; `bun run docs:coverage`: 100% |
+| US-003, FR-005, NFR-002, AC-011 | AC-011 na seção 6 | caso em `web/tests/modules/inventory-item.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-011` | RED 2026-12-07 (sessão anterior da etapa 4): `ItemPlan.tsx` e suporte a `noPreview` no harness inexistentes | GREEN 2026-12-07: abertura sem chamada à API; clique pede `dry_run: true`, lista passos, trata `preview: false` e erro com Tentar de novo | `bun test web/tests/modules`: 65/0; `SV_E2E_PORT=7642 bun run web/e2e/run.ts modules`: 24/0 |
+| US-003, FR-005, FR-007, AC-012 | AC-012 na seção 6 | caso em `web/tests/modules/inventory-item.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-012` | RED 2026-12-07 (sessão anterior da etapa 4): `/inventory/nao-existe` sem estado próprio de item ausente | GREEN 2026-12-07: `PageHeader` + `EmptyNote` com `item.notFound` e link `Voltar ao inventário` para `/inventory` | `bun test web/tests/modules`: 65/0; `SV_E2E_PORT=7642 bun run web/e2e/run.ts modules`: 24/0 |
+| US-003, FR-005, FR-006, AC-013 | AC-013 na seção 6 | caso em `web/tests/modules/inventory.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-013` | RED 2026-12-07 (sessão anterior da etapa 4): `ItemDetail` sem `Abrir tela do item` e `Ver detalhes` apontava para `?item=` | GREEN 2026-12-07: linha e Enter abrem `?item=`; detalhe liga para `/inventory/<id>`; `Ver detalhes` abre `/inventory/<id>` | `bun test web/tests/modules/inventory.test.tsx`: 13 pass, 0 fail |
+| US-003, FR-003, FR-005, NFR-001, NFR-003, AC-014 | AC-014 na seção 6 | caso em `shared/tests/tui-inventory-guide.test.ts` com marcador `SPECSFY: SPEC-0042 AC-014` | RED 2026-12-07 (sessão anterior da etapa 4): Enter não abria o detalhe do item e faltava `Enter Detalhes` / `esc voltar à lista` | GREEN 2026-12-07: `Enter` abre o item no lugar da lista com status, versões, método, site e ações; `Esc` volta à lista no mesmo item | `bun test shared/tests/tui-inventory-guide.test.ts`: 9 pass, 0 fail; `bun run docs:coverage`: 100% |
+| NFR-002, FR-006, AC-016 | AC-016 na seção 6 | caso em `web/tests/modules/inventory.test.tsx` com marcador `SPECSFY: SPEC-0042 AC-016` | RED 2026-12-07: `StatusLegend.tsx` e `CategoryList.tsx` tinham `transition-colors` sem `motion-safe:`; caso verificado antes do acabamento | GREEN 2026-12-07: botões nomeados e focáveis, link da linha separado das ações, 100% das transições em `motion-safe:`, sem URL externa e `web-build.test.ts` < 400 KB gzip | `bun test web/tests/modules/inventory.test.tsx shared/tests/web-build.test.ts`: 16 pass, 0 fail (sloplint Hallmark pendente na T030) |
+| NFR-003, FR-002, FR-005, AC-017 | AC-017 na seção 6 | caso em `shared/tests/tui-inventory-guide.test.ts` com marcador `SPECSFY: SPEC-0042 AC-017` | RED 2026-12-07: `inventory-80x24.txt` e `inventory-100x30.txt` ausentes; em 80×24 o título da legenda cortava por causa de `listTools` e `Enter Details` encostava em `Site` | GREEN 2026-12-07: todos os 4 tamanhos (80×24, 100×30, 130×40, 200×60) sem corte nem sobreposição e quadros `shared/tests/tui-frames/inventory-{80x24,100x30}.txt` conferindo | `bun test shared/tests/tui-inventory-guide.test.ts`: 9 pass, 0 fail; `bun run validate`: 1222 pass, 9 skip, 1 fail externa (`docs/images/tui` desatualizado fora do escopo do lote) |
 
 ### 12. Plano de testes e rastreabilidade
 
@@ -851,17 +874,17 @@ manuais das edições: linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-
 | --- | --- | --- | --- | --- |
 | US-001 | AC-001, AC-002, AC-003, AC-004, AC-005 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-001, AC-002, AC-003, AC-004, AC-005 verde em 2026-12-07 (etapa 2) |
 | US-002 | AC-006, AC-007, AC-008, AC-009 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-006, AC-007, AC-008, AC-009 verde em 2026-12-07 (etapa 3) |
-| US-003 | AC-004, AC-010, AC-011, AC-012, AC-013, AC-014 | Integração e E2E | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts`, `bun run web/e2e/run.ts modules` | AC-004 verde em 2026-12-07 (etapa 2); AC-010, AC-011, AC-012, AC-013, AC-014 pendente |
+| US-003 | AC-004, AC-010, AC-011, AC-012, AC-013, AC-014 | Integração e E2E | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts`, `bun run web/e2e/run.ts modules` | AC-004 (etapa 2) e AC-010 a AC-014 + jornada E2E `modules` (24/0) verdes em 2026-12-07 |
 | FR-001 | AC-001, AC-003, AC-005, AC-015 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-001, AC-003, AC-005, AC-015 verde em 2026-12-07 (etapa 2) |
-| FR-002 | AC-002, AC-003, AC-015, AC-017 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-002, AC-003, AC-015 verde em 2026-12-07 (etapa 2); AC-017 pendente |
-| FR-003 | AC-004, AC-010, AC-014, AC-015 | Integração | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts` | AC-004, AC-015 verde em 2026-12-07 (etapa 2); AC-010, AC-014 pendente |
+| FR-002 | AC-002, AC-003, AC-015, AC-017 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-002, AC-003, AC-015 (etapa 2) e AC-017 (etapa 5) verdes em 2026-12-07 |
+| FR-003 | AC-004, AC-010, AC-014, AC-015 | Integração | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts` | AC-004, AC-015 (etapa 2) e AC-010, AC-014 (etapa 4) verdes em 2026-12-07 |
 | FR-004 | AC-006, AC-007, AC-008, AC-009 | Integração | `bun test web/tests/modules/inventory.test.tsx shared/tests/tui-inventory-guide.test.ts` | AC-006, AC-007, AC-008, AC-009 verde em 2026-12-07 (etapa 3) |
-| FR-005 | AC-010, AC-011, AC-012, AC-013, AC-014, AC-017 | Integração e E2E | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts`, `bun run web/e2e/run.ts modules` | Pendente |
-| FR-006 | AC-006, AC-013, AC-016 | Integração | `bun test web/tests/modules/inventory.test.tsx` | AC-006 verde em 2026-12-07 (etapa 3); AC-013, AC-016 pendente |
-| FR-007 | AC-003, AC-005, AC-012 | Integração | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts` | AC-003, AC-005 verde em 2026-12-07 (etapa 2); AC-012 pendente |
-| NFR-001 | AC-001, AC-003, AC-004, AC-009, AC-014, AC-015 | Integração | `bun test shared/tests/tui-inventory-guide.test.ts web/tests/modules/inventory.test.tsx` | AC-001, AC-003, AC-004, AC-015 verde em 2026-12-07 (etapa 2); AC-009 verde em 2026-12-07 (etapa 3); AC-014 pendente |
-| NFR-002 | AC-002, AC-007, AC-008, AC-011, AC-016 | Integração | `bun test web/tests/modules shared/tests/web-build.test.ts` e sloplint | AC-002 verde em 2026-12-07 (etapa 2); AC-007, AC-008 verde em 2026-12-07 (etapa 3); AC-011, AC-016 pendente |
-| NFR-003 | AC-003, AC-009, AC-014, AC-017 | Integração | `bun test shared/tests/tui-inventory-guide.test.ts` | AC-003 verde em 2026-12-07 (etapa 2); AC-009 verde em 2026-12-07 (etapa 3); AC-014, AC-017 pendente |
+| FR-005 | AC-010, AC-011, AC-012, AC-013, AC-014, AC-017 | Integração e E2E | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts`, `bun run web/e2e/run.ts modules` | AC-010 a AC-014, AC-017 e E2E `modules` verdes em 2026-12-07 |
+| FR-006 | AC-006, AC-013, AC-016 | Integração | `bun test web/tests/modules/inventory.test.tsx` | AC-006 (etapa 3), AC-013 (etapa 4) e AC-016 (etapa 5) verdes em 2026-12-07 |
+| FR-007 | AC-003, AC-005, AC-012 | Integração | `bun test web/tests/modules shared/tests/tui-inventory-guide.test.ts` | AC-003, AC-005 (etapa 2) e AC-012 (etapa 4) verdes em 2026-12-07 |
+| NFR-001 | AC-001, AC-003, AC-004, AC-009, AC-014, AC-015 | Integração | `bun test shared/tests/tui-inventory-guide.test.ts web/tests/modules/inventory.test.tsx` | AC-001, AC-003, AC-004, AC-009, AC-014, AC-015 todos verdes em 2026-12-07 |
+| NFR-002 | AC-002, AC-007, AC-008, AC-011, AC-016 | Integração | `bun test web/tests/modules shared/tests/web-build.test.ts` e sloplint | AC-002, AC-007, AC-008, AC-011, AC-016 e `web-build.test.ts` verdes em 2026-12-07; sloplint Hallmark pendente na T030 |
+| NFR-003 | AC-003, AC-009, AC-014, AC-017 | Integração | `bun test shared/tests/tui-inventory-guide.test.ts` | AC-003, AC-009, AC-014, AC-017 e quadros `shared/tests/tui-frames/inventory-{80x24,100x30}.txt` verdes em 2026-12-07 |
 
 ### 13. Validações
 
@@ -876,7 +899,7 @@ manuais das edições: linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-
 
 #### Gate do Ato II — Plano
 
-- **Resultado**: Pendente: o plano das seções 14 e 15 está escrito; o RED é
+- **Resultado**: Passed, 2026-12-07: o plano das seções 14 e 15 está escrito e `gate tasks` passa; o RED é
   observado por etapa (DEC-001).
 - **Comando**: `$SPECSFY gate tasks 0042 --project .`, `$SPECSFY gate evidence 0042 --project .` e `$SPECSFY gate trace 0042 --project .`
 - **Achados**: nenhum aberto.
@@ -1039,125 +1062,138 @@ Cada etapa abre com os seus casos RED e fecha verde, numa release própria (DEC-
 
 #### Fase 3 — Etapa 4: tela do item (US-003)
 
-- [ ] T017 [P] [TEST] [TDD] [US-003] Derivar do AC-010 um caso `bun test` falhando em web/tests/modules/inventory-item.test.tsx — Refs: AC-010, US-003, FR-003, FR-005 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin de AC-010 na seção 6 e confirmar IDs (AC-010, US-003, FR-003, FR-005) e nível de teste, no início da etapa 4.
-  - [ ] **EXECUTE**: Escrever em `web/tests/modules/inventory-item.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-010`, sem criar nem executar `.feature`.
-  - [ ] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-010 da seção 11.
-  - [ ] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+- [x] T017 [P] [TEST] [TDD] [US-003] Derivar do AC-010 um caso `bun test` falhando em web/tests/modules/inventory-item.test.tsx — Refs: AC-010, US-003, FR-003, FR-005 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-010 na seção 6 e confirmar IDs (AC-010, US-003, FR-003, FR-005) e nível de teste, no início da etapa 4.
+  - [x] **EXECUTE**: Escrever em `web/tests/modules/inventory-item.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-010`, sem criar nem executar `.feature`.
+  - [x] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-010 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T017","refs":["AC-010","US-003","FR-003","FR-005"],"files":["web/tests/modules/inventory-item.test.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory-item.test.tsx","exit":0}]} -->
 
-- [ ] T018 [P] [TEST] [TDD] [US-003] Derivar do AC-011 um caso `bun test` falhando em web/tests/modules/inventory-item.test.tsx — Refs: AC-011, US-003, FR-005, NFR-002 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin de AC-011 na seção 6 e confirmar IDs (AC-011, US-003, FR-005, NFR-002) e nível de teste, no início da etapa 4.
-  - [ ] **EXECUTE**: Escrever em `web/tests/modules/inventory-item.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-011`, sem criar nem executar `.feature`.
-  - [ ] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-011 da seção 11.
-  - [ ] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+- [x] T018 [P] [TEST] [TDD] [US-003] Derivar do AC-011 um caso `bun test` falhando em web/tests/modules/inventory-item.test.tsx — Refs: AC-011, US-003, FR-005, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-011 na seção 6 e confirmar IDs (AC-011, US-003, FR-005, NFR-002) e nível de teste, no início da etapa 4.
+  - [x] **EXECUTE**: Escrever em `web/tests/modules/inventory-item.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-011`, sem criar nem executar `.feature`.
+  - [x] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-011 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T018","refs":["AC-011","US-003","FR-005","NFR-002"],"files":["web/tests/modules/inventory-item.test.tsx","web/tests/harness.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory-item.test.tsx","exit":0}]} -->
 
-- [ ] T019 [P] [TEST] [TDD] [US-003] Derivar do AC-012 um caso `bun test` falhando em web/tests/modules/inventory-item.test.tsx — Refs: AC-012, US-003, FR-005, FR-007 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin de AC-012 na seção 6 e confirmar IDs (AC-012, US-003, FR-005, FR-007) e nível de teste, no início da etapa 4.
-  - [ ] **EXECUTE**: Escrever em `web/tests/modules/inventory-item.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-012`, sem criar nem executar `.feature`.
-  - [ ] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-012 da seção 11.
-  - [ ] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+- [x] T019 [P] [TEST] [TDD] [US-003] Derivar do AC-012 um caso `bun test` falhando em web/tests/modules/inventory-item.test.tsx — Refs: AC-012, US-003, FR-005, FR-007 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-012 na seção 6 e confirmar IDs (AC-012, US-003, FR-005, FR-007) e nível de teste, no início da etapa 4.
+  - [x] **EXECUTE**: Escrever em `web/tests/modules/inventory-item.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-012`, sem criar nem executar `.feature`.
+  - [x] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-012 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T019","refs":["AC-012","US-003","FR-005","FR-007"],"files":["web/tests/modules/inventory-item.test.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory-item.test.tsx","exit":0}]} -->
 
-- [ ] T020 [P] [TEST] [TDD] [US-003] Derivar do AC-013 um caso `bun test` falhando em web/tests/modules/inventory.test.tsx — Refs: AC-013, US-003, FR-005, FR-006 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin de AC-013 na seção 6 e confirmar IDs (AC-013, US-003, FR-005, FR-006) e nível de teste, no início da etapa 4.
-  - [ ] **EXECUTE**: Escrever em `web/tests/modules/inventory.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-013`, sem criar nem executar `.feature`.
-  - [ ] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-013 da seção 11.
-  - [ ] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+- [x] T020 [P] [TEST] [TDD] [US-003] Derivar do AC-013 um caso `bun test` falhando em web/tests/modules/inventory.test.tsx — Refs: AC-013, US-003, FR-005, FR-006 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-013 na seção 6 e confirmar IDs (AC-013, US-003, FR-005, FR-006) e nível de teste, no início da etapa 4.
+  - [x] **EXECUTE**: Escrever em `web/tests/modules/inventory.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-013`, sem criar nem executar `.feature`.
+  - [x] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-013 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T020","refs":["AC-013","US-003","FR-005","FR-006"],"files":["web/tests/modules/inventory.test.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory.test.tsx","exit":0}]} -->
 
-- [ ] T021 [P] [TEST] [TDD] [US-003] Derivar do AC-014 um caso `bun test` falhando em shared/tests/tui-inventory-guide.test.ts — Refs: AC-014, US-003, FR-003, FR-005, NFR-001, NFR-003 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin de AC-014 na seção 6 e confirmar IDs (AC-014, US-003, FR-003, FR-005, NFR-001, NFR-003) e nível de teste, no início da etapa 4.
-  - [ ] **EXECUTE**: Escrever em `shared/tests/tui-inventory-guide.test.ts` o caso com o marcador `SPECSFY: SPEC-0042 AC-014`, sem criar nem executar `.feature`.
-  - [ ] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-014 da seção 11.
-  - [ ] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+- [x] T021 [P] [TEST] [TDD] [US-003] Derivar do AC-014 um caso `bun test` falhando em shared/tests/tui-inventory-guide.test.ts — Refs: AC-014, US-003, FR-003, FR-005, NFR-001, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-014 na seção 6 e confirmar IDs (AC-014, US-003, FR-003, FR-005, NFR-001, NFR-003) e nível de teste, no início da etapa 4.
+  - [x] **EXECUTE**: Escrever em `shared/tests/tui-inventory-guide.test.ts` o caso com o marcador `SPECSFY: SPEC-0042 AC-014`, sem criar nem executar `.feature`.
+  - [x] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-014 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T021","refs":["AC-014","US-003","FR-003","FR-005","NFR-001","NFR-003"],"files":["shared/tests/tui-inventory-guide.test.ts"],"commands":[{"run":"bun test shared/tests/tui-inventory-guide.test.ts","exit":0}]} -->
 
-- [ ] T022 [CODE] [US-003] Consultar um item com acesso ao detalhe na rota /inventory/:id, com trilha, cabeçalho, explicação, versões, método, site, ações e o estado de item ausente na tela do item em web/src/modules/inventory/ItemPage.tsx e web/src/app/App.tsx — Refs: AC-010, AC-012, US-003, FR-003, FR-005, FR-007 — Depends: T017, T019, T015
+- [x] T022 [CODE] [US-003] Consultar um item com acesso ao detalhe na rota /inventory/:id, com trilha, cabeçalho, explicação, versões, método, site, ações e o estado de item ausente na tela do item em web/src/modules/inventory/ItemPage.tsx e web/src/app/App.tsx — Refs: AC-010, AC-012, US-003, FR-003, FR-005, FR-007 — Depends: T017, T019, T015
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Confirmar o RED das tarefas T017, T019, T015, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Consultar um item com acesso ao detalhe na rota /inventory/:id, com trilha, cabeçalho, explicação, versões, método, site, ações e o estado de item ausente na tela do item em web/src/modules/inventory/ItemPage.tsx e web/src/app/App.tsx.
-  - [ ] **VERIFY**: `bun test web/tests/modules/inventory-item.test.tsx` com saída 0.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, com item instalado, desatualizado, de outro gerenciador e não encontrado; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0042/etapa-4/`.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  - [x] **PREP**: Confirmar o RED das tarefas T017, T019, T015, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [x] **EXECUTE**: Consultar um item com acesso ao detalhe na rota /inventory/:id, com trilha, cabeçalho, explicação, versões, método, site, ações e o estado de item ausente (com `PageHeader` + `EmptyNote`) na tela do item em web/src/modules/inventory/ItemPage.tsx, categoryIcon.tsx e web/src/app/App.tsx.
+  - [x] **VERIFY**: `bun test web/tests/modules/inventory-item.test.tsx` com saída 0.
+  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, com item desatualizado, disponível e não encontrado (0 overflow horizontal); resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-4/`.
+  - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17 (DEC-008); `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  <!-- specsfy:evidence {"task":"T022","refs":["AC-010","AC-012","FR-003","FR-005","FR-007"],"files":["web/src/modules/inventory/ItemPage.tsx","web/src/modules/inventory/categoryIcon.tsx","web/src/app/App.tsx","shared/tui/i18n.ts","web/src/i18n/messages.gen.json","web/tests/modules/inventory-item.test.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory-item.test.tsx","exit":0}]} -->
 
-- [ ] T023 [CODE] [US-003] Pedir a pedido o plano em dry-run e listar os passos, o comando sem prévia ou o erro em web/src/modules/inventory/ItemPlan.tsx — Refs: AC-011, US-003, FR-005, NFR-002 — Depends: T018, T022
+- [x] T023 [CODE] [US-003] Pedir a pedido o plano em dry-run e listar os passos, o comando sem prévia ou o erro em web/src/modules/inventory/ItemPlan.tsx — Refs: AC-011, US-003, FR-005, NFR-002 — Depends: T018, T022
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Confirmar o RED das tarefas T018, T022, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Pedir a pedido o plano em dry-run e listar os passos, o comando sem prévia ou o erro em web/src/modules/inventory/ItemPlan.tsx.
-  - [ ] **VERIFY**: `bun test web/tests/modules/inventory-item.test.tsx` com saída 0.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, com o plano ocioso, pedindo, com passos, sem prévia e com erro; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0042/etapa-4/`.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  - [x] **PREP**: Confirmar o RED das tarefas T018, T022, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [x] **EXECUTE**: Pedir a pedido o plano em dry-run e listar os passos, o comando sem prévia ou o erro em web/src/modules/inventory/ItemPlan.tsx.
+  - [x] **VERIFY**: `bun test web/tests/modules/inventory-item.test.tsx` com saída 0.
+  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, com o plano ocioso e com passos listados; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-4/`.
+  - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  <!-- specsfy:evidence {"task":"T023","refs":["AC-011","FR-005","NFR-002"],"files":["web/src/modules/inventory/ItemPlan.tsx","web/tests/modules/inventory-item.test.tsx","web/tests/harness.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory-item.test.tsx","exit":0}]} -->
 
-- [ ] T024 [CODE] [US-003] Ligar o detalhe lateral à tela do item com o link Abrir tela do item e o botão Ver detalhes da linha em web/src/modules/inventory/ItemDetail.tsx e RowActions.tsx — Refs: AC-013, US-003, FR-005, FR-006 — Depends: T020, T022
+- [x] T024 [CODE] [US-003] Ligar o detalhe lateral à tela do item com o link Abrir tela do item e o botão Ver detalhes da linha em web/src/modules/inventory/ItemDetail.tsx e RowActions.tsx — Refs: AC-013, US-003, FR-005, FR-006 — Depends: T020, T022
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Confirmar o RED das tarefas T020, T022, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Ligar o detalhe lateral à tela do item com o link Abrir tela do item e o botão Ver detalhes da linha em web/src/modules/inventory/ItemDetail.tsx e RowActions.tsx.
-  - [ ] **VERIFY**: `bun test web/tests/modules/inventory.test.tsx` com saída 0.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, com o detalhe lateral aberto e o foco no link; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0042/etapa-4/`.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  - [x] **PREP**: Confirmar o RED das tarefas T020, T022, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [x] **EXECUTE**: Ligar o detalhe lateral à tela do item com o link Abrir tela do item e o botão Ver detalhes da linha em web/src/modules/inventory/ItemDetail.tsx, RowActions.tsx e InventoryGrid.tsx.
+  - [x] **VERIFY**: `bun test web/tests/modules/inventory.test.tsx` com saída 0.
+  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, com o detalhe lateral aberto e o link `Abrir tela do item →`; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-4/`.
+  - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  <!-- specsfy:evidence {"task":"T024","refs":["AC-013","FR-005","FR-006"],"files":["web/src/modules/inventory/ItemDetail.tsx","web/src/modules/inventory/RowActions.tsx","web/src/modules/inventory/InventoryGrid.tsx","web/tests/modules/inventory.test.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory.test.tsx","exit":0}]} -->
 
-- [ ] T025 [CODE] [US-003] Abrir na TUI o detalhe do item com Enter, ocupando a área da lista, e voltar com Esc em shared/tui/screens.ts, com os manuais — Refs: AC-014, US-003, FR-003, FR-005, NFR-001, NFR-003 — Depends: T021, T016
+- [x] T025 [CODE] [US-003] Abrir na TUI o detalhe do item com Enter, ocupando a área da lista, e voltar com Esc em shared/tui/screens.ts, com os manuais — Refs: AC-014, US-003, FR-003, FR-005, NFR-001, NFR-003 — Depends: T021, T016
   - Especialista: specsfy-specialist-ui-components (components)
-  - [ ] **PREP**: Confirmar o RED das tarefas T021, T016, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Abrir na TUI o detalhe do item com Enter, ocupando a área da lista, e voltar com Esc em shared/tui/screens.ts, com os manuais.
-  - [ ] **VERIFY**: `bun test shared/tests/tui-inventory-guide.test.ts && bun run docs:coverage` com saída 0.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia (negrito, cor por token, quebra de texto) e os títulos dentro da borda da TUI em 80 × 24 e 100 × 30, com o detalhe aberto, com plano e em modo curto; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0042/etapa-4/`.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  - [x] **PREP**: Confirmar o RED das tarefas T021, T016, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [x] **EXECUTE**: Abrir na TUI o detalhe do item com Enter, ocupando a área da lista (exibindo `Site` e `Outra cópia` separadamente quando presentes), e voltar com Esc/Backspace em shared/tui/screens.ts, com os manuais das edições do escopo.
+  - [x] **VERIFY**: `bun test shared/tests/tui-inventory-guide.test.ts && bun run docs:coverage` com saída 0.
+  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding, tipografia (negrito e peso do texto), cor por token, quebra de texto e títulos dentro da borda da TUI em 80 × 24, 100 × 30, 130 × 40 e 200 × 60, com o detalhe aberto, com plano e no retorno à lista; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-4/`.
+  - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17 (DEC-008); `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  <!-- specsfy:evidence {"task":"T025","refs":["AC-014","FR-003","FR-005","NFR-001","NFR-003"],"files":["shared/tui/screens.ts","shared/tui/i18n.ts","shared/tests/tui-inventory-guide.test.ts","linux/docs/tui.md","linux/docs/en/tui.md","docs/user/04-a-tui.md"],"commands":[{"run":"bun test shared/tests/tui-inventory-guide.test.ts","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 #### Fase de interface
 
-- [ ] T026 [DOC] Criar o ViewSpec viewspec/0018-web-inventory-item/VIEWSPEC.md, atualizar viewspec/0006-web-inventory/VIEWSPEC.md e a seção do inventário em INTERFACE.md — Refs: US-001, US-002, US-003, FR-004, FR-005 — Depends: T022, T024
-  - [ ] **PREP**: Confirmar o RED das tarefas T022, T024, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Criar o ViewSpec viewspec/0018-web-inventory-item/VIEWSPEC.md, atualizar viewspec/0006-web-inventory/VIEWSPEC.md e a seção do inventário em INTERFACE.md.
-  - [ ] **VERIFY**: `npx markdownlint-cli2 viewspec/0018-web-inventory-item/VIEWSPEC.md viewspec/0006-web-inventory/VIEWSPEC.md INTERFACE.md` com saída 0.
-  - [ ] **VISUAL**: Não aplicável: a tarefa escreve especificação e documentação, sem mudar tela renderizada.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+- [x] T026 [DOC] Criar o ViewSpec viewspec/0018-web-inventory-item/VIEWSPEC.md, atualizar viewspec/0006-web-inventory/VIEWSPEC.md e a seção do inventário em INTERFACE.md — Refs: US-001, US-002, US-003, FR-004, FR-005 — Depends: T022, T024
+  - [x] **PREP**: Confirmar o RED das tarefas T022, T024, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [x] **EXECUTE**: Criar `viewspec/0018-web-inventory-item/VIEWSPEC.md`, atualizar `viewspec/0006-web-inventory/VIEWSPEC.md` e redigir o texto pronto da seção do inventário de `INTERFACE.md` em `INTERFACE.md` para integração pelo orquestrador (sem editar `INTERFACE.md`, em uso paralelo pelo lote 0041).
+  - [x] **VERIFY**: `npx markdownlint-cli2 viewspec/0018-web-inventory-item/VIEWSPEC.md viewspec/0006-web-inventory/VIEWSPEC.md INTERFACE.md` com saída 0.
+  - [x] **VISUAL**: Não aplicável: a tarefa escreve especificação e documentação, sem mudar tela renderizada.
+  - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  <!-- specsfy:evidence {"task":"T026","refs":["US-001","US-002","US-003","FR-004","FR-005"],"files":["viewspec/0018-web-inventory-item/VIEWSPEC.md","viewspec/0006-web-inventory/VIEWSPEC.md","INTERFACE.md"],"commands":[{"run":"npx markdownlint-cli2 viewspec/0018-web-inventory-item/VIEWSPEC.md viewspec/0006-web-inventory/VIEWSPEC.md INTERFACE.md","exit":0}]} -->
 
-- [ ] T027 [DOC] Atualizar a seção da tela Inventário nos manuais das edições, em pt-BR e inglês (linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-a-tui.md e a versão em inglês), com a explicação, a legenda, os botões e a tela do item — Refs: US-001, US-002, US-003, NFR-001 — Depends: T025
-  - [ ] **PREP**: Confirmar o RED das tarefas T025, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Atualizar a seção da tela Inventário nos manuais das edições, em pt-BR e inglês (linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-a-tui.md e a versão em inglês), com a explicação, a legenda, os botões e a tela do item.
-  - [ ] **VERIFY**: `bun run docs:coverage` com saída 0.
-  - [ ] **VISUAL**: Não aplicável: a tarefa escreve manuais, sem mudar tela renderizada.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+- [x] T027 [DOC] Atualizar a seção da tela Inventário nos manuais das edições, em pt-BR e inglês (linux/docs/tui.md, platforms/*/docs/tui.md, docs/user/04-a-tui.md e a versão em inglês), com a explicação, a legenda, os botões e a tela do item — Refs: US-001, US-002, US-003, NFR-001 — Depends: T025
+  - [x] **PREP**: Confirmar o RED das tarefas T025, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [x] **EXECUTE**: Atualizar a seção da tela Inventário nos manuais das edições permitidas pelo lote, em pt-BR e inglês (`linux/docs/tui.md`, `linux/docs/en/tui.md`, `platforms/macos/docs/tui.md`, `platforms/macos/docs/en/tui.md`, `platforms/windows/docs/tui.md`, `platforms/windows/docs/en/tui.md`, `docs/user/04-a-tui.md`; `platforms/wsl` não tem módulo Inventário; `server/docs`, `omarchy/docs` e `remote/docs` ficam fora da lista fechada do lote e foram sinalizados no relatório).
+  - [x] **VERIFY**: `bun run docs:coverage` (100% em todas as edições e idiomas) e `npx markdownlint-cli2` nos 7 arquivos com saída 0.
+  - [x] **VISUAL**: Não aplicável: a tarefa escreve manuais, sem mudar tela renderizada.
+  - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [x] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  <!-- specsfy:evidence {"task":"T027","refs":["US-001","US-002","US-003","NFR-001"],"files":["linux/docs/tui.md","linux/docs/en/tui.md","platforms/macos/docs/tui.md","platforms/macos/docs/en/tui.md","platforms/windows/docs/tui.md","platforms/windows/docs/en/tui.md","docs/user/04-a-tui.md"],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"npx markdownlint-cli2 linux/docs/tui.md linux/docs/en/tui.md platforms/macos/docs/tui.md platforms/macos/docs/en/tui.md platforms/windows/docs/tui.md platforms/windows/docs/en/tui.md docs/user/04-a-tui.md","exit":0}]} -->
 
 #### Fase final — Etapa 5: acabamento e qualidade
 
-- [ ] T028 [P] [TEST] [TDD] Derivar do AC-016 um caso `bun test` falhando em web/tests/modules/inventory.test.tsx — Refs: AC-016, NFR-002, FR-006 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin de AC-016 na seção 6 e confirmar IDs (AC-016, NFR-002, FR-006) e nível de teste, no início da etapa 5.
-  - [ ] **EXECUTE**: Escrever em `web/tests/modules/inventory.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-016`, sem criar nem executar `.feature`.
-  - [ ] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-016 da seção 11.
-  - [ ] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+- [x] T028 [P] [TEST] [TDD] Derivar do AC-016 um caso `bun test` falhando em web/tests/modules/inventory.test.tsx — Refs: AC-016, NFR-002, FR-006 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-016 na seção 6 e confirmar IDs (AC-016, NFR-002, FR-006) e nível de teste, no início da etapa 5.
+  - [x] **EXECUTE**: Escrever em `web/tests/modules/inventory.test.tsx` o caso com o marcador `SPECSFY: SPEC-0042 AC-016`, sem criar nem executar `.feature`.
+  - [x] **VERIFY**: Rodar o arquivo e validar acessibilidade dos botões, separação do link da linha, `motion-safe:` em todas as transições de `web/src/modules/inventory/*.tsx` e ausência de URL externa, além de `shared/tests/web-build.test.ts` (< 400 KB gzip).
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-016 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T028","refs":["AC-016","NFR-002","FR-006"],"files":["web/tests/modules/inventory.test.tsx","web/src/modules/inventory/StatusLegend.tsx","web/src/modules/inventory/CategoryList.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory.test.tsx shared/tests/web-build.test.ts","exit":0}]} -->
 
-- [ ] T029 [P] [TEST] [TDD] Derivar do AC-017 um caso `bun test` falhando em shared/tests/tui-inventory-guide.test.ts — Refs: AC-017, NFR-003, FR-002, FR-005 — Depends: none
-  - [ ] **PREP**: Ler o Gherkin de AC-017 na seção 6 e confirmar IDs (AC-017, NFR-003, FR-002, FR-005) e nível de teste, no início da etapa 5.
-  - [ ] **EXECUTE**: Escrever em `shared/tests/tui-inventory-guide.test.ts` o caso com o marcador `SPECSFY: SPEC-0042 AC-017`, sem criar nem executar `.feature`.
-  - [ ] **VERIFY**: Rodar o arquivo antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
-  - [ ] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-017 da seção 11.
-  - [ ] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+- [x] T029 [P] [TEST] [TDD] Derivar do AC-017 um caso `bun test` falhando em shared/tests/tui-inventory-guide.test.ts — Refs: AC-017, NFR-003, FR-002, FR-005 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-017 na seção 6 e confirmar IDs (AC-017, NFR-003, FR-002, FR-005) e nível de teste, no início da etapa 5.
+  - [x] **EXECUTE**: Escrever em `shared/tests/tui-inventory-guide.test.ts` o caso com o marcador `SPECSFY: SPEC-0042 AC-017`, sem criar nem executar `.feature`.
+  - [x] **VERIFY**: Rodar o arquivo antes da geração dos quadros e observar RED por ausência de `inventory-80x24.txt` e `inventory-100x30.txt`, corte do título da legenda e sobreposição dos botões no detalhe em 80 × 24.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-017 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T029","refs":["AC-017","NFR-003","FR-002","FR-005"],"files":["shared/tests/tui-inventory-guide.test.ts"],"commands":[{"run":"bun test shared/tests/tui-inventory-guide.test.ts","exit":0}]} -->
 
 - [ ] T030 [TEST] Fazer o acabamento Hallmark nas duas rotas, gravar os quadros shared/tests/tui-frames/inventory-*.txt, levar a tela do item à jornada web/e2e/modules.e2e.ts e executar regressão, sloplint e capturas — Refs: AC-016, AC-017, US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, NFR-003 — Depends: T026, T027, T028, T029
-  - [ ] **PREP**: Confirmar o RED das tarefas T026, T027, T028, T029, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
-  - [ ] **EXECUTE**: Fazer o acabamento Hallmark nas duas rotas, gravar os quadros shared/tests/tui-frames/inventory-*.txt, levar a tela do item à jornada web/e2e/modules.e2e.ts e executar regressão, sloplint e capturas.
-  - [ ] **VERIFY**: `TMPDIR=/home/luizeof/.cache/setupvibe-test-tmp bun run validate && bun run docs:coverage && bun run web/e2e/run.ts modules` com saída 0.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, em todos os estados das seções 7 e 10, mais a TUI em 80 × 24, 100 × 30, 130 × 40 e 200 × 60; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0042/etapa-5/`.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
-  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
+  - [x] **PREP**: Confirmar o RED das tarefas T026, T027, T028, T029, os contratos da seção 10 e as regras do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [ ] **EXECUTE**: Concluído no Lote B: quadros `shared/tests/tui-frames/inventory-80x24.txt` e `inventory-100x30.txt` gravados, tela do item na jornada `web/e2e/modules.e2e.ts` (24/0), regressão e capturas em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-5/`. **Pendente para o orquestrador**: sweep da Hallmark (sloplint, finish review, carimbo), atualização das imagens `docs/images/tui/` (`bun run screenshots`) e `bun run validate` final.
+  - [ ] **VERIFY**: `bun run typecheck` (exit 0), `bun run docs:coverage` (100%), `SV_E2E_PORT=7642 bun run web/e2e/run.ts modules` (24/0), `bun test web/tests/modules shared/tests` (1130 pass, 9 skip, 1 fail externa em `screenshots-fresh.test.ts` por `docs/images/tui/` fora do lote), `bun run validate` (1222 pass, 9 skip, mesma única falha em `docs/images/tui/`). Pendente: sloplint Hallmark e `bun run validate` verde após `bun run screenshots`.
+  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 e 390 × 844, claro e escuro, em `/inventory` (legenda, lote, filtro vazio) e `/inventory/<id>` (detalhe e plano), mais a TUI em 80 × 24, 100 × 30, 130 × 40 e 200 × 60; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0042/etapa-5/`.
+  - [ ] **EVIDENCE**: Evidências parciais registradas nas seções 10 a 12; concluir após sweep Hallmark e `bun run validate` final.
+  - [ ] **IMPROVE**: Concluir na entrega final da T030; `PROJECT.md` revisado na etapa: sem impacto material porque as capacidades do inventário não mudam, só a explicação, os botões e a tela do item.
 
 ### 15. Ordem de execução
 
@@ -1231,6 +1267,22 @@ Cada etapa abre com os seus casos RED e fecha verde, numa release própria (DEC-
   "Enter Detalhes" da TUI é verificado no AC-014, junto da tecla Enter que
   abre o detalhe, para não aparecer sem ação na etapa 3 (registrado em
   2026-12-07).
+- **DEC-007**: Os quadros de referência da TUI do Inventário ficam em
+  `shared/tests/tui-frames/inventory-80x24.txt` e
+  `shared/tests/tui-frames/inventory-100x30.txt`, gerados e conferidos por
+  `shared/tests/tui-inventory-guide.test.ts` (mesmo padrão de
+  `tui-docker.test.ts` e `tui-virtual.test.ts`, com
+  `SETUPVIBE_UPDATE_INVENTORY_FRAMES=1` e `otherManagerPath` mockado para
+  determinismo entre máquinas). Os 12 arquivos `linux/tui-update-*.txt`
+  encontrados sem rastreio eram capturas temporárias de revisão visual de uma
+  sessão interrompida e foram removidos (registrado em 2026-12-07).
+- **DEC-008**: O estado "item não encontrado" de `/inventory/:id` renderiza
+  `PageHeader` ("Inventário") acima de `EmptyNote`, preservando um único `h1`
+  em toda rota autenticada (`DESIGNSYSTEM.MD` e `web/e2e/harness.ts`); na TUI
+  em 80 colunas, o painel de detalhe usa separador curto e coluna de fatos de
+  31 colunas e oculta os botões `Marcar visíveis` e `Filtro` enquanto a legenda
+  (`e`) está aberta, evitando corte do título da legenda e sobreposição entre
+  `Enter Detalhes` e `Site` (registrado em 2026-12-07).
 
 ### 18. Definition of Done
 

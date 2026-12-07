@@ -48,5 +48,8 @@
   Web Animations), usada pelo trilho dos passos do `/setup`. Não cria
   `<style>` nem carrega endereço de fora; sem Web Animations ou com movimento
   reduzido, o estado final entra de uma vez.
+  Os laços do painel das telas de entrada (pulsos do mapa, linha de sinal,
+  varredura e cursor) não usam o `motion`: são animações CSS que pausam por
+  `animation-play-state`.
 - `docs/` guarda os manuais do produto e não recebe a projeção do
   documentator; só este arquivo é reconstruído pelo `specsfy docs build`.
