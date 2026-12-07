@@ -1,0 +1,16 @@
+{
+  "run": "redesign full, scope app, spec 0041",
+  "date": "2026-12-07",
+  "design_md": null,
+  "brand_spec": ".hallmark/brand-spec.md",
+  "framework": "React 19 + Tailwind 4 (web/), served by the setupvibe binary; dev preview web/dev/preview.ts",
+  "tokens": "web/src/styles/app.css @theme (paper, ink, muted, rule, accent, focus, ok, warn, error, veil-*)",
+  "fonts": "Manrope (display), Inter (body), brand/fonts via web/src/styles/fonts.css",
+  "motion": "CSS keyframes in app.css; motion/react to be added at stage 5 of spec 0041",
+  "icons": "lucide-react (menu icons in web/src/app/modules.ts)",
+  "product": "preview on 7621 (/setup) and 7622 (/login), captured before in shots-0041/before",
+  "routes": ["/login (app screen)", "/setup (app screen)"],
+  "preserved": ["every field, handler and test hook of spec 0040", "brand tokens and faces", "PIN contract of spec 0039", "photo credits of spec 0037"],
+  "introduced": ["grid and scan texture", "map of the eight modules with pulses", "typing terminal", "form micro-interactions", "orchestrated entry with pause and reduced motion"],
+  "before": "Floor 4 FAIL (26a x2, 40 x2), Reflex 1 (26b), WARN 5 (.hallmark/before.txt)"
+}

@@ -1,0 +1,1051 @@
+# Especificação integrada: Telas de entrada vivas com Hallmark
+
+| Campo | Valor |
+| --- | --- |
+| Formato | Specsfy/2.0 |
+| ID | SPEC-0041 |
+| Slug | 0041-web-auth-alive |
+| Status | Planned |
+| Effort | 6 |
+| Effort updated at | 2026-12-07 |
+| Effort rationale | Redesenho completo das duas telas de entrada pela Hallmark: textura, mapa animado dos módulos, terminal que digita, microinterações com a biblioteca motion, entrada orquestrada, pausa dos loops e movimento reduzido, preservando as metas de altura da spec 0040, a CSP, o contrato do PIN e o limite do bundle; entregue em sete etapas pequenas, cada uma verde sozinha. |
+| ClickUp Task | |
+| Milestones | |
+| Especialistas | interface (ui, ux, accessibility), ui-components (components) |
+| Definition Gate | Passed |
+| Plan Gate | Passed |
+| Delivery Gate | Pending |
+| Evidence Contract | 1 |
+| Interface para pessoas | Sim, telas web `/login` e `/setup` |
+| Atualizada em | 2026-12-07 |
+
+## Ato I — Definir
+
+### 1. Problema e resultado
+
+#### Problema
+
+A spec 0040 deixou `/login` e `/setup` compactas e corretas, mas o Luiz
+abriu o resultado e escreveu: "quero que voce use o /hallmark para dar mais
+vida, mais detalhes para a tela, redesenhar para ser sério e ter uma tela
+bonita com movimento, gráficos, ícones, detalhes, movimento, motion,
+modernidade. é uma tela de um sistema tech, que gerencia servidores, é sério
+e ao mesmo tempo muito limpo e bonito, hoje ele está muito sem graça". O
+painel da marca é uma foto escura com o texto do equipamento aparecendo pelo
+véu e um vazio no meio; nada se move, nada mostra o produto, e o formulário
+não responde ao que a pessoa faz além da troca de borda.
+
+#### Resultado desejado
+
+- O painel vira uma sala de controle do produto: grade e varredura sutis, o
+  mapa dos módulos reais com ícones e pulsos que percorrem as ligações, uma
+  linha de sinal e o terminal que digita o comando da tela.
+- O formulário responde: brilho no foco, cada caixa do PIN recebe o dígito
+  com um pulo, PIN errado treme as caixas, switches com ícone e check, botão
+  com hover, pressionado, ocupado e sucesso, trilho dos passos que se
+  preenche.
+- Uma revelação orquestrada na entrada; todo loop pausa por um botão e com a
+  aba oculta; tudo para em `prefers-reduced-motion`.
+- Sério e limpo: a marca real (tokens de `web/src/styles/app.css`), sem
+  gradiente roxo-azul, sem cartão dentro de cartão, sem eyebrow, sem número
+  inventado e nada da máquina antes da entrada.
+
+#### Métricas de sucesso
+
+- 17 cenários AC verdes em `web/tests/auth-alive.test.tsx` e as suítes das
+  specs 0037, 0039 e 0040 sem regressão.
+- `scrollHeight <= innerHeight` em `/setup` e `/login` em 1280 × 720,
+  1366 × 768, 1366 × 657 e 1440 × 900; `/login` sem rolagem em 390 × 844 e
+  `/setup` com até 1097 px.
+- Sloplint da Hallmark com 0 FAIL nas duas rotas (antes: 4 FAIL, 1 REFLEX,
+  5 WARN) e finish review em contexto novo.
+- Bundle abaixo de 400 KB com gzip (antes: 199.680 bytes), sem URL externa
+  nem elemento `<style>`.
+
+### 2. Research e esclarecimentos
+
+#### Researchs executados
+
+- **R-001**: Estado atual → serviço de ensaio (`web/dev/preview.ts`) nas
+  portas 7621 (`/setup`) e 7622 (`/login`), capturas em
+  `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/before/` e medidas em `measures.json`: sem rolagem nas
+  quatro janelas de notebook; botão de `/setup` em 672 px em 1366 × 768.
+- **R-002**: Sloplint `--before` da Hallmark nas duas rotas: 4 FAIL (26a,
+  foco do input transparente do PIN; 40, borda de campo abaixo de 3:1),
+  1 REFLEX (26b) e 5 WARN, gravados em `.hallmark/before.txt`.
+- **R-003**: A versão do binário é pública sem autenticação? → não:
+  `GET /api/v1/auth/session` devolve só `authenticated`, `setupRequired`
+  e as permissões, e `/api/v1/openapi.json` exige sessão
+  (`shared/service/api/routes.ts`); só `/healthz` é aberto e não traz
+  versão. O rodapé com versão fica de fora.
+- **R-004**: Bundle atual pelo `buildWeb`: 199.680 bytes com gzip, folga
+  de cerca de 200 KB para a biblioteca `motion`.
+
+#### Fontes e contexto consultados
+
+- Captura `specs/inbox/processed/2026-12-07-001500-telas-de-entrada-vivas-hallmark.md`
+  e o brief do orquestrador, com o acréscimo do passo a passo.
+- `web/src/features/auth/`, `web/src/features/setup/`,
+  `web/src/components/auth/`, `web/src/components/ui/`,
+  `web/src/app/modules.ts` (ícones do menu), `web/src/styles/app.css`,
+  `web/src/i18n/web-messages.ts` e `messages.gen.json` (rótulos `tab.*`).
+- Specs 0037, 0039 e 0040; ViewSpec `viewspec/0017-web-auth-screens/VIEWSPEC.md`.
+- `INTERFACE.md`, `DESIGNSYSTEM.MD`, `brand/` e `.hallmark/brand-spec.md`.
+
+#### Documentação consultada
+
+- Skill Hallmark 2.0.0: `SKILL.md`, `references/redesign.md` e
+  `references/flow.md` (§ App screens, § Framework projects).
+- Biblioteca `motion` (`motion/react`): `MotionConfig` com
+  `reducedMotion="user"`, animação por `style` via CSSOM.
+
+#### Artefatos de pesquisa armazenados
+
+- Nenhum artefato no repositório: capturas e medidas ficam em
+  `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/` e o registro da Hallmark em `.hallmark/` (ignorado pelo Git).
+
+#### Dúvidas respondidas
+
+- Material, público, uso e tom: brief do orquestrador (material: marca de
+  `brand/`, módulos reais e os comandos `setupvibe service status` e
+  `setupvibe service reset-pin`; público: quem administra servidores e
+  máquinas de desenvolvimento; uso: criar ou digitar o PIN; tom técnico,
+  "sala de controle séria, limpa, viva e moderna", cor da marca).
+- Ordem da entrega: acréscimo do Luiz, sete etapas pequenas, cada uma verde.
+
+#### Dúvidas abertas
+
+- Nenhuma.
+
+### 3. Escopo e atores
+
+#### Incluído
+
+- `AuthLayout`, `BrandPanel`, `PinInput`, `LoginForm`, `SetupForm` e as
+  peças novas `ModuleMap`, `Terminal` e `useLoops`.
+- Primitives `input-otp`, `switch`, `button` e `input` de
+  `web/src/components/ui/`, mantendo a API dos consumidores.
+- Estilos em `web/src/styles/app.css`, textos em
+  `web/src/i18n/web-messages.ts`, a dependência `motion` em
+  `package.json` e `bun.lock`.
+- Testes de componente em `web/tests/` e a medição na jornada `first-run`.
+
+#### Fora de escopo
+
+- API, contrato do PIN, servidor, migrations, a casca e os módulos.
+- `CHANGELOG.md`, `version.json`, `ebook/`.
+
+#### Atores
+
+- **Administrador da máquina**: cria o PIN na primeira execução e entra com
+  ele.
+- **Pessoa sensível a movimento**: usa `prefers-reduced-motion` ou quer
+  parar a animação.
+- **Visitante sem acesso**: chega à tela e não pode ver dado do servidor.
+
+### 4. Princípios e restrições do projeto
+
+- **PR-001**: Antes da entrada, só a marca e textos fixos: sem hostname,
+  código real, edição, versão ou medida; gráficos ilustrativos sem número.
+- **PR-002**: A CSP fica como está (`style-src 'self'`): nenhum `<style>`
+  injetado, nenhuma URL externa no bundle.
+- **PR-003**: Marca real: cores e faces dos tokens de `app.css`; Floor da
+  Hallmark (sem gradiente roxo-azul, sem cartão dentro de cartão, sem
+  eyebrow, sem emoji, só `transform` e `opacity` nas animações).
+- **PR-004**: Todo loop pausa; tudo para em `prefers-reduced-motion`; foco
+  visível; AA nos dois temas; textos em pt-BR e inglês.
+
+### 5. Histórias de usuário
+
+#### US-001 — Entrar numa tela viva e séria (P1)
+
+Como administrador da máquina, quero entrar com o PIN numa tela que mostra o
+produto vivo e responde ao que eu digito, para confiar no sistema desde a
+porta.
+
+**Por que P1**: é a porta de toda sessão da web.
+**Teste independente**: `bun test web/tests/auth-alive.test.tsx web/tests/login.test.tsx`.
+**Requisitos**: FR-001, FR-002, FR-003, FR-004, FR-005
+
+#### US-002 — Criar o acesso numa primeira execução viva (P1)
+
+Como administrador da máquina, quero que a primeira execução mostre o que o
+SetupVibe gerencia e marque o meu progresso nos três passos, para criar o
+acesso sabendo onde estou.
+
+**Por que P1**: é a primeira tela que a pessoa vê depois de instalar.
+**Teste independente**: `bun test web/tests/auth-alive.test.tsx web/tests/setup.test.tsx`.
+**Requisitos**: FR-001, FR-002, FR-003, FR-004, FR-005
+
+#### US-003 — Parar o movimento (P1)
+
+Como pessoa sensível a movimento, quero que a tela respeite o movimento
+reduzido do sistema e tenha um botão para pausar a animação, para usar a
+entrada sem desconforto.
+
+**Por que P1**: a animação contínua sem pausa fere o WCAG 2.2.2.
+**Teste independente**: `bun test web/tests/auth-alive.test.tsx`.
+**Requisitos**: FR-002, FR-003, FR-005
+
+### 6. Cenários BDD de aceite
+
+#### AC-001 — Grade e varredura nas duas telas, por tokens dos dois temas
+
+**Cobre**: US-001, US-002, FR-001, NFR-003
+
+```gherkin
+@US-001 @US-002 @FR-001 @NFR-003 @AC-001
+Feature: Grade e varredura nas duas telas, por tokens dos dois temas
+
+  Scenario: Abrir as telas de entrada
+    Given o navegador sem sessão
+    When a pessoa abre "/login" e depois "/setup"
+    Then uma grade fina fica atrás da coluna do formulário
+    And linhas de varredura ficam sobre o painel da marca
+    And as cores vêm dos tokens --color-grid, --color-glow, --color-veil-grid e --color-veil-signal, declarados no tema claro e no escuro
+```
+
+#### AC-002 — A textura não pega clique nem cobre o texto
+
+**Cobre**: US-001, FR-001, NFR-002
+
+```gherkin
+@US-001 @FR-001 @NFR-002 @AC-002
+Feature: A textura não pega clique nem cobre o texto
+
+  Scenario: Ler e clicar sobre a textura
+    Given a tela "/login"
+    Then cada camada de textura é aria-hidden, pointer-events none e fica atrás do conteúdo
+    And o véu que mantém o texto do painel em AA continua sob a textura
+```
+
+#### AC-003 — O mapa mostra os oito módulos reais em volta do serviço
+
+**Cobre**: US-001, US-002, FR-002, NFR-001
+
+```gherkin
+@US-001 @US-002 @FR-002 @NFR-001 @AC-003
+Feature: O mapa mostra os oito módulos reais em volta do serviço
+
+  Scenario: Ver o mapa do produto
+    Given a tela "/setup" em 1366 por 768
+    Then o painel mostra o nó central "setupvibe service"
+    And em volta dele os nós Máquina, Inventário, Usuários, Docker, Tailscale, QEMU, Logs e Doctor, cada um com o ícone do menu
+    And o mapa é a única parte do painel que encolhe numa janela baixa
+```
+
+#### AC-004 — O mapa é uma figura nomeada, sem número nem dado da máquina
+
+**Cobre**: US-001, FR-002, NFR-002
+
+```gherkin
+@US-001 @FR-002 @NFR-002 @AC-004
+Feature: O mapa é uma figura nomeada, sem número nem dado da máquina
+
+  Scenario: Ler o mapa com leitor de tela
+    Given a tela "/login"
+    Then o mapa é um único elemento role "img" cujo nome cita os oito módulos
+    And o mapa não tem dígito, hostname nem edição
+    And a tela não faz requisição além da sessão
+```
+
+#### AC-005 — Um pulso percorre cada ligação do mapa na sua vez
+
+**Cobre**: US-001, US-003, FR-002, FR-005
+
+```gherkin
+@US-001 @US-003 @FR-002 @FR-005 @AC-005
+Feature: Um pulso percorre cada ligação do mapa na sua vez
+
+  Scenario: Ver o mapa vivo
+    Given a tela "/login"
+    Then oito pulsos saem do centro, um por ligação, cada um com o seu atraso
+    And uma linha de sinal ilustrativa corre junto da marca
+    And os pulsos usam só transform e opacity
+```
+
+#### AC-006 — Na primeira execução o terminal digita o comando de status
+
+**Cobre**: US-002, FR-003
+
+```gherkin
+@US-002 @FR-003 @AC-006
+Feature: Na primeira execução o terminal digita o comando de status
+
+  Scenario: Abrir a primeira execução
+    Given a tela "/setup"
+    Then o terminal digita "setupvibe service status", caractere a caractere
+    And responde com o formato do código "XXXXX-XXXXX"
+    And um cursor de bloco pisca no fim
+```
+
+#### AC-007 — Na entrada o terminal digita o comando de recuperação
+
+**Cobre**: US-001, FR-003
+
+```gherkin
+@US-001 @FR-003 @AC-007
+Feature: Na entrada o terminal digita o comando de recuperação
+
+  Scenario: Abrir a entrada
+    Given a tela "/login"
+    Then o comentário "# esqueceu o PIN?" aparece sobre o comando
+    And o terminal digita "setupvibe service reset-pin"
+    And o cursor pisca no fim
+```
+
+#### AC-008 — O comando inteiro existe desde o início e a digitação só revela
+
+**Cobre**: US-003, FR-003, NFR-002
+
+```gherkin
+@US-003 @FR-003 @NFR-002 @AC-008
+Feature: O comando inteiro existe desde o início e a digitação só revela
+
+  Scenario: Ler o terminal sem animação
+    Given a tela "/login"
+    Then o terminal tem o nome "Terminal da máquina" e o texto completo do comando
+    And o cursor é aria-hidden
+    And a revelação usa opacity, sem animar largura nem recorte
+```
+
+#### AC-009 — Cada caixa do PIN recebe o dígito com um pulo
+
+**Cobre**: US-001, FR-004, NFR-001
+
+```gherkin
+@US-001 @FR-004 @NFR-001 @AC-009
+Feature: Cada caixa do PIN recebe o dígito com um pulo
+
+  Scenario: Digitar o PIN
+    Given a tela "/login"
+    When a pessoa digita "482"
+    Then três caixas mostram o dígito com uma animação de entrada
+    And as seis caixas continuam dividindo a largura do campo
+```
+
+#### AC-010 — PIN errado treme as caixas e o botão mostra ocupado e sucesso
+
+**Cobre**: US-001, US-002, FR-004
+
+```gherkin
+@US-001 @US-002 @FR-004 @AC-010
+Feature: PIN errado treme as caixas e o botão mostra ocupado e sucesso
+
+  Scenario: Errar o PIN
+    Given a tela "/login"
+    When a pessoa digita o PIN errado "111222"
+    Then as caixas tremem uma vez e a mensagem aparece
+    And o botão tem os estados repouso, hover, pressionado, ocupado e sucesso, este com um check
+```
+
+#### AC-011 — Permissões com ícone e trilho dos passos que se preenche
+
+**Cobre**: US-002, FR-004
+
+```gherkin
+@US-002 @FR-004 @AC-011
+Feature: Permissões com ícone e trilho dos passos que se preenche
+
+  Scenario: Preencher a primeira execução
+    Given a tela "/setup"
+    Then cada linha de permissão mostra o seu ícone
+    When a pessoa liga "Habilitar a API"
+    Then o polegar do switch mostra um check
+    When o código e o PIN ficam válidos
+    Then o trilho dos passos se preenche de 0 a 2
+```
+
+#### AC-012 — A tela entra numa revelação orquestrada
+
+**Cobre**: US-001, US-002, FR-005, FR-001
+
+```gherkin
+@US-001 @US-002 @FR-005 @FR-001 @AC-012
+Feature: A tela entra numa revelação orquestrada
+
+  Scenario: Abrir a tela
+    Given a tela "/setup"
+    Then a marca, o mapa, o terminal e a coluna do formulário entram nessa ordem
+    And a entrada usa opacity e transform, uma vez só
+```
+
+#### AC-013 — Com movimento reduzido tudo para no estado final
+
+**Cobre**: US-003, FR-005, FR-001, NFR-002, NFR-003
+
+```gherkin
+@US-003 @FR-005 @FR-001 @NFR-002 @NFR-003 @AC-013
+Feature: Com movimento reduzido tudo para no estado final
+
+  Scenario: Abrir com prefers-reduced-motion
+    Given o sistema pede movimento reduzido
+    When a pessoa abre "/login"
+    Then a tela marca data-motion "reduced" e os loops ficam parados
+    And a entrada, os pulsos, a digitação, o cursor, a varredura, a linha de sinal, o pulo e o tremor do PIN ficam sem animação
+```
+
+#### AC-014 — Um botão pausa os loops, e a aba oculta também
+
+**Cobre**: US-003, FR-005, FR-002
+
+```gherkin
+@US-003 @FR-005 @FR-002 @AC-014
+Feature: Um botão pausa os loops, e a aba oculta também
+
+  Scenario: Pausar a animação
+    Given a tela "/login" com os loops rodando
+    When a pessoa aciona "Pausar animação"
+    Then todos os loops do painel param e o botão fica aria-pressed "true"
+    When a aba fica oculta
+    Then os loops param até a aba voltar
+```
+
+#### AC-015 — A divisão 2fr/3fr fica e só o mapa devolve altura
+
+**Cobre**: US-001, US-002, NFR-001
+
+```gherkin
+@US-001 @US-002 @NFR-001 @AC-015
+Feature: A divisão 2fr/3fr fica e só o mapa devolve altura
+
+  Scenario Outline: Abrir as telas em cada janela
+    Given uma janela de <largura> por <altura>
+    When a pessoa abre "/setup" e depois "/login"
+    Then scrollHeight não passa da altura da janela
+
+    Examples:
+      | largura | altura |
+      | 1280    | 720    |
+      | 1366    | 768    |
+      | 1366    | 657    |
+      | 1440    | 900    |
+
+  Scenario: Celular
+    Given uma janela de 390 por 844
+    Then "/login" não rola e "/setup" mede até 1097 px
+```
+
+#### AC-016 — A biblioteca motion entra sem estilo injetado nem endereço externo
+
+**Cobre**: US-001, US-002, NFR-002, FR-004
+
+```gherkin
+@US-001 @US-002 @NFR-002 @FR-004 @AC-016
+Feature: A biblioteca motion entra sem estilo injetado nem endereço externo
+
+  Scenario: Montar as telas com motion
+    Given a tela "/setup"
+    When a pessoa digita o PIN e liga uma permissão
+    Then nenhum elemento <style> existe no documento
+    And nenhum src ou href aponta para fora
+    And o bundle segue abaixo de 400 KB com gzip
+```
+
+#### AC-017 — O CSS leva o carimbo Hallmark deste redesenho
+
+**Cobre**: US-001, US-002, NFR-003
+
+```gherkin
+@US-001 @US-002 @NFR-003 @AC-017
+Feature: O CSS leva o carimbo Hallmark deste redesenho
+
+  Scenario: Fechar o sweep
+    Given o sweep do Hallmark rodou
+    Then as 40 primeiras linhas de app.css têm o carimbo "redesign: full · scope: app · screens: /login and /setup (spec 0041)"
+    And o carimbo nomeia a assinatura "the map of the modules" e o resultado "sweep: Floor 0 FAIL"
+```
+
+### 7. Requisitos
+
+#### Funcionais
+
+- **FR-001**: `AuthLayout` deve desenhar uma grade fina atrás da coluna do formulário (`[data-auth-texture]`, utilitário `auth-grid`) e o `BrandPanel` linhas de varredura e ruído sobre a foto e o véu (`[data-panel-texture]`, utilitário `auth-scan`), com os tokens novos `--color-grid` e `--color-glow` (claro e escuro) e `--color-veil-grid` e `--color-veil-signal` (painel, escuro nos dois temas); camadas `aria-hidden`, `pointer-events-none` e atrás do conteúdo.
+- **FR-002**: `BrandPanel` deve mostrar o `ModuleMap`: o nó central "setupvibe service" e oito nós com os módulos reais (Máquina, Inventário, Usuários, Docker, Tailscale, QEMU, Logs, Doctor), com os rótulos `tab.*` e os ícones do menu (`lucide-react`), ligações finas e um pulso por ligação que sai do centro na sua vez; mais uma linha de sinal ilustrativa junto da marca. É uma figura `role="img"` nomeada, sem número, e a única parte do painel que encolhe numa janela baixa.
+- **FR-003**: O `Terminal` deve revelar o comando caractere a caractere (`setupvibe service status` com a resposta `XXXXX-XXXXX` na primeira execução; `# esqueceu o PIN?` e `setupvibe service reset-pin` na entrada) e terminar num cursor de bloco que pisca; o texto inteiro existe no DOM desde o início e a revelação é só `opacity`.
+- **FR-004**: O formulário deve ter microinterações pela biblioteca `motion`: brilho no foco dos campos, pulo do dígito em cada caixa do PIN, resposta das seis caixas ao completar, tremor das caixas no PIN errado, ícone em cada linha de permissão e check no polegar ligado, botão com repouso, hover, pressionado, ocupado e sucesso, e trilho dos passos que se preenche com os passos válidos.
+- **FR-005**: A tela deve entrar numa revelação orquestrada (marca, mapa, terminal, coluna do formulário), uma vez só; os loops (pulsos, linha de sinal, varredura, cursor) pausam pelo botão "Pausar animação" (`aria-pressed`) e com a aba oculta; com `prefers-reduced-motion` tudo fica parado no estado final (`data-motion="reduced"`).
+
+#### Não funcionais
+
+- **NFR-001**: As metas de altura da spec 0040 continuam: sem rolagem em 1280 × 720, 1366 × 768, 1366 × 657 e 1440 × 900; `/login` sem rolagem e `/setup` com até 1097 px em 390 × 844; caixas do PIN na largura do campo; coluna de até 25rem. **Verificação**: `web/tests/auth-alive.test.tsx` (AC-003, AC-009, AC-015) e medição Playwright na jornada `first-run`.
+- **NFR-002**: Segurança e acessibilidade preservadas: nada da máquina antes da entrada, nenhuma requisição do painel, CSP sem mudança e nenhum `<style>`, bundle abaixo de 400 KB sem URL externa, um só campo de PIN, AA nos dois temas e foco visível. **Verificação**: `web/tests/auth-alive.test.tsx`, `web/tests/login.test.tsx`, `web/tests/setup.test.tsx` e `shared/tests/web-build.test.ts`.
+- **NFR-003**: Floor da Hallmark: tokens em `:root`, só `transform` e `opacity` nas animações, movimento reduzido em toda animação, carimbo nas 40 primeiras linhas do CSS, sloplint com 0 FAIL e finish review em contexto novo. **Verificação**: `web/tests/auth-alive.test.tsx` (AC-001, AC-013, AC-017) e `sloplint --scope app --render`.
+
+#### Erros e casos-limite
+
+- Janela mais baixa que 657 px → o mapa encolhe até sumir antes de a página rolar; nada é cortado.
+- JavaScript desligado → a web inteira é um app React e não renderiza; a regra "conteúdo visível sem script" vale para as animações CSS, que partem do estado visível quando não rodam.
+- Aba em segundo plano → os loops pausam e retomam ao voltar.
+- PIN colado, PIN errado, espera (429) e trava (423) → os comportamentos das specs 0037 e 0039 ficam; só a apresentação ganha movimento.
+- Navegador sem `matchMedia` → movimento normal, loops rodando, botão de pausa disponível.
+
+## Ato II — Projetar e provar
+
+### 8. Plano técnico
+
+#### Especialistas
+
+| Especialista | Modo | Sinal que o puxou | Fases |
+| --- | --- | --- | --- |
+| interface | ui, ux, accessibility | telas web `/login` e `/setup` | specify, implement |
+| ui-components | components | primitives shadcn/ui, motion e lucide | tasks, implement |
+
+As skills `specsfy-specialist-*` não estão instaladas neste repositório; o
+desenho segue a Hallmark (verbo `redesign`, escopo app screen, gênero
+modern-minimal, marca do projeto como tema).
+
+#### Contexto existente
+
+- Web React 19 com Tailwind 4 servida pelo binário (spec 0033); primitives
+  shadcn/ui em `web/src/components/ui/` (spec 0040); ícones `lucide-react`;
+  testes de componente com happy-dom em `web/tests/harness.tsx`; jornadas
+  Playwright em `web/e2e/`; serviço de ensaio em `web/dev/preview.ts`.
+
+#### Arquitetura e módulos
+
+- `web/src/components/auth/ModuleMap.tsx` (novo): mapa SVG e nós HTML
+  posicionados em porcentagem; pulsos em grupos girados para a direção de
+  cada ligação, movidos por `transform`.
+- `web/src/components/auth/Terminal.tsx` (novo): linhas fixas, caracteres
+  em `span` com `--c` para o atraso, cursor de bloco.
+- `web/src/components/auth/useLoops.ts` (novo): estado dos loops a partir
+  do movimento reduzido, da aba oculta e do botão de pausa.
+- `web/src/components/auth/BrandPanel.tsx`: textura, linha de sinal, mapa,
+  terminal, botão de pausa e crédito.
+- `web/src/features/auth/AuthLayout.tsx`: `data-auth-screen`, grade,
+  `MotionConfig` e a ordem da entrada.
+- `web/src/components/ui/{input-otp,switch,button,input}.tsx`,
+  `web/src/components/auth/PinInput.tsx`, `LoginForm.tsx` e
+  `SetupForm.tsx`: microinterações.
+
+#### Migrations
+
+- Não aplicável: a spec não muda banco.
+
+#### Models
+
+- Não aplicável.
+
+#### Controllers e casos de uso
+
+- Não aplicável: nenhuma rota muda.
+
+#### Views e experiência
+
+- Ver seção 10 e `viewspec/0017-web-auth-screens/VIEWSPEC.md`.
+
+#### Queries e repositórios
+
+- Não aplicável.
+
+#### Jobs e processamento assíncrono
+
+- Não aplicável.
+
+#### Estrutura de arquivos
+
+```text
+web/src/components/auth/{BrandPanel,PinInput,ModuleMap,Terminal}.tsx, useLoops.ts
+web/src/components/ui/{input-otp,switch,button,input}.tsx
+web/src/features/auth/{AuthLayout,LoginForm}.tsx
+web/src/features/setup/SetupForm.tsx
+web/src/styles/app.css, web/src/i18n/web-messages.ts
+web/tests/auth-alive.test.tsx, web/e2e/first-run.e2e.ts
+package.json, bun.lock
+```
+
+### 9. Modelo de dados
+
+#### Entidades
+
+- Não aplicável: nenhuma entidade persistida muda nesta spec.
+
+#### Estados e transições
+
+- Entrada: pronta → enviando → (sessão | erro | espera | trava) → pronta,
+  igual à spec 0037.
+- Loops: rodando ⇄ pausados (botão, aba oculta); parados de vez com
+  movimento reduzido.
+
+#### Migração e retenção
+
+- Não aplicável.
+
+### 10. Interfaces e contratos
+
+#### Interface para pessoas
+
+- **Há interface para pessoas**: Sim, `/login` e `/setup`. ViewSpec em
+  [`viewspec/0017-web-auth-screens/VIEWSPEC.md`](../../../viewspec/0017-web-auth-screens/VIEWSPEC.md).
+
+#### Stack e convenções de interface
+
+- React 19, Tailwind 4 com tokens em `web/src/styles/app.css`, primitives
+  shadcn/ui sobre `radix-ui` e `input-otp`, composições gratuitas do ReUI,
+  ícones `lucide-react` e a biblioteca `motion` (`motion/react`). Não é
+  Laravel; Octane não se aplica.
+
+#### Telas e responsabilidades
+
+| Tela | Rota | Tarefa principal |
+| --- | --- | --- |
+| Entrar | `/login` | Digitar o PIN e voltar à rota pedida |
+| Primeira execução | `/setup` | Criar o PIN com o código do terminal e escolher as permissões |
+
+#### Fluxo de informação e navegação
+
+- Sem conta, toda rota leva a `/setup`; criada a conta, o Painel abre. Sem
+  sessão, toda rota leva a `/login?next=<rota>`; o PIN certo abre a rota.
+  Não há `Breadcrumb`: as duas telas ficam fora da casca.
+
+#### Menus e navegação principal
+
+- Não há menu: as duas telas ficam fora da casca e antes da entrada não há
+  destinos. O mapa dos módulos é figura, não navegação: os nós não são links.
+
+#### Formulários e ações
+
+- Entrada: PIN em seis caixas com pulo do dígito e tremor no erro; botão
+  "Entrar" com ocupado e sucesso; envio no sexto dígito; espera e trava com
+  contagem.
+- Primeira execução: código com brilho no foco, PIN e confirmação, duas
+  linhas de permissão com ícone e check no polegar, trilho dos passos e
+  "Criar conta"; padrão: página.
+- Painel: botão "Pausar animação" (ícone com nome acessível, `aria-pressed`).
+
+#### Composição e disposição
+
+- A partir de 60rem: grade 2fr/3fr. À esquerda o painel escuro na altura da
+  janela: marca com a linha de sinal e o botão de pausa no alto, o mapa no
+  meio (a parte flexível), o terminal e o crédito embaixo. À direita a grade
+  fina e a coluna de até 25rem com o cartão. Abaixo de 60rem: faixa da marca
+  no alto, com a varredura e a linha de sinal, e o formulário sem cartão.
+
+#### Blocos React e componentes selecionados
+
+| Tela | Bloco React | Responsabilidade | Arquivo previsto | Componente ou composição | Origem | Reuso ou extensão |
+| --- | --- | --- | --- | --- | --- | --- |
+| Entrar e Primeira execução | AuthLayout | Grade 2fr/3fr, textura, MotionConfig e entrada | `web/src/features/auth/AuthLayout.tsx` | Card, Alert | shadcn/ui, ReUI `c-card-12` | Existente, estendido |
+| Entrar e Primeira execução | BrandPanel | Marca, sinal, mapa, terminal, pausa e crédito | `web/src/components/auth/BrandPanel.tsx` | BrandPanel | próprio | Existente, refeito |
+| Entrar e Primeira execução | ModuleMap | Mapa dos módulos com pulsos | `web/src/components/auth/ModuleMap.tsx` | ModuleMap | próprio, ícones lucide | Novo |
+| Entrar e Primeira execução | Terminal | Comando digitado e cursor | `web/src/components/auth/Terminal.tsx` | Terminal | próprio | Novo |
+| Entrar e Primeira execução | PinInput | PIN em seis caixas com pulo e tremor | `web/src/components/auth/PinInput.tsx` | InputOTP | shadcn/ui, ReUI `c-field-6`, motion | Existente, estendido |
+| Entrar | LoginForm | Envio, erro, espera e trava | `web/src/features/auth/LoginForm.tsx` | Button, PinInput | shadcn/ui e próprio | Existente, estendido |
+| Primeira execução | SetupForm | Três passos, trilho e envio | `web/src/features/setup/SetupForm.tsx` | Field, Input, SwitchRow, Button, PinInput | shadcn/ui, ReUI `c-field-10` | Existente, estendido |
+
+#### Estados e acessibilidade
+
+- Vazio, digitando, enviando, PIN errado, espera, trava, erro por campo, PIN
+  fraco, conta já criada, sucesso, loops pausados e movimento reduzido.
+- Mapa `role="img"` com nome; texturas, pulsos, linha de sinal e cursor
+  `aria-hidden`; um só campo de PIN; mensagens em `role="alert"`; foco
+  visível imediato; botão de pausa com nome e `aria-pressed`.
+
+#### Contrato CRUD
+
+- **Operações**: criar
+- As telas incluídas compartilham o mesmo `AuthLayout` reutilizável, no lugar do `PageHeader`, porque ficam fora da casca.
+- **criar**: formulário de três passos da primeira execução em `/setup`, que cria o único acesso — Tarefa: T021
+
+#### Revisão visual durante o desenvolvimento
+
+- Capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e
+  escuro, pelo serviço de ensaio (porta acima de 7600), antes e depois de
+  cada etapa, conferindo bordas, espaçamentos, margens, padding e
+  tipografia; medição de `scrollHeight`; sequência de quadros do movimento;
+  sloplint `--scope app --render`.
+
+#### APIs expostas
+
+- Nenhuma nova. Consome `GET /api/v1/auth/session`, `POST /api/v1/auth/login
+  { pin }` e `POST /api/v1/setup { setupCode, pin, apiEnabled, dockerEnabled }`
+  sem mudança.
+
+#### APIs externas utilizadas
+
+- Nenhuma em tempo de execução.
+
+#### Documentação das APIs consultadas
+
+- Biblioteca `motion` (R-004) e skill Hallmark.
+
+#### Eventos e outros contratos
+
+- `visibilitychange` do documento pausa e retoma os loops.
+
+### 11. Estratégia TDD
+
+- **Unidade**: estrutura do mapa, do terminal, dos estados do botão e das
+  regras de `app.css` (keyframes só com `transform` e `opacity`, bloco
+  de movimento reduzido, tokens).
+- **Integração/contrato**: telas React contra o serviço falso de
+  `web/tests/harness.tsx`.
+- **BDD/aceite**: os cenários AC-001 a AC-017 orientam os casos; o Gherkin
+  não é executado.
+- **Runner TDD**: `bun test`, o runner do projeto.
+- **E2E**: medição Playwright de `scrollHeight` na jornada `first-run`
+  (`bun run web/e2e/run.ts first-run`), serviço numa porta acima de 7600.
+- **Verificação manual**: capturas e sequência de quadros revisadas, e o
+  finish review da Hallmark, porque o julgamento visual não é automático.
+
+#### Evidência RED-GREEN-REFACTOR
+
+| IDs | BDD de referência | Teste TDD informado pelo BDD | RED observado | GREEN observado | Refactor/regressão |
+| --- | --- | --- | --- | --- | --- |
+| US-001, US-002, FR-001, NFR-003, AC-001 | AC-001 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-001` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por `[data-auth-texture]` ausente e tokens `--color-grid` e `--color-glow` inexistentes (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 2 (fundo e textura) | Pending | Pending |
+| US-001, FR-001, NFR-002, AC-002 | AC-002 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-002` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhuma camada de textura e utilitário `auth-grid` ausente em `app.css` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 2 (fundo e textura) | Pending | Pending |
+| US-001, US-002, FR-002, NFR-001, AC-003 | AC-003 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-003` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por `[data-module-map]` ausente no painel (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 3 (painel vivo) | Pending | Pending |
+| US-001, FR-002, NFR-002, AC-004 | AC-004 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-004` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por mapa ausente, sem `role="img"` nem nome (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 3 (painel vivo) | Pending | Pending |
+| US-001, US-003, FR-002, FR-005, AC-005 | AC-005 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-005` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum `[data-map-pulse]` nem keyframes `sv-map-pulse` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 3 (painel vivo) | Pending | Pending |
+| US-002, FR-003, AC-006 | AC-006 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-006` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum `[data-terminal]` com caracteres `[data-typed]` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 4 (terminal) | Pending | Pending |
+| US-001, FR-003, AC-007 | AC-007 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-007` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por terminal sem `[data-typed]` nem cursor (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 4 (terminal) | Pending | Pending |
+| US-003, FR-003, NFR-002, AC-008 | AC-008 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-008` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por `[data-terminal]` ausente e keyframes `sv-type` inexistentes (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 4 (terminal) | Pending | Pending |
+| US-001, FR-004, NFR-001, AC-009 | AC-009 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-009` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum `[data-pin-fill]` nem `[data-pin-group]` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 5 (formulário) | Pending | Pending |
+| US-001, US-002, FR-004, AC-010 | AC-010 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-010` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por grupo sem `data-shake` e `Button` sem `data-state` nem `success` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 5 (formulário) | Pending | Pending |
+| US-002, FR-004, AC-011 | AC-011 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-011` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por linhas sem `[data-slot="switch-icon"]` e nenhum `[data-step-rail]` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 5 (formulário) | Pending | Pending |
+| US-001, US-002, FR-005, FR-001, AC-012 | AC-012 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-012` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum elemento com `enter-rise` nem keyframes `sv-enter` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 6 (entrada e acabamento) | Pending | Pending |
+| US-003, FR-005, FR-001, NFR-002, NFR-003, AC-013 | AC-013 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-013` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por a tela não tem `data-motion` nem `data-loops` e `app.css` não para as animações novas (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 6 (entrada e acabamento) | Pending | Pending |
+| US-003, FR-005, FR-002, AC-014 | AC-014 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-014` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum botão "Pausar animação" e nenhum `data-loops` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 6 (entrada e acabamento) | Pending | Pending |
+| US-001, US-002, NFR-001, AC-015 | AC-015 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-015` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por nenhum `[data-auth-screen]` e nenhum mapa flexível no painel (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 3 (painel vivo) | Pending | Pending |
+| US-001, US-002, NFR-002, FR-004, AC-016 | AC-016 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-016` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por `motion` ausente de `package.json` e nenhum `[data-motion-root]` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 5 (formulário) | Pending | Pending |
+| US-001, US-002, NFR-003, AC-017 | AC-017 na seção 6 | caso em `web/tests/auth-alive.test.tsx` com marcador `SPECSFY: SPEC-0041 AC-017` | 2026-12-07, `bun test web/tests/auth-alive.test.tsx` com os casos ativos: falhou por carimbo da spec 0041 ausente nas 40 primeiras linhas de `app.css` (RED total: 17 fail, 0 pass); fica `test.todo` até a etapa 7 (sweep) | Pending | Pending |
+
+### 12. Plano de testes e rastreabilidade
+
+| Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
+| --- | --- | --- | --- | --- |
+| US-001 | AC-001, AC-002, AC-003, AC-004, AC-005, AC-007, AC-009, AC-010, AC-012, AC-015, AC-016, AC-017 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
+| US-002 | AC-001, AC-003, AC-006, AC-010, AC-011, AC-012, AC-015, AC-016, AC-017 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
+| US-003 | AC-005, AC-008, AC-013, AC-014 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
+| FR-001 | AC-001, AC-002, AC-012, AC-013 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
+| FR-002 | AC-003, AC-004, AC-005, AC-014 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
+| FR-003 | AC-006, AC-007, AC-008 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
+| FR-004 | AC-009, AC-010, AC-011, AC-016 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
+| FR-005 | AC-005, AC-012, AC-013, AC-014 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
+| NFR-001 | AC-003, AC-009, AC-015 | Integração e E2E | `bun test web/tests/auth-alive.test.tsx`, `bun run web/e2e/run.ts first-run` | Pending |
+| NFR-002 | AC-002, AC-004, AC-008, AC-013, AC-016 | Integração | `bun test web/tests/auth-alive.test.tsx` | Pending |
+| NFR-003 | AC-001, AC-013, AC-017 | Integração | `bun test web/tests/auth-alive.test.tsx`, sloplint `--scope app --render` | Pending |
+
+### 13. Validações
+
+#### Gate do Ato I — Definição
+
+- **Resultado**: Passed (READY), 2026-12-07: `gate spec` sem erros nem avisos; `gate findings` sem pendência.
+- **Comando**: `$SPECSFY gate spec 41 --project . --allow-draft` e `$SPECSFY gate findings 41 --project .`
+- **Contagens**: US 3, FR 5, NFR 3, AC 17, DEC 6.
+- **Achados**: o Contrato CRUD apontava T021 sem formulário de criação no texto; a ação da tarefa passou a nomear o formulário de criação da conta. Nenhum aberto.
+- Findings especializados, quando aplicáveis, seguem `FIND-PROD|ARCH|SEC-NNN`,
+  severidade `P1|P2|P3`, estado `Open|Resolved|Accepted`, refs e evidência.
+
+#### Gate do Ato II — Plano
+
+- **Resultado**: Passed, 2026-12-07: 25 tarefas, 17 TDD com RED válido (17 fail por ausência do comportamento, 0 pass), 150 itens de checklist; `gate evidence` e `gate trace` sem erros. Depois do RED os 17 casos ficam `test.todo` (DEC-004): `bun test web/tests/auth-alive.test.tsx` 17 todo, 0 fail.
+- **Comando**: `$SPECSFY gate tasks 41 --project .`, `$SPECSFY gate evidence 41 --project .` e `$SPECSFY gate trace 41 --project .`
+- **Achados**: nenhum aberto. Cada tarefa de código depende de pelo menos três casos TDD.
+
+#### Gate do Ato III — Entrega
+
+- **Resultado**: Pending
+- **Comando**: `$SPECSFY gate spec|tasks|trace|acceptance|findings 41 --project .`, `gate evidence 41 --delivery` e `verify --spec 41`
+- **Achados**: Pending.
+
+### 14. Tarefas
+
+Formato:
+`- [ ] TNNN [P?] [TIPO] [US-NNN?] Ação com caminho — Refs: IDs — Depends: IDs|none`
+
+#### Fase 1 — RED TDD informado pelo BDD
+
+- [x] T001 [P] [TEST] [TDD] [US-001] Derivar do AC-001 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-001, US-001, US-002, FR-001, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-001 na seção 6 e confirmar IDs (AC-001, US-001, US-002, FR-001, NFR-003) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-001`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 2 (fundo e textura).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-001 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T001","refs":["AC-001","US-001","US-002","FR-001","NFR-003"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T002 [P] [TEST] [TDD] [US-001] Derivar do AC-002 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-002, US-001, FR-001, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-002 na seção 6 e confirmar IDs (AC-002, US-001, FR-001, NFR-002) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-002`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 2 (fundo e textura).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-002 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T002","refs":["AC-002","US-001","FR-001","NFR-002"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T003 [P] [TEST] [TDD] [US-001] Derivar do AC-003 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-003, US-001, US-002, FR-002, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-003 na seção 6 e confirmar IDs (AC-003, US-001, US-002, FR-002, NFR-001) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-003`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 3 (painel vivo).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-003 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T003","refs":["AC-003","US-001","US-002","FR-002","NFR-001"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T004 [P] [TEST] [TDD] [US-001] Derivar do AC-004 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-004, US-001, FR-002, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-004 na seção 6 e confirmar IDs (AC-004, US-001, FR-002, NFR-002) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-004`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 3 (painel vivo).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-004 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T004","refs":["AC-004","US-001","FR-002","NFR-002"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T005 [P] [TEST] [TDD] [US-001] Derivar do AC-005 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-005, US-001, US-003, FR-002, FR-005 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-005 na seção 6 e confirmar IDs (AC-005, US-001, US-003, FR-002, FR-005) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-005`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 3 (painel vivo).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-005 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T005","refs":["AC-005","US-001","US-003","FR-002","FR-005"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T006 [P] [TEST] [TDD] [US-002] Derivar do AC-006 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-006, US-002, FR-003 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-006 na seção 6 e confirmar IDs (AC-006, US-002, FR-003) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-006`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 4 (terminal).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-006 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T006","refs":["AC-006","US-002","FR-003"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T007 [P] [TEST] [TDD] [US-001] Derivar do AC-007 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-007, US-001, FR-003 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-007 na seção 6 e confirmar IDs (AC-007, US-001, FR-003) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-007`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 4 (terminal).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-007 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T007","refs":["AC-007","US-001","FR-003"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T008 [P] [TEST] [TDD] [US-003] Derivar do AC-008 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-008, US-003, FR-003, NFR-002 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-008 na seção 6 e confirmar IDs (AC-008, US-003, FR-003, NFR-002) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-008`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 4 (terminal).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-008 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T008","refs":["AC-008","US-003","FR-003","NFR-002"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T009 [P] [TEST] [TDD] [US-001] Derivar do AC-009 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-009, US-001, FR-004, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-009 na seção 6 e confirmar IDs (AC-009, US-001, FR-004, NFR-001) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-009`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 5 (formulário).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-009 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T009","refs":["AC-009","US-001","FR-004","NFR-001"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T010 [P] [TEST] [TDD] [US-001] Derivar do AC-010 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-010, US-001, US-002, FR-004 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-010 na seção 6 e confirmar IDs (AC-010, US-001, US-002, FR-004) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-010`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 5 (formulário).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-010 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T010","refs":["AC-010","US-001","US-002","FR-004"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T011 [P] [TEST] [TDD] [US-002] Derivar do AC-011 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-011, US-002, FR-004 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-011 na seção 6 e confirmar IDs (AC-011, US-002, FR-004) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-011`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 5 (formulário).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-011 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T011","refs":["AC-011","US-002","FR-004"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T012 [P] [TEST] [TDD] [US-001] Derivar do AC-012 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-012, US-001, US-002, FR-005, FR-001 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-012 na seção 6 e confirmar IDs (AC-012, US-001, US-002, FR-005, FR-001) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-012`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 6 (entrada e acabamento).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-012 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T012","refs":["AC-012","US-001","US-002","FR-005","FR-001"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T013 [P] [TEST] [TDD] [US-003] Derivar do AC-013 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-013, US-003, FR-005, FR-001, NFR-002, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-013 na seção 6 e confirmar IDs (AC-013, US-003, FR-005, FR-001, NFR-002, NFR-003) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-013`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 6 (entrada e acabamento).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-013 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T013","refs":["AC-013","US-003","FR-005","FR-001","NFR-002","NFR-003"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T014 [P] [TEST] [TDD] [US-003] Derivar do AC-014 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-014, US-003, FR-005, FR-002 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-014 na seção 6 e confirmar IDs (AC-014, US-003, FR-005, FR-002) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-014`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 6 (entrada e acabamento).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-014 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T014","refs":["AC-014","US-003","FR-005","FR-002"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T015 [P] [TEST] [TDD] [US-001] Derivar do AC-015 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-015, US-001, US-002, NFR-001 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-015 na seção 6 e confirmar IDs (AC-015, US-001, US-002, NFR-001) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-015`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 3 (painel vivo).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-015 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T015","refs":["AC-015","US-001","US-002","NFR-001"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T016 [P] [TEST] [TDD] [US-001] Derivar do AC-016 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-016, US-001, US-002, NFR-002, FR-004 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-016 na seção 6 e confirmar IDs (AC-016, US-001, US-002, NFR-002, FR-004) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-016`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 5 (formulário).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-016 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T016","refs":["AC-016","US-001","US-002","NFR-002","FR-004"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+- [x] T017 [P] [TEST] [TDD] [US-001] Derivar do AC-017 um caso `bun test` falhando em web/tests/auth-alive.test.tsx — Refs: AC-017, US-001, US-002, NFR-003 — Depends: none
+  - [x] **PREP**: Ler o Gherkin de AC-017 na seção 6 e confirmar IDs (AC-017, US-001, US-002, NFR-003) e nível de teste.
+  - [x] **EXECUTE**: Escrever em `web/tests/auth-alive.test.tsx` o caso com o marcador `SPECSFY: SPEC-0041 AC-017`, sem criar nem executar `.feature`; depois do RED o caso fica `test.todo` até a etapa 7 (sweep).
+  - [x] **VERIFY**: Rodar o arquivo com os casos ativos antes da implementação e observar RED pela ausência do comportamento, não por erro de import.
+  - [x] **VISUAL**: Não aplicável: a tarefa só escreve teste e não muda superfície visual.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na linha de AC-017 da seção 11.
+  - [x] **IMPROVE**: Nenhum caso-limite novo além dos listados na seção 7.
+  <!-- specsfy:evidence {"task":"T017","refs":["AC-017","US-001","US-002","NFR-003"],"files":["web/tests/auth-alive.test.tsx"],"commands":[{"run":"bun test web/tests/auth-alive.test.tsx","exit":1}]} -->
+
+#### Fase 2 — Fundo e textura (etapa 2)
+
+- [ ] T018 [CODE] [US-001] Desenhar a grade do formulário, a varredura do painel e os tokens novos em web/src/styles/app.css e web/src/features/auth/AuthLayout.tsx — Refs: AC-001, AC-002, AC-013, US-001, US-002, FR-001, NFR-002, NFR-003 — Depends: T001, T002, T013
+  - Especialista: specsfy-specialist-interface (ui, ux, accessibility)
+  - [ ] **PREP**: Confirmar o RED das tarefas T001, T002, T013, os contratos da seção 10 e as restrições do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [ ] **EXECUTE**: Desenhar a grade do formulário, a varredura do painel e os tokens novos em web/src/styles/app.css e web/src/features/auth/AuthLayout.tsx; trocar para `test` os casos `test.todo` desta etapa.
+  - [ ] **VERIFY**: `bun test web/tests/auth-alive.test.tsx web/tests/login.test.tsx web/tests/setup.test.tsx` com saída 0, e `bun run validate` verde.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
+  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+
+#### Fase 3 — Painel da marca vivo (etapa 3)
+
+- [ ] T019 [CODE] [US-001] Construir o mapa dos módulos com ícones, pulsos e a linha de sinal em web/src/components/auth/ModuleMap.tsx e web/src/components/auth/BrandPanel.tsx — Refs: AC-003, AC-004, AC-005, AC-015, US-001, US-002, US-003, FR-002, NFR-001, NFR-002 — Depends: T003, T004, T005, T015
+  - Especialista: specsfy-specialist-interface (ui, ux, accessibility)
+  - [ ] **PREP**: Confirmar o RED das tarefas T003, T004, T005, T015, os contratos da seção 10 e as restrições do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [ ] **EXECUTE**: Construir o mapa dos módulos com ícones, pulsos e a linha de sinal em web/src/components/auth/ModuleMap.tsx e web/src/components/auth/BrandPanel.tsx; trocar para `test` os casos `test.todo` desta etapa.
+  - [ ] **VERIFY**: `bun test web/tests/auth-alive.test.tsx web/tests/login.test.tsx web/tests/setup.test.tsx` com saída 0, e `bun run validate` verde.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
+  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+
+#### Fase 4 — Terminal animado (etapa 4)
+
+- [ ] T020 [CODE] [US-002] Escrever o terminal que digita o comando e o cursor de bloco em web/src/components/auth/Terminal.tsx — Refs: AC-006, AC-007, AC-008, US-001, US-002, US-003, FR-003, NFR-002 — Depends: T006, T007, T008
+  - Especialista: specsfy-specialist-interface (ui, ux, accessibility)
+  - [ ] **PREP**: Confirmar o RED das tarefas T006, T007, T008, os contratos da seção 10 e as restrições do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [ ] **EXECUTE**: Escrever o terminal que digita o comando e o cursor de bloco em web/src/components/auth/Terminal.tsx; trocar para `test` os casos `test.todo` desta etapa.
+  - [ ] **VERIFY**: `bun test web/tests/auth-alive.test.tsx web/tests/login.test.tsx web/tests/setup.test.tsx` com saída 0, e `bun run validate` verde.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
+  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+
+#### Fase 5 — Microinterações do formulário (etapa 5)
+
+- [ ] T021 [CODE] [US-001] Adicionar a biblioteca motion e as microinterações do PIN, dos campos, dos switches, do botão e do trilho dos passos do formulário de criação da conta em web/src/components/ui/{input-otp,switch,button,input}.tsx, web/src/components/auth/PinInput.tsx, web/src/features/auth/LoginForm.tsx e web/src/features/setup/SetupForm.tsx — Refs: AC-009, AC-010, AC-011, AC-016, US-001, US-002, FR-004, NFR-001, NFR-002 — Depends: T009, T010, T011, T016
+  - Especialista: specsfy-specialist-interface (ui, ux, accessibility)
+  - [ ] **PREP**: Confirmar o RED das tarefas T009, T010, T011, T016, os contratos da seção 10 e as restrições do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [ ] **EXECUTE**: Adicionar a biblioteca motion e as microinterações do PIN, dos campos, dos switches, do botão e do trilho dos passos do formulário de criação da conta em web/src/components/ui/{input-otp,switch,button,input}.tsx, web/src/components/auth/PinInput.tsx, web/src/features/auth/LoginForm.tsx e web/src/features/setup/SetupForm.tsx; trocar para `test` os casos `test.todo` desta etapa.
+  - [ ] **VERIFY**: `bun test web/tests` com saída 0, e `bun run validate` verde.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
+  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+
+#### Fase 6 — Entrada orquestrada e acabamento (etapa 6)
+
+- [ ] T022 [CODE] [US-003] Orquestrar a entrada, o botão de pausa, a pausa da aba oculta e o movimento reduzido em web/src/features/auth/AuthLayout.tsx, web/src/components/auth/useLoops.ts e web/src/styles/app.css — Refs: AC-012, AC-013, AC-014, US-001, US-002, US-003, FR-001, FR-002, FR-005, NFR-002, NFR-003 — Depends: T012, T013, T014
+  - Especialista: specsfy-specialist-interface (ui, ux, accessibility)
+  - [ ] **PREP**: Confirmar o RED das tarefas T012, T013, T014, os contratos da seção 10 e as restrições do brief. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.
+  - [ ] **EXECUTE**: Orquestrar a entrada, o botão de pausa, a pausa da aba oculta e o movimento reduzido em web/src/features/auth/AuthLayout.tsx, web/src/components/auth/useLoops.ts e web/src/styles/app.css; trocar para `test` os casos `test.todo` desta etapa.
+  - [ ] **VERIFY**: `bun test web/tests` com saída 0, e `bun run validate` verde.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
+  - [ ] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
+  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+
+#### Fase de interface
+
+- [ ] T023 [DOC] Atualizar viewspec/0017-web-auth-screens/VIEWSPEC.md, INTERFACE.md, DESIGNSYSTEM.MD (telas de entrada), .specsfy/STACK.md, .specsfy/PACKAGES.md e os textos em web/src/i18n/web-messages.ts — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005 — Depends: T019, T020, T021, T022
+  - [ ] **PREP**: Confirmar as tarefas T019 a T022 e a origem de cada peça (motion, lucide-react, shadcn/ui, ReUI ou próprio).
+  - [ ] **EXECUTE**: Atualizar o ViewSpec, os blocos de INTERFACE.md (ModuleMap, Terminal, useLoops), a seção das telas de entrada em DESIGNSYSTEM.MD, STACK.md e PACKAGES.md com a biblioteca motion.
+  - [ ] **VERIFY**: `npx markdownlint-cli2` nos arquivos alterados com saída 0 e `bun test web/tests/i18n.test.ts`.
+  - [ ] **VISUAL**: Não aplicável: a tarefa escreve especificação e documentação, sem mudar tela renderizada.
+  - [ ] **EVIDENCE**: Registrar arquivos e comando nas seções 11 a 13.
+  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+
+#### Fase final — Qualidade (etapa 7)
+
+- [ ] T024 [TEST] Rodar o sweep do Hallmark (sloplint `--render`, gates julgados, finish review em contexto novo) e gravar o carimbo em web/src/styles/app.css — Refs: AC-017, US-001, US-002, NFR-003 — Depends: T017, T018, T019, T020, T021, T022
+  - [ ] **PREP**: Confirmar as tarefas T018 a T022, o serviço de ensaio numa porta acima de 7600 e o registro `before` em `.hallmark/`.
+  - [ ] **EXECUTE**: Rodar `sloplint --genre modern-minimal --scope app --render --kept` nas duas rotas, corrigir cada FAIL, pedir o finish review em contexto novo, agir sobre a primeira palavra e gravar o carimbo e o log.
+  - [ ] **VERIFY**: `bun test web/tests/auth-alive.test.tsx` com saída 0 e sloplint com 0 FAIL.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
+  - [ ] **EVIDENCE**: Registrar contagens do sloplint e o resultado do finish review nas seções 11 a 13 e no relatório.
+  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+
+- [ ] T025 [TEST] Medir as telas na jornada web/e2e/first-run.e2e.ts e executar a regressão, as capturas e o vídeo do movimento — Refs: AC-015, AC-016, US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, NFR-003 — Depends: T015, T016, T018, T019, T020, T021, T022, T023, T024
+  - [ ] **PREP**: Confirmar as tarefas T018 a T024, a porta acima de 7600 e o `SETUPVIBE_HOME` temporário do serviço de ensaio.
+  - [ ] **EXECUTE**: Medir `scrollHeight` nas janelas de AC-015, rodar a regressão, tirar as capturas depois e a sequência de quadros do movimento.
+  - [ ] **VERIFY**: `bun run validate`, `bun run docs:coverage` e `bun run web/e2e/run.ts first-run` com saída 0.
+  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1280 × 720, 1366 × 768, 1920 × 1080 e 390 × 844, claro e escuro, nos estados vazio, PIN digitado, erro, enviando e com movimento reduzido; resultado em `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/`.
+  - [ ] **EVIDENCE**: Registrar contagens, medidas, tamanho do bundle e comandos nas seções 11 a 13 e no relatório.
+  - [ ] **IMPROVE**: Nenhuma melhoria de processo além das registradas na seção 17; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação das telas de entrada.
+
+### 15. Ordem de execução
+
+- Caminho crítico: T001 a T017 → T018 (etapa 2) → T019 (etapa 3) → T020
+  (etapa 4) → T021 (etapa 5) → T022 (etapa 6) → T023 → T024 e T025
+  (etapa 7).
+- Tarefas paralelas: T001 a T017 (casos de teste). As etapas de código são
+  sequenciais por pedido do Luiz: uma etapa pequena por vez, cada uma verde
+  sozinha e revisada antes da seguinte.
+- Estratégia de MVP: a etapa 3 (mapa vivo) já responde ao "sem graça"; as
+  demais completam o movimento, o formulário e o acabamento.
+
+## Ato III — Entregar e validar
+
+### 16. Dependências, riscos e suposições
+
+#### Dependências
+
+- Pacote `motion`, adicionado com `bun add` na etapa 5.
+
+#### Riscos
+
+- `motion` estourar 400 KB com gzip → o teste AC-016 da spec 0033 em
+  `shared/tests/web-build.test.ts` falha; nesse caso as microinterações
+  passam para CSS e Web Animations, sem subir o limite.
+- Animação contínua sem pausa fere o WCAG 2.2.2 → botão de pausa e aba
+  oculta (AC-014).
+- O mapa empurrar o terminal numa janela baixa → o mapa é a única parte
+  flexível do painel (AC-015) e a medição da jornada `first-run` confere.
+- Gráfico parecer medição real → mapa e linha de sinal sem número nem eixo,
+  com os nomes dos módulos (AC-004).
+
+#### Suposições
+
+- Os oito módulos do mapa são os do produto, não os da edição da máquina:
+  a tela não sabe a edição antes da entrada.
+
+### 17. Decisões
+
+- **DEC-001**: A marca do projeto vence o tema sorteado da Hallmark — os tokens de `app.css` ficam e só ganham `grid`, `glow`, `veil-grid` e `veil-signal`; o carimbo registra `theme: brand`.
+- **DEC-002**: A foto do Unsplash fica, mais escura e sob a grade — dá profundidade de sala de servidores e preserva os créditos e os testes da spec 0037; o mapa vira a assinatura do painel.
+- **DEC-003**: Loops em CSS (`transform` e `opacity`) e microinterações de estado com `motion` — os loops pausam por `animation-play-state` sem JavaScript por quadro; a mola e a sequência do PIN, do switch e do botão ficam com `motion`.
+- **DEC-004**: Cada caso TDD nasce falhando e fica `test.todo` até a etapa que o entrega — cumpre o RED do Plan Gate e mantém cada etapa verde sozinha, como o Luiz pediu.
+- **DEC-005**: Sem rodapé de versão — a versão não é pública sem autenticação (R-003).
+- **DEC-006**: A entrada orquestrada é pedido explícito do Luiz e prevalece sobre a regra de app screen da Hallmark (sem revelação na carga); o carimbo registra a razão.
+
+### 18. Definition of Done
+
+- [ ] `Definition Gate` está `Passed`.
+- [ ] `Plan Gate` está `Passed`.
+- [ ] `Delivery Gate` está `Passed`.
+- [ ] Todos os cenários `AC` aplicáveis passam.
+- [ ] Todos os requisitos possuem evidência de verificação.
+- [ ] Todas as tarefas na seção 14 estão concluídas.
+- [ ] Testes e checks estáticos disponíveis passam (`bun run validate`, `bun run docs:coverage`, jornada `first-run`).
+- [ ] Sloplint da Hallmark com 0 FAIL nas duas telas e finish review feito.
+- [ ] `INTERFACE.md`, o ViewSpec da tela, `DESIGNSYSTEM.MD`, `.specsfy/STACK.md` e `.specsfy/PACKAGES.md` atualizados.

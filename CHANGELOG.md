@@ -4,6 +4,13 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.55] - 2026-12-07
+
+### Adicionado
+
+- Spec 0041 (telas de entrada vivas, redesenho com Hallmark) escrita, validada e planejada, com 17 casos de teste em RED. Primeira de sete etapas; as telas ainda não mudam.
+- Spec 0042 (inventário mais fácil: explicação, legenda de status, botões visíveis e tela por item, na web e na TUI) escrita e validada. Primeira de cinco etapas; o inventário ainda não muda.
+
 ## [v2.0.0-dev.54] - 2026-12-06
 
 ### Alterado
