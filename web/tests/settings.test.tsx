@@ -123,7 +123,7 @@ test("AC-014: turning the API off and Docker on asks for confirmation and update
   expect(callsTo(w, "PATCH", "/api/v1/settings")).toHaveLength(0);
   fireEvent.click(off.getByRole("button", { name: "Confirmar" }));
   await waitFor(() => expect(callsTo(w, "PATCH", "/api/v1/settings")[0]?.body).toEqual({ apiEnabled: false }));
-  await waitFor(() => expect((access.getByRole("switch", { name: "API" }) as HTMLInputElement).checked).toBe(false));
+  await waitFor(() => expect(access.getByRole("switch", { name: "API" }).getAttribute("aria-checked")).toBe("false"));
   // The existing key stays listed to be revoked; a new one cannot be generated.
   const secrets = await section(ui, "Segredos");
   await secrets.findByText("Ligue a API para gerar uma chave.");
@@ -187,4 +187,19 @@ test("AC-015: revoking the MCP URL asks for confirmation and no reading carries 
   await waitFor(() => expect(callsTo(w, "DELETE", "/api/v1/settings/mcp-url")).toHaveLength(1));
   await secrets.findByRole("button", { name: "Gerar URL" });
   expect(browserLeftovers()).not.toContain(MCP_URL);
+});
+
+// SPECSFY: SPEC-0040 AC-010 FR-002 NFR-002
+test("AC-010 (0040): the Settings switches are the shadcn/ui switch and still ask before turning the API off", async () => {
+  const w = world({ apiEnabled: true, dockerEnabled: false, apiKey: { exists: true, prefix: "svk_3f9a1c7e", createdAt: "2026-12-01T10:00:00.000Z" } });
+  const ui = mount("/settings", w);
+  const access = await section(ui, "Acessos");
+  const api = access.getByRole("switch", { name: "API" });
+  expect(api.getAttribute("data-slot")).toBe("switch");
+  expect(api.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(api);
+  const off = within(await ui.findByRole("alertdialog", { name: "Desligar a API?" }));
+  fireEvent.click(off.getByRole("button", { name: "Confirmar" }));
+  await waitFor(() => expect(callsTo(w, "PATCH", "/api/v1/settings")[0]?.body).toEqual({ apiEnabled: false }));
+  await waitFor(() => expect(access.getByRole("switch", { name: "API" }).getAttribute("aria-checked")).toBe("false"));
 });

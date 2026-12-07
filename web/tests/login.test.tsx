@@ -118,7 +118,9 @@ test("AC-004: the PIN is one labelled field for the number pad, takes a pasted P
   expect(boxes[0]!.textContent).toBe("4");
 
   // A PIN pasted with a space and a dash fills the six boxes and sends itself.
-  type(field, "482 91-5");
+  type(field, "");
+  field.setSelectionRange(0, 0);
+  fireEvent.paste(field, { clipboardData: { getData: () => "482 91-5" } });
   await ui.findByRole("heading", { name: "Painel" });
   expect(callsTo(w, "POST", "/api/v1/auth/login")).toHaveLength(1);
   expect(callsTo(w, "POST", "/api/v1/auth/login")[0]!.body).toEqual({ pin: PIN });
@@ -208,4 +210,106 @@ test("AC-006: a WebSocket close with 4401 is treated as a lost session", async (
   FakeSocket.last().drop(4401);
   await ui.findByRole("heading", { name: "Entrar" });
   expect(`${location.pathname}${location.search}`).toBe("/login?next=%2Fdoctor");
+});
+
+/* Spec 0040: compact entry screens on the shadcn/ui primitives. */
+
+const paste = (field: HTMLElement, text: string) => fireEvent.paste(field, { clipboardData: { getData: () => text } });
+
+// SPECSFY: SPEC-0040 AC-001 US-001 FR-001 FR-002 NFR-001
+test("AC-001 (0040): the compact sign-in has a 25rem column, a 22.8px title, six 44px input-otp boxes and a 40px button", async () => {
+  const w = world({ session: false });
+  const ui = mount("/login", w);
+  const title = await ui.findByRole("heading", { name: "Entrar" });
+  expect(title.className).toContain("text-2xl");
+  const column = document.querySelector("[data-auth-column]") as HTMLElement;
+  expect(column.className).toContain("max-w-[25rem]");
+  expect(document.querySelector("main")!.className).toContain("items-center");
+  const slots = document.querySelectorAll("[data-slot='input-otp-slot']");
+  expect(slots).toHaveLength(6);
+  // The six slots share the width of the field: 40 to 52 px each, equal gaps (review of spec 0040).
+  const group = document.querySelector("[data-slot='input-otp-group']") as HTMLElement;
+  expect(group.className).toContain("w-full");
+  expect(group.className).toContain("justify-between");
+  for (const slot of slots) {
+    for (const token of ["flex-1", "min-w-10", "max-w-13", "aspect-square"]) expect(slot.className).toContain(token);
+    expect(slot.className).not.toContain("size-10");
+  }
+  expect(ui.getByRole("button", { name: "Entrar" }).className).toContain("h-10");
+});
+
+// SPECSFY: SPEC-0040 AC-003 US-001 US-002 FR-001 NFR-001
+test("AC-003 (0040): the split grid gives the panel 2 of 5 fractions and nothing reserves height beyond the form", async () => {
+  const w = world({ session: false });
+  const ui = mount("/login", w);
+  await ui.findByRole("heading", { name: "Entrar" });
+  const grid = document.querySelector("main")!.parentElement as HTMLElement;
+  expect(grid.className).toContain("lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]");
+  expect(grid.className).toContain("min-h-dvh");
+  // The column is centred on both axes and the page keeps small, fixed gutters.
+  const main = document.querySelector("main") as HTMLElement;
+  expect(main.className).toContain("justify-center");
+  expect(main.className).not.toMatch(/lg:py-12|py-8/);
+  // The card holds the form from 60rem on, with 24px of padding.
+  const card = document.querySelector("[data-slot='card']") as HTMLElement;
+  expect(card.className).toContain("lg:p-6");
+});
+
+// SPECSFY: SPEC-0040 AC-004 US-001 FR-002 NFR-002
+test("AC-004 (0040): the PIN is one input-otp field with the number pad and a pasted PIN with a space and a dash sends itself", async () => {
+  const w = world({ session: false });
+  const ui = mount("/login", w);
+  await ui.findByRole("heading", { name: "Entrar" });
+  const field = pinField(ui);
+  expect(ui.getAllByLabelText("PIN de 6 dígitos")).toHaveLength(1);
+  expect(field.hasAttribute("data-input-otp")).toBe(true);
+  expect(field.getAttribute("inputmode")).toBe("numeric");
+  expect(field.getAttribute("pattern")).toBe("[0-9]*");
+  expect(field.getAttribute("autocomplete")).toBe("current-password");
+  expect(field.getAttribute("maxlength")).toBe("6");
+  const slots = document.querySelectorAll("[data-slot='input-otp-slot']");
+  expect(slots[0]!.closest("[aria-hidden='true']")).not.toBeNull();
+
+  type(field, "4829");
+  expect(document.querySelectorAll("[data-slot='input-otp-slot'] .rounded-full")).toHaveLength(4);
+  // Emptied, as a person selecting all before the paste.
+  type(field, "");
+  field.setSelectionRange(0, 0);
+  paste(field, "482 91-5");
+  await ui.findByRole("heading", { name: "Painel" });
+  expect(callsTo(w, "POST", "/api/v1/auth/login")).toHaveLength(1);
+  expect(callsTo(w, "POST", "/api/v1/auth/login")[0]!.body).toEqual({ pin: PIN });
+});
+
+// SPECSFY: SPEC-0040 AC-007 US-001 FR-004 NFR-002
+test("AC-007 (0040): the brand panel keeps the mark, one short sentence, the terminal and the credit, and nothing of the service", async () => {
+  const w = world({ session: false });
+  const ui = mount("/login", w);
+  await ui.findByRole("heading", { name: "Entrar" });
+  const panel = document.querySelector("[data-auth-panel]") as HTMLElement;
+  const lead = panel.querySelector("[data-brand-lead]") as HTMLElement;
+  expect(lead.textContent!.length).toBeLessThanOrEqual(60);
+  expect(panel.querySelector("pre")!.textContent).toContain("setupvibe service reset-pin");
+  expect(panel.querySelectorAll("[data-photo-credit]").length).toBeGreaterThan(0);
+  // The mark, the sentence, the terminal and the credit: no other block takes room in the panel.
+  expect(panel.querySelectorAll("figcaption")).toHaveLength(0);
+  const text = document.body.textContent ?? "";
+  for (const secret of ["vps-01", "linux", "2.0.0", "K7Q2M"]) expect(text).not.toContain(secret);
+  expect(w.calls.map((call) => `${call.method} ${call.path}`)).toEqual(["GET /api/v1/auth/session"]);
+});
+
+// SPECSFY: SPEC-0040 AC-011 FR-002 FR-004 NFR-002
+test("AC-011 (0040): the input-otp field creates no <style> element, so the style-src 'self' policy stays intact", async () => {
+  const before = document.querySelectorAll("style").length;
+  const w = world({ session: false });
+  const ui = mount("/login", w);
+  await ui.findByRole("heading", { name: "Entrar" });
+  fireEvent.focus(pinField(ui));
+  await new Promise((done) => setTimeout(done, 20));
+  expect(document.querySelectorAll("style").length).toBe(before);
+  const marker = document.getElementById("input-otp-style");
+  expect(marker).not.toBeNull();
+  expect(marker!.tagName).not.toBe("STYLE");
+  const css = await Bun.file(new URL("../src/styles/app.css", import.meta.url)).text();
+  expect(css).toContain("[data-input-otp]::selection");
 });

@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { AlertDialog } from "../../components/ui/dialog.tsx";
-import { Switch } from "../../components/ui/switch.tsx";
+import { SwitchRow } from "../../components/ui/switch.tsx";
 import { ApiError, api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { SettingsView } from "../../lib/types.ts";
@@ -44,8 +44,8 @@ export function AccessToggles({ settings, onChange }: { settings: SettingsView; 
   const turn = asking ? (value[asking] ? "Off" : "On") : "On";
   return (
     <div className="flex flex-col gap-4">
-      <Switch label={t("settings.api")} help={t("settings.apiHelp")} stateText={t(value.api ? "settings.on" : "settings.off")} checked={value.api} onChange={ask("api")} />
-      <Switch label={t("settings.docker")} help={t("settings.dockerHelp")} stateText={t(value.docker ? "settings.on" : "settings.off")} checked={value.docker} onChange={ask("docker")} />
+      <SwitchRow label={t("settings.api")} help={t("settings.apiHelp")} stateText={t(value.api ? "settings.on" : "settings.off")} checked={value.api} onCheckedChange={ask("api")} />
+      <SwitchRow label={t("settings.docker")} help={t("settings.dockerHelp")} stateText={t(value.docker ? "settings.on" : "settings.off")} checked={value.docker} onCheckedChange={ask("docker")} />
       {settings.dockerEnabled && settings.docker && !settings.docker.socketAccessible ? <p className="text-sm text-warn">{settings.docker.hint ?? t("settings.dockerUnreachable")}</p> : null}
       {done ? (
         <p role="status" className="text-sm text-ok">

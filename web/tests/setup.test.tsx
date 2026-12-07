@@ -19,10 +19,10 @@ test("AC-001: the first run creates the account with the PIN and the chosen acce
 
   await ui.findByRole("heading", { name: "Primeira execução" });
   expect(location.pathname).toBe("/setup");
-  const api = ui.getByRole("switch", { name: "Habilitar a API" }) as HTMLInputElement;
-  const docker = ui.getByRole("switch", { name: "Habilitar o acesso ao socket do Docker" }) as HTMLInputElement;
-  expect(api.checked).toBe(false);
-  expect(docker.checked).toBe(false);
+  const api = ui.getByRole("switch", { name: "Habilitar a API" });
+  const docker = ui.getByRole("switch", { name: "Habilitar o Docker" });
+  expect(api.getAttribute("aria-checked")).toBe("false");
+  expect(docker.getAttribute("aria-checked")).toBe("false");
   // Every field has a label tied to it and takes the keyboard.
   for (const label of ["Código de configuração", "PIN de 6 dígitos", "Confirmação do PIN"]) {
     const field = ui.getByLabelText(label);
@@ -46,7 +46,7 @@ test("AC-001: the first run creates the account with the PIN and the chosen acce
 // SPECSFY: SPEC-0037 AC-010 US-002 FR-005
 // SPECSFY: SPEC-0039 FR-002 FR-003
 test.each([
-  ["K7Q2", PIN, PIN, "Código de configuração", "código com 10 caracteres, como K7Q2M-9XH4P"],
+  ["K7Q2", PIN, PIN, "Código de configuração", "10 caracteres, como K7Q2M-9XH4P"],
   [SETUP_CODE, "4829", "4829", "PIN de 6 dígitos", "PIN com exatamente 6 dígitos"],
   [SETUP_CODE, "123456", "123456", "PIN de 6 dígitos", "PIN fácil de adivinhar: evite dígitos repetidos, sequências e PINs comuns"],
   [SETUP_CODE, "777777", "777777", "PIN de 6 dígitos", "PIN fácil de adivinhar: evite dígitos repetidos, sequências e PINs comuns"],
@@ -227,6 +227,100 @@ test("AC-003: create the PIN, sign out, a wrong PIN is refused and the right one
   type(pin, "915372");
   expect((await ui.findByRole("alert")).textContent).toBe("PIN incorreto.");
   expect(pin.value).toBe("");
-  type(pin, ` ${PIN.slice(0, 3)} ${PIN.slice(3)} `);
+  // Pasted with spaces around and in the middle: only the digits stay.
+  pin.setSelectionRange(0, 0);
+  fireEvent.paste(pin, { clipboardData: { getData: () => ` ${PIN.slice(0, 3)} ${PIN.slice(3)} ` } });
   await ui.findByRole("heading", { name: "Painel" });
+});
+
+/* Spec 0040: compact first run on the shadcn/ui primitives. */
+
+// SPECSFY: SPEC-0040 AC-002 US-002 FR-001 FR-003 NFR-001
+test("AC-002 (0040): the three steps sit 16px apart with 20px numbers, a 40px code field and one-line help", async () => {
+  const w = world({ account: undefined, session: false });
+  const ui = mount("/setup", w);
+  await ui.findByRole("heading", { name: "Primeira execução" });
+  expect(document.querySelector("ol")!.className).toContain("gap-4");
+  for (const step of document.querySelectorAll("[data-step]")) expect(step.className).toContain("size-5");
+  expect(ui.getByLabelText("Código de configuração").className).toContain("h-10");
+  for (const help of document.querySelectorAll("[data-slot='field-help']")) expect((help.textContent ?? "").length).toBeLessThanOrEqual(52);
+  expect(ui.getByRole("button", { name: "Criar conta" }).className).toContain("h-10");
+});
+
+// SPECSFY: SPEC-0040 AC-005 US-002 FR-002 FR-003
+test("AC-005 (0040): each access is a compact row with the shadcn/ui switch on the right, and the switch sends its state", async () => {
+  const w = world({ account: undefined, session: false });
+  const ui = mount("/setup", w);
+  await ui.findByRole("heading", { name: "Primeira execução" });
+  const rows = document.querySelectorAll("[data-slot='switch-row']");
+  expect(rows).toHaveLength(2);
+  const api = ui.getByRole("switch", { name: "Habilitar a API" });
+  expect(api.tagName).toBe("BUTTON");
+  expect(api.getAttribute("data-slot")).toBe("switch");
+  expect(api.getAttribute("aria-checked")).toBe("false");
+  // Label and short description first, the switch last in its row.
+  expect(rows[0]!.lastElementChild!.contains(api)).toBe(true);
+  type(ui.getByLabelText("Código de configuração"), SETUP_CODE);
+  type(ui.getByLabelText("PIN de 6 dígitos"), PIN);
+  type(ui.getByLabelText("Confirmação do PIN"), PIN);
+  fireEvent.click(api);
+  expect(api.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(ui.getByRole("button", { name: "Criar conta" }));
+  await ui.findByRole("heading", { name: "Painel" });
+  expect(callsTo(w, "POST", "/api/v1/setup")[0]!.body).toEqual({ setupCode: SETUP_CODE, pin: PIN, apiEnabled: true, dockerEnabled: false });
+});
+
+// SPECSFY: SPEC-0040 AC-006 US-001 US-002 FR-003 FR-005
+test("AC-006 (0040): an error sits right under its field, and a sending button shows its spinner, busy and disabled", async () => {
+  const w = world({ account: undefined, session: false });
+  const ui = mount("/setup", w);
+  await ui.findByRole("heading", { name: "Primeira execução" });
+  fireEvent.click(ui.getByRole("button", { name: "Criar conta" }));
+  const code = ui.getByLabelText("Código de configuração");
+  await waitFor(() => expect(code.getAttribute("aria-invalid")).toBe("true"));
+  const error = document.getElementById(code.getAttribute("aria-describedby")!.split(" ").at(-1)!)!;
+  const field = code.closest("[data-slot='field']")!;
+  expect(field.contains(error)).toBe(true);
+  expect(error.closest("[role='alert'], [data-slot='field-error']")).not.toBeNull();
+  expect(document.activeElement).toBe(code);
+
+  type(code, SETUP_CODE);
+  type(ui.getByLabelText("PIN de 6 dígitos"), PIN);
+  type(ui.getByLabelText("Confirmação do PIN"), PIN);
+  const button = ui.getByRole("button", { name: /Criar conta|Enviando/ });
+  fireEvent.click(button);
+  expect(button.getAttribute("aria-busy")).toBe("true");
+  expect((button as HTMLButtonElement).disabled).toBe(true);
+  expect(button.querySelector("[data-slot='spinner']")).not.toBeNull();
+  await ui.findByRole("heading", { name: "Painel" });
+});
+
+// SPECSFY: SPEC-0040 AC-008 US-002 FR-003 FR-005
+test("AC-008 (0040): a valid step shows a check in ink, and the only accent fill is the main button", async () => {
+  const w = world({ account: undefined, session: false });
+  const ui = mount("/setup", w);
+  await ui.findByRole("heading", { name: "Primeira execução" });
+  type(ui.getByLabelText("Código de configuração"), SETUP_CODE);
+  const step = document.querySelector("[data-step='1']") as HTMLElement;
+  await waitFor(() => expect(step.hasAttribute("data-done")).toBe(true));
+  expect(step.className).not.toContain("bg-accent");
+  expect(step.className).toContain("text-ink");
+  const filled = Array.from(document.querySelectorAll("main *")).filter((element) => /(^|\s)bg-accent(\s|$)/.test(element.getAttribute("class") ?? ""));
+  expect(filled).toEqual([ui.getByRole("button", { name: "Criar conta" })]);
+});
+
+// SPECSFY: SPEC-0040 AC-009 US-002 FR-001 FR-004 FR-005 NFR-002
+test("AC-009 (0040): in English and in the light theme the lead and the help lines stay short and the panel keeps its veil", async () => {
+  localStorage.setItem("sv.lang", "en");
+  localStorage.setItem("sv.theme", "light");
+  const w = world({ account: undefined, session: false });
+  const ui = mount("/setup", w);
+  await ui.findByRole("heading", { name: "First run" });
+  expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  const lead = document.querySelector("[data-auth-lead]")!;
+  expect(lead.textContent!.length).toBeLessThanOrEqual(52);
+  for (const help of document.querySelectorAll("[data-slot='field-help'], [data-slot='switch-row'] [data-slot='field-description']")) expect((help.textContent ?? "").length).toBeLessThanOrEqual(52);
+  const panel = document.querySelector("[data-auth-panel]")!;
+  expect(panel.className).toContain("text-veil-ink");
+  expect(panel.querySelector("[data-brand-lead]")!.textContent!.length).toBeLessThanOrEqual(60);
 });

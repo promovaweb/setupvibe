@@ -1,18 +1,19 @@
 /**
  * Brand panel of the split sign-in and first-run screens (spec 0037,
- * FR-001, FR-002 and FR-007).
+ * FR-002 and FR-007; trimmed in spec 0040, FR-004).
  *
  * Over a photograph drawn at each page load (`features/auth/photos`), a
- * veil in the brand's darkest neutral keeps every text at AA: the mark and
- * the name, one sentence on what the panel is, and a terminal block that
- * shows where the help lives. On the first run it is the line of
- * `setupvibe service status` that carries the setup code, written as
- * `XXXXX-XXXXX`; on the login it is `setupvibe service reset-pin`. The
- * panel shows only the brand and fixed texts: never the real code, the
+ * veil in the brand's darkest neutral keeps every text at AA. The panel
+ * holds four things and nothing else: the mark with the name, one short
+ * sentence, a terminal block and the credit of the photograph. The terminal
+ * of the first run is the line of `setupvibe service status` that carries
+ * the setup code, written as `XXXXX-XXXXX`; on the login it is
+ * `setupvibe service reset-pin` under a comment that says what it is for.
+ * The panel shows only the brand and fixed texts: never the real code, the
  * machine, the edition, the version or anything else of the service, and it
  * makes no request. Below 60rem it becomes a short band above the form with
- * the mark, the name and the credit (on its own line when it does not fit);
- * the login then shows the reset-pin hint under the form.
+ * the mark, the name and the credit; the login then shows the reset-pin hint
+ * under the form.
  */
 import mark from "../../../../brand/logo/icon-dark.svg";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -23,37 +24,38 @@ export type PanelVariant = "login" | "setup";
 export function BrandPanel({ variant, photo = pagePhoto }: { variant: PanelVariant; photo?: PanelPhoto }) {
   const { t } = useI18n();
   return (
-    <aside data-auth-panel="" className="auth-panel relative isolate flex flex-col justify-between gap-6 overflow-hidden px-4 py-4 text-veil-ink sm:px-6 lg:sticky lg:top-0 lg:h-dvh lg:px-12 lg:py-10">
+    <aside data-auth-panel="" className="auth-panel relative isolate flex flex-col justify-between gap-6 overflow-hidden px-4 py-3 text-veil-ink sm:px-6 lg:sticky lg:top-0 lg:h-dvh lg:px-10 lg:py-8">
       <img src={photo.src} alt="" decoding="async" style={{ objectPosition: photo.position }} className="auth-photo absolute inset-0 -z-20 h-full w-full object-cover" />
       <div aria-hidden="true" className="auth-veil absolute inset-0 -z-10" />
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <p className="flex items-center gap-3 font-display text-xl font-extrabold lg:text-2xl">
-          <img src={mark} alt="" width={40} height={40} className="size-8 lg:size-10" />
+        <p className="flex items-center gap-2.5 font-display text-lg font-extrabold lg:text-xl">
+          <img src={mark} alt="" width={32} height={32} className="size-7 lg:size-8" />
           <span>SetupVibe</span>
         </p>
         <PhotoCredit photo={photo} className="lg:hidden" />
       </div>
 
-      <div className="hidden max-w-[30rem] flex-col gap-6 lg:flex">
-        <p className="font-display text-2xl leading-snug font-bold text-balance">{t("auth.brandLead")}</p>
-        <figure className="flex flex-col gap-2">
-          <figcaption className="text-sm text-veil-ink-2">{t(variant === "setup" ? "auth.terminalSetup" : "auth.terminalLogin")}</figcaption>
-          <pre aria-label={t("auth.terminal")} className="overflow-x-auto rounded-md border border-veil-rule bg-veil-deep px-4 py-3 font-mono text-sm leading-relaxed text-veil-ink">
-            {variant === "setup" ? (
-              <>
-                <span className="text-veil-mark">$</span> setupvibe service status{"\n"}
-                <span className="text-veil-ink-2">{t("auth.terminalAccount")}</span>
-                {"   "}
-                {t("auth.terminalPending")} <span className="text-veil-mark">XXXXX-XXXXX</span>
-              </>
-            ) : (
-              <>
-                <span className="text-veil-mark">$</span> setupvibe service reset-pin
-              </>
-            )}
-          </pre>
-        </figure>
+      <div className="hidden max-w-[26rem] flex-col gap-4 lg:flex">
+        <p data-brand-lead="" className="font-display text-xl leading-snug font-bold text-balance">
+          {t("auth.brandLead")}
+        </p>
+        <pre aria-label={t("auth.terminal")} className="overflow-x-auto rounded-sm border border-veil-rule bg-veil-deep px-3 py-2.5 font-mono text-sm leading-relaxed text-veil-ink">
+          {variant === "setup" ? (
+            <>
+              <span className="text-veil-mark">$</span> setupvibe service status{"\n"}
+              <span className="text-veil-ink-2">{t("auth.terminalAccount")}</span>
+              {"   "}
+              {t("auth.terminalPending")} <span className="text-veil-mark">XXXXX-XXXXX</span>
+            </>
+          ) : (
+            <>
+              <span className="text-veil-ink-2"># {t("auth.terminalComment")}</span>
+              {"\n"}
+              <span className="text-veil-mark">$</span> setupvibe service reset-pin
+            </>
+          )}
+        </pre>
       </div>
 
       <PhotoCredit photo={photo} className="hidden lg:block" />

@@ -1,48 +1,61 @@
 /**
- * Switch, in the shape of the shadcn/ui primitive, on a native checkbox with
- * `role="switch"`: the keyboard, the form and the screen reader get the
- * native behaviour, and the state is drawn by CSS from `:checked`.
+ * Switch, the shadcn/ui primitive (registry `switch`, style new-york-v4) on
+ * Radix Switch, with the tokens of the project (spec 0040). The track is a
+ * `button` with `role="switch"` and `aria-checked`; on it is ink and off it
+ * is paper-3, so the accent stays on the main action and the focus. A
+ * finger gets 44px around the 20px track.
+ *
+ * `SwitchRow` is the compact row of the ReUI composition `c-field-10`: the
+ * label and a short description on the left, the switch on the right, the
+ * label tied to the switch (`htmlFor` and `aria-labelledby`, so every
+ * reader names the button by it) and the description by `aria-describedby`.
  */
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type ComponentProps } from "react";
+import { Switch as SwitchPrimitive } from "radix-ui";
 import { cn } from "../../lib/cn.ts";
+import { Label } from "./label.tsx";
 
-interface SwitchProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+export function Switch({ className, ...props }: ComponentProps<typeof SwitchPrimitive.Root>) {
+  return (
+    <SwitchPrimitive.Root
+      data-slot="switch"
+      className={cn(
+        "peer relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-muted bg-paper-3 transition-colors duration-(--dur-micro) before:absolute before:-inset-3 hover:border-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[state=checked]:border-ink data-[state=checked]:bg-ink",
+        className,
+      )}
+      {...props}
+    >
+      <SwitchPrimitive.Thumb data-slot="switch-thumb" className="pointer-events-none block size-3.5 translate-x-0.5 rounded-full bg-ink-2 transition-transform duration-(--dur-micro) ease-out data-[state=checked]:translate-x-[1.1rem] data-[state=checked]:bg-paper" />
+    </SwitchPrimitive.Root>
+  );
+}
+
+interface SwitchRowProps extends Omit<ComponentProps<typeof SwitchPrimitive.Root>, "id"> {
   label: string;
   help?: string;
   /** Word shown beside the track: the state in text, never colour alone. */
   stateText?: string;
 }
 
-export function Switch({ label, help, stateText, className, ...props }: SwitchProps) {
+export function SwitchRow({ label, help, stateText, className, ...props }: SwitchRowProps) {
   const id = useId();
   const helpId = `${id}-help`;
+  const labelId = `${id}-label`;
   return (
-    <div className={cn("flex items-start justify-between gap-4", className)}>
+    <div data-slot="switch-row" className={cn("flex items-center justify-between gap-4", className)}>
       <div className="flex min-w-0 flex-col">
-        <label htmlFor={id} className="text-sm font-medium text-ink">
+        <Label id={labelId} htmlFor={id}>
           {label}
-        </label>
+        </Label>
         {help ? (
-          <span id={helpId} className="text-sm text-ink-2">
+          <span id={helpId} data-slot="field-description" className="text-sm leading-5 text-ink-2">
             {help}
           </span>
         ) : null}
       </div>
-      <span className="flex shrink-0 items-center gap-2 pt-0.5">
+      <span className="flex shrink-0 items-center gap-2">
         {stateText ? <span className="text-sm text-ink-2">{stateText}</span> : null}
-        <span className="relative inline-flex h-6 w-10">
-          <input
-            id={id}
-            type="checkbox"
-            role="switch"
-            aria-describedby={help ? helpId : undefined}
-            // The input is larger than the drawn track, so a finger gets 44px; the track below shows its state.
-            className="peer absolute -inset-2.5 z-10 size-[calc(100%+1.25rem)] cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
-            {...props}
-          />
-          <span className="pointer-events-none absolute inset-0 rounded-sm border border-muted bg-paper-2 transition-colors duration-(--dur-micro) peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-disabled:opacity-50" />
-          <span className="pointer-events-none absolute top-1 left-1 size-4 rounded-sm bg-ink-2 transition-transform duration-(--dur-micro) ease-in-out peer-checked:translate-x-4 peer-checked:bg-accent-ink" />
-        </span>
+        <Switch id={id} aria-labelledby={labelId} aria-describedby={help ? helpId : undefined} {...props} />
       </span>
     </div>
   );

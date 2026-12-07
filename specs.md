@@ -43,7 +43,8 @@
 | 36 | 0037-web-auth-screens-redesign | Complete | — |
 | 37 | 0038-web-update-notice | Complete | — |
 | 38 | 0039-web-pin-login | Complete | — |
-| 39 | 0035-web-service-documentation | Draft | — |
+| 39 | 0040-web-auth-compact | Complete | — |
+| 40 | 0035-web-service-documentation | Draft | — |
 
 ## Marcos
 

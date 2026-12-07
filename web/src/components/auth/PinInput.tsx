@@ -1,22 +1,26 @@
 /**
- * PIN field of six digits (spec 0037, FR-003; contract of spec 0039).
+ * PIN field of six digits (spec 0037, FR-003; contract of spec 0039), on the
+ * shadcn/ui `InputOTP` in the composition of the ReUI `c-field-6` (spec 0040,
+ * FR-002).
  *
- * One real `<input>` carries the value, the label, the help, the error and
- * the password manager: a screen reader meets a single field named by its
- * label ("PIN de 6 dígitos"). Over it, six boxes drawn for the eye
- * (`aria-hidden`) show each digit, or a mark while the PIN is hidden, and
- * the place of the next digit. The input covers the boxes, so a click or a
- * tap anywhere on them focuses it; it is transparent, never removed.
+ * The `input-otp` package keeps one real `<input>` over the slots: it
+ * carries the value, the label, the help, the error and the password
+ * manager, and a screen reader meets a single field named by its label ("PIN
+ * de 6 dígitos"). The six slots are drawn for the eye (`aria-hidden`) and
+ * show each digit, or a dot while the PIN is hidden, and the caret of the
+ * next digit. They share the width of the field: square, 40 to 52 px each,
+ * with equal gaps (`justify-between`). A click or a tap anywhere on them focuses the input.
  *
  * Typing keeps only digits, at most six: a pasted PIN with spaces or dashes
- * fills every box, Backspace goes back one box, and the sixth digit calls
- * `onComplete` once (the login sends itself there). `inputMode="numeric"`
- * and `pattern="[0-9]*"` open the number pad on phones.
+ * fills every slot (`pasteTransformer`), Backspace goes back one slot, and
+ * the sixth digit calls `onComplete` once (the login sends itself there).
+ * `inputMode="numeric"` and `pattern="[0-9]*"` open the number pad on
+ * phones; the pattern accepts any text, so the digits are kept here.
  */
 import { useState, type Ref } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Field } from "../ui/field.tsx";
-import { cn } from "../../lib/cn.ts";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "../ui/input-otp.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import { PIN_LENGTH, pinDigits } from "../../lib/validate.ts";
 
@@ -32,20 +36,21 @@ export interface PinInputProps {
   help?: string;
   error?: string;
   disabled?: boolean;
+  /** Keep the empty line of help and error under the slots (default true). */
+  reserve?: boolean;
   inputRef?: Ref<HTMLInputElement>;
 }
 
-export function PinInput({ label, name, value, onChange, autoComplete, onComplete, help, error, disabled, inputRef }: PinInputProps) {
+export function PinInput({ label, name, value, onChange, autoComplete, onComplete, help, error, disabled, reserve, inputRef }: PinInputProps) {
   const { t } = useI18n();
   const [shown, setShown] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const next = Math.min(value.length, PIN_LENGTH - 1);
 
   return (
     <Field
       label={label}
       help={help}
       error={error}
+      reserve={reserve}
       aside={
         <button type="button" aria-pressed={shown} aria-label={t(shown ? "form.hidePin" : "form.showPin")} onClick={() => setShown((current) => !current)} className="relative min-h-0! rounded-sm p-0.5 text-ink-2 before:absolute before:-inset-3 hover:text-ink active:text-accent">
           {shown ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
@@ -53,62 +58,35 @@ export function PinInput({ label, name, value, onChange, autoComplete, onComplet
       }
     >
       {(field) => (
-        <div className="relative w-full">
-          <input
-            {...field}
-            ref={inputRef}
-            name={name}
-            type={shown ? "text" : "password"}
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={value}
-            disabled={disabled}
-            autoComplete={autoComplete}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-required="true"
-            data-pin=""
-            onChange={(event) => {
-              const digits = pinDigits(event.target.value);
-              onChange(digits);
-              if (digits.length === PIN_LENGTH && digits !== value) onComplete?.(digits);
-            }}
-            onFocus={(event) => {
-              setFocused(true);
-              const input = event.currentTarget;
-              // The caret stays after the last digit: the boxes show no other place to type.
-              requestAnimationFrame(() => {
-                try {
-                  input.setSelectionRange(input.value.length, input.value.length);
-                } catch {
-                  /* a field type without selection */
-                }
-              });
-            }}
-            onBlur={() => setFocused(false)}
-            className="absolute inset-0 z-10 h-full w-full cursor-text text-base opacity-0 disabled:cursor-not-allowed"
-          />
-          <div aria-hidden="true" className={cn("grid grid-cols-6 gap-2", disabled && "opacity-55")}>
-            {Array.from({ length: PIN_LENGTH }, (_, index) => {
-              const digit = value[index];
-              const current = focused && index === next;
-              return (
-                <span
-                  key={index}
-                  data-box=""
-                  className={cn(
-                    "pin-box num flex h-12 min-w-0 sm:h-14 items-center justify-center rounded-sm border bg-paper font-display text-xl font-bold text-ink transition-colors duration-(--dur-micro)",
-                    error ? "border-error" : digit ? "border-ink-2" : "border-muted",
-                    current && "outline-2 -outline-offset-2 outline-focus",
-                  )}
-                >
-                  {digit ? shown ? digit : <span className="size-2.5 rounded-full bg-ink" /> : current && value.length < PIN_LENGTH ? <span className="pin-caret h-5 w-px bg-ink" /> : null}
-                </span>
-              );
-            })}
-          </div>
-        </div>
+        <InputOTP
+          {...field}
+          ref={inputRef}
+          name={name}
+          type={shown ? "text" : "password"}
+          maxLength={PIN_LENGTH}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={value}
+          disabled={disabled}
+          autoComplete={autoComplete}
+          autoCapitalize="none"
+          autoCorrect="off"
+          aria-required="true"
+          data-pin=""
+          pasteTransformer={pinDigits}
+          onChange={(typed: string) => {
+            const digits = pinDigits(typed);
+            onChange(digits);
+            if (digits.length === PIN_LENGTH && digits !== value) onComplete?.(digits);
+          }}
+          containerClassName="w-full"
+        >
+          <InputOTPGroup aria-hidden="true" className="w-full justify-between">
+            {Array.from({ length: PIN_LENGTH }, (_, index) => (
+              <InputOTPSlot key={index} index={index} mask={!shown} invalid={Boolean(error)} data-box="" />
+            ))}
+          </InputOTPGroup>
+        </InputOTP>
       )}
     </Field>
   );

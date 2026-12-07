@@ -1,28 +1,34 @@
 /**
- * Button, in the shape of the shadcn/ui primitive: variants by
- * class-variance-authority, colours from the theme tokens only.
+ * Button, the shadcn/ui primitive (registry `button`, style new-york-v4):
+ * variants by class-variance-authority, `asChild` by Radix Slot, colours
+ * from the theme tokens only (spec 0040).
  *
  * `primary` is the one filled action of a page or dialog; `outline` is every
  * other action; `ghost` is for toolbar and icon buttons; `danger` marks a
- * confirmation that revokes or turns something off. A busy button keeps its
- * width and its label readable.
+ * confirmation that revokes or turns something off. `md` is 36px, `lg` 40px
+ * (the entry screens), `icon` a 36px square. A busy button keeps its width
+ * and its label, shows a spinner, is `aria-busy` and takes no second click.
+ * The focus outline of the base layer appears instantly.
  */
-import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes } from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
+import { Slot } from "radix-ui";
 import { cn } from "../../lib/cn.ts";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-sm border text-sm font-medium whitespace-nowrap transition-colors duration-(--dur-micro) ease-out active:translate-y-px",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-sm border text-sm font-medium whitespace-nowrap transition-colors duration-(--dur-micro) ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-y-px",
   {
     variants: {
       variant: {
-        primary: "border-accent bg-accent text-accent-ink hover:bg-ink hover:border-ink hover:text-paper",
+        primary: "border-accent bg-accent text-accent-ink hover:border-ink hover:bg-ink hover:text-paper disabled:hover:border-accent disabled:hover:bg-accent disabled:hover:text-accent-ink",
         outline: "border-muted bg-paper text-ink hover:bg-paper-2",
         ghost: "border-transparent bg-transparent text-ink-2 hover:bg-paper-3 hover:text-ink",
         danger: "border-error bg-paper text-error hover:bg-paper-2",
       },
       size: {
         md: "h-9 px-4",
+        lg: "h-10 px-4",
         icon: "size-9",
       },
     },
@@ -33,8 +39,23 @@ export const buttonVariants = cva(
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   /** True while the request of this button is in flight. */
   busy?: boolean;
+  /** Renders the only child with the button classes, as the shadcn/ui `asChild`. */
+  asChild?: boolean;
 }
 
-export function Button({ className, variant, size, busy, disabled, type = "button", ...props }: ButtonProps) {
-  return <button type={type} className={cn(buttonVariants({ variant, size }), className)} aria-busy={busy || undefined} disabled={disabled || busy} {...props} />;
+export function Button({ className, variant, size, busy, disabled, asChild, type = "button", children, ...props }: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size }), className);
+  if (asChild) {
+    return (
+      <Slot.Root data-slot="button" className={classes} {...props}>
+        {children}
+      </Slot.Root>
+    );
+  }
+  return (
+    <button data-slot="button" type={type} className={classes} aria-busy={busy || undefined} disabled={disabled || busy} {...props}>
+      {busy ? <LoaderCircle data-slot="spinner" size={16} aria-hidden="true" className="spinner" /> : null}
+      {children}
+    </button>
+  );
 }

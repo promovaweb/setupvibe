@@ -7,9 +7,46 @@
  */
 // SPECSFY: SPEC-0033 AC-001 AC-004 US-001 US-002 FR-001 FR-002 FR-003 FR-004 NFR-003
 // SPECSFY: SPEC-0037 AC-002 AC-003 AC-009 US-001 US-002 FR-001 FR-002 FR-004 FR-005 FR-007 NFR-001 NFR-003
+// SPECSFY: SPEC-0040 AC-003 US-001 US-002 FR-001 NFR-001
 import { BASE, expect, JOURNEY_PIN, type Journey } from "./harness.ts";
 
 const WRONG_PIN = "915372";
+
+/** Windows of spec 0040 (NFR-001): the three notebooks must not scroll, the phone may grow to 1.3 screens on /setup. */
+const WINDOWS = [
+  { width: 1280, height: 720, limit: 1 },
+  { width: 1366, height: 768, limit: 1 },
+  { width: 1440, height: 900, limit: 1 },
+  { width: 1920, height: 1080, limit: 1 },
+  { width: 390, height: 844, limit: 1.3 },
+] as const;
+
+/**
+ * Opens a route without a session in each window and measures the page: its
+ * height against the window and the room under the main button (spec 0040,
+ * AC-003). At 1920 the form column stays at most 400px wide.
+ */
+async function measure(journey: Journey, route: "/setup" | "/login", button: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const window of WINDOWS) {
+    const context = await journey.browser.newContext({ viewport: { width: window.width, height: window.height } });
+    const page = await context.newPage();
+    await page.goto(`${BASE}${route}`);
+    await page.getByRole("button", { name: button }).waitFor();
+    const size = await page.evaluate((name) => {
+      const action = Array.from(document.querySelectorAll("button")).find((item) => item.textContent?.trim() === name)!;
+      const column = document.querySelector("[data-auth-column]")!;
+      return { scroll: document.documentElement.scrollHeight, inner: innerHeight, bottom: action.getBoundingClientRect().bottom, column: column.getBoundingClientRect().width };
+    }, button);
+    await context.close();
+    const limit = route === "/login" ? 1 : window.limit;
+    const room = size.inner - size.bottom;
+    if (size.scroll > Math.floor(size.inner * limit)) found.push(`${route} at ${window.width}x${window.height} measures ${size.scroll}px`);
+    if (limit === 1 && room < 24) found.push(`${route} at ${window.width}x${window.height} leaves ${Math.round(room)}px under the button`);
+    if (size.column > 400) found.push(`${route} at ${window.width}x${window.height} has a form column of ${size.column}px`);
+  }
+  return found;
+}
 
 export default async function firstRun(journey: Journey): Promise<void> {
   const context = await journey.context();
@@ -40,6 +77,11 @@ export default async function firstRun(journey: Journey): Promise<void> {
     expect(photo.width > 0 && photo.src.startsWith("/assets/"), `the photo did not load from the web: ${JSON.stringify(photo)}`);
     expect(outside.length === 0, `requests left the service: ${outside.join(", ")}`);
     expect(calls.every((call) => call === "GET /api/v1/auth/session"), `calls before the sign-in: ${calls.join(", ")}`);
+  });
+
+  await journey.check("AC-003 (0040): /setup fits 1280x720, 1366x768 and 1440x900 with 24px under the button, and 1.3 screens on a phone", async () => {
+    const found = await measure(journey, "/setup", "Criar conta");
+    expect(found.length === 0, found.join("; "));
   });
 
   await journey.check("AC-001: a wrong setup code is refused and no account is created", async () => {
@@ -80,6 +122,11 @@ export default async function firstRun(journey: Journey): Promise<void> {
     await pin.fill(JOURNEY_PIN);
     // The address asked before the login is the one that opens.
     await page.getByRole("heading", { level: 1, name: "Doctor" }).waitFor();
+  });
+
+  await journey.check("AC-003 (0040): /login fits every window without scrolling, with 24px under the button", async () => {
+    const found = await measure(journey, "/login", "Entrar");
+    expect(found.length === 0, found.join("; "));
   });
 
   journey.state.storage = await context.storageState();

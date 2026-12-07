@@ -6,7 +6,8 @@
  * the whole entry (`login_locked`) hold the field and the button until the
  * time the service asked for, with the time left counting down; the lock
  * also says how to open it on the machine. Nothing typed here is stored or
- * logged.
+ * logged. Compact since spec 0040: a 40px button that shows a spinner while
+ * the PIN is sent, and the messages right under the field.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/button.tsx";
@@ -102,10 +103,10 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
         : "";
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-2">
-      <PinInput label={t("form.pin")} name="pin" value={pin} onChange={setPin} onComplete={(value) => void send(value)} autoComplete="current-password" disabled={held} inputRef={pinRef} />
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <PinInput label={t("form.pin")} name="pin" value={pin} onChange={setPin} onComplete={(value) => void send(value)} autoComplete="current-password" disabled={held} reserve={false} inputRef={pinRef} />
       {message ? (
-        <div className="-mt-1 mb-2 flex flex-col gap-2 text-sm">
+        <div className="-mt-1 flex flex-col gap-2 text-sm">
           <p role="alert" className={held ? "text-ink" : "text-error"}>
             {message}
           </p>
@@ -113,7 +114,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
             <>
               <div aria-hidden="true" className="flex items-center gap-3">
                 <span className="h-1 flex-1 overflow-hidden rounded-sm bg-paper-3">
-                  <span className="hold-bar block h-full origin-left bg-accent" style={{ transform: `scaleX(${asked ? wait / asked : 0})` }} />
+                  <span className="hold-bar block h-full origin-left bg-ink-2" style={{ transform: `scaleX(${asked ? wait / asked : 0})` }} />
                 </span>
                 <span className="num w-12 text-right text-ink-2">{clock(wait)}</span>
               </div>
@@ -122,12 +123,12 @@ export function LoginForm({ onSignedIn }: { onSignedIn(): void }) {
           ) : null}
         </div>
       ) : null}
-      <Button type="submit" variant="primary" busy={busy} disabled={held}>
+      <Button type="submit" variant="primary" size="lg" busy={busy} disabled={held} className="mt-1">
         {busy ? t("form.sending") : t("login.submit")}
       </Button>
       {/* On phones the brand panel is a band without the terminal: the way back from a forgotten PIN stays in view here. */}
       {hold === "locked" ? null : (
-        <p className="mt-2 text-sm text-ink-2 lg:hidden">
+        <p className="text-sm text-ink-2 lg:hidden">
           {t("auth.terminalLogin")} <code className="font-mono text-ink">setupvibe service reset-pin</code>
         </p>
       )}

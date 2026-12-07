@@ -5,6 +5,7 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, a sidebar console is the expected shell; kept because the TUI has the same eleven numbered modules and the keys must match */
 /* Hallmark · redesign: full · scope: app · screens: /login and /setup (spec 0037) · split: brand panel with an Unsplash photograph under a veil, form column of 420px · signature: the six PIN boxes · photos: Taylor Vick, Manuel Luikenga, Kirill Sh, Albert Stoynov, User_Pascal (Unsplash), credited on the panel */
 /* Hallmark · dropped username, password, _r_5_ · the 6-digit PIN of spec 0039 replaces the username and password fields of /login and /setup */
+/* Hallmark · tune: in the project's system, no new theme · scope: app · screens: /login and /setup (spec 0040) · split 2fr/3fr, form column of 25rem in a card from 60rem · scale: 22.8px title, 14px help on one line, 40px controls, 44px PIN slots · accent only on the main button and the focus · primitives: shadcn/ui (input-otp, label, input, switch, button, card, alert) on radix-ui, compositions of ReUI c-card-12, c-field-6, c-field-10 */
 /* Hallmark · finish-review: subagent (fix) · 8 findings · 6 resolved (reset-pin hint on phones, credit on its own line, PIN boxes fill the column, no idle gap, blurred photo dropped, panel sentence one step down) · 2 answered (lower-case field messages are the house rule and PIN is an acronym; the off Switch look belongs to components/ui, sent to its owner) · gap: none */
 @import "tailwindcss";
 
@@ -235,11 +236,55 @@
 @utility hold-bar {
   transition: transform 1s linear;
 }
+/* Spinner of a busy button (spec 0040): a turn of the icon, still under reduced motion. */
+@keyframes sv-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@utility spinner {
+  animation: sv-spin 0.8s linear infinite;
+}
+/*
+ * Rules of the input-otp package (spec 0040, DEC-002). The package would add
+ * them in a <style> element of its own, which style-src 'self' refuses; the
+ * InputOTP primitive marks them as present and they live here instead. The
+ * real input sits transparent over the slots: no selection, no autofill
+ * colour, and the slots take the clicks it passes on.
+ */
+[data-input-otp]::selection {
+  background: transparent !important;
+  color: transparent !important;
+}
+[data-input-otp]:autofill,
+[data-input-otp]:-webkit-autofill {
+  background: transparent !important;
+  color: transparent !important;
+  border-color: transparent !important;
+  opacity: 0 !important;
+  box-shadow: none !important;
+  -webkit-text-fill-color: transparent !important;
+}
+@supports (-webkit-touch-callout: none) {
+  [data-input-otp] {
+    letter-spacing: -0.6em !important;
+    font-weight: 100 !important;
+    font-stretch: ultra-condensed;
+    left: -1px !important;
+    right: 1px !important;
+  }
+}
+[data-input-otp] + * {
+  pointer-events: all !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .pin-caret {
     animation: none;
   }
   .hold-bar {
     transition: none;
+  }
+  .spinner {
+    animation: none;
   }
 }

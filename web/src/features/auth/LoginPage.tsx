@@ -4,6 +4,7 @@
  * the web. A session that ended by itself is explained above the form.
  */
 import { useApp } from "../../app/state.tsx";
+import { Alert, AlertDescription } from "../../components/ui/alert.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import { AuthLayout } from "./AuthLayout.tsx";
 import { LoginForm } from "./LoginForm.tsx";
@@ -15,9 +16,9 @@ export function LoginPage() {
   return (
     <AuthLayout title={t("login.title")} lead={t("login.lead")} variant="login">
       {message ? (
-        <p role="status" className="rounded-sm border border-rule bg-paper-2 px-3 py-2 text-sm">
-          {message}
-        </p>
+        <Alert role="status" className="mb-4 grid-cols-1">
+          <AlertDescription className="col-start-1">{message}</AlertDescription>
+        </Alert>
       ) : null}
       <LoginForm onSignedIn={() => void refresh()} />
     </AuthLayout>

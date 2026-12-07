@@ -4,6 +4,17 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.54] - 2026-12-06
+
+### Alterado
+
+- Telas de entrada e de primeira execução da web mais compactas (spec 0040): `/login` e `/setup` cabem sem rolagem em 1280x720, 1366x768 e 1440x900 e no celular; formulário num cartão centrado de cerca de 400 px, painel da foto com 40% da largura, título de 22,8 px, caixas do PIN quadradas na largura do campo, campos e botão de 40 px, ajuda numa linha, permissões em linhas com o interruptor à direita e erro junto do campo.
+- Cor de destaque só no botão principal e no foco, com contraste AA nos temas claro e escuro.
+
+### Adicionado
+
+- shadcn/ui oficial na web (`web/components.json`), com as primitives `label`, `input`, `input-otp`, `switch`, `button`, `card` e `alert` adaptadas aos tokens do SetupVibe, e composições gratuitas do ReUI nas telas de entrada. Dependências novas: `radix-ui` e `input-otp`, embutidas no binário, sem CDN e sem violar a política de segurança da página.
+
 ## [v2.0.0-dev.53] - 2026-12-06
 
 Mesmo conteúdo da `v2.0.0-dev.52`, que saiu sem binários: o CI parou num teste instável.
