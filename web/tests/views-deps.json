@@ -1,5 +1,5 @@
 {
-  "note": "Runtime dependencies and API routes at the close of spec 0046: the new information architecture adds none (NFR-004). The bundle of the web stays under bundleLimitKb, gzip.",
+  "note": "Runtime dependencies and API routes at the close of spec 0046: the new information architecture adds none (NFR-004). The bundle of the web stays under bundleLimitKb, gzip. Spec 0050 (DEC-002) adds swagger-ui-dist, the Swagger UI of the API screen.",
   "dependencies": [
     "@modelcontextprotocol/sdk",
     "@opentui/core",
@@ -13,6 +13,7 @@
     "radix-ui",
     "react",
     "react-dom",
+    "swagger-ui-dist",
     "tailwind-merge",
     "tailwindcss",
     "wouter",

@@ -49,6 +49,7 @@ import { apiKeyCommand, settingsCommand } from "./service-settings.ts";
 import { formatSetupCode } from "../service/auth/tokens.ts";
 import { resetPinCommand } from "./service-reset-pin.ts";
 import { mcpUrlCommand } from "./service-mcp-url.ts";
+import { openapiCommand } from "./service-openapi.ts";
 import { defaultProbe, installedState, pidAlive, readServiceRuntime, restartFor, runningAsRoot, type InstalledState, type VersionSource } from "../service/installed.ts";
 
 /** Editions with the `service` command and the `--service` option: the Linux editions with systemd. */
@@ -142,7 +143,20 @@ export function serviceUrls(address: ServiceAddress, interfaces = serviceDeps.in
 
 function urlLines(urls: ServiceUrl[]): string {
   if (!urls.length) return color.dim("No network interface with an address; check ip addr.");
-  return urls.map((u) => `${u.url}  ${color.dim(u.interface)}${u.tailscale ? `  ${color.ok("Tailscale")}` : ""}`).join("\n");
+  const lines = urls.map((u) => `${u.url}  ${color.dim(u.interface)}${u.tailscale ? `  ${color.ok("Tailscale")}` : ""}`);
+  const api = apiUrls(urls);
+  if (api) lines.push("", `${color.dim("API      ")}${api.urls.page}`, `${color.dim("OpenAPI  ")}${api.urls.document}`);
+  return lines.join("\n");
+}
+
+/** Paths of the API screen and of the OpenAPI document (spec 0050). */
+export const API_PATHS = { page: "/api-docs", document: "/api/v1/openapi.json" } as const;
+
+/** The API screen and the OpenAPI document on the first address, or undefined without one (spec 0050, FR-007). */
+export function apiUrls(urls: ServiceUrl[]): { page: string; document: string; urls: { page: string; document: string } } | undefined {
+  // The Tailscale address first: it is the one the docs recommend to reach the service.
+  const base = (urls.find((u) => u.tailscale) ?? urls[0])?.url;
+  return base ? { ...API_PATHS, urls: { page: `${base}${API_PATHS.page}`, document: `${base}${API_PATHS.document}` } } : undefined;
 }
 
 /** Said when the address comes from service.host and service.port (spec 0043). */
@@ -363,13 +377,14 @@ const statusCommand: Command = {
 
 const urlCommand: Command = {
   name: "url",
-  description: "List the addresses to open the service: one per useful interface, marking Tailscale.",
+  description: "List the addresses to open the service: one per useful interface, marking Tailscale, plus the API screen and the OpenAPI document.",
   exitCodes: [ExitCode.CONFIG],
   examples: [`${manifest.bin} server service url`, `${manifest.bin} server service url --json`],
   run: () => {
     const { address, source: addressSource } = effectiveServiceAddress();
     const urls = serviceUrls(address);
-    return { data: { address, addressSource, urls }, text: () => (addressSource === "settings" ? blocks(urlLines(urls), color.dim(settingsNote())) : urlLines(urls)) };
+    const api = apiUrls(urls);
+    return { data: { address, addressSource, urls, ...(api ? { api } : {}) }, text: () => (addressSource === "settings" ? blocks(urlLines(urls), color.dim(settingsNote())) : urlLines(urls)) };
   },
 };
 
@@ -379,6 +394,6 @@ export const serviceCommand: Command = {
   description: "Run, install and inspect the SetupVibe service (HTTP, statistics and web interface).",
   longDescription:
     "The service keeps an HTTP server on service.host:service.port, collects system statistics every minute (and Docker ones when the access is on), keeps 7 days in service.db and serves the web interface. It has no TLS of its own: reach it through Tailscale or a proxy.",
-  subcommands: [runCommand, installCommand, uninstallCommand, statusCommand, urlCommand, resetPinCommand, mcpUrlCommand, apiKeyCommand, settingsCommand],
+  subcommands: [runCommand, installCommand, uninstallCommand, statusCommand, urlCommand, openapiCommand, resetPinCommand, mcpUrlCommand, apiKeyCommand, settingsCommand],
   examples: [`${manifest.bin} linux service install --dry-run`, `${manifest.bin} server service status`, `${manifest.bin} server service url`],
 };

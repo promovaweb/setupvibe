@@ -3490,7 +3490,7 @@ Groups the SetupVibe service: a long-running process with an HTTP server on `ser
 #### Syntax
 
 ```bash
-{{bin}} service <run|install|uninstall|status|url|reset-pin|mcp-url|api-key|settings> [options]
+{{bin}} service <run|install|uninstall|status|url|openapi|reset-pin|mcp-url|api-key|settings> [options]
 ```
 
 #### Arguments and options
@@ -3507,7 +3507,7 @@ Without a subcommand, the help exits with code 2. With `--json`, the help comes 
 
 #### Output
 
-Depends on the subcommand. See `service run`, `service install`, `service uninstall`, `service status`, `service url`, `service reset-pin`, `service mcp-url`, `service api-key` and `service settings`.
+Depends on the subcommand. See `service run`, `service install`, `service uninstall`, `service status`, `service url`, `service openapi`, `service reset-pin`, `service mcp-url`, `service api-key` and `service settings`.
 
 #### Persistent effects
 
@@ -3838,7 +3838,7 @@ None.
 
 #### Output
 
-One line per `http://<ip>:<port>` address with the interface name and `Tailscale` when it applies. It never lists `0.0.0.0`, loopback or container interfaces (`docker*`, `br-*`, `veth*`). With a specific host, it lists only that address. Host and port are the ones of the running service, read from `service.lock`, also when it started with `--host` or `--port`; with no service running, they are `service.host` and `service.port`, and the text ends with the line `From the settings (service.host, service.port): the service is not running.` `data` has `address`, `addressSource` (`running` or `settings`) and `urls` (`url`, `interface`, `tailscale`).
+One line per `http://<ip>:<port>` address with the interface name and `Tailscale` when it applies. It never lists `0.0.0.0`, loopback or container interfaces (`docker*`, `br-*`, `veth*`). With a specific host, it lists only that address. Host and port are the ones of the running service, read from `service.lock`, also when it started with `--host` or `--port`; with no service running, they are `service.host` and `service.port`, and the text ends with the line `From the settings (service.host, service.port): the service is not running.` `data` has `address`, `addressSource` (`running` or `settings`) and `urls` (`url`, `interface`, `tailscale`). With an address, `data.api` carries `page` (`/api-docs`), `document` (`/api/v1/openapi.json`) and `urls` with both on the first address (the Tailscale one, when there is one), and the text ends with the `API` and `OpenAPI` lines.
 
 #### Persistent effects
 
@@ -3878,6 +3878,70 @@ Lists IPv4 only. It does not check that the service answers: a live PID in `serv
 
 ```bash
 {{bin}} service url --no-color   # text without colors
+```
+
+### `service openapi`
+
+Prints the OpenAPI 3.1 document of the service API of this edition, without the service running.
+
+#### Syntax
+
+```bash
+{{bin}} service openapi
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+In text, the JSON document itself, indented, ready for a file or another tool. With `--json`, the same document sits under `data` of the envelope. It is the document the service serves at `/api/v1/openapi.json` and the API screen of the web (`/api-docs`) explores: the routes of the edition with parameters, bodies, answers, errors in the envelope, `security` per route and the `x-setupvibe-writes` mark on the routes that change the machine. Routes the edition does not have, such as `/api/v1/qemu` outside Omarchy, do not appear.
+
+#### Persistent effects
+
+None. It opens no `service.db` and reads no secret.
+
+#### Permissions
+
+No special permission.
+
+#### Refusals and exit codes
+
+It always ends with `SUCCESS` (0) after the startup check.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It describes the routes of this binary version, not those of an older service that may be running. The WebSocket `/api/v1/live` appears only in the description, because OpenAPI does not describe WebSockets.
+
+#### Examples
+
+```bash
+{{bin}} service openapi > openapi.json   # save the document to a file
+```
+
+```bash
+{{bin}} service openapi --json | jq '.data.paths | keys'   # list the routes
+```
+
+```bash
+{{bin}} service openapi | jq '.info.version'   # API version
+```
+
+```bash
+{{bin}} service openapi | jq '[.paths[][] | select(.["x-setupvibe-writes"])] | length'   # how many routes change the machine
+```
+
+```bash
+{{bin}} service openapi --no-color | head   # start of the document
 ```
 
 ### `service reset-pin`

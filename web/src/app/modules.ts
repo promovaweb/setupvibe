@@ -9,7 +9,7 @@
  * with the pending mark and the key `M`, outside the numbering, so the keys
  * 1 to 9 and 0 never move.
  */
-import { ArrowRightLeft, Box, Container, Cpu, Info, LayoutDashboard, MonitorCog, Network, Package, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { ArrowRightLeft, Box, Braces, Container, Cpu, Info, LayoutDashboard, MonitorCog, Network, Package, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
 import { keyForIndex } from "../lib/shortcuts.ts";
 import type { ModuleEntry } from "../lib/types.ts";
 
@@ -151,6 +151,8 @@ export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean
       group = GROUPS[item.id] ?? group;
       return { ...item, key: keyForIndex(index) ?? "", group, views: viewsOf(item.id, item.route, edition) };
     }),
+    // The API explorer (spec 0050, DEC-001): last of the Service group, without a number key, so the keys 1-9 of the modules stay as they were.
+    { id: "api", route: "/api-docs", labelKey: "nav.api", subKey: "api.sub", icon: Braces, key: "", group: "service" },
   ];
 }
 

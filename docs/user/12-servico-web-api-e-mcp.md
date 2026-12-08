@@ -462,6 +462,30 @@ a tela mostra só o prefixo, a criação e o último uso.
 Com a API ligada e uma chave gerada, um script ou outro sistema lê o estado da
 máquina e pede operações por HTTP.
 
+### Explorar a API na tela API
+
+O item **API**, último do grupo Serviço da barra lateral, abre `/api-docs`:
+o explorador da API com o Swagger UI oficial, embutido no binário. Ele lista
+as rotas da edição por grupo, com parâmetros, corpos, respostas e a regra de
+acesso de cada uma. A faixa do topo mostra a versão da API, o endereço base
+`/api/v1`, o link para baixar o `openapi.json` e como autenticar.
+
+![Tela API da web com a faixa de acesso, a descrição da API e o explorador das rotas](../images/web/api.png)
+
+Para experimentar uma rota, abra-a, use **Try it out** e depois **Execute**.
+A chamada vai com a sessão deste navegador, sem chave. Para testar como um
+script, use **Authorize** com a chave `svk_...`; ela vale só nesta visita e
+não fica guardada no navegador. As rotas que alteram a máquina (POST, PATCH e
+DELETE) levam o aviso **Changes this machine.** e pedem confirmação antes de
+sair. Confirmação do plano, PIN e senha do sudo continuam valendo como em
+qualquer outra tela. O Swagger UI carrega só quando você abre a tela, dos
+arquivos do próprio serviço, sem CDN nem validador externo.
+
+No terminal, `setupvibe linux service url` mostra o endereço da tela API e o
+do documento, e o módulo Serviço da TUI mostra as linhas **Tela da API** e
+**OpenAPI**. `setupvibe linux service openapi > openapi.json` grava o mesmo
+documento sem o serviço rodando.
+
 ### Gerar a chave
 
 ```bash

@@ -13,6 +13,13 @@
  * scripts/build.ts writes it before compiling and calls
  * `restoreManifest()` afterwards.
  *
+ * Swagger UI (spec 0050, FR-001): the official `swagger-ui-bundle.js` and
+ * `swagger-ui.css` of `swagger-ui-dist` are copied to `assets/` under
+ * hashed names, outside the Bun bundle, and their paths reach the web through
+ * `define` (`__SWAGGER_UI__`). The API screen inserts them only when it
+ * opens, so they stay out of the initial package; the result reports the gzip
+ * of the initial package and of the Swagger UI apart.
+ *
  * `writeMessages()` exports the TUI texts the web reuses (module titles and
  * descriptions, the next step) to web/src/i18n/messages.gen.json, so both
  * interfaces read one source.
@@ -50,8 +57,30 @@ export interface WebBuildOptions {
 export interface WebBuildResult {
   /** Built files, relative to the output folder. */
   files: string[];
-  /** Size of the page, the scripts and the stylesheet with gzip, in bytes. */
+  /** Size of the page, the scripts and the stylesheets with gzip, in bytes (the Swagger UI included). */
   gzipBytes: number;
+  /** Gzip of what every screen loads first: the page, the scripts and the stylesheet of the app, without the Swagger UI (spec 0050, NFR-002). */
+  initialGzipBytes: number;
+  /** Gzip of the Swagger UI bundle and stylesheet, loaded only by the API screen. */
+  swaggerGzipBytes: number;
+}
+
+/** Files of swagger-ui-dist copied into the web (spec 0050). */
+const SWAGGER_UI = { js: "swagger-ui-bundle.js", css: "swagger-ui.css" } as const;
+
+/** Copies the Swagger UI under hashed names; returns their request paths. */
+async function copySwaggerUi(outDir: string): Promise<{ js: string; css: string }> {
+  const source = dirname(fileURLToPath(import.meta.resolve("swagger-ui-dist/package.json")));
+  const paths = { js: "", css: "" };
+  for (const kind of ["js", "css"] as const) {
+    const bytes = new Uint8Array(await Bun.file(join(source, SWAGGER_UI[kind])).arrayBuffer());
+    // The source map comment would make the browser ask for a file the service does not have.
+    const text = new TextDecoder().decode(bytes).replace(/\n?\/[*/]# sourceMappingURL=[^\n]*\s*$/, "\n");
+    const name = `assets/${SWAGGER_UI[kind].replace(/\.(js|css)$/, "")}-${hash(text)}.${kind}`;
+    await Bun.write(join(outDir, name), text);
+    paths[kind] = `/${name}`;
+  }
+  return paths;
 }
 
 const EMPTY_MANIFEST = `/**
@@ -123,6 +152,9 @@ export async function buildWeb(options: WebBuildOptions = {}): Promise<WebBuildR
   await writeMessages();
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "assets"), { recursive: true });
+  // Written to a folder of its own first: the check below counts the stylesheets of the Bun bundle only.
+  const swaggerDir = join(outDir, ".swagger");
+  const swagger = await copySwaggerUi(swaggerDir);
 
   const built = await Bun.build({
     entrypoints: [join(WEB, "index.html")],
@@ -131,7 +163,7 @@ export async function buildWeb(options: WebBuildOptions = {}): Promise<WebBuildR
     minify: true,
     publicPath: "/",
     plugins: [tailwind],
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: { "process.env.NODE_ENV": '"production"', __SWAGGER_UI__: JSON.stringify(swagger) },
     naming: { entry: "[name].[ext]", chunk: "assets/[name]-[hash].[ext]", asset: "assets/[name]-[hash].[ext]" },
   });
   if (!built.success) throw new Error(`The web build failed:\n${built.logs.map(String).join("\n")}`);
@@ -157,14 +189,22 @@ export async function buildWeb(options: WebBuildOptions = {}): Promise<WebBuildR
   html = html.replace(`/assets/${sheets[0]}`, () => `/${sheet}`).replace(/ crossorigin(?=[ >])/g, () => "");
   await Bun.write(join(outDir, "index.html"), html);
 
+  for (const file of readdirSync(join(swaggerDir, "assets"))) await Bun.write(join(outDir, "assets", file), Bun.file(join(swaggerDir, "assets", file)));
+  rmSync(swaggerDir, { recursive: true, force: true });
+
   const files = ["index.html", ...readdirSync(join(outDir, "assets")).sort().map((file) => `assets/${file}`)];
-  let gzipBytes = 0;
-  for (const file of files.filter((name) => /\.(html|js|css)$/.test(name))) gzipBytes += gzipSync(new Uint8Array(await Bun.file(join(outDir, file)).arrayBuffer())).length;
+  let initialGzipBytes = 0;
+  let swaggerGzipBytes = 0;
+  for (const file of files.filter((name) => /\.(html|js|css)$/.test(name))) {
+    const size = gzipSync(new Uint8Array(await Bun.file(join(outDir, file)).arrayBuffer())).length;
+    if (file.startsWith("assets/swagger-ui")) swaggerGzipBytes += size;
+    else initialGzipBytes += size;
+  }
   await Bun.write(manifestPath, manifestSource(files, html, outDir, manifestPath));
-  return { files, gzipBytes };
+  return { files, gzipBytes: initialGzipBytes + swaggerGzipBytes, initialGzipBytes, swaggerGzipBytes };
 }
 
 if (import.meta.main) {
   const result = await buildWeb();
-  console.log(`web: ${result.files.length} files, ${(result.gzipBytes / 1024).toFixed(1)} KB with gzip`);
+  console.log(`web: ${result.files.length} files, ${(result.initialGzipBytes / 1024).toFixed(1)} KB with gzip on the first load, plus ${(result.swaggerGzipBytes / 1024).toFixed(1)} KB of Swagger UI on the API screen`);
 }

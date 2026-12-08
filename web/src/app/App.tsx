@@ -25,6 +25,7 @@ import { InventoryPage } from "../modules/inventory/InventoryPage.tsx";
 import { ItemPage } from "../modules/inventory/ItemPage.tsx";
 import { LogsPage } from "../modules/logs/LogsPage.tsx";
 import { MigratePage } from "../modules/migrate/MigratePage.tsx";
+import { ApiPage } from "../features/api/ApiPage.tsx";
 import { MachinePage } from "../modules/machine/MachinePage.tsx";
 import { QemuPage } from "../modules/qemu/QemuPage.tsx";
 import { TailscalePage } from "../modules/tailscale/TailscalePage.tsx";
@@ -107,6 +108,8 @@ function Screens() {
         <Route path="/settings/:view?" component={SettingsPage} />
         {/* Spec 0048: open on every edition; without a migration to do it says so. */}
         <Route path="/migrate" component={MigratePage} />
+        {/* Spec 0050: the API explorer; not under /api, which belongs to the service. */}
+        <Route path="/api-docs" component={ApiPage} />
         {MODULE_ROUTES.map(([path, page]) => (
           <Route key={path} path={path} component={page} />
         ))}

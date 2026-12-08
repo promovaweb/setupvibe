@@ -162,7 +162,7 @@ describe("service commands", () => {
       const service = find(id, ["service"]);
       const rootOptions = withEdition(id, () => (root.options ?? []).map((o) => o.name));
       if (SERVICE_EDITIONS.includes(id)) {
-        expect(service?.subcommands?.map((s) => s.name)).toEqual(["run", "install", "uninstall", "status", "url", "reset-pin", "mcp-url", "api-key", "settings"]);
+        expect(service?.subcommands?.map((s) => s.name)).toEqual(["run", "install", "uninstall", "status", "url", "openapi", "reset-pin", "mcp-url", "api-key", "settings"]);
         expect(rootOptions).toContain("--service");
         const help = withEdition(id, () => renderHelp(root, ["service", "install"], find(id, ["service", "install"])!));
         expect(help).toContain("--dry-run");

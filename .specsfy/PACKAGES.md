@@ -19,10 +19,12 @@
 | npm | produção | radix-ui | ^1.8.3 | Finalidade não descrita nos metadados locais. | https://github.com/radix-ui/primitives |
 | npm | produção | react | 19 | React is a JavaScript library for building user interfaces. | https://github.com/react/react |
 | npm | produção | react-dom | 19 | React package for working with the DOM. | https://github.com/react/react |
+| npm | produção | swagger-ui-dist | 5 | Swagger UI oficial pronto (bundle e folha), copiado pelo build da web e carregado só na tela API (spec 0050); Apache-2.0 | https://github.com/swagger-api/swagger-ui |
 | npm | produção | tailwind-merge | ^3.7.3 | Merge Tailwind CSS classes without style conflicts | https://github.com/dcastil/tailwind-merge |
 | npm | produção | tailwindcss | 4 | A utility-first CSS framework for rapidly building custom user interfaces. | https://github.com/tailwindlabs/tailwindcss |
 | npm | produção | wouter | ^3.13.0 | Minimalist-friendly ~1.5KB router for React | https://github.com/molefrog/wouter |
 | npm | produção | zod | ^4.6.7 | TypeScript-first schema declaration and validation library with static type inference | https://github.com/colinhacks/zod |
+| npm | desenvolvimento | @apidevtools/swagger-parser | ^13.1.0 | Valida o documento OpenAPI 3.1 do serviço nos testes (spec 0050) | https://github.com/APIDevTools/swagger-parser |
 | npm | desenvolvimento | @happy-dom/global-registrator | 21.0.4 | Use Happy DOM globally in a Node.js environment for testing. | https://github.com/capricorn86/happy-dom |
 | npm | desenvolvimento | @testing-library/dom | ^10.4.2 | Simple and complete DOM testing utilities that encourage good testing practices. | https://github.com/testing-library/dom-testing-library |
 | npm | desenvolvimento | @testing-library/react | ^16.3.3 | Simple and complete React DOM testing utilities that encourage good testing practices. | https://github.com/testing-library/react-testing-library |

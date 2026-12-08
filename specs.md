@@ -54,6 +54,7 @@
 | 47 | 0047-web-palette-petroleo | Complete | — |
 | 48 | 0048-migration-screen | Complete | — |
 | 49 | 0049-tailscale-manager | Complete | — |
+| 50 | 0050-api-swagger-explorer | Complete | — |
 
 ## Marcos
 

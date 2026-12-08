@@ -1,29 +1,42 @@
 /**
- * OpenAPI 3.1 document of the API (spec 0031, FR-009).
+ * OpenAPI 3.1 document of the service (spec 0031, FR-009; completed by
+ * spec 0050, FR-005).
  *
- * Built at start from the declared routes of the running edition, so a
- * route the edition does not have never appears (QEMU only on Omarchy).
- * Query parameters, request bodies and the `data` of each answer come from
- * the zod schemas of the routes (`z.toJSONSchema`). Every operation declares
- * both credentials: the session cookie `setupvibe_session` and the API key
- * as `Authorization: Bearer`. Routes registered by other specs on the same
- * router (the settings and session routes of spec 0030) are listed too,
- * with a generic answer. The entry routes of spec 0039 (setup, login, session
- * state and PIN change, all with the 6-digit PIN) are written out with their
- * bodies and errors, including 423 `login_locked`. `GET /api/v1/openapi.json`
- * sits behind the same guard as the rest.
+ * Built from the declared routes of the running edition, so a route the
+ * edition does not have never appears (QEMU only on Omarchy). Query
+ * parameters, request bodies and the `data` of each answer come from the zod
+ * schemas of the routes (`z.toJSONSchema`). The routes registered outside
+ * the API (setup, sign-in, session and settings of specs 0030 and 0039, the
+ * MCP over HTTP of spec 0032, `/healthz` and this document) are written out
+ * in `SERVICE_ROUTES`, with their bodies, answers and errors.
+ *
+ * Spec 0050 makes the document good enough to explore in the API screen of
+ * the web (Swagger UI): every operation has one described tag, a short
+ * `summary` and a longer `description`; `security` follows the access rule
+ * of the route (`session-or-key` takes the cookie or the API key, `session`
+ * only the cookie, the public routes none); every POST, PATCH and DELETE
+ * carries `x-setupvibe-writes: true` and a description that starts with the
+ * warning that it changes this machine. No example carries a secret: the
+ * key appears only as the shape `svk_...`.
+ *
+ * `openApiDocument(edition)` builds the same document without a running
+ * service, for `service openapi` (spec 0050, FR-007). `GET
+ * /api/v1/openapi.json` sits behind the same guard as the rest (spec 0031,
+ * AC-022; spec 0050, DEC-003).
  */
 import { z } from "zod";
 import { manifest } from "../../core/app/manifest.ts";
 import type { EditionId } from "../../core/app/edition.ts";
-import type { Router } from "../router.ts";
+import type { AuthRule, Router } from "../router.ts";
 import { API_ERROR_STATUS } from "./errors.ts";
+import { editionRoutes } from "./routes.ts";
 import type { ApiRoute } from "./runtime.ts";
 
 const json = (schema: z.ZodType) => z.toJSONSchema(schema, { unrepresentable: "any", io: "input" }) as Record<string, unknown>;
 
 const errorSchema = {
   type: "object",
+  description: "Error envelope of every refusal of the service.",
   required: ["ok", "error"],
   properties: {
     ok: { const: false },
@@ -31,22 +44,118 @@ const errorSchema = {
       type: "object",
       required: ["code", "message"],
       properties: {
-        code: { type: "string", description: `Error code: ${Object.keys(API_ERROR_STATUS).join(", ")}, or a code of the guard.` },
+        code: { type: "string", description: `Error code: ${Object.keys(API_ERROR_STATUS).join(", ")}, or a code of the guard (session_required, invalid_key, api_disabled, cross_origin, too_many_attempts, setup_required).` },
         message: { type: "string" },
+        fields: { type: "object", additionalProperties: { type: "string" }, description: "Code of each invalid field of a body." },
         details: { type: "object", additionalProperties: true },
+        retry_after: { type: "integer", description: "Seconds to wait, on 423 and 429." },
       },
     },
   },
 };
 
-const STATUS_TEXT: Record<number, string> = { 400: "Bad request", 401: "No valid session or key", 403: "Refused", 404: "Not found", 409: "Conflict", 413: "Body too large", 415: "Body is not JSON", 423: "Entry locked after too many wrong PINs (login_locked)", 429: "Too many failed attempts", 503: "Unavailable" };
+const STATUS_TEXT: Record<number, string> = {
+  400: "Bad request",
+  401: "No valid session or key",
+  403: "Refused",
+  404: "Not found",
+  405: "Method not allowed",
+  409: "Conflict",
+  413: "Body too large",
+  415: "Body is not JSON",
+  423: "Entry locked after too many wrong PINs (login_locked)",
+  429: "Too many failed attempts",
+  503: "Unavailable",
+};
 
 const errorRef = (status: number) => ({ description: STATUS_TEXT[status] ?? "Error", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } });
+const errors = (...statuses: number[]) => Object.fromEntries([...new Set(statuses)].sort().map((status) => [String(status), errorRef(status)]));
 
 const toOpenPath = (path: string) => path.replace(/:([A-Za-z_]+)/g, "{$1}");
 
-/** One operation object. */
+/** Described tags, in the order of the screen. */
+export const TAGS: ReadonlyArray<{ name: string; description: string }> = [
+  { name: "system", description: "Version, edition, operating system and update state of this machine." },
+  { name: "modules", description: "Read data of the modules of the TUI: Inventory, Users, Doctor, Logs, Tailscale, Machine, QEMU, the migration from SetupVibe 1 and the summary of the Home." },
+  { name: "stats", description: "Live reading and the 7-day history of CPU, memory, disks, network and directories, collected every minute." },
+  { name: "docker", description: "Docker Engine through its socket: containers, Swarm services, networks, volumes and images. Needs the Docker access on (403 docker_disabled otherwise)." },
+  { name: "operations", description: "The only way the API changes the machine: a SetupVibe command of the closed catalog, first planned (dry run), then run with the confirmation of the plan. Sudo, user passwords and locks stay with the service." },
+  { name: "live", description: "Live topics (stats, docker, operations, overview) as server-sent events. The WebSocket /api/v1/live carries the same topics: send {\"type\":\"subscribe\",\"topics\":[\"stats\"]}." },
+  { name: "auth", description: "First run, sign-in with the 6-digit PIN, sign-out and the state of the session. Only the browser session uses them." },
+  { name: "settings", description: "Settings of the service: the API and Docker switches, the PIN, the API key and the URL of the MCP over HTTP. Only a browser session reaches them, never the API key." },
+  { name: "mcp", description: "MCP server over HTTP (JSON-RPC 2.0, streamable HTTP). The secret hash in the URL is the credential." },
+  { name: "service", description: "Health of the process and this OpenAPI document." },
+];
+
+/** Short summary of each operation, by `METHOD /path`. */
+const SUMMARIES: Record<string, string> = {
+  "GET /api/v1/system": "Read system facts and the update state",
+  "GET /api/v1/modules": "List the modules of this edition",
+  "GET /api/v1/inventory": "Read the inventory with status and versions",
+  "GET /api/v1/doctor": "Read the findings of the Doctor",
+  "GET /api/v1/tailscale": "Read the local Tailscale client",
+  "GET /api/v1/tailscale/netcheck": "Run the Tailscale network check",
+  "GET /api/v1/tailscale/prefs": "Read the Tailscale node settings",
+  "GET /api/v1/machine": "Read machine facts and the last reading",
+  "GET /api/v1/users": "List the accounts of the User module",
+  "GET /api/v1/users/{name}": "Read one account",
+  "GET /api/v1/logs": "List run logs and the events of one run",
+  "GET /api/v1/qemu": "Read the QEMU virtual machines (Omarchy)",
+  "GET /api/v1/migration": "Read the state of the migration from SetupVibe 1",
+  "GET /api/v1/overview": "Read the summary of the modules (TUI Home)",
+  "GET /api/v1/stats/live": "Read the last live reading",
+  "GET /api/v1/stats/history": "Read the history of one metric",
+  "GET /api/v1/disks": "List mount points with size, use and rates",
+  "GET /api/v1/directories": "Read the measured size of the watched directories",
+  "GET /api/v1/docker/info": "Read the Docker Engine version and disk use",
+  "GET /api/v1/docker/containers": "List Docker containers",
+  "GET /api/v1/docker/services": "List Swarm services",
+  "GET /api/v1/docker/networks": "List Docker networks",
+  "GET /api/v1/docker/volumes": "List Docker volumes",
+  "GET /api/v1/docker/images": "List Docker images",
+  "POST /api/v1/operations": "Plan or run an operation of the catalog",
+  "GET /api/v1/operations": "List the newest operations",
+  "GET /api/v1/operations/{id}": "Read one operation with its events",
+  "DELETE /api/v1/operations/{id}": "Cancel the running operation",
+  "GET /api/v1/events": "Stream the live topics as server-sent events",
+};
+
+/** Text added after the summary of the route in the description, by `METHOD /path`. */
+const MORE: Record<string, string> = {
+  "POST /api/v1/operations":
+    "Two steps, always. 1) Plan: send `command`, `args` and `options` with `dry_run: true` (or without `confirm`); the answer is 201 with the plan id, valid for 10 minutes, and `plan.sudo` says whether sudo asks for a password. 2) Run: send the same command with `confirm: true` and the `plan_id`; the answer is 202 and the progress comes in the `operations` topic. `stdin_secret` (password of `user create`) and `sudo_secret` (sudo password) go only on the confirmed run and only with a browser session; they are never stored, logged or returned. The command must be in the catalog (403 `command_not_allowed`) and only one run holds the machine at a time (409 `locked`).",
+  "DELETE /api/v1/operations/{id}": "Sends SIGINT to the command of the running operation and waits up to 5 seconds for it to end.",
+  "GET /api/v1/events": "The stream sends `event: <topic>` lines with JSON data; pick the topics with `?topics=stats,docker`.",
+};
+
+const WRITES = "**Changes this machine.**";
+
+/** Access sentence and security requirement of a rule. */
+function access(rule: AuthRule | "first-run"): { text: string; security: Array<Record<string, string[]>> } {
+  if (rule === "session-or-key") return { text: "Access: the browser session or the API key (`Authorization: Bearer svk_...`, with the API switched on).", security: [{ cookieAuth: [] }, { bearerAuth: [] }] };
+  if (rule === "session") return { text: "Access: the browser session only; the API key is refused.", security: [{ cookieAuth: [] }] };
+  if (rule === "first-run") return { text: "Access: public until the account exists; then 409 `already_configured`.", security: [] };
+  return { text: "Access: public, no credential.", security: [] };
+}
+
+/** Description of an operation: the write warning, the text, the extra and the access. */
+function describe(method: string, text: string, rule: AuthRule | "first-run", extra?: string): string {
+  const parts = [];
+  if (method !== "GET") parts.push(`${WRITES} ${method === "POST" && text.startsWith("Sign") ? "It changes the sessions of this service." : "Confirm what it does before you run it here."}`);
+  parts.push(text, ...(extra ? [extra] : []), access(rule).text);
+  return parts.join("\n\n");
+}
+
+/** A short summary from a long text, when the table has none. */
+function shortSummary(text: string): string {
+  const head = text.split(/[.:;(]/)[0]!.trim();
+  return head.length <= 80 ? head : `${head.slice(0, 77).trimEnd()}...`;
+}
+
+/** One operation object of a declared API route. */
 function operation(route: ApiRoute) {
+  const path = toOpenPath(route.path);
+  const key = `${route.method} ${path}`;
   const parameters: Array<Record<string, unknown>> = [];
   for (const match of route.path.matchAll(/:([A-Za-z_]+)/g)) parameters.push({ name: match[1], in: "path", required: true, schema: { type: "string" } });
   if (route.query) {
@@ -58,101 +167,232 @@ function operation(route: ApiRoute) {
   }
   const success = String(route.success ?? 200);
   const content = route.raw === "text/event-stream"
-    ? { "text/event-stream": { schema: { type: "string" } } }
-    : { "application/json": { schema: { type: "object", required: ["ok", "data"], properties: { ok: { const: true }, data: route.data ? json(route.data) : {} } } } };
+    ? { "text/event-stream": { schema: { type: "string", description: "Server-sent events." } } }
+    : { "application/json": { schema: { type: "object", required: ["ok", "data"], properties: { ok: { const: true }, data: route.data ? json(route.data) : { type: "object", additionalProperties: true } } } } };
   const responses: Record<string, unknown> = { [success]: { description: "Success", content } };
   if (route.method === "POST" && route.path === "/api/v1/operations") responses["202"] = { description: "Run started", content };
-  for (const status of new Set([401, 403, 429, ...(route.errors ?? [])])) responses[String(status)] = errorRef(status);
+  Object.assign(responses, errors(401, 403, 429, ...(route.errors ?? [])));
   return {
-    summary: route.summary,
+    summary: SUMMARIES[key] ?? shortSummary(route.summary),
+    description: describe(route.method, route.summary, "session-or-key", MORE[key]),
     tags: [route.tag],
-    operationId: `${route.method.toLowerCase()}${route.path.replace(/^\/api\/v1/, "").replace(/[/:.](\w)/g, (_m, c: string) => c.toUpperCase()).replace(/[^A-Za-z0-9]/g, "")}`,
+    operationId: operationId(route.method, route.path),
     ...(parameters.length ? { parameters } : {}),
     ...(route.body ? { requestBody: { required: true, content: { "application/json": { schema: json(route.body) } } } } : {}),
     responses,
-    security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+    security: access("session-or-key").security,
+    ...(route.method !== "GET" ? { "x-setupvibe-writes": true } : {}),
   };
 }
+
+const operationId = (method: string, path: string) => `${method.toLowerCase()}${path.replace(/^\/api\/v1/, "").replace(/[/:.{}-](\w)/g, (_m, c: string) => c.toUpperCase()).replace(/[^A-Za-z0-9]/g, "")}`;
 
 const PIN_SCHEMA = { type: "string", pattern: "^[0-9]{6}$", description: "Exactly 6 digits. On creation and change a weak PIN is refused (400 weak_pin): six equal digits, runs like 123456 or 654321 and common PINs." };
 const okData = (data: Record<string, unknown>) => ({ type: "object", required: ["ok", "data"], properties: { ok: { const: true }, data } });
 const body = (properties: Record<string, unknown>, required: string[]) => ({ required: true, content: { "application/json": { schema: { type: "object", additionalProperties: false, required, properties } } } });
+const emptyBody = { required: false, content: { "application/json": { schema: { type: "object", additionalProperties: false, properties: {} } } } };
 const answer = (status: number, description: string, data: Record<string, unknown>) => ({ [String(status)]: { description, content: { "application/json": { schema: okData(data) } } } });
-const errors = (...statuses: number[]) => Object.fromEntries(statuses.map((status) => [String(status), errorRef(status)]));
+const noContent = { "204": { description: "Done; no body." } };
 
-/** Entry routes of spec 0039: the account has a 6-digit PIN and no username. */
-export const PIN_ROUTES: Record<string, Record<string, unknown>> = {
-  "/api/v1/setup": {
-    post: {
-      summary: "First run: create the account with the setup code of the terminal and a 6-digit PIN (400 invalid_pin, 400 weak_pin, 403 invalid_setup_code, 409 already_configured).",
-      tags: ["auth"],
-      operationId: "postSetup",
-      requestBody: body({ setupCode: { type: "string" }, pin: PIN_SCHEMA, apiEnabled: { type: "boolean" }, dockerEnabled: { type: "boolean" } }, ["setupCode", "pin", "apiEnabled", "dockerEnabled"]),
-      responses: { ...answer(201, "Account created; the session cookie is set", { type: "object" }), ...errors(400, 403, 409, 415, 429) },
-      security: [],
-    },
-  },
-  "/api/v1/auth/login": {
-    post: {
-      summary: "Sign in with the PIN: 400 invalid_pin (format), 401 invalid_credentials (wrong PIN), 429 too_many_attempts (5 wrong in 15 min from one IP), 423 login_locked (20 wrong PINs in one hour from every IP lock the entry for 15 min; Retry-After and error.retry_after).",
-      tags: ["auth"],
-      operationId: "postAuthLogin",
-      requestBody: body({ pin: PIN_SCHEMA }, ["pin"]),
-      responses: { ...answer(200, "Signed in; the session cookie is set", { type: "object", required: ["expiresAt"], properties: { expiresAt: { type: "string", format: "date-time" } } }), ...errors(400, 401, 409, 415, 423, 429) },
-      security: [],
-    },
-  },
-  "/api/v1/auth/session": {
-    get: {
-      summary: "State of the session: authenticated, setupRequired and the two permissions.",
-      tags: ["auth"],
-      operationId: "getAuthSession",
-      responses: answer(200, "Session state", { type: "object", required: ["authenticated", "setupRequired", "apiEnabled", "dockerEnabled"], properties: { authenticated: { type: "boolean" }, setupRequired: { type: "boolean" }, apiEnabled: { type: "boolean" }, dockerEnabled: { type: "boolean" } } }),
-      security: [],
-    },
-  },
-  "/api/v1/settings/pin": {
-    post: {
-      summary: "Change the PIN with the current one: 400 invalid_pin or weak_pin, 403 invalid_current_pin (counted in both limits), 423 login_locked, 429 too_many_attempts. Every other session ends.",
-      tags: ["settings"],
-      operationId: "postSettingsPin",
-      requestBody: body({ currentPin: PIN_SCHEMA, newPin: PIN_SCHEMA }, ["currentPin", "newPin"]),
-      responses: { ...answer(200, "PIN changed", { type: "object", required: ["sessionsRevoked"], properties: { sessionsRevoked: { type: "integer" } } }), ...errors(400, 401, 403, 415, 423, 429) },
-      security: [{ cookieAuth: [] }],
-    },
+const SETTINGS_VIEW = {
+  type: "object",
+  required: ["apiEnabled", "dockerEnabled", "docker", "apiKey", "mcpUrl"],
+  properties: {
+    apiEnabled: { type: "boolean" },
+    dockerEnabled: { type: "boolean" },
+    docker: { type: "object", properties: { socketAccessible: { type: "boolean" }, hint: { type: "string" } } },
+    apiKey: { type: "object", description: "Metadata only: the key itself is shown once, at creation.", properties: { exists: { type: "boolean" }, prefix: { type: "string" }, createdAt: { type: "string", format: "date-time" }, lastUsedAt: { type: ["string", "null"] } } },
+    mcpUrl: { type: "object", description: "Only the first characters of the hash.", properties: { enabled: { type: "boolean" }, prefix: { type: ["string", "null"] }, createdAt: { type: ["string", "null"] }, lastUsedAt: { type: ["string", "null"] } } },
+    connection: { type: "object", description: "Whether this connection is protected (https, loopback or tailnet), as the settings screen shows it.", properties: { secure: { type: "boolean" }, reason: { type: "string" } } },
   },
 };
+const MCP_STATUS = { type: "object", required: ["enabled"], properties: { enabled: { type: "boolean" }, prefix: { type: ["string", "null"] }, created_at: { type: ["string", "null"] }, last_used_at: { type: ["string", "null"] } } };
 
-/** OpenAPI document of the declared routes of an edition, plus the other API routes of the router. */
+interface ServiceOperation {
+  method: "GET" | "POST" | "PATCH" | "DELETE";
+  path: string;
+  rule: AuthRule | "first-run";
+  tag: string;
+  summary: string;
+  text: string;
+  requestBody?: Record<string, unknown>;
+  responses: Record<string, unknown>;
+}
+
+/** Routes of the service outside the declared API: setup, session, settings, MCP over HTTP, health and this document. */
+export const SERVICE_ROUTES: readonly ServiceOperation[] = [
+  {
+    method: "GET", path: "/api/v1/setup", rule: "none", tag: "auth",
+    summary: "Tell whether the first run is still required",
+    text: "Answers `required: true` while no account exists, so the web shows the first-run screen.",
+    responses: answer(200, "First-run state", { type: "object", required: ["required"], properties: { required: { type: "boolean" } } }),
+  },
+  {
+    method: "POST", path: "/api/v1/setup", rule: "first-run", tag: "auth",
+    summary: "Create the account on the first run",
+    text: "Creates the account with the setup code printed in the terminal and a 6-digit PIN, sets the two switches and opens a session (400 invalid_pin or weak_pin, 403 invalid_setup_code, 409 already_configured).",
+    requestBody: body({ setupCode: { type: "string", description: "The code printed by the service in the terminal." }, pin: PIN_SCHEMA, apiEnabled: { type: "boolean" }, dockerEnabled: { type: "boolean" } }, ["setupCode", "pin", "apiEnabled", "dockerEnabled"]),
+    responses: { ...answer(201, "Account created; the session cookie is set", SETTINGS_VIEW), ...errors(400, 403, 409, 415, 429) },
+  },
+  {
+    method: "POST", path: "/api/v1/auth/login", rule: "none", tag: "auth",
+    summary: "Sign in with the PIN",
+    text: "Sign in with the PIN: 400 invalid_pin (format), 401 invalid_credentials (wrong PIN), 429 too_many_attempts (5 wrong in 15 min from one IP), 423 login_locked (20 wrong PINs in one hour from every IP lock the entry for 15 min; Retry-After and error.retry_after).",
+    requestBody: body({ pin: PIN_SCHEMA }, ["pin"]),
+    responses: { ...answer(200, "Signed in; the session cookie is set", { type: "object", required: ["expiresAt"], properties: { expiresAt: { type: "string", format: "date-time" } } }), ...errors(400, 401, 409, 415, 423, 429) },
+  },
+  {
+    method: "POST", path: "/api/v1/auth/logout", rule: "session", tag: "auth",
+    summary: "Sign out of this session",
+    text: "Sign out: ends this session and clears the cookie. Running it here signs this browser out of the web.",
+    requestBody: emptyBody,
+    responses: { ...noContent, ...errors(401, 403) },
+  },
+  {
+    method: "GET", path: "/api/v1/auth/session", rule: "none", tag: "auth",
+    summary: "Read the state of the session",
+    text: "State of the session: authenticated, setupRequired and the two permissions.",
+    responses: answer(200, "Session state", { type: "object", required: ["authenticated", "setupRequired", "apiEnabled", "dockerEnabled"], properties: { authenticated: { type: "boolean" }, setupRequired: { type: "boolean" }, apiEnabled: { type: "boolean" }, dockerEnabled: { type: "boolean" } } }),
+  },
+  {
+    method: "GET", path: "/api/v1/settings", rule: "session", tag: "settings",
+    summary: "Read the settings of the service",
+    text: "The two switches, the Docker socket access and the metadata of the API key and of the MCP URL, never a secret.",
+    responses: { ...answer(200, "Settings", SETTINGS_VIEW), ...errors(401, 403) },
+  },
+  {
+    method: "PATCH", path: "/api/v1/settings", rule: "session", tag: "settings",
+    summary: "Turn the API and the Docker access on or off",
+    text: "Changes `apiEnabled` and `dockerEnabled`; each change goes to the audit. Turning the API off makes every API key call answer 403 api_disabled.",
+    requestBody: body({ apiEnabled: { type: "boolean" }, dockerEnabled: { type: "boolean" } }, []),
+    responses: { ...answer(200, "Settings after the change", SETTINGS_VIEW), ...errors(400, 401, 403, 415) },
+  },
+  {
+    method: "POST", path: "/api/v1/settings/pin", rule: "session", tag: "settings",
+    summary: "Change the PIN",
+    text: "Change the PIN with the current one: 400 invalid_pin or weak_pin, 403 invalid_current_pin (counted in both limits), 423 login_locked, 429 too_many_attempts. Every other session ends.",
+    requestBody: body({ currentPin: PIN_SCHEMA, newPin: PIN_SCHEMA }, ["currentPin", "newPin"]),
+    responses: { ...answer(200, "PIN changed", { type: "object", required: ["sessionsRevoked"], properties: { sessionsRevoked: { type: "integer" } } }), ...errors(400, 401, 403, 415, 423, 429) },
+  },
+  {
+    method: "POST", path: "/api/v1/settings/api-key", rule: "session", tag: "settings",
+    summary: "Create the API key (shown once)",
+    text: "Creates a new API key `svk_...` and invalidates the previous one. The key is in this answer only; keep it in a safe place.",
+    requestBody: emptyBody,
+    responses: { ...answer(201, "Key created", { type: "object", required: ["key", "prefix", "createdAt"], properties: { key: { type: "string", description: "The whole key, shown only here." }, prefix: { type: "string" }, createdAt: { type: "string", format: "date-time" } } }), ...errors(401, 403, 415) },
+  },
+  {
+    method: "DELETE", path: "/api/v1/settings/api-key", rule: "session", tag: "settings",
+    summary: "Revoke the API key",
+    text: "Revokes the API key; scripts that use it stop at once. Idempotent.",
+    responses: { ...noContent, ...errors(401, 403) },
+  },
+  {
+    method: "GET", path: "/api/v1/settings/mcp-url", rule: "session", tag: "settings",
+    summary: "Read the state of the MCP URL",
+    text: "Whether the URL of the MCP over HTTP exists, with the first characters of the hash and the dates, never the hash.",
+    responses: { ...answer(200, "State of the MCP URL", MCP_STATUS), ...errors(401, 403) },
+  },
+  {
+    method: "POST", path: "/api/v1/settings/mcp-url", rule: "session", tag: "settings",
+    summary: "Create or replace the MCP URL (shown once)",
+    text: "Generates the URL of the MCP over HTTP and invalidates the previous one. The whole URL is in this answer only.",
+    requestBody: emptyBody,
+    responses: { ...answer(201, "URL created", { ...MCP_STATUS, required: ["enabled", "url"], properties: { ...MCP_STATUS.properties, url: { type: "string", description: "The whole URL, shown only here." } } }), ...errors(401, 403, 415) },
+  },
+  {
+    method: "DELETE", path: "/api/v1/settings/mcp-url", rule: "session", tag: "settings",
+    summary: "Revoke the MCP URL",
+    text: "Revokes the URL of the MCP over HTTP; agents that use it stop at once. Idempotent.",
+    responses: { ...noContent, ...errors(401, 403) },
+  },
+  {
+    method: "POST", path: "/mcp/{hash}", rule: "none", tag: "mcp",
+    summary: "Call the MCP server over HTTP (JSON-RPC)",
+    text: "JSON-RPC 2.0 of the Model Context Protocol (initialize, tools/list, tools/call). The secret hash in the path is the credential: it is shown only when the URL is created in the settings, so this screen cannot try it. Other methods answer 405; a wrong hash answers 404. A `tools/call` of a tool that changes the machine goes through the same plan and confirmation as the operations.",
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["jsonrpc", "method"], properties: { jsonrpc: { const: "2.0" }, id: { type: ["string", "integer"] }, method: { type: "string" }, params: { type: "object" } } } } } },
+    responses: { "200": { description: "JSON-RPC answer", content: { "application/json": { schema: { type: "object", additionalProperties: true } } } }, ...errors(400, 404, 405, 413, 415, 429) },
+  },
+  {
+    method: "GET", path: "/healthz", rule: "none", tag: "service",
+    summary: "Check that the service answers",
+    text: "Answers `status: ok` once the service is ready (503 starting before), without version, edition or host name.",
+    responses: { ...answer(200, "Ready", { type: "object", required: ["status"], properties: { status: { const: "ok" } } }), ...errors(503) },
+  },
+  {
+    method: "GET", path: "/api/v1/openapi.json", rule: "session-or-key", tag: "service",
+    summary: "Read this OpenAPI document",
+    text: "This OpenAPI 3.1 document, built from the routes of the edition that runs. `setupvibe <edition> service openapi` prints the same document without the service.",
+    responses: { "200": { description: "OpenAPI document (raw JSON, outside the envelope)", content: { "application/json": { schema: { type: "object", required: ["openapi", "info", "paths"], additionalProperties: true } } } }, ...errors(401, 403, 429) },
+  },
+];
+
+function serviceOperation(route: ServiceOperation) {
+  const parameters = [...route.path.matchAll(/\{([A-Za-z_]+)\}/g)].map((match) => ({ name: match[1], in: "path", required: true, schema: { type: "string" }, description: "The secret hash of the URL, shown once when it is created." }));
+  return {
+    summary: route.summary,
+    description: describe(route.method, route.text, route.rule),
+    tags: [route.tag],
+    operationId: operationId(route.method, route.path),
+    ...(parameters.length ? { parameters } : {}),
+    ...(route.requestBody ? { requestBody: route.requestBody } : {}),
+    responses: route.responses,
+    security: access(route.rule).security,
+    ...(route.method !== "GET" ? { "x-setupvibe-writes": true } : {}),
+  };
+}
+
+const INFO_DESCRIPTION = (edition: EditionId) => [
+  `HTTP API of the SetupVibe service for the **${edition}** edition. Every answer of the API uses the envelope \`{ "ok": true, "data": ... }\` or \`{ "ok": false, "error": { "code", "message" } }\`.`,
+  "**Authentication.** In the web the calls go with the session of the browser (cookie `setupvibe_session`, SameSite=Strict; the service checks Origin and Sec-Fetch-Site on every change). Scripts use the API key: `Authorization: Bearer svk_...`, created in Settings and accepted only while the API switch is on. The settings, the PIN, the API key and the MCP URL take only the browser session.",
+  "**Changes.** Operations marked *Changes this machine* (`x-setupvibe-writes`) really change this machine. The API changes the machine only through `POST /api/v1/operations`: a SetupVibe command of the closed catalog, planned first and run only with the confirmation of the plan; sudo and user passwords never stay anywhere.",
+  "**Live data.** The WebSocket `/api/v1/live` (send `{\"type\":\"subscribe\",\"topics\":[\"stats\",\"docker\",\"operations\",\"overview\"]}`) and the server-sent events of `/api/v1/events` carry the live topics.",
+].join("\n\n");
+
+/** OpenAPI document of the declared routes of an edition, plus the routes of the service and any other API route of the router. */
 export function buildOpenApi(routes: ApiRoute[], edition: EditionId, router?: Router) {
   const paths: Record<string, Record<string, unknown>> = {};
-  for (const route of routes) {
-    const path = toOpenPath(route.path);
-    (paths[path] ??= {})[route.method.toLowerCase()] = operation(route);
-  }
+  for (const route of routes) (paths[toOpenPath(route.path)] ??= {})[route.method.toLowerCase()] = operation(route);
+  for (const route of SERVICE_ROUTES) (paths[route.path] ??= {})[route.method.toLowerCase()] ??= serviceOperation(route);
+  // A route another spec registers later still shows up, with a generic answer, until it gets its own entry above.
   for (const route of router?.routes() ?? []) {
-    if (route.method === "WS" || !route.path.startsWith("/api/v1/") || route.auth !== "session-or-key") continue;
+    if (route.method === "WS" || !route.path.startsWith("/api/v1/") || route.path.startsWith("/api/v1/test/")) continue;
     const path = toOpenPath(route.path);
     const method = route.method.toLowerCase();
     if (paths[path]?.[method]) continue;
-    (paths[path] ??= {})[method] = operation({ method: route.method as ApiRoute["method"], path: route.path, summary: "Route of the service.", tag: "service", handler: () => undefined });
+    (paths[path] ??= {})[method] = serviceOperation({ method: route.method as ServiceOperation["method"], path, rule: route.auth as AuthRule, tag: "service", summary: "Route of the service", text: "Route of the service without its own description yet.", responses: { "200": { description: "Success", content: { "application/json": { schema: okData({ type: "object", additionalProperties: true }) } } }, ...errors(401, 403) } });
   }
-  for (const [path, item] of Object.entries(PIN_ROUTES)) paths[path] ??= item;
+  const used = new Set(Object.values(paths).flatMap((item) => Object.values(item).map((op) => (op as { tags: string[] }).tags[0])));
   return {
     openapi: "3.1.0",
     info: {
       title: "SetupVibe service API",
       version: manifest.version,
-      description: `HTTP API of the SetupVibe service for the ${edition} edition. Live topics are served by the WebSocket /api/v1/live (send {"type":"subscribe","topics":["stats","docker","operations","overview"]}) and by the server-sent events of /api/v1/events.`,
+      description: INFO_DESCRIPTION(edition),
+      license: { name: "GPL-3.0", identifier: "GPL-3.0-only" },
     },
-    servers: [{ url: "/" }],
+    servers: [{ url: "/", description: "This service, on the address the browser used" }],
+    tags: TAGS.filter((tag) => used.has(tag.name)),
     paths,
     components: {
       schemas: { Error: errorSchema },
       securitySchemes: {
-        cookieAuth: { type: "apiKey", in: "cookie", name: "setupvibe_session" },
-        bearerAuth: { type: "http", scheme: "bearer", description: "API key svk_..., created in the settings of the service." },
+        cookieAuth: { type: "apiKey", in: "cookie", name: "setupvibe_session", description: "Session of the browser, set by the sign-in with the PIN. In the API screen of the web it goes by itself." },
+        bearerAuth: { type: "http", scheme: "bearer", description: "API key svk_..., created in the settings of the service; accepted only while the API switch is on." },
       },
     },
   };
 }
+
+/** The document of an edition without a running service (`service openapi`, spec 0050). */
+export function openApiDocument(edition: EditionId) {
+  return buildOpenApi(editionRoutes(edition), edition);
+}
+
+/** Entry routes of spec 0039 (setup, sign-in, session state and PIN change), as path items: the account has a 6-digit PIN and no username. */
+export const PIN_ROUTES: Record<string, Record<string, unknown>> = Object.fromEntries(
+  ["/api/v1/setup", "/api/v1/auth/login", "/api/v1/auth/session", "/api/v1/settings/pin"].map((path) => [
+    path,
+    Object.fromEntries(SERVICE_ROUTES.filter((route) => route.path === path).map((route) => [route.method.toLowerCase(), serviceOperation(route)])),
+  ]),
+);

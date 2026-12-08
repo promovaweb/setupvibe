@@ -33,7 +33,7 @@ export function ShortcutsDialog({ items, current, onClose }: ShortcutsDialogProp
   const { t } = useI18n();
   const own: Array<[string, string]> = current === "dashboard" ? [["← →", t("keys.period")]] : [];
   const global: Array<[string, string]> = [
-    ...items.filter((item) => item.key !== "Esc").map((item): [string, string] => [item.key, t("keys.openModule", { name: t(item.labelKey) })]),
+    ...items.filter((item) => item.key && item.key !== "Esc").map((item): [string, string] => [item.key, t("keys.openModule", { name: t(item.labelKey) })]),
     ["[", t("keys.prevView")],
     ["]", t("keys.nextView")],
     ["?", t("keys.help")],

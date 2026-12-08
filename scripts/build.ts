@@ -57,7 +57,7 @@ if (all) {
 }
 
 const web = await buildWeb();
-console.log(`web: ${web.files.length} files, ${(web.gzipBytes / 1024).toFixed(1)} KB with gzip`);
+console.log(`web: ${web.files.length} files, ${(web.initialGzipBytes / 1024).toFixed(1)} KB with gzip on the first load, plus ${(web.swaggerGzipBytes / 1024).toFixed(1)} KB of Swagger UI on the API screen`);
 try {
   if (all) {
     for (const { target, suffix } of targets) {

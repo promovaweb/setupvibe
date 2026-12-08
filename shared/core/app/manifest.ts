@@ -78,4 +78,5 @@ export const credits: ReadonlyArray<{ name: string; role: string; url: string }>
   { name: "Zod", role: "schema validation for MCP tools", url: "https://zod.dev" },
   { name: "Inter", role: "text face of the web interface, Google Fonts, SIL OFL 1.1", url: "https://fonts.google.com/specimen/Inter" },
   { name: "JetBrains Mono", role: "mono face of the web interface, Google Fonts, SIL OFL 1.1", url: "https://fonts.google.com/specimen/JetBrains+Mono" },
+  { name: "Swagger UI", role: "API explorer of the web interface, swagger-ui-dist, Apache-2.0", url: "https://swagger.io/tools/swagger-ui/" },
 ]);

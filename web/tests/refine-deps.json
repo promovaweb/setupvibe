@@ -1,5 +1,5 @@
 {
-  "note": "Runtime dependencies at the close of spec 0045: the refinement adds none (NFR-005).",
+  "note": "Runtime dependencies at the close of spec 0045: the refinement adds none (NFR-005). Spec 0050 (DEC-002) adds swagger-ui-dist, the Swagger UI of the API screen.",
   "dependencies": [
     "@modelcontextprotocol/sdk",
     "@opentui/core",
@@ -13,6 +13,7 @@
     "radix-ui",
     "react",
     "react-dom",
+    "swagger-ui-dist",
     "tailwind-merge",
     "tailwindcss",
     "wouter",

@@ -3659,7 +3659,7 @@ Agrupa o serviço do SetupVibe: um processo de longa duração com servidor HTTP
 #### Sintaxe
 
 ```bash
-{{bin}} service <run|install|uninstall|status|url|reset-pin|mcp-url|api-key|settings> [options]
+{{bin}} service <run|install|uninstall|status|url|openapi|reset-pin|mcp-url|api-key|settings> [options]
 ```
 
 #### Argumentos e options
@@ -3676,7 +3676,7 @@ Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.hel
 
 #### Saída
 
-Depende do subcommand. Consulte `service run`, `service install`, `service uninstall`, `service status`, `service url`, `service reset-pin`, `service mcp-url`, `service api-key` e `service settings`.
+Depende do subcommand. Consulte `service run`, `service install`, `service uninstall`, `service status`, `service url`, `service openapi`, `service reset-pin`, `service mcp-url`, `service api-key` e `service settings`.
 
 #### Efeitos persistentes
 
@@ -4007,7 +4007,7 @@ Nenhuma.
 
 #### Saída
 
-Uma linha por endereço `http://<ip>:<porta>` com o nome da interface e `Tailscale` quando for o caso. Nunca lista `0.0.0.0`, loopback ou interfaces de contêiner (`docker*`, `br-*`, `veth*`). Com um host específico, lista só esse endereço. Host e porta são os do serviço em execução, lidos de `service.lock`, inclusive quando ele subiu com `--host` ou `--port`; sem serviço rodando, são os de `service.host` e `service.port`, e o texto termina com a linha `From the settings (service.host, service.port): the service is not running.` `data` traz `address`, `addressSource` (`running` ou `settings`) e `urls` (`url`, `interface`, `tailscale`).
+Uma linha por endereço `http://<ip>:<porta>` com o nome da interface e `Tailscale` quando for o caso. Nunca lista `0.0.0.0`, loopback ou interfaces de contêiner (`docker*`, `br-*`, `veth*`). Com um host específico, lista só esse endereço. Host e porta são os do serviço em execução, lidos de `service.lock`, inclusive quando ele subiu com `--host` ou `--port`; sem serviço rodando, são os de `service.host` e `service.port`, e o texto termina com a linha `From the settings (service.host, service.port): the service is not running.` `data` traz `address`, `addressSource` (`running` ou `settings`) e `urls` (`url`, `interface`, `tailscale`). Com um endereço, `data.api` traz `page` (`/api-docs`), `document` (`/api/v1/openapi.json`) e `urls` com os dois no primeiro endereço (o do Tailscale, quando há), e o texto termina com as linhas `API` e `OpenAPI`.
 
 #### Efeitos persistentes
 
@@ -4047,6 +4047,70 @@ Lista só IPv4. Não confere se o serviço responde: o PID vivo em `service.lock
 
 ```bash
 {{bin}} service url --no-color   # texto sem cores
+```
+
+### `{{bin}} service openapi`
+
+Imprime o documento OpenAPI 3.1 da API do serviço desta edição, sem o serviço rodando.
+
+#### Sintaxe
+
+```bash
+{{bin}} service openapi
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Em texto, o próprio documento JSON, indentado, pronto para um arquivo ou outra ferramenta. Com `--json`, o mesmo documento fica em `data` do envelope. É o documento que o serviço serve em `/api/v1/openapi.json` e que a tela API da web (`/api-docs`) explora: as rotas da edição com parâmetros, corpos, respostas, erros no envelope, `security` por rota e a marca `x-setupvibe-writes` nas rotas que alteram a máquina. Rotas que a edição não tem, como `/api/v1/qemu` fora da Omarchy, não aparecem.
+
+#### Efeitos persistentes
+
+Nenhum. Não abre `service.db` nem lê segredo.
+
+#### Permissões
+
+Nenhuma especial.
+
+#### Recusas e exit codes
+
+Termina sempre com `SUCCESS` (0) depois da verificação de início.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Descreve as rotas desta versão do binário, não as de um serviço mais antigo que esteja rodando. O WebSocket `/api/v1/live` aparece só na descrição, porque o OpenAPI não descreve WebSocket.
+
+#### Exemplos
+
+```bash
+{{bin}} service openapi > openapi.json   # grava o documento num arquivo
+```
+
+```bash
+{{bin}} service openapi --json | jq '.data.paths | keys'   # lista as rotas
+```
+
+```bash
+{{bin}} service openapi | jq '.info.version'   # versão da API
+```
+
+```bash
+{{bin}} service openapi | jq '[.paths[][] | select(.["x-setupvibe-writes"])] | length'   # quantas rotas alteram a máquina
+```
+
+```bash
+{{bin}} service openapi --no-color | head   # começo do documento
 ```
 
 ### `{{bin}} service reset-pin`

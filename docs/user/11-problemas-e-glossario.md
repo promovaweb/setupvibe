@@ -133,6 +133,7 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 | Serve | recurso do Tailscale que publica uma porta local desta máquina para as outras máquinas da tailnet, por HTTPS, HTTP ou TCP; gerido em `tailscale serve` e na visão Serviços |
 | Funnel | recurso do Tailscale que abre na internet um endereço HTTPS que o Serve já publica, nas portas 443, 8443 ou 10000; a tailnet precisa permitir; gerido em `tailscale funnel` e na visão Funnel |
 | Exit node | máquina da tailnet por onde sai o tráfego de internet de outra; oferecer ou usar um é uma mudança sensível de `tailscale set` |
+| **OpenAPI** | padrão aberto que descreve uma API HTTP em JSON: rotas, parâmetros, corpos, respostas e acesso; o serviço serve o seu em `/api/v1/openapi.json`, `service openapi` o imprime e a tela API da web (`/api-docs`) o explora com o Swagger UI |
 | hash do MCP | parte final da URL `/mcp/<hash>` do MCP por HTTP; é a única credencial dessa conexão e gira com `service mcp-url --rotate` |
 
 ## Fechamento

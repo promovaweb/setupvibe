@@ -4,6 +4,21 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.72] - 2026-12-08
+
+### Adicionado
+
+Tela para explorar a API do serviço, com o Swagger UI embutido no binário (spec 0050).
+
+- **Tela API:** item "API" no grupo Serviço da interface web, em `/api-docs`. Mostra a versão, o endereço base, o link para baixar o `openapi.json` e como autenticar, e abaixo o Swagger UI com todas as rotas.
+- **Sem dependência externa:** o Swagger UI (`swagger-ui-dist`, Apache-2.0) vai dentro do binário e é servido pelo próprio serviço, sem CDN nem validador externo. Ele só é baixado quando a tela abre.
+- **Experimentar:** as chamadas usam a sessão do navegador. O botão Authorize aceita a chave de API, que vale só naquela visita. Rotas que escrevem pedem confirmação antes de sair, e plano, PIN e sudo continuam exigidos pelo serviço.
+- **Tema:** o Swagger UI segue a paleta Petróleo, no escuro e no claro.
+- **Documento OpenAPI completo:** dez grupos com descrição, resumo e descrição em cada rota, corpos, respostas, envelope de erro e a regra de acesso de cada rota. Entraram as rotas de configuração inicial, sessão, configurações, MCP e saúde do serviço. Toda rota que altera a máquina leva a marca `x-setupvibe-writes`.
+- **CLI e TUI:** `service url` mostra também o endereço da tela da API e do documento. O command novo `service openapi` imprime o documento, mesmo com o serviço parado. O módulo Serviço da TUI ganhou as duas linhas.
+
+O binário cresce cerca de 2 MB. O carregamento inicial da web passa de 257,5 para 260,6 KB comprimido.
+
 ## [v2.0.0-dev.71] - 2026-12-08
 
 ### Adicionado

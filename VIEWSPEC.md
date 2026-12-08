@@ -101,6 +101,7 @@ séries `chart-*` e as famílias `side-*` e `veil-*`, escuras nos dois temas.
 - Toda região que carrega dados tem carregando (esqueleto na forma do conteúdo), vazio (`EmptyState` com o motivo e a ação), erro (o que falhou e "Tentar de novo") e cheio. `@agente` {#t001}
 - O estado que importa mora na URL: período e métrica do gráfico (`?period=7d&metric=mem`), seção das Configurações (`#acessos`). `@agente` {#t002}
 - Comando que muda a máquina passa por plano, confirmação, progresso e resultado, pelo command registrado. `@agente` {#t003}
+- Biblioteca de terceiros com tema próprio (o Swagger UI da tela API) entra pelos arquivos do binário, sob demanda, e é vestida só com tokens num arquivo de tema; a barra e a marca dela somem. `@agente` {#t005}
 - Tela que só vale enquanto há algo a fazer (a Migração) fica fora da numeração, com item logo abaixo do Painel, marca de pendente e tecla de letra; sem nada a fazer, a rota diz o motivo e leva de volta, e o item some sem recarregar quando a tarefa termina. `@agente` {#t004}
 
 ## Responsivo
@@ -138,6 +139,7 @@ séries `chart-*` e as famílias `side-*` e `veil-*`, escuras nos dois temas.
 - 2026-12-08 `@pessoa` "melhorou muit, mas tem muita coluna, muito card grande,. repense se nao poderiam ser abas, sub menus na barra lateral, etc": visões como filhas do módulo na barra lateral, abas na página, uma faixa de resumo por visão e tabelas de até seis colunas (spec 0046). → {#l005}
 - 2026-12-08 `@pessoa` "ajustar paleta de cores, ajudar design system e tipografia com /hallmark", "usar google fontes" e "quero um design tech, terminal moderno, limpo, escuro": direção C, Petróleo, com o escuro padrão, Inter e JetBrains Mono embutidas e raio 6/8/12 (spec 0047). → {#c002} {#c005} {#c006} {#y001} {#s001}
 - 2026-12-08 `@agente` Um bento de 14 unidades em 8 colunas deixa um buraco ao lado do cartão 2 × 2: o bento lê as colunas da grade e alarga as últimas células pequenas com fatos até fechar a linha (spec 0047, DEC-005). → {#l004}
+- 2026-12-08 `@pessoa` "devemos ter um swagger para a API embutiudo no sistema para o usuario explorar": tela API com o Swagger UI oficial embutido, tema Petróleo por tokens e confirmação antes de toda chamada que escreve (spec 0050, viewspec 0021). → {#t005} {#d003}
 - 2026-12-08 `@pessoa` "uma aba somente para migração quando for possivel da v1 para v2": tela Migração na TUI e na web, visível só enquanto a migração é possível (spec 0048). → {#t004}
 - 2026-12-08 `@agente` A casca remonta a página quando o item ativo muda; uma página cujo item some depois da ação mantém a chave da rota para não perder o resultado (spec 0048). → {#t004}
 - 2026-12-08 `@pessoa` "o tailscale ser um gerenciador de serviços, proxies configurações etc": Serviços, Funnel e Configurações como visões do Tailscale nas edições com o serviço, com exposição na internet e perda de acesso sempre em alerta que nomeia o efeito (spec 0049). → {#t004} {#v005}

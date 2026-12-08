@@ -157,6 +157,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`service uninstall`](#service-uninstall) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service status`](#service-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service url`](#service-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`service openapi`](#service-openapi) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service reset-pin`](#service-reset-pin) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service mcp-url`](#service-mcp-url) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`service api-key`](#service-api-key) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -2705,7 +2706,7 @@ setupvibe server service status --json
 
 ### `service url`
 
-List the addresses of the service, marking Tailscale, on the port the running service listens on.
+List the addresses of the service, marking Tailscale, on the port the running service listens on, plus the API screen (`/api-docs`) and the OpenAPI document.
 
 ```bash
 setupvibe server service url
@@ -2719,6 +2720,24 @@ Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
 
 ```bash
 setupvibe server service url
+```
+
+### `service openapi`
+
+Print the OpenAPI 3.1 document of the service API of this edition, without the service running: the same as `/api/v1/openapi.json` and the API screen of the web (`/api-docs`).
+
+```bash
+setupvibe server service openapi
+```
+
+Accepts only the global options.
+
+Exit codes `0`, `1`, `2`, `3`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server service openapi > openapi.json
 ```
 
 ### `service reset-pin`

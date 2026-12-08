@@ -1,0 +1,449 @@
+/*
+ * Petróleo theme of the Swagger UI on the API screen (spec 0050, FR-003).
+ *
+ * Every color, font and radius comes from the tokens of app.css, so the dark
+ * and the light theme follow the switch of the web by themselves. Each rule
+ * starts with `.sv-swagger .swagger-ui`, one class more than the stylesheet
+ * of swagger-ui-dist, which wins without !important. The green top bar and
+ * its logo are hidden: the page header of the web takes their place. The
+ * wrapper loses its width cap, so the explorer fills the content area. The
+ * pairs of text and ground used here are listed in SWAGGER_CONTRAST_PAIRS
+ * (swagger.ts) and checked at AA in both themes.
+ */
+
+.sv-swagger .swagger-ui {
+  font-family: var(--font-body);
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+.sv-swagger .swagger-ui .topbar {
+  display: none;
+}
+
+.sv-swagger .swagger-ui .wrapper {
+  max-width: none;
+  padding: 0;
+}
+
+.sv-swagger .swagger-ui .information-container .info {
+  margin: 0 0 1.25rem;
+}
+
+.sv-swagger .swagger-ui .info .title,
+.sv-swagger .swagger-ui .info .title small,
+.sv-swagger .swagger-ui .info p,
+.sv-swagger .swagger-ui .info li,
+.sv-swagger .swagger-ui .info table,
+.sv-swagger .swagger-ui .opblock-tag,
+.sv-swagger .swagger-ui .opblock-tag small,
+.sv-swagger .swagger-ui .opblock .opblock-summary-description,
+.sv-swagger .swagger-ui .opblock .opblock-section-header h4,
+.sv-swagger .swagger-ui .opblock-description-wrapper p,
+.sv-swagger .swagger-ui .opblock-external-docs-wrapper p,
+.sv-swagger .swagger-ui .opblock-title_normal p,
+.sv-swagger .swagger-ui .parameter__name,
+.sv-swagger .swagger-ui .parameter__type,
+.sv-swagger .swagger-ui .parameter__in,
+.sv-swagger .swagger-ui .parameters-col_description,
+.sv-swagger .swagger-ui .response-col_status,
+.sv-swagger .swagger-ui .response-col_description,
+.sv-swagger .swagger-ui .response-col_links,
+.sv-swagger .swagger-ui .responses-inner h4,
+.sv-swagger .swagger-ui .responses-inner h5,
+.sv-swagger .swagger-ui .tab li,
+.sv-swagger .swagger-ui .tab li button.tablinks,
+.sv-swagger .swagger-ui label,
+.sv-swagger .swagger-ui table thead tr td,
+.sv-swagger .swagger-ui table thead tr th,
+.sv-swagger .swagger-ui .model-title,
+.sv-swagger .swagger-ui .model,
+.sv-swagger .swagger-ui .models h4,
+.sv-swagger .swagger-ui section.models h4,
+.sv-swagger .swagger-ui .dialog-ux .modal-ux-header h3,
+.sv-swagger .swagger-ui .dialog-ux .modal-ux-content p,
+.sv-swagger .swagger-ui .dialog-ux .modal-ux-content h4,
+.sv-swagger .swagger-ui .scheme-container .schemes > label,
+.sv-swagger .swagger-ui .servers-title,
+.sv-swagger .swagger-ui .loading-container .loading::after,
+.sv-swagger .swagger-ui .markdown p,
+.sv-swagger .swagger-ui .markdown li,
+.sv-swagger .swagger-ui .renderedMarkdown p {
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+
+.sv-swagger .swagger-ui .info .title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.sv-swagger .swagger-ui .info .title small,
+.sv-swagger .swagger-ui .info .title small pre {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+}
+
+.sv-swagger .swagger-ui .info a,
+.sv-swagger .swagger-ui .markdown a,
+.sv-swagger .swagger-ui .renderedMarkdown a,
+.sv-swagger .swagger-ui .opblock-tag a,
+.sv-swagger .swagger-ui .info__license a {
+  color: var(--color-accent);
+}
+
+.sv-swagger .swagger-ui .opblock-tag small,
+.sv-swagger .swagger-ui .parameter__type,
+.sv-swagger .swagger-ui .parameter__in,
+.sv-swagger .swagger-ui .parameter__name .required::after,
+.sv-swagger .swagger-ui .opblock .opblock-summary-description,
+.sv-swagger .swagger-ui .prop-format,
+.sv-swagger .swagger-ui .prop-type {
+  color: var(--color-ink-2);
+}
+
+.sv-swagger .swagger-ui .parameter__name.required::after,
+.sv-swagger .swagger-ui .parameter__name.required span {
+  color: var(--color-error);
+}
+
+.sv-swagger .swagger-ui code,
+.sv-swagger .swagger-ui pre,
+.sv-swagger .swagger-ui .opblock-summary-path,
+.sv-swagger .swagger-ui .opblock-summary-path a,
+.sv-swagger .swagger-ui .opblock-summary-path span,
+.sv-swagger .swagger-ui .opblock-summary-operation-id,
+.sv-swagger .swagger-ui .response-col_status,
+.sv-swagger .swagger-ui .model,
+.sv-swagger .swagger-ui .model-title,
+.sv-swagger .swagger-ui .prop-type,
+.sv-swagger .swagger-ui .parameter__type {
+  font-family: var(--font-mono);
+}
+
+.sv-swagger .swagger-ui .opblock-summary-path,
+.sv-swagger .swagger-ui .opblock-summary-path a,
+.sv-swagger .swagger-ui .opblock-summary-path span {
+  color: var(--color-ink);
+}
+
+.sv-swagger .swagger-ui .opblock-tag {
+  border-bottom: 1px solid var(--color-rule);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.sv-swagger .swagger-ui .opblock-tag:hover {
+  background: var(--color-well);
+}
+
+.sv-swagger .swagger-ui .opblock-tag svg,
+.sv-swagger .swagger-ui .expand-operation svg,
+.sv-swagger .swagger-ui .opblock-control-arrow svg,
+.sv-swagger .swagger-ui .authorization__btn svg,
+.sv-swagger .swagger-ui .model-toggle::after {
+  fill: var(--color-ink-2);
+}
+
+.sv-swagger .swagger-ui .scheme-container,
+.sv-swagger .swagger-ui section.models,
+.sv-swagger .swagger-ui .opblock,
+.sv-swagger .swagger-ui .dialog-ux .modal-ux {
+  background: var(--color-raised);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.sv-swagger .swagger-ui .scheme-container {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+}
+
+.sv-swagger .swagger-ui .opblock .opblock-summary {
+  border-color: var(--color-rule);
+  padding: 0.5rem 0.75rem;
+}
+
+.sv-swagger .swagger-ui .opblock .opblock-section-header {
+  background: var(--color-well);
+  box-shadow: none;
+}
+
+.sv-swagger .swagger-ui .opblock-body pre.microlight,
+.sv-swagger .swagger-ui .highlight-code > .microlight,
+.sv-swagger .swagger-ui .responses-inner pre,
+.sv-swagger .swagger-ui .curl-command pre,
+.sv-swagger .swagger-ui .request-url pre {
+  background: var(--color-well);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+}
+
+.sv-swagger .swagger-ui .opblock .opblock-summary-method {
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  text-shadow: none;
+  min-width: 4.5rem;
+}
+
+/* Methods: reading in the accent, writing in the state colors, each text on its soft ground. */
+.sv-swagger .swagger-ui .opblock.opblock-get .opblock-summary-method {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.sv-swagger .swagger-ui .opblock.opblock-post .opblock-summary-method,
+.sv-swagger .swagger-ui .opblock.opblock-put .opblock-summary-method {
+  background: var(--color-ok-soft);
+  color: var(--color-ok);
+}
+
+.sv-swagger .swagger-ui .opblock.opblock-patch .opblock-summary-method {
+  background: var(--color-warn-soft);
+  color: var(--color-warn);
+}
+
+.sv-swagger .swagger-ui .opblock.opblock-delete .opblock-summary-method {
+  background: var(--color-error-soft);
+  color: var(--color-error);
+}
+
+.sv-swagger .swagger-ui .opblock.opblock-get,
+.sv-swagger .swagger-ui .opblock.opblock-get .opblock-summary {
+  border-color: var(--color-rule);
+}
+
+.sv-swagger .swagger-ui .opblock.opblock-post,
+.sv-swagger .swagger-ui .opblock.opblock-put {
+  border-color: var(--color-ok-line);
+}
+
+.sv-swagger .swagger-ui .opblock.opblock-patch {
+  border-color: var(--color-warn-line);
+}
+
+.sv-swagger .swagger-ui .opblock.opblock-delete {
+  border-color: var(--color-error-line);
+}
+
+.sv-swagger .swagger-ui .opblock.is-open .opblock-summary,
+.sv-swagger .swagger-ui .opblock.opblock-post .opblock-summary,
+.sv-swagger .swagger-ui .opblock.opblock-put .opblock-summary,
+.sv-swagger .swagger-ui .opblock.opblock-patch .opblock-summary,
+.sv-swagger .swagger-ui .opblock.opblock-delete .opblock-summary {
+  border-color: var(--color-rule);
+}
+
+.sv-swagger .swagger-ui .btn {
+  background: var(--color-raised);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+
+.sv-swagger .swagger-ui .btn:hover {
+  background: var(--color-well);
+  box-shadow: none;
+}
+
+.sv-swagger .swagger-ui .btn.execute,
+.sv-swagger .swagger-ui .btn.authorize.modal-btn-auth,
+.sv-swagger .swagger-ui .btn.modal-btn-auth {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.sv-swagger .swagger-ui .btn.authorize {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background: var(--color-raised);
+}
+
+.sv-swagger .swagger-ui .btn.authorize svg {
+  fill: var(--color-accent);
+}
+
+.sv-swagger .swagger-ui .btn.cancel,
+.sv-swagger .swagger-ui .btn.try-out__btn.cancel {
+  color: var(--color-error);
+  border-color: var(--color-error-line);
+}
+
+.sv-swagger .swagger-ui .btn:focus-visible,
+.sv-swagger .swagger-ui .opblock-summary-control:focus-visible,
+.sv-swagger .swagger-ui .opblock-tag:focus-visible,
+.sv-swagger .swagger-ui input:focus-visible,
+.sv-swagger .swagger-ui select:focus-visible,
+.sv-swagger .swagger-ui textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sv-swagger .swagger-ui input[type="text"],
+.sv-swagger .swagger-ui input[type="password"],
+.sv-swagger .swagger-ui input[type="search"],
+.sv-swagger .swagger-ui input[type="email"],
+.sv-swagger .swagger-ui input[type="file"],
+.sv-swagger .swagger-ui select,
+.sv-swagger .swagger-ui textarea {
+  background: var(--color-well);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font-family: var(--font-mono);
+}
+
+.sv-swagger .swagger-ui textarea.curl {
+  background: var(--color-well);
+  color: var(--color-ink);
+}
+
+.sv-swagger .swagger-ui table tbody tr td,
+.sv-swagger .swagger-ui .responses-table td,
+.sv-swagger .swagger-ui .parameters td {
+  border-color: var(--color-rule);
+  color: var(--color-ink);
+}
+
+.sv-swagger .swagger-ui table thead tr td,
+.sv-swagger .swagger-ui table thead tr th {
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.sv-swagger .swagger-ui .tab li:first-of-type::after {
+  background: var(--color-rule);
+}
+
+.sv-swagger .swagger-ui .response-col_status .response-undocumented,
+.sv-swagger .swagger-ui .response-control-media-type__accept-message {
+  color: var(--color-ok);
+}
+
+.sv-swagger .swagger-ui .dialog-ux .backdrop-ux {
+  background: var(--color-scrim);
+  opacity: 0.6;
+}
+
+.sv-swagger .swagger-ui .dialog-ux .modal-ux-header {
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.sv-swagger .swagger-ui .dialog-ux .modal-ux-header .close-modal svg {
+  fill: var(--color-ink-2);
+}
+
+.sv-swagger .swagger-ui .auth-container {
+  border-color: var(--color-rule);
+}
+
+.sv-swagger .swagger-ui .errors-wrapper {
+  background: var(--color-error-soft);
+  border: 1px solid var(--color-error-line);
+  border-radius: var(--radius-sm);
+}
+
+.sv-swagger .swagger-ui .errors-wrapper h4,
+.sv-swagger .swagger-ui .errors-wrapper .error-wrapper,
+.sv-swagger .swagger-ui .errors-wrapper .message {
+  color: var(--color-error);
+}
+
+.sv-swagger .swagger-ui .model-box,
+.sv-swagger .swagger-ui .model-container {
+  background: var(--color-well);
+  border-radius: var(--radius-sm);
+}
+
+.sv-swagger .swagger-ui .model .property.primitive,
+.sv-swagger .swagger-ui .model span.prop-type {
+  color: var(--color-accent);
+}
+
+.sv-swagger .swagger-ui .loading-container .loading::before {
+  border-color: var(--color-rule);
+  border-top-color: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-swagger .swagger-ui * {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* The page header and the access strip already name the API, its version and the document. */
+.sv-swagger .swagger-ui .info hgroup.main {
+  display: none;
+}
+
+.sv-swagger .swagger-ui .info .description .markdown code,
+.sv-swagger .swagger-ui .markdown code,
+.sv-swagger .swagger-ui .renderedMarkdown code,
+.sv-swagger .swagger-ui .info code {
+  background: var(--color-well);
+  color: var(--color-ink);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  padding: 0.05rem 0.3rem;
+}
+
+/* Every operation sits on the raised ground, whatever its method; the method chip carries the color. */
+.sv-swagger .swagger-ui .opblock.opblock-get,
+.sv-swagger .swagger-ui .opblock.opblock-post,
+.sv-swagger .swagger-ui .opblock.opblock-put,
+.sv-swagger .swagger-ui .opblock.opblock-patch,
+.sv-swagger .swagger-ui .opblock.opblock-delete,
+.sv-swagger .swagger-ui .opblock.opblock-head,
+.sv-swagger .swagger-ui .opblock.opblock-options,
+.sv-swagger .swagger-ui .opblock.opblock-deprecated {
+  background: var(--color-raised);
+}
+
+.sv-swagger .swagger-ui .opblock .tab-header .tab-item.active h4 span::after,
+.sv-swagger .swagger-ui .opblock .opblock-section-header .tab-header .tab-item.active h4 span::after {
+  background: var(--color-accent);
+}
+
+.sv-swagger .swagger-ui .download-contents,
+.sv-swagger .swagger-ui .copy-to-clipboard {
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+}
+
+.sv-swagger .swagger-ui .copy-to-clipboard button {
+  filter: none;
+}
+
+.sv-swagger .swagger-ui .response-col_status {
+  color: var(--color-ink);
+}
+
+.sv-swagger .swagger-ui .responses-table .response.response_current .response-col_status {
+  color: var(--color-ok);
+}
+
+/* On a phone the tag and its description stack, so the description gets the whole width. */
+@media (max-width: 40rem) {
+  .sv-swagger .swagger-ui .opblock-tag {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .sv-swagger .swagger-ui .opblock-tag small {
+    flex: 1 1 100%;
+    padding: 0;
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "setupvibe",
-  "version": "2.0.0-dev.71",
+  "version": "2.0.0-dev.72",
   "description": "SetupVibe 2: pinned development and server environments in one command, with TUI, CLI and MCP.",
   "type": "module",
   "private": true,
@@ -46,12 +46,14 @@
     "radix-ui": "^1.8.3",
     "react": "19",
     "react-dom": "19",
+    "swagger-ui-dist": "5",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "4",
     "wouter": "^3.13.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
     "@happy-dom/global-registrator": "21.0.4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

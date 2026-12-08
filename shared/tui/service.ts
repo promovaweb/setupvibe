@@ -104,6 +104,8 @@ interface UrlData {
   urls?: Array<string | { url: string; tailscale?: boolean }>;
   /** "running" for the address the live service listens on, "settings" when none runs (spec 0043). */
   addressSource?: "running" | "settings";
+  /** The API screen and the OpenAPI document (spec 0050), present when there is an address. */
+  api?: { page: string; document: string; urls: { page: string; document: string } };
 }
 
 interface McpUrlData {
@@ -328,6 +330,9 @@ export const serviceScreen: Screen = (() => {
             "",
             ...list.map((entry, index) => t`${index ? dim(" ".repeat(15)) : k("svc.urls")}${fg(theme.accent)(entry.url)}${entry.tailscale ? dim("  Tailscale") : ""}`),
             ...(list.length ? [] : [t`${k("svc.urls")}${dim("-")}`]),
+            // Spec 0050: where to explore the API in the web and where its OpenAPI document is.
+            t`${k("svc.apiPage")}${urls?.api ? fg(theme.accent)(urls.api.urls.page) : dim("-")}`,
+            t`${dim(fit("OpenAPI", 15))}${urls?.api ? fg(theme.accent)(urls.api.urls.document) : dim("-")}`,
             // A running service from an older version did not record its address: restarting it shows the one in use.
             ...(urls?.addressSource === "settings" ? [t`${dim(" ".repeat(15))}${dim(tr(up ? "svc.urlsUnrecorded" : "svc.urlsSettings"))}`] : []),
           ]);

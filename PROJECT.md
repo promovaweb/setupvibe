@@ -86,6 +86,13 @@ máquina e do Docker, e oferece a interface web, a API e o MCP por HTTP.
   memória até o stdin do sudo, só com sessão do navegador, com conferência
   única, limite próprio de tentativas e `sudo -k` no fim, e as
   Configurações dizem se a conexão protege a senha. No terminal nada muda.
+  A spec 0050 entrega a tela API da web (`/api-docs`): o Swagger UI oficial
+  embutido no binário, carregado só nessa tela e vestido com o tema
+  Petróleo, explora o documento OpenAPI completo da edição e experimenta as
+  rotas com a sessão do navegador, com confirmação antes de toda chamada que
+  altera a máquina. No terminal, `service url` e o módulo Serviço da TUI
+  mostram os endereços da tela e do documento, e `service openapi` imprime o
+  documento sem o serviço rodando.
 
 ## Regra de paridade entre TUI e web
 

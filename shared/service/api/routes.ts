@@ -70,6 +70,17 @@ function availableIn(route: ApiRoute, edition: EditionId): boolean {
   }
 }
 
+/**
+ * Declared routes of an edition, the live ones included (spec 0050: the
+ * OpenAPI document is built from them with or without a running service);
+ * `hub` is read only when a live route answers.
+ */
+export function editionRoutes(edition: EditionId, hub: () => LiveHub = () => {
+  throw new Error("No live hub: the routes were built for the OpenAPI document only.");
+}): ApiRoute[] {
+  return [...apiRoutes(), ...liveRoutes(hub)].filter((r) => !r.available || availableIn(r, edition));
+}
+
 /** Every declared route (before the edition filter). */
 export function apiRoutes(): ApiRoute[] {
   return [...systemRoutes, ...moduleRoutes, ...migrationRoutes, overviewRoute, ...statsRoutes, ...dockerRoutes, ...operationRoutes];
@@ -156,7 +167,7 @@ export function installApi(options: InstallApiOptions): ApiHandle {
     hub: { publish: (topic, data) => hub.publish(topic, data) },
   };
   hub = new LiveHub({ router, runtime, keepaliveMs: options.keepaliveMs, revalidateMs: options.revalidateMs, maxClients: options.maxClients, overview: () => overviewData(edition) });
-  const routes = [...apiRoutes(), ...liveRoutes(() => hub)].filter((r) => !r.available || availableIn(r, edition));
+  const routes = editionRoutes(edition, () => hub);
   for (const route of routes) {
     if (router.has(route.method, route.path)) continue;
     router.registerRoute({ method: route.method, path: route.path, auth: "session-or-key", handler: handlerOf(route, runtime) });

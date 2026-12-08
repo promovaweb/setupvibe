@@ -179,7 +179,8 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
                         <span className="sr-only">{t("nav.pending", { n: count.n })}</span>
                       </span>
                     ) : null}
-                    <kbd className={cn("num w-6 text-right text-xs font-normal text-side-muted", collapsed && "sr-only")}>{item.key}</kbd>
+                    {/* An item without a key (API, spec 0050) keeps the column, so the labels stay aligned. */}
+                    {item.key ? <kbd className={cn("num w-6 text-right text-xs font-normal text-side-muted", collapsed && "sr-only")}>{item.key}</kbd> : <span aria-hidden="true" className={cn("w-6", collapsed && "hidden")} />}
                   </Link>,
                   open ? (
                     <ul key={`${item.id}-views`} data-sub={item.id} aria-label={t(item.labelKey)} className="sub-in relative ml-[1.15rem] flex flex-col gap-0.5 border-l border-side-rule py-0.5 pl-2">
