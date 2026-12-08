@@ -4,6 +4,7 @@
  * that it does not appear again. The value lives only in the state of this
  * dialog and is gone when it closes.
  */
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../components/ui/button.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
@@ -26,8 +27,12 @@ export function SecretRevealDialog({ title, value, onClose }: { title: string; v
       onClose={onClose}
       footer={
         <>
-          <Button onClick={() => void copy()}>{t("secret.copy")}</Button>
+          <Button onClick={() => void copy()}>
+            <Copy size={16} aria-hidden="true" />
+            {t("secret.copy")}
+          </Button>
           <Button variant="primary" onClick={onClose}>
+            <Check size={16} aria-hidden="true" />
             {t("secret.done")}
           </Button>
         </>

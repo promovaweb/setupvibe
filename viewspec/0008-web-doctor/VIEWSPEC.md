@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /doctor
 createdAt: 2026-12-06T21:00:00-03:00
-updatedAt: 2026-12-06T21:00:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, FindingsList, StatusBadge, CopyCommand, OperationDialog, RegionState]
+components: [PageHeader, FindingsList, StatusBadge, CopyCommand, OperationDialog, RegionState, Panel, Distribution, HeaderIcon]
 relatedFiles:
   - web/src/modules/doctor/DoctorPage.tsx
   - web/src/modules/doctor/FindingsList.tsx
@@ -24,6 +24,9 @@ trackedBy:
   - system: specsfy
     id: "0034"
     path: specs/in-progress/0034-web-interface-tui-parity-modules/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -41,10 +44,9 @@ A pessoa quer saber o que está errado na máquina e o comando que resolve cada 
 
 ## Estrutura
 
-1. Cabeçalho: `PageHeader` "Doctor" com "Aplicar correções seguras" (principal, só com correção segura disponível) e "Refazer checagem".
-2. Três grupos em sequência, cada um com a contagem no título: Problemas, Avisos e Aprovados.
+1. Cabeçalho: `PageHeader` "Doctor" com "Aplicar correções seguras" (principal, só com correção segura disponível) e "Refazer checagem", os dois com ícone.
+2. Grade fluida de cartões: "Resultado da checagem" (`Distribution` dos achados por nível e a nota do que as correções seguras cobrem) e um cartão por grupo, Problemas, Avisos e Em ordem, cada um com ícone e contagem no título.
 3. Cada achado: símbolo e palavra do nível, texto, o comando que resolve com "Copiar" e o selo "seguro" quando a correção é segura.
-4. Nota: o que as correções seguras cobrem (pastas e o bloco do shell).
 
 ## Estados
 
@@ -57,11 +59,11 @@ A pessoa quer saber o que está errado na máquina e o comando que resolve cada 
 
 - Celular (390): a tabela rola de lado dentro da própria caixa, colunas secundárias somem, o detalhe abre como folha sobre a página. O comando quebra para a linha de baixo do texto.
 - Tablet (820): mesma disposição do celular com todas as colunas.
-- Desktop (1440): texto à esquerda e comando à direita em cada achado.
+- Desktop (1366, 1920 e 2560): dois cartões por linha a partir de 80rem e três a partir de 120rem; dentro do cartão o comando fica abaixo do texto.
 
 ## Movimento
 
-- Entrada: nenhuma.
+- Entrada: orquestrada, uma vez por tela: o cabeçalho e as seções sobem em sequência (`enter-rise`, passo em `--enter`), em até 500 ms; a troca de módulo usa `page-enter` (spec 0044, DEC-004).
 - Rolagem: nenhuma.
 - Hover e foco: fundo da linha e dos botões em 120 ms.
 - Movimento reduzido: o esqueleto fica parado e as barras mudam sem transição.
@@ -83,3 +85,4 @@ A pessoa quer saber o que está errado na máquina e o comando que resolve cada 
 ## Notas
 
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

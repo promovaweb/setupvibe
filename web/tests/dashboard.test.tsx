@@ -105,5 +105,6 @@ test("AC-011: memory, disk and network ask the history by the names the service 
   const ui = mount("/?metric=mem", w);
   await waitFor(() => expect(callsTo(w, "GET", "/api/v1/stats/history").at(-1)?.query.get("metric")).toBe("mem_used"));
   // 8 GB of 16 GB is drawn as a share.
-  await waitFor(() => expect(ui.getByRole("img").getAttribute("aria-label")).toContain("50%"));
+  // The chart is named: the mark of the brand in the shell is an image with a name too (spec 0044).
+  await waitFor(() => expect(ui.getByRole("img", { name: /^Memória nas últimas/ }).getAttribute("aria-label")).toContain("50%"));
 });

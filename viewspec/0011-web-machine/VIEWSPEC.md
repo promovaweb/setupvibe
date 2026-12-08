@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /machine
 createdAt: 2026-12-06T21:00:00-03:00
-updatedAt: 2026-12-06T21:00:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, LiveGauges, HistoryChart, CoresPanel, InterfacesGrid, DisksGrid, ProcessesGrid, DataGrid, Meter, Facts, RegionState]
+components: [PageHeader, LiveGauges, HistoryChart, CoresPanel, InterfacesGrid, DisksGrid, ProcessesGrid, DataGrid, Meter, Facts, RegionState, Ring, Sparkline, Bars, Panel, HeaderIcon]
 relatedFiles:
   - web/src/modules/machine/MachinePage.tsx
   - web/src/modules/machine/CoresPanel.tsx
@@ -27,6 +27,9 @@ trackedBy:
   - system: specsfy
     id: "0034"
     path: specs/in-progress/0034-web-interface-tui-parity-modules/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -45,11 +48,10 @@ A pessoa quer achar o que está consumindo a máquina agora. Não há ação que
 ## Estrutura
 
 1. Cabeçalho: `PageHeader` "Máquina" com "Reler".
-2. Sistema: fatos da máquina em uma linha de definições.
-3. Agora: os medidores do painel (`LiveGauges`), com temperatura ou "Sem sensor".
-4. Núcleos: uma barra por núcleo.
-5. Tabelas: interfaces de rede, discos com leitura e escrita por segundo e os processos que mais usam CPU.
-6. Histórico: `HistoryChart` do painel.
+2. Faixa de leituras: CPU, carga, memória, swap e temperatura, cada uma com anel de progresso (`Ring`) ou ícone, número grande, detalhe e a linha das leituras (`Sparkline`) em CPU, carga e memória.
+3. Grade de 12 colunas: Sistema (fatos da máquina) à esquerda; à direita, Núcleos (`Bars`, uma barra por núcleo) e Armazenamento, com a coluna de uso em medidor.
+4. Tabelas com ícone no título: interfaces de rede, discos com leitura e escrita por segundo e os processos que mais usam CPU.
+5. Histórico: `HistoryChart` do painel.
 
 ## Estados
 
@@ -62,13 +64,14 @@ A pessoa quer achar o que está consumindo a máquina agora. Não há ação que
 
 - Celular (390): a tabela rola de lado dentro da própria caixa, colunas secundárias somem, o detalhe abre como folha sobre a página. Núcleos em duas colunas.
 - Tablet (820): mesma disposição do celular com todas as colunas.
-- Desktop (1440): núcleos em oito colunas e as três tabelas lado a lado.
+- Desktop (1366, 1920 e 2560): Sistema em 5 de 12 colunas (4 a partir de 120rem) e Núcleos com Armazenamento no restante; as tabelas ficam lado a lado conforme a largura.
 
 ## Movimento
 
-- Entrada: nenhuma.
+- Entrada: orquestrada, uma vez por tela: o cabeçalho e as seções sobem em sequência (`enter-rise`, passo em `--enter`), em até 500 ms; a troca de módulo usa `page-enter` (spec 0044, DEC-004).
 - Rolagem: nenhuma.
 - Hover e foco: fundo da linha e dos botões em 120 ms.
+- Dados: os anéis, as linhas e as barras dos núcleos seguem cada leitura por `transform` e `stroke-dashoffset`.
 - Movimento reduzido: o esqueleto fica parado e as barras mudam sem transição.
 
 ## Acessibilidade
@@ -88,3 +91,4 @@ A pessoa quer achar o que está consumindo a máquina agora. Não há ação que
 ## Notas
 
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

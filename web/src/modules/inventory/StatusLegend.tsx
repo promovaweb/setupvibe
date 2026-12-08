@@ -9,7 +9,8 @@
  * first screen; each row already carries the same badge (Hallmark sweep of
  * spec 0042).
  */
-import { ChevronDown } from "lucide-react";
+import { BookOpen, ChevronDown } from "lucide-react";
+import { HeaderIcon } from "../../components/ui/misc.tsx";
 import { useId, useState } from "react";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -32,15 +33,16 @@ export function StatusLegend({ items }: { items: readonly InventoryItem[] }) {
     setOpen(!open);
   };
   return (
-    <section aria-label={t("guide.legend")} className="rounded-md border border-rule">
+    <section aria-label={t("guide.legend")} className="rounded-lg border border-rule bg-raised">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={toggle}
-        className="flex w-full items-center justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm font-medium outline-2 -outline-offset-2 outline-transparent motion-safe:transition-colors motion-safe:duration-(--dur-micro) hover:bg-paper-2 active:bg-paper-3 focus-visible:outline-focus"
+        className="flex min-h-12 w-full items-center gap-2 rounded-lg px-4 py-2 text-left font-display text-base font-bold outline-2 -outline-offset-2 outline-transparent motion-safe:transition-colors motion-safe:duration-(--dur-micro) hover:bg-well active:bg-paper-2 focus-visible:outline-focus"
       >
-        {t("guide.legend")}
+        <HeaderIcon icon={BookOpen} />
+        <span className="flex-1">{t("guide.legend")}</span>
         <ChevronDown size={16} aria-hidden="true" className={cn("shrink-0 text-ink-2 motion-safe:transition-transform motion-safe:duration-(--dur-short)", open && "rotate-180")} />
       </button>
       <dl id={id} hidden={!open} className="grid gap-x-8 gap-y-3 border-t border-rule px-4 py-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -50,7 +52,7 @@ export function StatusLegend({ items }: { items: readonly InventoryItem[] }) {
               <StatusBadge tone={toneOf(status)}>{t(`status.${status}`)}</StatusBadge>
               <span className="num ml-auto text-ink-2">{count}</span>
             </dt>
-            <dd className="pl-5 text-sm text-ink-2">{t(`legend.${status}`)}</dd>
+            <dd className="text-sm text-ink-2">{t(`legend.${status}`)}</dd>
           </div>
         ))}
       </dl>

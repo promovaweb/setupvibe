@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /users
 createdAt: 2026-12-06T21:00:00-03:00
-updatedAt: 2026-12-06T21:00:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, UserChecklist, FilterBar, DataGrid, StatusBadge, DetailPanel, Facts, CreateUserForm, GrantSudoDialog, OperationDialog, RegionState, EmptyNote]
+components: [PageHeader, UserChecklist, FilterBar, DataGrid, StatusBadge, DetailPanel, Facts, CreateUserForm, GrantSudoDialog, OperationDialog, RegionState, EmptyNote, MeterRow, EmptyState, HeaderIcon]
 relatedFiles:
   - web/src/modules/users/UsersPage.tsx
   - web/src/modules/users/AccountsGrid.tsx
@@ -28,6 +28,9 @@ trackedBy:
   - system: specsfy
     id: "0034"
     path: specs/in-progress/0034-web-interface-tui-parity-modules/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -46,12 +49,12 @@ A pessoa quer ver quem tem conta e sudo na máquina e preparar o usuário de tra
 
 ## Estrutura
 
-1. Cabeçalho: `PageHeader` "Usuários" com "Criar usuário" (ação principal) e "Reler".
-2. Checklist do usuário de trabalho, em faixa: cada item com símbolo, palavra e texto.
-3. Filtro de texto e contagem.
-4. Tabela: UID, nome, shell, grupos e sudo; a linha é link para a ficha.
-5. Ficha à direita com "Conceder sudo".
-6. Criar usuário: painel lateral com Nome, Permissão, Senha, Confirmação e Chave pública SSH; "Revisar plano".
+1. Cabeçalho: `PageHeader` "Usuários" com "Criar usuário" (ação principal, com ícone) e "Reler".
+2. Grade fluida de dois painéis a partir de 96rem: a checklist do usuário de trabalho (`UserChecklist`, com a barra "n de m itens em ordem" e cada item com símbolo, palavra e texto) e as contas.
+3. Contas: filtro de texto, contagem e a tabela (UID, nome, shell, grupos e sudo); a linha é link para a ficha.
+4. Ficha à direita com "Conceder sudo".
+5. Criar usuário: painel lateral com Nome, Permissão, Senha, Confirmação e Chave pública SSH; "Revisar plano".
+6. Vazio: filtro sem resultado e lista sem contas usam `EmptyState`, com motivo e ação.
 
 ## Estados
 
@@ -64,11 +67,11 @@ A pessoa quer ver quem tem conta e sudo na máquina e preparar o usuário de tra
 
 - Celular (390): a tabela rola de lado dentro da própria caixa, colunas secundárias somem, o detalhe abre como folha sobre a página. A checklist empilha os itens.
 - Tablet (820): mesma disposição do celular com todas as colunas.
-- Desktop (1440): tabela e ficha lado a lado; o formulário abre como painel à direita.
+- Desktop (1366, 1920 e 2560): em 1366 a checklist fica acima das contas; a partir de 96rem os dois painéis ficam lado a lado (5fr e 7fr) e a ficha abre à direita.
 
 ## Movimento
 
-- Entrada: nenhuma.
+- Entrada: orquestrada, uma vez por tela: o cabeçalho e as seções sobem em sequência (`enter-rise`, passo em `--enter`), em até 500 ms; a troca de módulo usa `page-enter` (spec 0044, DEC-004).
 - Rolagem: nenhuma.
 - Hover e foco: fundo da linha e dos botões em 120 ms.
 - Movimento reduzido: o esqueleto fica parado e as barras mudam sem transição.
@@ -90,3 +93,4 @@ A pessoa quer ver quem tem conta e sudo na máquina e preparar o usuário de tra
 ## Notas
 
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

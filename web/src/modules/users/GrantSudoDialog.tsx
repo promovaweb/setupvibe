@@ -3,6 +3,7 @@
  * password. It changes the permission of an existing account, so it asks
  * first and then hands the request of `user sudo` to the plan.
  */
+import { ListChecks } from "lucide-react";
 import { useId, useState } from "react";
 import type { OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { Button } from "../../components/ui/button.tsx";
@@ -23,6 +24,7 @@ export function GrantSudoDialog({ name, onClose, onPlan }: { name: string; onClo
         <>
           <Button onClick={onClose}>{t("op.cancel")}</Button>
           <Button variant="primary" onClick={() => onPlan({ title, done: t("accounts.done"), request: { command: ["user", "sudo"], args: [name], options: nopasswd ? { nopasswd: true } : {} } })}>
+            <ListChecks size={16} aria-hidden="true" />
             {t("op.review")}
           </Button>
         </>

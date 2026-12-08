@@ -8,7 +8,7 @@ frameworks: [react]
 tokensFile: web/src/styles/app.css
 themes: [light, dark]
 createdAt: 2026-12-06T17:30:00-03:00
-updatedAt: 2026-12-06T17:30:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 ---
 
 <!-- markdownlint-disable MD013 MD041 -->
@@ -19,20 +19,28 @@ A web é servida pelo próprio binário e mostra o que a TUI mostra, com as
 mesmas teclas. O desenho segue a skill Hallmark no escopo de telas de
 aplicação e a marca de `brand/`. Quando este guia e `DESIGNSYSTEM.MD`
 divergirem da Hallmark em assunto visual, a Hallmark prevalece (spec 0033,
-DEC-009). Três palavras: técnica, calma, direta. Densidade média.
+DEC-009). Três palavras: técnica, viva, direta. Densidade média. A web
+autenticada foi redesenhada na spec 0044, com o painel web do Specsfy como
+referência de estrutura e acabamento; as regras completas estão em
+`DESIGNSYSTEM.MD`, seção "Web autenticada".
 
 - Design pela skill Hallmark, com Claude Fable no papel de design. `@pessoa` {#v001}
 - Tom de console de servidor: dado real do serviço, sem número, depoimento ou logo inventado. `@pessoa` {#v002}
 - Tudo o que a TUI de uma edição mostra ou faz existe na web, e o contrário. `@pessoa` {#v003}
+- Layout fluido: o conteúdo vai até a borda da janela, de 1366 a 2560 px, sem contêiner centrado. `@pessoa` {#v004}
+- Toggle no lugar de checkbox em toda a web, inclusive na seleção de linhas. `@pessoa` {#v005}
+- Tela séria, limpa e com vida: movimento, gráficos, ícones e detalhes em todas as telas. `@pessoa` {#v006}
 
 ## Cores
 
 Paleta de `brand/colors/palette.json`. Os papéis ficam no `@theme` de
 `web/src/styles/app.css`: `paper`, `paper-2`, `paper-3`, `ink`, `ink-2`,
-`muted`, `rule`, `accent`, `accent-ink`, `focus`, `ok`, `warn`, `error`.
+`muted`, `rule`, `accent`, `accent-ink`, `focus`, `ok`, `warn`, `error`,
+as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
+`warn-soft` e `error-soft` e a família `side-*` da barra lateral.
 
 - Cores saem dos papéis do tema; nenhum componente leva cor literal. `@agente` {#c001}
-- O acento (#075985 no claro, #7DD3FC no escuro) marca só a ação principal, a seleção e a série do gráfico. `@agente` {#c002}
+- O acento (#075985 no claro, #7DD3FC no escuro) marca a ação principal, a seleção, a série do gráfico e o ícone do cabeçalho de painel. `@agente` {#c002}
 - Estado nunca é só cor: símbolo, cor e palavra juntos. `@agente` {#c003}
 - Texto e fundo com contraste de 4.5:1 ou mais, conferido no teste de AC-009. `@agente` {#c004}
 
@@ -44,23 +52,25 @@ Paleta de `brand/colors/palette.json`. Os papéis ficam no `@theme` de
 
 ## Layout
 
-- Casca: faixa superior de 56 px e barra lateral de 240 px, recolhível para 64 px; abaixo de 60rem a barra vira painel aberto pelo botão Menu. `@agente` {#l001}
-- Conteúdo com largura máxima de 90rem, centralizado; formulários em coluna única de até 420 px. `@agente` {#l002}
+- Casca: barra lateral escura e fixa, de altura inteira, recolhível para ícones, e faixa superior clara de 56 px; abaixo de 64rem a barra vira painel aberto pelo botão Menu. `@agente` {#l001}
+- Conteúdo fluido, sem largura máxima: a grade de cada tela (`data-layout="fluid"`) ganha colunas em 80rem, 96rem e 120rem; a medida de leitura fica dentro do cartão (`measure`) e o formulário curto tem 26rem. `@agente` {#l002}
 - Espaçamento pela escala do Tailwind; controles de 32 a 40 px, com alvo de 44 px no toque. `@agente` {#l003}
 
 ## Fundos e profundidade
 
-- Superfícies planas: `paper` no conteúdo, `paper-2` na casca; a separação é a linha `rule`, sem sombra e sem gradiente. `@agente` {#f001}
+- Três degraus: `paper` na página, `raised` nos cartões (borda `rule` de 1 px, sem sombra) e `well` em cabeçalho de tabela, trilho e hover; `shadow-overlay` só em diálogo, menu e barra de lote; sem gradiente. `@agente` {#f001}
 - Um painel nunca fica dentro de outro painel. `@agente` {#f002}
 
 ## Formas
 
-- Raio de 4 px nos controles e de 8 px nos painéis; ícones do `lucide-react`, de 16 a 18 px, sempre com rótulo. `@agente` {#s001}
+- Raio `md` nos controles e `lg` (12 px) nos cartões; pílula só em selo de estado, toggle e contador; ícones do `lucide-react`, de 16 a 18 px, sempre com rótulo. `@agente` {#s001}
+- Todo módulo, ação, estado e cabeçalho de painel leva ícone ao lado do texto. `@agente` {#s002}
 
 ## Movimento
 
-- Movimento só com função: cor no hover (120 ms), a barra do medidor por `transform` (220 ms), o pulso do esqueleto. `@agente` {#m001}
-- Animação só com `transform` e `opacity`; nunca `transition: all`; tudo para em `prefers-reduced-motion`. `@agente` {#m002}
+- Entrada orquestrada das seções uma vez por tela (`enter-rise`, até 500 ms); medidores, anéis, barras e linhas animam quando o dado chega e a cada leitura; linha nova com `row-in`, diálogo com `dialog-in`. `@agente` {#m001}
+- Animação só com `transform`, `opacity` e `stroke-dashoffset`; nunca `transition: all`; tudo para em `prefers-reduced-motion`. `@agente` {#m002}
+- Nenhum laço que distrai: os únicos são o ponto "Ao vivo" e o ícone do passo em execução. `@agente` {#m003}
 
 ## Voz e conteúdo
 
@@ -74,17 +84,19 @@ Paleta de `brand/colors/palette.json`. Os papéis ficam no `@theme` de
 - Uma ação principal por tela ou diálogo, com o botão `primary`. `@agente` {#k001}
 - Primitives no formato do shadcn/ui em `web/src/components/ui/`, sobre elementos nativos; diálogo é `<dialog>`, sem toast. `@agente` {#k002}
 - Ação que desliga, revoga ou troca o que a instalação expõe pede confirmação num `alertdialog`. `@agente` {#k003}
-- Gráfico é SVG próprio: uma série no acento, cinco linhas de grade, escala e horas em texto. `@agente` {#k004}
+- Gráfico é SVG próprio, sempre com dado da API: histórico com uma série no acento, `Ring` no indicador ao vivo, `Sparkline` das leituras, `Bars` e `Distribution`; o número fica em texto ao lado. `@agente` {#k004}
+- Ligado ou desligado é `Switch`; escolha entre poucas opções é `Segmented`; não há checkbox na web. `@agente` {#k005}
+- Região vazia usa `EmptyState`: ícone, o que falta, o motivo e a ação. `@agente` {#k006}
 
 ## Padrões de tela
 
-- Toda região que carrega dados tem carregando (esqueleto na forma do conteúdo), vazio (frase com o que vai aparecer), erro (o que falhou e "Tentar de novo") e cheio. `@agente` {#t001}
+- Toda região que carrega dados tem carregando (esqueleto na forma do conteúdo), vazio (`EmptyState` com o motivo e a ação), erro (o que falhou e "Tentar de novo") e cheio. `@agente` {#t001}
 - O estado que importa mora na URL: período e métrica do gráfico (`?period=7d&metric=mem`), seção das Configurações (`#acessos`). `@agente` {#t002}
 - Comando que muda a máquina passa por plano, confirmação, progresso e resultado, pelo command registrado. `@agente` {#t003}
 
 ## Responsivo
 
-- Nenhuma tela rola na horizontal entre 320 e 1920 px (`overflow-x: clip` em `html` e `body`). `@agente` {#r001}
+- Nenhuma tela rola na horizontal entre 320 e 2560 px (`overflow-x: clip` em `html` e `body`). `@agente` {#r001}
 - Alvo de toque de 44 por 44 px em ponteiro grosso. `@agente` {#r002}
 
 ## Acessibilidade
@@ -96,7 +108,8 @@ Paleta de `brand/colors/palette.json`. Os papéis ficam no `@theme` de
 ## Faça e não faça
 
 - Use leituras reais do serviço. Sem o dado, a região mostra o vazio, não um exemplo. `@agente` {#d001}
-- Não use rótulo em caixa alta espaçada, ponto decorativo de estado, cartão dentro de cartão nem emoji como ícone. `@agente` {#d002}
+- Não use rótulo em caixa alta espaçada, ponto decorativo de estado, cartão dentro de cartão nem emoji como ícone. O ponto da conexão vale porque vem com a palavra "Ao vivo". `@agente` {#d002}
+- Não use contêiner centrado com largura máxima nem `type="checkbox"`. `@agente` {#d004}
 - Não carregue nada de outra origem: fontes, scripts e estilos saem do binário. `@agente` {#d003}
 
 ## Aprendizados
@@ -106,3 +119,6 @@ Paleta de `brand/colors/palette.json`. Os papéis ficam no `@theme` de
 - 2026-12-06 `@agente` A política `style-src 'self'` recusa bibliotecas que injetam estilo (Radix com trava de rolagem, Sonner); as primitives são nativas. → {#k002}
 - 2026-12-06 `@pessoa` "Vamos melhorar o login, está muito feio": entrada e primeira execução em tela dividida, painel de marca com foto do Unsplash relacionada ao produto e formulário à direita; a foto vem embutida no binário e o véu sobre ela é a única exceção a superfícies planas (spec 0037). → {#f001} {#d003}
 - 2026-12-06 `@pessoa` A entrada passa a ser por PIN de 6 dígitos em seis caixas sobre um único campo acessível (spec 0039, desenho na spec 0037). → {#a003} {#w002}
+- 2026-12-07 `@pessoa` "layout fluido ja pedi isso" e "pedi toggle no lugar dos checkboxes": os dois viram padrão do produto (spec 0044). → {#v004} {#v005} {#l002} {#k005}
+- 2026-12-07 `@pessoa` "dar mais vida, mais detalhes para a tela", com movimento, gráficos e ícones, e "veja como as telas do specsfy são bonitas na web": barra lateral escura, cartões sobre fundo claro, anel de progresso, pílulas de estado e estado vazio em caixa tracejada, adaptados ao SetupVibe. → {#v006} {#f001} {#m001} {#k004} {#k006}
+- 2026-12-07 `@agente` Duas faixas `sticky` no mesmo topo falham na varredura da Hallmark: a barra lateral é `fixed` e só a faixa superior é `sticky`. → {#l001}

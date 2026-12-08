@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /
 createdAt: 2026-12-06T17:30:00-03:00
-updatedAt: 2026-12-06T17:30:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [AppShell, AppSidebar, TopBar, PageHeader, ShortcutsDialog, ConnectionBadge, DropdownMenu, Dialog]
+components: [AppShell, AppSidebar, TopBar, PageHeader, ShortcutsDialog, ConnectionBadge, DropdownMenu, Dialog, HeaderIcon, Segmented]
 relatedFiles:
   - web/src/components/shell/AppShell.tsx
   - web/src/components/shell/AppSidebar.tsx
@@ -30,6 +30,9 @@ trackedBy:
   - system: specsfy
     id: "0033"
     path: specs/in-progress/0033-web-interface-shell-dashboard/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0033 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -50,9 +53,9 @@ Quem entrou precisa saber em que máquina e edição está, se a conexão ao viv
 
 ## Estrutura
 
-1. Faixa superior: `TopBar` com botão Menu, trilha (máquina, tela), edição, conexão, idioma, tema e conta.
-2. Barra lateral: `AppSidebar` com ícone, rótulo e tecla; Painel com `Esc`, módulos de 1 a 9 e 0, depois Docker e Configurações.
-3. Conteúdo: `PageHeader` e a tela, com largura máxima de 90rem.
+1. Barra lateral escura (`AppSidebar`), fixa à esquerda em altura inteira: marca no topo, módulos em grupos com rótulo (Visão geral, Máquina, Rede e serviços, Sistema) na ordem da TUI, ícone, tecla e contador de pendências por item, e rodapé com a versão e o estado da atualização.
+2. Faixa superior clara (`TopBar`): botão Menu no celular, trilha (máquina, tela), edição, conexão com o ponto e a palavra "Ao vivo", idioma, tema em três rádios e a conta.
+3. Conteúdo: `PageHeader` (título em Manrope, descrição, ações com ícone à direita) e a tela, fluida até a borda da janela, sem largura máxima.
 4. Ajuda de atalhos: `ShortcutsDialog`, com as teclas do módulo antes das globais.
 
 ## Estados
@@ -66,12 +69,12 @@ Quem entrou precisa saber em que máquina e edição está, se a conexão ao viv
 
 - Celular (390): a barra lateral vira painel aberto pelo botão Menu e fecha ao escolher; idioma, tema e edição saem da faixa.
 - Tablet (820): igual ao celular, com idioma, tema e edição visíveis.
-- Desktop (1440): barra lateral fixa, recolhível para ícones.
+- Desktop (1366, 1920 e 2560): barra lateral fixa de `--sidebar`, recolhível para ícones com o rótulo em `data-label`; o conteúdo ocupa toda a largura restante e a margem lateral cresce de 24 para 32 px a partir de 96rem.
 
 ## Movimento
 
-- Entrada: nenhuma.
-- Rolagem: a faixa e a barra ficam fixas.
+- Entrada: orquestrada, uma vez por tela: o cabeçalho e as seções sobem em sequência (`enter-rise`, passo em `--enter`), em até 500 ms; a troca de módulo usa `page-enter` (spec 0044, DEC-004).
+- Rolagem: a barra lateral é fixa (`position: fixed`) e a faixa superior é o único elemento `sticky` da página.
 - Hover e foco: cor do item em 120 ms; item ativo com `aria-current`.
 - Movimento reduzido: as transições param.
 
@@ -93,3 +96,4 @@ Quem entrou precisa saber em que máquina e edição está, se a conexão ao viv
 
 - Gates da Hallmark: `sloplint.mjs --render --scope app` com 0 FAIL, 0 REFLEX e 0 WARN em 2026-12-06.
 - O estado fica `in_progress` até a conferência de ponta a ponta contra o serviço real.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

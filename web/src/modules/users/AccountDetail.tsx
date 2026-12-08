@@ -4,6 +4,7 @@
  * `GET /api/v1/users/<name>`. The list already answers the basics, so the
  * panel opens with them while the rest loads.
  */
+import { ShieldPlus } from "lucide-react";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { ErrorNote, Skeleton } from "../../components/ui/misc.tsx";
@@ -23,7 +24,12 @@ export function AccountDetail({ account, closeHref, onGrant }: { account: LinuxA
   const full: AccountDetails = { ...account, ...details.data };
   const state = full.passwordStatus ? PASSWORD_STATE[full.passwordStatus] : undefined;
   return (
-    <DetailPanel title={account.name} closeHref={closeHref} closeLabel={t("detail.close")} footer={<Button onClick={onGrant}>{t("users.grant")}</Button>}>
+    <DetailPanel title={account.name} closeHref={closeHref} closeLabel={t("detail.close")} footer={
+        <Button onClick={onGrant}>
+          <ShieldPlus size={16} aria-hidden="true" />
+          {t("users.grant")}
+        </Button>
+      }>
       <Facts
         rows={[
           ["UID", <span className="num">{account.uid}</span>],

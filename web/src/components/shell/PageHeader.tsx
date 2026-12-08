@@ -1,11 +1,14 @@
 /**
  * Heading of every screen inside the shell: the title, the one-line
- * description of the module (the `sub.<id>` text of the TUI) and the actions
- * of the screen. It is the only `h1` of the page and the one PageHeader of
- * the web: variations come by props. A command between backticks in the
- * description (an inventory item) shows in `<code>` (InlineCode, spec 0043).
+ * description of the module (the `sub.<id>` text of the TUI) and, at the
+ * right, the actions of the screen, over a hairline that separates it from
+ * the content (spec 0044, DEC-010). It is the only `h1` of the page and the
+ * one PageHeader of the web: variations come by props. It is the first
+ * block of the orchestrated entry of a page (`--enter: 0`). A command
+ * between backticks in the description (an inventory item) shows in
+ * `<code>` (InlineCode, spec 0043).
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { InlineCode } from "../ui/inline-code.tsx";
 
 interface PageHeaderProps {
@@ -16,13 +19,16 @@ interface PageHeaderProps {
   meta?: ReactNode;
 }
 
+/** Step of the orchestrated entry of a page: each block rises in its turn (spec 0044, FR-003). */
+export const enter = (step: number) => ({ "--enter": step }) as CSSProperties;
+
 export function PageHeader({ title, description, actions, meta }: PageHeaderProps) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div style={enter(0)} className="enter-rise flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-rule pb-4">
       <div className="min-w-0">
-        <h1 className="text-2xl leading-tight font-bold">{title}</h1>
+        <h1 className="font-display text-3xl leading-tight font-extrabold">{title}</h1>
         {description ? (
-          <p className="text-ink-2">
+          <p className="measure mt-0.5 text-ink-2">
             <InlineCode text={description} />
           </p>
         ) : null}

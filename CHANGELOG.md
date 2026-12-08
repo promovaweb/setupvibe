@@ -4,6 +4,24 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.66] - 2026-12-07
+
+### Alterado
+
+Redesenho completo da interface web depois da entrada (spec 0044), com o Hallmark:
+
+- **Layout fluido:** o conteúdo ocupa toda a largura entre a barra lateral e a borda da janela, de 1366 a 2560 px. Saiu o container centralizado, e as páginas ganham colunas em tela larga.
+- **Chave no lugar de checkbox:** toda escolha de ligar e desligar usa chave, inclusive a seleção de linhas das tabelas. O "selecionar todos" mostra o contador "n de m".
+- **Casca nova:** barra lateral escura com a marca, módulos em grupos (Ambiente, Diagnóstico, Esta máquina, Virtualização, Serviço), ícone e contador de pendências por item, versão e estado no rodapé. Barra superior com trilha, indicador "Ao vivo", idioma, tema e conta. As teclas dos módulos seguem as da TUI.
+- **Superfícies:** fundo claro azulado com cartões brancos de borda fina, cabeçalho de página com título, descrição e ações, pílulas de estado coloridas e botões com ícone, nos temas claro e escuro.
+- **Painel:** faixa de leituras com anel de progresso e série recente, histórico em gráfico de área, próximo passo e estado dos módulos em barra.
+- **Módulos:** Inventário com distribuição dos estados e categorias com progresso; Máquina com anéis, barras por núcleo e uso do armazenamento; Doctor em colunas de problemas, avisos e itens em ordem; Docker com resumo da lista; Usuários, Logs, Tailscale, QEMU, Sobre e Configurações no mesmo sistema.
+- **Operações:** o diálogo de operação mostra as fases num trilho.
+- **Vazios:** cada estado vazio diz o motivo e oferece a próxima ação.
+- **Movimento:** entrada das seções, medidores animados e resposta a hover, foco e clique, tudo parado com movimento reduzido.
+
+As telas de entrada (`/login` e `/setup`) não mudaram. O redesenho é visual: nenhum dado, ação, rota ou comando novo.
+
 ## [v2.0.0-dev.65] - 2026-12-07
 
 ### Corrigido

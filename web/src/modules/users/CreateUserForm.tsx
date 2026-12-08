@@ -5,6 +5,7 @@
  * `user create`: the password goes as a one-time secret, sent only with the
  * confirmed run, and the plan shows `--password-stdin` in its place.
  */
+import { ListChecks } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { Button } from "../../components/ui/button.tsx";
@@ -80,6 +81,7 @@ export function CreateUserForm({ onClose, onPlan }: { onClose(): void; onPlan(as
         <div className="flex justify-end gap-2 pt-1">
           <Button onClick={onClose}>{t("op.cancel")}</Button>
           <Button type="submit" variant="primary">
+            <ListChecks size={16} aria-hidden="true" />
             {t("op.review")}
           </Button>
         </div>

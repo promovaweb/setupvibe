@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /docker
 createdAt: 2026-12-06T21:00:00-03:00
-updatedAt: 2026-12-06T21:00:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, Tabs, ContainersGrid, ServicesGrid, NetworksGrid, VolumesGrid, ImagesGrid, DockerUnavailable, DataGrid, DropdownMenu, StatusBadge, OperationDialog, RemoveAction, RegionState, EmptyNote]
+components: [PageHeader, Tabs, ContainersGrid, ServicesGrid, NetworksGrid, VolumesGrid, ImagesGrid, DockerUnavailable, DataGrid, DropdownMenu, StatusBadge, OperationDialog, RemoveAction, RegionState, EmptyNote, Panel, Distribution, Meter, EmptyState, HeaderIcon]
 relatedFiles:
   - web/src/modules/docker/DockerPage.tsx
   - web/src/modules/docker/ContainersGrid.tsx
@@ -29,6 +29,9 @@ trackedBy:
   - system: specsfy
     id: "0034"
     path: specs/in-progress/0034-web-interface-tui-parity-modules/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -47,10 +50,11 @@ A pessoa quer saber o que roda no Docker, quanto ocupa e parar ou remover o que 
 
 ## Estrutura
 
-1. Cabeçalho: `PageHeader` "Docker".
-2. Abas: Contêineres, Serviços, Redes, Volumes e Imagens, cada uma um link.
-3. Uma tabela por aba, com a coluna ID e o menu de ações da linha.
-4. Indisponível: a frase do motivo e a ação (Configurações ou Instalar).
+1. Cabeçalho: `PageHeader` "Docker", com "Reler".
+2. Abas num cartão: Contêineres, Serviços, Redes, Volumes e Imagens, cada uma um link com ícone.
+3. "Resumo desta lista": `Distribution` das linhas da aba (contêineres em execução e parados, volumes medidos, imagens em uso) e as somas que a tabela já mostra (CPU, memória, tamanho).
+4. Uma tabela por aba, com a coluna ID, a CPU em medidor e o menu de ações da linha, cada verbo com ícone.
+5. Indisponível e coleção vazia: `EmptyState` com o motivo e a ação (Configurações, Instalar ou Reler).
 
 ## Estados
 
@@ -63,11 +67,11 @@ A pessoa quer saber o que roda no Docker, quanto ocupa e parar ou remover o que 
 
 - Celular (390): a tabela rola de lado dentro da própria caixa, colunas secundárias somem, o detalhe abre como folha sobre a página. As abas rolam de lado dentro da faixa.
 - Tablet (820): mesma disposição do celular com todas as colunas.
-- Desktop (1440): tabela em largura total.
+- Desktop (1366, 1920 e 2560): abas, resumo e tabela em largura total; o resumo põe a distribuição e as somas lado a lado.
 
 ## Movimento
 
-- Entrada: nenhuma.
+- Entrada: orquestrada, uma vez por tela: o cabeçalho e as seções sobem em sequência (`enter-rise`, passo em `--enter`), em até 500 ms; a troca de módulo usa `page-enter` (spec 0044, DEC-004).
 - Rolagem: nenhuma.
 - Hover e foco: fundo da linha e dos botões em 120 ms.
 - Movimento reduzido: o esqueleto fica parado e as barras mudam sem transição.
@@ -89,3 +93,4 @@ A pessoa quer saber o que roda no Docker, quanto ocupa e parar ou remover o que 
 ## Notas
 
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

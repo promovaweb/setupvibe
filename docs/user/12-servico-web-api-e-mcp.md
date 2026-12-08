@@ -278,11 +278,23 @@ A web mostra os mesmos módulos da TUI da edição, na mesma ordem e com as
 mesmas teclas. Tudo o que muda a máquina passa pelos mesmos commands
 registrados, com plano, confirmação, progresso e resultado.
 
-![Painel da web com CPU, memória, disco e rede ao vivo e o gráfico de histórico](../images/web/dashboard.png)
+![Painel da web com a barra lateral dos módulos, CPU, memória, disco e rede ao vivo e o gráfico de histórico](../images/web/dashboard.png)
 
-A barra lateral numera os módulos de `1` a `9` e `0`. `Esc` volta ao Painel. No
-topo ficam a edição, o estado da conexão ao vivo, o idioma (PT ou EN), o tema
-(claro, escuro ou do sistema) e o menu da conta, com a saída.
+A barra lateral mostra a edição sob a marca, reúne os módulos em grupos e
+numera cada um de `1` a `9` e `0`. Ao lado do nome aparece o número de
+pendências do módulo. O rodapé da barra traz a versão e o estado da
+atualização. `Esc` volta ao Painel. No topo ficam o nome da máquina, o estado
+da conexão (**Ao vivo**), o idioma (PT ou EN), o tema (claro, escuro ou do
+sistema) e o menu da conta, com a saída.
+
+O conteúdo ocupa toda a largura da janela. Em tela larga, os painéis ficam
+lado a lado e as tabelas ganham colunas. No celular, a barra lateral abre pelo
+botão **Menu**.
+
+No Painel, cada indicador traz um anel com o uso, o número e a linha das
+últimas seis horas. Ao lado do histórico ficam o próximo passo e o estado dos
+módulos, com os que pedem atenção. Listas vazias dizem o que falta, o motivo e
+a ação que resolve.
 
 | Na web | Tecla | Na TUI | O que você faz |
 | --- | --- | --- | --- |
@@ -302,10 +314,12 @@ e os números seguintes mudam.
 
 ### Inventário e a tela de um item
 
-O Inventário explica cada status com o que fazer, filtra por categoria e por
-situação e marca itens para agir em lote.
+O Inventário mostra quantos itens há em cada status, explica cada status com o
+que fazer e filtra por categoria e por situação. Cada linha tem uma chave para
+marcar o item e agir em lote. A chave do cabeçalho marca todos os itens
+visíveis.
 
-![Inventário da web com a legenda dos status, as categorias e a tabela de itens](../images/web/inventario.png)
+![Inventário da web com os itens por status, a legenda, as categorias e a tabela com uma chave por linha](../images/web/inventario.png)
 
 **Ver detalhes** abre a tela do item em `/inventory/<id>`, com o status
 explicado, o método de instalação, as versões fixada e instalada, o site e os
@@ -336,7 +350,7 @@ mais velha que a instalada.
 **Configurações** reúne o que a TUI mostra no módulo Serviço: PIN, acessos,
 chave da API, URL do MCP e a edição padrão do CLI e da TUI.
 
-![Configurações da web com a troca de PIN e os acessos da API e do Docker](../images/web/configuracoes.png)
+![Configurações da web com a troca de PIN, os acessos da API e do Docker e a edição padrão](../images/web/configuracoes.png)
 
 A chave e a URL aparecem por inteiro só na hora em que você as gera. Depois,
 a tela mostra só o prefixo, a criação e o último uso.

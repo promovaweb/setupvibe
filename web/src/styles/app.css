@@ -1,3 +1,13 @@
+/* Hallmark · redesign: full · scope: app · screens: authenticated web (spec 0044) · genre: modern-minimal · theme: brand (SetupVibe, brand/colors/palette.json) · paper: #F2F8F9 · raised: #FFFFFF · accent: #075985 · display: Manrope · body: Inter · posture: Restrained · modes: light+dark · signature: the strip of live indicators, each with the line of the readings it received · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, a console with a sidebar is the expected shell; kept because the TUI numbers the same modules and the keys must match, and spent the difference on the live strip and on charts drawn from the rows each screen lists */
+/* Hallmark · owner's words over the app-screen defaults (spec 0044, DEC-003 and DEC-004): fluid layout, the content takes the whole width between the sidebar and the window edge from 1366 to 2560px and the reading measure lives inside each card; orchestrated entry of the sections and a page transition, once, under 500ms, still under reduced motion; the web panel of Specsfy is the reference of structure and finish (DEC-010), so the sidebar is dark with labelled groups and counters and each live indicator carries a progress ring with its icon (DEC-011), the number staying in text beside it; the connection shows a dot with the word Ao vivo */
+/* Hallmark · dropped /settings#acessos, onClick={install}, logs.openInventory, item.back, vm.a.create, mod.clearFilter, inv.showAll · the same links and buttons stay in place with the same destination and handler, each gained an icon beside its text because the owner asked for icons on every action (FR-005) */
+/* Hallmark · dropped toggle(row.id), setTheme(event.target.value, onChange={toggleAll} · the owner asked for toggles in place of every checkbox, so the rows and the select-all use the Switch with onCheckedChange, and the theme select became a group of three radios (DEC-007) */
+/* Hallmark · dropped _r_3_, _r_4_ · generated ids of the language and theme selects of the top bar, which became two groups of radios with the same choices (DEC-007) */
+/* Hallmark · dismissed kept · the figures of the Painel are live readings of this machine (CPU, memory, disk, the hour of the last reading) and change at every capture; none was removed or reworded */
+/* Hallmark · waive 72 · the list of Execuções scrolls inside its card and each row keeps 12px at the sides · on Logs the runs past the height of the window are reached by scrolling that list, so the text the linter measures under the card is the scrolled part */
+/* Hallmark · finish-review: subagent (fix) · 8 findings · 8 resolved (QEMU meters stacked with whole labels, module-state bar counts only the cards that show a state, About and Doctor in packed columns, Logs keeps the item on a phone and shows whole dates, Docker and QEMU tables fit a phone and the collections become a select, the phase rail keeps the current word, memory detail on two lines and the axis says an hour once, Machine readings in one strip with percent on the cores) · gap: the live line, now opened with the six hours the service kept */
+/* Hallmark · sweep: Floor 0 FAIL · Reflex 1 (1 waived: 72) · rendered on the eleven routes of the authenticated web at 320 375 768 1280 1440 and 1920px (spec 0044) */
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · brand: SetupVibe (brand/colors/palette.json)
  * paper: #F2F8F9 · accent: #075985 · display: Manrope · body: Inter
  * nav: sidebar of up to eleven modules under a top bar · signature: the pulse, live gauges over their own history · states: loading, empty, error, full
@@ -42,6 +52,21 @@
   --color-warn: #92400E;
   --color-error: #B91C1C;
   --color-scrim: #001117;
+  /* Surfaces of the authenticated web (spec 0044): panels sit raised on the
+   * paper, wells sink into a panel (table heads, code, hover), and the soft
+   * accent marks what is current. Tinted toward the brand hue, never white. */
+  --color-raised: #FFFFFF;
+  --color-well: #EEF4F6;
+  --color-accent-soft: #E0F2FE;
+  --color-ok-soft: #D1FAE5;
+  --color-warn-soft: #FEF3C7;
+  --color-error-soft: #FEE2E2;
+  --color-side: #00161E;
+  --color-side-2: #0C2E3A;
+  --color-side-rule: #12303B;
+  --color-side-ink: #E4EBEE;
+  --color-side-muted: #8FA6B0;
+  --color-side-signal: #00B4FC;
   /* Texture of the entry screens (spec 0041): the fine grid behind the form
    * and the soft light of a focused field, from ink-2 and focus at low alpha. */
   --color-grid: #2D4C5817;
@@ -73,24 +98,30 @@
   --text-xl: 1.266rem;
   --text-2xl: 1.424rem;
   --text-3xl: 1.602rem;
+  --text-4xl: 1.802rem;
 
   --radius-*: initial;
   --radius-sm: 4px;
   --radius-md: 8px;
+  --radius-lg: 12px;
 
+  /* One shadow, for what floats over the page: menus, dialogs and fixed bars. Panels take a border instead. */
   --shadow-*: initial;
+  --shadow-overlay: 0 12px 32px -12px rgb(0 17 23 / 0.22), 0 2px 6px -2px rgb(0 17 23 / 0.1);
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
   --breakpoint-lg: 60rem;
   --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+  --breakpoint-3xl: 120rem;
 
   --ease-*: initial;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms;
   --dur-short: 220ms;
-  --container: 90rem;
-  --sidebar: 15rem;
+  --dur-long: 420ms;
+  --sidebar: 14.5rem;
   --sidebar-collapsed: 4rem;
   --topbar: 3.5rem;
 }
@@ -112,6 +143,17 @@
   --color-scrim: #000A0E;
   --color-grid: #B2C6CE12;
   --color-glow: #5EEDE133;
+  --color-raised: #03212A;
+  --color-well: #0A2A35;
+  --color-accent-soft: #0C3B53;
+  --color-ok-soft: #05231E;
+  --color-warn-soft: #2A1F05;
+  --color-error-soft: #2E0C0E;
+  --color-side: #000B10;
+  --color-side-2: #0A2A35;
+  --color-side-rule: #12303B;
+  /* On a dark ground elevation is lightness: the overlay takes a hairline ring, not a shadow. */
+  --shadow-overlay: 0 0 0 1px #2D4C58;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -132,6 +174,17 @@
     --color-scrim: #000A0E;
     --color-grid: #B2C6CE12;
     --color-glow: #5EEDE133;
+    --color-raised: #03212A;
+    --color-well: #0A2A35;
+    --color-accent-soft: #0C3B53;
+    --color-ok-soft: #05231E;
+    --color-warn-soft: #2A1F05;
+    --color-error-soft: #2E0C0E;
+    --color-side: #000B10;
+    --color-side-2: #0A2A35;
+    --color-side-rule: #12303B;
+    /* On a dark ground elevation is lightness: the overlay takes a hairline ring, not a shadow. */
+    --shadow-overlay: 0 0 0 1px #2D4C58;
   }
 }
 
@@ -198,10 +251,17 @@
   dialog::backdrop {
     background: color-mix(in oklab, var(--color-scrim) 60%, transparent);
   }
-  /* A finger gets 44px on every control, whatever its drawn height. */
+  /*
+   * A finger gets 44px on every control, whatever its drawn height. A switch
+   * keeps its drawn track and takes the 44px around it (spec 0044, FR-002).
+   */
   @media (pointer: coarse) {
-    button, select, input:not([type="checkbox"]), a[data-hit] {
+    button:not([role="switch"]), select, input, a[data-hit] {
       min-height: 2.75rem;
+    }
+    [role="switch"]::before {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -215,6 +275,117 @@
 
 @utility num {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Motion of the authenticated web (spec 0044, FR-003). A page fades up when
+ * the module changes; its sections rise in turn, 55 ms apart and never past
+ * the seventh; a number ticks when its value changes; bars and meters grow
+ * from their origin to the value they already hold; a live line fades in; a
+ * dialog settles; a new row of a list slides in. Each runs once, only on
+ * transform and opacity, and none of them runs under reduced motion.
+ */
+@utility page-enter {
+  animation: sv-page 280ms var(--ease-out) backwards;
+}
+@keyframes sv-page {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+[data-page] .enter-rise {
+  animation-duration: var(--dur-long);
+  animation-delay: calc(min(var(--enter, 0), 7) * 55ms);
+  /* Backwards only: once a section has risen it holds no transform, so a menu of one section still paints over the next. */
+  animation-fill-mode: backwards;
+}
+@utility num-tick {
+  animation: sv-tick 320ms var(--ease-out) backwards;
+}
+@keyframes sv-tick {
+  from {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+}
+@utility bar-grow {
+  animation: sv-grow 620ms var(--ease-out) backwards;
+}
+@keyframes sv-grow {
+  from {
+    transform: scale(var(--grow-x, 0), var(--grow-y, 1));
+  }
+}
+@utility spark-in {
+  animation: sv-spark var(--dur-long) var(--ease-out) backwards;
+}
+@keyframes sv-spark {
+  from {
+    opacity: 0;
+  }
+}
+@utility dialog-in {
+  &[open] {
+    animation: sv-dialog var(--dur-short) var(--ease-out) backwards;
+  }
+}
+@keyframes sv-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+@utility row-in {
+  animation: sv-row var(--dur-short) var(--ease-out) backwards;
+}
+@keyframes sv-row {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+/* A small control reaches 44px for a finger through a pseudo-element, so the row that holds it does not grow. */
+/*
+ * Arc of a progress ring (spec 0044, DEC-011). The circle has a path length
+ * of 100, so the offset is the share left to fill; it follows the value by
+ * a paint-only transition, with no layout.
+ */
+@utility ring-arc {
+  transition: stroke-dashoffset var(--dur-long) ease-out;
+}
+
+/* The dot of a live connection: one soft ring leaves it every two seconds. */
+@utility live-dot {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: currentColor;
+    animation: sv-live 2.4s ease-out infinite;
+  }
+}
+@keyframes sv-live {
+  0% { transform: scale(0.9); opacity: 0.55; }
+  70%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+@utility hit-44 {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    transform: translate(-50%, -50%);
+  }
+}
+/* Reading measure inside a card: the page is fluid, running text is not. */
+@utility measure {
+  max-width: 68ch;
 }
 
 /* Skeleton: a quiet pulse of opacity, still under reduced motion. */
@@ -601,7 +772,24 @@
     animation: none;
   }
   /* The screen is there at once: no block rises. */
-  .enter-rise {
+  .enter-rise,
+  [data-page] .enter-rise {
+    animation: none;
+  }
+  /* The authenticated web (spec 0044): every page, number, bar, line, dialog and row is at its end state. */
+  .ring-arc {
+    transition: none;
+  }
+  .live-dot::after {
+    animation: none;
+    opacity: 0;
+  }
+  .page-enter,
+  .num-tick,
+  .bar-grow,
+  .spark-in,
+  .dialog-in[open],
+  .row-in {
     animation: none;
   }
   /* Digits and checks appear in place; the PIN row neither jumps nor shakes. */

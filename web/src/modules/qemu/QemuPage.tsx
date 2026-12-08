@@ -10,12 +10,13 @@
  * Keys: `/` filters, `n` creates a machine and `u` reads again.
  */
 import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, CircleStop, Disc3, Download, Ellipsis, FilterX, HardDriveDownload, MonitorCog, MonitorOff, MonitorPlay, Play, Plus, RefreshCw, SearchX, Server, SquareTerminal, Trash2, UserCog } from "lucide-react";
 import { useApp } from "../../app/state.tsx";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { removal } from "../../components/operation/RemoveAction.tsx";
-import { PageHeader } from "../../components/shell/PageHeader.tsx";
+import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
@@ -23,6 +24,8 @@ import { Button } from "../../components/ui/button.tsx";
 import { CopyCommand } from "../../components/ui/copy.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
 import { DropdownMenu, Panel, PanelHeader } from "../../components/ui/misc.tsx";
+import { Distribution } from "../../components/viz/Distribution.tsx";
+import { MeterRow } from "../../components/viz/MeterRow.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { bytes } from "../../lib/format.ts";
@@ -56,6 +59,7 @@ export function QemuPage() {
   const query = (url.get("q") ?? "").trim().toLowerCase();
   const visible = useMemo(() => (query ? vms.filter((vm) => vm.name.toLowerCase().includes(query)) : vms), [vms, query]);
   const open = vms.find((vm) => vm.name === url.get("vm"));
+  const reserved = { cpus: vms.reduce((total, vm) => total + vm.cpus, 0), memory: vms.reduce((total, vm) => total + vm.memoryMiB, 0), disk: vms.reduce((total, vm) => total + vm.diskGiB, 0) };
   const state = (vm: QemuVm) => t(`vm.state.${vm.state}`);
 
   const run = (title: string, verb: string, name: string) => setAsk({ title: `${title}: ${name}`, request: { command: ["qemu", "vm", verb], args: [name] } });
@@ -82,12 +86,12 @@ export function QemuPage() {
       plan: (values) => ({ title: `${t("vm.a.provision")}: ${name}`, request: { command: ["qemu", "vm", "provision"], args: [name], options: values.options } }),
     });
   const actions = (vm: QemuVm) => [
-    vm.state === "running" ? { label: t("vm.a.stop"), onSelect: () => run(t("vm.a.stop"), "stop", vm.name) } : { label: t("vm.a.start.qemu"), onSelect: () => run(t("vm.a.start.qemu"), "start", vm.name) },
-    { label: t("vm.a.console"), onSelect: () => setConsoleOf(vm.name) },
-    { label: t("vm.a.provision"), onSelect: () => provision(vm.name) },
-    { label: t("vm.a.eject"), onSelect: () => run(t("vm.a.eject"), "eject", vm.name) },
-    { label: t("vm.a.remove.qemu"), onSelect: () => setAsk(removal(`${t("vm.a.remove.qemu")}: ${vm.name}`, { command: ["qemu", "vm", "remove"], args: [vm.name], options: { confirm: vm.name } }, t("vm.w.remove.qemu"))) },
-    { label: t("vm.a.removeDisk"), onSelect: () => setAsk(removal(`${t("vm.a.removeDisk")}: ${vm.name}`, { command: ["qemu", "vm", "remove"], args: [vm.name], options: { confirm: vm.name, "delete-disk": true } }, t("vm.w.removeDisk"))) },
+    vm.state === "running" ? { label: t("vm.a.stop"), icon: CircleStop, onSelect: () => run(t("vm.a.stop"), "stop", vm.name) } : { label: t("vm.a.start.qemu"), icon: Play, onSelect: () => run(t("vm.a.start.qemu"), "start", vm.name) },
+    { label: t("vm.a.console"), icon: SquareTerminal, onSelect: () => setConsoleOf(vm.name) },
+    { label: t("vm.a.provision"), icon: UserCog, onSelect: () => provision(vm.name) },
+    { label: t("vm.a.eject"), icon: Disc3, onSelect: () => run(t("vm.a.eject"), "eject", vm.name) },
+    { label: t("vm.a.remove.qemu"), icon: Trash2, onSelect: () => setAsk(removal(`${t("vm.a.remove.qemu")}: ${vm.name}`, { command: ["qemu", "vm", "remove"], args: [vm.name], options: { confirm: vm.name } }, t("vm.w.remove.qemu"))) },
+    { label: t("vm.a.removeDisk"), icon: Trash2, onSelect: () => setAsk(removal(`${t("vm.a.removeDisk")}: ${vm.name}`, { command: ["qemu", "vm", "remove"], args: [vm.name], options: { confirm: vm.name, "delete-disk": true } }, t("vm.w.removeDisk"))) },
   ];
 
   useEffect(() => {
@@ -104,7 +108,7 @@ export function QemuPage() {
     () => [
       { id: "name", header: t("vm.f.name"), accessorKey: "name" },
       { id: "state", header: t("vm.d.state"), accessorKey: "state", cell: (cell) => <StatusBadge tone={cell.row.original.state === "running" ? "ok" : "off"}>{state(cell.row.original)}</StatusBadge> },
-      { id: "cpus", header: t("vm.f.cpus"), accessorKey: "cpus", numeric: true },
+      { id: "cpus", header: t("vm.f.cpus"), accessorKey: "cpus", numeric: true, wide: true },
       { id: "memory", header: t("vm.f.memory"), accessorKey: "memoryMiB", numeric: true, cell: (cell) => bytes(cell.row.original.memoryMiB * MIB, language) },
       { id: "disk", header: t("vm.c.disk"), accessorKey: "diskGiB", numeric: true, wide: true, cell: (cell) => `${cell.row.original.diskGiB} GB` },
       { id: "phase", header: t("vm.d.phase"), accessorKey: "phase", wide: true, cell: (cell) => t(PHASES[cell.row.original.phase] ?? "vm.d.unknown") },
@@ -120,24 +124,35 @@ export function QemuPage() {
         description={t("sub.qemu")}
         actions={
           <>
-            <Button onClick={data.reload}>{t("mod.reload")}</Button>
+            <Button onClick={data.reload}>
+              <RefreshCw size={16} aria-hidden="true" />
+              {t("mod.reload")}
+            </Button>
             <DropdownMenu
               label={t("vm.c.hostActions")}
-              trigger={t("vm.c.host")}
+              trigger={
+                <>
+                  <Server size={16} aria-hidden="true" />
+                  {t("vm.c.host")}
+                  <ChevronDown size={14} aria-hidden="true" />
+                </>
+              }
               items={[
-                { label: t("vm.a.init"), onSelect: () => setAsk({ title: t("vm.a.init"), warning: t("vm.w.init.qemu"), request: { command: ["qemu", "init"] } }) },
-                { label: t("vm.a.isoFetch"), onSelect: () => setAsk({ title: t("vm.a.isoFetch"), request: { command: ["qemu", "iso", "fetch"], args: ["debian"] } }) },
+                { label: t("vm.a.init"), icon: MonitorCog, onSelect: () => setAsk({ title: t("vm.a.init"), warning: t("vm.w.init.qemu"), request: { command: ["qemu", "init"] } }) },
+                { label: t("vm.a.isoFetch"), icon: HardDriveDownload, onSelect: () => setAsk({ title: t("vm.a.isoFetch"), request: { command: ["qemu", "iso", "fetch"], args: ["debian"] } }) },
               ]}
             />
             <Button variant="primary" onClick={create}>
+              <Plus size={16} aria-hidden="true" />
               {t("vm.a.create")}
             </Button>
           </>
         }
       />
       <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<GridSkeleton columns={5} />} error={t("vm.c.error")} onRetry={data.reload}>
-        <Panel aria-labelledby="sv-vm-host">
-          <PanelHeader id="sv-vm-host" title={t("vm.c.host")}>
+        <div data-layout="fluid" className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
+        <Panel aria-labelledby="sv-vm-host" style={enter(1)} className="enter-rise">
+          <PanelHeader id="sv-vm-host" title={t("vm.c.host")} icon={Server}>
             {host ? <StatusBadge tone={host.ready ? "ok" : "warn"}>{t(host.ready ? "vm.c.ready" : "vm.c.notReady")}</StatusBadge> : null}
           </PanelHeader>
           <div className="flex flex-col gap-4 p-4">
@@ -146,12 +161,12 @@ export function QemuPage() {
                 rows={[
                   ["KVM", t(host.kvm ? "vm.c.available" : "vm.c.kvmMissing")],
                   [t("vm.d.missing"), host.missing.length ? <span className="font-mono text-sm">{host.missing.join(", ")}</span> : t("ts.none")],
-                  [t("vm.c.resources"), `${host.cpus} vCPUs · ${bytes(host.memoryMiB * MIB, language)} · ${host.diskGiB} GB`],
+                  [t("vm.c.resources"), `${host.cpus} vCPUs, ${bytes(host.memoryMiB * MIB, language)}, ${host.diskGiB} GB`],
                   [t("vm.c.isos"), data.data?.isos.ok ? data.data.isos.data.items.map((iso) => iso.name).join(", ") || t("ts.none") : undefined],
                 ]}
               />
             ) : (
-              <p className="text-ink-2">{t("vm.c.hostUnknown")}</p>
+              <p className="text-sm text-ink-2">{t("vm.c.hostUnknown")}</p>
             )}
             {host && !host.ready ? (
               <div className="flex flex-col gap-2">
@@ -161,7 +176,31 @@ export function QemuPage() {
             ) : null}
           </div>
         </Panel>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        {vms.length ? (
+          <Panel aria-labelledby="sv-vm-summary" style={enter(2)} className="enter-rise">
+            <PanelHeader id="sv-vm-summary" title={t("vm.c.summary")} icon={MonitorPlay} />
+            <div className="flex flex-col gap-5 p-4">
+              {/* How the machines below split by state: a count of the same rows. */}
+              <Distribution
+                label={t("vm.c.summary")}
+                parts={[
+                  { key: "running", label: t("vm.c.running"), value: vms.filter((vm) => vm.state === "running").length, tone: "ok" },
+                  { key: "stopped", label: t("vm.c.notRunning"), value: vms.filter((vm) => vm.state !== "running").length, tone: "off" },
+                ]}
+              />
+              {host ? (
+                <div className="grid gap-x-8 gap-y-4 3xl:grid-cols-3">
+                  {/* What the machines reserve, over what the host has: sums of the rows below. */}
+                  <MeterRow label={t("vm.f.cpus")} value={t("vm.c.ofHost", { used: reserved.cpus, total: host.cpus })} percent={host.cpus ? (reserved.cpus / host.cpus) * 100 : 0} />
+                  <MeterRow label={t("vm.f.memory")} value={t("vm.c.ofHost", { used: bytes(reserved.memory * MIB, language), total: bytes(host.memoryMiB * MIB, language) })} percent={host.memoryMiB ? (reserved.memory / host.memoryMiB) * 100 : 0} />
+                  <MeterRow label={t("vm.c.disk")} value={t("vm.c.ofHost", { used: `${reserved.disk} GB`, total: `${host.diskGiB} GB` })} percent={host.diskGiB ? (reserved.disk / host.diskGiB) * 100 : 0} />
+                </div>
+              ) : null}
+            </div>
+          </Panel>
+        ) : null}
+        </div>
+        <div style={enter(3)} className="enter-rise flex flex-col gap-5 lg:flex-row lg:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <FilterBar param="q" label={t("vm.c.filter")} placeholder={t("vm.c.filter")} aside={t("vm.c.count", { n: visible.length })} />
             {visible.length ? (
@@ -174,17 +213,22 @@ export function QemuPage() {
                 href={(vm) => url.href({ vm: vm.name })}
                 link="name"
                 actionsLabel={t("mod.actions")}
-                actions={(vm) => <DropdownMenu label={t("mod.actionsOf", { name: vm.name })} trigger="⋯" items={actions(vm)} />}
+                actions={(vm) => <DropdownMenu label={t("mod.actionsOf", { name: vm.name })} trigger={<Ellipsis size={16} aria-hidden="true" />} items={actions(vm)} />}
               />
             ) : (
               <EmptyNote
+                icon={vms.length ? SearchX : MonitorOff}
                 title={t(vms.length ? "vm.c.noMatch" : "vm.c.none")}
-                body={vms.length ? undefined : t("vm.c.noneBody")}
+                body={t(vms.length ? "vm.c.noMatchWhy" : "vm.c.noneBody")}
                 action={
                   vms.length ? (
-                    <Button onClick={() => url.set({ q: null })}>{t("mod.clearFilter")}</Button>
+                    <Button onClick={() => url.set({ q: null })}>
+                      <FilterX size={16} aria-hidden="true" />
+                      {t("mod.clearFilter")}
+                    </Button>
                   ) : (
                     <Button variant="primary" onClick={create}>
+                      <Plus size={16} aria-hidden="true" />
                       {t("vm.a.create")}
                     </Button>
                   )
@@ -206,7 +250,7 @@ export function QemuPage() {
                   [t("vm.d.isoAttached"), t(open.attached ? "vm.d.yes" : "vm.d.no")],
                   [t("vm.c.sshPort"), <span className="num">{open.port}</span>],
                   ["PID", open.pid === null ? undefined : <span className="num">{open.pid}</span>],
-                  [t("vm.c.remote"), open.remote ? `${open.remote.user} · ${open.remote.version} · ${open.remote.arch}` : undefined],
+                  [t("vm.c.remote"), open.remote ? `${open.remote.user}, ${open.remote.version}, ${open.remote.arch}` : undefined],
                 ]}
               />
             </DetailPanel>

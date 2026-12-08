@@ -4,10 +4,12 @@
  * pretending, where the module is complete today: the terminal. Docker with
  * its access off explains why and points at the Settings.
  */
+import { ArrowLeft, Compass, Lock, Settings, SquareTerminal } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { itemForPath, navItems } from "../../app/modules.ts";
 import { useApp } from "../../app/state.tsx";
 import { PageHeader } from "../../components/shell/PageHeader.tsx";
+import { EmptyState } from "../../components/state/EmptyState.tsx";
 import { buttonVariants } from "../../components/ui/button.tsx";
 import { Skeleton } from "../../components/ui/misc.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -30,9 +32,17 @@ export function ModulePage() {
     return (
       <>
         <PageHeader title={t("module.notFound")} />
-        <Link href="/" className={buttonVariants({ className: "self-start" })}>
-          {t("module.backHome")}
-        </Link>
+        <EmptyState
+          icon={Compass}
+          title={t("module.notFoundTitle")}
+          reason={t("module.notFoundWhy", { path })}
+          action={
+            <Link href="/" className={buttonVariants({ className: "no-underline" })}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              {t("module.backHome")}
+            </Link>
+          }
+        />
       </>
     );
   }
@@ -40,22 +50,29 @@ export function ModulePage() {
   return (
     <>
       <PageHeader title={t(item.labelKey)} description={item.subKey ? t(item.subKey) : undefined} />
-      <div className="flex max-w-prose flex-col items-start gap-3 border-t border-rule pt-6">
-        <p className="font-medium">{t(dockerOff ? "module.dockerOff" : "module.pending")}</p>
-        {dockerOff ? (
-          <>
-            <p className="text-ink-2">{t("module.dockerOffHint")}</p>
-            <Link href="/settings#acessos" className={buttonVariants({})}>
+      {dockerOff ? (
+        <EmptyState
+          icon={Lock}
+          title={t("module.dockerOff")}
+          reason={t("module.dockerOffHint")}
+          action={
+            <Link href="/settings#acessos" className={buttonVariants({ className: "no-underline" })}>
+              <Settings size={16} aria-hidden="true" />
               {t("module.openSettings")}
             </Link>
-          </>
-        ) : (
-          <p className="text-ink-2">
-            {t("module.pendingHint")}{" "}
-            <code className="font-mono text-sm text-ink">setupvibe tui --tab {item.id}</code>
-          </p>
-        )}
-      </div>
+          }
+        />
+      ) : (
+        <EmptyState
+          icon={SquareTerminal}
+          title={t("module.pending")}
+          reason={
+            <>
+              {t("module.pendingHint")} <code className="font-mono text-sm text-ink">setupvibe tui --tab {item.id}</code>
+            </>
+          }
+        />
+      )}
     </>
   );
 }

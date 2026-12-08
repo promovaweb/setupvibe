@@ -5,6 +5,7 @@
  * confirmed run, followed until it ends. The web has no path of its own.
  */
 import { useState } from "react";
+import { Play, Save } from "lucide-react";
 import { Button } from "../../components/ui/button.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
 import { Field, Select } from "../../components/ui/field.tsx";
@@ -61,9 +62,9 @@ export function EditionCard({ serviceEdition, defaultEdition }: { serviceEdition
 
   return (
     <div className="flex max-w-[26.25rem] flex-col gap-3">
-      <dl className="flex gap-3 text-sm">
+      <dl className="flex items-center gap-3 text-sm">
         <dt className="text-ink-2">{t("edition.service")}</dt>
-        <dd className="font-medium">{serviceEdition}</dd>
+        <dd className="rounded-full border border-rule bg-well px-2.5 py-0.5 font-mono text-sm font-medium">{serviceEdition}</dd>
       </dl>
       <Field label={t("edition.default")} help={t("edition.defaultHelp")}>
         {(field) => (
@@ -78,6 +79,7 @@ export function EditionCard({ serviceEdition, defaultEdition }: { serviceEdition
       </Field>
       <div className="flex flex-wrap items-center gap-4">
         <Button busy={busy && !plan} onClick={() => void ask()}>
+          <Save size={16} aria-hidden="true" />
           {t("edition.save")}
         </Button>
         {note ? (
@@ -96,6 +98,7 @@ export function EditionCard({ serviceEdition, defaultEdition }: { serviceEdition
                 {t("settings.cancel")}
               </Button>
               <Button variant="primary" busy={busy} onClick={() => void run()}>
+                <Play size={16} aria-hidden="true" />
                 {busy ? t("edition.running") : t("edition.run")}
               </Button>
             </>

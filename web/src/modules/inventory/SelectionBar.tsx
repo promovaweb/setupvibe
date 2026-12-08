@@ -6,6 +6,7 @@
  * dialog of the page.
  */
 import { useId } from "react";
+import { Download, RefreshCw, Trash2, X } from "lucide-react";
 import { Button } from "../../components/ui/button.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { InventoryItem } from "../../lib/types.ts";
@@ -19,6 +20,7 @@ interface SelectionBarProps {
 }
 
 const VARIANT = { install: "primary", update: "outline", remove: "danger" } as const;
+const ICON = { install: Download, update: RefreshCw, remove: Trash2 } as const;
 
 export function SelectionBar({ marked, onAction, onClear }: SelectionBarProps) {
   const { t } = useI18n();
@@ -26,12 +28,14 @@ export function SelectionBar({ marked, onAction, onClear }: SelectionBarProps) {
   const reach = VERBS.map((verb) => ({ verb, ids: marked.filter((item) => allows(verb, item)).map((item) => item.id) }));
   const off = reach.filter((entry) => !entry.ids.length);
   return (
-    <div role="region" aria-label={t("inv.selection")} className="flex flex-col gap-2 rounded-md border border-accent bg-paper px-3 py-2 motion-safe:transition-opacity motion-safe:duration-(--dur-short) motion-safe:starting:opacity-0">
+    <div role="region" aria-label={t("inv.selection")} className="row-in sticky top-[calc(var(--topbar)+0.5rem)] z-200 flex flex-col gap-2 rounded-lg border border-accent bg-raised px-3 py-2 shadow-overlay">
       <div className="flex flex-wrap items-center gap-2">
         <p role="status" className="mr-auto text-sm font-medium">
           {t(marked.length === 1 ? "batch.markedOne" : "batch.markedMany", { n: marked.length })}
         </p>
-        {reach.map(({ verb, ids }) => (
+        {reach.map(({ verb, ids }) => {
+          const Icon = ICON[verb];
+          return (
           <Button
             key={verb}
             variant={VARIANT[verb]}
@@ -40,19 +44,21 @@ export function SelectionBar({ marked, onAction, onClear }: SelectionBarProps) {
             className="disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => onAction(verb, ids)}
           >
+            <Icon size={16} aria-hidden="true" />
             {ids.length ? `${t(`btn.${verb}`)} (${ids.length})` : t(`btn.${verb}`)}
           </Button>
-        ))}
+          );
+        })}
         <Button variant="ghost" onClick={onClear}>
+          <X size={16} aria-hidden="true" />
           {t("batch.clear")}
         </Button>
       </div>
       {off.length ? (
-        <p className="text-xs text-ink-2">
-          {off.map(({ verb }, index) => (
-            <span key={verb}>
-              {index ? " · " : null}
-              <span id={`${id}-${verb}`}>{t(`batch.none.${verb}`)}</span>
+        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-ink-2">
+          {off.map(({ verb }) => (
+            <span key={verb} id={`${id}-${verb}`}>
+              {t(`batch.none.${verb}`)}
             </span>
           ))}
         </p>

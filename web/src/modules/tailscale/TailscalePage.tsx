@@ -11,16 +11,18 @@
  * `n` checks the network and `u` reads again.
  */
 import { useEffect, useMemo, useState } from "react";
+import { Download, Globe, HeartPulse, Laptop, LogIn, Network, Radar, RefreshCw, TriangleAlert, Unplug, Waypoints } from "lucide-react";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
-import { PageHeader } from "../../components/shell/PageHeader.tsx";
+import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote, RegionState, Titled } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { CopyCommand } from "../../components/ui/copy.tsx";
 import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
 import { QrCode } from "../../components/ui/qr.tsx";
+import { Distribution } from "../../components/viz/Distribution.tsx";
 import { useApp } from "../../app/state.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
@@ -101,10 +103,19 @@ export function TailscalePage() {
         description={t("sub.tailscale")}
         actions={
           <>
-            <Button onClick={reload}>{t("mod.reload")}</Button>
-            {status?.installed ? <Button onClick={() => setChecking((value) => value + 1)}>{t("ts.netcheck")}</Button> : null}
+            <Button onClick={reload}>
+              <RefreshCw size={16} aria-hidden="true" />
+              {t("mod.reload")}
+            </Button>
+            {status?.installed ? (
+              <Button onClick={() => setChecking((value) => value + 1)}>
+                <Radar size={16} aria-hidden="true" />
+                {t("ts.netcheck")}
+              </Button>
+            ) : null}
             {needsLogin && remote ? (
               <Button variant="primary" onClick={login}>
+                <LogIn size={16} aria-hidden="true" />
                 {t("ts.login")}
               </Button>
             ) : null}
@@ -121,10 +132,12 @@ export function TailscalePage() {
         empty={!!status && !status.installed}
         whenEmpty={
           <EmptyNote
+            icon={Unplug}
             title={t("ts.notInstalled")}
             body={t("ts.installBody")}
             action={
               <Button variant="primary" onClick={install}>
+                <Download size={16} aria-hidden="true" />
                 {t("btn.install")}
               </Button>
             }
@@ -133,7 +146,7 @@ export function TailscalePage() {
       >
         {loginUrl ? (
           <Panel aria-labelledby="sv-ts-login">
-            <PanelHeader id="sv-ts-login" title={t("ts.login")} />
+            <PanelHeader id="sv-ts-login" title={t("ts.login")} icon={LogIn} />
             <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start">
               <QrCode value={loginUrl} label={t("ts.qr")} className="size-44 shrink-0 rounded-sm" />
               <div className="flex min-w-0 flex-col gap-3">
@@ -145,16 +158,17 @@ export function TailscalePage() {
             </div>
           </Panel>
         ) : null}
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div data-layout="fluid" style={enter(1)} className="enter-rise grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
           <Panel aria-labelledby="sv-ts-self">
-            <PanelHeader id="sv-ts-self" title={t("ts.self")}>
+            <PanelHeader id="sv-ts-self" title={t("ts.self")} icon={Laptop}>
               <StatusBadge tone={status?.state === "Running" ? "ok" : "warn"}>{t(`ts.state.${status?.state || "NoState"}`)}</StatusBadge>
             </PanelHeader>
             <div className="p-4">
               <Facts
                 rows={[
                   [t("ts.state"), t(`ts.state.${status?.state || "NoState"}`)],
-                  [t("ts.name"), self ? `${self.name} · ${self.dnsName}` : undefined],
+                  [t("ts.name"), self?.name],
+                  ["DNS", self ? <span className="font-mono text-sm break-all">{self.dnsName}</span> : undefined],
                   [t("ts.ips"), self?.ips.join(", ")],
                   [t("ts.tailnet"), status?.tailnet?.name],
                   ["MagicDNS", status?.tailnet ? (status.tailnet.magicDNSEnabled ? status.tailnet.magicDNSSuffix : t("ts.no")) : undefined],
@@ -174,9 +188,9 @@ export function TailscalePage() {
               ) : null}
             </div>
           </Panel>
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-5">
             <Panel aria-labelledby="sv-ts-serve">
-              <PanelHeader id="sv-ts-serve" title={t("ts.c.services")} />
+              <PanelHeader id="sv-ts-serve" title={t("ts.c.services")} icon={Globe} />
               {status?.serve.length ? (
                 <ul className="flex flex-col gap-1 p-4">
                   {status.serve.map((line) => (
@@ -186,30 +200,46 @@ export function TailscalePage() {
                   ))}
                 </ul>
               ) : (
-                <p className="p-4 text-ink-2">{t("ts.noServe")}</p>
+                <p className="p-4 text-sm text-ink-2">{t("ts.noServe")}</p>
               )}
             </Panel>
             <Panel aria-labelledby="sv-ts-health">
-              <PanelHeader id="sv-ts-health" title={t("ts.c.health")} />
+              <PanelHeader id="sv-ts-health" title={t("ts.c.health")} icon={HeartPulse}>
+                <StatusBadge tone={status?.health.length ? "warn" : "ok"}>{status?.health.length ? t(status.health.length === 1 ? "ts.healthOne" : "ts.healthMany", { n: status.health.length }) : t("state.ok")}</StatusBadge>
+              </PanelHeader>
               {status?.health.length ? (
-                <ul className="flex flex-col gap-1 p-4">
+                <ul className="flex flex-col gap-2 p-4">
                   {status.health.map((line) => (
-                    <li key={line} className="break-words text-warn">
-                      {line}
+                    <li key={line} className="flex items-start gap-2 text-sm break-words">
+                      <TriangleAlert size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warn" />
+                      <span className="min-w-0">{line}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="p-4 text-ink-2">{t("ts.healthy")}</p>
+                <p className="p-4 text-sm text-ink-2">{t("ts.healthy")}</p>
               )}
             </Panel>
           </div>
         </div>
         {checking ? <NetcheckPanel turn={checking} /> : null}
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div style={enter(2)} className="enter-rise flex flex-col gap-5 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1">
-            <Titled title={t("ts.peers")}>
-              {peers.length ? <DataGrid label={t("ts.c.peers")} columns={columns} rows={peers} rowId={(peer) => peer.name} activeId={open?.name} href={(peer) => url.href({ peer: peer.name })} link="name" /> : <EmptyNote title={t("ts.noPeers")} />}
+            <Titled title={t("ts.peers")} icon={Waypoints}>
+              {peers.length ? (
+                <div className="rounded-lg border border-rule bg-raised p-4">
+                  {/* How the machines below are reached: a count of the same rows. */}
+                  <Distribution
+                    label={t("ts.peers")}
+                    parts={[
+                      { key: "direct", label: t("ts.direct"), value: peers.filter((peer) => peer.online && peer.curAddr).length, tone: "ok" },
+                      { key: "relay", label: t("ts.relay"), value: peers.filter((peer) => peer.online && !peer.curAddr).length, tone: "warn" },
+                      { key: "offline", label: t("ts.offline"), value: peers.filter((peer) => !peer.online).length, tone: "off" },
+                    ]}
+                  />
+                </div>
+              ) : null}
+              {peers.length ? <DataGrid label={t("ts.c.peers")} columns={columns} rows={peers} rowId={(peer) => peer.name} activeId={open?.name} href={(peer) => url.href({ peer: peer.name })} link="name" /> : <EmptyNote icon={Network} title={t("ts.noPeers")} body={t("ts.noPeersWhy")} />}
             </Titled>
           </div>
           {open ? (
@@ -222,7 +252,7 @@ export function TailscalePage() {
                   [t("ts.user"), open.user],
                   [t("ts.col.conn"), connection(open)],
                   [t("ts.c.address"), open.curAddr || undefined],
-                  [t("ts.traffic"), `↓ ${bytes(open.rxBytes, language)} · ↑ ${bytes(open.txBytes, language)}`],
+                  [t("ts.traffic"), `${bytes(open.rxBytes, language)} ${t("dash.down")}, ${bytes(open.txBytes, language)} ${t("dash.up")}`],
                   [t("ts.keyExpiry"), expiry(open.keyExpiry)],
                   [t("ts.tags"), open.tags.length ? open.tags.join(", ") : undefined],
                   [t("ts.exitNode"), open.exitNode ? t("ts.inUse") : open.exitNodeOption ? t("ts.offered") : undefined],

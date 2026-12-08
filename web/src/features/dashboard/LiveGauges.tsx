@@ -1,30 +1,65 @@
 /**
- * The four live figures of the machine (spec 0033, FR-007): CPU with the
- * load, memory with swap, the root disk and the network. The first reading
- * comes from `GET /stats/live`; every message of the `stats` topic replaces
- * it in place. Each figure is a number in tabular numerals with its label
- * and a thin meter: no icon tile, no trend nobody measured.
+ * The strip of live indicators of the machine (spec 0033, FR-007, redrawn
+ * by spec 0044): CPU with the load, memory with swap, the root disk and the
+ * network. The first reading comes from `GET /stats/live`; every message of
+ * the `stats` topic replaces it in place. Each indicator is a progress ring
+ * with its icon, the number in tabular numerals with its label, and the
+ * line of the readings this page received: it starts empty and grows one
+ * point per reading, so nothing shown was invented.
  *
  * States: skeleton until the first reading, an error line with a retry when
  * the reading fails, and the time of the last reading while the connection
  * is down.
  */
 import { useEffect, type ReactNode } from "react";
-import { ErrorNote, Meter, Skeleton } from "../../components/ui/misc.tsx";
+import { Activity, Cpu, HardDrive, MemoryStick, Network, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ErrorNote, Panel, PanelHeader, Skeleton, toneOf } from "../../components/ui/misc.tsx";
+import { Ring } from "../../components/viz/Ring.tsx";
+import { Sparkline } from "../../components/viz/Sparkline.tsx";
+import { lineOf, usePast } from "./usePast.ts";
+import { useSeries } from "../../components/viz/useSeries.ts";
 import { ApiError, api } from "../../lib/api.ts";
 import { bytes, clock, percent, rate } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { useConnection, useLive } from "../../lib/live.ts";
-import type { LiveStats } from "../../lib/types.ts";
+import type { DisksData, LiveStats } from "../../lib/types.ts";
 import { useResource } from "./useResource.ts";
 
-function Gauge({ label, figure, detail, meter }: { label: string; figure: ReactNode; detail: ReactNode; meter?: number }) {
+const cell = "flex min-w-0 flex-col gap-3 border-rule p-4 not-first:border-l max-lg:nth-[2n+1]:border-l-0 max-lg:nth-[n+3]:border-t max-sm:p-3 2xl:px-6";
+
+interface StatProps {
+  name: string;
+  icon: LucideIcon;
+  label: string;
+  figure: ReactNode;
+  detail: ReactNode;
+  /** 0 to 100: draws the ring. Without it the icon sits in a soft disc. */
+  share?: number;
+  series: readonly number[];
+  /** Top of the scale of the line. */
+  max?: number;
+}
+
+function Stat({ name, icon: Icon, label, figure, detail, share, series, max }: StatProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 border-rule p-4 not-first:border-l max-lg:nth-[2n+1]:border-l-0 max-lg:nth-[n+3]:border-t">
-      <p className="text-sm text-ink-2">{label}</p>
-      <p className="num text-3xl leading-tight font-semibold">{figure}</p>
-      {meter === undefined ? null : <Meter value={meter} label={label} />}
-      <p className="num text-sm text-ink-2">{detail}</p>
+    <div data-stat={name} className={cell}>
+      <div className="flex items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-2">
+        {share === undefined ? (
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+            <Icon size={20} aria-hidden="true" />
+          </span>
+        ) : (
+          <Ring value={share} label={label} tone={toneOf(share)}>
+            <Icon size={18} aria-hidden="true" />
+          </Ring>
+        )}
+        <div className="min-w-0">
+          <p className="text-sm text-ink-2">{label}</p>
+          <div className="num font-display text-3xl leading-tight font-bold max-sm:text-2xl">{figure}</div>
+          <p className="num text-xs text-pretty text-ink-2">{detail}</p>
+        </div>
+      </div>
+      <Sparkline values={series} max={max} className="text-accent" />
     </div>
   );
 }
@@ -38,7 +73,10 @@ const loadStats = () =>
     throw error;
   });
 
-export function LiveGauges({ headingId }: { headingId: string }) {
+const rootOf = (data: DisksData | undefined) => data?.disks.find((disk) => disk.mount === "/") ?? data?.disks[0];
+const memoryOf = (stats: LiveStats) => (stats.mem.total ? (stats.mem.used / stats.mem.total) * 100 : 0);
+
+export function LiveGauges({ headingId, className, style }: { headingId: string; className?: string; style?: React.CSSProperties }) {
   const { t, language } = useI18n();
   const first = useResource<LiveStats | undefined>(loadStats, []);
   const pushed = useLive<LiveStats>("stats");
@@ -51,67 +89,124 @@ export function LiveGauges({ headingId }: { headingId: string }) {
     const timer = setInterval(reloadUsage, DISKS_MS);
     return () => clearInterval(timer);
   }, [reloadUsage]);
-
   // Until the topic speaks, ask again every two seconds while no reading exists.
   useEffect(() => {
     if (stats || first.loading || first.failed) return;
     const timer = setTimeout(first.reload, 2000);
     return () => clearTimeout(timer);
   }, [stats, first.loading, first.failed, first.reload]);
+  // The lines of this page: the last six hours the service kept, ending at the reading of now; without a history, one point per reading received.
+  const cpuLine = lineOf(usePast("cpu"), useSeries(stats, (reading) => reading.cpu));
+  const memoryLine = lineOf(usePast(stats?.mem.total ? "mem_used" : undefined, stats?.mem.total), useSeries(stats, memoryOf));
+  const networkLine = useSeries(stats, (reading) => reading.net.reduce((sum, item) => sum + item.rx_per_sec + item.tx_per_sec, 0));
+  // The root disk moves slowly, so its line is the last six hours the service kept, with the readings of this page after them.
+  const root = rootOf(usage.data);
+  const diskPast = usePast(root?.size ? `disk_used:${root.mount}` : undefined, root?.size);
+  const diskNow = useSeries(usage.data, (reading) => rootOf(reading)?.percent);
+  const diskLine = lineOf(diskPast, diskNow);
 
-  if (!stats && first.failed) {
-    return (
-      <div role="region" aria-labelledby={headingId} aria-busy="false" className="p-4">
-        <ErrorNote message={t("dash.liveError")} retryLabel={t("app.retry")} onRetry={first.reload} />
-      </div>
-    );
-  }
-  if (!stats) {
-    return (
-      <div role="region" aria-labelledby={headingId} aria-busy="true" className="grid grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="flex flex-col gap-2 border-rule p-4 not-first:border-l max-lg:nth-[2n+1]:border-l-0 max-lg:nth-[n+3]:border-t">
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-9 w-24" />
-            <Skeleton className="h-4 w-28" />
-          </div>
-        ))}
-        <p className="sr-only">{t("dash.waiting")}</p>
-      </div>
-    );
-  }
-
-  const memory = stats.mem.total ? (stats.mem.used / stats.mem.total) * 100 : 0;
-  const root = usage.data?.disks.find((disk) => disk.mount === "/") ?? usage.data?.disks[0];
-  const net = stats.net.reduce((sum, item) => ({ rx: sum.rx + item.rx_per_sec, tx: sum.tx + item.tx_per_sec }), { rx: 0, tx: 0 });
   const stale = connection === "reconnecting" || connection === "disconnected";
+  const failed = !stats && first.failed;
   return (
-    <div role="region" aria-labelledby={headingId} aria-busy="false">
-      <div className="grid grid-cols-2 lg:grid-cols-4">
-        <Gauge label={t("dash.cpu")} figure={percent(stats.cpu)} meter={stats.cpu} detail={t("dash.load", { value: stats.load[0].toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })} />
-        <Gauge
-          label={t("dash.memory")}
-          figure={percent(memory)}
-          meter={memory}
-          detail={`${t("dash.diskUsed", { used: bytes(stats.mem.used, language), total: bytes(stats.mem.total, language) })}, ${t("dash.swap", { value: bytes(stats.swap.used, language) })}`}
-        />
-        <Gauge label={t("dash.disk")} figure={root ? percent(root.percent) : "—"} meter={root?.percent} detail={root ? t("dash.diskUsed", { used: bytes(root.used, language), total: bytes(root.size, language) }) : t(usage.failed ? "dash.diskError" : "dash.waiting")} />
-        <Gauge
-          label={t("dash.network")}
-          figure={
-            <span className="flex flex-col text-lg leading-snug sm:text-xl">
-              <span className="whitespace-nowrap">
-                <span>{rate(net.rx, language)}</span> <span className="text-sm font-normal text-ink-2">{t("dash.down")}</span>
-              </span>
-              <span className="whitespace-nowrap">
-                <span>{rate(net.tx, language)}</span> <span className="text-sm font-normal text-ink-2">{t("dash.up")}</span>
-              </span>
+    <Panel aria-labelledby={headingId} aria-busy={!stats && !failed} style={style} className={className}>
+      <PanelHeader id={headingId} title={t("dash.live")} icon={Activity}>
+        {stats && stale ? (
+          <p className="flex items-center gap-1.5 text-sm font-medium text-warn">
+            <TriangleAlert size={14} aria-hidden="true" />
+            {t("dash.stale", { time: clock(pushed?.at ?? stats.measured_at, language) })}
+          </p>
+        ) : null}
+      </PanelHeader>
+      {failed ? (
+        <div className="p-4">
+          <ErrorNote message={t("dash.liveError")} retryLabel={t("app.retry")} onRetry={first.reload} />
+        </div>
+      ) : !stats ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className={cell}>
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-14 rounded-full" />
+                <div className="flex flex-col gap-2">
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-8 w-24" />
+                </div>
+              </div>
+              <Skeleton className="h-8 w-full" />
+            </div>
+          ))}
+          <p className="sr-only">{t("dash.waiting")}</p>
+        </div>
+      ) : (
+        <Stats stats={stats} usage={usage.data} usageFailed={usage.failed} lines={{ cpu: cpuLine, memory: memoryLine, disk: diskLine, network: networkLine }} />
+      )}
+    </Panel>
+  );
+}
+
+function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: DisksData | undefined; usageFailed: boolean; lines: Record<"cpu" | "memory" | "disk" | "network", readonly number[]> }) {
+  const { t, language } = useI18n();
+  const memory = memoryOf(stats);
+  const root = rootOf(usage);
+  const net = stats.net.reduce((sum, item) => ({ rx: sum.rx + item.rx_per_sec, tx: sum.tx + item.tx_per_sec }), { rx: 0, tx: 0 });
+  return (
+    <div className="grid grid-cols-2 lg:grid-cols-4">
+      <Stat
+        name="cpu"
+        icon={Cpu}
+        label={t("dash.cpu")}
+        share={stats.cpu}
+        figure={<Tick value={percent(stats.cpu)} />}
+        detail={t("dash.load", { value: stats.load[0].toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+        series={lines.cpu}
+        max={100}
+      />
+      <Stat
+        name="memory"
+        icon={MemoryStick}
+        label={t("dash.memory")}
+        share={memory}
+        figure={<Tick value={percent(memory)} />}
+        detail={`${t("dash.diskUsed", { used: bytes(stats.mem.used, language), total: bytes(stats.mem.total, language) })}, ${t("dash.swap", { value: bytes(stats.swap.used, language) })}`}
+        series={lines.memory}
+        max={100}
+      />
+      <Stat
+        name="disk"
+        icon={HardDrive}
+        label={t("dash.disk")}
+        share={root?.percent ?? 0}
+        figure={root ? <Tick value={percent(root.percent)} /> : "—"}
+        detail={root ? t("dash.diskUsed", { used: bytes(root.used, language), total: bytes(root.size, language) }) : t(usageFailed ? "dash.diskError" : "dash.waiting")}
+        series={lines.disk}
+        max={100}
+      />
+      <Stat
+        name="network"
+        icon={Network}
+        label={t("dash.network")}
+        figure={
+          <span className="flex flex-col font-sans text-lg leading-snug font-semibold">
+            <span className="whitespace-nowrap">
+              <span>{rate(net.rx, language)}</span> <span className="text-sm font-normal text-ink-2">{t("dash.down")}</span>
             </span>
-          }
-          detail={stats.net.map((item) => item.name).join(", ")}
-        />
-      </div>
-      {stale ? <p className="border-t border-rule px-4 py-2 text-sm text-warn">{t("dash.stale", { time: clock(pushed?.at ?? stats.measured_at, language) })}</p> : null}
+            <span className="whitespace-nowrap">
+              <span>{rate(net.tx, language)}</span> <span className="text-sm font-normal text-ink-2">{t("dash.up")}</span>
+            </span>
+          </span>
+        }
+        detail={stats.net.map((item) => item.name).join(", ")}
+        series={lines.network}
+      />
     </div>
+  );
+}
+
+/** A figure that ticks once when its text changes. */
+function Tick({ value }: { value: string }) {
+  return (
+    <span key={value} className="num-tick inline-block">
+      {value}
+    </span>
   );
 }

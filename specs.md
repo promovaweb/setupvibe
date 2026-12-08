@@ -48,6 +48,7 @@
 | 41 | 0041-web-auth-alive | Complete | — |
 | 42 | 0042-inventory-easier | Complete | — |
 | 43 | 0043-service-help-web-fixes | Complete | — |
+| 44 | 0044-web-redesign-hallmark | Complete | — |
 
 ## Marcos
 

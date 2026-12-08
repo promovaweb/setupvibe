@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /qemu
 createdAt: 2026-12-06T21:00:00-03:00
-updatedAt: 2026-12-06T21:00:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, HostLine, FilterBar, VmGrid, VmDetail, VmActions, VmActionForm, DataGrid, DropdownMenu, StatusBadge, DetailPanel, Facts, CopyCommand, OperationDialog, RegionState, EmptyNote]
+components: [PageHeader, HostLine, FilterBar, VmGrid, VmDetail, VmActions, VmActionForm, DataGrid, DropdownMenu, StatusBadge, DetailPanel, Facts, CopyCommand, OperationDialog, RegionState, EmptyNote, Panel, Distribution, MeterRow, EmptyState, HeaderIcon]
 relatedFiles:
   - web/src/modules/qemu/QemuPage.tsx
   - web/src/modules/qemu/HostLine.tsx
@@ -28,6 +28,9 @@ trackedBy:
   - system: specsfy
     id: "0034"
     path: specs/in-progress/0034-web-interface-tui-parity-modules/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -46,12 +49,13 @@ A pessoa quer ver as VMs e agir sobre uma delas. A ação principal é Criar VM.
 
 ## Estrutura
 
-1. Cabeçalho: `PageHeader` "QEMU" com "Criar VM" (principal) e "Reler".
-2. Linha do host: KVM, ferramentas que faltam ou o comando `init`.
+1. Cabeçalho: `PageHeader` "QEMU" com "Criar VM" (principal, com ícone) e "Reler".
+2. Grade fluida de dois painéis: Host (KVM, ferramentas que faltam ou o comando `init`) e "Máquinas e reserva" (`Distribution` das VMs em execução e paradas e três barras, vCPUs, memória e disco reservados sobre o que o host tem).
 3. Filtro de texto.
-4. Tabela: nome, estado, vCPUs e memória, com o menu de ações da linha.
+4. Tabela: nome, estado, vCPUs e memória, com o menu de ações da linha, cada ação com ícone.
 5. Detalhe à direita: fase, vCPUs, memória, ISO, disco, PID e porta SSH.
 6. Ação com campos: painel lateral com os campos e o aviso da ação; "Revisar plano".
+7. Vazio: sem VM e filtro sem resultado usam `EmptyState`, com motivo e a ação ("Criar VM" ou "Limpar filtro").
 
 ## Estados
 
@@ -64,11 +68,11 @@ A pessoa quer ver as VMs e agir sobre uma delas. A ação principal é Criar VM.
 
 - Celular (390): a tabela rola de lado dentro da própria caixa, colunas secundárias somem, o detalhe abre como folha sobre a página. O menu de ações fica na última coluna, sempre visível.
 - Tablet (820): mesma disposição do celular com todas as colunas.
-- Desktop (1440): tabela e detalhe lado a lado.
+- Desktop (1366, 1920 e 2560): Host e "Máquinas e reserva" lado a lado a partir de 80rem (5fr e 7fr); tabela em largura total com o detalhe à direita.
 
 ## Movimento
 
-- Entrada: nenhuma.
+- Entrada: orquestrada, uma vez por tela: o cabeçalho e as seções sobem em sequência (`enter-rise`, passo em `--enter`), em até 500 ms; a troca de módulo usa `page-enter` (spec 0044, DEC-004).
 - Rolagem: nenhuma.
 - Hover e foco: fundo da linha e dos botões em 120 ms.
 - Movimento reduzido: o esqueleto fica parado e as barras mudam sem transição.
@@ -90,3 +94,4 @@ A pessoa quer ver as VMs e agir sobre uma delas. A ação principal é Criar VM.
 ## Notas
 
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

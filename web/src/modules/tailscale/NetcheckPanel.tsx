@@ -3,7 +3,9 @@
  * `GET /api/v1/tailscale/netcheck` when asked and shows each reading as yes
  * or no, the nearest relay and the latency per relay.
  */
+import { Radar } from "lucide-react";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
+import { MeterRow } from "../../components/viz/MeterRow.tsx";
 import { ErrorNote, Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
@@ -27,8 +29,8 @@ export function NetcheckPanel({ turn }: { turn: number }) {
   const data = useResource(api.netcheck, [turn]);
   const result = data.data;
   return (
-    <Panel aria-labelledby="sv-ts-netcheck" aria-busy={data.loading}>
-      <PanelHeader id="sv-ts-netcheck" title={t("ts.netcheckTitle")} />
+    <Panel aria-labelledby="sv-ts-netcheck" aria-busy={data.loading} className="row-in">
+      <PanelHeader id="sv-ts-netcheck" title={t("ts.netcheckTitle")} icon={Radar} />
       <div className="p-4">
         {data.loading ? (
           <div className="flex flex-col gap-2">
@@ -40,7 +42,7 @@ export function NetcheckPanel({ turn }: { turn: number }) {
           <ErrorNote message={t("ts.netcheckError")} retryLabel={t("app.retry")} onRetry={data.reload} />
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5">
+            <dl className="grid grid-cols-[max-content_1fr] items-center gap-x-6 gap-y-2 self-start">
               {READINGS.map((reading) => {
                 const yes = result[reading.key] === true;
                 return (
@@ -59,14 +61,12 @@ export function NetcheckPanel({ turn }: { turn: number }) {
                   <span className="text-ink-2">{t("ts.c.nearest")}</span> {result.preferred}
                 </p>
               ) : null}
-              <dl className="num grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
+              {/* The latency of each relay region as a bar over the slowest one: the same numbers, compared. */}
+              <div className="flex flex-col gap-3">
                 {result.latencies.map((entry) => (
-                  <div key={entry.region} className="contents">
-                    <dt className="font-mono text-sm">{entry.region}</dt>
-                    <dd>{Math.round(entry.ms)} ms</dd>
-                  </div>
+                  <MeterRow key={entry.region} bare tone="accent" label={entry.region} value={`${Math.round(entry.ms)} ms`} percent={(entry.ms / Math.max(1, ...result.latencies.map((item) => item.ms))) * 100} />
                 ))}
-              </dl>
+              </div>
             </div>
           </div>
         )}

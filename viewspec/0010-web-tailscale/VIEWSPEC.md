@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /tailscale
 createdAt: 2026-12-06T21:00:00-03:00
-updatedAt: 2026-12-06T21:00:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, SelfPanel, ServicesPanel, PeersGrid, PeerDetail, NetcheckPanel, LoginPanel, DataGrid, StatusBadge, Facts, OperationDialog, RegionState, EmptyNote]
+components: [PageHeader, SelfPanel, ServicesPanel, PeersGrid, PeerDetail, NetcheckPanel, LoginPanel, DataGrid, StatusBadge, Facts, OperationDialog, RegionState, EmptyNote, Panel, Distribution, MeterRow, HeaderIcon, EmptyState]
 relatedFiles:
   - web/src/modules/tailscale/TailscalePage.tsx
   - web/src/modules/tailscale/PeersGrid.tsx
@@ -26,6 +26,9 @@ trackedBy:
   - system: specsfy
     id: "0034"
     path: specs/in-progress/0034-web-interface-tui-parity-modules/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -44,12 +47,10 @@ A pessoa quer saber se a máquina está na tailnet, o que ela publica e quem mai
 
 ## Estrutura
 
-1. Cabeçalho: `PageHeader` "Tailscale" com "Testar rede" e "Reler".
-2. Esta máquina: estado com palavra e a lista de fatos (nome, DNS, IPs, tailnet, MagicDNS, versão, chave, exit node, tags, rotas, recursos).
-3. Avisos de saúde, quando houver.
-4. Serviços publicados com serve e Funnel.
-5. Tabela de máquinas: nome, sistema, IP, conexão e último contato; a linha abre o detalhe.
-6. Teste de rede: painel recolhível com as leituras e a latência por relay.
+1. Cabeçalho: `PageHeader` "Tailscale" com "Testar rede" e "Reler", com ícone.
+2. Grade fluida de painéis com ícone: Esta máquina (estado em pílula e a lista de fatos, com nome e DNS em linhas próprias), Avisos de saúde (contagem no selo e cada aviso com ícone) e Serviços publicados com serve e Funnel.
+3. Máquinas: `Distribution` das máquinas por conexão (direta, por relay, offline) sobre a tabela (nome, sistema, IP, conexão e último contato); a linha abre o detalhe.
+4. Teste de rede: painel com as leituras e a latência por relay em barras (`MeterRow`).
 
 ## Estados
 
@@ -62,11 +63,11 @@ A pessoa quer saber se a máquina está na tailnet, o que ela publica e quem mai
 
 - Celular (390): a tabela rola de lado dentro da própria caixa, colunas secundárias somem, o detalhe abre como folha sobre a página. Os fatos ficam em uma coluna.
 - Tablet (820): mesma disposição do celular com todas as colunas.
-- Desktop (1440): Esta máquina e Avisos acima, tabela de máquinas com o detalhe à direita.
+- Desktop (1366, 1920 e 2560): Esta máquina, Avisos e Serviços lado a lado conforme a largura; a tabela de máquinas ocupa a largura inteira, com o detalhe à direita.
 
 ## Movimento
 
-- Entrada: nenhuma.
+- Entrada: orquestrada, uma vez por tela: o cabeçalho e as seções sobem em sequência (`enter-rise`, passo em `--enter`), em até 500 ms; a troca de módulo usa `page-enter` (spec 0044, DEC-004).
 - Rolagem: nenhuma.
 - Hover e foco: fundo da linha e dos botões em 120 ms.
 - Movimento reduzido: o esqueleto fica parado e as barras mudam sem transição.
@@ -88,3 +89,4 @@ A pessoa quer saber se a máquina está na tailnet, o que ela publica e quem mai
 ## Notas
 
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

@@ -1,7 +1,13 @@
 /**
  * The table of every list of the web (spec 0034, FR-002 and NFR-003), on
- * `@tanstack/react-table`: sorting by column, selection with a checkbox per
+ * `@tanstack/react-table`: sorting by column, selection with a switch per
  * row and one for the visible rows, and the keyboard of a grid.
+ *
+ * Selection (spec 0044, FR-002): every on and off of the web is a Switch,
+ * the rows of a grid included. A switch has no partial state, so the one of
+ * the header is on only when every visible row is marked, and the counter
+ * beside it ("3 de 84") tells a partial selection. Turning it on marks the
+ * visible rows; turning it off clears them.
  *
  * Keyboard: the arrows move between rows, `Home` and `End` go to the ends,
  * `Enter` opens the row and the space bar marks it. One row at a time is in
@@ -17,7 +23,9 @@ import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type Col
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "../../lib/cn.ts";
+import { useI18n } from "../../lib/i18n.tsx";
 import { Skeleton } from "../ui/misc.tsx";
+import { Switch } from "../ui/switch.tsx";
 
 export type GridColumn<T> = ColumnDef<T, any> & {
   /** Right-aligned, tabular figures. */
@@ -29,7 +37,7 @@ export type GridColumn<T> = ColumnDef<T, any> & {
 export interface GridSelection {
   selected: ReadonlySet<string>;
   onChange(next: Set<string>): void;
-  /** Accessible name of the checkbox of a row. */
+  /** Accessible name of the switch of a row. */
   rowLabel(id: string): string;
   allLabel: string;
 }
@@ -54,9 +62,9 @@ interface DataGridProps<T> {
   className?: string;
 }
 
-const box = cn("size-4 shrink-0 cursor-pointer rounded-sm border border-muted accent-accent disabled:cursor-not-allowed disabled:opacity-55");
 
 export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link, selection, actions, actionsLabel, detail, className }: DataGridProps<T>) {
+  const { t } = useI18n();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [, navigate] = useLocation();
   const body = useRef<HTMLTableSectionElement>(null);
@@ -75,7 +83,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
   const ids = model.map((row) => row.id);
   const tabStop = focused && ids.includes(focused) ? focused : activeId && ids.includes(activeId) ? activeId : ids[0];
   const allMarked = !!selection && ids.length > 0 && ids.every((id) => selection.selected.has(id));
-  const someMarked = !!selection && ids.some((id) => selection.selected.has(id));
+  const markedCount = selection ? ids.filter((id) => selection.selected.has(id)).length : 0;
 
   const toggle = (id: string) => {
     if (!selection) return;
@@ -112,23 +120,20 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
 
   const count = columns.length + (selection ? 1 : 0) + (actions ? 1 : 0);
   return (
-    <div className={cn("relative max-w-full overflow-x-auto rounded-md border border-rule", className)}>
+    <div className={cn("relative max-w-full overflow-x-auto rounded-lg border border-rule bg-raised", className)}>
       <table role="grid" aria-label={label} aria-rowcount={ids.length + 1} className="w-full border-collapse text-left text-sm">
         <thead>
           {table.getHeaderGroups().map((group) => (
-            <tr key={group.id} className="border-b border-rule bg-paper-2">
+            <tr key={group.id} className="border-b border-rule bg-well">
               {selection ? (
-                <th scope="col" className="w-10 px-3 py-2 max-sm:px-1.5">
-                  <input
-                    type="checkbox"
-                    aria-label={selection.allLabel}
-                    className={box}
-                    checked={allMarked}
-                    ref={(element) => {
-                      if (element) element.indeterminate = someMarked && !allMarked;
-                    }}
-                    onChange={toggleAll}
-                  />
+                <th scope="col" className="w-10 px-3 py-2 font-normal max-sm:px-1.5 @max-4xl:px-2">
+                  <span className="flex items-center gap-2">
+                    <Switch size="sm" aria-label={selection.allLabel} checked={allMarked} onCheckedChange={toggleAll} disabled={ids.length === 0} />
+                    {/* Beside the switch only when the table has room for it (a container of 64rem or more): narrower, the columns keep the width and the count stays for a screen reader. */}
+                    <span data-selection-count="" className="num text-xs whitespace-nowrap text-ink-2 max-sm:sr-only @max-5xl:sr-only">
+                      {t("grid.count", { n: markedCount, m: ids.length })}
+                    </span>
+                  </span>
                 </th>
               ) : null}
               {group.headers.map((header) => {
@@ -140,7 +145,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                     key={header.id}
                     scope="col"
                     aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : header.column.getCanSort() ? "none" : undefined}
-                    className={cn("h-10 px-3 font-medium whitespace-nowrap text-ink-2 max-sm:px-1.5", column.numeric && "text-right", column.wide && "hidden sm:table-cell")}
+                    className={cn("h-10 px-3 font-medium whitespace-nowrap text-ink-2 max-sm:px-1.5 @max-4xl:px-2", column.numeric && "text-right", column.wide && "hidden sm:table-cell")}
                   >
                     {header.column.getCanSort() ? (
                       // 32 px tall inside the 40 px header: the control height of app UI, with no change to the row (Hallmark sweep of spec 0042).
@@ -155,7 +160,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                 );
               })}
               {actions ? (
-                <th scope="col" className="sticky right-0 w-12 border-l border-rule bg-paper-2 px-3">
+                <th scope="col" className="sticky right-0 w-12 border-l border-rule bg-well px-3">
                   <span className="sr-only">{actionsLabel}</span>
                 </th>
               ) : null}
@@ -183,25 +188,26 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                   navigate(href(row.original));
                 }}
                 className={cn(
-                  "border-b border-rule bg-paper outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) last:border-b-0 focus-visible:outline-focus",
-                  href && "cursor-pointer hover:bg-paper-2 active:bg-paper-3",
-                  active && "bg-paper-3 hover:bg-paper-3",
+                  "border-b border-rule bg-raised outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) last:border-b-0 focus-visible:outline-focus",
+                  href && "cursor-pointer hover:bg-well active:bg-paper-2",
+                  marked && !active && "bg-well",
+                  active && "bg-accent-soft hover:bg-accent-soft",
                   extra && "border-b-0",
                 )}
               >
                 {selection ? (
-                  <td className="w-10 px-3 max-sm:px-1.5">
-                    {/* The whole cell is the tap target: 40px tall, 44px under a coarse pointer (Hallmark sweep of spec 0042). */}
-                    <label className="-mx-3 flex min-h-10 cursor-pointer items-center px-3 pointer-coarse:min-h-11 max-sm:-mx-1.5 max-sm:px-1.5">
-                      <input type="checkbox" aria-label={selection.rowLabel(row.id)} className={box} checked={marked} onChange={() => toggle(row.id)} />
-                    </label>
+                  <td className="w-10 px-3 max-sm:px-1.5 @max-4xl:px-2">
+                    {/* The switch is 16px tall and its tap target 44px, through a pseudo-element: the row keeps its 40px. */}
+                    <span className="flex min-h-10 items-center">
+                      <Switch size="sm" aria-label={selection.rowLabel(row.id)} checked={marked} onCheckedChange={() => toggle(row.id)} />
+                    </span>
                   </td>
                 ) : null}
                 {row.getVisibleCells().map((cell) => {
                   const column = cell.column.columnDef as GridColumn<T>;
                   const content = flexRender(column.cell, cell.getContext());
                   return (
-                    <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle max-sm:px-1.5", column.numeric && "num text-right whitespace-nowrap", column.wide && "hidden sm:table-cell")}>
+                    <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle max-sm:px-1.5 @max-4xl:px-2", column.numeric && "num text-right whitespace-nowrap", column.wide && "hidden sm:table-cell")}>
                       {href && cell.column.id === link ? (
                         <Link href={href(row.original)} tabIndex={-1} className="font-medium text-ink no-underline hover:underline">
                           {content}
@@ -232,8 +238,8 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
 /** Outline of a table that is loading: the real number of columns over a few rows. */
 export function GridSkeleton({ columns, rows = 6 }: { columns: number; rows?: number }) {
   return (
-    <div aria-hidden="true" className="overflow-hidden rounded-md border border-rule">
-      <div className="h-10 border-b border-rule bg-paper-2" />
+    <div aria-hidden="true" className="overflow-hidden rounded-lg border border-rule bg-raised">
+      <div className="h-10 border-b border-rule bg-well" />
       {Array.from({ length: rows }, (_, row) => (
         <div key={row} className="flex h-10 items-center gap-4 border-b border-rule px-3 last:border-b-0">
           {Array.from({ length: columns }, (_, column) => (

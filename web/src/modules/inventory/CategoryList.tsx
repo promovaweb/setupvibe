@@ -49,7 +49,7 @@ export function CategoryList({ categories, current, narrow = false }: CategoryPr
   const entries = entriesOf(categories, t("inv.allCategories"));
   return (
     <>
-      <nav aria-label={t("inv.categories")} className={cn("hidden w-60 shrink-0 flex-col", narrow ? "2xl:flex" : "lg:flex")}>
+      <nav aria-label={t("inv.categories")} className={cn("sticky top-[calc(var(--topbar)+1rem)] hidden max-h-[calc(100dvh-var(--topbar)-2rem)] w-60 shrink-0 flex-col gap-0.5 overflow-y-auto rounded-lg border border-rule bg-raised p-2 3xl:w-72", narrow ? "2xl:flex" : "lg:flex")}>
         {entries.map((entry) => {
           const active = (current ?? "") === entry.id;
           return (
@@ -57,7 +57,7 @@ export function CategoryList({ categories, current, narrow = false }: CategoryPr
               key={entry.id}
               href={url.href({ category: entry.id, item: null })}
               aria-current={active ? "true" : undefined}
-              className={cn("flex flex-col gap-1.5 rounded-sm px-3 py-2 text-ink no-underline motion-safe:transition-colors motion-safe:duration-(--dur-micro) hover:bg-paper-2 active:bg-paper-3", active && "bg-paper-3 hover:bg-paper-3")}
+              className={cn("flex flex-col gap-1.5 rounded-md px-3 py-2 text-ink no-underline motion-safe:transition-colors motion-safe:duration-(--dur-micro) hover:bg-well active:bg-paper-2", active && "bg-accent-soft hover:bg-accent-soft")}
             >
               <span className="flex items-baseline justify-between gap-3 text-sm">
                 <span className={cn("min-w-0 break-words", active && "font-semibold")}>{entry.title}</span>

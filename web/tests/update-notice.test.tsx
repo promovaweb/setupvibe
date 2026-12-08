@@ -44,7 +44,7 @@ test("AC-004: o descarte guarda a versão no navegador e a faixa volta com outra
   const w = world({ system: { version: "2.0.0", update: update() } });
   const ui = mount("/", w);
   await ui.findByRole("heading", { name: "Painel" });
-  await ui.findByText("Conectado");
+  await ui.findByText("Ao vivo");
   expect(ui.queryByText("Nova versão 2.0.1 disponível")).toBeNull();
 
   w.system = { version: "2.0.0", update: update({ latest: "2.0.2", changelog: CHANGELOG.replace("2.0.1", "2.0.2") }) };
@@ -59,7 +59,7 @@ test("AC-004: o descarte guarda a versão no navegador e a faixa volta com outra
 test("AC-005: sem rede nada aparece, e antes do login nem o /system é lido", async () => {
   const ui = mount("/", world({ system: { version: "2.0.0", update: update({ updateAvailable: false, latest: null, changelog: null, source: "offline" }) } }));
   await ui.findByRole("heading", { name: "Painel" });
-  await ui.findByText("Conectado");
+  await ui.findByText("Ao vivo");
   expect(document.querySelector("[data-update-banner]")).toBeNull();
   reset();
 
@@ -89,7 +89,7 @@ test("AC-011: a volta do WebSocket com outra versão pede Recarregar e nada reca
     const w = world({ system: { version: "2.0.0", update: update({ updateAvailable: false, latest: "2.0.0" }) } });
     const ui = mount("/", w);
     await ui.findByRole("heading", { name: "Painel" });
-    await ui.findByText("Conectado");
+    await ui.findByText("Ao vivo");
     w.system = { version: "2.0.1", update: update({ current: "2.0.1", updateAvailable: false, latest: "2.0.1" }) };
     await reconnect(w);
     const region = await banner(ui, "A interface foi atualizada para 2.0.1");
@@ -108,9 +108,9 @@ test("AC-012: a releitura com a mesma versão não mostra faixa e a faixa de rec
   const w = world({ system: { version: "2.0.0", update: update({ updateAvailable: false, latest: "2.0.0" }) } });
   const ui = mount("/", w);
   await ui.findByRole("heading", { name: "Painel" });
-  await ui.findByText("Conectado");
+  await ui.findByText("Ao vivo");
   await reconnect(w);
-  await ui.findByText("Conectado");
+  await ui.findByText("Ao vivo");
   expect(document.querySelector("[data-update-banner]")).toBeNull();
 
   w.system = { version: "2.0.1", update: update({ current: "2.0.1", updateAvailable: false, latest: "2.0.1" }) };

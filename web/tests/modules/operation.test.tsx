@@ -15,8 +15,8 @@ test("AC-002: two marked items are installed through plan, confirmation, live pr
   w.ops.hold = true;
   const ui = mount("/inventory", w);
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
-  fireEvent.click(grid.getByRole("checkbox", { name: "Marcar docker" }));
-  fireEvent.click(grid.getByRole("checkbox", { name: "Marcar jq" }));
+  fireEvent.click(grid.getByRole("switch", { name: "Marcar docker" }));
+  fireEvent.click(grid.getByRole("switch", { name: "Marcar jq" }));
   const bar = within(ui.getByRole("region", { name: "Seleção" }));
   bar.getByText("2 marcados");
   fireEvent.click(bar.getByRole("button", { name: "Instalar (2)" }));
@@ -36,10 +36,10 @@ test("AC-002: two marked items are installed through plan, confirmation, live pr
   // Each step shows up as the service reports it, with its symbol and word.
   const socket = FakeSocket.last();
   act(() => socket.emit("operations", { id: "run-1", seq: 1, status: "running", event: { item: "docker", action: "install", status: "ok" } }));
-  const first = (await dialog.findByText("docker · install")).closest("li")!;
+  const first = (await dialog.findByText("docker: install")).closest("li")!;
   within(first).getByText("concluído");
   act(() => socket.emit("operations", { id: "run-1", seq: 2, status: "running", event: { item: "jq", action: "install", status: "skip" } }));
-  within((await dialog.findByText("jq · install")).closest("li")!).getByText("pulado");
+  within((await dialog.findByText("jq: install")).closest("li")!).getByText("pulado");
   expect(dialog.getByRole("meter", { name: "Progresso" }).getAttribute("aria-valuenow")).toBe("100");
 
   const before = callsTo(w, "GET", "/api/v1/inventory").length;

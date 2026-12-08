@@ -1,6 +1,39 @@
 [
  {
   "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen: the whole authenticated web in a fluid shell (dashboard, lists, detail, settings, operation dialog)",
+  "theme": "brand: SetupVibe (custom)",
+  "axes": "tinted-cool/geometric-sans/deep-cyan",
+  "hero": "none (app scope)",
+  "nav": "dark fixed sidebar with labelled groups and counters under a light top bar",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "entry": "/, /inventory, /inventory/:id, /users, /doctor, /logs, /tailscale, /machine, /about, /qemu, /docker, /settings",
+  "fingerprint": "dark sidebar, white cards on tinted paper to the window edge, a strip of live rings with the line of the last six hours, distribution bars drawn from the rows each screen lists, dashed empty states with reason and action",
+  "sections": [
+   "shell",
+   "live strip",
+   "history",
+   "next step",
+   "module states",
+   "module cards",
+   "lists with toggles",
+   "detail",
+   "operation rail",
+   "settings grid"
+  ],
+  "signature": "the strip of live indicators, each with the line of the readings it received",
+  "waived": [
+   "72"
+  ],
+  "prompt": "spec 0044: complete redesign of the authenticated web, fluid layout, toggles instead of checkboxes, life, charts, icons, motion; the Specsfy web panel as reference",
+  "date": "2026-12-07"
+ },
+ {
+  "mode": "redesign",
   "depth": "polish",
   "scope": "app",
   "shape": "app screen: inventory list and item screen in the shell",

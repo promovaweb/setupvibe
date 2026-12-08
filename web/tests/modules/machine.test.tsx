@@ -69,6 +69,7 @@ test("AC-018: About stays available while the live connection is down", async ()
   await ui.findByRole("heading", { level: 1, name: "Sobre" });
   await waitFor(() => expect(FakeSocket.instances.length).toBe(1));
   act(() => FakeSocket.last().drop(1006));
-  await ui.findByText("2.0.0-dev.50");
+  // The version also sits in the footer of the sidebar since spec 0044.
+  await within(ui.getByRole("region", { name: "Binário" })).findByText("2.0.0-dev.50");
   ui.getByRole("heading", { name: "Padrões" });
 });

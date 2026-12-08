@@ -15,11 +15,11 @@ interface ShortcutsDialogProps {
 
 function Keys({ rows }: { rows: ReadonlyArray<[string, string]> }) {
   return (
-    <dl className="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 gap-y-1">
+    <dl className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5">
       {rows.map(([key, action]) => (
         <div key={key} className="contents">
           <dt>
-            <kbd className="num text-sm font-medium">{key}</kbd>
+            <kbd className="num inline-flex h-6 min-w-6 items-center justify-center rounded-sm border border-rule bg-well px-1.5 text-xs font-medium">{key}</kbd>
           </dt>
           <dd className="text-ink-2">{action}</dd>
         </div>

@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /inventory/:id
 createdAt: 2026-12-07T12:00:00-03:00
-updatedAt: 2026-12-07T18:00:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, StatusBadge, MethodNote, ItemPlan, Button, EmptyNote, RegionState, Skeleton, OperationDialog, RemoveAction]
+components: [PageHeader, StatusBadge, MethodNote, ItemPlan, Button, EmptyNote, RegionState, Skeleton, OperationDialog, RemoveAction, Panel, EmptyState, HeaderIcon]
 relatedFiles:
   - web/src/modules/inventory/ItemPage.tsx
   - web/src/modules/inventory/ItemPlan.tsx
@@ -27,6 +27,9 @@ trackedBy:
   - system: specsfy
     id: "0042"
     path: specs/defined/0042-inventory-easier/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0042 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -52,6 +55,7 @@ A pessoa abre um item pela linha ("Ver detalhes"), pelo detalhe lateral ("Abrir 
    - "Como a SetupVibe instala": `MethodNote` com o nome do método em monoespaçada e a frase `method.<método>`.
    - "O que a instalação/atualização/remoção faz" (`ItemPlan`, presente quando há ação principal): dica de dry-run, botão sob demanda e a lista de passos (`plan.data.steps`) ou o comando (`plan.argv` / `commandLine`) quando `plan.preview` é falso.
 4. Coluna lateral de fatos (`20rem` à direita a partir de 60rem): "Versões e origem" com `Fixada` e `Instalada` lado a lado (hash de 40 hex encurtado para 7 com `title` completo), link externo do site (quando houver) e caminho de outra cópia (quando houver).
+5. Redesenho (spec 0044): os blocos são cartões `raised` com ícone no título; status e método ficam lado a lado a partir de 96rem; item desconhecido usa `EmptyState` com o motivo e "Voltar ao inventário".
 
 ## Estados
 
@@ -68,11 +72,11 @@ A pessoa abre um item pela linha ("Ver detalhes"), pelo detalhe lateral ("Abrir 
 
 - Celular (390): coluna única; ações do cabeçalho descem para baixo da linha de categoria, id e status; o cartão "Versões e origem" fica abaixo de `ItemPlan`; nenhuma rolagem horizontal.
 - Tablet (820): mesma disposição em coluna única até 60rem.
-- Desktop (1366 / 1440): grade de duas colunas (`minmax(0,1fr) 20rem`) com fatos fixos à direita.
+- Desktop (1366, 1920 e 2560): grade fluida de duas colunas, com os fatos à direita em 22rem (28rem a partir de 96rem e 34rem a partir de 120rem).
 
 ## Movimento
 
-- Entrada: nenhuma na página.
+- Entrada: orquestrada, uma vez por tela (`enter-rise`, spec 0044).
 - Plano pronto: fade de entrada com `motion-safe:transition-opacity motion-safe:duration-(--dur-short) motion-safe:starting:opacity-0`.
 - Hover e foco: transições dos botões e links.
 - Movimento reduzido: a opacidade do plano aparece imediatamente sem transição em `prefers-reduced-motion`.
@@ -95,3 +99,4 @@ A pessoa abre um item pela linha ("Ver detalhes"), pelo detalhe lateral ("Abrir 
 
 - Paridade com a TUI: Enter no Inventário abre o detalhe do item no lugar da lista com as mesmas seções (nome, id, status explicado, versões, método explicado, site, outra cópia e ações permitidas); Esc volta à lista com o mesmo item selecionado.
 - Sem rota nova no servidor (DEC-002 da spec 0042): o plano vem de `POST /api/v1/operations` com `dry_run: true` apenas por gesto da pessoa.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

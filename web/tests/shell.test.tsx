@@ -29,7 +29,7 @@ test.each([
   const banner = within(ui.getByRole("banner"));
   await banner.findByText("vps-01");
   banner.getByText(edition);
-  await banner.findByText("Conectado");
+  await banner.findByText("Ao vivo");
 });
 
 // SPECSFY: SPEC-0033 AC-007 US-003 FR-005 NFR-004
@@ -94,7 +94,8 @@ test("AC-009: theme and language start from the machine, change without a reload
   const nav = within(ui.getByRole("navigation", { name: "Modules" }));
   nav.getByRole("link", { name: /Inventory/ });
   nav.getByRole("link", { name: /Settings/ });
-  fireEvent.change(ui.getByLabelText("Theme"), { target: { value: "light" } });
+  // The theme is a group of three radios with an icon each (spec 0044, DEC-007).
+  fireEvent.click(within(ui.getByRole("radiogroup", { name: "Theme" })).getByRole("radio", { name: "Light" }));
   expect(document.documentElement.getAttribute("data-theme")).toBe("light");
   expect(localStorage.getItem("sv.lang")).toBe("en");
   expect(localStorage.getItem("sv.theme")).toBe("light");

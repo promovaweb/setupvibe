@@ -6,12 +6,18 @@
  * A reading the host does not have (no temperature sensor) says so in its
  * own place and the rest goes on.
  */
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
+import { Activity, ArrowDownUp, Cpu, Gauge, HardDrive, ListOrdered, MemoryStick, Network, Server, Thermometer, type LucideIcon } from "lucide-react";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { Facts } from "../../components/data/DetailPanel.tsx";
-import { PageHeader } from "../../components/shell/PageHeader.tsx";
+import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { RegionState, Titled } from "../../components/state/RegionState.tsx";
-import { Meter, Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
+import { Meter, Panel, PanelHeader, Skeleton, toneOf } from "../../components/ui/misc.tsx";
+import { Bars } from "../../components/viz/Bars.tsx";
+import { Ring } from "../../components/viz/Ring.tsx";
+import { Sparkline } from "../../components/viz/Sparkline.tsx";
+import { lineOf, usePast } from "../../features/dashboard/usePast.ts";
+import { useSeries } from "../../components/viz/useSeries.ts";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { bytes, percent, rate } from "../../lib/format.ts";
@@ -30,13 +36,27 @@ export function uptime(seconds: number): string {
 const decimal = (value: number, digits: number, language: Language) => value.toLocaleString(language, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const part = (used: number, total: number) => (total > 0 ? (used / total) * 100 : 0);
 
-function Reading({ label, figure, detail, meter }: { label: string; figure: string; detail?: string; meter?: number }) {
+/** One reading of the moment: a ring when it is a share, a soft disc with the icon when it is an amount. */
+function Reading({ label, figure, detail, meter, icon: Icon, children }: { label: string; figure: string; detail?: string; meter?: number; icon: LucideIcon; children?: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 p-4">
-      <p className="text-sm text-ink-2">{label}</p>
-      <p className="num text-2xl leading-tight font-semibold">{figure}</p>
-      {meter === undefined ? null : <Meter value={meter} label={label} />}
-      {detail ? <p className="num text-sm text-ink-2">{detail}</p> : null}
+    <div data-reading="" className="flex min-w-0 flex-col justify-between gap-3 border-rule p-4 not-first:border-l max-xl:nth-[2n+1]:border-l-0 max-xl:nth-[n+3]:border-t max-xl:last:col-span-2 max-sm:p-3">
+      <div className="flex min-w-0 items-start gap-3 max-sm:flex-col max-sm:gap-2">
+        {meter === undefined ? (
+          <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-well text-ink-2">
+            <Icon size={18} />
+          </span>
+        ) : (
+          <Ring value={meter} label={label} tone={toneOf(meter)}>
+            <Icon size={18} aria-hidden="true" />
+          </Ring>
+        )}
+        <div className="flex min-w-0 flex-col">
+          <p className="text-sm text-ink-2">{label}</p>
+          <p className="num font-display text-2xl leading-tight font-bold">{figure}</p>
+          {detail ? <p className="num text-sm text-ink-2">{detail}</p> : null}
+        </div>
+      </div>
+      {children}
     </div>
   );
 }
@@ -54,13 +74,28 @@ export function MachinePage() {
   const info = data.data?.info;
   const live = pushed?.data ?? data.data?.live ?? undefined;
   const temp = live?.temps?.length ? Math.max(...live.temps.map((entry) => entry.celsius)) : undefined;
+  // The lines under the readings: the last six hours the service kept, ending at the reading of now; the load has no history and draws the readings of this page.
+  const cpuLine = lineOf(usePast("cpu"), useSeries(live, (reading) => reading?.cpu));
+  const memLine = lineOf(usePast(live?.mem.total ? "mem_used" : undefined, live?.mem.total), useSeries(live, (reading) => (reading ? part(reading.mem.used, reading.mem.total) : undefined)));
+  const loadLine = useSeries(live, (reading) => reading?.load[0]);
 
   const storage = useMemo<GridColumn<Disk>[]>(
     () => [
       { id: "mount", header: t("mc.c.mount"), accessorKey: "mount", cell: (cell) => <span className="font-mono text-sm">{cell.row.original.mount}</span> },
       { id: "size", header: t("mc.c.size"), accessorKey: "sizeKb", numeric: true, wide: true, cell: (cell) => bytes(cell.row.original.sizeKb * 1024, language) },
       { id: "free", header: t("mc.c.free"), accessorKey: "availKb", numeric: true, cell: (cell) => bytes(cell.row.original.availKb * 1024, language) },
-      { id: "used", header: t("mc.c.used"), accessorKey: "percent", numeric: true, cell: (cell) => percent(cell.row.original.percent) },
+      {
+        id: "used",
+        header: t("mc.c.used"),
+        accessorKey: "percent",
+        numeric: true,
+        cell: (cell) => (
+          <span className="flex items-center justify-end gap-3">
+            <Meter value={cell.row.original.percent} label={t("mc.c.usedOf", { mount: cell.row.original.mount })} tone={toneOf(cell.row.original.percent)} className="hidden w-24 sm:block 2xl:w-40" />
+            <span className="w-10 text-right">{percent(cell.row.original.percent)}</span>
+          </span>
+        ),
+      },
     ],
     [t, language],
   );
@@ -102,15 +137,35 @@ export function MachinePage() {
     <>
       <PageHeader title={t("tab.machine")} description={t("sub.machine")} />
       <RegionState loading={data.loading} failed={data.failed} ready={!!info} skeleton={<GridSkeleton columns={4} />} error={t("mc.error")} onRetry={data.reload}>
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Panel aria-labelledby="sv-mc-system">
-            <PanelHeader id="sv-mc-system" title={t("mc.system")} />
+        <div data-layout="fluid" className="grid gap-5 xl:grid-cols-12 xl:items-start">
+          <Panel aria-labelledby="sv-mc-now" style={enter(1)} className="enter-rise xl:col-span-12">
+            <PanelHeader id="sv-mc-now" title={t("mc.c.now")} icon={Activity} />
+            {live ? (
+              <div className="grid grid-cols-2 xl:grid-cols-5">
+                <Reading icon={Cpu} label={t("mc.cpu")} figure={percent(live.cpu)} meter={live.cpu}>
+                  <Sparkline values={cpuLine} max={100} className="text-accent" />
+                </Reading>
+                <Reading icon={Gauge} label={t("mc.load")} figure={decimal(live.load[0], 2, language)} detail={t("mc.c.loadRest", { five: decimal(live.load[1], 2, language), fifteen: decimal(live.load[2], 2, language) })}>
+                  <Sparkline values={loadLine} className="text-accent" />
+                </Reading>
+                <Reading icon={MemoryStick} label={t("mc.memory")} figure={bytes(live.mem.used, language)} detail={t("mc.c.of", { total: bytes(live.mem.total, language) })} meter={part(live.mem.used, live.mem.total)}>
+                  <Sparkline values={memLine} max={100} className="text-accent" />
+                </Reading>
+                <Reading icon={ArrowDownUp} label={t("mc.swap")} figure={bytes(live.swap.used, language)} detail={t("mc.c.of", { total: bytes(live.swap.total, language) })} meter={part(live.swap.used, live.swap.total)} />
+                <Reading icon={Thermometer} label={t("mc.c.temp")} figure={temp === undefined ? "—" : `${Math.round(temp)} °C`} detail={temp === undefined ? t("mc.noTemp") : undefined} />
+              </div>
+            ) : (
+              waiting
+            )}
+          </Panel>
+          <Panel aria-labelledby="sv-mc-system" style={enter(2)} className="enter-rise xl:col-span-5 3xl:col-span-4">
+            <PanelHeader id="sv-mc-system" title={t("mc.system")} icon={Server} />
             <div className="p-4">
               <Facts
                 rows={[
                   [t("mc.host"), info?.hostname],
                   [t("mc.kernel"), info?.kernel],
-                  [t("mc.c.arch"), info ? `${info.platform} · ${info.arch}` : undefined],
+                  [t("mc.c.arch"), info ? `${info.platform} ${info.arch}` : undefined],
                   [t("mc.cpu"), info?.cpuModel],
                   [t("mc.c.cores"), info?.cores],
                   [t("mc.memory"), info ? bytes(info.memTotal, language) : undefined],
@@ -123,61 +178,40 @@ export function MachinePage() {
               />
             </div>
           </Panel>
-          <div className="flex min-w-0 flex-col gap-6">
-            <Panel aria-labelledby="sv-mc-now">
-              <PanelHeader id="sv-mc-now" title={t("mc.c.now")} />
-              {live ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
-                  <Reading label={t("mc.cpu")} figure={percent(live.cpu)} meter={live.cpu} />
-                  <Reading label={t("mc.load")} figure={decimal(live.load[0], 2, language)} detail={t("mc.c.loadRest", { five: decimal(live.load[1], 2, language), fifteen: decimal(live.load[2], 2, language) })} />
-                  <Reading label={t("mc.c.temp")} figure={temp === undefined ? "—" : `${Math.round(temp)} °C`} detail={temp === undefined ? t("mc.noTemp") : undefined} />
-                  <Reading label={t("mc.memory")} figure={bytes(live.mem.used, language)} detail={t("mc.c.of", { total: bytes(live.mem.total, language) })} meter={part(live.mem.used, live.mem.total)} />
-                  <Reading label={t("mc.swap")} figure={bytes(live.swap.used, language)} detail={t("mc.c.of", { total: bytes(live.swap.total, language) })} meter={part(live.swap.used, live.swap.total)} />
-                </div>
-              ) : (
-                waiting
-              )}
-            </Panel>
-            <Panel aria-labelledby="sv-mc-cores">
-              <PanelHeader id="sv-mc-cores" title={t("mc.c.coresTitle")} />
+          <div className="flex min-w-0 flex-col gap-5 xl:col-span-7 3xl:col-span-8">
+            <Panel aria-labelledby="sv-mc-cores" style={enter(3)} className="enter-rise">
+              <PanelHeader id="sv-mc-cores" title={t("mc.c.coresTitle")} icon={Cpu} />
               {live?.per_core?.length ? (
-                <ul className="grid grid-cols-2 gap-x-6 gap-y-3 p-4 sm:grid-cols-4">
-                  {live.per_core.map((value, index) => (
-                    <li key={index} className="flex flex-col gap-1">
-                      <span className="num flex justify-between text-sm">
-                        <span className="text-ink-2">{index + 1}</span>
-                        <span>{percent(value)}</span>
-                      </span>
-                      <Meter value={value} label={t("mc.c.core", { n: index + 1 })} />
-                    </li>
-                  ))}
-                </ul>
+                <div className="overflow-x-auto p-4">
+                  {/* The use of each core, side by side: the number over the bar is the percent, the one under it is the core. */}
+                  <Bars chart="cores" className="min-w-max sm:min-w-0" items={live.per_core.map((value, index) => ({ label: t("mc.c.core", { n: index + 1 }), tick: String(index + 1), value }))} />
+                </div>
               ) : live ? (
-                <p className="p-4 text-ink-2">{t("mc.noCores")}</p>
+                <p className="p-4 text-sm text-ink-2">{t("mc.noCores")}</p>
               ) : (
                 waiting
               )}
             </Panel>
-          </div>
-        </div>
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-6">
-            <Titled title={t("mc.c.storage")}>
+            <Titled title={t("mc.c.storage")} icon={HardDrive}>
               <DataGrid label={t("mc.c.storage")} columns={storage} rows={info?.disks ?? []} rowId={(disk) => disk.mount} />
             </Titled>
+          </div>
+        </div>
+        <div style={enter(4)} className="enter-rise grid items-start gap-5 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-5">
             {live?.net.length ? (
-              <Titled title={t("mc.network")}>
+              <Titled title={t("mc.network")} icon={Network}>
                 <DataGrid label={t("mc.network")} columns={network} rows={live.net} rowId={(entry) => entry.name} />
               </Titled>
             ) : null}
             {live?.disks.length ? (
-              <Titled title={t("mc.disks")}>
+              <Titled title={t("mc.disks")} icon={ArrowDownUp}>
                 <DataGrid label={t("mc.disks")} columns={io} rows={live.disks} rowId={(entry) => entry.name} />
               </Titled>
             ) : null}
           </div>
           {live?.processes?.length ? (
-            <Titled title={t("mc.processes")}>
+            <Titled title={t("mc.processes")} icon={ListOrdered}>
               <DataGrid label={t("mc.processes")} columns={processes} rows={live.processes} rowId={(entry) => String(entry.pid)} />
             </Titled>
           ) : null}

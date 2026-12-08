@@ -5,8 +5,11 @@
  * action here, as in the TUI.
  */
 import type { ReactNode } from "react";
+import { Box, Database, Layers, Network, Package, type LucideIcon } from "lucide-react";
 import type { GridColumn } from "../../components/data/DataGrid.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
+import { Meter, toneOf } from "../../components/ui/misc.tsx";
+import type { Part } from "../../components/viz/Distribution.tsx";
 import { api } from "../../lib/api.ts";
 import { bytes, dateTime } from "../../lib/format.ts";
 import type { Language } from "../../lib/i18n.tsx";
@@ -19,7 +22,14 @@ export const isTab = (value: string | null): value is Tab => TABS.includes(value
 export type Verb = "start" | "stop" | "restart" | "remove";
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
+/** What the rows of a collection add up to: shares for the bar and totals in text. Only sums and counts of the rows listed. */
+export interface Summary {
+  parts: Part[];
+  figures: Array<[label: string, value: string]>;
+}
 export interface Collection<T> {
+  icon: LucideIcon;
+  summary?(rows: T[], t: Translate, language: Language): Summary;
   load(): Promise<T[]>;
   /** Kind in the command: `docker <kind> <verb> <id>`. */
   kind?: "container" | "image" | "volume" | "network";
@@ -66,7 +76,20 @@ const ports = (container: DockerContainer) =>
     .map((port) => `${port.public === null ? "" : `${port.public}→`}${port.private}/${port.type}`)
     .join(", ");
 
+const sum = (values: Array<number | null | undefined>) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
 const containers: Collection<DockerContainer> = {
+  icon: Box,
+  summary: (rows, t, language) => ({
+    parts: [
+      { key: "running", label: t("dk.s.running"), value: rows.filter((row) => row.state === "running").length, tone: "ok" },
+      { key: "exited", label: t("dk.s.exited"), value: rows.filter((row) => row.state === "exited").length, tone: "off" },
+      { key: "other", label: t("dk.s.other"), value: rows.filter((row) => row.state !== "running" && row.state !== "exited").length, tone: "warn" },
+    ],
+    figures: [
+      [t("dk.s.cpu"), `${sum(rows.map((row) => row.cpu_percent)).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`],
+      [t("dk.s.memory"), bytes(sum(rows.map((row) => row.mem_bytes)), language)],
+    ],
+  }),
   load: api.dockerContainers,
   kind: "container",
   id: (row) => row.id,
@@ -79,42 +102,66 @@ const containers: Collection<DockerContainer> = {
     { id: "state", header: t("dk.c.state"), accessorKey: "state", cell: (cell) => <StatusBadge tone={cell.row.original.state === "running" ? "ok" : cell.row.original.state === "exited" ? "off" : "warn"}>{cell.row.original.state}</StatusBadge> },
     { id: "status", header: t("dk.c.status"), accessorKey: "status", wide: true, cell: (cell) => <span className="whitespace-nowrap">{cell.row.original.status}</span> },
     { id: "ports", header: t("dk.c.ports"), accessorFn: ports, wide: true, cell: (cell) => fewPorts(cell.row.original) },
-    { id: "cpu", header: "CPU", accessorKey: "cpu_percent", numeric: true, cell: (cell) => (cell.row.original.cpu_percent === null ? "—" : `${cell.row.original.cpu_percent.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`) },
-    { id: "memory", header: t("dk.c.memory"), accessorKey: "mem_bytes", numeric: true, cell: (cell) => (cell.row.original.mem_bytes === null ? "—" : bytes(cell.row.original.mem_bytes, language)) },
-    { id: "created", header: t("dk.c.created"), accessorKey: "created", cell: (cell) => dash(dateTime(cell.row.original.created ?? undefined, language)) },
+    {
+      id: "cpu",
+      header: "CPU",
+      accessorKey: "cpu_percent",
+      numeric: true,
+      cell: (cell) =>
+        cell.row.original.cpu_percent === null ? (
+          "—"
+        ) : (
+          <span className="flex items-center justify-end gap-2">
+            <Meter value={cell.row.original.cpu_percent} label={t("dk.s.cpuOf", { name: cell.row.original.name })} tone={toneOf(cell.row.original.cpu_percent)} className="hidden w-14 2xl:block" />
+            <span>{`${cell.row.original.cpu_percent.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`}</span>
+          </span>
+        ),
+    },
+    { id: "memory", header: t("dk.c.memory"), accessorKey: "mem_bytes", numeric: true, wide: true, cell: (cell) => (cell.row.original.mem_bytes === null ? "—" : bytes(cell.row.original.mem_bytes, language)) },
+    { id: "created", header: t("dk.c.created"), accessorKey: "created", wide: true, cell: (cell) => dash(dateTime(cell.row.original.created ?? undefined, language)) },
   ],
 };
 
 const services: Collection<DockerService> = {
+  icon: Layers,
   load: api.dockerServices,
   id: (row) => row.id,
   name: (row) => row.name,
   verbs: () => [],
   columns: (t) => [
-    { id: "id", header: "ID", accessorKey: "id", cell: (cell) => mono(cell.row.original.id.slice(0, 12)) },
+    { id: "id", header: "ID", accessorKey: "id", wide: true, cell: (cell) => mono(cell.row.original.id.slice(0, 12)) },
     { id: "name", header: t("dk.c.name"), accessorKey: "name" },
-    { id: "mode", header: t("dk.c.mode"), accessorKey: "mode", cell: (cell) => dash(cell.row.original.mode) },
+    { id: "mode", header: t("dk.c.mode"), accessorKey: "mode", wide: true, cell: (cell) => dash(cell.row.original.mode) },
     { id: "replicas", header: t("dk.c.replicas"), accessorKey: "replicas", numeric: true, cell: (cell) => dash(cell.row.original.replicas) },
     { id: "image", header: t("dk.c.image"), accessorKey: "image", cell: (cell) => image(cell.row.original.image) },
   ],
 };
 
 const networks: Collection<DockerNetwork> = {
+  icon: Network,
   load: api.dockerNetworks,
   kind: "network",
   id: (row) => row.id,
   name: (row) => row.name,
   verbs: () => ["remove"],
   columns: (t) => [
-    { id: "id", header: "ID", accessorKey: "id", cell: (cell) => mono(cell.row.original.id.slice(0, 12)) },
+    { id: "id", header: "ID", accessorKey: "id", wide: true, cell: (cell) => mono(cell.row.original.id.slice(0, 12)) },
     { id: "name", header: t("dk.c.name"), accessorKey: "name" },
     { id: "driver", header: "Driver", accessorKey: "driver", cell: (cell) => dash(cell.row.original.driver) },
-    { id: "scope", header: t("dk.c.scope"), accessorKey: "scope", cell: (cell) => dash(cell.row.original.scope) },
+    { id: "scope", header: t("dk.c.scope"), accessorKey: "scope", wide: true, cell: (cell) => dash(cell.row.original.scope) },
     { id: "containers", header: t("dk.containers"), accessorKey: "containers", numeric: true },
   ],
 };
 
 const volumes: Collection<DockerVolume> = {
+  icon: Database,
+  summary: (rows, t, language) => ({
+    parts: [
+      { key: "measured", label: t("dk.s.measured"), value: rows.filter((row) => row.size_bytes !== null).length, tone: "accent" },
+      { key: "pending", label: t("dk.s.unmeasured"), value: rows.filter((row) => row.size_bytes === null).length, tone: "off" },
+    ],
+    figures: [[t("dk.s.size"), bytes(sum(rows.map((row) => row.size_bytes)), language)]],
+  }),
   load: api.dockerVolumes,
   kind: "volume",
   id: (row) => row.name,
@@ -122,24 +169,32 @@ const volumes: Collection<DockerVolume> = {
   verbs: () => ["remove"],
   columns: (t, language) => [
     { id: "name", header: t("dk.c.name"), accessorKey: "name", cell: (cell) => clip(cell.row.original.name, "max-w-[28ch]") },
-    { id: "driver", header: "Driver", accessorKey: "driver", cell: (cell) => dash(cell.row.original.driver) },
-    { id: "mountpoint", header: t("dk.c.mountpoint"), accessorKey: "mountpoint", cell: (cell) => clip(cell.row.original.mountpoint) },
+    { id: "driver", header: "Driver", accessorKey: "driver", wide: true, cell: (cell) => dash(cell.row.original.driver) },
+    { id: "mountpoint", header: t("dk.c.mountpoint"), accessorKey: "mountpoint", wide: true, cell: (cell) => clip(cell.row.original.mountpoint) },
     { id: "size", header: t("dk.c.size"), accessorKey: "size_bytes", numeric: true, cell: (cell) => (cell.row.original.size_bytes === null ? t("dk.measuring") : bytes(cell.row.original.size_bytes, language)) },
-    { id: "measured", header: t("dk.c.measured"), accessorKey: "size_measured_at", cell: (cell) => dash(dateTime(cell.row.original.size_measured_at ?? undefined, language)) },
+    { id: "measured", header: t("dk.c.measured"), accessorKey: "size_measured_at", wide: true, cell: (cell) => dash(dateTime(cell.row.original.size_measured_at ?? undefined, language)) },
   ],
 };
 
 const images: Collection<DockerImage> = {
+  icon: Package,
+  summary: (rows, t, language) => ({
+    parts: [
+      { key: "used", label: t("dk.s.used"), value: rows.filter((row) => row.in_use > 0).length, tone: "ok" },
+      { key: "unused", label: t("dk.s.unused"), value: rows.filter((row) => !(row.in_use > 0)).length, tone: "off" },
+    ],
+    figures: [[t("dk.s.size"), bytes(sum(rows.map((row) => row.size_bytes)), language)]],
+  }),
   load: api.dockerImages,
   kind: "image",
   id: (row) => row.id,
   name: (row) => row.tags[0] ?? row.id.replace(/^sha256:/, "").slice(0, 12),
   verbs: () => ["remove"],
   columns: (t, language) => [
-    { id: "id", header: "ID", accessorKey: "id", cell: (cell) => mono(cell.row.original.id.replace(/^sha256:/, "").slice(0, 12)) },
+    { id: "id", header: "ID", accessorKey: "id", wide: true, cell: (cell) => mono(cell.row.original.id.replace(/^sha256:/, "").slice(0, 12)) },
     { id: "tags", header: "Tags", accessorFn: (row) => row.tags.join(", "), cell: (cell) => mono(dash(cell.row.original.tags.join(", "))) },
     { id: "size", header: t("dk.c.size"), accessorKey: "size_bytes", numeric: true, cell: (cell) => bytes(cell.row.original.size_bytes, language) },
-    { id: "created", header: t("dk.c.created"), accessorKey: "created", cell: (cell) => dash(dateTime(cell.row.original.created ?? undefined, language)) },
+    { id: "created", header: t("dk.c.created"), accessorKey: "created", wide: true, cell: (cell) => dash(dateTime(cell.row.original.created ?? undefined, language)) },
     { id: "inUse", header: t("dk.c.inUse"), accessorKey: "in_use", numeric: true },
   ],
 };

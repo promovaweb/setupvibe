@@ -316,6 +316,91 @@ Então vê o estado de erro com causa compreensível
 E encontra uma ação para tentar novamente
 ```
 
+## Web autenticada
+
+Estas regras valem para toda tela depois do login (spec 0044). O Luiz pediu
+o redesenho em 07/12/2026 e apontou o painel web do Specsfy como referência
+de estrutura e acabamento. A marca, as cores, os tokens e os módulos são os
+do SetupVibe.
+
+### Layout fluido (padrão)
+
+- O conteúdo ocupa toda a largura entre a barra lateral e a borda da janela,
+  de 1366 a 2560 px. Nenhuma página, casca ou faixa usa contêiner centrado
+  com largura máxima.
+- Cada tela marca a sua grade com `data-layout="fluid"`. A grade ganha
+  colunas nas quebras `xl` (1280 px), `2xl` (1536 px) e `3xl` (1920 px):
+  painéis lado a lado, mais cartões por linha e tabelas largas.
+- A medida de leitura mora dentro do cartão: texto corrido usa a classe
+  `measure` e formulário curto tem a própria largura (26 rem).
+- No celular (390 px) a grade vira uma coluna, sem rolagem lateral, com
+  alvos de 44 px.
+
+### Toggle no lugar de checkbox (padrão)
+
+- Toda escolha de ligado ou desligado usa o `Switch` de
+  `web/src/components/ui/switch.tsx`. Não existe `type="checkbox"` nem
+  `role="checkbox"` na web.
+- A seleção de linhas da `DataGrid` usa um `Switch` pequeno por linha. O
+  "selecionar todos" do cabeçalho só fica ligado com todas as linhas
+  marcadas e mostra o contador ao lado (`2 de 6`).
+- Escolha entre poucas opções usa o `Segmented` (grupo de rádios), como o
+  tema e os filtros de status.
+
+### Superfícies e casca
+
+- Três degraus: `paper` no fundo da página, `raised` nos cartões (borda de
+  1 px `rule`, raio `lg` de 12 px, sem sombra) e `well` em cabeçalho de
+  tabela, trilho de medidor e hover. `shadow-overlay` só em sobreposição:
+  diálogo, menu e barra de lote.
+- Barra lateral escura de altura inteira (`side-*`), fixa à esquerda: marca
+  no topo, módulos em grupos com rótulo na ordem da TUI, ícone e tecla por
+  item, contador de pendências vindo do `/overview` e rodapé com versão e
+  estado da atualização. No celular ela abre como folha.
+- Barra superior clara com a trilha, o indicador de conexão (ponto com a
+  palavra "Ao vivo"), idioma, tema em três rádios e a conta.
+- `PageHeader` com título em Manrope, descrição e ações à direita. Todo
+  botão de ação leva ícone `lucide-react` e texto.
+
+### Dados visíveis
+
+- Todo número desenhado vem da API. Nenhum valor é inventado ou estimado.
+- Indicador ao vivo: anel de progresso (`Ring`, um `meter` com nome e
+  valor), ícone no centro, número grande em texto e a linha das leituras
+  (`Sparkline`).
+- Parte de um todo: `Distribution`, com segmentos e legenda de número e
+  palavra. Ela soma as mesmas linhas que a tela lista.
+- Comparação de poucos valores: `Bars` (um `meter` por barra). Uso de um
+  recurso: `MeterRow` ou `Meter`, calmo até 75%, aviso até 90% e erro acima.
+- Estado em pílula (`StateBadge`): símbolo, cor e palavra, com fundo suave.
+- Cabeçalho de painel com ícone em `PanelHeader` ou `Titled`.
+
+### Estado vazio
+
+Região sem conteúdo usa `EmptyState`: caixa tracejada com ícone, o que
+falta, o motivo e a ação que resolve, ao lado do texto. Vale para lista
+vazia, filtro sem resultado, módulo desligado, módulo desconhecido e item
+desconhecido.
+
+### Movimento
+
+- Entrada orquestrada das seções, uma vez por tela: `enter-rise` com o
+  passo em `--enter` (use `enter(n)` de `PageHeader.tsx`), até 500 ms.
+- Medidores, anéis, barras e linhas animam quando o dado chega e a cada
+  leitura, por `transform` e `stroke-dashoffset`.
+- Linhas novas entram com `row-in`, diálogos com `dialog-in` e a troca de
+  módulo com `page-enter`.
+- Nenhum laço que distrai: os únicos são o ponto "Ao vivo" e o ícone do
+  passo em execução.
+- Tudo para em `prefers-reduced-motion`; o bloco final de `app.css` lista
+  cada classe.
+
+### Paridade com a TUI
+
+O redesenho é visual. Cada dado e cada ação da web existe na TUI da mesma
+edição, com os mesmos commands registrados. Resumos, distribuições e somas
+são contas das linhas que a tela já lê.
+
 ## Telas de entrada
 
 As telas `/login` e `/setup` ficam fora da casca e seguem a spec 0041, com
@@ -353,10 +438,14 @@ o ViewSpec em `viewspec/0017-web-auth-screens/VIEWSPEC.md`:
 Na web do serviço os tokens ficam no `@theme` de `web/src/styles/app.css`:
 cores `paper`, `paper-2`, `paper-3`, `ink`, `ink-2`, `muted`, `rule`,
 `accent`, `accent-ink`, `focus`, `ok`, `warn` e `error`, com o par escuro em
-`data-theme="dark"`; nas telas de entrada também `grid` e `glow` (claro e
+`data-theme="dark"`; as superfícies `raised` e `well`, os fundos suaves
+`accent-soft`, `ok-soft`, `warn-soft` e `error-soft` e a família `side-*` da
+barra lateral (spec 0044); nas telas de entrada também `grid` e `glow` (claro e
 escuro) e a família `veil-*` do painel, escura nos dois temas (specs 0037 e
 0041); Manrope nos títulos e Inter no texto; escala de razão
-1.125; durações `--dur-micro` (120 ms) e `--dur-short` (220 ms).
+1.125; durações `--dur-micro` (120 ms), `--dur-short` (220 ms) e `--dur-long`
+(420 ms); raio `--radius-lg` (12 px); `--shadow-overlay`; quebras `2xl`
+(96 rem) e `3xl` (120 rem); largura da barra lateral em `--sidebar`.
 
 Tokens de cor, tipografia, espaçamento, raio, foco e movimento devem ser
 reaproveitados antes de criar valores locais. Componentes acessíveis e
@@ -372,6 +461,8 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 2026-12-06 | Toda a web do serviço | Direção visual genérica de SaaS deste arquivo | A skill Hallmark, no escopo de telas de aplicação, prevalece em assunto visual: superfícies planas separadas por linha, acento só na ação principal, na seleção e na série do gráfico, estado com símbolo, cor e palavra, sem toast e sem cartão dentro de cartão. As regras estão no `VIEWSPEC.md` da raiz | Produto | Ordem do Luiz: design pela Hallmark (spec 0033, DEC-009) | Luiz |
 | 2026-12-06 | Toda a web do serviço | Primitives do shadcn/ui com Radix e composições ReUI | Primitives no formato do shadcn/ui sobre elementos nativos (`<dialog>`, `<select>`, checkbox com `role="switch"`), gráfico em SVG próprio | Produto | A política `style-src 'self'` do serviço recusa estilo injetado (spec 0033, DEC-010) | Agente de interface |
 | 2026-12-07 | Telas de entrada (`/login` e `/setup`) | Regra de tela de aplicação da Hallmark: sem revelação na carga, movimento só de estado | Entrada orquestrada uma vez no carregamento e laços ilustrativos no painel da marca, todos pausáveis e parados em movimento reduzido | Tela | Pedido do Luiz por uma tela viva (spec 0041, DEC-006) | Luiz |
+| 2026-12-07 | Toda a web autenticada | Regras da Hallmark para tela de aplicação: contêiner centrado com largura máxima, sem gráfico em anel, sem revelação na carga | Layout fluido até a borda, anel de progresso nos indicadores ao vivo com o número em texto, entrada orquestrada das seções uma vez por tela e ponto "Ao vivo" na conexão. A seção "Web autenticada" guarda as regras | Produto | Pedido do Luiz no redesenho e referência do painel do Specsfy (spec 0044, DEC-003, DEC-004, DEC-010 e DEC-011) | Luiz |
+| 2026-12-07 | Toda a web autenticada | Superfícies planas separadas por linha e checkbox com `role="switch"` (linhas de 2026-12-06) | Cartões `raised` com borda fina e raio sobre o fundo `paper`, sem cartão dentro de cartão; `Switch` em toda escolha de ligado ou desligado, inclusive na seleção de linhas | Produto | Pedido do Luiz: tela com mais vida e toggle no lugar dos checkboxes (spec 0044) | Luiz |
 | 2026-12-06 | Painel | Filtros e tabela de investigação do dashboard canônico | Painel com pulso (agora e histórico), próximo passo e um cartão por módulo, igual ao Início da TUI; o período e a métrica do gráfico ficam na URL | Tela | Paridade entre TUI e web | Agente de interface |
 
 ## Histórico
@@ -382,5 +473,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 1.1.0 | 2026-12-06 | Exceções da web do serviço: Hallmark, primitives nativas e painel igual ao Início da TUI (spec 0033) | Produto |
 | 1.2.0 | 2026-12-07 | Seção das telas de entrada vivas e a exceção da entrada orquestrada (spec 0041) | Tela |
 | 1.3.0 | 2026-12-07 | Ações da linha por container query, alvos de 44 px com ponteiro grosso e filtros em select no celular (spec 0042) | Produto |
+| 2.0.0 | 2026-12-07 | Redesenho da web autenticada: layout fluido e toggle como padrão, superfícies em cartão, barra lateral escura, gráficos, ícones, estado vazio e movimento (spec 0044) | Produto |
 
 <!-- markdownlint-enable MD013 -->

@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /inventory
 createdAt: 2026-12-06T21:00:00-03:00
-updatedAt: 2026-12-07T18:00:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, InventoryIntro, StatusLegend, CategoryList, FilterBar, Segmented, SelectionBar, DataGrid, RowActions, StatusBadge, DetailPanel, Facts, MethodNote, OperationDialog, RemoveAction, RegionState, EmptyNote]
+components: [PageHeader, InventoryIntro, StatusLegend, CategoryList, FilterBar, Segmented, SelectionBar, DataGrid, RowActions, StatusBadge, DetailPanel, Facts, MethodNote, OperationDialog, RemoveAction, RegionState, EmptyNote, Distribution, Switch, EmptyState]
 relatedFiles:
   - web/src/modules/inventory/InventoryPage.tsx
   - web/src/modules/inventory/InventoryIntro.tsx
@@ -35,6 +35,9 @@ trackedBy:
   - system: specsfy
     id: "0042"
     path: specs/defined/0042-inventory-easier/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: specs 0034 e 0042 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -60,6 +63,9 @@ A pessoa entende em segundos o que é o inventário da edição, o que cada stat
 5. Barra de seleção (`SelectionBar`), visível quando há itens marcados: contagem em `role="status"`, botões `Instalar (n)`, `Atualizar (n)` e `Remover (n)` com a contagem que cada ação atinge (e motivo ligado por `aria-describedby` quando desabilitado) e "Limpar seleção".
 6. Tabela (`InventoryGrid`): marcador, ID, nome, status, versão instalada, versão fixada e coluna de ações (`RowActions`, fora do link da linha, com o botão neutro da ação principal permitida e o link "Ver detalhes" para `/inventory/:id`).
 7. Detalhe lateral (`ItemDetail`): nome, descrição, status explicado, tabela de fatos com `MethodNote` e link "Abrir tela do item" para `/inventory/:id`, além das ações permitidas no rodapé.
+8. Resumo acima da tabela (spec 0044): introdução com o sistema detectado ao lado de "Itens por status" (`Distribution` das mesmas contagens da legenda), em duas colunas a partir de 80rem.
+9. Seleção por toggle (spec 0044): cada linha tem um `Switch` pequeno no lugar do checkbox e o cabeçalho tem o "selecionar todos", ligado só com todas as linhas marcadas, com o contador `n de m`. O contador aparece ao lado da chave com a tabela em 64rem ou mais; abaixo disso fica para o leitor de tela, e a barra de seleção mostra a contagem. Com a tabela abaixo de 56rem (janela de 1366 px), "Ver detalhes" vira ícone e as seis colunas cabem sem rolagem lateral.
+10. Estado vazio (spec 0044): filtro sem resultado e edição sem inventário usam `EmptyState`, com ícone, motivo e a ação "Mostrar tudo".
 
 ## Estados
 
@@ -73,11 +79,11 @@ A pessoa entende em segundos o que é o inventário da edição, o que cada stat
 
 - Celular (390): a legenda começa fechada até a pessoa escolher; categorias e filtros de status viram dois seletores, um abaixo do outro, com "Marcar visíveis" e a contagem na linha seguinte; colunas secundárias (`wide`) somem, as células ficam mais estreitas e a tabela cabe sem rolar; "Ver detalhes" vira ícone com rótulo acessível; com ponteiro grosso, botões da linha e caixas de marcar têm 44 px; o detalhe abre como folha sobre a página; nenhuma rolagem horizontal da página (sweep da Hallmark, spec 0042).
 - Tablet (820): mesma disposição do celular com todas as colunas visíveis e rótulos completos nos botões da linha.
-- Desktop (1366 / 1440): legenda em 3 colunas; categorias, tabela com coluna de ações e detalhe lado a lado. Os botões da linha seguem a largura da coluna da tabela (container query): com o detalhe aberto abaixo de 96rem, as categorias viram seletor acima da tabela, a coluna Nome sai e "Ver detalhes" vira ícone, para Status, Instalada e Fixada continuarem visíveis. Os botões de ação têm uma largura comum, e a borda da coluna fica reta.
+- Desktop (1366, 1920 e 2560): legenda em 3 colunas; categorias presas ao topo (15rem, 18rem a partir de 120rem, com rolagem própria), tabela fluida com coluna de ações e detalhe lado a lado. Os botões da linha seguem a largura da coluna da tabela (container query): com o detalhe aberto abaixo de 96rem, as categorias viram seletor acima da tabela, a coluna Nome sai e "Ver detalhes" vira ícone.
 
 ## Movimento
 
-- Entrada: nenhuma na página; `SelectionBar` usa `motion-safe:transition-opacity motion-safe:duration-(--dur-short) motion-safe:starting:opacity-0`.
+- Entrada: orquestrada, uma vez por tela (`enter-rise`, spec 0044); `SelectionBar` entra com `row-in`.
 - Rolagem: nenhuma.
 - Hover e foco: fundo da linha, das categorias e do botão da legenda em `motion-safe:transition-colors motion-safe:duration-(--dur-micro)`; seta da legenda gira com `motion-safe:transition-transform motion-safe:duration-(--dur-short)`.
 - Movimento reduzido: todas as transições param em `prefers-reduced-motion`, o esqueleto fica parado e as barras mudam sem transição.
@@ -101,3 +107,4 @@ A pessoa entende em segundos o que é o inventário da edição, o que cada stat
 
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, botões da linha neutros (`outline`) para não competir com os status (DEC-006 da spec 0042), cor de destaque e perigo na barra de lote e no diálogo, estado na URL.
 - Assinatura: A tabela com explicação imediata, botões por status e progresso da operação ao vivo, ligada à tela dedicada `/inventory/:id` (`viewspec/0018-web-inventory-item/VIEWSPEC.md`).
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

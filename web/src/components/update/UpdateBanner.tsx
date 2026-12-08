@@ -7,8 +7,9 @@
  * runs the old one (the restart command to copy) and a restarted service
  * while this page still runs the old interface (the Reload button). The
  * first two can be dismissed for that version; the reload one cannot, and
- * the page never reloads by itself. Nothing animates: the strip appears in
- * place, and its content wraps at phone width.
+ * the page never reloads by itself. The strip is fluid like the content
+ * (spec 0044, FR-001), takes the soft fill of its kind (the accent for a
+ * version, the warning for a restart) and its content wraps at phone width.
  */
 import { useMemo, useState } from "react";
 import { ArrowUpCircle, RefreshCw, RotateCw, X } from "lucide-react";
@@ -39,8 +40,8 @@ export function UpdateBanner() {
         : t("upd.reloaded", { version: notice.version });
 
   return (
-    <div role="status" aria-live="polite" data-update-banner={notice.kind} className="border-b border-rule bg-paper-2">
-      <div className="mx-auto flex w-full max-w-(--container) flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:px-6">
+    <div role="status" aria-live="polite" data-update-banner={notice.kind} className={notice.kind === "restart" ? "border-b border-rule bg-warn-soft" : "border-b border-rule bg-accent-soft"}>
+      <div className="page-enter flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:px-6 2xl:px-8">
         <p className="flex min-w-0 flex-1 basis-64 items-start gap-2 text-sm font-medium text-ink">
           <Icon size={18} aria-hidden="true" className={notice.kind === "restart" ? "mt-px shrink-0 text-warn" : "mt-px shrink-0 text-accent"} />
           <span className="min-w-0">{title}</span>

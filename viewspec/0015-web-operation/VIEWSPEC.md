@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /inventory
 createdAt: 2026-12-06T21:00:00-03:00
-updatedAt: 2026-12-06T23:30:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [OperationDialog, SudoPasswordField, RemoveAction, CopyCommand, Dialog, Button, Meter, StatusBadge, Field, Input]
+components: [OperationDialog, SudoPasswordField, RemoveAction, CopyCommand, Dialog, Button, Meter, StatusBadge, Field, Input, PhaseRail]
 relatedFiles:
   - web/src/components/operation/OperationDialog.tsx
   - web/src/components/operation/RemoveAction.tsx
@@ -26,6 +26,9 @@ trackedBy:
   - system: specsfy
     id: "0034"
     path: specs/in-progress/0034-web-interface-tui-parity-modules/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -45,10 +48,11 @@ A pessoa quer ver o que o comando vai fazer antes de autorizar e acompanhar cada
 ## Estrutura
 
 1. Título: a ação e o alvo.
-2. Plano: os passos numerados, o aviso da ação quando houver e o comando equivalente.
-3. Rodapé do plano: "Cancelar" e "Confirmar" (ou "Confirmar remoção", em vermelho).
-4. Progresso: barra de passos, segundos decorridos e cada passo com ✓, ✗ ou ↷ e a palavra.
-5. Resultado: borda de sucesso ou de erro, a frase do resultado, o código de saída quando falha e "Fechar".
+2. Trilho das quatro fases (`data-op-rail`): Plano, Confirmação, Execução e Resultado, cada uma com ícone; a atual leva `aria-current="step"` e as concluídas mostram o visto.
+3. Plano: os passos numerados, o aviso da ação quando houver e o comando equivalente.
+4. Rodapé do plano: "Cancelar" e "Confirmar" (ou "Confirmar remoção", em vermelho).
+5. Progresso: ponto "ao vivo", contador "n de m passos", segundos decorridos, barra de passos e cada passo com símbolo e palavra; o passo em execução gira o ícone.
+6. Resultado: caixa com ícone e fundo suave de sucesso ou de erro, a frase do resultado, o código de saída quando falha e "Fechar".
 
 ## Estados
 
@@ -61,11 +65,11 @@ A pessoa quer ver o que o comando vai fazer antes de autorizar e acompanhar cada
 
 - Celular (390): a tabela rola de lado dentro da própria caixa, colunas secundárias somem, o detalhe abre como folha sobre a página. O diálogo ocupa a largura da tela menos 16 px de cada lado.
 - Tablet (820): mesma disposição do celular com todas as colunas.
-- Desktop (1440): diálogo centrado de 42rem.
+- Desktop (1366, 1920 e 2560): diálogo centrado de 42rem em todas as larguras; ele não cresce com a janela.
 
 ## Movimento
 
-- Entrada: nenhuma.
+- Entrada: o diálogo entra com `dialog-in` e cada passo novo com `row-in` (spec 0044).
 - Rolagem: nenhuma.
 - Hover e foco: fundo da linha e dos botões em 120 ms.
 - Movimento reduzido: o esqueleto fica parado e as barras mudam sem transição.
@@ -91,3 +95,4 @@ A pessoa quer ver o que o comando vai fazer antes de autorizar e acompanhar cada
 - Capturas do campo conferidas na pré-visualização (`web/dev/preview.ts --sudo --insecure`, dados fictícios) em 1440 e 390 px: pedido, senha recusada e limite.
 
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

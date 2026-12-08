@@ -8,24 +8,26 @@
  *
  * Keys, as in the TUI: `f` applies the safe fixes and `u` checks again.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { CircleAlert, CircleCheck, CircleX, ClipboardCheck, RefreshCw, Wrench, type LucideIcon } from "lucide-react";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
-import { PageHeader } from "../../components/shell/PageHeader.tsx";
+import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge, type Tone } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { CopyCommand } from "../../components/ui/copy.tsx";
-import { Skeleton } from "../../components/ui/misc.tsx";
+import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
+import { Distribution } from "../../components/viz/Distribution.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { Finding } from "../../lib/types.ts";
 
-const GROUPS: ReadonlyArray<{ level: Finding["level"]; title: string; tone: Tone; word: string }> = [
-  { level: "fail", title: "doctor.problems", tone: "error", word: "doctor.w.fail" },
-  { level: "warn", title: "doctor.warnings", tone: "warn", word: "doctor.w.warn" },
-  { level: "ok", title: "doctor.ok", tone: "ok", word: "doctor.w.ok" },
+const GROUPS: ReadonlyArray<{ level: Finding["level"]; title: string; tone: Tone; word: string; icon: LucideIcon }> = [
+  { level: "fail", title: "doctor.problems", tone: "error", word: "doctor.w.fail", icon: CircleX },
+  { level: "warn", title: "doctor.warnings", tone: "warn", word: "doctor.w.warn", icon: CircleAlert },
+  { level: "ok", title: "doctor.ok", tone: "ok", word: "doctor.w.ok", icon: CircleCheck },
 ];
 
 /** The text of a finding in the chosen language, or the one the command wrote. */
@@ -47,14 +49,15 @@ function useFindingText() {
  */
 function FixHint({ finding, hint }: { finding: Finding; hint: string }) {
   const { t } = useI18n();
-  if (hint && hint !== finding.fix) return <p className="break-words text-ink-2 sm:pl-6">{hint}</p>;
-  return <CopyCommand command={finding.fix ?? ""} label={t("doctor.fix")} className="sm:pl-6" />;
+  if (hint && hint !== finding.fix) return <p className="text-sm break-words text-ink-2">{hint}</p>;
+  return <CopyCommand command={finding.fix ?? ""} label={t("doctor.fix")} />;
 }
 
 export function DoctorPage() {
   const { t } = useI18n();
   const data = useResource(api.doctor, []);
   const [ask, setAsk] = useState<OperationAsk>();
+  const summaryId = useId();
   const text = useFindingText();
   const findings = data.data?.findings ?? [];
   const safe = findings.filter((finding) => finding.safe && finding.level !== "ok").length;
@@ -78,9 +81,11 @@ export function DoctorPage() {
         actions={
           <>
             <Button onClick={data.reload} busy={data.loading && !!data.data}>
+              <RefreshCw size={16} aria-hidden="true" />
               {t("doctor.again")}
             </Button>
             <Button variant="primary" disabled={!safe} onClick={fix}>
+              <Wrench size={16} aria-hidden="true" />
               {t("doctor.applySafe")}
             </Button>
           </>
@@ -100,36 +105,46 @@ export function DoctorPage() {
         error={t("doctor.error")}
         onRetry={data.reload}
       >
-        <div className="flex max-w-4xl flex-col gap-8">
-          {GROUPS.map((group) => {
+        <div data-layout="fluid" className="gap-5 *:mb-5 *:break-inside-avoid xl:columns-2 3xl:columns-3">
+          <Panel aria-labelledby={summaryId} style={enter(1)} className="enter-rise">
+            <PanelHeader id={summaryId} title={t("doctor.summary")} icon={ClipboardCheck} />
+            <div className="grid gap-x-8 gap-y-3 p-4 xl:grid-cols-2 xl:items-center">
+              {/* How the findings below split by level: a count of the same rows. */}
+              <Distribution label={t("doctor.summary")} parts={GROUPS.map((group) => ({ key: group.level, label: t(group.word), value: findings.filter((finding) => finding.level === group.level).length, tone: group.tone }))} />
+              <p className="measure text-sm text-ink-2">{t("doctor.safeNote")}</p>
+            </div>
+          </Panel>
+          {GROUPS.map((group, index) => {
             const entries = findings.filter((finding) => finding.level === group.level);
             const title = `${t(group.title)} (${entries.length})`;
             const id = `sv-doctor-${group.level}`;
             return (
-              <section key={group.level} aria-labelledby={id} className="flex flex-col gap-2">
-                <h2 id={id} className="text-lg font-semibold">
-                  {title}
-                </h2>
+              <Panel key={group.level} aria-labelledby={id} style={enter(2 + index)} className="enter-rise">
+                <PanelHeader id={id} title={title} icon={group.icon} />
                 {entries.length ? (
-                  <ul className="flex flex-col border-t border-rule">
+                  <ul className="flex flex-col">
                     {entries.map((finding) => (
-                      <li key={finding.id} className="flex flex-col gap-2 border-b border-rule py-3">
-                        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                          <StatusBadge tone={group.tone}>{t(group.word)}</StatusBadge>
-                          <span className="min-w-0 flex-1 break-words">{text(finding, "text")}</span>
-                          {finding.safe && finding.level !== "ok" ? <span className="rounded-sm border border-ok px-1.5 text-sm text-ok">{t("doctor.safe")}</span> : null}
+                      <li key={finding.id} className="flex flex-col gap-2 border-b border-rule px-4 py-3 last:border-b-0">
+                        <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
+                          <StatusBadge tone={group.tone} className="mt-0.5">
+                            {t(group.word)}
+                          </StatusBadge>
+                          <span className="min-w-0 flex-1 basis-48 break-words">{text(finding, "text")}</span>
+                          {finding.safe && finding.level !== "ok" ? <span className="rounded-sm border border-ok/25 bg-ok-soft px-1.5 py-0.5 text-xs font-medium text-ok">{t("doctor.safe")}</span> : null}
                         </span>
                         {finding.fix && finding.level !== "ok" ? <FixHint finding={finding} hint={text(finding, "fix")} /> : null}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-ink-2">{t(`doctor.none.${group.level}`)}</p>
+                  <p className="flex items-center gap-2 p-4 text-sm text-ink-2">
+                    <CircleCheck size={15} aria-hidden="true" className={group.level === "ok" ? "text-muted" : "text-ok"} />
+                    {t(`doctor.none.${group.level}`)}
+                  </p>
                 )}
-              </section>
+              </Panel>
             );
           })}
-          <p className="max-w-prose text-sm text-ink-2">{t("doctor.safeNote")}</p>
         </div>
       </RegionState>
       {ask ? (

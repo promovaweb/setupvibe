@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /
 createdAt: 2026-12-06T17:30:00-03:00
-updatedAt: 2026-12-06T17:30:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, Panel, LiveGauges, Meter, HistoryChart, Segmented, NextStepBanner, ModuleCards, StateBadge, Skeleton, ErrorNote]
+components: [PageHeader, Panel, LiveGauges, Meter, HistoryChart, Segmented, NextStepBanner, ModuleCards, StateBadge, Skeleton, ErrorNote, Ring, Sparkline, Distribution, EmptyState, HeaderIcon]
 relatedFiles:
   - web/src/features/dashboard/DashboardPage.tsx
   - web/src/features/dashboard/LiveGauges.tsx
@@ -29,6 +29,9 @@ trackedBy:
   - system: specsfy
     id: "0033"
     path: specs/in-progress/0033-web-interface-shell-dashboard/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0033 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -48,9 +51,10 @@ Quem entra quer saber em segundos se a máquina está bem e o que fazer em segui
 ## Estrutura
 
 1. Cabeçalho: `PageHeader` "Painel".
-2. Pulso: um `Panel` com "Agora" (quatro medidores) sobre "Histórico" (seletores de métrica e período e o gráfico).
-3. Próximo passo: `NextStepBanner`, um link.
-4. Módulos: grade de `ModuleCards`, um link por módulo, com tecla, estado e fatos.
+2. Faixa "Agora" (`LiveGauges`), em largura total: quatro indicadores, cada um com anel de progresso (`Ring`) e ícone, número grande em texto, detalhe e a linha das leituras (`Sparkline`). O disco raiz usa as últimas 6 horas de `stats/history`; a rede mostra ícone sem anel, porque não tem teto.
+3. Histórico (`HistoryChart`), em 8 de 12 colunas (9 a partir de 120rem): seletores de métrica e período e o gráfico.
+4. Coluna ao lado do histórico: próximo passo (`NextStepBanner`, um link) e "Estado dos módulos" (`Distribution` dos cartões por estado).
+5. Módulos: grade de `ModuleCards` com ícone, tecla, estado em pílula e fatos; cartão sem fatos mostra o motivo e "Abrir <módulo>".
 
 ## Estados
 
@@ -63,13 +67,14 @@ Quem entra quer saber em segundos se a máquina está bem e o que fazer em segui
 
 - Celular (390): medidores em duas colunas, seletores quebram em linhas, cartões em uma coluna.
 - Tablet (820): medidores em duas colunas, cartões em duas.
-- Desktop (1440): medidores em quatro colunas, cartões em quatro.
+- Desktop (1366, 1920 e 2560): faixa de quatro indicadores em largura total; histórico e coluna lateral lado a lado a partir de 80rem; cartões de módulo em `auto-fill` de 17rem, de quatro colunas em 1366 a nove em 2560.
 
 ## Movimento
 
-- Entrada: nenhuma.
+- Entrada: orquestrada, uma vez por tela: o cabeçalho e as seções sobem em sequência (`enter-rise`, passo em `--enter`), em até 500 ms; a troca de módulo usa `page-enter` (spec 0044, DEC-004).
 - Rolagem: nenhuma.
 - Hover e foco: fundo dos cartões e do próximo passo em 120 ms; a barra do medidor escala em 220 ms a cada leitura.
+- Dados: o anel, a linha e as barras desenham uma vez quando o dado chega e seguem cada leitura; o número troca com `num-tick`.
 - Movimento reduzido: a barra muda sem transição e o esqueleto fica parado.
 
 ## Acessibilidade
@@ -90,3 +95,4 @@ Quem entra quer saber em segundos se a máquina está bem e o que fazer em segui
 
 - Gates da Hallmark: `sloplint.mjs --render --scope app` com 0 FAIL, 0 REFLEX e 0 WARN em 2026-12-06.
 - O estado fica `in_progress` até a conferência de ponta a ponta contra o serviço real.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

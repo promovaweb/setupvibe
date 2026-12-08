@@ -10,7 +10,8 @@ test("AC-007: problems, warnings and passed checks come in three groups with the
   const ui = mount("/doctor", world({ doctor: doctor() }));
   await ui.findByRole("heading", { name: "Problemas (1)" });
   const titles = ui.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-  expect(titles).toEqual(["Problemas (1)", "Avisos (2)", "Em ordem (10)"]);
+  // The summary of the check heads the page since spec 0044; the three groups follow in order.
+  expect(titles).toEqual(["Resultado da checagem", "Problemas (1)", "Avisos (2)", "Em ordem (10)"]);
 
   const problems = within(ui.getByRole("region", { name: "Problemas (1)" }));
   problems.getByText("prerequisites pending: curl, git");

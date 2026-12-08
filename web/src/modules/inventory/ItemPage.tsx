@@ -10,15 +10,15 @@
  * the operation dialog, as in the list.
  */
 import { useId, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, Info, PackageSearch, RefreshCw, Tag, Trash2, Wrench } from "lucide-react";
 import { Link, useParams } from "wouter";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { removal } from "../../components/operation/RemoveAction.tsx";
-import { PageHeader } from "../../components/shell/PageHeader.tsx";
+import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button, buttonVariants } from "../../components/ui/button.tsx";
-import { Skeleton } from "../../components/ui/misc.tsx";
+import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { cn } from "../../lib/cn.ts";
@@ -30,6 +30,8 @@ import { MethodNote } from "./MethodNote.tsx";
 import { allows, primaryAction, toneOf, VERBS, type Verb } from "./model.ts";
 
 /** A version: a Git commit pinned as a version shows its first seven characters, with the whole hash in the title. */
+const VERB_ICON = { install: Download, update: RefreshCw, remove: Trash2 } as const;
+
 function version(value: string | null | undefined) {
   if (!value) return "—";
   return /^[0-9a-f]{40}$/.test(value) ? <span title={value}>{value.slice(0, 7)}</span> : value;
@@ -74,12 +76,15 @@ export function ItemPage() {
         {item && category ? (
           <ItemView item={item} category={category} language={language} onAction={act} />
         ) : (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-5">
             <PageHeader title={t("tab.inventory")} />
             <EmptyNote
+              icon={PackageSearch}
               title={t("item.notFound")}
+              body={t("item.notFoundWhy", { id })}
               action={
                 <Link href="/inventory" className={cn(buttonVariants({ variant: "outline" }), "no-underline")}>
+                  <ArrowLeft size={16} aria-hidden="true" />
                   {t("item.back")}
                 </Link>
               }
@@ -111,7 +116,7 @@ function ItemView({ item, category, language, onAction }: { item: InventoryItem;
   const description = typeof item.description === "string" ? item.description : item.description[language as keyof typeof item.description];
   const badge = <StatusBadge tone={toneOf(item.status)}>{t(`status.${item.status}`)}</StatusBadge>;
   return (
-    <div className="flex flex-col gap-6">
+    <div data-layout="fluid" className="flex flex-col gap-5">
       <nav aria-label={t("item.trail")}>
         <ol className="flex flex-wrap items-center gap-1.5 text-sm text-ink-2">
           <li>
@@ -150,11 +155,15 @@ function ItemView({ item, category, language, onAction }: { item: InventoryItem;
           }
           actions={
             <>
-              {verbs.map((verb) => (
-                <Button key={verb} variant={verb === "remove" ? "danger" : verb === primary ? "primary" : "outline"} onClick={() => onAction(verb)}>
-                  {t(`btn.${verb}`)}
-                </Button>
-              ))}
+              {verbs.map((verb) => {
+                const VerbIcon = VERB_ICON[verb];
+                return (
+                  <Button key={verb} variant={verb === "remove" ? "danger" : verb === primary ? "primary" : "outline"} onClick={() => onAction(verb)}>
+                    <VerbIcon size={16} aria-hidden="true" />
+                    {t(`btn.${verb}`)}
+                  </Button>
+                );
+              })}
               {item.homepage ? (
                 <a href={item.homepage} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "ghost" }), "no-underline")}>
                   <ExternalLink size={16} aria-hidden="true" />
@@ -165,36 +174,41 @@ function ItemView({ item, category, language, onAction }: { item: InventoryItem;
           }
         />
       </header>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6">
-          <section aria-labelledby={status} className="flex flex-col gap-2">
-            <h2 id={status} className="font-medium">
-              {t("item.statusTitle")}
-            </h2>
-            {/* The badge is in the heading line above; here only what it means (finish review, Hallmark sweep of spec 0042). */}
-            <p className="text-ink-2">{t(`legend.${item.status}`)}</p>
-            {item.elsewhere ? <p className="font-mono text-sm break-all">{item.elsewhere}</p> : null}
-          </section>
-          <section aria-labelledby={method} className="flex flex-col gap-2">
-            <h2 id={method} className="font-medium">
-              {t("item.methodTitle")}
-            </h2>
-            <MethodNote method={item.method} />
-          </section>
-          {primary ? <ItemPlan key={`${item.id}-${primary}`} item={item} verb={primary} /> : null}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_28rem] 3xl:grid-cols-[minmax(0,1fr)_34rem]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <div style={enter(1)} className="enter-rise grid gap-5 2xl:grid-cols-2 2xl:items-start">
+            <Panel aria-labelledby={status}>
+              <PanelHeader id={status} title={t("item.statusTitle")} icon={Info} />
+              <div className="flex flex-col gap-2 p-4">
+                {/* The badge is in the heading line above; here only what it means (finish review, Hallmark sweep of spec 0042). */}
+                <p className="measure text-ink-2">{t(`legend.${item.status}`)}</p>
+                {item.elsewhere ? <p className="font-mono text-sm break-all">{item.elsewhere}</p> : null}
+              </div>
+            </Panel>
+            <Panel aria-labelledby={method}>
+              <PanelHeader id={method} title={t("item.methodTitle")} icon={Wrench} />
+              <div className="p-4">
+                <MethodNote method={item.method} />
+              </div>
+            </Panel>
+          </div>
+          {primary ? (
+            <div style={enter(2)} className="enter-rise">
+              <ItemPlan key={`${item.id}-${primary}`} item={item} verb={primary} />
+            </div>
+          ) : null}
         </div>
-        <section aria-labelledby={facts} className="flex flex-col gap-4 rounded-md border border-rule p-4">
-          <h2 id={facts} className="font-medium">
-            {t("item.facts")}
-          </h2>
+        <Panel aria-labelledby={facts} style={enter(3)} className="enter-rise">
+          <PanelHeader id={facts} title={t("item.facts")} icon={Tag} />
+          <div className="flex flex-col gap-4 p-4">
           <dl className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-0.5">
               <dt className="text-sm text-ink-2">{t("inv.pinned")}</dt>
-              <dd className="num text-lg font-medium">{version(item.version)}</dd>
+              <dd className="num font-display text-xl font-bold">{version(item.version)}</dd>
             </div>
             <div className="flex flex-col gap-0.5">
               <dt className="text-sm text-ink-2">{t("inv.installedVersion")}</dt>
-              <dd className="num text-lg font-medium">{version(item.installed)}</dd>
+              <dd className="num font-display text-xl font-bold">{version(item.installed)}</dd>
             </div>
           </dl>
           {item.homepage ? (
@@ -211,7 +225,8 @@ function ItemView({ item, category, language, onAction }: { item: InventoryItem;
               <span className="font-mono break-all">{item.elsewhere}</span>
             </div>
           ) : null}
-        </section>
+          </div>
+        </Panel>
       </div>
     </div>
   );

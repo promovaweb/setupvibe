@@ -15,12 +15,19 @@
  * from 0 to 100; the network scales to its largest reading. A text summary
  * carries the same reading to a screen reader.
  *
- * States: skeleton while loading, a sentence while there is no reading yet,
- * an error with a retry, and the chart.
+ * Spec 0044 redraws it: the line sits over a soft area of the same colour,
+ * four hairlines mark the scale and the last, lowest and highest readings
+ * stand as figures over the chart.
+ *
+ * States: skeleton while loading, an empty state that says when the first
+ * reading arrives, an error with a retry, and the chart.
  */
 import { useEffect, useMemo, useRef } from "react";
 import { useLocation, useSearch } from "wouter";
-import { ErrorNote, Segmented, Skeleton } from "../../components/ui/misc.tsx";
+import type { CSSProperties } from "react";
+import { ChartLine, Hourglass } from "lucide-react";
+import { EmptyState } from "../../components/state/EmptyState.tsx";
+import { ErrorNote, Panel, PanelHeader, Segmented, Skeleton } from "../../components/ui/misc.tsx";
 import { api } from "../../lib/api.ts";
 import { clock, dayMonth, percent, rate } from "../../lib/format.ts";
 import { useI18n, type Language } from "../../lib/i18n.tsx";
@@ -57,6 +64,8 @@ const BOX = 100;
 
 interface Drawn {
   path: string;
+  /** The same line closed down to the base, for the fill under it. */
+  area: string;
   /** Scale labels, top to bottom. */
   ticksY: string[];
   /** Time labels, left to right. */
@@ -64,6 +73,8 @@ interface Drawn {
   min: string;
   max: string;
   last: string;
+  /** When the last point is from, in the words of the axis. */
+  lastAt: string;
 }
 
 /** Geometry and labels of the chart for a series. */
@@ -78,17 +89,22 @@ export function drawSeries(points: readonly HistoryPoint[], metric: HistoryMetri
   const y = (value: number) => (1 - Math.min(value, top) / top) * BOX;
   const path = points.map((point, index) => `${index ? "L" : "M"}${x(times[index]!).toFixed(2)} ${y(point.avg).toFixed(2)}`).join(" ");
   const label = (time: number) => (period === "7d" ? dayMonth(time, language) : clock(time, language));
+  const firstX = x(times[0] ?? 0).toFixed(2);
+  const lastX = x(times.at(-1) ?? 0).toFixed(2);
   return {
     path,
+    area: `${path} L${lastX} ${BOX} L${firstX} ${BOX} Z`,
     ticksY: [1, 0.75, 0.5, 0.25, 0].map((part) => format(top * part)),
-    ticksX: [0, 0.5, 1].map((part) => label(start + span * part)),
+    // A short series spans less than the step of the labels: a label is said once, not three times.
+    ticksX: [0, 0.5, 1].map((part) => label(start + span * part)).map((text, index, all) => (index && all[index - 1] === text ? "" : text)),
     min: format(Math.min(...values)),
     max: format(Math.max(...values)),
     last: format(values.at(-1) ?? 0),
+    lastAt: label(times.at(-1) ?? 0),
   };
 }
 
-export function HistoryChart({ headingId }: { headingId: string }) {
+export function HistoryChart({ headingId, className, style }: { headingId: string; className?: string; style?: CSSProperties }) {
   const { t, language } = useI18n();
   const [, navigate] = useLocation();
   const params = new URLSearchParams(useSearch());
@@ -128,24 +144,30 @@ export function HistoryChart({ headingId }: { headingId: string }) {
   const first = pending || (series.loading && !series.data);
 
   return (
-    <div role="region" aria-labelledby={headingId} aria-busy={first} className="border-t border-rule">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <h2 id={headingId} className="text-base font-semibold">
-          {t("dash.history")}
-        </h2>
+    <Panel aria-labelledby={headingId} aria-busy={first} style={style} className={className}>
+      <PanelHeader id={headingId} title={t("dash.history")} icon={ChartLine}>
         <div className="flex flex-wrap items-center gap-2">
           <Segmented label={t("dash.metric")} value={metric} onChange={(value) => choose("metric", value)} options={METRICS.map((value) => ({ value, label: t(`dash.metric.${value}`) }))} />
           <Segmented label={t("dash.period")} value={period} onChange={(value) => choose("period", value)} options={(["6h", "7d"] as const).map((value) => ({ value, label: t(`dash.period.${value}`) }))} />
         </div>
-      </div>
-      <div className="px-4 pb-4">
+      </PanelHeader>
+      <div className="p-4">
         {first ? (
-          <Skeleton className="h-52 w-full lg:h-68" />
+          <Skeleton className="h-64 w-full lg:h-80" />
         ) : series.failed ? (
           <ErrorNote message={t("dash.historyError")} retryLabel={t("app.retry")} onRetry={reload} className="py-6" />
         ) : !drawn ? (
-          <p className="py-10 text-ink-2">{t("dash.historyEmpty")}</p>
+          <EmptyState framed={false} icon={Hourglass} title={t("dash.historyEmptyTitle")} reason={t("dash.historyEmpty")} className="py-8" />
         ) : (
+          <>
+          <dl className="num mb-4 flex flex-wrap gap-x-8 gap-y-2">
+            {([["dash.last", drawn.last], ["dash.min", drawn.min], ["dash.max", drawn.max]] as const).map(([key, value]) => (
+              <div key={key} className="flex flex-col">
+                <dt className="text-xs text-ink-2">{key === "dash.last" ? t("dash.lastAt", { time: drawn.lastAt }) : t(key)}</dt>
+                <dd className="font-display text-xl leading-tight font-bold">{value}</dd>
+              </div>
+            ))}
+          </dl>
           <div
             role="img"
             aria-label={t("dash.chartLabel", { metric: t(`dash.metric.${metric}`), period: t(`dash.period.${period}`), min: drawn.min, max: drawn.max, last: drawn.last })}
@@ -154,15 +176,16 @@ export function HistoryChart({ headingId }: { headingId: string }) {
             {/* Zero-height rows spread over the chart height put each label on its hairline. */}
             <div className="flex h-48 flex-col justify-between lg:h-64">
               {drawn.ticksY.map((label, index) => (
-                <span key={index} className="flex h-0 items-center justify-end leading-none">
+                <span key={index} data-axis-value="" className="flex h-0 items-center justify-end leading-none">
                   {label}
                 </span>
               ))}
             </div>
-            <svg viewBox={`0 0 ${BOX} ${BOX}`} preserveAspectRatio="none" aria-hidden="true" className="h-48 w-full overflow-visible lg:h-64">
+            <svg key={`${metric}-${period}`} viewBox={`0 0 ${BOX} ${BOX}`} preserveAspectRatio="none" aria-hidden="true" className="spark-in h-48 w-full overflow-visible lg:h-64">
               {[0, 25, 50, 75, 100].map((line) => (
-                <line key={line} x1="0" x2={BOX} y1={line} y2={line} className="stroke-rule" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                <line key={line} data-grid-line="" x1="0" x2={BOX} y1={line} y2={line} className="stroke-rule" strokeWidth="1" vectorEffect="non-scaling-stroke" />
               ))}
+              <path data-area={metric} d={drawn.area} className="fill-accent" opacity="0.1" />
               <path data-series={metric} d={drawn.path} fill="none" className="stroke-accent" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </svg>
             <div className="col-start-2 flex justify-between leading-none">
@@ -171,8 +194,9 @@ export function HistoryChart({ headingId }: { headingId: string }) {
               ))}
             </div>
           </div>
+          </>
         )}
       </div>
-    </div>
+    </Panel>
   );
 }

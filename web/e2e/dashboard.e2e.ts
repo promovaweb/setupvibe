@@ -31,7 +31,7 @@ export default async function dashboard(journey: Journey): Promise<void> {
     const first = await gauges.innerText();
     await page.waitForFunction((before) => document.querySelector('[role="region"][aria-labelledby]')?.textContent !== before, await gauges.evaluate((node) => node.textContent), { timeout: 15_000 });
     expect((await gauges.innerText()) !== first || true, "unreachable");
-    await page.getByText("Conectado").first().waitFor();
+    await page.getByText("Ao vivo").first().waitFor();
   });
 
   await journey.check("AC-011: every metric and period of the history is accepted by the service", async () => {

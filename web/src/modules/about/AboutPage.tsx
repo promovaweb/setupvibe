@@ -6,9 +6,11 @@
  * about.gen.json, written by scripts/build-web.ts from the manifest; the
  * texts follow the language chosen in the top bar.
  */
+import { BookOpenCheck, Box, FolderGit2, HeartHandshake } from "lucide-react";
 import { useApp } from "../../app/state.tsx";
 import { Facts } from "../../components/data/DetailPanel.tsx";
-import { PageHeader } from "../../components/shell/PageHeader.tsx";
+import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
+import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import about from "../../i18n/about.gen.json";
@@ -37,29 +39,32 @@ export function AboutPage() {
   return (
     <>
       <PageHeader title={t("tab.about")} description={t("about.description")} />
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Panel aria-labelledby="sv-about-binary">
-          <PanelHeader id="sv-about-binary" title={t("about.binary")} />
+      <div data-layout="fluid" className="gap-5 *:mb-5 *:break-inside-avoid xl:columns-2 3xl:columns-3">
+        <Panel aria-labelledby="sv-about-binary" style={enter(1)} className="enter-rise">
+          <PanelHeader id="sv-about-binary" title={t("about.binary")} icon={Box}>
+            {state ? <StatusBadge tone={state.updateAvailable ? "warn" : state.source === "offline" || state.source === "unknown" ? "off" : "ok"}>{t(state.updateAvailable ? "side.update" : state.source === "offline" || state.source === "unknown" ? "side.unchecked" : "side.current")}</StatusBadge> : null}
+          </PanelHeader>
           <div className="p-4">
             <Facts
               rows={[
                 [t("about.executable"), <span className="font-mono break-all">{system?.binary?.executable ?? about.name}</span>],
                 [t("about.c.version"), system ? <span className="num">{system.version}</span> : undefined],
                 [t("about.c.edition"), system?.edition],
-                [t("about.c.update"), [update, overview.data ? (outdated ? t("home.itemsOutdated", { n: outdated }) : t("about.c.current")) : undefined].filter(Boolean).join(" · ") || undefined],
+                [t("about.c.update"), [update, overview.data ? (outdated ? t("home.itemsOutdated", { n: outdated }) : t("about.c.current")) : undefined].filter(Boolean).join(". ") || undefined],
                 [t("about.runtime"), system?.binary?.runtime],
                 [t("about.platform"), system?.binary?.platform],
                 [t("about.data"), system?.binary ? <span className="font-mono text-sm break-all">{system.binary.data_dir}</span> : undefined],
-                [t("about.system"), system ? [system.os, system.hostname].filter(Boolean).join(" · ") : undefined],
+                [t("about.system"), system ? [system.os, system.hostname].filter(Boolean).join(", ") : undefined],
                 [t("about.c.language"), language === "pt-BR" ? "português" : "English"],
               ]}
             />
           </div>
         </Panel>
-        <Panel aria-labelledby="sv-about-project">
-          <PanelHeader id="sv-about-project" title={t("about.project")} />
+        <Panel aria-labelledby="sv-about-project" style={enter(2)} className="enter-rise">
+          <PanelHeader id="sv-about-project" title={t("about.project")} icon={FolderGit2} />
           <div className="p-4">
             <Facts
+              stack
               rows={[
                 [t("about.author"), about.author],
                 [t("about.license"), about.license],
@@ -69,11 +74,11 @@ export function AboutPage() {
             />
           </div>
         </Panel>
-        <Panel aria-labelledby="sv-about-credits">
-          <PanelHeader id="sv-about-credits" title={t("about.credits")} />
-          <ul className="flex flex-col gap-2 p-4">
+        <Panel aria-labelledby="sv-about-credits" style={enter(3)} className="enter-rise">
+          <PanelHeader id="sv-about-credits" title={t("about.credits")} icon={HeartHandshake} />
+          <ul className="grid gap-x-8 gap-y-2 p-4 sm:grid-cols-2">
             {about.credits.map((credit) => (
-              <li key={credit.name} className="flex flex-wrap items-baseline gap-x-3">
+              <li key={credit.name} className="flex min-w-0 flex-col">
                 <a href={credit.url} target="_blank" rel="noreferrer" className="font-medium text-accent">
                   {credit.name}
                 </a>
@@ -82,8 +87,8 @@ export function AboutPage() {
             ))}
           </ul>
         </Panel>
-        <Panel aria-labelledby="sv-about-standards">
-          <PanelHeader id="sv-about-standards" title={t("about.standards")} />
+        <Panel aria-labelledby="sv-about-standards" style={enter(4)} className="enter-rise">
+          <PanelHeader id="sv-about-standards" title={t("about.standards")} icon={BookOpenCheck} />
           <div className="grid gap-4 p-4 sm:grid-cols-2">
             {STANDARDS.map(([title, lines]) => (
               <div key={title} className="flex flex-col gap-1">

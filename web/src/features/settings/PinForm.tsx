@@ -9,6 +9,7 @@
  * this session goes on.
  */
 import { useRef, useState, type FormEvent, type Ref } from "react";
+import { KeyRound } from "lucide-react";
 import { Button } from "../../components/ui/button.tsx";
 import { Field, Input } from "../../components/ui/field.tsx";
 import { ApiError } from "../../lib/api.ts";
@@ -110,6 +111,7 @@ export function PinForm() {
       <PinInput label={p("confirmation")} name="confirm-pin" value={values.confirmation} onChange={set("confirmation")} autoComplete="new-password" error={errors.confirmation} inputRef={refs.confirmation} />
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" variant="primary" busy={busy}>
+          <KeyRound size={16} aria-hidden="true" />
           {busy ? p("sending") : p("change")}
         </Button>
         {done ? (

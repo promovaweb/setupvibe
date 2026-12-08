@@ -7,6 +7,7 @@
  * `removal()` builds the same request for a menu of actions, where the
  * trigger is a menu item instead of this button.
  */
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { OperationRequest } from "../../lib/types.ts";
 import { Button } from "../ui/button.tsx";
@@ -30,6 +31,7 @@ export function RemoveAction({ label, ask, disabled, onDone }: RemoveActionProps
   return (
     <>
       <Button variant="danger" disabled={disabled} onClick={() => setOpen(true)}>
+        <Trash2 size={16} aria-hidden="true" />
         {label}
       </Button>
       {open ? (

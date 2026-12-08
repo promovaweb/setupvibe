@@ -11,7 +11,7 @@ surface: webapp
 framework: react
 route: "* (toda tela autenticada)"
 createdAt: 2026-12-06T21:30:00-03:00
-updatedAt: 2026-12-06T21:30:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
 components: [UpdateBanner, Button, CopyCommand]
 relatedFiles:
@@ -26,6 +26,9 @@ trackedBy:
   - system: specsfy
     id: "0038"
     path: specs/completed/0038-web-update-notice/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0038 do Specsfy
 ---
 
@@ -44,9 +47,10 @@ A pessoa precisa saber o próximo passo de uma atualização sem abrir a tela So
 
 ## Estrutura
 
-1. Faixa em largura total no topo de `main`, acima do contêiner do conteúdo, com borda inferior `rule` e fundo `paper-2`.
+1. Faixa em largura total no topo de `main`, acima do conteúdo, com borda inferior `rule` e fundo `raised`.
 2. Linha 1: ícone (acento; aviso no reinício), título em `text-sm` médio, link do changelog e o botão Dispensar aviso (ícone, à direita) ou o botão Recarregar (primário).
 3. Linha 2 (estados 1 e 2): a dica em `text-xs` `ink-2` e o `CopyCommand` em largura total.
+4. Redesenho (spec 0044): a faixa usa a superfície `raised`, o ícone do estado à esquerda e os botões com ícone; o conteúdo e as ações são os mesmos.
 
 ## Estados
 
@@ -60,11 +64,11 @@ A pessoa precisa saber o próximo passo de uma atualização sem abrir a tela So
 
 - Celular (390): o título quebra em várias linhas, o botão de descarte fica ao lado, o command ocupa a linha inteira e quebra em qualquer caractere; nenhuma rolagem lateral.
 - Tablet (820): título e ações numa linha, command abaixo.
-- Desktop (1440): a faixa acompanha a largura máxima do conteúdo, com as mesmas margens laterais.
+- Desktop (1366, 1920 e 2560): a faixa ocupa toda a largura do conteúdo, com as mesmas margens laterais das telas.
 
 ## Movimento
 
-- Entrada: nenhuma; a faixa aparece no lugar, sem animar altura.
+- Entrada: a faixa aparece no lugar, sem animar altura.
 - Hover e foco: só a cor dos botões e do link, pela transição de 120 ms do `Button`.
 - Movimento reduzido: nada muda, porque nada anima.
 
@@ -85,3 +89,4 @@ A pessoa precisa saber o próximo passo de uma atualização sem abrir a tela So
 ## Notas
 
 - A faixa fica dentro de `main` para não empurrar a barra lateral fixa (DEC-005 da spec 0038).
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

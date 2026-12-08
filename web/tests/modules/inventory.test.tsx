@@ -21,7 +21,7 @@ test("AC-001: categories, status filter in the address and the detail opened fro
 
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
   for (const name of ["ID", "Nome", "Status", "Instalada", "Fixada"]) grid.getByRole("columnheader", { name: new RegExp(name) });
-  grid.getByRole("checkbox", { name: "Marcar docker" });
+  grid.getByRole("switch", { name: "Marcar docker" });
   // Only the items with a problem of the devops category.
   const rows = grid.getAllByRole("row").filter((row) => row.hasAttribute("data-row"));
   expect(rows.map((row) => row.getAttribute("data-row"))).toEqual(["docker"]);
@@ -223,7 +223,7 @@ test("AC-007 (0042): Mark visible is a button, and the batch bar counts what eac
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
   // Marking every visible item does not depend on the key a.
   ui.getByRole("button", { name: "Marcar visíveis" });
-  for (const id of ["jq", "yq", "btop"]) fireEvent.click(grid.getByRole("checkbox", { name: `Marcar ${id}` }));
+  for (const id of ["jq", "yq", "btop"]) fireEvent.click(grid.getByRole("switch", { name: `Marcar ${id}` }));
   const bar = within(ui.getByRole("region", { name: "Seleção" }));
   expect(bar.getByRole("status").textContent).toBe("3 marcados");
   expect(bar.getByRole("button", { name: "Instalar (2)" }).hasAttribute("disabled")).toBe(false);
@@ -234,7 +234,7 @@ test("AC-007 (0042): Mark visible is a button, and the batch bar counts what eac
   expect(reason?.textContent).toBe("Nenhum marcado está desatualizado");
   fireEvent.click(bar.getByRole("button", { name: "Limpar seleção" }));
   expect(ui.queryByRole("region", { name: "Seleção" })).toBeNull();
-  expect((grid.getByRole("checkbox", { name: "Marcar jq" }) as HTMLInputElement).checked).toBe(false);
+  expect(grid.getByRole("switch", { name: "Marcar jq" }).getAttribute("aria-checked")).toBe("false");
   // Mark visible marks every visible item an action reaches.
   fireEvent.click(ui.getByRole("button", { name: "Marcar visíveis" }));
   expect(within(ui.getByRole("region", { name: "Seleção" })).getByRole("status").textContent).toBe("7 marcados");
@@ -253,8 +253,8 @@ test("AC-008 (0042): the row button and the batch bar go through the operation d
   fireEvent.click(install.getByRole("button", { name: "Cancelar" }));
   await waitFor(() => expect(ui.queryByRole("dialog", { name: "Instalar jq" })).toBeNull());
 
-  fireEvent.click(grid.getByRole("checkbox", { name: "Marcar btop" }));
-  fireEvent.click(grid.getByRole("checkbox", { name: "Marcar kubectl" }));
+  fireEvent.click(grid.getByRole("switch", { name: "Marcar btop" }));
+  fireEvent.click(grid.getByRole("switch", { name: "Marcar kubectl" }));
   fireEvent.click(within(ui.getByRole("region", { name: "Seleção" })).getByRole("button", { name: "Remover (2)" }));
   const remove = within(await ui.findByRole("alertdialog", { name: "Remover btop, kubectl" }));
   remove.getByRole("note");

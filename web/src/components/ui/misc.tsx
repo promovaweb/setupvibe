@@ -2,39 +2,57 @@
  * Small display primitives, in the shape of their shadcn/ui namesakes:
  * Panel (Card), Badge, Skeleton, Meter (Progress), Alert, Segmented (Tabs)
  * and DropdownMenu. Colours come from the theme tokens only.
+ *
+ * Surfaces follow one ladder (spec 0044, FR-007): the page is `paper`, a
+ * Panel is `raised` with a 1px border, and what sits inside a panel (a
+ * table head, a meter track, a hovered row) is a `well`. Only what floats
+ * over the page, such as the menu below, takes the overlay shadow.
  */
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { AlertTriangle, Check, CircleSlash, X } from "lucide-react";
+import { AlertTriangle, Check, CircleSlash, X, type LucideIcon } from "lucide-react";
 import { cn } from "../../lib/cn.ts";
 import type { CardState } from "../../lib/types.ts";
 import { Button } from "./button.tsx";
 
-/** A bordered surface for content of one kind. Never placed inside another Panel. */
+/** A raised surface for content of one kind, edged by a border. Never placed inside another Panel. */
 export function Panel({ className, ...props }: HTMLAttributes<HTMLElement>) {
-  return <section className={cn("rounded-md border border-rule bg-paper", className)} {...props} />;
+  return <section className={cn("rounded-lg border border-rule bg-raised", className)} {...props} />;
 }
 
-/** Heading row of a Panel. */
-export function PanelHeader({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
+/** The icon of a section header: decoration beside the title, which carries the name. */
+export function HeaderIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span data-panel-icon="" aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+      <Icon size={15} strokeWidth={2} />
+    </span>
+  );
+}
+
+/** Heading row of a Panel: an icon, the title and, at the end, its state or its controls. */
+export function PanelHeader({ id, title, icon, children }: { id: string; title: string; icon?: LucideIcon; children?: ReactNode }) {
   return (
     <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule px-4 py-2">
-      <h2 id={id} className="text-base font-semibold">
-        {title}
-      </h2>
+      <div className="flex min-w-0 items-center gap-2">
+        {icon ? <HeaderIcon icon={icon} /> : null}
+        <h2 id={id} className="font-display text-base font-bold">
+          {title}
+        </h2>
+      </div>
       {children}
     </div>
   );
 }
 
-const tones: Record<CardState, string> = { ok: "text-ok", warn: "text-warn", error: "text-error", off: "text-ink-2" };
+/** State pills (spec 0044, DEC-010): the soft fill of the state, its colour on the text and a hairline of the same hue. */
+const tones: Record<CardState, string> = { ok: "border-ok/25 bg-ok-soft text-ok", warn: "border-warn/25 bg-warn-soft text-warn", error: "border-error/25 bg-error-soft text-error", off: "border-rule bg-well text-ink-2" };
 const glyphs: Record<CardState, typeof Check> = { ok: Check, warn: AlertTriangle, error: X, off: CircleSlash };
 
-/** A state as symbol, colour and word together. */
+/** A state as symbol, colour and word together, drawn as a pill. */
 export function StateBadge({ state, children, className }: { state: CardState; children: ReactNode; className?: string }) {
   const Glyph = glyphs[state];
   return (
-    <span className={cn("inline-flex items-center gap-1 text-sm font-medium", tones[state], className)}>
-      <Glyph size={14} aria-hidden="true" />
+    <span data-state={state} className={cn("inline-flex w-fit items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs leading-4 font-medium whitespace-nowrap", tones[state], className)}>
+      <Glyph size={12} strokeWidth={2.5} aria-hidden="true" />
       {children}
     </span>
   );
@@ -45,12 +63,20 @@ export function Skeleton({ className }: { className?: string }) {
   return <span aria-hidden="true" className={cn("skeleton block", className)} />;
 }
 
-/** A value from 0 to 100 as a bar. The fill scales, so nothing reflows. */
-export function Meter({ value, label }: { value: number; label: string }) {
+export type MeterTone = "accent" | "ok" | "warn" | "error";
+const meterFills: Record<MeterTone, string> = { accent: "bg-accent", ok: "bg-ok", warn: "bg-warn", error: "bg-error" };
+
+/** The tone of a share of use: calm below 75%, a warning from there and an error from 90%. */
+export function toneOf(value: number): MeterTone {
+  return value >= 90 ? "error" : value >= 75 ? "warn" : "accent";
+}
+
+/** A value from 0 to 100 as a bar. The fill scales, so nothing reflows; it grows from zero once and then follows the value. */
+export function Meter({ value, label, tone = "accent", className }: { value: number; label: string; tone?: MeterTone; className?: string }) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
-    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamped)} className="h-1.5 w-full overflow-hidden rounded-sm bg-paper-3">
-      <div className="h-full origin-left bg-accent transition-transform duration-(--dur-short) ease-out" style={{ transform: `scaleX(${clamped / 100})` }} />
+    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamped)} className={cn("h-1.5 w-full overflow-hidden rounded-sm bg-paper-3", className)}>
+      <div className={cn("bar-grow h-full origin-left transition-transform duration-(--dur-long) ease-out", meterFills[tone])} style={{ transform: `scaleX(${clamped / 100})` }} />
     </div>
   );
 }
@@ -59,7 +85,7 @@ export function Meter({ value, label }: { value: number; label: string }) {
 export function ErrorNote({ message, hint, retryLabel, onRetry, className }: { message: string; hint?: string; retryLabel?: string; onRetry?: () => void; className?: string }) {
   return (
     <div role="alert" className={cn("flex flex-col items-start gap-3", className)}>
-      <div>
+      <div className="measure">
         <p className="flex items-center gap-2 font-medium text-error">
           <AlertTriangle size={16} aria-hidden="true" />
           {message}
@@ -74,26 +100,35 @@ export function ErrorNote({ message, hint, retryLabel, onRetry, className }: { m
 interface SegmentedProps<T extends string> {
   label: string;
   value: T;
-  options: ReadonlyArray<{ value: T; label: string }>;
+  options: ReadonlyArray<{ value: T; label: string; icon?: LucideIcon }>;
   onChange(value: T): void;
+  /** Shows only the icon of each option; its label stays as the accessible name and the tooltip. */
+  iconOnly?: boolean;
 }
 
 /** One choice among a few, as a radio group drawn as a segmented control. */
-export function Segmented<T extends string>({ label, value, options, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ label, value, options, onChange, iconOnly }: SegmentedProps<T>) {
   const name = useId();
   return (
-    <fieldset className="flex items-center gap-2">
-      <legend className="sr-only">{label}</legend>
-      <div className="flex max-w-full overflow-x-auto rounded-sm border border-muted">
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className="flex h-[2.125rem] shrink-0 cursor-pointer items-center px-3 text-sm whitespace-nowrap pointer-coarse:h-11 font-medium text-ink-2 transition-colors duration-(--dur-micro) first:rounded-l-sm last:rounded-r-sm hover:bg-paper-2 has-checked:bg-paper-3 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus"
-          >
-            <input type="radio" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} className="sr-only" />
-            {option.label}
-          </label>
-        ))}
+    <fieldset role="radiogroup" aria-label={label} className="flex min-w-0 items-center gap-2">
+      <div className="flex max-w-full gap-0.5 overflow-x-auto rounded-md border border-rule bg-well p-0.5">
+        {options.map((option) => {
+          const Icon = option.icon;
+          return (
+            <label
+              key={option.value}
+              title={iconOnly ? option.label : undefined}
+              className={cn(
+                "flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-transparent text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:text-ink active:bg-paper-3 has-checked:border-rule has-checked:bg-raised has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                iconOnly ? "w-8 justify-center pointer-coarse:w-11" : "px-3",
+              )}
+            >
+              <input type="radio" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} className="sr-only" />
+              {Icon ? <Icon size={15} aria-hidden="true" /> : null}
+              {iconOnly ? <span className="sr-only">{option.label}</span> : option.label}
+            </label>
+          );
+        })}
       </div>
     </fieldset>
   );
@@ -102,7 +137,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
 interface MenuProps {
   label: string;
   trigger: ReactNode;
-  items: ReadonlyArray<{ label: string; onSelect(): void }>;
+  items: ReadonlyArray<{ label: string; icon?: LucideIcon; onSelect(): void }>;
 }
 
 /** A button that opens a short list of actions; arrows move, Esc and an outside click close. */
@@ -110,7 +145,6 @@ export function DropdownMenu({ label, trigger, items }: MenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     if (!open) return;
     (list.current?.querySelector("[role=menuitem]") as HTMLElement | null)?.focus();
@@ -120,13 +154,11 @@ export function DropdownMenu({ label, trigger, items }: MenuProps) {
     document.addEventListener("mousedown", outside);
     return () => document.removeEventListener("mousedown", outside);
   }, [open]);
-
   const move = (step: number) => {
     const entries = [...(list.current?.querySelectorAll("[role=menuitem]") ?? [])] as HTMLElement[];
     const index = entries.indexOf(document.activeElement as HTMLElement);
     entries[(index + step + entries.length) % entries.length]?.focus();
   };
-
   return (
     <div
       ref={root}
@@ -150,21 +182,25 @@ export function DropdownMenu({ label, trigger, items }: MenuProps) {
         {trigger}
       </Button>
       {open ? (
-        <div ref={list} role="menu" aria-label={label} className="absolute top-full right-0 z-100 mt-1 flex min-w-44 flex-col rounded-md border border-rule bg-paper p-1">
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              className="flex h-9 items-center rounded-sm px-3 text-left text-sm text-ink hover:bg-paper-2"
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div ref={list} role="menu" aria-label={label} className="page-enter absolute top-full right-0 z-100 mt-1 flex min-w-48 flex-col rounded-md border border-rule bg-raised p-1 shadow-overlay">
+          {items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                className="flex h-9 items-center gap-2 rounded-sm px-3 text-left text-sm text-ink hover:bg-well active:bg-paper-3"
+                onClick={() => {
+                  setOpen(false);
+                  item.onSelect();
+                }}
+              >
+                {Icon ? <Icon size={15} aria-hidden="true" className="text-ink-2" /> : null}
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       ) : null}
     </div>

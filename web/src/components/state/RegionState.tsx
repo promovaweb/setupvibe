@@ -6,9 +6,10 @@
  * screen: the skeleton is only for the first reading.
  */
 import type { ReactNode } from "react";
-import { cn } from "../../lib/cn.ts";
+import type { LucideIcon } from "lucide-react";
 import { useI18n } from "../../lib/i18n.tsx";
 import { ErrorNote } from "../ui/misc.tsx";
+import { EmptyState } from "./EmptyState.tsx";
 
 interface RegionStateProps {
   loading: boolean;
@@ -42,24 +43,26 @@ export function RegionState({ loading, failed, ready, empty, skeleton, error, er
 
 /** What belongs in an empty region and the one action that fills it. */
 /** A table with its visible title; the table keeps the same words as its accessible name. */
-export function Titled({ title, children }: { title: string; children: ReactNode }) {
+export function Titled({ title, icon: Icon, aside, children }: { title: string; icon?: LucideIcon; aside?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-base font-semibold">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 className="flex items-center gap-2 font-display text-base font-bold">
+          {Icon ? (
+            <span data-panel-icon="" aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+              <Icon size={15} strokeWidth={2} />
+            </span>
+          ) : null}
+          {title}
+        </h2>
+        {aside}
+      </div>
       {children}
     </div>
   );
 }
 
 /** `className` widens it where it stands in for a grid (`max-w-none`), so its edge meets the filters above. */
-export function EmptyNote({ title, body, action, className }: { title: string; body?: ReactNode; action?: ReactNode; className?: string }) {
-  return (
-    <div className={cn("flex max-w-prose flex-col items-start gap-3 rounded-md border border-dashed border-muted p-6", className)}>
-      <div className="flex flex-col gap-1">
-        <p className="font-medium">{title}</p>
-        {body ? <div className="text-ink-2">{body}</div> : null}
-      </div>
-      {action}
-    </div>
-  );
+export function EmptyNote({ title, body, action, className, icon, framed }: { title: string; body?: ReactNode; action?: ReactNode; className?: string; icon?: LucideIcon; framed?: boolean }) {
+  return <EmptyState icon={icon} title={title} reason={body} action={action} framed={framed} className={className} />;
 }

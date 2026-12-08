@@ -9,9 +9,10 @@
  * goes on in the service whatever the page does. A removal uses the
  * `alertdialog` role and a red confirmation.
  */
-import { Check, CornerDownRight, LoaderCircle, X } from "lucide-react";
+import { Check, CircleCheck, CircleX, CornerDownRight, Flag, ListChecks, LoaderCircle, Play, ShieldCheck, Terminal, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useApp } from "../../app/state.tsx";
+import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { commandLine, EXIT_SUDO, planSteps } from "../../lib/operations.ts";
 import type { OperationRequest, OperationView, RunEvent } from "../../lib/types.ts";
@@ -61,10 +62,10 @@ function StepLine({ state, text, message }: { state: StepState; text: string; me
   const look = LOOK[state] ?? LOOK.start;
   const Icon = look.icon;
   return (
-    <li className="flex flex-col gap-0.5 py-1">
+    <li data-step-state={state === "start" ? "running" : state} className="row-in flex flex-col gap-0.5 border-b border-rule py-2 last:border-b-0">
       <span className="flex items-baseline gap-2">
-        <span className={`inline-flex w-24 shrink-0 items-center gap-1 text-sm font-medium ${look.tone}`}>
-          <Icon size={14} aria-hidden="true" className="self-center" />
+        <span className={`inline-flex w-24 shrink-0 items-center gap-1.5 text-sm font-medium ${look.tone}`}>
+          <Icon size={14} aria-hidden="true" className={cn("self-center", state === "start" && "motion-safe:animate-spin")} />
           {t(look.word)}
         </span>
         <span className="min-w-0 break-words">{text}</span>
@@ -75,7 +76,44 @@ function StepLine({ state, text, message }: { state: StepState; text: string; me
 }
 
 const eventState = (event: RunEvent): StepState => (event.status === "ok" || event.status === "fail" || event.status === "skip" ? (event.status as StepState) : "start");
-const eventText = (event: RunEvent) => [event.item, event.action].filter(Boolean).join(" · ") || event.message || "";
+const eventText = (event: RunEvent) => [event.item, event.action].filter(Boolean).join(": ") || event.message || "";
+
+/** The four phases every operation goes through, in order (spec 0044, FR-007). */
+const RAIL: ReadonlyArray<{ id: "plan" | "confirm" | "run" | "result"; icon: LucideIcon; label: string }> = [
+  { id: "plan", icon: ListChecks, label: "op.rail.plan" },
+  { id: "confirm", icon: ShieldCheck, label: "op.rail.confirm" },
+  { id: "run", icon: Play, label: "op.rail.run" },
+  { id: "result", icon: Flag, label: "op.rail.result" },
+];
+
+/** Where the operation is: the phases behind are marked done, the current one is the step, the rest waits. */
+function PhaseRail({ current }: { current: (typeof RAIL)[number]["id"] }) {
+  const { t } = useI18n();
+  const at = RAIL.findIndex((phase) => phase.id === current);
+  return (
+    <ol data-op-rail="" aria-label={t("op.rail")} className="flex gap-1 rounded-lg bg-well p-1 sm:grid sm:grid-cols-4">
+      {RAIL.map((phase, index) => {
+        const Icon = index < at ? Check : phase.icon;
+        return (
+          <li
+            key={phase.id}
+            data-op-phase={phase.id}
+            data-phase-state={index < at ? "done" : index === at ? "current" : "ahead"}
+            aria-current={index === at ? "step" : undefined}
+            className={cn(
+              "flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-ink-2 transition-colors duration-(--dur-short) ease-out max-sm:min-w-9",
+              index === at && "bg-raised font-semibold text-ink max-sm:flex-1",
+              index < at && "text-ok",
+            )}
+          >
+            <Icon size={15} aria-hidden="true" className="shrink-0" />
+            <span className={cn("truncate", index !== at && "max-sm:sr-only")}>{t(phase.label)}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** Final lines of a run: the results of the command, or the events it reported. */
 function outcomeLines(view: OperationView | undefined, events: readonly RunEvent[]): Array<{ state: StepState; text: string; message?: string }> {
@@ -143,16 +181,21 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
     op.confirm(typed);
   };
 
+  const rail = op.phase === "planning" || op.phase === "error" ? "plan" : op.phase === "plan" || op.phase === "busy" ? "confirm" : working ? "run" : "result";
   const footer =
     op.phase === "plan" ? (
       <>
         <Button onClick={close}>{t("op.cancel")}</Button>
         <Button variant={ask.destructive ? "danger" : "primary"} onClick={confirm} disabled={waiting}>
+          {ask.destructive ? <TriangleAlert size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
           {t(ask.destructive ? "op.confirmRemoval" : "op.confirm")}
         </Button>
       </>
     ) : working ? (
-      <Button disabled>{t("op.runningLabel")}</Button>
+      <Button disabled>
+        <LoaderCircle size={16} aria-hidden="true" className="motion-safe:animate-spin" />
+        {t("op.runningLabel")}
+      </Button>
     ) : op.phase === "planning" ? (
       <Button onClick={close}>{t("op.cancel")}</Button>
     ) : (
@@ -164,6 +207,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
   return (
     <Dialog variant="wide" role={ask.destructive ? "alertdialog" : "dialog"} title={ask.title} onClose={close} footer={footer}>
       <div className="flex flex-col gap-4">
+        <PhaseRail current={rail} />
         {op.phase === "planning" ? (
           <div role="status" aria-busy="true" className="flex flex-col gap-2">
             <p className="text-ink-2">{t("op.planning")}</p>
@@ -176,17 +220,24 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
         {op.phase === "plan" ? (
           <>
             {ask.warning ? (
-              <p role="note" className="rounded-sm border border-warn px-3 py-2 text-warn">
-                {ask.warning}
+              <p role="note" className="flex items-start gap-2 rounded-md border border-warn/30 bg-warn-soft px-3 py-2 text-warn">
+                <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <span className="min-w-0">{ask.warning}</span>
               </p>
             ) : null}
             <section aria-label={t("op.plan")} className="flex flex-col gap-1">
-              <h3 className="text-sm font-medium text-ink-2">{t("op.plan")}</h3>
+              <h3 className="flex items-center gap-1.5 text-sm font-medium text-ink-2">
+                <ListChecks size={14} aria-hidden="true" />
+                {t("op.plan")}
+              </h3>
               {steps.length ? (
-                <ol className="flex list-decimal flex-col gap-1 pl-6">
-                  {steps.map((step) => (
-                    <li key={step.id} className="break-words">
-                      {step.description ?? step.id}
+                <ol className="flex flex-col">
+                  {steps.map((step, index) => (
+                    <li key={step.id} className="flex items-baseline gap-3 border-b border-rule py-2 break-words last:border-b-0">
+                      <span aria-hidden="true" className="num flex size-5 shrink-0 items-center justify-center self-center rounded-full bg-well text-xs font-semibold text-ink-2">
+                        {index + 1}
+                      </span>
+                      <span className="min-w-0">{step.description ?? step.id}</span>
                     </li>
                   ))}
                 </ol>
@@ -195,7 +246,10 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
               )}
             </section>
             <section className="flex flex-col gap-1">
-              <h3 className="text-sm font-medium text-ink-2">{t("op.command")}</h3>
+              <h3 className="flex items-center gap-1.5 text-sm font-medium text-ink-2">
+                <Terminal size={14} aria-hidden="true" />
+                {t("op.command")}
+              </h3>
               <CopyCommand command={command} label={t("op.command")} />
             </section>
             <p className="text-sm text-ink-2">{t("op.untouched")}</p>
@@ -219,10 +273,16 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
         {working ? (
           <div aria-live="polite" className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-4 text-sm text-ink-2">
-              <span>{t("op.running")}</span>
-              <span className="num">{t("op.seconds", { s: op.seconds })}</span>
+              <span className="flex items-center gap-2 font-medium text-ink">
+                <span className="live-dot size-2 rounded-full bg-accent" aria-hidden="true" />
+                {t("op.running")}
+              </span>
+              <span className="num flex items-center gap-3">
+                {steps.length ? <span data-op-count="">{t("op.stepsOf", { n: Math.min(finished, steps.length), m: steps.length })}</span> : null}
+                <span>{t("op.seconds", { s: op.seconds })}</span>
+              </span>
             </div>
-            <Meter value={steps.length ? Math.min(100, (finished / steps.length) * 100) : 0} label={t("op.progress")} />
+            <Meter value={steps.length ? Math.min(100, (finished / steps.length) * 100) : 0} label={t("op.progress")} className="h-2" />
             {op.events.length ? (
               <ul className="flex flex-col">
                 {op.events.map((event, index) => (
@@ -237,8 +297,9 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
         ) : null}
 
         {op.phase === "done" ? (
-          <div role="status" data-result={succeeded ? "ok" : "error"} className={`flex flex-col gap-3 rounded-sm border-2 px-4 py-3 ${succeeded ? "border-ok" : "border-error"}`}>
-            <p className={`font-medium ${succeeded ? "text-ok" : "text-error"}`}>
+          <div role="status" data-result={succeeded ? "ok" : "error"} className={`dialog-in flex flex-col gap-3 rounded-lg border px-4 py-3 ${succeeded ? "border-ok/30 bg-ok-soft" : "border-error/30 bg-error-soft"}`}>
+            <p className={`flex items-center gap-2 font-semibold ${succeeded ? "text-ok" : "text-error"}`}>
+              {succeeded ? <CircleCheck size={18} aria-hidden="true" className="shrink-0" /> : <CircleX size={18} aria-hidden="true" className="shrink-0" />}
               {succeeded ? (answered ?? ask.done ?? t("op.succeeded")) : status === "cancelled" ? t("op.cancelled") : status === "interrupted" ? t("op.interrupted") : t("op.failed", { code: code ?? "?" })}
             </p>
             {succeeded && op.view ? (ask.summary?.(op.view) ?? []).map((line) => <p key={line}>{line}</p>) : null}
@@ -256,8 +317,11 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
         ) : null}
 
         {op.phase === "refused" ? (
-          <div role="alert" className="flex flex-col gap-3 rounded-sm border-2 border-error px-4 py-3">
-            <p className="font-medium text-error">{t("op.refused")}</p>
+          <div role="alert" className="flex flex-col gap-3 rounded-lg border border-error/30 bg-error-soft px-4 py-3">
+            <p className="flex items-center gap-2 font-semibold text-error">
+              <CircleX size={18} aria-hidden="true" className="shrink-0" />
+              {t("op.refused")}
+            </p>
             {code === EXIT_SUDO ? <p>{t("op.sudo", { cmd: command })}</p> : op.planned?.result?.error?.message ? <p className="break-words">{op.planned.result.error.message}</p> : null}
             <CopyCommand command={command} label={t("op.command")} />
           </div>

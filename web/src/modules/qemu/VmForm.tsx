@@ -4,6 +4,7 @@
  * starting values. A field with the key `arg` is a positional argument; the
  * others are options, and an optional one left empty is not sent.
  */
+import { ListChecks } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/button.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
@@ -52,6 +53,7 @@ export function VmForm({ title, fields, onClose, onPlan }: { title: string; fiel
         <div className="flex justify-end gap-2 pt-1">
           <Button onClick={onClose}>{t("op.cancel")}</Button>
           <Button type="submit" variant="primary">
+            <ListChecks size={16} aria-hidden="true" />
             {t("op.review")}
           </Button>
         </div>

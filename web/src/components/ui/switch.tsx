@@ -16,15 +16,17 @@ import { Switch as SwitchPrimitive } from "radix-ui";
 import { cn } from "../../lib/cn.ts";
 import { Label } from "./label.tsx";
 
-export function Switch({ className, checked, defaultChecked, onCheckedChange, ...props }: ComponentProps<typeof SwitchPrimitive.Root>) {
+export function Switch({ className, checked, defaultChecked, onCheckedChange, size = "md", ...props }: ComponentProps<typeof SwitchPrimitive.Root> & { /** `sm` is the switch of a grid row (spec 0044, FR-002): a 16px track that still gives a finger 44px. */ size?: "md" | "sm" }) {
   // The thumb carries a check while on (spec 0041, FR-004): the state is known here, controlled or not.
   const [inner, setInner] = useState(Boolean(defaultChecked));
   const on = checked ?? inner;
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
+      data-size={size}
       className={cn(
-        "peer relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-muted bg-paper-3 transition-colors duration-(--dur-micro) before:absolute before:-inset-3 hover:border-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[state=checked]:border-ink data-[state=checked]:bg-ink",
+        "peer relative inline-flex shrink-0 items-center rounded-full border border-muted bg-paper-3 transition-colors duration-(--dur-micro) hover:border-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:border-ink data-[state=checked]:border-ink data-[state=checked]:bg-ink",
+        size === "sm" ? "hit-44 h-4 w-7" : "h-5 w-9 before:absolute before:-inset-3",
         className,
       )}
       checked={checked}
@@ -35,8 +37,14 @@ export function Switch({ className, checked, defaultChecked, onCheckedChange, ..
       }}
       {...props}
     >
-      <SwitchPrimitive.Thumb data-slot="switch-thumb" className="pointer-events-none flex size-3.5 translate-x-0.5 items-center justify-center rounded-full bg-ink-2 text-ink transition-transform duration-(--dur-micro) ease-out data-[state=checked]:translate-x-[1.1rem] data-[state=checked]:bg-paper">
-        {on ? <Check size={10} strokeWidth={3.5} aria-hidden="true" className="pin-pop" /> : null}
+      <SwitchPrimitive.Thumb
+        data-slot="switch-thumb"
+        className={cn(
+          "pointer-events-none flex translate-x-0.5 items-center justify-center rounded-full bg-ink-2 text-ink transition-transform duration-(--dur-micro) ease-out data-[state=checked]:bg-paper",
+          size === "sm" ? "size-2.5 data-[state=checked]:translate-x-[0.85rem]" : "size-3.5 data-[state=checked]:translate-x-[1.1rem]",
+        )}
+      >
+        {on ? <Check size={size === "sm" ? 8 : 10} strokeWidth={3.5} aria-hidden="true" className="pin-pop" /> : null}
       </SwitchPrimitive.Thumb>
     </SwitchPrimitive.Root>
   );

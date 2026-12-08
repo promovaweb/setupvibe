@@ -10,7 +10,7 @@ import { Button } from "../../components/ui/button.tsx";
 import { InlineCode } from "../../components/ui/inline-code.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { InventoryItem } from "../../lib/types.ts";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Download, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { MethodNote } from "./MethodNote.tsx";
 import { canInstall, canRemove, canUpdate, toneOf } from "./model.ts";
@@ -33,16 +33,19 @@ export function ItemDetail({ item, closeHref, onAction }: ItemDetailProps) {
         <>
           {canInstall(item) ? (
             <Button variant="primary" onClick={() => onAction("install", [item.id])}>
+              <Download size={16} aria-hidden="true" />
               {t("btn.install")}
             </Button>
           ) : null}
           {canUpdate(item) ? (
             <Button variant="primary" onClick={() => onAction("update", [item.id])}>
+              <RefreshCw size={16} aria-hidden="true" />
               {t("btn.update")}
             </Button>
           ) : null}
           {canRemove(item) ? (
             <Button variant="danger" onClick={() => onAction("remove", [item.id])}>
+              <Trash2 size={16} aria-hidden="true" />
               {t("btn.remove")}
             </Button>
           ) : null}

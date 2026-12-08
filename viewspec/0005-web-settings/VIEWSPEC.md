@@ -11,9 +11,9 @@ surface: webapp
 framework: react
 route: /settings
 createdAt: 2026-12-06T17:30:00-03:00
-updatedAt: 2026-12-06T21:30:00-03:00
+updatedAt: 2026-12-07T22:30:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, Panel, PinForm, AccessToggles, Switch, SecretCard, SecretRevealDialog, EditionCard, AlertDialog, Dialog]
+components: [PageHeader, Panel, PinForm, AccessToggles, Switch, SecretCard, SecretRevealDialog, EditionCard, AlertDialog, Dialog, HeaderIcon, StatusBadge]
 relatedFiles:
   - web/src/features/settings/SettingsPage.tsx
   - web/src/features/settings/PinForm.tsx
@@ -34,6 +34,9 @@ trackedBy:
   - system: specsfy
     id: "0039"
     path: specs/completed/0039-web-pin-login/spec.md
+  - system: specsfy
+    id: "0044"
+    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
 source: spec 0033 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -54,10 +57,8 @@ Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seç
 ## Estrutura
 
 1. Cabeçalho: `PageHeader` "Configurações".
-2. PIN (`#pin`): `PinForm`, três campos mascarados de 6 dígitos com teclado numérico (`inputMode="numeric"`, só dígitos), em fonte mono.
-3. Acessos (`#acessos`): `AccessToggles`, com confirmação.
-4. Segredos (`#segredos`): dois `SecretCard`, separados por uma linha.
-5. Edição (`#edicao`): `EditionCard`, com o plano num diálogo.
+2. Grade fluida de cartões, cada um com ícone no título: PIN (`#pin`, `PinForm` com três campos mascarados de 6 dígitos), Acessos (`#acessos`, `AccessToggles` em `SwitchRow`, com confirmação), Edição (`#edicao`, `EditionCard`, com o plano num diálogo) e Segredos (`#segredos`, dois `SecretCard` lado a lado, cada um com a pílula "Ativa" ou "Sem chave").
+3. As âncoras e os nomes das seções não mudaram.
 
 ## Estados
 
@@ -71,11 +72,11 @@ Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seç
 
 - Celular (390): seções em coluna; a chave fica à direita do rótulo.
 - Tablet (820): igual, com formulários de 420 px.
-- Desktop (1440): seções na largura do conteúdo, formulários de 420 px.
+- Desktop (1366, 1920 e 2560): duas colunas a partir de 80rem e três a partir de 120rem; Segredos ocupa a linha inteira com os dois cartões lado a lado; cada formulário mantém 26rem dentro do cartão.
 
 ## Movimento
 
-- Entrada: nenhuma.
+- Entrada: orquestrada, uma vez por tela: o cabeçalho e as seções sobem em sequência (`enter-rise`, passo em `--enter`), em até 500 ms; a troca de módulo usa `page-enter` (spec 0044, DEC-004).
 - Rolagem: a âncora da URL leva à seção.
 - Hover e foco: cor em 120 ms; o botão da chave desliza por `transform`.
 - Movimento reduzido: sem transição.
@@ -99,3 +100,4 @@ Quem administra a instalação entra aqui para mudar o que ela expõe. Cada seç
 - Gates da Hallmark: `sloplint.mjs --render --scope app` com 0 FAIL, 0 REFLEX e 0 WARN em 2026-12-06.
 - Spec 0039 (2026-12-06): a seção Senha virou PIN (`#pin`, `PinForm`, `/settings/pin`); testes em `web/tests/settings.test.tsx` (AC-015, AC-024, AC-025 e AC-026).
 - O estado fica `in_progress` até a conferência de ponta a ponta contra o serviço real.
+- Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.

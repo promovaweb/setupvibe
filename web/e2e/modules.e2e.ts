@@ -34,7 +34,8 @@ export default async function modules(journey: Journey): Promise<void> {
     await page.getByRole("radio", { name: "Para instalar" }).check().catch(async () => page.locator("fieldset").getByText("Para instalar", { exact: true }).click()); // the phone select has the same words
     const row = page.getByRole("grid", { name: "Itens" }).locator("tr[data-row]").first();
     const id = await row.getAttribute("data-row");
-    await row.getByRole("checkbox").check();
+    // Rows are marked with a toggle since spec 0044.
+    await row.getByRole("switch").click();
     await page.getByRole("region", { name: "Seleção" }).getByRole("button", { name: /^Instalar \(\d+\)$/ }).click();
     const dialog = page.getByRole("dialog", { name: `Instalar ${id}` });
     // In the isolated HOME `init` never ran, so the real command may refuse to plan: the dialog then shows its reason.

@@ -6,6 +6,8 @@
  * dialog and nowhere else.
  */
 import { useState } from "react";
+import { KeyRound, Link2, RefreshCw, Trash2 } from "lucide-react";
+import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { AlertDialog } from "../../components/ui/dialog.tsx";
 import { ApiError } from "../../lib/api.ts";
@@ -54,8 +56,14 @@ export function SecretCard({ kind, info, blocked, generate, revoke, onChange }: 
   };
 
   return (
-    <div className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-      <h3 className="font-semibold">{t(kind === "key" ? "secret.apiKey" : "secret.mcpUrl")}</h3>
+    <div data-secret={kind} className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h3 className="flex items-center gap-2 font-semibold">
+          {kind === "key" ? <KeyRound size={16} aria-hidden="true" className="text-ink-2" /> : <Link2 size={16} aria-hidden="true" className="text-ink-2" />}
+          {t(kind === "key" ? "secret.apiKey" : "secret.mcpUrl")}
+        </h3>
+        <StatusBadge tone={info.exists ? "ok" : "off"}>{t(info.exists ? "secret.active" : "secret.absent")}</StatusBadge>
+      </div>
       {info.exists ? (
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
           <dt className="text-ink-2">{t("secret.prefix")}</dt>
@@ -73,11 +81,13 @@ export function SecretCard({ kind, info, blocked, generate, revoke, onChange }: 
           <p className="text-sm text-ink-2">{blocked}</p>
         ) : (
           <Button busy={busy && !asking} onClick={() => (info.exists ? setAsking("replace") : void run("generate"))}>
+            {info.exists ? <RefreshCw size={16} aria-hidden="true" /> : kind === "key" ? <KeyRound size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
             {t(`secret.generate${Name}`)}
           </Button>
         )}
         {info.exists ? (
           <Button variant="danger" onClick={() => setAsking("revoke")}>
+            <Trash2 size={16} aria-hidden="true" />
             {t(`secret.revoke${Name}`)}
           </Button>
         ) : null}

@@ -2,7 +2,7 @@
  * The next step of the machine, the same sentence the TUI Home shows, as one
  * link to the module that resolves it (spec 0033, FR-009).
  */
-import { ChevronRight } from "lucide-react";
+import { ArrowRight, Signpost } from "lucide-react";
 import { Link } from "wouter";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { NextStep } from "../../lib/types.ts";
@@ -23,12 +23,15 @@ function withCommands(text: string) {
 export function NextStepBanner({ next, route }: { next: NextStep; route: string }) {
   const { t } = useI18n();
   return (
-    <Link href={route} data-hit className="group flex items-center gap-3 rounded-md border border-rule bg-paper-2 px-4 py-3 no-underline transition-colors duration-(--dur-micro) hover:bg-paper-3">
-      <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
-        <span className="text-sm text-ink-2">{t("overview.next")}</span>
-        <span className="font-medium text-ink">{withCommands(t(next.key))}</span>
+    <Link href={route} data-hit className="group flex items-center gap-3 rounded-lg border border-rule bg-raised p-4 text-ink no-underline transition-colors duration-(--dur-micro) hover:border-accent active:bg-well">
+      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-ink">
+        <Signpost size={20} />
       </span>
-      <ChevronRight size={18} aria-hidden="true" className="text-accent" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-sm text-ink-2">{t("overview.next")}</span>
+        <span className="font-display font-bold">{withCommands(t(next.key))}</span>
+      </span>
+      <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-accent transition-transform duration-(--dur-short) ease-out group-hover:translate-x-1" />
     </Link>
   );
 }

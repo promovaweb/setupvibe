@@ -19,6 +19,41 @@ export interface NavItem {
   /** Key that opens the item: a digit, or `Esc` for the Dashboard. */
   key: string;
   disabled?: boolean;
+  /** Labelled stretch of the sidebar the item sits in (spec 0044, DEC-013). */
+  group: NavGroup;
+}
+
+/**
+ * Groups of the sidebar. They only label consecutive stretches of the TUI
+ * order: no item moves and no key changes. A module the map does not know
+ * stays in the group of the item before it.
+ */
+export type NavGroup = "home" | "env" | "health" | "machine" | "virtual" | "service";
+
+const GROUPS: Record<string, NavGroup> = {
+  dashboard: "home",
+  inventory: "env",
+  user: "env",
+  doctor: "health",
+  logs: "health",
+  tailscale: "machine",
+  machine: "machine",
+  about: "machine",
+  qemu: "virtual",
+  wsl: "virtual",
+  docker: "virtual",
+  settings: "service",
+};
+
+/** The items as consecutive groups, in the order they came. */
+export function groupNav(items: readonly NavItem[]): Array<{ group: NavGroup; items: NavItem[] }> {
+  const groups: Array<{ group: NavGroup; items: NavItem[] }> = [];
+  for (const item of items) {
+    const last = groups.at(-1);
+    if (last && last.group === item.group) last.items.push(item);
+    else groups.push({ group: item.group, items: [item] });
+  }
+  return groups;
 }
 
 const ICONS: Record<string, LucideIcon> = {
@@ -49,14 +84,18 @@ export function pageOf(id: string): string {
 
 /** Builds the sidebar from the modules of the edition and the Docker access. */
 export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean): NavItem[] {
-  const numbered: Array<Omit<NavItem, "key">> = modules
+  const numbered: Array<Omit<NavItem, "key" | "group">> = modules
     .filter((module) => module.id !== "docker" && module.id !== "service")
     .map((module) => ({ id: module.id, route: pageOf(module.id), labelKey: `tab.${module.id}`, subKey: `sub.${module.id}`, icon: ICONS[module.id] ?? Box }));
   numbered.push({ id: "docker", route: "/docker", labelKey: "nav.docker", subKey: "sub.docker", icon: Container, disabled: !dockerEnabled });
   numbered.push({ id: "settings", route: "/settings", labelKey: "nav.settings", subKey: "settings.sub", icon: Settings });
+  let group: NavGroup = "env";
   return [
-    { id: "dashboard", route: "/", labelKey: "nav.dashboard", subKey: "dash.sub", icon: LayoutDashboard, key: "Esc" },
-    ...numbered.map((item, index) => ({ ...item, key: keyForIndex(index) ?? "" })),
+    { id: "dashboard", route: "/", labelKey: "nav.dashboard", subKey: "dash.sub", icon: LayoutDashboard, key: "Esc", group: "home" },
+    ...numbered.map((item, index) => {
+      group = GROUPS[item.id] ?? group;
+      return { ...item, key: keyForIndex(index) ?? "", group };
+    }),
   ];
 }
 

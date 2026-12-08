@@ -34,9 +34,20 @@ interface DialogProps {
   /** Text of the close button; without it the dialog closes by its own actions. */
   closeLabel?: string;
   footer?: ReactNode;
+  /** Draws only the children, with no title row and no padding: the content brings its own heading and the title names the dialog. */
+  bare?: boolean;
 }
 
-export function Dialog({ title, onClose, children, role = "dialog", variant = "center", closeLabel, footer }: DialogProps) {
+export function Dialog({
+  title,
+  onClose,
+  children,
+  role = "dialog",
+  variant = "center",
+  closeLabel,
+  footer,
+  bare,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const close = useRef(onClose);
@@ -58,7 +69,8 @@ export function Dialog({ title, onClose, children, role = "dialog", variant = "c
     <dialog
       ref={ref}
       role={role}
-      aria-labelledby={titleId}
+      aria-labelledby={bare ? undefined : titleId}
+      aria-label={bare ? title : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -67,27 +79,44 @@ export function Dialog({ title, onClose, children, role = "dialog", variant = "c
         if (role === "dialog" && event.target === ref.current) onClose();
       }}
       className={cn(
-        "fixed border border-rule bg-paper p-0 text-ink",
-        variant === "center" && "inset-0 m-auto h-fit max-h-[min(80dvh,40rem)] w-[min(32rem,calc(100vw-2rem))] rounded-md",
-        variant === "wide" && "inset-0 m-auto h-fit max-h-[min(86dvh,46rem)] w-[min(42rem,calc(100vw-2rem))] rounded-md",
-        variant === "sheet" && "inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(18rem,calc(100vw-3rem))] border-y-0 border-l-0",
-        variant === "side" && "inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(28rem,100vw)] border-y-0 border-r-0",
+        "dialog-in fixed border border-rule bg-raised p-0 text-ink shadow-overlay",
+        variant === "center" &&
+          "inset-0 m-auto h-fit max-h-[min(80dvh,40rem)] w-[min(32rem,calc(100vw-2rem))] rounded-lg",
+        variant === "wide" &&
+          "inset-0 m-auto h-fit max-h-[min(86dvh,46rem)] w-[min(42rem,calc(100vw-2rem))] rounded-lg",
+        variant === "sheet" &&
+          "inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(18rem,calc(100vw-3rem))] border-y-0 border-l-0",
+        variant === "side" &&
+          "inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(28rem,100vw)] border-y-0 border-r-0",
       )}
     >
-      <div className="flex max-h-[inherit] flex-col">
-        <div className="flex items-center justify-between gap-4 border-b border-rule px-4 py-3">
-          <h2 id={titleId} className="text-lg font-semibold">
-            {title}
-          </h2>
-          {closeLabel ? (
-            <Button variant="ghost" size="icon" aria-label={closeLabel} onClick={onClose}>
-              <X size={18} aria-hidden="true" />
-            </Button>
+      {bare ? (
+        children
+      ) : (
+        <div className="flex max-h-[inherit] flex-col">
+          <div className="flex items-center justify-between gap-4 border-b border-rule px-4 py-3">
+            <h2 id={titleId} className="font-display text-lg font-bold">
+              {title}
+            </h2>
+            {closeLabel ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={closeLabel}
+                onClick={onClose}
+              >
+                <X size={18} aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
+          <div className="min-h-0 overflow-y-auto p-4">{children}</div>
+          {footer ? (
+            <div className="flex flex-wrap justify-end gap-2 border-t border-rule px-4 py-3">
+              {footer}
+            </div>
           ) : null}
         </div>
-        <div className="min-h-0 overflow-y-auto p-4">{children}</div>
-        {footer ? <div className="flex flex-wrap justify-end gap-2 border-t border-rule px-4 py-3">{footer}</div> : null}
-      </div>
+      )}
     </dialog>
   );
 }
@@ -105,7 +134,16 @@ interface ConfirmProps {
 }
 
 /** Confirmation of an action that changes what the installation exposes. */
-export function AlertDialog({ title, body, confirmLabel, cancelLabel, busy, destructive, onConfirm, onCancel }: ConfirmProps) {
+export function AlertDialog({
+  title,
+  body,
+  confirmLabel,
+  cancelLabel,
+  busy,
+  destructive,
+  onConfirm,
+  onCancel,
+}: ConfirmProps) {
   return (
     <Dialog
       role="alertdialog"
@@ -114,7 +152,11 @@ export function AlertDialog({ title, body, confirmLabel, cancelLabel, busy, dest
       footer={
         <>
           <Button onClick={onCancel}>{cancelLabel}</Button>
-          <Button variant={destructive ? "danger" : "primary"} busy={busy} onClick={onConfirm}>
+          <Button
+            variant={destructive ? "danger" : "primary"}
+            busy={busy}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </Button>
         </>
