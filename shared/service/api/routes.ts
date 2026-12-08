@@ -28,6 +28,7 @@ import { operationRoutes, stopOperations } from "./operations/index.ts";
 import { spawnExecutor } from "./operations/runner.ts";
 import { pruneOperations } from "./operations/store.ts";
 import { dockerRoutes } from "./routes/docker.ts";
+import { migrationRoutes } from "./routes/migration.ts";
 import { modulesData, moduleRoutes } from "./routes/modules.ts";
 import { statsRoutes } from "./routes/stats.ts";
 import { refreshInstalled, refreshUpdate, systemRoutes } from "./routes/system.ts";
@@ -71,7 +72,7 @@ function availableIn(route: ApiRoute, edition: EditionId): boolean {
 
 /** Every declared route (before the edition filter). */
 export function apiRoutes(): ApiRoute[] {
-  return [...systemRoutes, ...moduleRoutes, overviewRoute, ...statsRoutes, ...dockerRoutes, ...operationRoutes];
+  return [...systemRoutes, ...moduleRoutes, ...migrationRoutes, overviewRoute, ...statsRoutes, ...dockerRoutes, ...operationRoutes];
 }
 
 export interface InstallApiOptions {

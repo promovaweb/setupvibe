@@ -403,6 +403,18 @@ gravado, uma versão de pré-lançamento, como `2.0.0-dev.64`, consulta o canal
 `beta`, e uma versão final consulta o `stable`, para não oferecer uma versão
 mais velha que a instalada.
 
+### Migração do SetupVibe 1
+
+Numa máquina preparada pelo SetupVibe 1, a web mostra o item **Migração** logo
+abaixo do Painel, com a marca de pendente e a tecla `M`, enquanto a migração
+é possível. A página `/migrate` traz o que foi encontrado, o que muda, as
+linhas que vão para os `.local` (segredos como `****`) e as duplicatas, cada
+uma com um interruptor. **Migrar** abre o diálogo de operação do command
+`migrate`, com `--remove-legacy` para as duplicatas ligadas. Depois da
+migração, o item some sem recarregar e a página leva a Logs. Sem nada a
+migrar, `/migrate` diz `Nada a migrar` e volta ao Painel. O caminho
+completo está no [capítulo 10](10-vindo-do-setupvibe-1.md#pela-tela-migração).
+
 ### Configurações
 
 **Configurações** reúne o que a TUI mostra no módulo Serviço, em três visões
@@ -504,6 +516,7 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/overview` | sessão ou chave | o resumo de cada módulo e o próximo passo, como no Início da TUI |
 | `GET /api/v1/inventory` | sessão ou chave | categorias e itens com status e versões |
 | `GET /api/v1/doctor` | sessão ou chave | os achados do Doctor |
+| `GET /api/v1/migration` | sessão ou chave | o que o SetupVibe 1 deixou e se a migração é possível (`available`, `reason`), a leitura da página `/migrate` e da tool `migration_status` |
 | `GET /api/v1/tailscale` | sessão ou chave | cliente local do Tailscale: esta máquina, tailnet, pares e serve |
 | `GET /api/v1/tailscale/netcheck` | sessão ou chave | teste de rede do Tailscale; `null` sem cliente rodando |
 | `GET /api/v1/machine` | sessão ou chave | fatos da máquina e a última leitura ao vivo |

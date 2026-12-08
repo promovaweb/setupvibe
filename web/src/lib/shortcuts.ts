@@ -4,9 +4,10 @@
  * dialog or returns to the dashboard. Keys typed in a text field belong to
  * the field. `[` and `]` move to the previous and the next view of the open
  * module, its children in the sidebar or its tabs (spec 0046, FR-003), the
- * keys of the collections of Docker in the TUI.
+ * keys of the collections of Docker in the TUI. `M` opens the Migration
+ * page while the migration from SetupVibe 1 is possible (spec 0048).
  */
-export type ShortcutAction = { type: "module"; number: number } | { type: "view"; step: 1 | -1 } | { type: "help" } | { type: "escape" };
+export type ShortcutAction = { type: "module"; number: number } | { type: "migrate" } | { type: "view"; step: 1 | -1 } | { type: "help" } | { type: "escape" };
 
 /** True when the event target takes text, so shortcuts stay off. */
 export function isTextTarget(target: EventTarget | null): boolean {
@@ -27,6 +28,7 @@ export function shortcutFor(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "meta
   if (event.key === "?") return { type: "help" };
   if (event.key === "[" || event.key === "]") return { type: "view", step: event.key === "]" ? 1 : -1 };
   if (/^[0-9]$/.test(event.key)) return { type: "module", number: Number(event.key) };
+  if (event.key === "M") return { type: "migrate" };
   return undefined;
 }
 

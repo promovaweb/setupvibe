@@ -111,6 +111,10 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "migrate",
     },
     {
+      "description": "Whether the migration from SetupVibe 1 is possible here and what it would change, the read of the Migration screen.",
+      "name": "migration_status",
+    },
+    {
       "description": "Recent SetupVibe runs and the events of one of them.",
       "name": "logs",
     },

@@ -392,6 +392,28 @@ Tools that change the machine run the CLI in another process and return its enve
 - `{"remove_legacy":["all"]}`: plan with every duplicate
 - `{"dry_run":false}`: without confirm, exits with exitCode 2
 
+### Tool `migration_status`
+
+**Purpose.** Says whether the migration from SetupVibe 1 is possible in this edition and what it would change. It is the same read of the Migration screen of the TUI, of the `/migrate` page of the web and of `GET /api/v1/migration`.
+
+**Input.**
+
+`edition`: optional, one of the seven editions; the default is the edition used to start MCP, then the saved one, then the native one (`macos` on a Mac).
+
+**Output.** `ok`, `available` and `reason` (`available`, `not-found`, `migrated` or `no-capability`), `edition`, `target` (the SetupVibe 2 edition that takes over the install), `v1` with `found`, `edition` and `traces`, `files` (path, action and how many lines move to the `.local` file), `moved` with the lines of `~/.zshrc` and `~/.tmux.conf` that move to the `.local` files, secrets as `****`, `duplicates` (what `--remove-legacy` removes), `linuxbrew`, `migrated` with the date of a previous migration and `command`, the terminal command. Paths inside the home come out as `~/`.
+
+**Effects and permissions.** Read only. It does not run `migrate` nor write a file.
+
+**Refusals and limits.** It does not refuse: without SetupVibe 1 it returns `reason: "not-found"` and, after the migration, `reason: "migrated"`. The run is the `migrate` tool.
+
+**Examples.**
+
+- **Know whether there is something to migrate:** `migration_status {}` returns `available` and `reason`.
+- **See the lines that change file:** `migration_status {}` returns `moved.zshrc` with `export GITHUB_TOKEN=****` masked.
+- **Choose the duplicates:** `migration_status {}` lists in `duplicates` the ids accepted by `remove_legacy` of the `migrate` tool.
+- **Check after migrating:** `migration_status {}` returns `reason: "migrated"` and `migrated.at`.
+- **Ask about another edition:** `migration_status { "edition": "omarchy" }` returns `reason: "no-capability"`.
+
 ### Tool `logs`
 
 **Purpose.** Recent runs and the events of one of them.

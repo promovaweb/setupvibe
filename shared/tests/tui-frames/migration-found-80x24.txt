@@ -1,0 +1,20 @@
+
+ ╭─ Found ─────────────────────╮  ╭─ What changes ────────────────────────────╮
+ │ SetupVibe 1 (desktop) →     │  │ ✓ Backs up each file before changing it.  │
+ │ SetupVibe 2 linux edition   │  │ ✓ Keeps your lines in ~/.zshrc.local, ~/. │
+ │                             │  │ tmux.conf.local and writes the SetupVibe  │
+ │ ● ~/.zshrc from SetupVibe 1 │  │ 2 block.                                  │
+ │ ● ~/.tmux.conf from         │  │ ✓ ssh_copy_id: keeps the shortcut to      │
+ │ SetupVibe 1                 │  │ setupvibe ssh copy-id.                    │
+ │ ● ~/.setupvibe/bin/         │  │ Duplicates (space marks for removal):     │
+ │ ssh_copy_id                 │  │ ▸ ○ go ~/.local/go                        │
+ │                             │  │   ○ rbenv ~/.rbenv                        │
+ │ Lines that move to ~/.      │  │                                           │
+ │ zshrc.local:                │  │                                           │
+ ╰─────────────────────────────╯  ╰───────────────────────────────────────────╯
+
+ ╭─ Plan ─────────────────────────────────────────────────────────────────────╮
+ │ Reading the plan of migrate --dry-run…                                     │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+
+ m shows the plan and asks to confirm · space marks a duplicate

@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-08T08:30:00Z |
 | Slug | tela-de-migracao-da-v1-para-a-v2 |
 | Origem | Input do usuário |
@@ -10,8 +10,9 @@
 | Sessão de descoberta | Captura avulsa. |
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `8d4d2e6a52766f817df8bca603e99080f3ac7b92732fa3cab6a99090048e6826` |
-| Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Backlog derivado | BACKLOG-0001: specs/backlog/0001-tela-migracao-v1-v2.md |
+| Processada em | 2026-12-08T10:43:04Z |
+| Spec derivada | SPEC-0048: specs/completed/0048-migration-screen/spec.md |
 
 ## Texto original
 

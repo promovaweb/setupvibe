@@ -12,7 +12,6 @@
  * Nothing here is a secret: counts, the host name, the system and the
  * version only.
  */
-import { homedir } from "./system/home.ts";
 import { edition } from "./core/app/edition.ts";
 import { manifest } from "./core/app/manifest.ts";
 import { screenIds } from "./core/tui/screens/ids.ts";
@@ -21,6 +20,7 @@ import type { InitRecord } from "./init/plan.ts";
 import { missingPrerequisites } from "./init/plan.ts";
 import type { Inventory } from "./inventory.ts";
 import { detectV1Here } from "./legacy/v1.ts";
+import { migrationDeps, migrationStatus } from "./legacy/migration.ts";
 import type { Finding } from "./ops/maintenance.ts";
 import type { SelectedItem } from "./ops/inventory-ops.ts";
 import { agentAliasesEnabled } from "./shell/config.ts";
@@ -73,7 +73,7 @@ export interface NextStepInput {
   hasInventory: boolean;
   /** Virtual-machine module of the edition, when it has one. */
   virtual?: string;
-  /** SetupVibe 1 found and not migrated yet. */
+  /** The migration from SetupVibe 1 is possible here (`migrationAvailable`, spec 0048): its screen resolves it. */
   v1Pending: boolean;
   /** Every prerequisite of `init` is in place. */
   initOk: boolean;
@@ -86,7 +86,7 @@ export interface NextStepInput {
 /** The rule of the next-step banner, in order of urgency. */
 export function nextStep(input: NextStepInput): NextStep {
   if (!input.hasInventory && input.virtual) return { key: "overview.nextVirtual", target: input.virtual };
-  if (input.v1Pending) return { key: "overview.nextMigrate", target: "doctor" };
+  if (input.v1Pending) return { key: "overview.nextMigrate", target: "migrate" };
   if (!input.initOk) return { key: "overview.nextInit", target: "doctor" };
   if (input.failed) return { key: "overview.nextFix", target: "doctor" };
   if (input.outdated) return { key: "overview.nextUpdate", target: "inventory" };
@@ -112,7 +112,9 @@ export function machineSnapshot() {
   } catch {
     findings = [];
   }
-  const v1 = detectV1Here(homedir());
+  const v1 = detectV1Here(migrationDeps.home());
+  // The one rule of the Migration screen (spec 0048): capability, SetupVibe 1 found, not migrated yet.
+  const migration = migrationStatus({ config });
   const problems = findings.filter((f) => f.level === "fail").length;
   const warnings = findings.filter((f) => f.level === "warn").length;
   const checklist = userChecklist({ groups: currentGroups(), sudoNoPassword: sudoWithoutPassword(), initDone: Boolean(init?.done), agentAliases: agentAliasesEnabled(config) });
@@ -122,7 +124,7 @@ export function machineSnapshot() {
   const failed = lastEvents.filter((e) => e.status === "fail").length;
   // Last runs, oldest first: true when the run had a failed step.
   const history = files.slice(0, 16).reverse().map((file) => logEvents(file).some((e) => e.status === "fail"));
-  return { history, inventory, detected, config, init, initOk, counts, done, findings, v1, problems, warnings, checklist, pending, files, lastEvents, failed, categories, mi: machineInfo() };
+  return { history, inventory, detected, config, init, initOk, counts, done, findings, v1, migration, problems, warnings, checklist, pending, files, lastEvents, failed, categories, mi: machineInfo() };
 }
 
 export type MachineSnapshot = ReturnType<typeof machineSnapshot>;
@@ -175,7 +177,7 @@ export function overview(snapshot: MachineSnapshot = machineSnapshot()): Overvie
     next: nextStep({
       hasInventory: ids.includes("inventory"),
       virtual,
-      v1Pending: snapshot.v1.found && !snapshot.config.migratedFromV1,
+      v1Pending: snapshot.migration.available,
       initOk: snapshot.initOk,
       failed: snapshot.counts.failed,
       outdated: snapshot.counts.outdated,

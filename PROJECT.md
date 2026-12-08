@@ -35,7 +35,7 @@ máquina e do Docker, e oferece a interface web, a API e o MCP por HTTP.
 | quem administra servidores e VPS | web, CLI texto e `--json` | provisionar e manter Debian ou Ubuntu, com usuário, segurança, Docker, Swarm e Tailscale, e acompanhar a máquina em tempo real |
 | scripts, CI e provisionamento | CLI `--json` e API | rodar `auto` com respostas em arquivo, ler o plano e o resultado de cada passo, consultar estatísticas |
 | agentes de código e sistemas como o Hermes | MCP stdio, MCP por HTTP e CLI `--json` | ler o estado da máquina, instalar e conferir itens com simulação por padrão |
-| quem veio do SetupVibe 1 | CLI texto | migrar a máquina com `migrate`, mantendo as configurações |
+| quem veio do SetupVibe 1 | CLI texto, TUI e web | migrar a máquina com `migrate`, mantendo as configurações; a tela Migração (tecla `M` na TUI, `/migrate` na web) aparece só enquanto a migração é possível (spec 0048) |
 
 ## Capacidades principais
 

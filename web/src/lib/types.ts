@@ -524,3 +524,18 @@ export interface OperationMessage {
   exit_code?: number | null;
   result?: CliEnvelope | null;
 }
+
+/** GET /api/v1/migration (spec 0048): what SetupVibe 1 left and whether the migration is possible. */
+export interface MigrationStatus {
+  available: boolean;
+  reason: "available" | "no-capability" | "migrated" | "not-found";
+  edition: string;
+  target: string;
+  v1: { found: boolean; edition?: string; traces: string[] };
+  files: Array<{ id: string; path: string; action: string; local?: string; moved: number }>;
+  moved: { zshrc: string[]; tmux: string[] };
+  duplicates: Array<{ id: string; path: string; removable: boolean }>;
+  linuxbrew: boolean;
+  migrated?: { at: string; edition: string | null };
+  command: string;
+}

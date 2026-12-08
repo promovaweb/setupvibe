@@ -92,6 +92,7 @@ same list as this document.
 | `report` | Report for an issue | no |
 | `init` | Prepares the native kit | yes, outside the dry run |
 | `migrate` | Records the SetupVibe 1 migration | yes, with `confirm` |
+| `migration_status` | whether the migration from SetupVibe 1 is possible and what it changes | no |
 | `logs` | Runs and events | no |
 | `tailscale` | Local Tailscale client | no |
 | `machine` | CPU, memory, disks and processes | no |
@@ -664,6 +665,28 @@ Common field: `edition`.
 - **Without confirmation:** `migrate { "dry_run": false }` returns 2.
 - **See duplicates:** `migrate { "remove_legacy": ["all"] }`.
 - **By edition:** `migrate { "edition": "windows" }`.
+
+### Tool `migration_status`
+
+**Purpose.** Says whether the migration from SetupVibe 1 is possible in this edition and what it would change. It is the same read of the Migration screen of the TUI, of the `/migrate` page of the web and of `GET /api/v1/migration`.
+
+**Input.**
+
+Common field: `edition`.
+
+**Output.** `ok`, `available` and `reason` (`available`, `not-found`, `migrated` or `no-capability`), `edition`, `target` (the SetupVibe 2 edition that takes over the install), `v1` with `found`, `edition` and `traces`, `files` (path, action and how many lines move to the `.local` file), `moved` with the lines of `~/.zshrc` and `~/.tmux.conf` that move to the `.local` files, secrets as `****`, `duplicates` (what `--remove-legacy` removes), `linuxbrew`, `migrated` with the date of a previous migration and `command`, the terminal command. Paths inside the home come out as `~/`.
+
+**Effects and permissions.** Read only. It does not run `migrate` nor write a file.
+
+**Refusals and limits.** It does not refuse: without SetupVibe 1 it returns `reason: "not-found"` and, after the migration, `reason: "migrated"`. The run is the `migrate` tool.
+
+**Examples.**
+
+- **Know whether there is something to migrate:** `migration_status {}` returns `available` and `reason`.
+- **See the lines that change file:** `migration_status {}` returns `moved.zshrc` with `export GITHUB_TOKEN=****` masked.
+- **Choose the duplicates:** `migration_status {}` lists in `duplicates` the ids accepted by `remove_legacy` of the `migrate` tool.
+- **Check after migrating:** `migration_status {}` returns `reason: "migrated"` and `migrated.at`.
+- **Ask about another edition:** `migration_status { "edition": "omarchy" }` returns `reason: "no-capability"`.
 
 ### Tool `logs`
 

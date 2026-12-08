@@ -19,6 +19,7 @@ import { serviceScreen } from "../../../tui/service.ts";
 import { machineScreen } from "../../../tui/machine.ts";
 import { createHomeScreen } from "../../../tui/home.ts";
 import { createVirtualScreen } from "../../../tui/virtual.ts";
+import { migrateScreen } from "../../../tui/migrate.ts";
 import { tr } from "../../../tui/i18n.ts";
 import type { Screen } from "../screen.ts";
 import { BASE_SCREEN_IDS, screenIds } from "./ids.ts";
@@ -46,3 +47,11 @@ export function availableScreens(): readonly Screen[] {
 }
 
 export const home: Screen = createHomeScreen(availableScreens);
+
+/**
+ * Screens outside the numbered modules (spec 0048): the Migration screen
+ * opens by `M` and from the Home only while the migration is possible, and
+ * by id always (the setting tui.initialTab, the tests), to say there is
+ * nothing to migrate.
+ */
+export const extraScreens: readonly Screen[] = [migrateScreen];

@@ -33,7 +33,8 @@ describe("overview", () => {
   test("AC-012: two failed items point the next step at the Doctor, as the TUI Home does", () => {
     expect(nextStep({ ...base, failed: 2 })).toEqual({ key: "overview.nextFix", target: "doctor" });
     expect(nextStep({ ...base, failed: 2, initOk: false })).toEqual({ key: "overview.nextInit", target: "doctor" });
-    expect(nextStep({ ...base, v1Pending: true, failed: 2 })).toEqual({ key: "overview.nextMigrate", target: "doctor" });
+    // Spec 0048: the migration has its own screen, which the next step opens.
+    expect(nextStep({ ...base, v1Pending: true, failed: 2 })).toEqual({ key: "overview.nextMigrate", target: "migrate" });
     expect(nextStep({ ...base, outdated: 1 })).toEqual({ key: "overview.nextUpdate", target: "inventory" });
     expect(nextStep({ ...base, done: 0 })).toEqual({ key: "overview.nextInstall", target: "inventory" });
     expect(nextStep(base)).toEqual({ key: "overview.nextNone", target: "inventory" });
@@ -52,7 +53,8 @@ describe("overview", () => {
     }
     expect(Number.isNaN(Date.parse(result.at))).toBe(false);
     expect(hasText(result.next.key)).toBe(true);
-    expect(ids).toContain(result.next.target);
+    // The next step opens a module, or the Migration screen while the migration is possible (spec 0048).
+    expect([...ids, "migrate"]).toContain(result.next.target);
     // Nothing of the machine that is a secret travels in the summary.
     expect(JSON.stringify(result)).not.toMatch(/password|token|secret/i);
   });

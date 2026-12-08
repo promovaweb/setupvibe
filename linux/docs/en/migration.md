@@ -40,6 +40,16 @@ Three surfaces show the result:
 SetupVibe 1 does not need to be uninstalled. It has no uninstaller; `migrate`
 takes care of the files it left.
 
+## From the Migration screen
+
+The same `migrate` runs from the **Migration** screen of the TUI and from the `/migrate` page of the web, while the migration is possible: the edition has the command, SetupVibe 1 was found and `config.json` has no `migratedFromV1` yet.
+
+- In the TUI, the `M` key opens the screen, and the next-step band of the Home leads to it. `space` marks the duplicates, the first `m` shows the plan of `--dry-run` and the second runs it. See [TUI](tui.md#migration).
+- In the web, the **Migration** item sits right under the Dashboard, with the pending mark and the `M` key. The page shows what was found, what changes, the lines that move to the `.local` files and the duplicates with a switch each. **Migrate** opens the operation dialog with the plan, the confirmation, the sudo password when the plan asks for it, the progress and the result.
+- Both screens read `GET /api/v1/migration`, the same read of the `migration_status` MCP tool. The run goes only through `POST /api/v1/operations`, with the `migrate` command of the catalog.
+
+After the migration, the item and the `M` key leave without a reload, the next step of the Dashboard and the Home changes and the run shows in Logs. With nothing to migrate, `/migrate` says `Nothing to migrate`, the reason and the way back to the Dashboard.
+
 ## What `migrate` does
 
 1. Copies the SetupVibe 1 `~/.zshrc` and `~/.tmux.conf` to

@@ -880,3 +880,17 @@ test("AC-024: the dialog of a secret shown once leaves no copy of the value on t
   expect(document.body.innerHTML).not.toContain("svk_segredo_de_teste");
   ui.unmount();
 });
+
+// SPECSFY: SPEC-0045 AC-025 US-003 FR-011 FR-008
+test("AC-025: an event that arrives before the dialog follows the run shows at once, without waiting for the poll", async () => {
+  const w = world({ inventory: inventory() });
+  w.ops.hold = true;
+  const { dialog } = await openInstall(w);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
+  // The socket answers before the run request resolves: the dialog is not following the run yet.
+  act(() => FakeSocket.last().emit("operations", { id: "run-1", seq: 1, status: "running", event: { item: "jq", action: "install", status: "running" } }));
+  await within(dialog).findByRole("meter", { name: "Progresso" });
+  // Well under FOLLOW_MS (1000 ms): the message already in the store is read when the dialog starts following.
+  await waitFor(() => expect(dialog.querySelector("[data-step-current]")).not.toBeNull(), { timeout: 400 });
+  w.ops.hold = false;
+});

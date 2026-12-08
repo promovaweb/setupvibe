@@ -3,8 +3,13 @@
  * the edition in the order of `GET /api/v1/modules` (the order of the TUI),
  * then Docker and Settings. The numbered items take the keys `1` to `9` and
  * `0`, as in the TUI; the Dashboard is where `Esc` returns.
+ *
+ * Migration (spec 0048, DEC-001): while the migration from SetupVibe 1 is
+ * possible, its item sits right after the Dashboard, in the same group,
+ * with the pending mark and the key `M`, outside the numbering, so the keys
+ * 1 to 9 and 0 never move.
  */
-import { Box, Container, Cpu, Info, LayoutDashboard, MonitorCog, Network, Package, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import { ArrowRightLeft, Box, Container, Cpu, Info, LayoutDashboard, MonitorCog, Network, Package, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
 import { keyForIndex } from "../lib/shortcuts.ts";
 import type { ModuleEntry } from "../lib/types.ts";
 
@@ -27,6 +32,8 @@ export interface NavItem {
    * address. The first view is the route of the item itself.
    */
   views?: NavView[];
+  /** Something waits here: the mark of the Migration item (spec 0048). */
+  pending?: boolean;
 }
 
 /** A view of a module: a child of its item in the sidebar, or a tab of the page when the sidebar is collapsed. */
@@ -124,7 +131,7 @@ export function pageOf(id: string): string {
 }
 
 /** Builds the sidebar from the modules of the edition and the Docker access. */
-export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean): NavItem[] {
+export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean, migration = false): NavItem[] {
   const numbered: Array<Omit<NavItem, "key" | "group">> = modules
     .filter((module) => module.id !== "docker" && module.id !== "service")
     .map((module) => ({ id: module.id, route: pageOf(module.id), labelKey: `tab.${module.id}`, subKey: `sub.${module.id}`, icon: ICONS[module.id] ?? Box }));
@@ -133,6 +140,7 @@ export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean
   let group: NavGroup = "env";
   return [
     { id: "dashboard", route: "/", labelKey: "nav.dashboard", subKey: "dash.sub", icon: LayoutDashboard, key: "Esc", group: "home" },
+    ...(migration ? [{ id: "migrate", route: "/migrate", labelKey: "mig.title", subKey: "migp.sub", icon: ArrowRightLeft, key: "M", group: "home" as const, pending: true }] : []),
     ...numbered.map((item, index) => {
       group = GROUPS[item.id] ?? group;
       return { ...item, key: keyForIndex(index) ?? "", group, views: viewsOf(item.id, item.route) };

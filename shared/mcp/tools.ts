@@ -18,6 +18,7 @@
  * | report | `report`: Markdown report for an issue, without secrets |
  * | init | `init [--dry-run]` |
  * | migrate | `migrate --dry-run`, or the real run with confirm |
+ * | migration_status | read of the Migration screen (spec 0048): available, reason, traces, files and duplicates |
  * | logs | last runs and the events of one (read from ~/.setupvibe/logs) |
  * | tailscale | local Tailscale client: this machine, tailnet, peers, serve |
  * | machine | system, CPU, memory, disks, network and top processes |
@@ -58,6 +59,7 @@ import { collect } from "../tailscale/status.ts";
 import { machineInfo } from "../system/info.ts";
 import { LiveSampler } from "../system/live.ts";
 import { registerEditionOperations } from "./edition-operations.ts";
+import { migrationStatus } from "../legacy/migration.ts";
 import { commandShape } from "../core/cli/lookup.ts";
 import { lastEnvelope as finalEnvelope } from "../core/cli/envelope.ts";
 import { declaresElevation, elevationArgs, ELEVATION_NOTICE } from "../commands/elevation.ts";
@@ -358,6 +360,13 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
       return ["migrate", ...(dry_run !== false ? ["--dry-run"] : []), ...(legacy.length ? ["--remove-legacy", legacy.join(",")] : [])];
     },
   });
+
+  add("migration_status", "Whether the migration from SetupVibe 1 is possible here and what it would change, the read of the Migration screen.");
+  server.registerTool(
+    "migration_status",
+    { title: "Migration status", description: "Read only: whether the migration from SetupVibe 1 is possible in the edition (available and reason), the traces found, the files the migration converts, the lines that move to the .local files with secrets masked, the duplicates migrate --remove-legacy can remove and the record of a previous migration. Show it before proposing the migrate tool.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } },
+    async ({ edition }) => read(edition, (id) => json({ ok: true, ...migrationStatus({ edition: id }) })),
+  );
 
   add("logs", "Recent SetupVibe runs and the events of one of them.");
   server.registerTool(

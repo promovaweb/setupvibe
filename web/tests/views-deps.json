@@ -31,6 +31,7 @@
     "GET /doctor",
     "GET /inventory",
     "GET /machine",
+    "GET /migration",
     "GET /modules",
     "GET /operations/",
     "GET /overview",

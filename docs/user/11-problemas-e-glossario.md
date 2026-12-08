@@ -27,7 +27,7 @@ que resolve. Quando o achado é de nível `fail`, o comando termina com 3,
 | `3.2 GB free, 10 GB needed` | pouco espaço na pasta pessoal | liberar espaço ou mover o cache |
 | item com status `other` | outra cópia instalada por APT, Homebrew ou npm | `setupvibe linux install <item>` e conferir o `PATH` |
 | `3 of 42 steps failed` | falha parcial; o resto ficou aplicado | ler o log e repetir só o que faltou |
-| `SetupVibe 1 found` | máquina preparada pela versão 1 | `setupvibe linux migrate --dry-run` |
+| `SetupVibe 1 found` | máquina preparada pela versão 1 | a tela Migração (tecla `M`, ou `/migrate` na web) ou `setupvibe linux migrate --dry-run` |
 | `! Restart needed` | `/var/run/reboot-required` existe | reiniciar ou `auto --reboot` |
 | container publicando em `0.0.0.0` | Docker não passa pelo UFW | publicar em `127.0.0.1` |
 | alias não definido | já existe comando com o mesmo nome | conferir com `type <nome>` |
@@ -120,6 +120,8 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 | variante | classificação da máquina: local, remota sem interface ou remota exposta |
 | headless | máquina sem sessão gráfica; itens `gui` ficam de fora |
 | dry run | execução que mostra o plano e não altera nada |
+| duplicata do SetupVibe 1 | cópia de uma ferramenta deixada pela versão 1 que o SetupVibe 2 instala de outro jeito (Go em `~/.local/go`, `rbenv`, `~/.npm-global`, NodeSource); `migrate --remove-legacy` e os interruptores da tela Migração removem |
+| tela Migração | tela da TUI (tecla `M`) e página `/migrate` da web que mostram e rodam o `migrate`, presentes só enquanto a migração do SetupVibe 1 é possível |
 | canal | `stable` ou `beta`, de onde o `upgrade` e o aviso de versão leem |
 | exit code | número que classifica o resultado do comando, de 0 a 130 |
 | OpenCLI | descrição JSON da árvore de commands, impressa por `--opencli` |

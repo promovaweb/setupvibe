@@ -160,6 +160,26 @@
     "hash": "44c820a679749eb7dd371a3a5c9d1cfded27f00c5491eda7718dda18698f66eb"
   },
   {
+    "file": "en/linux-migracao-resultado.png",
+    "edition": "linux",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8dbf98a82cefba208e531f5bd60fedcd9dd9c382c3f7420a2750d4956c1c3809"
+  },
+  {
+    "file": "en/linux-migracao.png",
+    "edition": "linux",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8903d160294fa00d4607e2a4702065b4f8319f6f0263f06c4ed3053fc4f53e10"
+  },
+  {
     "file": "en/linux-plano.png",
     "edition": "linux",
     "screen": "inventory",
@@ -358,6 +378,26 @@
     "cols": 100,
     "rows": 30,
     "hash": "8e4c46f335aee40707cb396e6622a39356ce58bf6614091b57e4824c3c73e533"
+  },
+  {
+    "file": "en/macos-migracao-resultado.png",
+    "edition": "macos",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f00f8f77cf35722a3347bab3c097173d58f17ff42704c18c72f3df6762d2d228"
+  },
+  {
+    "file": "en/macos-migracao.png",
+    "edition": "macos",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b449c0068d1febe3bd9d4c819f0becbda0785858b73f08a8dd41e2c8fa30b649"
   },
   {
     "file": "en/macos-plano.png",
@@ -910,6 +950,26 @@
     "hash": "c428a471c03f7d561326581fc29e96ad9e4b51d9198fbd1d9a157685e3c4a0f7"
   },
   {
+    "file": "en/remote-migracao-resultado.png",
+    "edition": "remote",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "9e2fad5ee2b09a05f7e03fc637b6466f0036811858f485261ac460fb7499f276"
+  },
+  {
+    "file": "en/remote-migracao.png",
+    "edition": "remote",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "a43d8d30111e749cdfb66d8ce311516ecc338b66e838ccfc010b659d0f023114"
+  },
+  {
     "file": "en/remote-plano.png",
     "edition": "remote",
     "screen": "inventory",
@@ -1130,6 +1190,26 @@
     "hash": "d2ef140d3731d1af36172d807beb7b97cc26784534cfb4bc000f34c01b685ecd"
   },
   {
+    "file": "en/server-migracao-resultado.png",
+    "edition": "server",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "e90467b1fb161f73220f018c9d0c98bc7200bc2093731dfbf043055d3033ed7f"
+  },
+  {
+    "file": "en/server-migracao.png",
+    "edition": "server",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "8280440e86c63cae5c925311194a62e8f0bde5fc4b3990bcd1b37ca8be0e6a79"
+  },
+  {
     "file": "en/server-plano.png",
     "edition": "server",
     "screen": "inventory",
@@ -1328,6 +1408,26 @@
     "cols": 100,
     "rows": 30,
     "hash": "92aea481e8250b904d41fd8d0d8472ab046009eb84a14d968902c1aeb1857c8a"
+  },
+  {
+    "file": "en/windows-migracao-resultado.png",
+    "edition": "windows",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "f3cf980cde8a035a9882275f0da0c351ff1e4ea773ca750744c04b24c38ad5cf"
+  },
+  {
+    "file": "en/windows-migracao.png",
+    "edition": "windows",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "en",
+    "cols": 100,
+    "rows": 30,
+    "hash": "b76cdc01a54653ea50c6f0d54f923fb738b9e84834a95d4c7dccf51d03080aeb"
   },
   {
     "file": "en/windows-plano.png",
@@ -1820,6 +1920,26 @@
     "hash": "37bc6ef36423f1446b11dd974217eae7b4abcd497b9b2e1043ad743724cb0c5a"
   },
   {
+    "file": "linux-migracao-resultado.png",
+    "edition": "linux",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fb328d296cdf76dd0b68182dcb08db1c170936e63c8ae0673b417448c3e5c4d0"
+  },
+  {
+    "file": "linux-migracao.png",
+    "edition": "linux",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "49c8b4dd30c0e74252982c67ab8844b7fb9bc1b1d1a41f24a431060c7341c7cc"
+  },
+  {
     "file": "linux-plano.png",
     "edition": "linux",
     "screen": "inventory",
@@ -2018,6 +2138,26 @@
     "cols": 100,
     "rows": 30,
     "hash": "68b82782d20b79d92d7a55b15107837503d6fe4ad60702c42986e3a2ca51c6a1"
+  },
+  {
+    "file": "macos-migracao-resultado.png",
+    "edition": "macos",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "d93a02f82bf436c7c61ecb6408476080a2233fb290e9f07aa64138da704b53a2"
+  },
+  {
+    "file": "macos-migracao.png",
+    "edition": "macos",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "fafefd5b3b8d1b46ca1056e8d7470df4632a5962fcf48268bb7d289be8b6f3a6"
   },
   {
     "file": "macos-plano.png",
@@ -2570,6 +2710,26 @@
     "hash": "fc8efe55a588758ac212acc125e6153daed12bc5d4298c5393f29093c789cd3d"
   },
   {
+    "file": "remote-migracao-resultado.png",
+    "edition": "remote",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "ab3bb32b2503d76740d004a0bf88fbfa1680a874d1afe9f2465dd4e25ee1af41"
+  },
+  {
+    "file": "remote-migracao.png",
+    "edition": "remote",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "103fc6736b780058a05c8aa3c7ba57b4aaeaa2b0c6044c36c59bcb28126216c0"
+  },
+  {
     "file": "remote-plano.png",
     "edition": "remote",
     "screen": "inventory",
@@ -2790,6 +2950,26 @@
     "hash": "9d21b63764212f3fd58060309f9e78d24e8b770f6b67b5f76c65e1b2173d9315"
   },
   {
+    "file": "server-migracao-resultado.png",
+    "edition": "server",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "167fe1ceb82651a57e3e3cd04eccc6f5d6002abe48106c7d48b71691ae172c75"
+  },
+  {
+    "file": "server-migracao.png",
+    "edition": "server",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "47b0d9aea086980ce857d59172bfcca5d3e850de96aa121a3f492bf111fdb9cc"
+  },
+  {
     "file": "server-plano.png",
     "edition": "server",
     "screen": "inventory",
@@ -2988,6 +3168,26 @@
     "cols": 100,
     "rows": 30,
     "hash": "57fc884827e7dca229c91f40e7af1574a56e60145b29a852ac65304e888c63fc"
+  },
+  {
+    "file": "windows-migracao-resultado.png",
+    "edition": "windows",
+    "screen": "migrate",
+    "state": "result",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "780ceb37d0774dc61e54598ff97f804afdba34040c19b064d85adfd035429f0d"
+  },
+  {
+    "file": "windows-migracao.png",
+    "edition": "windows",
+    "screen": "migrate",
+    "state": "main",
+    "lang": "pt-BR",
+    "cols": 100,
+    "rows": 30,
+    "hash": "2aae072ef45c9861e38d298c682004b86ec86231e722132606500b0035ce25a1"
   },
   {
     "file": "windows-plano.png",

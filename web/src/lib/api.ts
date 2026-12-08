@@ -12,6 +12,7 @@
  * or an answer.
  */
 import type {
+  MigrationStatus,
   AccountDetails,
   CreatedApiKey,
   DockerContainer,
@@ -144,6 +145,8 @@ export const api = {
   history: (metric: string, from: Date, to: Date, step: number) =>
     request<HistorySeries>("GET", `/stats/history?${query({ metric, from: from.toISOString(), to: to.toISOString(), step })}`),
   overview: () => request<Overview>("GET", "/overview"),
+  /** Read of the Migration screen (spec 0048). */
+  migration: () => request<MigrationStatus>("GET", "/migration"),
   planOperation: (command: string[], args: string[]) => request<Operation>("POST", "/operations", { body: { command, args, dry_run: true } }),
   runOperation: (command: string[], args: string[], planId: string) => request<Operation>("POST", "/operations", { body: { command, args, confirm: true, plan_id: planId } }),
   operation: (id: string) => request<Operation>("GET", `/operations/${encodeURIComponent(id)}`),

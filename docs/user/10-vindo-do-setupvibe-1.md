@@ -111,6 +111,29 @@ quando quiser. O `ssh_copy_id` antigo continua funcionando como atalho de
 No fim, o `config.json` registra `migratedFromV1` com a data e a edição de
 origem. Os itens encontrados entram como adotados.
 
+## Pela tela Migração
+
+Quem prefere ver antes de rodar tem a tela Migração, na TUI e na web das
+edições Remote, Linux e Server (a TUI do macOS e do Windows também tem a
+tela). Ela aparece só enquanto há o que migrar: com o SetupVibe 1 encontrado e
+a migração ainda não registrada no `config.json`.
+
+Na TUI, a faixa de próximo passo do Início avisa
+`SetupVibe 1 encontrado. Aperte M para abrir a tela Migração.` A tecla `M`
+abre a tela, que mostra em três painéis o que foi encontrado, o que muda e o
+plano. `espaço` marca as duplicatas que você quer remover, o primeiro `m`
+mostra o plano e pede confirmação, e o segundo roda o `migrate`.
+
+![Tela Migração da edição Linux: o que o SetupVibe 1 deixou, o que muda e o plano](../images/tui/linux-migracao.png)
+
+Na web, o item **Migração** fica logo abaixo do Painel, com a marca de
+pendente. A página traz as mesmas informações, um interruptor por duplicata e o
+botão **Migrar**, que abre o diálogo de operação com o plano, a confirmação e o
+progresso. Quando termina, o item some do menu sem recarregar a página e o
+resultado fica em Logs.
+
+![Página Migração da web: resumo, o que foi encontrado, o que muda e as duplicatas](../images/web/migracao.png)
+
 ## O que conferir depois
 
 1. **Abra um shell novo.** O bloco novo carrega o mise, o Starship e os aliases.

@@ -21,6 +21,16 @@ originais.
 O plano não altera nada. Ele mostra o que será convertido, as linhas que vão
 para os arquivos `.local` e as duplicidades mantidas.
 
+## Pela tela Migração
+
+O mesmo `migrate` roda pela tela **Migração** da TUI e pela página `/migrate` da web, enquanto a migração é possível: a edição tem o command, o SetupVibe 1 foi encontrado e `config.json` ainda não tem `migratedFromV1`.
+
+- Na TUI, a tecla `M` abre a tela, e a faixa de próximo passo do Início leva a ela. `espaço` marca as duplicatas, o primeiro `m` mostra o plano de `--dry-run` e o segundo executa. Veja [TUI](tui.md#migração).
+- Na web, o item **Migração** fica logo abaixo do Painel, com a marca de pendente e a tecla `M`. A página mostra o que foi encontrado, o que muda, as linhas que vão para os `.local` e as duplicatas com um interruptor cada. **Migrar** abre o diálogo de operação com o plano, a confirmação, a senha do sudo quando o plano pede, o progresso e o resultado.
+- A leitura das duas telas é `GET /api/v1/migration`, a mesma da tool `migration_status` do MCP. A execução passa só por `POST /api/v1/operations`, com o command `migrate` do catálogo.
+
+Depois da migração, o item e a tecla `M` somem sem recarregar, o próximo passo do Painel e do Início muda e a execução aparece em Logs. Sem nada a migrar, `/migrate` diz `Nada a migrar`, o motivo e o caminho de volta ao Painel.
+
 ## O que o `migrate` faz
 
 1. Copia o `~/.zshrc` e o `~/.tmux.conf` antigos para

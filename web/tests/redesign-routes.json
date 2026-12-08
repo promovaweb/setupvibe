@@ -1,9 +1,9 @@
 {
-  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025).",
+  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page.",
   "files": {
-    "lib/api.ts": "236485900399b27f190fb6971e5b7bffb238083027b0237f00efe2463313c877",
+    "lib/api.ts": "abf9b1d621df93eca416e66f68fba66141f698468af1be8b4d0a6f063b92483c",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "e929477f343608ea689a08f6f3d8d3d1faee6a761e894fab71b944246744ad35"
+    "lib/types.ts": "2b84b8cd54d6dfe0c07e5a5ab07f6aad9ffefc662a8782e30e39c1e481a9463f"
   },
   "routes": [
     "DELETE /settings/api-key",
@@ -18,6 +18,7 @@
     "GET /doctor",
     "GET /inventory",
     "GET /machine",
+    "GET /migration",
     "GET /modules",
     "GET /operations/",
     "GET /operations/",

@@ -91,6 +91,7 @@ prompt, na ordem em que o servidor registra. É a mesma lista deste documento.
 | `report` | Relatório para issue | não |
 | `init` | Prepara o kit nativo | sim, fora do dry run |
 | `migrate` | Registra a migração do SetupVibe 1 | sim, com `confirm` |
+| `migration_status` | se a migração do SetupVibe 1 é possível e o que ela muda | não |
 | `logs` | Execuções e eventos | não |
 | `tailscale` | Cliente Tailscale local | não |
 | `machine` | CPU, memória, discos e processos | não |
@@ -655,6 +656,28 @@ Campo comum: `edition`.
 - **Sem confirmação:** `migrate { "dry_run": false }` devolve 2.
 - **Ver duplicatas:** `migrate { "remove_legacy": ["all"] }`.
 - **Pela edição:** `migrate { "edition": "windows" }`.
+
+### Tool `migration_status`
+
+**Finalidade.** Diz se a migração do SetupVibe 1 é possível nesta edição e o que ela mudaria. É a mesma leitura da tela Migração da TUI e da página `/migrate` da web, e de `GET /api/v1/migration`.
+
+**Entrada.**
+
+Campo comum: `edition`.
+
+**Saída.** `ok`, `available` e `reason` (`available`, `not-found`, `migrated` ou `no-capability`), `edition`, `target` (a edição do SetupVibe 2 que assume a instalação), `v1` com `found`, `edition` e `traces`, `files` (caminho, ação e quantas linhas vão para o `.local`), `moved` com as linhas de `~/.zshrc` e `~/.tmux.conf` que vão para os `.local`, segredos como `****`, `duplicates` (o que `--remove-legacy` remove), `linuxbrew`, `migrated` com a data da migração anterior e `command`, o comando do terminal. Caminhos dentro do home saem como `~/`.
+
+**Efeitos e permissões.** Só leitura. Não roda o `migrate` nem escreve arquivo.
+
+**Recusas e limites.** Não recusa: sem SetupVibe 1 devolve `reason: "not-found"` e, depois da migração, `reason: "migrated"`. A execução fica com a tool `migrate`.
+
+**Exemplos.**
+
+- **Saber se há o que migrar:** `migration_status {}` devolve `available` e `reason`.
+- **Ver as linhas que mudam de arquivo:** `migration_status {}` devolve `moved.zshrc` com `export GITHUB_TOKEN=****` mascarado.
+- **Escolher as duplicatas:** `migration_status {}` lista em `duplicates` os ids aceitos por `remove_legacy` da tool `migrate`.
+- **Conferir depois de migrar:** `migration_status {}` devolve `reason: "migrated"` e `migrated.at`.
+- **Perguntar por outra edição:** `migration_status { "edition": "omarchy" }` devolve `reason: "no-capability"`.
 
 ### Tool `logs`
 

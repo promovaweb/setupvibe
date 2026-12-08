@@ -23,7 +23,8 @@ import { icon } from "../../tui/icons.ts";
 import { hasText, otherLanguage, resetTuiLanguage, setTuiLanguage, tr, tuiLanguage } from "../../tui/i18n.ts";
 import { readSettings, getPath, setPath, writeSettings } from "../config/settings.ts";
 import { glyphs, currentTheme, themes, type Theme } from "./theme.ts";
-import { home, availableScreens } from "./screens/index.ts";
+import { home, availableScreens, extraScreens } from "./screens/index.ts";
+import { migrationOpen } from "../../legacy/migration.ts";
 import type { ScreenContext, Screen, ScreenKey } from "./screen.ts";
 import { GLOBAL_KEY_HINTS } from "./keys.ts";
 
@@ -212,7 +213,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   };
 
   const all = (): Screen[] => [home, ...availableScreens()];
-  const find = (id: string) => all().find((s) => s.id === id);
+  const find = (id: string) => [...all(), ...extraScreens].find((s) => s.id === id);
 
   const context: ScreenContext = {
     renderer,
@@ -273,6 +274,8 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
       ["L", tr("help.language")],
       ["T", tr("help.theme")],
       ["E", tr("global.edition")],
+      // Spec 0048: M opens the Migration screen only while the migration is possible.
+      ...(migrationOpen() ? [["M", tr("help.migrate")] as [string, string]] : []),
       ["?", tr("help.toggle")],
       ["q  Ctrl+C", tr("help.quit")],
     ];
@@ -457,6 +460,11 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     }
     if (active?.onKey?.(name, context)) return;
     if (name === "E") return openPicker();
+    // Spec 0048: M opens the Migration screen while the migration is possible; otherwise it does nothing.
+    if (name === "M") {
+      if (migrationOpen()) show("migrate");
+      return;
+    }
     const onHome = active === home;
     switch (name) {
       case "q":
@@ -491,8 +499,9 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     // O editor recebe texto, colagem e Enter sem disparar atalhos globais.
     if (renderer.currentFocusedEditor && key.name !== "escape") return;
     // Shift+l is L (language); plain l stays with the screens. U (update in the
-    // Inventory), S (start) and R (restart in Docker) reach the screens in capitals (spec 0034).
-    handle(key.shift && ["l", "t", "e", "u", "s", "r"].includes(key.name) ? key.name.toUpperCase() : key.name);
+    // Inventory), S (start) and R (restart in Docker) reach the screens in capitals (spec 0034);
+    // M opens the Migration screen (spec 0048).
+    handle(key.shift && ["l", "t", "e", "u", "s", "r", "m"].includes(key.name) ? key.name.toUpperCase() : key.name);
     if (renderer.currentFocusedEditor) key.preventDefault();
   };
   renderer.keyInput.on("keypress", onKey);

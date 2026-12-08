@@ -172,6 +172,9 @@ export function useOperation(ask: OperationRequest): OperationState {
       if (data.status !== "running") setPhase("done");
     };
     const stop = live.subscribe(onLive);
+    // The socket may have answered between the start of the run and this effect (a busy machine):
+    // read the message already in the store now instead of waiting for the next follow (FOLLOW_MS).
+    onLive();
     const started = Date.now();
     const timer = setInterval(() => {
       setSeconds(Math.floor((Date.now() - started) / 1000));

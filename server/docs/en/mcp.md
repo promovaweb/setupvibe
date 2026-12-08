@@ -89,6 +89,7 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 | `report` | Markdown report for an issue | no |
 | `init` | SetupVibe prerequisites | only with `dry_run: false` |
 | `migrate` | migrates a SetupVibe 1 machine | only with `dry_run: false` and `confirm: true` |
+| `migration_status` | whether the migration from SetupVibe 1 is possible and what it changes | no |
 | `logs` | runs and the events of one of them | no |
 | `tailscale` | local Tailscale client | no |
 | `machine` | system, CPU, memory, disks, network and processes | no |
@@ -523,6 +524,30 @@ The `user`, `ssh_key` and `nopasswd` fields exist only in the Remote `init`. Wit
 - **Migrate and remove duplicates:** `migrate { "dry_run": false, "confirm": true, "remove_legacy": ["go", "rbenv"] }`.
 - **Keep the duplicates:** `migrate { "dry_run": false, "confirm": true }` migrates without removing anything.
 - **Machine without traces:** `migrate { "dry_run": true }` returns `found: false` and the message that there is nothing to migrate.
+
+### Tool `migration_status`
+
+**Purpose.** Says whether the migration from SetupVibe 1 is possible in this edition and what it would change. It is the same read of the Migration screen of the TUI, of the `/migrate` page of the web and of `GET /api/v1/migration`.
+
+**Input.**
+
+| Field | Type | Required | Default | Effect |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system (`windows` on Windows, `macos` on macOS) |
+
+**Output.** `ok`, `available` and `reason` (`available`, `not-found`, `migrated` or `no-capability`), `edition`, `target` (the SetupVibe 2 edition that takes over the install), `v1` with `found`, `edition` and `traces`, `files` (path, action and how many lines move to the `.local` file), `moved` with the lines of `~/.zshrc` and `~/.tmux.conf` that move to the `.local` files, secrets as `****`, `duplicates` (what `--remove-legacy` removes), `linuxbrew`, `migrated` with the date of a previous migration and `command`, the terminal command. Paths inside the home come out as `~/`.
+
+**Effects and permissions.** Read only. It does not run `migrate` nor write a file.
+
+**Refusals and limits.** It does not refuse: without SetupVibe 1 it returns `reason: "not-found"` and, after the migration, `reason: "migrated"`. The run is the `migrate` tool.
+
+**Examples.**
+
+- **Know whether there is something to migrate:** `migration_status {}` returns `available` and `reason`.
+- **See the lines that change file:** `migration_status {}` returns `moved.zshrc` with `export GITHUB_TOKEN=****` masked.
+- **Choose the duplicates:** `migration_status {}` lists in `duplicates` the ids accepted by `remove_legacy` of the `migrate` tool.
+- **Check after migrating:** `migration_status {}` returns `reason: "migrated"` and `migrated.at`.
+- **Ask about another edition:** `migration_status { "edition": "omarchy" }` returns `reason: "no-capability"`.
 
 ### Tool `logs`
 

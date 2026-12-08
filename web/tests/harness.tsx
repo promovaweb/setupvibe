@@ -26,6 +26,7 @@ import type {
   Overview,
   PlanStep,
   QemuData,
+  MigrationStatus,
   RunEvent,
   SecretInfo,
   TailscaleData,
@@ -107,6 +108,8 @@ export interface World {
   netcheck?: NetcheckResult;
   machine?: MachineData;
   qemu?: QemuData;
+  /** Answer of GET /api/v1/migration (spec 0048); absent, nothing to migrate. */
+  migration?: MigrationStatus;
   docker?: { containers: DockerContainer[]; services: DockerService[]; networks: DockerNetwork[]; volumes: DockerVolume[]; images: DockerImage[] };
   /** Makes the docker routes answer 503 docker_unavailable with this cause. */
   dockerCause?: string;
@@ -175,6 +178,9 @@ export function world(overrides: Partial<World> = {}): World {
     ...overrides,
   };
 }
+
+/** Read of a machine without SetupVibe 1 (spec 0048). */
+export const NOTHING_TO_MIGRATE: MigrationStatus = { available: false, reason: "not-found", edition: "server", target: "server", v1: { found: false, traces: [] }, files: [], moved: { zshrc: [], tmux: [] }, duplicates: [], linuxbrew: false, command: "setupvibe server migrate" };
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
@@ -288,6 +294,8 @@ function answer(w: World, call: Call): Response {
       return w.inventory ? ok(w.inventory) : fail(500, "generic_error");
     case "GET /api/v1/users":
       return w.users ? ok(w.users) : fail(500, "generic_error");
+    case "GET /api/v1/migration":
+      return ok(w.migration ?? NOTHING_TO_MIGRATE);
     case "GET /api/v1/doctor":
       return w.doctor ? ok(w.doctor) : fail(500, "generic_error");
     case "GET /api/v1/logs": {

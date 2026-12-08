@@ -1,0 +1,26 @@
+
+ ╭─ Found ─────────────────────────────╮  ╭─ What changes ────────────────────────────────────────╮
+ │ SetupVibe 1 (desktop) → SetupVibe 2 │  │ ✓ Backs up each file before changing it.              │
+ │ linux edition                       │  │ ✓ Keeps your lines in ~/.zshrc.local, ~/.tmux.conf.   │
+ │                                     │  │ local and writes the SetupVibe 2 block.               │
+ │ ● ~/.zshrc from SetupVibe 1         │  │ ✓ ssh_copy_id: keeps the shortcut to setupvibe ssh    │
+ │ ● ~/.tmux.conf from SetupVibe 1     │  │ copy-id.                                              │
+ │ ● ~/.setupvibe/bin/ssh_copy_id      │  │ Duplicates (space marks for removal):                 │
+ │                                     │  │   ○ go ~/.local/go                                    │
+ │ Lines that move to ~/.zshrc.local:  │  │   ○ rbenv ~/.rbenv                                    │
+ │   export GITHUB_TOKEN=****          │  │                                                       │
+ │   alias ll='ls -la --color'         │  │                                                       │
+ ╰─────────────────────────────────────╯  ╰───────────────────────────────────────────────────────╯
+
+ ╭─ Plan ─────────────────────────────────────────────────────────────────────────────────────────╮
+ │ ✓ migrate-zshrc ok                                                                             │
+ │ ✓ migrate-tmux ok                                                                              │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ │                                                                                                │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+ ◐ Migrating… 2 of 4

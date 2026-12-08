@@ -48,6 +48,7 @@ The TUI opens on Home, on the `tui.initialTab` module or on the `--tab` one: `ov
 | `L` | switches the language (PT · EN) |
 | `T` | cycles the `night`, `day` and `terminal` palettes |
 | `E` | opens the edition menu: `↑` `↓` choose, `Enter` saves and `esc` closes |
+| `M` | opens the Migration screen while the migration from SetupVibe 1 is possible; otherwise it does nothing |
 | `?` | shows or hides the key help |
 | `q`, `Ctrl+C` | quits |
 
@@ -147,6 +148,31 @@ return to the list on the same item.
 **About.** Binary, project, license, credits and the standards the binary follows (OpenCLI, MCP, fixed exit codes).
 
 ![macOS About: version, executable and credits](../../../../docs/images/tui/en/macos-sobre.png)
+
+## Migration
+
+The **Migration** screen moves a machine set up by SetupVibe 1 to SetupVibe 2. It exists only while the migration is possible: the edition has the `{{bin}} migrate` command, SetupVibe 1 was found and `config.json` has no `migratedFromV1` yet. Then the `M` key opens the screen from anywhere, the Home bar shows `M ● Migration`, the help lists the key and the next-step band of the Home says `SetupVibe 1 found. Press M to open the Migration screen.`; a click on it also opens the screen. Otherwise `M` does nothing. The screen stays out of the numbering, so `1` to `9` do not change.
+
+The screen has three panels:
+
+| Panel | What it shows |
+| --- | --- |
+| Found | the SetupVibe 1 edition and the SetupVibe 2 edition that takes over, the traces found and your lines that move to `~/.zshrc.local` and `~/.tmux.conf.local`, with secrets as `****` |
+| What changes | the backup of each file, the `.local` files that keep your lines, the `ssh_copy_id` shortcut and the SetupVibe 1 duplicates `--remove-legacy` removes |
+| Plan | the steps of `{{bin}} migrate --dry-run` for the current choice; during and after the run, the events of the log |
+
+| Key | Action |
+| --- | --- |
+| `j` `k` | moves between the duplicates |
+| `space` | marks or unmarks the duplicate for removal |
+| `m` | reads the plan of the choice again and asks to confirm; `m` again runs `{{bin}} migrate`, with `--remove-legacy` when a duplicate is marked |
+| `u` | reads again what SetupVibe 1 left and the plan |
+
+The run is the registered command, in another process. The status line shows the progress from the log (`2 of 4`) and the result: `✓ Migration finished` with the log name, or `✗ Migration failed` with the exit code and the log. When the command needs sudo (code 13), the screen shows the command to run in a terminal. After a finished migration, the screen leaves the navigation without restarting the TUI, the next step of the Home changes and the run shows in Logs. Read again with `u` after the migration, the screen says `Nothing to migrate` and the reason. The web has the same screen at `/migrate`, with the **Migration** item right under the Dashboard.
+
+![Migration screen of the macOS edition: what SetupVibe 1 left, what changes and the plan](../../../../docs/images/tui/en/macos-migracao.png)
+
+![Migration screen of the macOS edition after the run, with the migration log](../../../../docs/images/tui/en/macos-migracao-resultado.png)
 
 ## Theme
 

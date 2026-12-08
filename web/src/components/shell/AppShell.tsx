@@ -7,7 +7,7 @@
  * opens as a panel from the Menu button and closes when an item is chosen.
  * The shell owns the keyboard shortcuts of the TUI: digits open the numbered
  * modules, `?` opens the help, `Esc` closes the open dialog or returns to the
- * dashboard. The listener is registered once and reads the modules, the
+ * dashboard; `M` opens the Migration page while it exists (spec 0048). The listener is registered once and reads the modules, the
  * path and the navigation of the latest render through a ref, so a key
  * pressed the moment a screen shows acts on that screen, not on the one of
  * the render that registered the listener (spec 0043, FR-008).
@@ -35,6 +35,7 @@ import { useApp } from "../../app/state.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { useMigration } from "../../lib/migration.ts";
 import { useTopic } from "../../lib/live.ts";
 import { shortcutFor } from "../../lib/shortcuts.ts";
 import type { Overview } from "../../lib/types.ts";
@@ -52,7 +53,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
-  const items = useMemo(() => navItems(modules, session?.dockerEnabled ?? false), [modules, session?.dockerEnabled]);
+  // Spec 0048: the Migration item exists only while the migration from SetupVibe 1 is possible.
+  const migration = useMigration().data?.available ?? false;
+  const items = useMemo(() => navItems(modules, session?.dockerEnabled ?? false, migration), [modules, session?.dockerEnabled, migration]);
   const current = itemForPath(items, path);
   const overview = useResource<Overview>(api.overview, []);
   const pushed = useTopic<Overview>("overview");
@@ -91,13 +94,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         setHelp(true);
         return;
       }
-      const target = items.find((item) => item.key === String(action.number));
+      // M opens the Migration page only while its item exists (spec 0048).
+      const target = action.type === "migrate" ? items.find((item) => item.id === "migrate") : items.find((item) => item.key === String(action.number));
       if (target) navigate(target.route);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const page = current?.id ?? "missing";
+  // The Migration page keeps its key when its item leaves the sidebar after a run (spec 0048), so its result stays.
+  const page = current?.id ?? (path === "/migrate" ? "migrate" : "missing");
   const view = useMemo(() => ({ item: current, collapsed }), [current, collapsed]);
   return (
     <div className="flex min-h-dvh">

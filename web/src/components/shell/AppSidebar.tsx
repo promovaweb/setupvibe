@@ -165,6 +165,13 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
                     <span data-label className={cn("min-w-0 flex-1 truncate", collapsed && "sr-only")}>
                       {t(item.labelKey)}
                     </span>
+                    {/* Spec 0048: the mark of what waits, a dot with the word for screen readers. */}
+                    {item.pending ? (
+                      <span data-pending="" className={cn("flex items-center", collapsed && "absolute top-1.5 right-1.5")}>
+                        <span aria-hidden="true" className="pending-dot size-2 rounded-full bg-side-signal" />
+                        <span className="sr-only">{t("migp.pending")}</span>
+                      </span>
+                    ) : null}
                     {item.disabled ? <span className={cn("text-xs font-normal text-side-muted", collapsed && "sr-only")}>{t("nav.disabled")}</span> : null}
                     {count ? (
                       <span data-count={count.n} className={cn("num min-w-5 rounded-sm px-1 text-center text-xs leading-5 font-semibold", countTones[count.tone], collapsed && "absolute top-0.5 right-0.5 min-w-4 px-0.5 leading-4")}>

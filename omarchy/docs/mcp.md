@@ -87,6 +87,7 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `doctor` | runtime e achados do SetupVibe, com a correção | não |
 | `report` | relatório em Markdown para uma issue | não |
 | `init` | pré-requisitos do SetupVibe | só com `dry_run: false` |
+| `migration_status` | se a migração do SetupVibe 1 é possível e o que ela muda | não |
 | `logs` | execuções e eventos de uma delas | não |
 | `tailscale` | cliente local do Tailscale | não |
 | `machine` | sistema, CPU, memória, discos, rede e processos | não |
@@ -492,6 +493,28 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Ver o bloqueio de disco:** `init { "dry_run": true }` devolve o check `disk` com `fail` e o exit code 14.
 - **Conferir a edição:** `init { "dry_run": true }` mostra o check `edition` quando a outra edição já está configurada.
 - **Depois de corrigir a rede:** `init { "dry_run": false }` repete as checagens e segue para o plano.
+
+### Tool `migration_status`
+
+**Finalidade.** Diz se a migração do SetupVibe 1 é possível nesta edição e o que ela mudaria. É a mesma leitura da tela Migração da TUI e da página `/migrate` da web, e de `GET /api/v1/migration`.
+
+**Entrada.**
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** `ok`, `available` e `reason` (`available`, `not-found`, `migrated` ou `no-capability`), `edition`, `target` (a edição do SetupVibe 2 que assume a instalação), `v1` com `found`, `edition` e `traces`, `files` (caminho, ação e quantas linhas vão para o `.local`), `moved` com as linhas de `~/.zshrc` e `~/.tmux.conf` que vão para os `.local`, segredos como `****`, `duplicates` (o que `--remove-legacy` remove), `linuxbrew`, `migrated` com a data da migração anterior e `command`, o comando do terminal. Caminhos dentro do home saem como `~/`.
+
+**Efeitos e permissões.** Só leitura. Não roda o `migrate` nem escreve arquivo.
+
+**Recusas e limites.** Não recusa: esta edição não tem o command `migrate`, então devolve `available: false` e `reason: "no-capability"`. A migração do SetupVibe 1 é feita pelas edições Remote, macOS, Windows, Linux e Server. A execução fica com a tool `migrate`.
+
+**Exemplos.**
+
+- **Saber se há o que migrar:** `migration_status {}` devolve `available` e `reason`.
+- **Ver as linhas que mudam de arquivo:** `migration_status {}` devolve `moved.zshrc` com `export GITHUB_TOKEN=****` mascarado.
+- **Escolher as duplicatas:** `migration_status {}` lista em `duplicates` os ids aceitos por `remove_legacy` da tool `migrate`.
+- **Conferir depois de migrar:** `migration_status {}` devolve `reason: "migrated"` e `migrated.at`.
+- **Perguntar por outra edição:** `migration_status { "edition": "omarchy" }` devolve `reason: "no-capability"`.
 
 ### Tool `logs`
 

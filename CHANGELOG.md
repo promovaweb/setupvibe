@@ -4,6 +4,23 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.70] - 2026-12-08
+
+### Adicionado
+
+Tela de Migração do SetupVibe 1 para o SetupVibe 2, na TUI e na interface web (spec 0048).
+
+- **Só aparece quando há o que migrar:** a edição precisa ter a migração, o SetupVibe 1 precisa ter sido encontrado e a migração ainda não pode ter sido feita. Fora disso o item não existe na navegação.
+- **Web:** item "Migração" logo abaixo do Painel, com marca de pendência e a tecla `M`. A tela `/migrate` mostra o que foi encontrado, o que muda (com as linhas que vão para os arquivos `.local`, segredos mascarados) e o plano. Cada duplicata da v1 tem um toggle, que começa em "manter".
+- **TUI:** tela aberta pela tecla `M`, com os mesmos três painéis. A tecla `m` mostra o plano, pede confirmação e roda a migração com progresso vivo.
+- **Execução:** as duas telas rodam o command `migrate` registrado, com plano, confirmação, progresso e resultado. Na web, pelo mesmo diálogo de operação dos outros módulos.
+- **Depois de migrar:** o item some da navegação sem reiniciar nem recarregar, e o resultado fica nos Logs.
+- **API e MCP:** rota de leitura `GET /api/v1/migration` e tool `migration_status` em todas as edições.
+
+### Corrigido
+
+- **Diálogo de operação:** um evento que chegava antes de o diálogo assinar o socket só aparecia na leitura seguinte, até 1 segundo depois. Agora ele é lido na hora. Era a causa de um teste que falhava por tempo no CI.
+
 ## [v2.0.0-dev.69] - 2026-12-08
 
 ### Alterado

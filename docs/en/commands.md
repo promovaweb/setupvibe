@@ -712,6 +712,8 @@ Exit codes `0`, `1`, `2`, `10`, `11`, `12`, `13`.
 setupvibe linux migrate --dry-run
 ```
 
+In the TUI, the Migration screen (key `M`) and, in the web, the `/migrate` page run the same command while the migration is possible. They read `GET /api/v1/migration` and the read-only `migration_status` MCP tool, present in the seven editions, which answers `reason: "no-capability"` on WSL and Omarchy. See `<edition>/docs/tui.md` and `<edition>/docs/mcp.md`.
+
 ### `upgrade`
 
 Check the release channel or replace the binary with a verified release.

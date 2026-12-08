@@ -21,7 +21,7 @@ import { spyOn } from "bun:test";
 import { createHash } from "node:crypto";
 import { hostname, userInfo } from "node:os";
 import { join } from "node:path";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { isEdition, type EditionId } from "../shared/core/app/edition.ts";
 import type { Inventory } from "../shared/inventory.ts";
 import { prepareMachine } from "./screenshot-fixtures.ts";
@@ -128,7 +128,7 @@ function screenTitle(screen: string, state: string): string {
     overview: ["Início", "Home"], picker: ["Escolha de edição", "Edition picker"], inventory: ["Inventário", "Inventory"],
     user: ["Usuários", "Users"], doctor: ["Doctor", "Doctor"], logs: ["Logs", "Logs"], tailscale: ["Tailscale", "Tailscale"],
     machine: ["Máquina", "Machine"], about: ["Sobre", "About"], wsl: ["WSL", "WSL"], qemu: ["QEMU", "QEMU"],
-    docker: ["Docker", "Docker"],
+    docker: ["Docker", "Docker"], migrate: ["Migração", "Migration"],
   };
   const states: Record<string, [string, string]> = {
     help: ["ajuda", "help"], filter: ["filtro", "filter"], plan: ["plano", "plan"], confirm: ["confirmação", "confirmation"],
@@ -351,6 +351,58 @@ async function dockerFlow(ui: Driver) {
   }
 }
 
+/**
+ * Migration (spec 0048): the screen with a SetupVibe 1 planted in a folder of
+ * its own (fixtures/v1-home.ts), the plan and the result, with the command
+ * replaced. The machine of the other frames keeps no SetupVibe 1, so the
+ * Home frames do not change; the key M opens the screen once the SetupVibe 1
+ * of the folder is the one read.
+ */
+async function migrateFlow(ui: Driver) {
+  const { v1Home, insideHome } = await import("../shared/tests/fixtures/v1-home.ts");
+  const { migrationDeps, resetMigrationCache } = await import("../shared/legacy/migration.ts");
+  const { migrateTuiDeps } = await import("../shared/tui/migrate.ts");
+  const { existsSync } = await import("node:fs");
+  const v1 = v1Home({ home: join(folder!, "v1-home") });
+  const saved = { home: migrationDeps.home, exists: migrationDeps.exists, run: migrateTuiDeps.run };
+  migrationDeps.home = () => v1.home;
+  migrationDeps.exists = insideHome(v1.home, existsSync);
+  resetMigrationCache();
+  const steps = [
+    "Move ~/.zshrc from SetupVibe 1 to the SetupVibe 2 block, keeping your lines in ~/.zshrc.local",
+    "Move ~/.tmux.conf from SetupVibe 1 to the SetupVibe 2 block, keeping your lines in ~/.tmux.conf.local",
+    "Keep ssh_copy_id as a shortcut to setupvibe ssh copy-id, with the same options",
+    "Write the SetupVibe block to ~/.zshrc",
+  ];
+  migrateTuiDeps.run = async (args) => {
+    if (args.includes("--dry-run")) return { code: 0, out: JSON.stringify({ ok: true, data: { dryRun: true, steps: steps.map((description, i) => ({ id: "step-" + i, description })) } }) };
+    const logs = statePath("logs");
+    mkdirSync(logs, { recursive: true });
+    const line = (item: string) => JSON.stringify({ time: "2026-06-15T10:20:00.000Z", item, action: "migrate", status: "ok", durationMs: 12 });
+    writeFileSync(join(logs, "2026-06-15T10-20-00-000Z-migrate.log"), ["migrate-zshrc", "migrate-tmux", "migrate-ssh-copy-id", "shell-block"].map(line).join("\n") + "\n");
+    return { code: 0, out: JSON.stringify({ ok: true, data: {} }) };
+  };
+  try {
+    if (!ui.frame().split("\n")[0]!.includes(tr("tab.overview"))) await ui.key("ESCAPE");
+    // The key M opens the screen while the migration is possible, as the person does.
+    await ui.key("M");
+    await ui.wait(frame => frame.includes("Keep ssh_copy_id as a shortcut"), "the migration plan");
+    ui.save("migracao", "migrate", "main", [tr("mig.found"), tr("mig.changes")]);
+    await ui.key("m");
+    await ui.key("m");
+    await ui.wait(frame => frame.includes(tr("mig.done", { log: "2026-06-15T10-20-00-000Z-migrate.log" })), "the migration result");
+    ui.save("migracao-resultado", "migrate", "result", "migrate.log");
+  } finally {
+    Object.assign(migrationDeps, { home: saved.home, exists: saved.exists });
+    migrateTuiDeps.run = saved.run;
+    resetMigrationCache();
+    // The run log of the frame leaves, so the Logs frames after it stay the same.
+    rmSync(join(statePath("logs"), "2026-06-15T10-20-00-000Z-migrate.log"), { force: true });
+    v1.remove();
+    await ui.key("ESCAPE");
+  }
+}
+
 await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
   ui.save("inicio", "overview", "main", "oficina-" + id);
   await ui.key("?");
@@ -374,6 +426,7 @@ await capture(REFERENCE.cols, REFERENCE.rows, async ui => {
   if (availableScreens().some(screen => screen.id === "wsl")) await virtualFlow(ui, "wsl");
   if (availableScreens().some(screen => screen.id === "qemu")) await virtualFlow(ui, "qemu");
   if (has("docker")) await dockerFlow(ui);
+  if (capabilities.includes("migrate")) await migrateFlow(ui);
 });
 // The narrowest reference size, kept for the Linux guide.
 if (id === "linux") await capture(80, 24, async ui => {

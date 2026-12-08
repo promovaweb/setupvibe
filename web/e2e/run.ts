@@ -12,7 +12,8 @@ import { buildWeb, restoreManifest } from "../../scripts/build-web.ts";
 import { config } from "../playwright.config.ts";
 import { journey, openBrowser, startService, type Check, type Journey } from "./harness.ts";
 
-const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules", "layout"] as const;
+// "migration" plants a SetupVibe 1 in the isolated HOME and migrates it, so it runs last (spec 0048).
+const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules", "layout", "migration"] as const;
 const REQUIRED = ["first-run", "settings"];
 
 const wanted = process.argv.slice(2);

@@ -28,7 +28,7 @@ import type { InitRecord } from "../init/plan.ts";
 import { missingPrerequisites } from "../init/plan.ts";
 import type { SelectedItem } from "../ops/inventory-ops.ts";
 import { homedir } from "../system/home.ts";
-import { detectV1Here } from "../legacy/v1.ts";
+import { migrationOpen } from "../legacy/migration.ts";
 import { agentAliasesEnabled } from "../shell/config.ts";
 import { collect } from "../tailscale/status.ts";
 import { formatDuration, machineInfo } from "../system/info.ts";
@@ -138,6 +138,8 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
         { key: "←↑↓→", action: tr("home.move") },
         { key: "enter", action: tr("home.open"), press: "return" },
         { key: "u", action: tr("key.refresh"), press: "u" },
+        // Spec 0048: the Migration screen, with the pending mark, while the migration is possible.
+        ...(migrationOpen() ? [{ key: "M", action: `● ${tr("mig.title")}`, press: "M" }] : []),
       ];
     },
     mount: (ctx) => {
@@ -210,16 +212,17 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       const paint = (full = false) => {
         if (renderer.isDestroyed) return;
         // A full refresh re-reads the state; two in a row (mount, then enter) read it once.
-        if (!snapshot || (full && Date.now() - snapshotAt > 500)) {
+        // A migration that ended since the last read (spec 0048) changes the next step at once.
+        if (!snapshot || (full && Date.now() - snapshotAt > 500) || snapshot.migration.available !== migrationOpen()) {
           snapshot = gather();
           snapshotAt = Date.now();
         }
-        const { history, detected, config, initOk, counts, done, findings, v1, problems, warnings, checklist, pending, files, lastEvents, failed, categories, mi } = snapshot;
+        const { history, detected, config, initOk, counts, done, findings, migration, problems, warnings, checklist, pending, files, lastEvents, failed, categories, mi } = snapshot;
         const dim = fg(theme.textDim);
         const strong = fg(theme.textStrong);
 
         // Next step banner, clickable.
-        const step = nextStep({ hasInventory: Boolean(numberOf("inventory")), virtual, v1Pending: v1.found && !config.migratedFromV1, initOk, failed: counts.failed, outdated: counts.outdated, done });
+        const step = nextStep({ hasInventory: Boolean(numberOf("inventory")), virtual, v1Pending: migration.available, initOk, failed: counts.failed, outdated: counts.outdated, done });
         nextTarget = step.target;
         next.content = t`${fg(theme.accent)(" → ")}${strong(tr(step.key as TextKey))}`;
 

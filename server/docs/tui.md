@@ -83,6 +83,7 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | `1` a `9` | abre o módulo de mesmo número, de qualquer lugar |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `E` | abre o menu de edições para trocar a edição salva |
+| `M` | abre a tela Migração enquanto a migração do SetupVibe 1 é possível; fora disso, não faz nada |
 | `L` | troca o idioma (PT · EN) |
 | `T` | troca entre as paletas `night`, `day` e `terminal` |
 | `?` | mostra ou esconde a ajuda de teclas |
@@ -271,6 +272,31 @@ Com o acesso ao Docker desligado nas configurações do serviço, o módulo most
 ![Plano de parar um contêiner no módulo Docker da edição Server, antes de confirmar](../../docs/images/tui/server-docker-plano.png)
 
 ![Módulo Docker da edição Server com o acesso ao Docker desligado no serviço](../../docs/images/tui/server-docker-desligado.png)
+
+## Migração
+
+A tela **Migração** move uma máquina preparada pelo SetupVibe 1 para o SetupVibe 2. Ela existe só enquanto a migração é possível: a edição tem o command `{{bin}} migrate`, o SetupVibe 1 foi encontrado e `config.json` ainda não tem `migratedFromV1`. Nesse caso, a tecla `M` abre a tela de qualquer lugar, a barra do Início mostra `M ● Migração`, a ajuda lista a tecla e a faixa de próximo passo do Início diz `SetupVibe 1 encontrado. Aperte M para abrir a tela Migração.`; um clique nela também abre a tela. Fora disso, `M` não faz nada. A tela fica fora da numeração, então `1` a `9` não mudam.
+
+A tela tem três painéis:
+
+| Painel | O que mostra |
+| --- | --- |
+| Encontrado | a edição do SetupVibe 1 e a do SetupVibe 2 que assume, os rastros encontrados e as linhas suas que vão para `~/.zshrc.local` e `~/.tmux.conf.local`, com segredos como `****` |
+| O que muda | a cópia de segurança de cada arquivo, os arquivos `.local` que guardam suas linhas, o atalho `ssh_copy_id` e as duplicatas do SetupVibe 1 que `--remove-legacy` remove |
+| Plano | os passos de `{{bin}} migrate --dry-run` para a escolha atual; durante e depois da execução, os eventos do log |
+
+| Tecla | Ação |
+| --- | --- |
+| `j` `k` | move entre as duplicatas |
+| `espaço` | marca ou desmarca a duplicata para remover |
+| `m` | relê o plano da escolha e pede confirmação; `m` de novo roda `{{bin}} migrate`, com `--remove-legacy` quando há duplicata marcada |
+| `u` | relê o que o SetupVibe 1 deixou e o plano |
+
+A execução é o command registrado, em outro processo. A linha de estado mostra o progresso pelo log (`2 de 4`) e o resultado: `✓ Migração concluída` com o nome do log, ou `✗ Migração falhou` com o código de saída e o log. Quando o command pede sudo (código 13), a tela mostra o comando para rodar num terminal. Depois de uma migração concluída, a tela some da navegação sem reiniciar a TUI, o próximo passo do Início muda e a execução aparece em Logs. Relida com `u` depois da migração, a tela diz `Nada a migrar` e o motivo. A web tem a mesma tela em `/migrate`, com o item **Migração** logo abaixo do Painel.
+
+![Tela Migração da edição Server: o que o SetupVibe 1 deixou, o que muda e o plano](../../docs/images/tui/server-migracao.png)
+
+![Tela Migração da edição Server depois da execução, com o log da migração](../../docs/images/tui/server-migracao-resultado.png)
 
 ## Tema
 

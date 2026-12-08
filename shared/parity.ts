@@ -70,6 +70,12 @@ const ROWS: readonly ParityRow[] = Object.freeze([
     actions: [read("open module", "enter", "GET /api/v1/modules"), read("reload", "u", "GET /api/v1/overview")],
   },
   {
+    // Spec 0048: the screen exists only while the migration is possible, so it stays out of availableScreens() (DEC-006).
+    tui: "migrate", kind: "module", web: "/migrate", editions: ["remote", "server", "linux"], owner: "SPEC-0048",
+    data: ["SetupVibe 1 traces and edition", "files converted and lines that move, secrets masked", "plan of migrate --dry-run", "duplicates to remove"],
+    actions: [read("read", "u", "GET /api/v1/migration"), op("migrate", "m", ["migrate"])],
+  },
+  {
     tui: "edition", kind: "global", web: "/settings#edicao", editions: ALL, owner: "SPEC-0033",
     data: ["edition of the service", "default edition"],
     actions: [op("save default edition", "E", ["edition", "set"])],
