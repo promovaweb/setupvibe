@@ -56,7 +56,7 @@ export function ModulePage() {
           title={t("module.dockerOff")}
           reason={t("module.dockerOffHint")}
           action={
-            <Link href="/settings#acessos" className={buttonVariants({ className: "no-underline" })}>
+            <Link href="/settings#acessos" data-hit className={buttonVariants({ className: "no-underline" })}>
               <Settings size={16} aria-hidden="true" />
               {t("module.openSettings")}
             </Link>

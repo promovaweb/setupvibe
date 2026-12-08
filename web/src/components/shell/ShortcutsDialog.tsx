@@ -1,6 +1,7 @@
 /**
  * Help of the keyboard shortcuts: the keys of the open module first, then
- * the keys that work on any screen, as the `?` help of the TUI.
+ * the keys that work on any screen, as the `?` help of the TUI. `[` and `]`
+ * walk the views of the open module (spec 0046, FR-003).
  */
 import type { NavItem } from "../../app/modules.ts";
 import { Dialog } from "../ui/dialog.tsx";
@@ -33,6 +34,8 @@ export function ShortcutsDialog({ items, current, onClose }: ShortcutsDialogProp
   const own: Array<[string, string]> = current === "dashboard" ? [["← →", t("keys.period")]] : [];
   const global: Array<[string, string]> = [
     ...items.filter((item) => item.key !== "Esc").map((item): [string, string] => [item.key, t("keys.openModule", { name: t(item.labelKey) })]),
+    ["[", t("keys.prevView")],
+    ["]", t("keys.nextView")],
     ["?", t("keys.help")],
     ["Esc", t("keys.escape")],
   ];

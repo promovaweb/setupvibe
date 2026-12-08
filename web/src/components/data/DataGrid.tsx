@@ -14,6 +14,11 @@
  * the tab order. A row with `href` is a link: the cell of the `link` column
  * holds the anchor, and a click anywhere on the row follows it.
  *
+ * A column marked `wide` hides under 40rem and one marked `detail` is
+ * never in the table: both are in the detail of the row (RowDetail,
+ * spec 0046, FR-009), so every grid that hides a column gives its rows an
+ * address.
+ *
  * The table scrolls sideways inside its own box, so a narrow screen never
  * scrolls the page. The lists of the product stay in the hundreds of rows,
  * so every row is rendered and the header stays fixed while the box scrolls.
@@ -27,9 +32,6 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { Skeleton } from "../ui/misc.tsx";
 import { Switch } from "../ui/switch.tsx";
 
-/** From which width a roomy column is in the table. */
-const ROOMY = { "2xl": "hidden 2xl:table-cell", "3xl": "hidden 3xl:table-cell" } as const;
-
 export type GridColumn<T> = ColumnDef<T, any> & {
   /** Right-aligned, tabular figures. */
   numeric?: boolean;
@@ -39,8 +41,12 @@ export type GridColumn<T> = ColumnDef<T, any> & {
   grow?: boolean;
   /** Never breaks in two lines, such as a date. */
   nowrap?: boolean;
-  /** Shown from 96rem ("2xl") or from 120rem ("3xl") only: what a wide screen has room for, such as a hash or a second wording of the state. */
-  roomy?: keyof typeof ROOMY;
+  /**
+   * Lives only in the detail of the row, never in the table (spec 0046,
+   * FR-008): what does not answer the task of the view, such as a hash or a
+   * second wording of the state. A table keeps up to six data columns.
+   */
+  detail?: boolean;
 };
 
 export interface GridSelection {
@@ -89,9 +95,10 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
   }, []);
   const [focused, setFocused] = useState<string>();
   const data = useMemo(() => [...rows], [rows]);
+  const shown = useMemo(() => columns.filter((column) => !column.detail), [columns]);
   const table = useReactTable({
     data,
-    columns: columns as ColumnDef<T, any>[],
+    columns: shown as ColumnDef<T, any>[],
     state: { sorting },
     onSortingChange: setSorting,
     getRowId: rowId,
@@ -138,7 +145,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
     event.preventDefault();
   };
 
-  const count = columns.length + (selection ? 1 : 0) + (actions ? 1 : 0);
+  const count = shown.length + (selection ? 1 : 0) + (actions ? 1 : 0);
   return (
     <div ref={root} data-flush={flush ? "" : undefined} className={cn("relative max-w-full overflow-x-auto", flush ? "mt-3 rounded-b-lg border-t border-rule" : "rounded-lg border border-rule bg-raised", className)}>
       <table role="grid" aria-label={label} aria-rowcount={ids.length + 1} className="w-full border-collapse text-left text-sm">
@@ -166,7 +173,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                     scope="col"
                     aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : header.column.getCanSort() ? "none" : undefined}
                     data-grow={column.grow ? "" : undefined}
-                    className={cn("h-10 px-3 font-medium whitespace-nowrap text-ink-2 max-sm:px-1.5 @max-4xl:px-2", flush && "first:pl-4 last:pr-4", column.numeric && "text-right", column.wide && "hidden sm:table-cell", column.roomy && ROOMY[column.roomy], column.grow && "w-full")}
+                    className={cn("h-10 px-3 font-medium whitespace-nowrap text-ink-2 max-sm:px-1.5 @max-4xl:px-2", flush && "first:pl-4 last:pr-4", column.numeric && "text-right", column.wide && "hidden sm:table-cell", column.grow && "w-full")}
                   >
                     {header.column.getCanSort() ? (
                       // 32 px tall inside the 40 px header: the control height of app UI, with no change to the row (Hallmark sweep of spec 0042).
@@ -229,7 +236,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                   const column = cell.column.columnDef as GridColumn<T>;
                   const content = flexRender(column.cell, cell.getContext());
                   return (
-                    <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle max-sm:px-1.5 @max-4xl:px-2", flush && "first:pl-4 last:pr-4", column.numeric && "num text-right whitespace-nowrap", column.nowrap && "whitespace-nowrap", column.wide && "hidden sm:table-cell", column.roomy && ROOMY[column.roomy])}>
+                    <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle max-sm:px-1.5 @max-4xl:px-2", flush && "first:pl-4 last:pr-4", column.numeric && "num text-right whitespace-nowrap", column.nowrap && "whitespace-nowrap", column.wide && "hidden sm:table-cell")}>
                       {href && cell.column.id === link ? (
                         <Link href={href(row.original)} tabIndex={-1} className="font-medium text-ink no-underline hover:underline">
                           {content}

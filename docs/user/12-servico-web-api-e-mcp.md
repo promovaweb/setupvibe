@@ -278,7 +278,7 @@ A web mostra os mesmos módulos da TUI da edição, na mesma ordem e com as
 mesmas teclas. Tudo o que muda a máquina passa pelos mesmos commands
 registrados, com plano, confirmação, progresso e resultado.
 
-![Painel da web com a barra lateral dos módulos, CPU, memória, disco e rede ao vivo e o gráfico de histórico](../images/web/dashboard.png)
+![Painel da web com a barra lateral dos módulos, as abas Visão geral e Histórico, a faixa ao vivo e os blocos dos módulos](../images/web/dashboard.png)
 
 A barra lateral mostra a edição sob a marca, reúne os módulos em grupos e
 numera cada um de `1` a `9` e `0`. Ao lado do nome aparece o número de
@@ -287,22 +287,61 @@ atualização. `Esc` volta ao Painel. No topo ficam o nome da máquina, o estado
 da conexão (**Ao vivo**), o idioma (PT ou EN), o tema (claro, escuro ou do
 sistema) e o menu da conta, com a saída.
 
-O conteúdo ocupa toda a largura da janela. Em tela larga, os painéis ficam
-lado a lado, com a mesma altura na mesma linha, e as tabelas ganham colunas.
+O conteúdo ocupa toda a largura da janela. Cada tela mostra um assunto por
+vez: no máximo uma faixa de resumo no topo e o conteúdo principal abaixo.
 No celular, a barra lateral abre pelo botão **Menu**.
+
+### Submenus e abas
+
+Os módulos com mais de um assunto abrem um submenu na barra lateral. Cada
+item do submenu é uma visão com endereço próprio, que você pode salvar ou
+compartilhar:
+
+| Módulo | Visões e endereços |
+| --- | --- |
+| Máquina | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
+| Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Redes (`/docker/networks`), Volumes (`/docker/volumes`) e Imagens (`/docker/images`) |
+| Tailscale | Esta máquina (`/tailscale`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`) |
+| Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`) e Edição (`/settings/edition`) |
+
+O submenu abre sozinho no módulo em que você está, e o módulo continua com o
+número de pendências e a tecla da TUI. `[` e `]` passam para a visão
+anterior ou para a seguinte. Com a barra recolhida e no celular, as visões
+aparecem como abas logo abaixo do título da tela.
+
+Nas outras telas, os assuntos ficam em abas na própria página: Painel (Visão
+geral e Histórico), Usuários (Conferência e Contas), Doctor (A corrigir e Em
+ordem), QEMU (Máquinas virtuais e Host) e o filtro de status do Inventário.
+A aba escolhida fica no endereço (`?tab=`). As setas, `Home` e `End` andam
+entre as abas, e `[` e `]` também.
+
+As tabelas mostram até seis colunas. Clicar numa linha abre o detalhe ao
+lado, com todos os dados dela, inclusive os que não cabem na tabela, como o
+ID e a criação de um contêiner do Docker.
+
+Um link salvo antes desta organização continua valendo e a web o leva ao
+endereço novo: `/docker?tab=images` redireciona para `/docker/images`,
+`/settings#segredos` vai para `/settings/secrets` e `/settings#edicao` vai
+para `/settings/edition`.
 
 Ao trocar de módulo, a barra lateral e o topo ficam parados e só o conteúdo
 muda. Números, anéis e gráficos acompanham cada leitura. Com a opção de
 reduzir movimento ligada no sistema, a web mostra tudo sem animação.
 
-No Painel, cada indicador traz um anel com o uso, o número e a linha das
-últimas seis horas. Ao lado do histórico ficam o próximo passo e o estado dos
-módulos, com os que pedem atenção. Listas vazias dizem o que falta, o motivo e
-a ação que resolve.
+Na Visão geral do Painel, a faixa do topo traz CPU, memória, disco e rede
+ao vivo, cada indicador com um anel, o número e a linha das últimas seis
+horas. Abaixo vêm o próximo passo e os módulos em blocos de tamanhos
+diferentes, cada um com o ícone, a tecla, o estado e os fatos. O módulo com
+algo a resolver ganha o bloco maior, com a lista do que ele aponta: os
+problemas do Doctor, a conferência pendente de Usuários, os itens com
+problema do Inventário ou os contêineres parados do Docker, até quatro linhas
+e "mais N". A aba **Histórico** mostra o gráfico de 6 horas ou 7 dias na
+largura inteira. Listas vazias dizem o que falta, o motivo e a ação que
+resolve.
 
 | Na web | Tecla | Na TUI | O que você faz |
 | --- | --- | --- | --- |
-| Painel | `Esc` | Início | vê CPU, memória, disco e rede ao vivo, o histórico de 6 horas ou 7 dias, o próximo passo e o resumo de cada módulo |
+| Painel | `Esc` | Início | vê CPU, memória, disco e rede ao vivo, o próximo passo e um bloco por módulo; a aba Histórico traz 6 horas ou 7 dias |
 | Inventário | `1` | Inventário | consulta os itens por categoria e status, instala, remove ou atualiza um item ou um lote |
 | Usuários | `2` | Usuários | confere o usuário de trabalho, abre a ficha de uma conta e cria um usuário |
 | Doctor | `3` | Doctor | lê problemas e avisos com o comando que resolve e aplica as correções seguras |
@@ -318,13 +357,14 @@ e os números seguintes mudam.
 
 ### Inventário e a tela de um item
 
-O Inventário abre com um resumo: quantos itens há em cada status. **O que
-cada status quer dizer** abre, no mesmo cartão, a explicação de cada status
-com o que fazer. Abaixo, a lista filtra por categoria e por situação. Cada
+O Inventário abre com uma faixa de resumo: quantos itens há em cada status.
+**O que cada status quer dizer** abre, na mesma faixa, a explicação de cada
+status com o que fazer. Abaixo, as abas filtram por situação e mostram
+quantos itens há em cada uma, e o cabeçalho da lista escolhe a categoria. Cada
 linha tem uma chave para marcar o item e agir em lote. A chave do cabeçalho
 marca os itens visíveis que aceitam marcação, igual à tecla `a`.
 
-![Inventário da web com o resumo dos itens por status, as categorias e a tabela com uma chave por linha](../images/web/inventario.png)
+![Inventário da web com a faixa de resumo dos status, as abas de filtro com a contagem e a tabela com uma chave por linha](../images/web/inventario.png)
 
 Cada linha tem um botão com a ação do status (**Instalar**, **Atualizar** ou
 **Remover**) e o ícone **Ver detalhes**. Clicar na linha abre o detalhe ao
@@ -356,10 +396,11 @@ mais velha que a instalada.
 
 ### Configurações
 
-**Configurações** reúne o que a TUI mostra no módulo Serviço: PIN, acessos,
-chave da API, URL do MCP e a edição padrão do CLI e da TUI.
+**Configurações** reúne o que a TUI mostra no módulo Serviço, em três visões
+do submenu: **Acesso** (PIN e acessos da API e do Docker), **Segredos** (chave
+da API e URL do MCP) e **Edição** (a edição padrão do CLI e da TUI).
 
-![Configurações da web com a troca de PIN, os acessos da API e do Docker e a edição padrão](../images/web/configuracoes.png)
+![Configurações da web na visão Acesso, com a troca de PIN e os acessos da API e do Docker, e o submenu aberto na barra lateral](../images/web/configuracoes.png)
 
 A chave e a URL aparecem por inteiro só na hora em que você as gera. Depois,
 a tela mostra só o prefixo, a criação e o último uso.

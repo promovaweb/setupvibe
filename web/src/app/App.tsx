@@ -41,11 +41,12 @@ const MODULE_ROUTES = [
   ["/users", ofEdition("user", UsersPage)],
   ["/doctor", ofEdition("doctor", DoctorPage)],
   ["/logs", ofEdition("logs", LogsPage)],
-  ["/tailscale", ofEdition("tailscale", TailscalePage)],
-  ["/machine", ofEdition("machine", MachinePage)],
+  // A module with children in the sidebar answers each view at its own address, in one route so the page stays mounted between views (spec 0046, FR-001).
+  ["/tailscale/:view?", ofEdition("tailscale", TailscalePage)],
+  ["/machine/:view?", ofEdition("machine", MachinePage)],
   ["/about", ofEdition("about", AboutPage)],
   ["/qemu", ofEdition("qemu", QemuPage)],
-  ["/docker", ofEdition("docker", DockerPage)],
+  ["/docker/:view?", ofEdition("docker", DockerPage)],
 ] as const;
 
 function BootSkeleton() {
@@ -102,7 +103,7 @@ function Screens() {
     <AppShell>
       <Switch>
         <Route path="/" component={DashboardPage} />
-        <Route path="/settings" component={SettingsPage} />
+        <Route path="/settings/:view?" component={SettingsPage} />
         {MODULE_ROUTES.map(([path, page]) => (
           <Route key={path} path={path} component={page} />
         ))}

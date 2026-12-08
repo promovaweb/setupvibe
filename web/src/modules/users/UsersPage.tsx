@@ -1,7 +1,8 @@
 /**
- * Users of the web (spec 0034, US-002): the checklist of the working user in
- * a strip, the table of the Linux accounts with a text filter and, on the
- * right, the details of the open account. Creating an account and granting
+ * Users of the web (spec 0034, US-002), in two tabs since spec 0046
+ * (FR-004): the check of the working user (`/users`) and the table of the
+ * Linux accounts with a text filter and, on the right, the details of the
+ * open account (`/users?tab=accounts`). Creating an account and granting
  * sudo run `user create` and `user sudo` through the operation dialog. The
  * filter (`?q=`), the open account (`?item=`) and the form (`?new=1`) live
  * in the address.
@@ -17,6 +18,7 @@ import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
+import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -63,6 +65,9 @@ export function UsersPage() {
   const open = accounts.find((account) => account.name === url.get("item"));
   const creating = url.get("new") === "1";
   const accountsId = useId();
+  const base = useTabsId();
+  // An account open in the address belongs to the accounts tab, so a link to it lands there.
+  const tab = url.get("tab") === "accounts" || url.get("item") ? "accounts" : "check";
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -94,45 +99,59 @@ export function UsersPage() {
         }
       />
       <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<UsersSkeleton />} error={t("users.error")} onRetry={data.reload}>
-        {/* Twelve columns: the checklist beside the accounts, both cards of the same height (spec 0045, FR-002). */}
-        <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
-        <div style={enter(1)} className="enter-rise min-w-0 xl:col-span-4 3xl:col-span-3">
-          <UserChecklist entries={data.data?.checklist ?? []} pending={data.data?.pending ?? 0} />
-        </div>
-        <div style={enter(2)} className="enter-rise flex min-w-0 flex-col gap-gutter lg:flex-row xl:col-span-8 3xl:col-span-9">
-          <Panel aria-labelledby={accountsId} className="flex min-w-0 flex-1 flex-col">
-            <PanelHeader id={accountsId} title={t("users.accounts")} icon={Users} />
-            <div className="px-4 pt-3">
-              <FilterBar param="q" label={t("users.filter")} placeholder={t("users.filter")} aside={t("users.count", { n: visible.length })} />
+        {/* Two tabs (spec 0046, FR-004): the check of the working user, then the accounts with the detail of the open one. */}
+        <Tabs
+          base={base}
+          marker="data-page-tabs"
+          label={t("tab.user")}
+          value={tab}
+          items={[
+            { id: "check", label: t("users.t.check"), href: url.href({ tab: null, item: null }), count: data.data?.pending ? data.data.pending : undefined },
+            { id: "accounts", label: t("users.accounts"), href: url.href({ tab: "accounts" }), count: accounts.length },
+          ]}
+          className="-mt-2"
+        />
+        <TabPanel base={base} value={tab} className={tab === "accounts" ? "lg:flex-row lg:items-start" : undefined}>
+          {tab === "accounts" ? (
+            <>
+              <Panel aria-labelledby={accountsId} style={enter(1)} className="enter-rise flex h-auto min-w-0 flex-1 flex-col">
+                <PanelHeader id={accountsId} title={t("users.accounts")} icon={Users} />
+                <div className="px-4 pt-3">
+                  <FilterBar param="q" label={t("users.filter")} placeholder={t("users.filter")} aside={t("users.count", { n: visible.length })} />
+                </div>
+                {visible.length ? (
+                  <AccountsGrid accounts={visible} activeId={open?.name} href={(account) => url.href({ item: account.name })} />
+                ) : (
+                  <EmptyNote
+                    framed={false}
+                    className="p-4"
+                    icon={accounts.length ? SearchX : UserX}
+                    title={t(accounts.length ? "users.noMatch" : "accounts.empty")}
+                    body={t(accounts.length ? "users.noMatchWhy" : "users.emptyWhy")}
+                    action={
+                      accounts.length ? (
+                        <Button onClick={() => url.set({ q: null })}>
+                          <FilterX size={16} aria-hidden="true" />
+                          {t("mod.clearFilter")}
+                        </Button>
+                      ) : (
+                        <Button variant="primary" onClick={() => url.set({ new: "1" })}>
+                          <UserPlus size={16} aria-hidden="true" />
+                          {t("accounts.new")}
+                        </Button>
+                      )
+                    }
+                  />
+                )}
+              </Panel>
+              {open ? <AccountDetail account={open} closeHref={url.href({ item: null })} onGrant={() => setGranting(true)} /> : null}
+            </>
+          ) : (
+            <div style={enter(1)} className="enter-rise min-w-0">
+              <UserChecklist entries={data.data?.checklist ?? []} pending={data.data?.pending ?? 0} />
             </div>
-            {visible.length ? (
-              <AccountsGrid accounts={visible} activeId={open?.name} href={(account) => url.href({ item: account.name })} />
-            ) : (
-              <EmptyNote
-                framed={false}
-                className="p-4"
-                icon={accounts.length ? SearchX : UserX}
-                title={t(accounts.length ? "users.noMatch" : "accounts.empty")}
-                body={t(accounts.length ? "users.noMatchWhy" : "users.emptyWhy")}
-                action={
-                  accounts.length ? (
-                    <Button onClick={() => url.set({ q: null })}>
-                      <FilterX size={16} aria-hidden="true" />
-                      {t("mod.clearFilter")}
-                    </Button>
-                  ) : (
-                    <Button variant="primary" onClick={() => url.set({ new: "1" })}>
-                      <UserPlus size={16} aria-hidden="true" />
-                      {t("accounts.new")}
-                    </Button>
-                  )
-                }
-              />
-            )}
-          </Panel>
-          {open ? <AccountDetail account={open} closeHref={url.href({ item: null })} onGrant={() => setGranting(true)} /> : null}
-        </div>
-        </div>
+          )}
+        </TabPanel>
       </RegionState>
       {creating && !ask ? (
         <CreateUserForm

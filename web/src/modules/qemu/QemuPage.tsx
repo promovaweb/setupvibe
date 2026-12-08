@@ -10,7 +10,7 @@
  * Keys: `/` filters, `n` creates a machine and `u` reads again.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ChartPie, ChevronDown, CircleStop, Disc3, Download, Ellipsis, FilterX, HardDriveDownload, MonitorCog, MonitorOff, MonitorPlay, Play, Plus, RefreshCw, SearchX, Server, SquareTerminal, Trash2, UserCog } from "lucide-react";
+import { ChevronDown, CircleStop, Disc3, Download, Ellipsis, FilterX, HardDriveDownload, MonitorCog, MonitorOff, MonitorPlay, Play, Plus, RefreshCw, SearchX, Server, SquareTerminal, Trash2, UserCog } from "lucide-react";
 import { useApp } from "../../app/state.tsx";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
@@ -24,8 +24,8 @@ import { Button } from "../../components/ui/button.tsx";
 import { CopyCommand } from "../../components/ui/copy.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
 import { DropdownMenu, Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
-import { cn } from "../../lib/cn.ts";
-import { Distribution } from "../../components/viz/Distribution.tsx";
+import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
+import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { MeterRow } from "../../components/viz/MeterRow.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
@@ -85,6 +85,8 @@ export function QemuPage() {
   const query = (url.get("q") ?? "").trim().toLowerCase();
   const visible = useMemo(() => (query ? vms.filter((vm) => vm.name.toLowerCase().includes(query)) : vms), [vms, query]);
   const open = vms.find((vm) => vm.name === url.get("vm"));
+  const base = useTabsId();
+  const tab = url.get("tab") === "host" ? "host" : "vms";
   const reserved = { cpus: vms.reduce((total, vm) => total + vm.cpus, 0), memory: vms.reduce((total, vm) => total + vm.memoryMiB, 0), disk: vms.reduce((total, vm) => total + vm.diskGiB, 0) };
   const state = (vm: QemuVm) => t(`vm.state.${vm.state}`);
 
@@ -176,119 +178,127 @@ export function QemuPage() {
         }
       />
       <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<QemuSkeleton />} error={t("vm.c.error")} onRetry={data.reload}>
-        {/* Twelve columns: the host beside the summary of the machines, in cards of one height (spec 0045, FR-002). */}
-        <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
-        <Panel aria-labelledby="sv-vm-host" style={enter(1)} className={cn("enter-rise", vms.length ? "xl:col-span-5" : "xl:col-span-12")}>
-          <PanelHeader id="sv-vm-host" title={t("vm.c.host")} icon={Server}>
-            {host ? <StatusBadge tone={host.ready ? "ok" : "warn"}>{t(host.ready ? "vm.c.ready" : "vm.c.notReady")}</StatusBadge> : null}
-          </PanelHeader>
-          <div className="flex flex-col gap-4 p-4">
-            {host ? (
-              <Facts
-                rows={[
-                  ["KVM", t(host.kvm ? "vm.c.available" : "vm.c.kvmMissing")],
-                  [t("vm.d.missing"), host.missing.length ? <span className="font-mono text-sm">{host.missing.join(", ")}</span> : t("ts.none")],
-                  [t("vm.c.resources"), `${host.cpus} vCPUs, ${bytes(host.memoryMiB * MIB, language)}, ${host.diskGiB} GB`],
-                  [t("vm.c.isos"), data.data?.isos.ok ? data.data.isos.data.items.map((iso) => iso.name).join(", ") || t("ts.none") : undefined],
-                ]}
-              />
-            ) : (
-              <p className="text-sm text-ink-2">{t("vm.c.hostUnknown")}</p>
-            )}
-            {host && !host.ready ? (
-              <div className="flex flex-col gap-2">
-                <p className="text-ink-2">{t("vm.c.initHint")}</p>
-                <CopyCommand command={`${prefix} init`} />
+        {/* One band of the machines and what they reserve of the host, then two tabs (spec 0046, FR-004 and FR-005): the machines, operated from the table, and the host, prepared once. */}
+        <SummaryStrip
+          label={t("vm.c.summary")}
+          style={enter(1)}
+          className="enter-rise"
+          figures={[
+            { label: t("vm.c.running"), value: vms.filter((vm) => vm.state === "running").length, tone: "ok" },
+            { label: t("vm.c.notRunning"), value: vms.filter((vm) => vm.state !== "running").length },
+          ]}
+        >
+          {host ? (
+            <div className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
+              {/* What the machines reserve, over what the host has: sums of the rows below. */}
+              <MeterRow label={t("vm.f.cpus")} value={t("vm.c.ofHost", { used: reserved.cpus, total: host.cpus })} percent={host.cpus ? (reserved.cpus / host.cpus) * 100 : 0} />
+              <MeterRow label={t("vm.f.memory")} value={t("vm.c.ofHost", { used: bytes(reserved.memory * MIB, language), total: bytes(host.memoryMiB * MIB, language) })} percent={host.memoryMiB ? (reserved.memory / host.memoryMiB) * 100 : 0} />
+              <MeterRow label={t("vm.c.disk")} value={t("vm.c.ofHost", { used: `${reserved.disk} GB`, total: `${host.diskGiB} GB` })} percent={host.diskGiB ? (reserved.disk / host.diskGiB) * 100 : 0} />
+            </div>
+          ) : null}
+        </SummaryStrip>
+        <Tabs
+          base={base}
+          marker="data-page-tabs"
+          label={t("tab.qemu")}
+          value={tab}
+          items={[
+            { id: "vms", label: t("vm.c.machines"), href: url.href({ tab: null }), count: vms.length },
+            { id: "host", label: t("vm.c.host"), href: url.href({ tab: "host", vm: null }) },
+          ]}
+        />
+        <TabPanel base={base} value={tab}>
+          {tab === "host" ? (
+            <Panel aria-labelledby="sv-vm-host" style={enter(2)} className="enter-rise h-auto">
+              <PanelHeader id="sv-vm-host" title={t("vm.c.host")} icon={Server}>
+                {host ? <StatusBadge tone={host.ready ? "ok" : "warn"}>{t(host.ready ? "vm.c.ready" : "vm.c.notReady")}</StatusBadge> : null}
+              </PanelHeader>
+              <div className="flex flex-col gap-4 p-4">
+                {host ? (
+                  <Facts
+                    rows={[
+                      ["KVM", t(host.kvm ? "vm.c.available" : "vm.c.kvmMissing")],
+                      [t("vm.d.missing"), host.missing.length ? <span className="font-mono text-sm">{host.missing.join(", ")}</span> : t("ts.none")],
+                      [t("vm.c.resources"), `${host.cpus} vCPUs, ${bytes(host.memoryMiB * MIB, language)}, ${host.diskGiB} GB`],
+                      [t("vm.c.isos"), data.data?.isos.ok ? data.data.isos.data.items.map((iso) => iso.name).join(", ") || t("ts.none") : undefined],
+                    ]}
+                  />
+                ) : (
+                  <p className="text-sm text-ink-2">{t("vm.c.hostUnknown")}</p>
+                )}
+                {host && !host.ready ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-ink-2">{t("vm.c.initHint")}</p>
+                    <CopyCommand command={`${prefix} init`} />
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-          </div>
-        </Panel>
-        {vms.length ? (
-          <Panel aria-labelledby="sv-vm-summary" style={enter(2)} className="enter-rise xl:col-span-7">
-            <PanelHeader id="sv-vm-summary" title={t("vm.c.summary")} icon={ChartPie} />
-            <div className="flex flex-col gap-5 p-4">
-              {/* How the machines below split by state: a count of the same rows. */}
-              <Distribution
-                label={t("vm.c.summary")}
-                parts={[
-                  { key: "running", label: t("vm.c.running"), value: vms.filter((vm) => vm.state === "running").length, tone: "ok" },
-                  { key: "stopped", label: t("vm.c.notRunning"), value: vms.filter((vm) => vm.state !== "running").length, tone: "off" },
-                ]}
-              />
-              {host ? (
-                <div className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
-                  {/* What the machines reserve, over what the host has: sums of the rows below. */}
-                  <MeterRow label={t("vm.f.cpus")} value={t("vm.c.ofHost", { used: reserved.cpus, total: host.cpus })} percent={host.cpus ? (reserved.cpus / host.cpus) * 100 : 0} />
-                  <MeterRow label={t("vm.f.memory")} value={t("vm.c.ofHost", { used: bytes(reserved.memory * MIB, language), total: bytes(host.memoryMiB * MIB, language) })} percent={host.memoryMiB ? (reserved.memory / host.memoryMiB) * 100 : 0} />
-                  <MeterRow label={t("vm.c.disk")} value={t("vm.c.ofHost", { used: `${reserved.disk} GB`, total: `${host.diskGiB} GB` })} percent={host.diskGiB ? (reserved.disk / host.diskGiB) * 100 : 0} />
+            </Panel>
+          ) : (
+            <div style={enter(2)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
+              <Panel aria-labelledby="sv-vm-list" className="flex h-auto min-w-0 flex-1 flex-col">
+                <PanelHeader id="sv-vm-list" title={t("vm.c.machines")} icon={MonitorPlay} />
+                <div className="px-4 pt-3">
+                  <FilterBar param="q" label={t("vm.c.filter")} placeholder={t("vm.c.filter")} aside={t("vm.c.count", { n: visible.length })} />
                 </div>
+                {visible.length ? (
+                  <DataGrid
+                    flush
+                    label={t("vm.c.machines")}
+                    columns={columns}
+                    rows={visible}
+                    rowId={(vm) => vm.name}
+                    activeId={open?.name}
+                    href={(vm) => url.href({ vm: vm.name })}
+                    link="name"
+                    actionsLabel={t("mod.actions")}
+                    actions={(vm) => <DropdownMenu label={t("mod.actionsOf", { name: vm.name })} trigger={<Ellipsis size={16} aria-hidden="true" />} items={actions(vm)} />}
+                  />
+                ) : (
+                  <EmptyNote
+                    framed={false}
+                    className="p-4"
+                    icon={vms.length ? SearchX : MonitorOff}
+                    title={t(vms.length ? "vm.c.noMatch" : "vm.c.none")}
+                    body={t(vms.length ? "vm.c.noMatchWhy" : "vm.c.noneBody")}
+                    action={
+                      vms.length ? (
+                        <Button onClick={() => url.set({ q: null })}>
+                          <FilterX size={16} aria-hidden="true" />
+                          {t("mod.clearFilter")}
+                        </Button>
+                      ) : (
+                        <Button variant="primary" onClick={create}>
+                          <Plus size={16} aria-hidden="true" />
+                          {t("vm.a.create")}
+                        </Button>
+                      )
+                    }
+                  />
+                )}
+              </Panel>
+              {open ? (
+                <DetailPanel title={open.name} closeHref={url.href({ vm: null })} closeLabel={t("detail.close")}>
+                  <Facts
+                    rows={[
+                      [t("vm.d.state"), <StatusBadge tone={open.state === "running" ? "ok" : "off"}>{state(open)}</StatusBadge>],
+                      [t("vm.d.phase"), t(PHASES[open.phase] ?? "vm.d.unknown")],
+                      [t("vm.f.cpus"), open.cpus],
+                      [t("vm.f.memory"), bytes(open.memoryMiB * MIB, language)],
+                      [t("vm.c.disk"), `${open.diskGiB} GB`],
+                      [t("vm.d.diskFile"), <span className="font-mono text-sm break-all">{open.disk}</span>],
+                      ["ISO", <span className="font-mono text-sm break-all">{open.iso}</span>],
+                      [t("vm.d.isoAttached"), t(open.attached ? "vm.d.yes" : "vm.d.no")],
+                      [t("vm.c.sshPort"), <span className="num">{open.port}</span>],
+                      ["PID", open.pid === null ? undefined : <span className="num">{open.pid}</span>],
+                      [t("vm.c.remote"), open.remote ? `${open.remote.user}, ${open.remote.version}, ${open.remote.arch}` : undefined],
+                    ]}
+                  />
+                </DetailPanel>
               ) : null}
             </div>
-          </Panel>
-        ) : null}
-        </div>
-        <div style={enter(3)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
-          <Panel aria-labelledby="sv-vm-list" className="flex min-w-0 flex-1 flex-col">
-            <PanelHeader id="sv-vm-list" title={t("vm.c.machines")} icon={MonitorPlay} />
-            <div className="px-4 pt-3">
-              <FilterBar param="q" label={t("vm.c.filter")} placeholder={t("vm.c.filter")} aside={t("vm.c.count", { n: visible.length })} />
-            </div>
-            {visible.length ? (
-              <DataGrid
-                flush
-                label={t("vm.c.machines")}
-                columns={columns}
-                rows={visible}
-                rowId={(vm) => vm.name}
-                activeId={open?.name}
-                href={(vm) => url.href({ vm: vm.name })}
-                link="name"
-                actionsLabel={t("mod.actions")}
-                actions={(vm) => <DropdownMenu label={t("mod.actionsOf", { name: vm.name })} trigger={<Ellipsis size={16} aria-hidden="true" />} items={actions(vm)} />}
-              />
-            ) : (
-              <EmptyNote
-                framed={false}
-                className="p-4"
-                icon={vms.length ? SearchX : MonitorOff}
-                title={t(vms.length ? "vm.c.noMatch" : "vm.c.none")}
-                body={t(vms.length ? "vm.c.noMatchWhy" : "vm.c.noneBody")}
-                action={
-                  vms.length ? (
-                    <Button onClick={() => url.set({ q: null })}>
-                      <FilterX size={16} aria-hidden="true" />
-                      {t("mod.clearFilter")}
-                    </Button>
-                  ) : (
-                    <Button variant="primary" onClick={create}>
-                      <Plus size={16} aria-hidden="true" />
-                      {t("vm.a.create")}
-                    </Button>
-                  )
-                }
-              />
-            )}
-          </Panel>
-          {open ? (
-            <DetailPanel title={open.name} closeHref={url.href({ vm: null })} closeLabel={t("detail.close")}>
-              <Facts
-                rows={[
-                  [t("vm.d.state"), <StatusBadge tone={open.state === "running" ? "ok" : "off"}>{state(open)}</StatusBadge>],
-                  [t("vm.d.phase"), t(PHASES[open.phase] ?? "vm.d.unknown")],
-                  [t("vm.f.cpus"), open.cpus],
-                  [t("vm.f.memory"), bytes(open.memoryMiB * MIB, language)],
-                  [t("vm.c.disk"), `${open.diskGiB} GB`],
-                  [t("vm.d.diskFile"), <span className="font-mono text-sm break-all">{open.disk}</span>],
-                  ["ISO", <span className="font-mono text-sm break-all">{open.iso}</span>],
-                  [t("vm.d.isoAttached"), t(open.attached ? "vm.d.yes" : "vm.d.no")],
-                  [t("vm.c.sshPort"), <span className="num">{open.port}</span>],
-                  ["PID", open.pid === null ? undefined : <span className="num">{open.pid}</span>],
-                  [t("vm.c.remote"), open.remote ? `${open.remote.user}, ${open.remote.version}, ${open.remote.arch}` : undefined],
-                ]}
-              />
-            </DetailPanel>
-          ) : null}
-        </div>
+          )}
+        </TabPanel>
       </RegionState>
       {form ? (
         <VmForm

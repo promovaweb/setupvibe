@@ -422,6 +422,40 @@ desconhecido.
   `ActionText`, que no celular deixa só o ícone.
 - Nenhuma função some: o que saiu da vista fica a um clique ou a uma tecla.
 
+### Arquitetura de informação (spec 0046)
+
+- Um foco por visão: no máximo uma faixa de resumo compacta (`SummaryStrip`)
+  e um conteúdo principal, que cabem em 1366×768. Abaixo de 1920 px, no
+  máximo dois blocos lado a lado.
+- Módulo com mais de um assunto vira submenu na barra lateral: cada visão é
+  filha do módulo, com endereço próprio (`/machine/cpu`, `/docker/images`,
+  `/tailscale/peers`, `/settings/secrets`). O grupo abre no módulo ativo, o
+  pai guarda o contador e a tecla da TUI, e `[` e `]` andam entre as visões.
+  Com a barra recolhida e no celular, as visões aparecem como abas no topo
+  da tela (`ViewTabs`).
+- Assunto que divide uma tela vira abas na página (`Tabs`), com o estado no
+  endereço (`?tab=`), setas, Home e End e um traço que desliza até a aba
+  escolhida.
+- Tabela com até seis colunas de dado, mais a de ações. O resto fica no
+  detalhe da linha (`RowDetail`, coluna `detail` do `DataGrid`); toda
+  coluna que a largura esconde aparece no detalhe.
+- O Painel mostra os módulos num bento assimétrico (`ModuleBento`): uma
+  célula por módulo com ícone, tecla, estado e todos os fatos. A célula de
+  2 × 2 é só do módulo com algo a resolver e uma lista que diga o quê
+  (problemas do Doctor, conferência pendente de Usuários, itens com problema
+  do Inventário, contêineres parados do Docker), com até quatro linhas e
+  "mais N"; sem lista, o módulo fica em 2 × 1. Ícone ao lado do nome no
+  topo, números na linha do cabeçalho, linhas da grade na altura do conteúdo.
+  Não é a grade uniforme de cartões iguais: sem cabeçalho de cartão e com
+  `grid-flow-dense`, em 2, 4, 6, 7 e 8 colunas pela largura da região.
+- A faixa de resumo distribui os números em colunas iguais (auto-fit com
+  mínimo de 8,5rem); com distribuição ou medidores ao lado, cada parte fica
+  com metade da linha a partir de 80rem.
+- A lista da barra lateral rola dentro da coluna, leva o item ativo à vista
+  e mostra esmaecimento com seta enquanto há mais itens acima ou abaixo.
+- Link antigo redireciona com `replace` para o endereço novo
+  (`/docker?tab=images`, `/settings#segredos`, `/settings#edicao`).
+
 ### Movimento
 
 - Durações e curvas vêm dos tokens de `app.css`: `--dur-micro` (120 ms),
@@ -534,5 +568,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 1.3.0 | 2026-12-07 | Ações da linha por container query, alvos de 44 px com ponteiro grosso e filtros em select no celular (spec 0042) | Produto |
 | 2.0.0 | 2026-12-07 | Redesenho da web autenticada: layout fluido e toggle como padrão, superfícies em cartão, barra lateral escura, gráficos, ícones, estado vazio e movimento (spec 0044) | Produto |
 | 2.1.0 | 2026-12-07 | Refino da web autenticada: grade de 12 colunas com um só espaço, tela limpa e movimento por tokens com transição de visão (spec 0045) | Produto |
+| 2.2.0 | 2026-12-08 | Arquitetura de informação: submenu na barra lateral, abas na página, faixa de resumo, até seis colunas com o detalhe da linha e o Painel em linhas (spec 0046) | Produto |
 
 <!-- markdownlint-enable MD013 -->

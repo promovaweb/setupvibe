@@ -13,21 +13,29 @@ test("AC-022: five collections, one tab each, with the tab in the address", asyn
   const { REFRESH_MS } = await import("../../src/modules/docker/DockerPage.tsx");
   expect(REFRESH_MS).toBe(5000);
   const w = world({ dockerEnabled: true, docker: docker() });
+  // A link of before spec 0046 lands on the address of the view, replacing the entry.
   const ui = mount("/docker?tab=containers", w);
   const containers = await ui.findByRole("grid", { name: "Contêineres" });
-  expect(headers(containers)).toEqual(["ID", "Nome", "Imagem", "Estado", "Situação", "Portas", "CPU", "Memória", "Criação"]);
+  await waitFor(() => expect(location.pathname + location.search).toBe("/docker"));
+  // Six data columns at most (spec 0046): ID, situation and creation live in the detail of the row.
+  expect(headers(containers)).toEqual(["Nome", "Imagem", "Estado", "Portas", "CPU", "Memória"]);
   const web = within(containers).getByText("web-1").closest("tr")!;
-  for (const text of [CONTAINER_ID.slice(0, 12), "nginx:1.27", "running", "Up 3 hours", "8080→80/tcp", "1,5%", "64,0 MB"]) within(web).getByText(text);
+  for (const text of ["nginx:1.27", "running", "8080→80/tcp", "1,5%", "64,0 MB"]) within(web).getByText(text);
   // The table scrolls inside its own box.
   expect(containers.parentElement!.className).toContain("overflow-x-auto");
+  fireEvent.click(within(web).getByRole("link", { name: "web-1" }));
+  const detail = within(await ui.findByRole("complementary", { name: "web-1" }));
+  for (const text of [CONTAINER_ID.slice(0, 12), "Up 3 hours"]) detail.getByText(text);
+  detail.getByText("Criação");
 
-  const tabs = within(ui.getByRole("navigation", { name: "Coleções" }));
+  // Each collection is a view of Docker in the sidebar, with its own address.
+  const tabs = within(document.querySelector("aside [data-sub='docker']") as HTMLElement);
   expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual(["Contêineres", "Serviços", "Redes", "Volumes", "Imagens"]);
   expect(tabs.getByRole("link", { name: "Contêineres" }).getAttribute("aria-current")).toBe("page");
 
   fireEvent.click(tabs.getByRole("link", { name: "Volumes" }));
   const volumes = await ui.findByRole("grid", { name: "Volumes" });
-  expect(location.search).toBe("?tab=volumes");
+  expect(location.pathname).toBe("/docker/volumes");
   expect(headers(volumes)).toEqual(["Nome", "Driver", "Montagem", "Tamanho", "Medido em"]);
   within(volumes).getByText("181 MB");
 
@@ -36,7 +44,7 @@ test("AC-022: five collections, one tab each, with the tab in the address", asyn
   fireEvent.click(tabs.getByRole("link", { name: "Redes" }));
   expect(headers(await ui.findByRole("grid", { name: "Redes" }))).toEqual(["ID", "Nome", "Driver", "Escopo", "Contêineres"]);
   fireEvent.click(tabs.getByRole("link", { name: "Imagens" }));
-  expect(headers(await ui.findByRole("grid", { name: "Imagens" }))).toEqual(["ID", "Tags", "Tamanho", "Criação", "Em uso"]);
+  expect(headers(await ui.findByRole("grid", { name: "Imagens" }))).toEqual(["Tags", "Tamanho", "Criação", "Em uso"]);
 });
 
 // SPECSFY: SPEC-0034 AC-023 US-008 FR-011 FR-012 FR-013 FR-017

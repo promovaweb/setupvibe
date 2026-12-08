@@ -124,13 +124,16 @@ test("AC-014: turning the API off and Docker on asks for confirmation and update
   fireEvent.click(off.getByRole("button", { name: "Confirmar" }));
   await waitFor(() => expect(callsTo(w, "PATCH", "/api/v1/settings")[0]?.body).toEqual({ apiEnabled: false }));
   await waitFor(() => expect(access.getByRole("switch", { name: "API" }).getAttribute("aria-checked")).toBe("false"));
-  // The existing key stays listed to be revoked; a new one cannot be generated.
+  // The existing key stays listed to be revoked; a new one cannot be generated. Secrets is a view of its own since spec 0046.
+  fireEvent.click(within(document.querySelector("aside [data-sub='settings']") as HTMLElement).getByRole("link", { name: "Segredos" }));
   const secrets = await section(ui, "Segredos");
   await secrets.findByText("Ligue a API para gerar uma chave.");
   secrets.getByRole("button", { name: "Revogar chave" });
   expect(secrets.queryByRole("button", { name: "Gerar chave" })).toBeNull();
 
-  fireEvent.click(access.getByRole("switch", { name: "Acesso ao socket do Docker" }));
+  fireEvent.click(within(document.querySelector("aside [data-sub='settings']") as HTMLElement).getByRole("link", { name: "Acesso" }));
+  const again = await section(ui, "Acessos");
+  fireEvent.click(again.getByRole("switch", { name: "Acesso ao socket do Docker" }));
   const on = within(await ui.findByRole("alertdialog", { name: "Ligar o acesso ao Docker?" }));
   on.getByText(/ler e mudar contêineres/);
   fireEvent.click(on.getByRole("button", { name: "Confirmar" }));
@@ -141,7 +144,7 @@ test("AC-014: turning the API off and Docker on asks for confirmation and update
 // SPECSFY: SPEC-0033 AC-014 US-005 FR-013
 test("AC-014: the default edition is saved by the command edition set, with plan and confirmation", async () => {
   const w = world();
-  const ui = mount("/settings", w);
+  const ui = mount("/settings/edition", w);
   const edition = await section(ui, "Edição");
   fireEvent.change(edition.getByLabelText("Edição padrão"), { target: { value: "linux" } });
   fireEvent.click(edition.getByRole("button", { name: "Salvar" }));
@@ -158,7 +161,7 @@ test("AC-014: the default edition is saved by the command edition set, with plan
 // SPECSFY: SPEC-0033 AC-015 US-005 FR-010 FR-011 FR-012 FR-013 NFR-001
 test("AC-015: the API key appears once and leaves the page when the dialog closes", async () => {
   const w = world({ apiEnabled: true });
-  const ui = mount("/settings", w);
+  const ui = mount("/settings/secrets", w);
   const secrets = await section(ui, "Segredos");
   fireEvent.click(await secrets.findByRole("button", { name: "Gerar chave" }));
 
@@ -177,7 +180,7 @@ test("AC-015: the API key appears once and leaves the page when the dialog close
 // SPECSFY: SPEC-0033 AC-015 US-005 FR-012 NFR-001
 test("AC-015: revoking the MCP URL asks for confirmation and no reading carries a secret", async () => {
   const w = world({ mcpUrl: { exists: true, prefix: "Zm9vYmFy", createdAt: "2026-12-01T10:00:00.000Z", lastUsedAt: "2026-12-05T08:30:00.000Z" } });
-  const ui = mount("/settings", w);
+  const ui = mount("/settings/secrets", w);
   const secrets = await section(ui, "Segredos");
   fireEvent.click(await secrets.findByRole("button", { name: "Revogar URL" }));
   const confirm = within(await ui.findByRole("alertdialog", { name: "Revogar?" }));

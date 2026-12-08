@@ -33,6 +33,9 @@ trackedBy:
   - system: specsfy
     id: "0045"
     path: specs/in-progress/0045-web-refine-hallmark/spec.md
+  - system: specsfy
+    id: "0046"
+    path: specs/in-progress/0046-web-tabs-submenus/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -96,3 +99,4 @@ A pessoa quer achar o que está consumindo a máquina agora. Não há ação que
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.
 - Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.
 - Refino de 2026-12-07 (spec 0045, pedido do Luiz: melhor diagramação, telas limpas e movimento): grade de 12 colunas com um só espaço entre cartões (`gap-gutter`), cartões da mesma linha com a mesma altura, cabeçalho de cartão sem régua, troca de módulo com a casca parada, entrada em sequência e esqueleto na forma da tela. Nenhum dado, ação ou tecla mudou. Na Máquina: "Agora" tem seis leituras numa linha, sem borda por célula; Sistema ao lado de Núcleos e Armazenamento; Rede e Discos ao lado de Processos; uma coluna por tabela absorve a sobra de largura.
+- Arquitetura de informação de 2026-12-08 (spec 0046, pedido do Luiz: menos colunas e cartões grandes, abas e submenus): cinco visões filhas na barra lateral: Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`), cada uma com uma faixa de resumo e um bloco principal. Na faixa, CPU e Memória levam do Resumo à visão CPU e memória, e desta aos Processos, o que também dá ao teclado um destino no conteúdo. Nenhum dado, ação, rota da API ou tecla da TUI mudou.

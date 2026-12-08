@@ -50,6 +50,7 @@
 | 43 | 0043-service-help-web-fixes | Complete | — |
 | 44 | 0044-web-redesign-hallmark | Complete | — |
 | 45 | 0045-web-refine-hallmark | Complete | — |
+| 46 | 0046-web-tabs-submenus | Complete | — |
 
 ## Marcos
 

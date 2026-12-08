@@ -16,13 +16,16 @@ async function openMenu(ui: ReturnType<typeof mount>, vm: string) {
 
 // SPECSFY: SPEC-0034 AC-019 US-007 FR-010 NFR-003
 test("AC-019: the host line, the filtered list and the details of a machine", async () => {
-  const ui = mount("/qemu?q=de", world({ edition: "omarchy", qemu: qemu() }));
+  // The host has its own tab since spec 0046.
+  let ui = mount("/qemu?tab=host", world({ edition: "omarchy", qemu: qemu() }));
   const host = within(await ui.findByRole("region", { name: "Host" }));
   host.getByText("KVM");
   host.getByText("vncviewer");
   host.getByText("setupvibe omarchy qemu init");
+  reset();
 
-  const grid = within(ui.getByRole("grid", { name: "Máquinas virtuais" }));
+  ui = mount("/qemu?q=de", world({ edition: "omarchy", qemu: qemu() }));
+  const grid = within(await ui.findByRole("grid", { name: "Máquinas virtuais" }));
   for (const name of ["Nome", "Estado", "vCPUs", "Memória"]) grid.getByRole("columnheader", { name: new RegExp(name) });
   const rows = grid.getAllByRole("row").filter((row) => row.hasAttribute("data-row"));
   expect(rows.map((row) => row.getAttribute("data-row"))).toEqual(["dev"]);

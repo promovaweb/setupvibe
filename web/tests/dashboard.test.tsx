@@ -11,7 +11,8 @@ test("AC-010: the gauges follow the stats topic and the other regions load with 
   const now = await ui.findByRole("region", { name: "Agora" });
   // Before the first reading every region announces that it is loading.
   expect(now.getAttribute("aria-busy")).toBe("true");
-  expect(ui.getByRole("region", { name: "Histórico" }).getAttribute("aria-busy")).toBe("true");
+  // The chart lives in the History tab since spec 0046; the region of the modules is there from the first frame.
+  expect(ui.getByRole("region", { name: "Módulos" }).hasAttribute("aria-busy")).toBe(true);
 
   await waitFor(() => expect(FakeSocket.instances.length).toBe(1));
   const socket = FakeSocket.last();
@@ -40,7 +41,7 @@ test("AC-011: the period selector asks the history with the right window and ste
   const start = Date.parse("2026-12-06T06:00:00.000Z");
   const history = Array.from({ length: 24 }, (_, i) => ({ at: new Date(start + i * 900_000).toISOString(), avg: 20 + i, min: 10 + i, max: 30 + i }));
   const w = world({ history, stats: stats() });
-  const ui = mount("/", w);
+  const ui = mount("/?tab=history", w);
   const region = within(await ui.findByRole("region", { name: "Histórico" }));
 
   await waitFor(() => expect(callsTo(w, "GET", "/api/v1/stats/history").length).toBeGreaterThan(0));
@@ -62,7 +63,7 @@ test("AC-011: the period selector asks the history with the right window and ste
 
 // SPECSFY: SPEC-0033 AC-011 US-004 FR-008
 test("AC-011: without readings the chart says when the first one arrives", async () => {
-  const ui = mount("/", world({ history: [] }));
+  const ui = mount("/?tab=history", world({ history: [] }));
   const region = within(await ui.findByRole("region", { name: "Histórico" }));
   await region.findByText("A primeira leitura chega em até 1 minuto.");
   expect(region.queryByRole("img")).toBeNull();
@@ -102,7 +103,7 @@ test("AC-011: memory, disk and network ask the history by the names the service 
   expect(historySource("mem", undefined, undefined)).toBeUndefined();
 
   const w = world({ history: [{ at: "2026-12-06T11:00:00.000Z", avg: 4 * 1024 ** 3 }, { at: "2026-12-06T11:01:00.000Z", avg: 8 * 1024 ** 3 }], stats: live });
-  const ui = mount("/?metric=mem", w);
+  const ui = mount("/?tab=history&metric=mem", w);
   await waitFor(() => expect(callsTo(w, "GET", "/api/v1/stats/history").at(-1)?.query.get("metric")).toBe("mem_used"));
   // 8 GB of 16 GB is drawn as a share.
   // The chart is named: the mark of the brand in the shell is an image with a name too (spec 0044).

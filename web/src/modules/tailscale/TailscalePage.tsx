@@ -1,5 +1,8 @@
 /**
- * Tailscale of the web (spec 0034, US-005): this machine in the tailnet,
+ * Tailscale of the web (spec 0034, US-005; three views since spec 0046,
+ * FR-007: `/tailscale` this machine, `/tailscale/peers` the other
+ * machines with the detail of each, `/tailscale/check` the warnings and the
+ * network check): this machine in the tailnet,
  * what it serves, the warnings of the client, the other machines with the
  * kind of connection of each, and the network check. Without the client the
  * module offers the plan that installs it. On the Remote edition a client
@@ -11,7 +14,7 @@
  * `n` checks the network and `u` reads again.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Download, Globe, HeartPulse, Laptop, LogIn, Network, Radar, RefreshCw, TriangleAlert, Unplug, Waypoints } from "lucide-react";
+import { Download, Globe, HeartPulse, Laptop, LogIn, Network, Radar, RefreshCw, TriangleAlert, Unplug } from "lucide-react";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
@@ -31,6 +34,9 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { TailscalePeer } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
+import { useLocation } from "wouter";
+import { viewIdOf } from "../../app/modules.ts";
+import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { NetcheckPanel } from "./NetcheckPanel.tsx";
 
 /** Same pace as the Tailscale screen of the TUI. */
@@ -91,6 +97,13 @@ export function TailscalePage() {
   const open = peers.find((peer) => peer.name === url.get("peer"));
   const self = status?.self;
   const remote = system?.edition === "remote";
+  const [path, navigate] = useLocation();
+  const view = viewIdOf(path, "/tailscale");
+  /** The network check lives in the Diagnosis view: asking for it from another view goes there. */
+  const check = () => {
+    if (view !== "check") navigate("/tailscale/check");
+    setChecking((value) => value + 1);
+  };
 
   useEffect(() => {
     const timer = setInterval(reload, REFRESH_MS);
@@ -100,7 +113,7 @@ export function TailscalePage() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || isTextTarget(event.target) || document.querySelector("dialog[open]")) return;
-      if (event.key === "n" && status?.installed) setChecking((value) => value + 1);
+      if (event.key === "n" && status?.installed) check();
       else if (event.key === "u") reload();
     };
     window.addEventListener("keydown", onKey);
@@ -108,6 +121,11 @@ export function TailscalePage() {
   });
 
   const connection = (peer: TailscalePeer) => (!peer.online ? t("ts.offline") : peer.curAddr ? t("ts.direct") : `${t("ts.relay")} ${peer.relay}`.trim());
+  const seen = (peer: TailscalePeer) => (peer.online ? t("ts.now") : dateTime(peer.lastSeen, language) || "—");
+  const keyDays = (iso: string | undefined) => {
+    const days = daysUntil(iso);
+    return days === undefined ? t("accounts.never") : `${days} ${t("ts.days")}`;
+  };
   const expiry = (iso: string | undefined) => {
     const days = daysUntil(iso);
     return days === undefined ? undefined : `${dateTime(iso, language)} (${days} ${t("ts.days")})`;
@@ -118,7 +136,7 @@ export function TailscalePage() {
       { id: "os", header: t("ts.c.os"), accessorKey: "os", wide: true },
       { id: "ip", header: "IP", accessorFn: (peer) => peer.ips[0] ?? "", cell: (cell) => <span className="num font-mono text-sm">{cell.row.original.ips[0] ?? "—"}</span> },
       { id: "conn", header: t("ts.col.conn"), accessorFn: (peer) => connection(peer), cell: (cell) => <StatusBadge tone={!cell.row.original.online ? "off" : cell.row.original.curAddr ? "ok" : "warn"}>{connection(cell.row.original)}</StatusBadge> },
-      { id: "seen", header: t("ts.c.seen"), accessorFn: (peer) => peer.lastSeen ?? "", wide: true, nowrap: true, cell: (cell) => (cell.row.original.online ? t("ts.now") : dateTime(cell.row.original.lastSeen, language) || "—") },
+      { id: "seen", header: t("ts.c.seen"), accessorFn: (peer) => peer.lastSeen ?? "", wide: true, nowrap: true, cell: (cell) => seen(cell.row.original) },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [t, language],
@@ -140,7 +158,7 @@ export function TailscalePage() {
               <ActionText>{t("mod.reload")}</ActionText>
             </Button>
             {status?.installed ? (
-              <Button onClick={() => setChecking((value) => value + 1)}>
+              <Button onClick={check}>
                 <Radar size={16} aria-hidden="true" />
                 {t("ts.netcheck")}
               </Button>
@@ -190,111 +208,151 @@ export function TailscalePage() {
             </div>
           </Panel>
         ) : null}
-        {/* Twelve columns: this machine beside its services and its health, in cards of one height (spec 0045, FR-002). */}
-        <div data-layout="fluid" style={enter(1)} className="enter-rise grid gap-gutter xl:grid-cols-12">
-          <Panel aria-labelledby="sv-ts-self" className="xl:col-span-8">
-            <PanelHeader id="sv-ts-self" title={t("ts.self")} icon={Laptop}>
-              <StatusBadge tone={status?.state === "Running" ? "ok" : "warn"}>{t(`ts.state.${status?.state || "NoState"}`)}</StatusBadge>
-            </PanelHeader>
-            <div className="p-4">
-              <Facts
-                columns
-                rows={[
-                  [t("ts.name"), self?.name],
-                  ["DNS", self ? <span className="font-mono text-sm break-words">{address(self.dnsName)}</span> : undefined],
-                  [t("ts.ips"), self?.ips.join(", ")],
-                  [t("ts.tailnet"), status?.tailnet?.name],
-                  ["MagicDNS", status?.tailnet ? (status.tailnet.magicDNSEnabled ? status.tailnet.magicDNSSuffix : t("ts.no")) : undefined],
-                  [t("ts.version"), status?.version],
-                  [t("ts.keyExpiry"), expiry(self?.keyExpiry) ?? t("accounts.never")],
-                  [t("ts.exitNode"), status?.exitNodeInUse ?? (self?.exitNodeOption ? t("ts.offered") : t("ts.none"))],
-                  [t("ts.tags"), self?.tags.length ? self.tags.join(", ") : undefined],
-                  [t("ts.routes"), self?.routes.length ? few(self.routes, 4) : undefined],
-                  [t("ts.caps"), self?.capabilities.length ? few(self.capabilities, 4) : undefined],
+        {/* One view at a time (spec 0046, FR-007): this machine, the other machines or the diagnosis, each with its own address. */}
+        {view === "peers" ? (
+          <>
+            {peers.length ? (
+              <SummaryStrip
+                label={t("strip.label", { name: t("ts.peers") })}
+                style={enter(1)}
+                className="enter-rise"
+                figures={[
+                  { label: t("ts.direct"), value: peers.filter((peer) => peer.online && peer.curAddr).length, tone: "ok" },
+                  { label: t("ts.relay"), value: peers.filter((peer) => peer.online && !peer.curAddr).length },
+                  { label: t("ts.offline"), value: peers.filter((peer) => !peer.online).length },
                 ]}
-              />
-              {needsLogin && !remote ? (
-                <div className="flex flex-col gap-2 pt-4">
-                  <p className="text-ink-2">{t("ts.startHint")}</p>
-                  <CopyCommand command="sudo tailscale up" />
-                </div>
-              ) : null}
-            </div>
-          </Panel>
-          <div className="grid min-w-0 gap-gutter xl:col-span-4">
-            <Panel aria-labelledby="sv-ts-serve">
-              <PanelHeader id="sv-ts-serve" title={t("ts.c.services")} icon={Globe} />
-              {status?.serve.length ? (
-                <ul className="flex flex-col gap-1 p-4">
-                  {status.serve.map((line) => (
-                    <li key={line} className="font-mono text-sm [overflow-wrap:anywhere]">
-                      {address(line)}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="p-4 text-sm text-ink-2">{t("ts.noServe")}</p>
-              )}
-            </Panel>
-            <Panel aria-labelledby="sv-ts-health">
-              <PanelHeader id="sv-ts-health" title={t("ts.c.health")} icon={HeartPulse}>
-                <StatusBadge tone={status?.health.length ? "warn" : "ok"}>{status?.health.length ? t(status.health.length === 1 ? "ts.healthOne" : "ts.healthMany", { n: status.health.length }) : t("state.ok")}</StatusBadge>
-              </PanelHeader>
-              {status?.health.length ? (
-                <ul className="flex flex-col gap-2 p-4">
-                  {status.health.map((line) => (
-                    <li key={line} className="flex items-start gap-2 text-sm break-words">
-                      <TriangleAlert size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warn" />
-                      <span className="min-w-0">{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="p-4 text-sm text-ink-2">{t("ts.healthy")}</p>
-              )}
-            </Panel>
-          </div>
-        </div>
-        {checking ? <NetcheckPanel turn={checking} /> : null}
-        <div style={enter(2)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
-          <div className="min-w-0 flex-1">
-            <Panel aria-labelledby="sv-ts-peers">
-              <PanelHeader id="sv-ts-peers" title={t("ts.peers")} icon={Waypoints} />
-              {peers.length ? (
-                <div className="p-4 pb-1">
-                  {/* How the machines below are reached: a count of the same rows. */}
-                  <Distribution
-                    label={t("ts.peers")}
-                    parts={[
-                      { key: "direct", label: t("ts.direct"), value: peers.filter((peer) => peer.online && peer.curAddr).length, tone: "ok" },
-                      { key: "relay", label: t("ts.relay"), value: peers.filter((peer) => peer.online && !peer.curAddr).length, tone: "warn" },
-                      { key: "offline", label: t("ts.offline"), value: peers.filter((peer) => !peer.online).length, tone: "off" },
+              >
+                {/* How the machines below are reached: a count of the same rows. */}
+                <Distribution
+                  label={t("ts.peers")}
+                  parts={[
+                    { key: "direct", label: t("ts.direct"), value: peers.filter((peer) => peer.online && peer.curAddr).length, tone: "ok" },
+                    { key: "relay", label: t("ts.relay"), value: peers.filter((peer) => peer.online && !peer.curAddr).length, tone: "warn" },
+                    { key: "offline", label: t("ts.offline"), value: peers.filter((peer) => !peer.online).length, tone: "off" },
+                  ]}
+                />
+              </SummaryStrip>
+            ) : null}
+            <div style={enter(2)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
+              <div className="min-w-0 flex-1">
+                {peers.length ? <DataGrid label={t("ts.c.peers")} columns={columns} rows={peers} rowId={(peer) => peer.name} activeId={open?.name} href={(peer) => url.href({ peer: peer.name })} link="name" /> : <EmptyNote icon={Network} title={t("ts.noPeers")} body={t("ts.noPeersWhy")} />}
+              </div>
+              {open ? (
+                <DetailPanel title={open.name} closeHref={url.href({ peer: null })} closeLabel={t("detail.close")}>
+                  <Facts
+                    rows={[
+                      ["DNS", <span className="font-mono text-sm break-words">{address(open.dnsName)}</span>],
+                      [t("ts.ips"), open.ips.join(", ")],
+                      [t("ts.c.os"), open.os],
+                      [t("ts.user"), open.user],
+                      [t("ts.col.conn"), connection(open)],
+                      [t("ts.c.seen"), seen(open)],
+                      [t("ts.c.address"), open.curAddr || undefined],
+                      [t("ts.traffic"), `${bytes(open.rxBytes, language)} ${t("dash.down")}, ${bytes(open.txBytes, language)} ${t("dash.up")}`],
+                      [t("ts.keyExpiry"), expiry(open.keyExpiry)],
+                      [t("ts.tags"), open.tags.length ? open.tags.join(", ") : undefined],
+                      [t("ts.exitNode"), open.exitNode ? t("ts.inUse") : open.exitNodeOption ? t("ts.offered") : undefined],
                     ]}
                   />
-                </div>
+                </DetailPanel>
               ) : null}
-              {peers.length ? <DataGrid flush label={t("ts.c.peers")} columns={columns} rows={peers} rowId={(peer) => peer.name} activeId={open?.name} href={(peer) => url.href({ peer: peer.name })} link="name" /> : <EmptyNote framed={false} className="p-4" icon={Network} title={t("ts.noPeers")} body={t("ts.noPeersWhy")} />}
-            </Panel>
-          </div>
-          {open ? (
-            <DetailPanel title={open.name} closeHref={url.href({ peer: null })} closeLabel={t("detail.close")}>
-              <Facts
-                rows={[
-                  ["DNS", <span className="font-mono text-sm break-words">{address(open.dnsName)}</span>],
-                  [t("ts.ips"), open.ips.join(", ")],
-                  [t("ts.c.os"), open.os],
-                  [t("ts.user"), open.user],
-                  [t("ts.col.conn"), connection(open)],
-                  [t("ts.c.address"), open.curAddr || undefined],
-                  [t("ts.traffic"), `${bytes(open.rxBytes, language)} ${t("dash.down")}, ${bytes(open.txBytes, language)} ${t("dash.up")}`],
-                  [t("ts.keyExpiry"), expiry(open.keyExpiry)],
-                  [t("ts.tags"), open.tags.length ? open.tags.join(", ") : undefined],
-                  [t("ts.exitNode"), open.exitNode ? t("ts.inUse") : open.exitNodeOption ? t("ts.offered") : undefined],
-                ]}
-              />
-            </DetailPanel>
-          ) : null}
-        </div>
+            </div>
+          </>
+        ) : view === "check" ? (
+          <>
+            <SummaryStrip
+              label={t("strip.label", { name: t("view.tailscale.check") })}
+              style={enter(1)}
+              className="enter-rise"
+              figures={[
+                { label: t("ts.c.health"), value: status?.health.length ? t(status.health.length === 1 ? "ts.healthOne" : "ts.healthMany", { n: status.health.length }) : t("state.ok"), tone: status?.health.length ? "warn" : "ok" },
+                { label: t("ts.version"), value: status?.version ?? "—" },
+              ]}
+            />
+            <div data-layout="fluid" style={enter(2)} className="enter-rise grid gap-gutter 2xl:grid-cols-2">
+              <Panel aria-labelledby="sv-ts-health">
+                <PanelHeader id="sv-ts-health" title={t("ts.c.health")} icon={HeartPulse} />
+                {status?.health.length ? (
+                  <ul className="flex flex-col gap-2 p-4">
+                    {status.health.map((line) => (
+                      <li key={line} className="flex items-start gap-2 text-sm break-words">
+                        <TriangleAlert size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warn" />
+                        <span className="min-w-0">{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="p-4 text-sm text-ink-2">{t("ts.healthy")}</p>
+                )}
+              </Panel>
+              {checking ? (
+                <NetcheckPanel turn={checking} />
+              ) : (
+                <Panel aria-labelledby="sv-ts-check">
+                  <PanelHeader id="sv-ts-check" title={t("ts.netcheckTitle")} icon={Radar} />
+                  <p className="measure p-4 text-sm text-ink-2">{t("ts.c.checkIntro")}</p>
+                </Panel>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <SummaryStrip
+              label={t("strip.label", { name: t("ts.self") })}
+              style={enter(1)}
+              className="enter-rise"
+              figures={[
+                { label: t("ts.c.state"), value: t(`ts.state.${status?.state || "NoState"}`), tone: status?.state === "Running" ? "ok" : "warn" },
+                { label: "IP", value: self?.ips[0] ?? "—" },
+                { label: t("ts.tailnet"), value: status?.tailnet?.name ?? "—" },
+                { label: t("ts.keyExpiry"), value: keyDays(self?.keyExpiry) },
+              ]}
+            />
+            <div data-layout="fluid" style={enter(2)} className="enter-rise grid gap-gutter 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <Panel aria-labelledby="sv-ts-self">
+                <PanelHeader id="sv-ts-self" title={t("ts.self")} icon={Laptop} />
+                <div className="p-4">
+                  <Facts
+                    columns
+                    rows={[
+                      [t("ts.name"), self?.name],
+                      ["DNS", self ? <span className="font-mono text-sm break-words">{address(self.dnsName)}</span> : undefined],
+                      [t("ts.ips"), self?.ips.join(", ")],
+                      [t("ts.tailnet"), status?.tailnet?.name],
+                      ["MagicDNS", status?.tailnet ? (status.tailnet.magicDNSEnabled ? status.tailnet.magicDNSSuffix : t("ts.no")) : undefined],
+                      [t("ts.version"), status?.version],
+                      [t("ts.keyExpiry"), expiry(self?.keyExpiry) ?? t("accounts.never")],
+                      [t("ts.exitNode"), status?.exitNodeInUse ?? (self?.exitNodeOption ? t("ts.offered") : t("ts.none"))],
+                      [t("ts.tags"), self?.tags.length ? self.tags.join(", ") : undefined],
+                      [t("ts.routes"), self?.routes.length ? few(self.routes, 4) : undefined],
+                      [t("ts.caps"), self?.capabilities.length ? few(self.capabilities, 4) : undefined],
+                    ]}
+                  />
+                  {needsLogin && !remote ? (
+                    <div className="flex flex-col gap-2 pt-4">
+                      <p className="text-ink-2">{t("ts.startHint")}</p>
+                      <CopyCommand command="sudo tailscale up" />
+                    </div>
+                  ) : null}
+                </div>
+              </Panel>
+              <Panel aria-labelledby="sv-ts-serve">
+                <PanelHeader id="sv-ts-serve" title={t("ts.c.services")} icon={Globe} />
+                {status?.serve.length ? (
+                  <ul className="flex flex-col gap-1 p-4">
+                    {status.serve.map((line) => (
+                      <li key={line} className="font-mono text-sm [overflow-wrap:anywhere]">
+                        {address(line)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="p-4 text-sm text-ink-2">{t("ts.noServe")}</p>
+                )}
+              </Panel>
+            </div>
+          </>
+        )}
       </RegionState>
       {ask ? (
         <OperationDialog

@@ -47,10 +47,10 @@ export function LegendToggle({ open, controls, onToggle }: { open: boolean; cont
 }
 
 /** The explanations themselves: one entry per status present in the scope, and how to act on the list. */
-export function StatusLegend({ items, id, open }: { items: readonly InventoryItem[]; id: string; open: boolean }) {
+export function StatusLegend({ items, id, open, className }: { items: readonly InventoryItem[]; id: string; open: boolean; className?: string }) {
   const { t } = useI18n();
   return (
-    <div data-legend="" id={id} hidden={!open} className="flex flex-col gap-3 px-4 pb-4">
+    <div data-legend="" id={id} hidden={!open} className={cn("flex flex-col gap-3 px-4 pb-4", className)}>
       <p className="measure text-sm text-ink-2">{t("guide.howTo")}</p>
       <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
         {legendOf(items).map(({ status }) => (

@@ -26,6 +26,8 @@ export default async function settings(journey: Journey): Promise<void> {
 
   let key = "";
   await journey.check("AC-014: the API key is shown once and only its prefix stays", async () => {
+    // The API key and the MCP URL are in the Secrets view since spec 0046.
+    await open(page, "/settings/secrets");
     await page.getByRole("button", { name: "Gerar chave" }).click();
     const dialog = page.getByRole("dialog", { name: "Chave da API gerada" });
     await dialog.waitFor();
@@ -56,6 +58,8 @@ export default async function settings(journey: Journey): Promise<void> {
   });
 
   await journey.check("AC-013: the Docker access is turned on for the module journeys", async () => {
+    // The accesses are the Access view of Settings since spec 0046.
+    await open(page, "/settings");
     const docker = page.getByRole("switch", { name: /Docker/ });
     if (!(await docker.isChecked())) {
       await docker.click();
@@ -68,6 +72,8 @@ export default async function settings(journey: Journey): Promise<void> {
   });
 
   await journey.check("AC-016: the default edition is saved through plan and confirmation", async () => {
+    // The default edition has its own view since spec 0046.
+    await open(page, "/settings/edition");
     const card = page.getByRole("region", { name: "Edição" });
     await card.getByLabel("Edição padrão").selectOption("server");
     await card.getByRole("button", { name: "Salvar" }).click();

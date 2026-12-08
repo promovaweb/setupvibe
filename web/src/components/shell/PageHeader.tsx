@@ -6,10 +6,12 @@
  * one PageHeader of the web: variations come by props. It is the first
  * block of the orchestrated entry of a page (`--enter: 0`). A command
  * between backticks in the description (an inventory item) shows in
- * `<code>` (InlineCode, spec 0043).
+ * `<code>` (InlineCode, spec 0043). The title is `text-2xl` since spec 0046
+ * (NFR-004): the content starts higher and a view fits 1366 x 768.
  */
 import type { CSSProperties, ReactNode } from "react";
 import { InlineCode } from "../ui/inline-code.tsx";
+import { ViewTabs } from "./ViewTabs.tsx";
 
 interface PageHeaderProps {
   title: string;
@@ -33,9 +35,10 @@ export function ActionText({ children }: { children: ReactNode }) {
 
 export function PageHeader({ title, description, actions, meta }: PageHeaderProps) {
   return (
+    <>
     <div style={enter(0)} className="enter-rise flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="font-display text-3xl leading-tight font-extrabold">{title}</h1>
+        <h1 className="font-display text-2xl leading-tight font-extrabold">{title}</h1>
         {description ? (
           <p className="measure mt-0.5 text-ink-2">
             <InlineCode text={description} />
@@ -49,5 +52,8 @@ export function PageHeader({ title, description, actions, meta }: PageHeaderProp
         </div>
       ) : null}
     </div>
+    {/* The views of the open module, when the sidebar does not list them (spec 0046, FR-002). */}
+    <ViewTabs />
+    </>
   );
 }

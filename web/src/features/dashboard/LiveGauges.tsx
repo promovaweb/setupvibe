@@ -12,8 +12,9 @@
  * is down.
  */
 import { useEffect, useRef, type ReactNode } from "react";
-import { Activity, Cpu, HardDrive, MemoryStick, Network, TriangleAlert, type LucideIcon } from "lucide-react";
-import { ErrorNote, Panel, PanelHeader, Skeleton, toneOf } from "../../components/ui/misc.tsx";
+import { Cpu, HardDrive, MemoryStick, Network, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ErrorNote, Skeleton, toneOf } from "../../components/ui/misc.tsx";
+import { cn } from "../../lib/cn.ts";
 import { Count } from "../../components/viz/Count.tsx";
 import { Ring } from "../../components/viz/Ring.tsx";
 import { Sparkline } from "../../components/viz/Sparkline.tsx";
@@ -27,7 +28,7 @@ import type { DisksData, LiveStats } from "../../lib/types.ts";
 import { useResource } from "./useResource.ts";
 
 // White space separates the four indicators: no rule between them (spec 0045, FR-005).
-const cell = "flex min-w-0 flex-col justify-between gap-3 p-4 max-sm:p-3 2xl:px-6";
+const cell = "flex min-w-0 flex-col justify-between gap-2 px-4 py-3 max-sm:p-3 2xl:px-6";
 
 interface StatProps {
   name: string;
@@ -67,7 +68,7 @@ function Stat({ name, icon: Icon, label, figure, reading, detail, share, series,
         <div className="min-w-0">
           <p className="text-sm text-ink-2">{label}</p>
           {/* Tabular figures in a box as wide as the widest value: a new reading never moves what is beside it. */}
-          <div data-figure="" data-changed={changed.current} className="num min-w-[4ch] font-display text-3xl leading-tight font-bold max-sm:text-2xl">
+          <div data-figure="" data-changed={changed.current} className="num min-w-[4ch] font-display text-2xl leading-tight font-bold max-sm:text-figure">
             {figure}
           </div>
           <p className="num text-xs text-pretty text-ink-2">{detail}</p>
@@ -122,15 +123,14 @@ export function LiveGauges({ headingId, className, style }: { headingId: string;
   const stale = connection === "reconnecting" || connection === "disconnected";
   const failed = !stats && first.failed;
   return (
-    <Panel aria-labelledby={headingId} aria-busy={!stats && !failed} style={style} className={className}>
-      <PanelHeader id={headingId} title={t("dash.live")} icon={Activity}>
-        {stats && stale ? (
-          <p className="flex items-center gap-1.5 text-sm font-medium text-warn">
-            <TriangleAlert size={14} aria-hidden="true" />
-            {t("dash.stale", { time: clock(pushed?.at ?? stats.measured_at, language) })}
-          </p>
-        ) : null}
-      </PanelHeader>
+    // The strip of the Overview (spec 0046, FR-005): no title of its own, the four readings are the band; a stale reading says so on top of it.
+    <section data-strip="" id={headingId} aria-label={t("dash.live")} aria-busy={!stats && !failed} style={style} className={cn("relative rounded-lg border border-rule bg-raised", className)}>
+      {stats && stale ? (
+        <p className="flex items-center gap-1.5 px-4 pt-3 text-sm font-medium text-warn">
+          <TriangleAlert size={14} aria-hidden="true" />
+          {t("dash.stale", { time: clock(pushed?.at ?? stats.measured_at, language) })}
+        </p>
+      ) : null}
       {failed ? (
         <div className="p-4">
           <ErrorNote message={t("dash.liveError")} retryLabel={t("app.retry")} onRetry={first.reload} />
@@ -154,7 +154,7 @@ export function LiveGauges({ headingId, className, style }: { headingId: string;
       ) : (
         <Stats stats={stats} usage={usage.data} usageFailed={usage.failed} lines={{ cpu: cpuLine, memory: memoryLine, disk: diskLine, network: networkLine }} />
       )}
-    </Panel>
+    </section>
   );
 }
 

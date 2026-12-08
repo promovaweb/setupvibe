@@ -20,6 +20,8 @@ interface InventoryGridProps {
   href(item: InventoryItem): string;
   selection: GridSelection;
   onAction(verb: Verb, ids: string[]): void;
+  /** Inside the card of the list, under its header (spec 0046). */
+  flush?: boolean;
 }
 
 /** A version in one cell: a Git commit pinned as a version shows its first seven characters, with the whole hash in the title. */
@@ -28,7 +30,7 @@ function version(value: string | null | undefined) {
   return /^[0-9a-f]{40}$/.test(value) ? <span title={value}>{value.slice(0, 7)}</span> : value;
 }
 
-export function InventoryGrid({ items, activeId, narrow = false, href, selection, onAction }: InventoryGridProps) {
+export function InventoryGrid({ items, activeId, narrow = false, href, selection, onAction, flush }: InventoryGridProps) {
   const { t } = useI18n();
   const columns = useMemo<GridColumn<InventoryItem>[]>(
     () => [
@@ -46,13 +48,14 @@ export function InventoryGrid({ items, activeId, narrow = false, href, selection
           </span>
         ),
       },
-      { id: "installed", header: t("inv.installedVersion"), accessorFn: (item) => item.installed ?? "", cell: (cell) => version(cell.row.original.installed), numeric: true, ...(narrow ? { roomy: "3xl" as const } : { wide: true }) },
+      { id: "installed", header: t("inv.installedVersion"), accessorFn: (item) => item.installed ?? "", cell: (cell) => version(cell.row.original.installed), numeric: true, ...(narrow ? { detail: true } : { wide: true }) },
       { id: "pinned", header: t("inv.pinned"), accessorKey: "version", cell: (cell) => version(cell.row.original.version), numeric: true, wide: true },
     ],
     [t, narrow],
   );
   return (
     <DataGrid
+      flush={flush}
       label={t("inv.items")}
       columns={columns}
       rows={items}

@@ -56,6 +56,7 @@ as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
 - Conteúdo fluido, sem largura máxima: a grade de cada tela (`data-layout="fluid"`) ganha colunas em 80rem, 96rem e 120rem; a medida de leitura fica dentro do cartão (`measure`) e o formulário curto tem 26rem. `@agente` {#l002}
 - Grade de 12 colunas a partir de 80rem e um só espaço entre cartões (`gap-gutter`, 20 px); cartões da mesma linha têm a mesma altura e a tabela mora dentro do cartão, com uma coluna que absorve a sobra (spec 0045). Não existe breakpoint `md`. `@agente` {#l004}
 - Espaçamento pela escala do Tailwind; controles de 32 a 40 px, com alvo de 44 px no toque. `@agente` {#l003}
+- Um foco por visão: no máximo uma faixa de resumo e um conteúdo principal em 1366×768; módulo com vários assuntos vira submenu na barra lateral, com endereço por visão, e assunto que divide uma tela vira abas com o estado na URL; tabela com até seis colunas de dado e o resto no detalhe da linha (spec 0046). `@agente` {#l005}
 
 ## Fundos e profundidade
 
@@ -128,3 +129,4 @@ as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
 - 2026-12-07 `@pessoa` "ainda podemos refinar mais toda a interface, mehoras a diagramação, telas limpas, movimento, motion com /hallmark": segunda passada na mesma direção, sem trocar tema, marca nem navegação (spec 0045). → {#l004} {#m004} {#d005}
 - 2026-12-07 `@agente` A cópia de saída de um diálogo guarda o conteúdo por 240 ms: diálogo que mostra um segredo uma única vez fecha sem cópia (`secret`). → {#m001}
 - 2026-12-07 `@agente` `auto-fill` numa grade de nove cartões deixa uma linha com dois; contagem de colunas por breakpoint resolve. → {#l004}
+- 2026-12-08 `@pessoa` "melhorou muit, mas tem muita coluna, muito card grande,. repense se nao poderiam ser abas, sub menus na barra lateral, etc": visões como filhas do módulo na barra lateral, abas na página, uma faixa de resumo por visão e tabelas de até seis colunas (spec 0046). → {#l005}

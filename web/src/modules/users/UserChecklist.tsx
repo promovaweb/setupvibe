@@ -18,8 +18,8 @@ export function UserChecklist({ entries, pending }: { entries: readonly Checklis
     return translated === `checklist.${value}` ? value : translated;
   };
   return (
-    // As tall as the accounts beside it, up to the height of the window: beside a long list it stops there and follows the reading.
-    <Panel aria-labelledby="sv-checklist" className="xl:sticky xl:top-[calc(var(--topbar)+var(--spacing-section))] xl:max-h-[calc(100dvh-var(--topbar)-var(--spacing-section)*2)] xl:overflow-y-auto">
+    // The whole tab: the lines of the check in two columns from 40rem (spec 0046).
+    <Panel aria-labelledby="sv-checklist" className="h-auto">
       <PanelHeader id="sv-checklist" title={t("users.checklist")} icon={UserCheck}>
         <StatusBadge tone={pending ? "warn" : "ok"}>{pending ? t(pending === 1 ? "users.pendingOne" : "users.pendingMany", { n: pending }) : t("user.allGood")}</StatusBadge>
       </PanelHeader>
@@ -29,7 +29,7 @@ export function UserChecklist({ entries, pending }: { entries: readonly Checklis
           <MeterRow label={t("users.progress")} value={t("users.progressOf", { n: entries.filter((entry) => entry.ok).length, m: entries.length })} percent={(entries.filter((entry) => entry.ok).length / entries.length) * 100} tone={pending ? "warn" : "ok"} />
         </div>
       ) : null}
-      <ul className="grid gap-x-8 gap-y-3 p-4 sm:grid-cols-2 xl:grid-cols-1">
+      <ul className="grid gap-x-8 gap-y-3 p-4 sm:grid-cols-2">
         {entries.map((entry) => (
           <li key={entry.label} className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center justify-between gap-3">

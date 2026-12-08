@@ -20,7 +20,8 @@ export interface Part {
 
 const fills: Record<PartTone, string> = { ok: "bg-ok", warn: "bg-warn", error: "bg-error", off: "bg-muted", accent: "bg-accent" };
 
-export function Distribution({ label, parts, className }: { label: string; parts: readonly Part[]; className?: string }) {
+/** `legend={false}` draws only the bar, where the figures beside it already name each part (the bento of the Painel, spec 0046). */
+export function Distribution({ label, parts, className, legend = true }: { label: string; parts: readonly Part[]; className?: string; legend?: boolean }) {
   const total = parts.reduce((sum, part) => sum + part.value, 0);
   const summary = `${label}: ${parts.map((part) => `${part.value} ${part.label}`).join(", ")}`;
   return (
@@ -32,15 +33,17 @@ export function Distribution({ label, parts, className }: { label: string; parts
             <span key={part.key} data-segment={part.key} data-value={part.value} className={cn("bar-grow h-full origin-left first:rounded-l-sm last:rounded-r-sm", fills[part.tone])} style={{ flexGrow: part.value, flexBasis: 0 } as CSSProperties} />
           ))}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {parts.map((part) => (
-          <li key={part.key} data-legend-item={part.key} className="flex items-center gap-1.5 text-ink-2">
-            <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[2px]", fills[part.tone])} />
-            <span className="num font-medium text-ink">{part.value}</span>
-            <span>{part.label}</span>
-          </li>
-        ))}
-      </ul>
+      {legend ? (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {parts.map((part) => (
+            <li key={part.key} data-legend-item={part.key} className="flex items-center gap-1.5 text-ink-2">
+              <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[2px]", fills[part.tone])} />
+              <span className="num font-medium text-ink">{part.value}</span>
+              <span>{part.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

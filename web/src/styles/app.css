@@ -10,6 +10,7 @@
 /* Hallmark · sweep: Floor 0 FAIL · Reflex 1 (1 waived: 72) · rendered on the eleven routes of the authenticated web at 320 375 768 1280 1440 and 1920px (spec 0044) */
 /* Hallmark · refine: critique, polish, motion · scope: app (spec 0045) · screens: authenticated web · in the project's system, no new theme, brand or navigation · grid of twelve columns with one gutter, cards of one row at one height, every table inside its card · one accent per region and card headers without a rule · motion by tokens, nothing above 400ms in an interaction, loops only on the live dot and on progress, each move still under reduced motion */
 /* Hallmark · spec 0045 · finish-review: subagent (fix) · 12 findings · 9 resolved (the rail of a refused plan stops on the plan, the row button is an icon on a phone and the status reads whole, the Docker tables fit from 390 to 2560px with roomy columns, the installed column leaves beside the open detail, last contact on one line, the checklist stops at the height of the window beside a long list, the missing module says its sentence once and the trail leaves no slash hanging, a card with no facts says what its module holds, addresses break after a dot) · 1 partial (on a phone the status filter reads whole; a long category name is still cut by the native select beside it) · 2 answered (the reserved error line of Field keeps the PIN form from jumping, a rule of spec 0033; the English names of categories and credits are content of the catalogue the service sends) · recaptured: the plan of the operation on the rehearsal data, the side detail and the Docker tabs with the settled frame */
+/* Hallmark · spec 0046 · information architecture: one focus per view · the modules with views are children in the sidebar with their own addresses (/machine/cpu, /docker/images, /tailscale/peers, /settings/secrets) and the group opens on the active module; in-page tabs with the address, the arrows, Home and End and one sliding ink; at most one summary strip and one main block per view, fitting 1366x768; tables of up to six data columns, the rest in the detail of the row; the Painel shows the modules as an asymmetric bento with their icons (late change, DEC-010: 2x2 for a module with something to fix, 2x1 for live data, 1x1 for the rest, no card header, dense flow), never the uniform grid of equal cards; one compact figure size (--text-figure) for the strips · links of before redirect with replace (the Docker collection in ?tab=, /settings#segredos, /settings#edicao) */
 /* Hallmark · spec 0045 · sweep: Floor 0 FAIL · Reflex 0 · 1 dismissed (70) · 1 answered (F18) · rendered on the twelve routes of the authenticated web at 375 1280 1440 and 1920px */
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · brand: SetupVibe (brand/colors/palette.json)
  * paper: #F2F8F9 · accent: #075985 · display: Manrope · body: Inter
@@ -102,6 +103,9 @@
   --text-2xl: 1.424rem;
   --text-3xl: 1.602rem;
   --text-4xl: 1.802rem;
+  /* The figure of a summary strip (spec 0046, NFR-004): between the body and the title, so a band of numbers stays one compact line. */
+  --text-figure: 1.266rem;
+  --text-figure--line-height: 1.25;
 
   --radius-*: initial;
   --radius-sm: 4px;
@@ -995,6 +999,25 @@
 [data-input-otp] + * {
   pointer-events: all !important;
 }
+/*
+ * Views (spec 0046). The ink of a set of tabs is one element that slides
+ * from the old tab to the new one, by transform only; the children of a
+ * module enter under their item by opacity and transform, never by height.
+ * Both rest in place under reduced motion (the block below).
+ */
+.tab-ink {
+  transition: transform var(--dur-short) var(--ease-out), opacity var(--dur-micro) linear;
+}
+.sub-in {
+  animation: sub-in var(--dur-short) var(--ease-out) backwards;
+}
+@keyframes sub-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pin-caret {
     animation: none;
@@ -1047,6 +1070,13 @@
   .result-pop,
   .result-shake,
   .seg-in {
+    animation: none;
+  }
+  /* The views (spec 0046): the ink of the tabs sits under the open tab and the children of a module are simply there. */
+  .tab-ink {
+    transition: none;
+  }
+  .sub-in {
     animation: none;
   }
   .skeleton {

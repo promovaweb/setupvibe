@@ -80,9 +80,10 @@ test("AC-002: no page caps its own width, and the sections sit in a fluid grid",
   await ui.findByRole("heading", { name: "Acessos" });
   expect(document.querySelector('main [data-layout="fluid"]')).not.toBeNull();
   reset();
+  // Since spec 0046 the Doctor is one strip and one list in tabs, both on the whole width.
   const other = mount("/doctor", world({ doctor: doctor() }));
   await other.findByRole("heading", { name: "Doctor" });
-  await waitFor(() => expect(document.querySelector('main [data-layout="fluid"]')).not.toBeNull());
+  await waitFor(() => expect(document.querySelector("main [data-strip]")).not.toBeNull());
 });
 
 // SPECSFY: SPEC-0044 AC-003 US-001 FR-001 FR-007
@@ -91,10 +92,10 @@ test("AC-003: wide breakpoints exist and the pages have grids that gain columns"
   expect(theme).toMatch(/--breakpoint-2xl:\s*96rem/);
   expect(theme).toMatch(/--breakpoint-3xl:\s*120rem/);
   const pages: Array<[string, () => ReturnType<typeof world>, string]> = [
-    ["/", () => world({ stats: stats(), overview: overviewWithFailures(0) }), "Painel"],
-    ["/machine", () => world({ machine: machine() }), "Máquina"],
+    // Since spec 0046 a view holds one focus: the grids that gain columns are the views with two blocks.
+    ["/machine/storage", () => world({ machine: machine() }), "Máquina"],
     ["/about", () => world(), "Sobre"],
-    ["/settings", () => world(), "Configurações"],
+    ["/tailscale", () => world({ tailscale: tailscale() }), "Tailscale"],
   ];
   for (const [path, make, title] of pages) {
     const ui = mount(path, make());
@@ -233,7 +234,8 @@ test("AC-010: the dashboard draws meters and a live line from the readings it re
 test("AC-011: the history has an area, a grid and an axis, and an empty state that explains", async () => {
   const start = Date.parse("2026-12-06T06:00:00.000Z");
   const history = Array.from({ length: 24 }, (_, i) => ({ at: new Date(start + i * 900_000).toISOString(), avg: 20 + i, min: 10 + i, max: 30 + i }));
-  const ui = mount("/", world({ history, stats: stats() }));
+  // The chart is the History tab of the Painel since spec 0046.
+  const ui = mount("/?tab=history", world({ history, stats: stats() }));
   const region = await ui.findByRole("region", { name: "Histórico" });
   const chart = await within(region).findByRole("img");
   expect(chart.querySelectorAll("path[data-series]").length).toBe(1);
@@ -244,7 +246,7 @@ test("AC-011: the history has an area, a grid and an axis, and an empty state th
   expect(chart.querySelectorAll("[data-axis-value]").length).toBeGreaterThanOrEqual(2);
   reset();
 
-  const empty = mount("/", world({ history: [], stats: stats() }));
+  const empty = mount("/?tab=history", world({ history: [], stats: stats() }));
   const again = await empty.findByRole("region", { name: "Histórico" });
   await waitFor(() => expect(again.querySelector("[data-empty]")).not.toBeNull());
   const note = again.querySelector("[data-empty]") as HTMLElement;
@@ -255,8 +257,8 @@ test("AC-011: the history has an area, a grid and an axis, and an empty state th
 
 // SPECSFY: SPEC-0044 AC-012 US-002 FR-004
 test("AC-012: the machine shows the cores as bars and the storage as meters", async () => {
-  const ui = mount("/machine", world({ machine: machine() }));
-  await ui.findByRole("region", { name: "Sistema" });
+  // Cores and storage are views of their own since spec 0046.
+  let ui = mount("/machine/cpu", world({ machine: machine() }));
   await waitFor(() => expect(FakeSocket.instances.length).toBe(1));
   act(() => FakeSocket.last().emit("stats", machineLive(37)));
   const cores = await ui.findByRole("region", { name: "Núcleos" });
@@ -265,7 +267,9 @@ test("AC-012: the machine shows the cores as bars and the storage as meters", as
   const bars = within(chart).getAllByRole("meter");
   expect(bars.length).toBe(machineLive(37).per_core!.length);
   expect(bars.map((bar) => bar.getAttribute("aria-valuenow"))).toEqual(machineLive(37).per_core!.map((value) => String(Math.round(value))));
-  const storage = ui.getByRole("grid", { name: "Armazenamento" });
+  reset();
+  ui = mount("/machine/storage", world({ machine: machine() }));
+  const storage = await ui.findByRole("grid", { name: "Armazenamento" });
   expect(within(storage).getAllByRole("meter").length).toBeGreaterThan(0);
 });
 
@@ -285,7 +289,7 @@ test("AC-013: distribution bars add up to the rows the screen itself lists", asy
   expect(labelled(chart)).toBe(true);
   reset();
 
-  ui = mount("/tailscale", world({ tailscale: tailscale() }));
+  ui = mount("/tailscale/peers", world({ tailscale: tailscale() }));
   await ui.findByRole("grid", { name: "Máquinas" });
   chart = document.querySelector('main [data-chart="distribution"]')!;
   expect(sum(chart)).toBe(tailscale().peers.length);
@@ -308,17 +312,19 @@ test("AC-013: distribution bars add up to the rows the screen itself lists", asy
 
 // SPECSFY: SPEC-0044 AC-014 US-002 FR-005
 test("AC-014: modules, section headers and states carry an icon beside their text", async () => {
-  const ui = mount("/machine", world({ machine: machine() }));
-  await ui.findByRole("region", { name: "Sistema" });
-  const links = within(ui.getByRole("navigation", { name: "Módulos" })).getAllByRole("link");
+  const ui = mount("/tailscale", world({ tailscale: tailscale() }));
+  await ui.findByRole("region", { name: "Esta máquina" });
+  // The views of the submenu (spec 0046) are words under the module, which carries the icon.
+  const links = within(ui.getByRole("navigation", { name: "Módulos" })).getAllByRole("link").filter((link) => !link.closest("[data-sub]"));
   expect(links.length).toBeGreaterThanOrEqual(8);
+  for (const link of document.querySelectorAll("aside [data-sub] a")) expect((link.textContent ?? "").trim().length).toBeGreaterThan(0);
   for (const link of links) {
     expect([link.textContent, link.querySelector("svg[aria-hidden]") !== null]).toEqual([link.textContent, true]);
     expect((link.getAttribute("data-label") ?? "").length).toBeGreaterThan(0);
   }
   const regions = ui.getAllByRole("region").filter((region) => region.closest("main"));
   const withIcon = regions.filter((region) => region.querySelector("[data-panel-icon] svg[aria-hidden]"));
-  expect(withIcon.length).toBeGreaterThanOrEqual(3);
+  expect(withIcon.length).toBeGreaterThanOrEqual(2);
   for (const region of withIcon) {
     const icon = region.querySelector("[data-panel-icon]") as HTMLElement;
     // The icon is decoration: the title beside it is the name of the region.
@@ -358,7 +364,7 @@ test("AC-016: an empty state says what it is, why it is empty and what to do", a
   const all = { icon: true, title: true, reason: true, action: true };
 
   let ui = mount("/inventory?status=installed&category=languages", world({ inventory: inventory() }));
-  await ui.findByRole("navigation", { name: "Categorias" });
+  await ui.findByRole("tablist", { name: "Filtro de status" });
   let note = await waitFor(() => {
     const found = document.querySelector("main [data-empty]");
     expect(found).not.toBeNull();
@@ -483,8 +489,11 @@ test("AC-020: the operation dialog shows its phases and the live progress", asyn
   fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
   await within(dialog).findByRole("meter", { name: "Progresso" });
   expect(current()).toBe("run");
-  act(() => FakeSocket.last().emit("operations", { id: "run-1", seq: 1, status: "running", event: { item: "jq", action: "install", status: "running" } }));
-  await waitFor(() => expect(dialog.querySelector('[data-step-state="running"] svg')).not.toBeNull());
+  // The event is sent again until the dialog has subscribed to the topic: under load the first one can arrive before it.
+  await waitFor(() => {
+    act(() => FakeSocket.last().emit("operations", { id: "run-1", seq: 1, status: "running", event: { item: "jq", action: "install", status: "running" } }));
+    expect(dialog.querySelector('[data-step-state="running"] svg')).not.toBeNull();
+  });
 
   w.ops.hold = false;
   act(() => FakeSocket.last().emit("operations", { id: "run-1", seq: 2, status: "succeeded", event: { item: "jq", action: "install", status: "ok" } }));

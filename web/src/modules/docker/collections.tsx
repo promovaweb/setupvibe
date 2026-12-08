@@ -2,7 +2,9 @@
  * The five collections of the Docker module (spec 0034, FR-011): how each is
  * read, its columns, the name of a row and the actions the commands of
  * `shared/commands/docker.ts` accept for it. Services of the Swarm have no
- * action here, as in the TUI.
+ * action here, as in the TUI. A table keeps up to six data columns: the
+ * hash, the second wording of the state and the date of creation of a
+ * container live only in the detail of the row (`detail`, spec 0046).
  */
 import type { ReactNode } from "react";
 import { Box, Database, Layers, Network, Package, type LucideIcon } from "lucide-react";
@@ -108,11 +110,11 @@ const containers: Collection<DockerContainer> = {
   name: (row) => row.name,
   verbs: (row) => (row.state === "running" ? ["stop", "restart", "remove"] : ["start", "remove"]),
   columns: (t, language) => [
-    { id: "id", header: "ID", accessorKey: "short_id", roomy: "2xl", cell: (cell) => mono(cell.row.original.short_id) },
+    { id: "id", header: "ID", accessorKey: "short_id", detail: true, cell: (cell) => mono(cell.row.original.short_id) },
     { id: "name", header: t("dk.c.name"), accessorKey: "name", grow: true, cell: (cell) => <span title={cell.row.original.name} className="block max-w-[14ch] truncate sm:max-w-[28ch] 3xl:max-w-[30ch]">{cell.row.original.name}</span> },
     { id: "image", header: t("dk.c.image"), accessorKey: "image", wide: true, cell: (cell) => image(cell.row.original.image) },
     { id: "state", header: t("dk.c.state"), accessorKey: "state", cell: (cell) => <StatusBadge tone={cell.row.original.state === "running" ? "ok" : cell.row.original.state === "exited" ? "off" : "warn"}>{cell.row.original.state}</StatusBadge> },
-    { id: "status", header: t("dk.c.status"), accessorKey: "status", roomy: "3xl", cell: (cell) => <span className="whitespace-nowrap">{cell.row.original.status}</span> },
+    { id: "status", header: t("dk.c.status"), accessorKey: "status", detail: true, cell: (cell) => <span className="whitespace-nowrap">{cell.row.original.status}</span> },
     { id: "ports", header: t("dk.c.ports"), accessorFn: ports, wide: true, cell: (cell) => fewPorts(cell.row.original) },
     {
       id: "cpu",
@@ -130,7 +132,7 @@ const containers: Collection<DockerContainer> = {
         ),
     },
     { id: "memory", header: t("dk.c.memory"), accessorKey: "mem_bytes", numeric: true, wide: true, cell: (cell) => (cell.row.original.mem_bytes === null ? "—" : bytes(cell.row.original.mem_bytes, language)) },
-    { id: "created", header: t("dk.c.created"), accessorKey: "created", roomy: "3xl", nowrap: true, cell: (cell) => day(cell.row.original.created, language) },
+    { id: "created", header: t("dk.c.created"), accessorKey: "created", detail: true, nowrap: true, cell: (cell) => day(cell.row.original.created, language) },
   ],
 };
 
@@ -203,7 +205,7 @@ const images: Collection<DockerImage> = {
   name: (row) => row.tags[0] ?? row.id.replace(/^sha256:/, "").slice(0, 12),
   verbs: () => ["remove"],
   columns: (t, language) => [
-    { id: "id", header: "ID", accessorKey: "id", roomy: "2xl", cell: (cell) => mono(cell.row.original.id.replace(/^sha256:/, "").slice(0, 12)) },
+    { id: "id", header: "ID", accessorKey: "id", detail: true, cell: (cell) => mono(cell.row.original.id.replace(/^sha256:/, "").slice(0, 12)) },
     { id: "tags", header: "Tags", accessorFn: (row) => row.tags.join(", "), grow: true, cell: (cell) => clip(cell.row.original.tags.join(", "), "max-w-[13ch] sm:max-w-[44ch] 2xl:max-w-[64ch]") },
     { id: "size", header: t("dk.c.size"), accessorKey: "size_bytes", numeric: true, cell: (cell) => bytes(cell.row.original.size_bytes, language) },
     { id: "created", header: t("dk.c.created"), accessorKey: "created", wide: true, nowrap: true, cell: (cell) => day(cell.row.original.created, language) },

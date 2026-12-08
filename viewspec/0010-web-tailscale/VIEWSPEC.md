@@ -32,6 +32,9 @@ trackedBy:
   - system: specsfy
     id: "0045"
     path: specs/in-progress/0045-web-refine-hallmark/spec.md
+  - system: specsfy
+    id: "0046"
+    path: specs/in-progress/0046-web-tabs-submenus/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -95,3 +98,4 @@ A pessoa quer saber se a máquina está na tailnet, o que ela publica e quem mai
 - Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.
 - Refino de 2026-12-07 (spec 0045, pedido do Luiz: melhor diagramação, telas limpas e movimento): grade de 12 colunas com um só espaço entre cartões (`gap-gutter`), cartões da mesma linha com a mesma altura, cabeçalho de cartão sem régua, troca de módulo com a casca parada, entrada em sequência e esqueleto na forma da tela. Nenhum dado, ação ou tecla mudou. No Tailscale: "Esta máquina" mostra os fatos em colunas (rótulo sobre valor), sem repetir o estado que a pílula já diz; serviços e avisos empilham ao lado; os pares ficam em um cartão com a distribuição e a tabela.
 - Revisão de acabamento do refino (spec 0045, 2026-12-07): a coluna Último contato não quebra em duas linhas e os endereços (DNS e serviços) quebram depois de um ponto, nunca no meio de um nome.
+- Arquitetura de informação de 2026-12-08 (spec 0046, pedido do Luiz: menos colunas e cartões grandes, abas e submenus): três visões filhas na barra lateral: Esta máquina (`/tailscale`), Máquinas (`/tailscale/peers`, tabela de até cinco colunas e detalhe com sistema e último contato) e Diagnóstico (`/tailscale/check`, avisos e teste de rede). Nenhum dado, ação, rota da API ou tecla da TUI mudou.

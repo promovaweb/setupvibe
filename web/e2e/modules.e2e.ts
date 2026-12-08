@@ -27,11 +27,13 @@ export default async function modules(journey: Journey): Promise<void> {
     const grid = page.getByRole("grid", { name: "Itens" });
     await grid.waitFor();
     expect((await grid.locator("tr[data-row]").count()) > 5, "fewer than six items in the inventory");
-    expect((await page.getByRole("navigation", { name: "Categorias" }).getByRole("link").count()) > 2, "fewer than two categories");
+    // The categories are one select in the header of the list since spec 0046.
+    expect((await page.getByRole("combobox", { name: "Categorias" }).locator("option").count()) > 2, "fewer than two categories");
   });
 
   await journey.check("AC-002: installing shows the plan of the real command and cancelling runs nothing", async () => {
-    await page.getByRole("radio", { name: "Para instalar" }).check().catch(async () => page.locator("fieldset").getByText("Para instalar", { exact: true }).click()); // the phone select has the same words
+    // The status filter is a set of tabs since spec 0046.
+    await page.getByRole("tab", { name: /^Para instalar/ }).click();
     const row = page.getByRole("grid", { name: "Itens" }).locator("tr[data-row]").first();
     const id = await row.getAttribute("data-row");
     // Rows are marked with a toggle since spec 0044.
@@ -83,6 +85,8 @@ export default async function modules(journey: Journey): Promise<void> {
   await journey.check("AC-004: Users shows the accounts, the checklist and the details of an account", async () => {
     await open(page, "/users");
     await page.getByRole("region", { name: "Usuário de trabalho" }).waitFor();
+    // The accounts are their own tab since spec 0046.
+    await page.getByRole("tab", { name: /^Contas/ }).click();
     const grid = page.getByRole("grid", { name: "Contas" });
     const row = grid.locator("tr[data-row]").first();
     const name = await row.getAttribute("data-row");
@@ -114,8 +118,9 @@ export default async function modules(journey: Journey): Promise<void> {
 
   await journey.check("AC-007 and AC-008: the Doctor groups the findings and applies the safe fixes for real", async () => {
     await open(page, "/doctor");
-    await page.getByRole("heading", { level: 2, name: /^Problemas \(\d+\)$/ }).waitFor();
-    await page.getByRole("heading", { level: 2, name: /^Em ordem \(\d+\)$/ }).waitFor();
+    // The findings are split in the tabs "A corrigir" and "Em ordem" since spec 0046.
+    await page.getByRole("tab", { name: /^A corrigir/ }).waitFor();
+    await page.getByRole("tab", { name: /^Em ordem/ }).waitFor();
     const apply = page.getByRole("button", { name: "Aplicar correções seguras" });
     if (await apply.isEnabled()) {
       await apply.click();
@@ -144,13 +149,16 @@ export default async function modules(journey: Journey): Promise<void> {
   });
 
   await journey.check("AC-016: the Machine follows the live reading and About shows the binary", async () => {
+    // The Machine is five views since spec 0046: the readings of the moment are the strip of the Summary.
     await open(page, "/machine");
-    const now = page.getByRole("region", { name: "Agora" });
-    await now.getByRole("meter", { name: "CPU" }).waitFor();
-    expect((await page.getByRole("region", { name: "Núcleos" }).getByRole("meter").count()) > 0, "no core meter");
-    await page.getByRole("grid", { name: "Processos" }).waitFor();
-    const text = await page.locator("main").innerText();
-    expect(!text.includes("NaN") && !text.includes("undefined"), "a broken figure in the Machine screen");
+    await page.getByRole("region", { name: "Resumo de Máquina" }).getByText(/\d+%/).first().waitFor();
+    for (const view of ["/machine", "/machine/cpu", "/machine/processes"]) {
+      await open(page, view);
+      if (view === "/machine/cpu") await page.getByRole("region", { name: "Núcleos" }).getByRole("meter").first().waitFor();
+      if (view === "/machine/processes") await page.getByRole("grid", { name: "Processos" }).waitFor();
+      const text = await page.locator("main").innerText();
+      expect(!text.includes("NaN") && !text.includes("undefined"), `a broken figure in ${view}`);
+    }
     await open(page, "/about");
     const binary = page.getByRole("region", { name: "Binário" });
     await binary.getByText(/^2\.\d+\.\d+/).waitFor();
@@ -165,7 +173,8 @@ export default async function modules(journey: Journey): Promise<void> {
   await journey.check("AC-022 and AC-023: Docker lists the real collections and stopping a container stays at the plan", async () => {
     await open(page, "/docker");
     const empty = page.getByText("Docker não encontrado nesta máquina.");
-    const tabs = page.getByRole("navigation", { name: "Coleções" });
+    // Each collection is a view of Docker in the sidebar since spec 0046.
+    const tabs = page.locator("aside [data-sub='docker']");
     await tabs.or(empty).first().waitFor();
     if (await empty.isVisible()) return;
     for (const tab of ["Serviços", "Redes", "Volumes", "Imagens", "Contêineres"]) {

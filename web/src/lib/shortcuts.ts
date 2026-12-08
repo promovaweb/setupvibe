@@ -2,9 +2,11 @@
  * Keyboard shortcuts of the shell, the same keys as the TUI: `1` to `9` and
  * `0` open the numbered modules, `?` opens the help and `Esc` closes a
  * dialog or returns to the dashboard. Keys typed in a text field belong to
- * the field.
+ * the field. `[` and `]` move to the previous and the next view of the open
+ * module, its children in the sidebar or its tabs (spec 0046, FR-003), the
+ * keys of the collections of Docker in the TUI.
  */
-export type ShortcutAction = { type: "module"; number: number } | { type: "help" } | { type: "escape" };
+export type ShortcutAction = { type: "module"; number: number } | { type: "view"; step: 1 | -1 } | { type: "help" } | { type: "escape" };
 
 /** True when the event target takes text, so shortcuts stay off. */
 export function isTextTarget(target: EventTarget | null): boolean {
@@ -23,6 +25,7 @@ export function shortcutFor(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "meta
   if (event.key === "Escape") return { type: "escape" };
   if (isTextTarget(event.target)) return undefined;
   if (event.key === "?") return { type: "help" };
+  if (event.key === "[" || event.key === "]") return { type: "view", step: event.key === "]" ? 1 : -1 };
   if (/^[0-9]$/.test(event.key)) return { type: "module", number: Number(event.key) };
   return undefined;
 }

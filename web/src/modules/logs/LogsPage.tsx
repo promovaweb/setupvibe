@@ -98,7 +98,7 @@ export function LogsPage() {
       { id: "time", header: t("logs.c.time"), accessorKey: "time", cell: (cell) => <span className="num">{cell.row.original.time}</span> },
       { id: "status", header: t("inv.status"), accessorKey: "status", cell: (cell) => <StatusBadge tone={TONES[cell.row.original.status] ?? "off"}>{t(`op.step.${cell.row.original.status}`)}</StatusBadge> },
       { id: "item", header: t("logs.c.item"), accessorKey: "item", cell: (cell) => <span className="font-mono text-sm">{cell.row.original.item}</span> },
-      { id: "action", header: t("logs.c.action"), accessorKey: "action", wide: true, grow: true },
+      { id: "action", header: t("logs.c.action"), accessorKey: "action", grow: true },
     ],
     [t],
   );

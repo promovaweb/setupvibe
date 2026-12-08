@@ -8,20 +8,23 @@ afterEach(reset);
 // SPECSFY: SPEC-0034 AC-007 US-003 FR-005
 test("AC-007: problems, warnings and passed checks come in three groups with their counts", async () => {
   const ui = mount("/doctor", world({ doctor: doctor() }));
-  await ui.findByRole("heading", { name: "Problemas (1)" });
-  const titles = ui.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-  // The summary of the check heads the page since spec 0044; the three groups follow in order.
-  expect(titles).toEqual(["Resultado da checagem", "Problemas (1)", "Avisos (2)", "Em ordem (10)"]);
-
-  const problems = within(ui.getByRole("region", { name: "Problemas (1)" }));
-  problems.getByText("prerequisites pending: curl, git");
-  problems.getByText("setupvibe init");
-  const warnings = within(ui.getByRole("region", { name: "Avisos (2)" }));
-  const safe = warnings.getByText("the shell block is missing").closest("li")!;
+  // Since spec 0046: one strip with the count of each level, then the tabs To fix (problems before warnings, one list) and In order.
+  const strip = within(await ui.findByRole("region", { name: "Resultado da checagem" }));
+  for (const label of ["Problemas", "Avisos", "Em ordem"]) strip.getAllByText(label);
+  const fix = ui.getByRole("tab", { name: /^A corrigir/ });
+  expect(fix.getAttribute("aria-selected")).toBe("true");
+  expect(fix.querySelector("[data-tab-count]")?.textContent).toBe("3");
+  const levels = [...document.querySelectorAll("main [data-finding]")].map((item) => item.getAttribute("data-level"));
+  expect(levels).toEqual(["fail", "warn", "warn"]);
+  const problem = within(document.querySelector("main [data-finding][data-level=fail]") as HTMLElement);
+  problem.getByText("prerequisites pending: curl, git");
+  problem.getByText("setupvibe init");
+  const safe = ui.getByText("the shell block is missing").closest("li")!;
   within(safe).getByText("seguro");
   within(safe).getByText("setupvibe shell apply");
-  expect(within(warnings.getByText("two copies of node in the PATH").closest("li")!).queryByText("seguro")).toBeNull();
-  expect(within(ui.getByRole("region", { name: "Em ordem (10)" })).getAllByRole("listitem").length).toBe(10);
+  expect(within(ui.getByText("two copies of node in the PATH").closest("li")!).queryByText("seguro")).toBeNull();
+  fireEvent.click(ui.getByRole("tab", { name: /^Em ordem/ }));
+  await waitFor(() => expect(document.querySelectorAll("main [data-ok-list] li").length).toBe(10));
 });
 
 // SPECSFY: SPEC-0034 AC-008 US-003 FR-005 FR-017
@@ -41,7 +44,7 @@ test("AC-008: the safe fixes run doctor --fix and the findings are read again", 
   fireEvent.click(dialog.getByRole("button", { name: "Confirmar" }));
   await dialog.findByRole("status", {}, { timeout: 3000 });
   fireEvent.click(dialog.getByRole("button", { name: "Fechar" }));
-  await ui.findByRole("heading", { name: "Avisos (1)" });
+  await waitFor(() => expect(document.querySelectorAll("main [data-finding][data-level=warn]").length).toBe(1));
 
   // "Refazer checagem" only reads.
   const reads = callsTo(w, "GET", "/api/v1/doctor").length;

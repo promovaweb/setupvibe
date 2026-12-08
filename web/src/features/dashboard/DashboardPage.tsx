@@ -1,43 +1,46 @@
 /**
- * Dashboard (`/`): the strip of live indicators, the history of one metric
- * beside the next step and the state of the modules, and one card per
- * module.
+ * Dashboard (`/`), in two tabs (spec 0046, FR-006). The Overview answers
+ * "is everything fine and what do I do now": the strip of live indicators,
+ * the next step and the bento of the modules (spec 0046, DEC-010): one cell
+ * per module with its icon, state and every fact of the overview, bigger
+ * for the module with something to fix. The History (`/?tab=history`) is the chart of one metric in
+ * six hours or seven days, on the whole width. The grid of module cards of
+ * spec 0045 left: the bento weighs the modules instead of giving every one
+ * the same card, and keeps all the facts the cards had.
  *
  * The page only reads and composes: the live indicators and the chart own
  * their readings; the overview comes from `GET /overview` and is replaced in
- * place by the `overview` topic. The layout is fluid (spec 0044, FR-001):
- * from 80rem up the history and the side column sit side by side, and the
- * cards of the modules fill the width with as many columns as fit. Each
- * block rises in its turn when the page opens (FR-003).
+ * place by the `overview` topic. Each block rises in its turn when the page
+ * opens (spec 0044, FR-003).
  */
 import { useEffect, useId } from "react";
-import { Box, Check, ChevronRight, LayoutGrid, ListChecks, PackageOpen } from "lucide-react";
-import { Link } from "wouter";
+import { PackageOpen } from "lucide-react";
 import { navItems } from "../../app/modules.ts";
 import { useApp } from "../../app/state.tsx";
 import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyState } from "../../components/state/EmptyState.tsx";
-import { ErrorNote, HeaderIcon, PANEL_TITLE, Panel, PanelHeader, Skeleton, StateBadge } from "../../components/ui/misc.tsx";
-import { Distribution, type Part } from "../../components/viz/Distribution.tsx";
+import { ErrorNote, Skeleton } from "../../components/ui/misc.tsx";
+import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { useTopic } from "../../lib/live.ts";
-import type { CardState, Overview } from "../../lib/types.ts";
+import type { Overview } from "../../lib/types.ts";
+import { useUrlState } from "../../lib/url.ts";
 import { HistoryChart } from "./HistoryChart.tsx";
 import { LiveGauges } from "./LiveGauges.tsx";
-import { CARD_GRID, ModuleCards } from "./ModuleCards.tsx";
+import { ModuleBento } from "./ModuleBento.tsx";
 import { NextStepBanner } from "./NextStepBanner.tsx";
+import { useBentoLists } from "./bentoLists.ts";
 import { useResource } from "./useResource.ts";
-
-const STATES: readonly CardState[] = ["ok", "warn", "error", "off"];
 
 export function DashboardPage() {
   const { t } = useI18n();
   const { modules, session } = useApp();
+  const url = useUrlState();
+  const base = useTabsId();
   const liveId = useId();
   const historyId = useId();
-  const modulesId = useId();
-  const statesId = useId();
+  const tab = url.get("tab") === "history" ? "history" : "overview";
   const overview = useResource<Overview>(api.overview, []);
   const pushed = useTopic<Overview>("overview");
   const { set } = overview;
@@ -47,89 +50,50 @@ export function DashboardPage() {
   const items = navItems(modules, session?.dockerEnabled ?? false);
   const data = overview.data;
   const target = data ? items.find((item) => item.id === data.next.target) : undefined;
-  // How many module cards are in each state: a count of the cards below, not a new datum.
-  // A card without facts shows no state (the overview knows nothing of that module), so it stays out of the bar; a module switched off counts as off.
-  const shown = (data?.cards ?? []).flatMap((card) => {
-    const item = items.find((entry) => entry.id === (card.module === "service" ? "settings" : card.module));
-    return item?.disabled ? ["off" as CardState] : card.summary.length ? [card.state] : [];
-  });
-  const parts: Part[] = STATES.map((state) => ({ key: state, label: t(`state.${state}`), value: shown.filter((entry) => entry === state).length, tone: state }));
-  // The modules whose card reports a warning or a failure, with the facts that say why.
-  const attention = (data?.cards ?? []).filter((card) => card.state === "warn" || card.state === "error");
+  // The big cells of the bento read what their module has to fix (spec 0046, DEC-011).
+  const lists = useBentoLists(data?.cards, new Set(items.filter((item) => item.disabled).map((item) => item.id)));
   return (
     <>
       <PageHeader title={t("nav.dashboard")} description={t("dash.sub")} />
-      <div data-layout="fluid" className="grid grid-cols-1 gap-gutter xl:grid-cols-12">
-        <LiveGauges headingId={liveId} style={enter(1)} className="enter-rise overflow-hidden xl:col-span-12" />
-        <HistoryChart headingId={historyId} style={enter(2)} className="enter-rise xl:col-span-8 3xl:col-span-9" />
-        <div style={enter(3)} className="enter-rise flex min-w-0 flex-col gap-gutter xl:col-span-4 3xl:col-span-3">
-          {data ? <NextStepBanner next={data.next} route={target?.route ?? `/${data.next.target}`} /> : <Skeleton className="h-[4.5rem] rounded-lg" />}
-          <Panel aria-labelledby={statesId} className="flex-1">
-            <PanelHeader id={statesId} title={t("dash.states")} icon={ListChecks} />
-            <div className="flex flex-col gap-4 p-4">
-              {data ? (
-                <>
-                  <Distribution label={t("dash.states")} parts={parts} />
-                  {attention.length ? (
-                    <ul className="flex flex-col gap-0.5">
-                      {attention.map((card) => {
-                        const item = items.find((entry) => entry.id === (card.module === "service" ? "settings" : card.module));
-                        const Icon = item?.icon ?? Box;
-                        const why = card.summary.filter((fact) => fact.tone === "warn" || fact.tone === "error");
-                        return (
-                          <li key={card.module}>
-                            <Link href={item?.route ?? `/${card.module}`} data-hit className="group -mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 text-ink no-underline transition-colors duration-(--dur-micro) hover:bg-well active:bg-paper-2">
-                              <Icon size={16} aria-hidden="true" className="shrink-0 text-ink-2" />
-                              <span className="flex min-w-0 flex-1 flex-col">
-                                <span className="truncate text-sm font-medium">{t(card.title_key)}</span>
-                                <span className="num truncate text-xs text-ink-2">{why.map((fact) => (fact.value_key ? t(fact.value_key, { n: fact.value }) : `${fact.value} ${t(fact.label)}`)).join(", ")}</span>
-                              </span>
-                              <StateBadge state={card.state}>{t(`state.${card.state}`)}</StateBadge>
-                              <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted transition-transform duration-(--dur-short) ease-out group-hover:translate-x-0.5" />
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <p className="flex items-center gap-2 text-sm text-ink-2">
-                      <Check size={15} aria-hidden="true" className="text-ok" />
-                      {t("dash.statesClear")}
-                    </p>
-                  )}
-                </>
-              ) : overview.loading ? (
-                <Skeleton className="h-12 w-full" />
-              ) : (
-                <p className="text-sm text-ink-2">{t("dash.modulesError")}</p>
-              )}
-            </div>
-          </Panel>
-        </div>
-      </div>
-      <section aria-labelledby={modulesId} aria-busy={overview.loading && !data} className="flex flex-col gap-3">
-        <div style={enter(4)} className="enter-rise flex items-center gap-2">
-          <HeaderIcon icon={LayoutGrid} />
-          <h2 id={modulesId} data-panel-title="" className={PANEL_TITLE}>
-            {t("dash.modules")}
-          </h2>
-        </div>
-        {data ? (
-          data.cards.length ? (
-            <ModuleCards cards={data.cards} items={items} first={4} />
-          ) : (
-            <EmptyState icon={PackageOpen} title={t("dash.modulesEmpty")} reason={t("dash.modulesEmptyWhy")} />
-          )
-        ) : overview.loading ? (
-          <div className={CARD_GRID}>
-            {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-28 rounded-lg" />
-            ))}
-          </div>
+      <Tabs
+        base={base}
+        marker="data-page-tabs"
+        label={t("nav.dashboard")}
+        value={tab}
+        items={[
+          { id: "overview", label: t("dash.t.overview"), href: url.href({ tab: null }) },
+          { id: "history", label: t("dash.history"), href: url.href({ tab: "history" }) },
+        ]}
+        className="-mt-2"
+      />
+      <TabPanel base={base} value={tab}>
+        {tab === "history" ? (
+          <HistoryChart headingId={historyId} style={enter(1)} className="enter-rise h-auto" />
         ) : (
-          <ErrorNote message={t("dash.modulesError")} retryLabel={t("app.retry")} onRetry={overview.reload} />
+          <>
+            <LiveGauges headingId={liveId} style={enter(1)} className="enter-rise overflow-hidden" />
+            {data ? <NextStepBanner next={data.next} route={target?.route ?? `/${data.next.target}`} /> : <Skeleton className="h-[4.5rem] rounded-lg" />}
+            {/* The bento of the modules, with no card around it: each cell says its state, so no bar repeats the count (spec 0046, DEC-010). */}
+            <section aria-label={t("dash.modules")} aria-busy={overview.loading && !data} className="@container">
+              {data ? (
+                data.cards.length ? (
+                  <ModuleBento cards={data.cards} items={items} lists={lists} first={3} />
+                ) : (
+                  <EmptyState icon={PackageOpen} title={t("dash.modulesEmpty")} reason={t("dash.modulesEmptyWhy")} />
+                )
+              ) : overview.loading ? (
+                <div className="grid grid-cols-2 gap-3 @xl:grid-cols-4 @4xl:grid-cols-6">
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <Skeleton key={index} className={index === 0 ? "col-span-2 row-span-2 h-full min-h-36" : "h-32"} />
+                  ))}
+                </div>
+              ) : (
+                <ErrorNote message={t("dash.modulesError")} retryLabel={t("app.retry")} onRetry={overview.reload} />
+              )}
+            </section>
+          </>
         )}
-      </section>
+      </TabPanel>
     </>
   );
 }

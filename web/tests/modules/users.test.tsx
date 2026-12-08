@@ -12,6 +12,13 @@ const type = (field: HTMLElement, value: string) => fireEvent.change(field, { ta
 test("AC-004: the list filters by the address, the checklist is translated and a row opens the details", async () => {
   const w = world({ users: users(), accountDetails: accountDetails() });
   const ui = mount("/users?q=ana", w);
+  // Since spec 0046 the check of the working user is the first tab and the accounts the second.
+  const checklist = within(await ui.findByRole("region", { name: "Usuário de trabalho" }));
+  checklist.getByText("grupo sudo ou wheel");
+  checklist.getByText("sudo sem senha");
+  checklist.getByText("indisponível sem senha");
+  checklist.getByText("rode setupvibe init");
+  fireEvent.click(ui.getByRole("tab", { name: /^Contas/ }));
   const grid = within(await ui.findByRole("grid", { name: "Contas" }));
   for (const name of ["UID", "Nome", "Shell", "Grupos", "Sudo"]) grid.getByRole("columnheader", { name: new RegExp(name) });
   const rows = grid.getAllByRole("row").filter((row) => row.hasAttribute("data-row"));
@@ -21,11 +28,6 @@ test("AC-004: the list filters by the address, the checklist is translated and a
   within(rows[0]!).getByText("ana, docker");
   within(rows[0]!).getByText("Sem sudo");
 
-  const checklist = within(ui.getByRole("region", { name: "Usuário de trabalho" }));
-  checklist.getByText("grupo sudo ou wheel");
-  checklist.getByText("sudo sem senha");
-  checklist.getByText("indisponível sem senha");
-  checklist.getByText("rode setupvibe init");
 
   fireEvent.click(within(rows[0]!).getByRole("link", { name: "ana" }));
   const detail = within(await ui.findByRole("complementary", { name: "ana" }));

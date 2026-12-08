@@ -21,8 +21,8 @@ const subscribe = (notify: () => void) => {
   };
 };
 
-/** Query parameters that open the side detail of a list. */
-const DETAIL = ["item", "peer", "vm"];
+/** Query parameters that open the side detail of a list; `row` is the detail of a row of any table (spec 0046, FR-009). */
+const DETAIL = ["item", "peer", "vm", "row"];
 
 /**
  * The view transition a navigation asks for (spec 0045, FR-007): a new path

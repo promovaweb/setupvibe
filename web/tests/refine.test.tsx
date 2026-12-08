@@ -119,8 +119,9 @@ test("AC-002: the cards of one row have the same height", async () => {
       expect([file, /items-start|\bcolumns-\d/.test(line)]).toEqual([file, false]);
     }
   }
-  const ui = mount("/users", world({ users: users() }));
-  await ui.findByRole("grid", { name: "Contas" });
+  // Two cards side by side since spec 0046: this machine and what it serves, in the first view of Tailscale.
+  const ui = mount("/tailscale", world({ tailscale: tailscale() }));
+  await ui.findByRole("region", { name: "Esta máquina" });
   const panels = [...main().querySelectorAll("[data-panel]")] as HTMLElement[];
   expect(panels.length).toBeGreaterThanOrEqual(2);
   for (const panel of panels) expect(panel.className).toMatch(/\bh-full\b/);
@@ -129,26 +130,48 @@ test("AC-002: the cards of one row have the same height", async () => {
 // SPECSFY: SPEC-0045 AC-003 US-002 FR-005 FR-001
 test("AC-003: the title of a region sits inside its card", async () => {
   expect(read("components/state/RegionState.tsx")).not.toMatch(/export function Titled/);
-  let ui = mount("/machine", world({ machine: machine() }));
+  const inCards = () => {
+    for (const heading of main().querySelectorAll("h2")) expect([heading.textContent, heading.closest("[data-panel]") !== null]).toEqual([heading.textContent, true]);
+    for (const grid of main().querySelectorAll('table[role="grid"]')) {
+      const box = grid.parentElement as HTMLElement;
+      expect([grid.getAttribute("aria-label"), box.hasAttribute("data-flush"), box.closest("[data-panel]") !== null]).toEqual([grid.getAttribute("aria-label"), true, true]);
+    }
+  };
+  // Storage and processes are views of their own since spec 0046.
+  let ui = mount("/machine/storage", world({ machine: machine() }));
   await ui.findByRole("grid", { name: "Armazenamento" });
+  inCards();
+  reset();
+  ui = mount("/machine/processes", world({ machine: machine() }));
+  await waitFor(() => expect(FakeSocket.instances.length).toBeGreaterThan(0));
   act(() => FakeSocket.last().emit("stats", machineLive()));
   await ui.findByRole("grid", { name: "Processos" });
-  for (const heading of main().querySelectorAll("h2")) expect([heading.textContent, heading.closest("[data-panel]") !== null]).toEqual([heading.textContent, true]);
-  for (const grid of main().querySelectorAll('table[role="grid"]')) {
-    const box = grid.parentElement as HTMLElement;
-    expect([grid.getAttribute("aria-label"), box.hasAttribute("data-flush"), box.closest("[data-panel]") !== null]).toEqual([grid.getAttribute("aria-label"), true, true]);
-  }
+  inCards();
   reset();
-  ui = mount("/tailscale", world({ tailscale: tailscale() }));
+  ui = mount("/docker", world({ dockerEnabled: true, docker: docker() }));
+  await ui.findByRole("grid", { name: "Contêineres" });
+  inCards();
+  reset();
+  ui = mount("/tailscale/peers", world({ tailscale: tailscale() }));
   await ui.findByRole("grid", { name: "Máquinas" });
   for (const heading of main().querySelectorAll("h2")) expect([heading.textContent, heading.closest("[data-panel]") !== null]).toEqual([heading.textContent, true]);
 });
 
 // SPECSFY: SPEC-0045 AC-004 US-001 FR-002
 test("AC-004: the settings are rows with the explanation and the control", async () => {
-  const ui = mount("/settings", world());
+  // The four settings live in the three views of Settings since spec 0046.
+  const rows: HTMLElement[] = [];
+  let ui = mount("/settings", world());
   await ui.findByRole("heading", { name: "Acessos" });
-  const rows = [...main().querySelectorAll("[data-setting]")] as HTMLElement[];
+  const pin = document.querySelector("#pin [data-setting-body] form") as HTMLElement;
+  expect(pin.className).toMatch(/max-w-/);
+  rows.push(...(main().querySelectorAll("[data-setting]") as unknown as HTMLElement[]));
+  for (const view of ["/settings/secrets", "/settings/edition"]) {
+    reset();
+    ui = mount(view, world());
+    await waitFor(() => expect(main().querySelectorAll("[data-setting]").length).toBeGreaterThan(0));
+    rows.push(...(main().querySelectorAll("[data-setting]") as unknown as HTMLElement[]));
+  }
   expect(rows.length).toBeGreaterThanOrEqual(4);
   for (const row of rows) {
     const aside = row.querySelector("[data-setting-aside]") as HTMLElement;
@@ -156,13 +179,12 @@ test("AC-004: the settings are rows with the explanation and the control", async
     expect([row.id, row.querySelector("[data-setting-body]") !== null]).toEqual([row.id, true]);
   }
   expect(rows.map((row) => row.id)).toEqual(expect.arrayContaining(["pin", "acessos", "edicao", "segredos"]));
-  const pin = document.querySelector("#pin [data-setting-body] form") as HTMLElement;
-  expect(pin.className).toMatch(/max-w-/);
 });
 
 // SPECSFY: SPEC-0045 AC-005 US-001 FR-002 FR-003
 test("AC-005: doctor, users and tailscale are composed for the width", async () => {
-  let ui = mount("/doctor", world({ doctor: doctor() }));
+  // What is in order has its own tab since spec 0046.
+  let ui = mount("/doctor?tab=ok", world({ doctor: doctor() }));
   await ui.findByRole("heading", { name: "Doctor", level: 1 });
   const list = await waitFor(() => {
     const found = main().querySelector("[data-ok-list]");
@@ -174,13 +196,14 @@ test("AC-005: doctor, users and tailscale are composed for the width", async () 
   expect(within(list).queryAllByText("Em ordem").length).toBe(0);
   reset();
 
-  ui = mount("/users", world({ users: users() }));
+  // Users splits the check and the accounts in tabs since spec 0046.
+  ui = mount("/users?tab=accounts", world({ users: users() }));
   await ui.findByRole("grid", { name: "Contas" });
-  expect((main().querySelector('[data-layout="fluid"]') as HTMLElement).className).toMatch(/xl:grid-cols-12/);
+  expect(main().querySelector("[data-page-tabs]")).not.toBeNull();
   reset();
 
   ui = mount("/tailscale", world({ tailscale: tailscale() }));
-  await ui.findByRole("grid", { name: "Máquinas" });
+  await ui.findByRole("region", { name: "Esta máquina" });
   const facts = ui.getByRole("region", { name: "Esta máquina" }).querySelector("dl") as HTMLElement;
   expect(facts.getAttribute("data-facts")).toBe("columns");
   expect(facts.className).toMatch(/xl:grid-cols-/);
@@ -189,10 +212,11 @@ test("AC-005: doctor, users and tailscale are composed for the width", async () 
 // SPECSFY: SPEC-0045 AC-006 US-001 FR-003
 test("AC-006: one focus, section titles alike and tabular figures", async () => {
   const titleClasses = new Set<string>();
-  const collect = (path: string) => {
+  const collect = (path: string, cards = true) => {
     expect([path, main().querySelectorAll("h1").length]).toEqual([path, 1]);
     const titles = [...main().querySelectorAll("[data-panel-title]")] as HTMLElement[];
-    expect([path, titles.length > 0]).toEqual([path, true]);
+    // The Overview of the Painel has no card since spec 0046 (DEC-010): the strip, the next step and the bento.
+    expect([path, titles.length > 0]).toEqual([path, cards]);
     for (const title of titles) titleClasses.add(title.className);
   };
   let ui = mount("/", world({ stats: stats(), overview: overviewWithFailures(0) }));
@@ -203,7 +227,7 @@ test("AC-006: one focus, section titles alike and tabular figures", async () => 
   const figures = [...now.querySelectorAll("[data-figure]")] as HTMLElement[];
   expect(figures.length).toBeGreaterThanOrEqual(3);
   for (const figure of figures) expect(figure.className).toMatch(/\bnum\b/);
-  collect("/");
+  collect("/", false);
   reset();
   ui = mount("/machine", world({ machine: machine() }));
   const system = await ui.findByRole("region", { name: "Sistema" });
@@ -237,20 +261,16 @@ test("AC-007: the table columns have a thought-out width at 1366 px", async () =
 test("AC-008: a module card holds the state on the title line and at most three lines", async () => {
   const ui = mount("/", world({ stats: stats(), overview: overviewWithFailures(2) }));
   await ui.findByRole("heading", { name: "Painel" });
-  const cards = await waitFor(() => {
-    const found = [...main().querySelectorAll("[data-module-card]")] as HTMLElement[];
+  // Since spec 0046 a module is one cell of the bento (DEC-010): name, facts and state in it, one link.
+  const lines = await waitFor(() => {
+    const found = [...main().querySelectorAll("[data-bento-cell]")] as HTMLElement[];
     expect(found.length).toBeGreaterThanOrEqual(2);
     return found;
   });
-  for (const card of cards) {
-    const head = card.querySelector("[data-card-head]") as HTMLElement;
-    const name = card.getAttribute("data-module-card");
-    expect([name, head !== null]).toEqual([name, true]);
-    expect([name, head.querySelector("[data-card-title]") !== null && head.querySelector("[data-state]") !== null]).toEqual([name, true]);
-    expect([name, /truncate|line-clamp/.test((head.querySelector("[data-card-title]") as HTMLElement).className)]).toEqual([name, false]);
-    expect([name, card.querySelectorAll("[data-card-fact]").length <= 3]).toEqual([name, true]);
+  for (const line of lines.filter((entry) => entry.querySelector("[data-cell-fact]"))) {
+    const name = line.getAttribute("data-bento-cell");
+    expect([name, line.tagName, line.querySelector("[data-state]") !== null]).toEqual([name, "A", true]);
   }
-  expect((cards[0]!.parentElement as HTMLElement).className).toMatch(/auto-rows-fr/);
 });
 
 // SPECSFY: SPEC-0045 AC-009 US-002 FR-004 FR-006
@@ -276,8 +296,9 @@ test("AC-009: the inventory shows the counts once and the table rises", async ()
 
 // SPECSFY: SPEC-0045 AC-010 US-002 FR-005 FR-003
 test("AC-010: fewer lines and one colour highlight per region", async () => {
-  const ui = mount("/", world({ stats: stats(), overview: overviewWithFailures(0) }));
-  await ui.findByRole("region", { name: "Agora" });
+  // Two cards side by side since spec 0046: the first view of Tailscale.
+  const ui = mount("/tailscale", world({ tailscale: tailscale() }));
+  await ui.findByRole("region", { name: "Esta máquina" });
   const headers = [...main().querySelectorAll("[data-panel-header]")] as HTMLElement[];
   expect(headers.length).toBeGreaterThanOrEqual(2);
   for (const header of headers) expect(header.className).not.toMatch(/\bborder-b\b/);
@@ -453,8 +474,9 @@ test("AC-018: the shell stays still and the mark of the menu slides", async () =
 test("AC-019: a screen enters in sequence: cards, rows and chart", async () => {
   let ui = mount("/", world({ stats: stats(), overview: overviewWithFailures(0), history: [{ at: "2026-12-06T10:00:00Z", avg: 20, min: 10, max: 30 }, { at: "2026-12-06T10:01:00Z", avg: 40, min: 30, max: 50 }, { at: "2026-12-06T10:02:00Z", avg: 30, min: 20, max: 40 }] } as Partial<World>));
   await ui.findByRole("heading", { name: "Painel" });
+  // The cells of the bento since spec 0046, each in its turn; the chart lives in the History tab.
   const cards = await waitFor(() => {
-    const found = [...main().querySelectorAll("[data-module-card]")] as HTMLElement[];
+    const found = ([...main().querySelectorAll("[data-bento-cell]")] as HTMLElement[]);
     expect(found.length).toBeGreaterThanOrEqual(2);
     return found;
   });
@@ -462,6 +484,8 @@ test("AC-019: a screen enters in sequence: cards, rows and chart", async () => {
   for (let i = 1; i < steps.length; i += 1) expect(steps[i]!).toBeGreaterThanOrEqual(steps[i - 1]!);
   expect(new Set(steps).size).toBe(steps.length);
   for (const card of cards) expect(card.className).toMatch(/\benter-rise\b/);
+  reset();
+  ui = mount("/?tab=history", world({ stats: stats(), overview: overviewWithFailures(0), history: [{ at: "2026-12-06T10:00:00Z", avg: 20, min: 10, max: 30 }, { at: "2026-12-06T10:01:00Z", avg: 40, min: 30, max: 50 }, { at: "2026-12-06T10:02:00Z", avg: 30, min: 20, max: 40 }] } as Partial<World>));
   await waitFor(() => expect(main().querySelector("[data-chart-history] [data-draw]")).not.toBeNull());
   expect(css()).toMatch(/@utility draw-in/);
   reset();
@@ -554,11 +578,11 @@ test("AC-023: micro-interactions on the row, the copy button and the pill", asyn
   fireEvent.click(within(grid).getByRole("switch", { name: "Marcar jq" }));
   expect(row().hasAttribute("data-marked")).toBe(true);
   expect(row().className).toMatch(/transition/);
-  const filter = ui.getByRole("radiogroup", { name: "Filtro de status" });
-  const checked = within(filter).getAllByRole("radio").find((item) => (item as HTMLInputElement).checked) as HTMLElement;
-  expect((checked.closest("label") as HTMLElement).querySelector("[data-seg-thumb]")).not.toBeNull();
-  expect(filter.querySelectorAll("[data-seg-thumb]").length).toBe(1);
-  expect(css()).toMatch(/@utility seg-in/);
+  // The status filter is a set of tabs since spec 0046, with one ink that slides to the chosen tab.
+  const filter = ui.getByRole("tablist", { name: "Filtro de status" });
+  expect(within(filter).getAllByRole("tab").filter((tab) => tab.getAttribute("aria-selected") === "true").length).toBe(1);
+  expect((filter.parentElement as HTMLElement).querySelectorAll("[data-tab-ink]").length).toBe(1);
+  expect(css()).toMatch(/\.tab-ink\s*\{/);
   reset();
 
   const written: string[] = [];
@@ -748,27 +772,24 @@ test("AC-029: with reduced motion everything stands still", async () => {
 test("AC-030: on a phone the dashboard and the machine are compact", async () => {
   let ui = mount("/", world({ stats: stats(), overview: overviewWithFailures(2) }));
   await ui.findByRole("heading", { name: "Painel" });
-  const cards = await waitFor(() => {
-    const found = [...main().querySelectorAll("[data-module-card]")] as HTMLElement[];
+  // Since spec 0046 a module is one cell of the bento whose facts stay visible on a phone instead of hiding.
+  const lines = await waitFor(() => {
+    const found = [...main().querySelectorAll("[data-bento-cell]")] as HTMLElement[];
     expect(found.length).toBeGreaterThanOrEqual(2);
     return found;
   });
-  const withFacts = cards.filter((card) => card.querySelectorAll("[data-card-fact]").length > 1);
-  expect(withFacts.length).toBeGreaterThan(0);
-  for (const card of withFacts) {
-    const facts = [...card.querySelectorAll("[data-card-fact]")] as HTMLElement[];
-    expect(facts[0]!.className).not.toMatch(/max-sm:hidden/);
-    for (const fact of facts.slice(1)) expect(fact.className).toMatch(/max-sm:hidden/);
-  }
+  for (const line of lines) for (const fact of line.querySelectorAll("[data-cell-fact]")) expect((fact as HTMLElement).className).not.toMatch(/max-sm:hidden/);
   reset();
   ui = mount("/machine", world({ machine: machine() }));
   await ui.findByRole("region", { name: "Sistema" });
   act(() => FakeSocket.last().emit("stats", machineLive()));
-  const now = await ui.findByRole("region", { name: "Agora" });
-  await waitFor(() => expect(now.querySelectorAll("[data-reading]").length).toBeGreaterThan(0));
-  const readings = [...now.querySelectorAll("[data-reading]")] as HTMLElement[];
-  expect(readings.length % 2).toBe(0);
-  for (const reading of readings) expect(reading.className).not.toMatch(/col-span-2/);
+  // The readings of the moment are one compact strip.
+  const strip = await waitFor(() => {
+    const found = main().querySelector("[data-strip]") as HTMLElement;
+    expect(found).not.toBeNull();
+    return found;
+  });
+  for (const figure of strip.querySelectorAll("dt + dd")) expect((figure as HTMLElement).className).toMatch(/text-figure/);
   expect(css()).toMatch(/overflow-x:\s*clip/);
 });
 
@@ -827,7 +848,7 @@ test("AC-034: the stylesheet carries the Hallmark stamp of the refinement", () =
 
 // SPECSFY: SPEC-0045 AC-035 US-004 NFR-003
 test("AC-035: on a phone the filters and the actions stay on one line", async () => {
-  let ui = mount("/users", world({ users: users() }));
+  let ui = mount("/users?tab=accounts", world({ users: users() }));
   await ui.findByRole("grid", { name: "Contas" });
   const actions = document.querySelector("main [data-page-actions]") as HTMLElement;
   expect(actions).not.toBeNull();
@@ -838,10 +859,10 @@ test("AC-035: on a phone the filters and the actions stay on one line", async ()
   reset();
   ui = mount("/inventory", world({ inventory: inventory() }));
   await ui.findByRole("grid", { name: "Itens" });
-  const filters = document.querySelector("main [data-phone-filters]") as HTMLElement;
-  expect(filters).not.toBeNull();
-  expect(filters.className).toMatch(/grid-cols-2/);
-  expect(filters.querySelectorAll("select").length).toBe(2);
+  // Since spec 0046 the status is a row of tabs that scrolls on a phone and the category is the one select, in the header of the list.
+  const tabs = ui.getByRole("tablist", { name: "Filtro de status" });
+  expect((tabs.parentElement as HTMLElement).className).toMatch(/overflow-x-auto/);
+  expect(within(ui.getByRole("region", { name: "Itens" })).getAllByRole("combobox").length).toBe(1);
   expect(css()).toMatch(/pointer:\s*coarse/);
 });
 

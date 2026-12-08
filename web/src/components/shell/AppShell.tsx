@@ -20,6 +20,12 @@
  * spec 0038 sits at the top of the content, inside `main`, so it never
  * pushes the sidebar. The counters of the sidebar come from the overview,
  * the same summary of the module cards.
+ *
+ * Views (spec 0046, FR-002 and FR-003): when the sidebar does not list the
+ * views of the open module (collapsed, or the menu of small screens), they
+ * are tabs at the top of the page. `[` and `]` move to the previous and the
+ * next view of the open module: its children, or else the tabs of the page
+ * (`[data-page-tabs]`).
  */
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -36,6 +42,7 @@ import { Dialog, closeTopDialog } from "../ui/dialog.tsx";
 import { UpdateBanner } from "../update/UpdateBanner.tsx";
 import { AppSidebar, navCounts } from "./AppSidebar.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
+import { ShellViewContext } from "./ViewTabs.tsx";
 import { Preferences, TopBar } from "./TopBar.tsx";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -65,6 +72,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (path !== "/") navigate("/");
         return;
       }
+      if (action.type === "view") {
+        if (document.querySelector("dialog[open]")) return;
+        const current = itemForPath(items, path);
+        if (current?.views && !current.disabled) {
+          const at = Math.max(0, current.views.findIndex((view) => view.route === path));
+          navigate(current.views[(at + action.step + current.views.length) % current.views.length]!.route);
+          return;
+        }
+        // A screen with tabs of its own: the same keys walk them.
+        const tabs = [...document.querySelectorAll<HTMLElement>("[data-page-tabs] [role=tab]")];
+        const at = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+        if (tabs.length) tabs[(at + action.step + tabs.length) % tabs.length]!.click();
+        return;
+      }
       if (action.type === "help") {
         event.preventDefault();
         setHelp(true);
@@ -77,6 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const page = current?.id ?? "missing";
+  const view = useMemo(() => ({ item: current, collapsed }), [current, collapsed]);
   return (
     <div className="flex min-h-dvh">
       <a href="#sv-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-600 focus:rounded-sm focus:bg-raised focus:px-3 focus:py-2">
@@ -102,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="sv-content" tabIndex={-1} className="vt-page min-w-0 flex-1 outline-none">
           <UpdateBanner />
           <div key={page} data-page={page} className="page-enter flex w-full flex-col gap-section p-4 lg:p-6 2xl:px-8">
-            {children}
+            <ShellViewContext.Provider value={view}>{children}</ShellViewContext.Provider>
           </div>
         </main>
       </div>

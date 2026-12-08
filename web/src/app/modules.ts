@@ -21,6 +21,47 @@ export interface NavItem {
   disabled?: boolean;
   /** Labelled stretch of the sidebar the item sits in (spec 0044, DEC-013). */
   group: NavGroup;
+  /**
+   * Views of a module whose screens hold different content (spec 0046,
+   * FR-001): each is a child of the item in the sidebar, with its own
+   * address. The first view is the route of the item itself.
+   */
+  views?: NavView[];
+}
+
+/** A view of a module: a child of its item in the sidebar, or a tab of the page when the sidebar is collapsed. */
+export interface NavView {
+  id: string;
+  route: string;
+  labelKey: string;
+}
+
+/**
+ * Only the modules whose views answer different tasks get children
+ * (spec 0046, DEC-001): Tailscale, Machine, Docker and Settings. Sibling
+ * views that are short stay as tabs inside the page.
+ */
+const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string]>> = {
+  tailscale: [["", "view.tailscale.self"], ["peers", "view.tailscale.peers"], ["check", "view.tailscale.check"]],
+  machine: [["", "view.machine.summary"], ["cpu", "view.machine.cpu"], ["storage", "view.machine.storage"], ["network", "view.machine.network"], ["processes", "view.machine.processes"]],
+  docker: [["", "dk.containers"], ["services", "dk.services"], ["networks", "dk.networks"], ["volumes", "dk.volumes"], ["images", "dk.images"]],
+  settings: [["", "view.settings.access"], ["secrets", "view.settings.secrets"], ["edition", "view.settings.edition"]],
+};
+
+/** The views of a module at its route, or none. */
+export function viewsOf(id: string, route: string): NavView[] | undefined {
+  return VIEWS[id]?.map(([view, labelKey]) => ({ id: view || "main", route: view ? `${route}/${view}` : route, labelKey }));
+}
+
+/** The view of a path inside an item: the exact route of a child, or the first view. */
+export function viewForPath(item: NavItem | undefined, path: string): NavView | undefined {
+  if (!item?.views) return undefined;
+  return item.views.find((view) => view.route === path) ?? item.views[0];
+}
+
+/** The id of the open view of a module page ("main" for the first one), from the path. */
+export function viewIdOf(path: string, route: string): string {
+  return path.startsWith(`${route}/`) ? path.slice(route.length + 1).split("/")[0]! : "main";
 }
 
 /**
@@ -94,7 +135,7 @@ export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean
     { id: "dashboard", route: "/", labelKey: "nav.dashboard", subKey: "dash.sub", icon: LayoutDashboard, key: "Esc", group: "home" },
     ...numbered.map((item, index) => {
       group = GROUPS[item.id] ?? group;
-      return { ...item, key: keyForIndex(index) ?? "", group };
+      return { ...item, key: keyForIndex(index) ?? "", group, views: viewsOf(item.id, item.route) };
     }),
   ];
 }

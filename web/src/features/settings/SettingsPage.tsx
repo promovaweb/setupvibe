@@ -1,10 +1,15 @@
 /**
- * Settings (`/settings`): the 6-digit PIN (spec 0039), the two access
- * switches, the two secrets and the default edition, each in its own section
- * with an anchor (`#pin`, `#acessos`, `#segredos`, `#edicao`). The page reads
- * `GET /settings` once and every section updates it in place.
+ * Settings: three views, children of Settings in the sidebar (spec 0046,
+ * FR-001). `/settings` is Access, the 6-digit PIN (spec 0039) and the two
+ * access switches, with the anchors `#pin` and `#acessos`; `/settings/secrets`
+ * holds the API key and the MCP address; `/settings/edition` the default
+ * edition. The anchors of before (`#segredos`, `#edicao`) are replaced by
+ * the address of their view. The page reads `GET /settings` once and every
+ * section updates it in place.
  */
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, type ReactNode } from "react";
+import { useLocation } from "wouter";
+import { viewIdOf } from "../../app/modules.ts";
 import { KeyRound, KeySquare, Layers, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useApp } from "../../app/state.tsx";
 import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
@@ -57,6 +62,13 @@ export function SettingsPage() {
     setAccess({ apiEnabled: next.apiEnabled, dockerEnabled: next.dockerEnabled });
   };
 
+  const [path, navigate] = useLocation();
+  const view = viewIdOf(path, "/settings");
+  // The anchors of before spec 0046 are views now: the entry is replaced by the new address.
+  useLayoutEffect(() => {
+    const anchor = location.hash.slice(1);
+    if (path === "/settings" && (anchor === "segredos" || anchor === "edicao")) navigate(anchor === "segredos" ? "/settings/secrets" : "/settings/edition", { replace: true });
+  }, [path, navigate]);
   // Scroll to the section of the anchor once the sections exist.
   const ready = Boolean(data);
   useEffect(() => {
@@ -71,7 +83,7 @@ export function SettingsPage() {
           <ErrorNote message={t("settings.loadError")} retryLabel={t("app.retry")} onRetry={settings.reload} />
         ) : (
           // The shape of the page: four rows, each with its title on the left and its control on the right.
-          <div aria-busy="true" className="skeleton-wait grid gap-gutter 3xl:grid-cols-2">
+          <div aria-busy="true" className="skeleton-wait grid gap-gutter">
             {Array.from({ length: 4 }, (_, index) => (
               <div key={index} data-skeleton-cell="" className="grid gap-x-10 gap-y-4 rounded-lg border border-rule bg-raised p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                 <div className="flex flex-col gap-2">
@@ -84,43 +96,50 @@ export function SettingsPage() {
           </div>
         )
       ) : (
-        // One row per setting; from 1920 px the rows pair up, the PIN beside the access and the edition, and the secrets take the whole line.
-        <div data-layout="fluid" className="grid gap-gutter 3xl:grid-cols-2">
-          <Section anchor="pin" title={pinText(language, "title")} about={t("settings.about.pin")} icon={KeyRound} step={1} className="3xl:row-span-2">
-            <PinForm />
-          </Section>
-          <Section anchor="acessos" title={t("settings.access")} about={t("settings.about.access")} icon={ShieldCheck} step={2}>
-            <div className="max-w-[42rem]">
-              <AccessToggles settings={data} onChange={update} />
-            </div>
-          </Section>
-          <Section anchor="edicao" title={t("edition.title")} about={t("settings.about.edition")} icon={Layers} step={3}>
-            {system ? <EditionCard serviceEdition={system.edition} defaultEdition={system.default_edition} /> : <Skeleton className="h-24" />}
-          </Section>
-          <Section anchor="segredos" title={t("settings.secrets")} about={t("settings.about.secrets")} icon={KeySquare} step={4} className="3xl:col-span-2 3xl:grid-cols-[minmax(0,1fr)_minmax(0,5fr)]">
-            <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">              <SecretCard
-                kind="key"
-                info={data.apiKey}
-                blocked={data.apiEnabled ? undefined : t("secret.apiOff")}
-                generate={async () => {
-                  const created = await api.createApiKey();
-                  return { value: created.key, info: { exists: true, prefix: created.prefix, createdAt: created.createdAt } };
-                }}
-                revoke={api.revokeApiKey}
-                onChange={(apiKey) => settings.set({ ...data, apiKey })}
-              />
-              <SecretCard
-                kind="url"
-                info={data.mcpUrl ?? { exists: false }}
-                generate={async () => {
-                  const created = await api.createMcpUrl();
-                  return { value: created.url, info: { exists: true, prefix: created.prefix, createdAt: created.createdAt } };
-                }}
-                revoke={api.revokeMcpUrl}
-                onChange={(mcpUrl) => settings.set({ ...data, mcpUrl })}
-              />
-            </div>
-          </Section>
+        // One view at a time (spec 0046): each setting a row, its title on the left and its control on the right.
+        <div data-layout="fluid" className="grid gap-gutter">
+          {view === "secrets" ? (
+            <Section anchor="segredos" title={t("settings.secrets")} about={t("settings.about.secrets")} icon={KeySquare} step={1} className="lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+              <div className="grid gap-x-10 gap-y-8 2xl:grid-cols-2">
+                <SecretCard
+                  kind="key"
+                  info={data.apiKey}
+                  blocked={data.apiEnabled ? undefined : t("secret.apiOff")}
+                  generate={async () => {
+                    const created = await api.createApiKey();
+                    return { value: created.key, info: { exists: true, prefix: created.prefix, createdAt: created.createdAt } };
+                  }}
+                  revoke={api.revokeApiKey}
+                  onChange={(apiKey) => settings.set({ ...data, apiKey })}
+                />
+                <SecretCard
+                  kind="url"
+                  info={data.mcpUrl ?? { exists: false }}
+                  generate={async () => {
+                    const created = await api.createMcpUrl();
+                    return { value: created.url, info: { exists: true, prefix: created.prefix, createdAt: created.createdAt } };
+                  }}
+                  revoke={api.revokeMcpUrl}
+                  onChange={(mcpUrl) => settings.set({ ...data, mcpUrl })}
+                />
+              </div>
+            </Section>
+          ) : view === "edition" ? (
+            <Section anchor="edicao" title={t("edition.title")} about={t("settings.about.edition")} icon={Layers} step={1}>
+              {system ? <EditionCard serviceEdition={system.edition} defaultEdition={system.default_edition} /> : <Skeleton className="h-24" />}
+            </Section>
+          ) : (
+            <>
+              <Section anchor="pin" title={pinText(language, "title")} about={t("settings.about.pin")} icon={KeyRound} step={1}>
+                <PinForm />
+              </Section>
+              <Section anchor="acessos" title={t("settings.access")} about={t("settings.about.access")} icon={ShieldCheck} step={2}>
+                <div className="max-w-[42rem]">
+                  <AccessToggles settings={data} onChange={update} />
+                </div>
+              </Section>
+            </>
+          )}
         </div>
       )}
     </>

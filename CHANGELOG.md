@@ -4,6 +4,20 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.68] - 2026-12-08
+
+### Alterado
+
+Nova organização das telas da interface web (spec 0046): um assunto por tela, com menos colunas e cartões.
+
+- **Submenus na barra lateral:** Máquina (Resumo, CPU e memória, Armazenamento, Rede, Processos), Docker (Contêineres, Serviços, Redes, Volumes, Imagens), Tailscale (Esta máquina, Máquinas, Diagnóstico) e Configurações (Acesso, Segredos, Edição). O grupo abre no módulo ativo, e cada visão tem endereço próprio. A barra rola quando o grupo não cabe na altura e leva o item ativo à vista.
+- **Abas na página:** Painel (Visão geral e Histórico), Inventário (por status, com contagem), Usuários (Conferência e Contas), Doctor (A corrigir e Em ordem) e QEMU (Máquinas virtuais e Host). A aba fica no endereço, e as teclas `[` e `]` andam entre as visões e as abas.
+- **Uma faixa e um conteúdo por visão:** cada tela abre com no máximo uma faixa de resumo, distribuída na largura, e um conteúdo principal.
+- **Tabelas com até seis colunas:** o que não cabe fica no detalhe da linha, que abre ao lado. No Docker, ID, situação e criação passam a aparecer no detalhe em qualquer largura.
+- **Home em bento:** o Painel mostra os módulos numa grade assimétrica, com ícone, estado, tecla e os fatos de cada um. O módulo com pendência ganha célula maior com a lista do que resolver. O gráfico de histórico foi para a aba própria, na largura inteira.
+- **Inventário:** as categorias viraram um seletor no cabeçalho da tabela.
+- **Endereços antigos:** `/docker?tab=<coleção>` e as âncoras de Segredos e Edição de Configurações redirecionam para as visões novas.
+
 ## [v2.0.0-dev.67] - 2026-12-07
 
 ### Alterado

@@ -115,7 +115,7 @@ terminal e escolhe um PIN de 6 dígitos. A web tem os mesmos módulos e as mesma
 teclas da TUI. O serviço não tem TLS próprio: abra-o pelo Tailscale ou atrás de
 um proxy com HTTPS.
 
-![Painel da interface web com CPU, memória, disco e rede ao vivo e o histórico](docs/images/web/dashboard.png)
+![Painel da interface web com CPU, memória, disco e rede ao vivo, o próximo passo e os módulos em blocos com ícones](docs/images/web/dashboard.png)
 
 O capítulo [Serviço, web, API e MCP por HTTP](docs/user/12-servico-web-api-e-mcp.md)
 do guia mostra a instalação, a primeira execução, cada rota da API e o MCP por

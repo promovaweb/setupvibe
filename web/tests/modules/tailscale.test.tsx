@@ -13,13 +13,18 @@ test("AC-013: a connected client shows this machine, what it serves, the warning
   const ui = mount("/tailscale", world({ tailscale: tailscale() }));
   const self = within(await ui.findByRole("region", { name: "Esta máquina" }));
   for (const text of ["vps-01", "vps-01.tail1234.ts.net", "100.64.0.1", "example.com", "1.80.2", "tag:server", "10.0.0.0/24", "funnel, ssh"]) expect(self.getAllByText(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).length).toBeGreaterThan(0);
-  // MagicDNS, key expiry and exit node are named; the state is said once, by the badge of the card (spec 0045, FR-006).
+  // MagicDNS, key expiry and exit node are named; the state is said once, by the strip of the view (spec 0045, FR-006; spec 0046).
   for (const label of ["MagicDNS", "Chave expira", "Exit node"]) self.getByText(label);
-  expect(self.getAllByText("conectado").length).toBe(1);
+  expect(within(document.querySelector("main") as HTMLElement).getAllByText("conectado").length).toBe(1);
+  within(ui.getByRole("region", { name: "Resumo de Esta máquina" })).getByText("conectado");
   within(ui.getByRole("region", { name: "Serviços" })).getByText(/127\.0\.0\.1:7373 \(Funnel\)/);
-  within(ui.getByRole("region", { name: "Avisos" })).getByText("Tailscale SSH is not enabled");
+  // The warnings live in the Diagnosis view and the machines in their own view since spec 0046.
+  const sub = () => within(document.querySelector("aside [data-sub='tailscale']") as HTMLElement);
+  fireEvent.click(sub().getByRole("link", { name: "Diagnóstico" }));
+  within(await ui.findByRole("region", { name: "Avisos" })).getByText("Tailscale SSH is not enabled");
+  fireEvent.click(sub().getByRole("link", { name: "Máquinas" }));
 
-  const grid = within(ui.getByRole("grid", { name: "Máquinas" }));
+  const grid = within(await ui.findByRole("grid", { name: "Máquinas" }));
   for (const name of ["Nome", "Sistema", "IP", "Conexão", "Último contato"]) grid.getByRole("columnheader", { name: new RegExp(name) });
   const rows = grid.getAllByRole("row").filter((row) => row.hasAttribute("data-row"));
   expect(rows.length).toBe(3);

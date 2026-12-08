@@ -145,5 +145,29 @@
   "waived": [],
   "prompt": "sign-in and first run of a server console web panel, PIN entry",
   "date": "2026-12-07"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screens: information architecture of the whole panel (spec 0046)",
+  "theme": "brand: SetupVibe (custom)",
+  "axes": "tinted-cool/geometric-sans/deep-cyan",
+  "hero": "none (app scope)",
+  "nav": "sidebar with per-module submenus; page tabs with URL and keyboard",
+  "footer": "none",
+  "imagery": "none (icons only)",
+  "photos": [],
+  "entry": "/, /machine/*, /docker/*, /tailscale/*, /settings/*, ?tab= views",
+  "fingerprint": "one summary strip and one main content per view; tables of six data columns at most with row detail; asymmetric module bento on the Painel",
+  "sections": [
+   "strip",
+   "next step",
+   "module bento"
+  ],
+  "signature": "the module bento: 2x2 cells for modules with something to fix, big icon, key of the TUI",
+  "waived": [],
+  "prompt": "too many columns and big cards; rethink as tabs and sidebar submenus; bento grid on the home with module icons",
+  "date": "2026-12-08"
  }
 ]

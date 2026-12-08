@@ -30,6 +30,9 @@ trackedBy:
   - system: specsfy
     id: "0045"
     path: specs/in-progress/0045-web-refine-hallmark/spec.md
+  - system: specsfy
+    id: "0046"
+    path: specs/in-progress/0046-web-tabs-submenus/spec.md
 source: spec 0034 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -90,3 +93,4 @@ A pessoa quer saber o que está errado na máquina e o comando que resolve cada 
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, cor só na ação principal, na seleção e no estado, estado na URL.
 - Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.
 - Refino de 2026-12-07 (spec 0045, pedido do Luiz: melhor diagramação, telas limpas e movimento): grade de 12 colunas com um só espaço entre cartões (`gap-gutter`), cartões da mesma linha com a mesma altura, cabeçalho de cartão sem régua, troca de módulo com a casca parada, entrada em sequência e esqueleto na forma da tela. Nenhum dado, ação ou tecla mudou. No Doctor: resumo em uma linha com a distribuição e a explicação de correção segura a um clique; problemas e avisos lado a lado; "Em ordem" como lista de vistos em 2 a 4 colunas.
+- Arquitetura de informação de 2026-12-08 (spec 0046, pedido do Luiz: menos colunas e cartões grandes, abas e submenus): faixa de resumo com a contagem de cada nível e duas abas: A corrigir (problemas antes de avisos numa só lista) e Em ordem (`/doctor?tab=ok`). Nenhum dado, ação, rota da API ou tecla da TUI mudou.

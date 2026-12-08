@@ -12,12 +12,13 @@ test("AC-001: categories, status filter in the address and the detail opened fro
   const w = world({ inventory: inventory() });
   const ui = mount("/inventory?category=devops&status=problems", w);
 
-  const categories = within(await ui.findByRole("navigation", { name: "Categorias" }));
-  const devops = categories.getByRole("link", { name: /DevOps/ });
-  expect(devops.textContent).toContain("3/5");
-  expect(devops.getAttribute("aria-current")).toBe("true");
-  expect(within(devops).getByRole("meter")).toBeDefined();
-  expect(categories.getByRole("link", { name: /Languages/ }).textContent).toContain("0/1");
+  // Since spec 0046 the categories are one select in the header of the list, with installed over total in each option.
+  const categories = (await ui.findByRole("combobox", { name: "Categorias" })) as HTMLSelectElement;
+  expect(categories.value).toBe("devops");
+  const options = [...categories.options].map((option) => option.textContent ?? "");
+  expect(options.find((text) => text.startsWith("DevOps"))).toContain("3/5");
+  expect(options.find((text) => text.startsWith("Languages"))).toContain("0/1");
+  expect(ui.getByRole("tab", { name: /^Com problema/ }).getAttribute("aria-selected")).toBe("true");
 
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
   for (const name of ["ID", "Nome", "Status", "Instalada", "Fixada"]) grid.getByRole("columnheader", { name: new RegExp(name) });
@@ -296,7 +297,9 @@ test("AC-016 (0042): accessible button names, row link separated from actions, m
     for (const button of document.querySelectorAll("button")) {
       const name = (button.getAttribute("aria-label") || button.textContent || "").trim();
       expect(name.length, `${route}: button without accessible name`).toBeGreaterThan(0);
-      expect(button.tabIndex, `${route}: button ${name} not focusable`).toBeGreaterThanOrEqual(0);
+      // A set of tabs takes one stop of Tab: the chosen tab, and the arrows walk the others (spec 0046).
+      const roving = button.getAttribute("role") === "tab" && button.closest("[role=tablist]")?.querySelectorAll("[role=tab][tabindex='0']").length === 1;
+      expect(roving || button.tabIndex >= 0, `${route}: button ${name} not focusable`).toBe(true);
     }
     if (route === "/inventory") {
       for (const row of document.querySelectorAll("tr[data-row]")) {

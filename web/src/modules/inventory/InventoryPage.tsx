@@ -1,7 +1,9 @@
 /**
  * Inventory of the web (spec 0034, US-001): the screen of the TUI with the
- * same data and actions. Categories on the left, the table of items in the
- * middle and the detail of the open item on the right. Category, status
+ * same data and actions. Since spec 0046 (FR-005) one view: the strip of the
+ * statuses, the status filter as tabs with their counts, the list in one card
+ * with the category select in its header, and the detail of the open item at
+ * the right. Category, status
  * filter and open item live in the address. Install, update and remove run
  * the commands `install`, `update` and `remove` through the operation
  * dialog, over the marked items or over the open one.
@@ -17,25 +19,24 @@
  * items, `a` marks the visible ones and `s` moves to the next status filter.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { ChartNoAxesColumn, FilterX, PackageX, RefreshCw } from "lucide-react";
+import { FilterX, PackageX, RefreshCw } from "lucide-react";
 import { GridSkeleton } from "../../components/data/DataGrid.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { removal } from "../../components/operation/RemoveAction.tsx";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
-import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
-import { Select } from "../../components/ui/field.tsx";
-import { Panel, PanelHeader, Segmented } from "../../components/ui/misc.tsx";
+import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
+import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
+import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { Distribution } from "../../components/viz/Distribution.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
-import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { InventoryItem } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
-import { CategoryList, CategorySelect } from "./CategoryList.tsx";
+import { CategorySelect } from "./CategoryList.tsx";
 import { InventoryGrid } from "./InventoryGrid.tsx";
 import { ItemDetail } from "./ItemDetail.tsx";
 import { InventoryIntro } from "./InventoryIntro.tsx";
@@ -51,7 +52,8 @@ export function InventoryPage() {
   const data = useResource(api.inventory, []);
   const [marked, setMarked] = useState<Set<string>>(new Set());
   const [ask, setAsk] = useState<OperationAsk>();
-  const distId = useId();
+  const listId = useId();
+  const base = useTabsId();
   const legendId = useId();
   const [legendOpen, toggleLegend] = useLegend();
 
@@ -102,50 +104,47 @@ export function InventoryPage() {
           <EmptyNote icon={PackageX} title={t("empty.unsupported")} body={t("inv.unsupportedWhy")} />
         ) : (
           <div data-layout="fluid" className="flex flex-col gap-gutter">
-            {/* One summary: the counts of each status once, as parts of a whole, and their explanations one click away (spec 0045, FR-004 and FR-006). */}
-            <Panel data-inv-summary="" aria-labelledby={distId} style={enter(1)} className="enter-rise">
-              <PanelHeader id={distId} title={t("inv.dist")} icon={ChartNoAxesColumn}>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <InventoryIntro system={data.data?.system ?? null} />
-                  <LegendToggle open={legendOpen} controls={legendId} onToggle={toggleLegend} />
+            {/* One band: the counts of each status once, as parts of a whole, and their explanations one click away (spec 0045, FR-004; a strip since spec 0046, FR-005). */}
+            <SummaryStrip label={t("inv.dist")} style={enter(1)} className="enter-rise">
+              <div data-inv-summary="" className="flex flex-col gap-2">
+                <div className="flex flex-col gap-x-6 gap-y-2 xl:flex-row xl:items-center">
+                  <div className="min-w-0 flex-1">
+                    <Distribution label={t("inv.dist")} parts={legendOf(scope).map(({ status, count }) => ({ key: status, label: t(`status.${status}`), value: count, tone: toneOf(status) }))} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <InventoryIntro system={data.data?.system ?? null} />
+                    <LegendToggle open={legendOpen} controls={legendId} onToggle={toggleLegend} />
+                  </div>
                 </div>
-              </PanelHeader>
-              <div className="p-4">
-                <Distribution label={t("inv.dist")} parts={legendOf(scope).map(({ status, count }) => ({ key: status, label: t(`status.${status}`), value: count, tone: toneOf(status) }))} />
+                <StatusLegend items={scope} id={legendId} open={legendOpen} className="px-0 pb-1" />
               </div>
-              <StatusLegend items={scope} id={legendId} open={legendOpen} />
-            </Panel>
-            <div style={enter(2)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
-              <CategoryList categories={categories} current={category} narrow={!!open} />
+            </SummaryStrip>
+            {/* The status is the tab of the list, with how many items each holds; the category is a select in the header of the list (spec 0046, FR-005). */}
+            <Tabs
+              base={base}
+              marker="data-page-tabs"
+              label={t("inv.filter")}
+              value={filter}
+              replace
+              items={FILTERS.map((value) => ({ id: value, label: upper(t(`filter.${value}`)), href: url.href({ status: value === "all" ? null : value, item: null }), count: scope.filter((entry) => passes(entry, value)).length }))}
+            />
+            <TabPanel base={base} value={filter} className="lg:flex-row lg:items-start">
               {/* A container: the row buttons follow the width of this column, not of the window (Hallmark sweep of spec 0042). */}
-              <div className="@container flex min-w-0 flex-1 flex-col gap-3">
-                {/* Where the category rail does not fit, the categories are a select; on a phone the status filter sits beside it, on one line (spec 0045, NFR-003). */}
-                <div data-phone-filters="" className={cn("grid grid-cols-2 gap-2 max-sm:grid-cols-[minmax(0,1fr)_auto]", open ? "2xl:hidden" : "lg:hidden")}>
-                  <CategorySelect categories={categories} current={category} className="min-w-0 sm:col-span-2" />
-                  <div className="min-w-0 sm:hidden">
-                    <Select aria-label={t("inv.filter")} value={filter} onChange={(event) => url.set({ status: event.target.value === "all" ? null : event.target.value, item: null })}>
-                      {FILTERS.map((value) => (
-                        <option key={value} value={value}>
-                          {upper(t(`filter.${value}`))}
-                        </option>
-                      ))}
-                    </Select>
+              <Panel aria-labelledby={listId} className="@container flex h-auto min-w-0 flex-1 flex-col">
+                <PanelHeader id={listId} title={t("inv.items")}>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                    <CategorySelect categories={categories} current={category} className="w-64 max-w-full" />
+                    <span className="num text-sm text-ink-2">{t("inv.count", { n: visible.length })}</span>
                   </div>
-                </div>
-                <FilterBar aside={t("inv.count", { n: visible.length })}>
-                  {/* The four filters as a segmented group from 40rem; on a phone they are the select above. Marking what is visible is the toggle of the table header, and the key a. */}
-                  <div className="max-w-full overflow-x-auto max-sm:hidden">
-                    <Segmented
-                      label={t("inv.filter")}
-                      value={filter}
-                      onChange={(value) => url.set({ status: value === "all" ? null : value, item: null })}
-                      options={FILTERS.map((value) => ({ value, label: upper(t(`filter.${value}`)) }))}
-                    />
+                </PanelHeader>
+                {markedItems.length ? (
+                  <div className="px-4 pt-3">
+                    <SelectionBar marked={markedItems} onAction={act} onClear={() => setMarked(new Set())} />
                   </div>
-                </FilterBar>
-                {markedItems.length ? <SelectionBar marked={markedItems} onAction={act} onClear={() => setMarked(new Set())} /> : null}
+                ) : null}
                 {visible.length ? (
                   <InventoryGrid
+                    flush
                     items={visible}
                     activeId={open?.id}
                     narrow={!!open}
@@ -155,6 +154,8 @@ export function InventoryPage() {
                   />
                 ) : (
                   <EmptyNote
+                    framed={false}
+                    className="p-4"
                     icon={FilterX}
                     title={t(filter === "all" ? "empty.all" : emptyKey(filter))}
                     body={t(filter !== "all" || category ? "inv.emptyWhy" : "inv.emptyAllWhy")}
@@ -168,9 +169,9 @@ export function InventoryPage() {
                     }
                   />
                 )}
-              </div>
+              </Panel>
               {open ? <ItemDetail item={open} closeHref={url.href({ item: null })} onAction={act} /> : null}
-            </div>
+            </TabPanel>
           </div>
         )}
       </RegionState>

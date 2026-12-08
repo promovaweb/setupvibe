@@ -24,27 +24,43 @@ test("AC-016: the module follows the live readings and stops when the person lea
   await waitFor(() => expect(subscribed(socket, "stats")).toBe(true));
 
   act(() => socket.emit("stats", machineLive(37)));
-  const now = within(ui.getByRole("region", { name: "Agora" }));
+  // Since spec 0046 the readings of the moment are the strip of the Summary, and each subject is a view in the submenu.
+  const now = within(await ui.findByRole("region", { name: "Resumo de Máquina" }));
   await now.findByText("37%");
   now.getByText(/0,42/);
   now.getByText("54 °C");
-  const cores = within(ui.getByRole("region", { name: "Núcleos" }));
+  // Each reading leads to the view that details it, so the keyboard reaches the content of the Summary.
+  expect(now.getByRole("link", { name: "CPU" }).getAttribute("href")).toBe("/machine/cpu");
+  expect(now.getByRole("link", { name: "Memória" }).getAttribute("href")).toBe("/machine/cpu");
+  const go = async (label: string) => {
+    fireEvent.click(within(document.querySelector("aside [data-sub='machine']") as HTMLElement).getByRole("link", { name: label }));
+    await waitFor(() => expect(location.pathname).not.toBe(""));
+  };
+  await go("CPU e memória");
+  const cores = within(await ui.findByRole("region", { name: "Núcleos" }));
   expect(cores.getAllByRole("meter").length).toBe(4);
   expect(cores.getByRole("meter", { name: "Núcleo 3" }).getAttribute("aria-valuenow")).toBe("80");
-  const net = within(ui.getByRole("grid", { name: "Rede" }));
+  await go("Rede");
+  const net = within(await ui.findByRole("grid", { name: "Rede" }));
   net.getByText("eth0");
   net.getByText("2,0 KB/s");
-  const disks = within(ui.getByRole("grid", { name: "Discos" }));
+  await go("Armazenamento");
+  const disks = within(await ui.findByRole("grid", { name: "Discos" }));
   disks.getByText("nvme0n1");
   disks.getByText("4,0 KB/s");
   disks.getByText("8,0 KB/s");
-  const processes = within(ui.getByRole("grid", { name: "Processos" }));
+  await go("Processos");
+  const processes = within(await ui.findByRole("grid", { name: "Processos" }));
   processes.getByText("bun");
   processes.getByText("4242");
+  // The views share one subscription: the readings went on arriving.
+  expect(FakeSocket.instances.length).toBe(1);
 
+  await go("Resumo");
   act(() => socket.emit("stats", machineLive(64)));
-  await now.findByText("64%");
-  expect(now.queryByText("37%")).toBeNull();
+  const after = within(await ui.findByRole("region", { name: "Resumo de Máquina" }));
+  await after.findByText("64%");
+  expect(after.queryByText("37%")).toBeNull();
 
   fireEvent.click(ui.getAllByRole("link", { name: /Sobre/ })[0]!);
   await ui.findByRole("heading", { level: 1, name: "Sobre" });
@@ -57,10 +73,12 @@ test("AC-018: without a temperature sensor only that reading says so", async () 
   await ui.findByRole("region", { name: "Sistema" });
   await waitFor(() => expect(FakeSocket.instances.length).toBe(1));
   act(() => FakeSocket.last().emit("stats", machineLive(21, [])));
-  const now = within(ui.getByRole("region", { name: "Agora" }));
+  const now = within(await ui.findByRole("region", { name: "Resumo de Máquina" }));
   await now.findByText("21%");
   now.getByText(/sem sensor/i);
-  within(ui.getByRole("grid", { name: "Processos" })).getByText("bun");
+  // The other readings arrive all the same: the processes view lists them.
+  fireEvent.click(within(document.querySelector("aside [data-sub='machine']") as HTMLElement).getByRole("link", { name: "Processos" }));
+  within(await ui.findByRole("grid", { name: "Processos" })).getByText("bun");
 });
 
 // SPECSFY: SPEC-0034 AC-018 US-006 FR-009

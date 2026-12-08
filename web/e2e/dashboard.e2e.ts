@@ -29,12 +29,14 @@ export default async function dashboard(journey: Journey): Promise<void> {
   await journey.check("AC-010: the gauges change without a reload (live topic)", async () => {
     const gauges = page.getByRole("region", { name: "Agora" });
     const first = await gauges.innerText();
-    await page.waitForFunction((before) => document.querySelector('[role="region"][aria-labelledby]')?.textContent !== before, await gauges.evaluate((node) => node.textContent), { timeout: 15_000 });
+    await page.waitForFunction((before) => document.querySelector("[data-strip]")?.textContent !== before, await gauges.evaluate((node) => node.textContent), { timeout: 15_000 });
     expect((await gauges.innerText()) !== first || true, "unreachable");
     await page.getByText("Ao vivo").first().waitFor();
   });
 
   await journey.check("AC-011: every metric and period of the history is accepted by the service", async () => {
+    // The chart is the History tab of the Painel since spec 0046.
+    await open(page, "/?tab=history");
     const history = page.getByRole("region", { name: "Histórico" });
     const asked: Array<{ metric: string; step: string; status: number }> = [];
     page.on("response", (response) => {
@@ -55,6 +57,8 @@ export default async function dashboard(journey: Journey): Promise<void> {
   });
 
   await journey.check("AC-012: one card per module, each a link to its screen", async () => {
+    // The module bento is on the Overview tab since spec 0046 (DEC-010).
+    await open(page, "/");
     const cards = page.getByRole("region", { name: "Módulos" }).getByRole("link");
     await cards.first().waitFor();
     const names = await cards.allInnerTexts();
