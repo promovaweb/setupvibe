@@ -232,6 +232,60 @@ Tools that change the machine run the CLI in another process and return its enve
 - `{"items":["starship"]}`: the prompt
 - `{"items":["docker"],"edition":"macos"}`: explicit edition
 
+### Tool `bundles`
+
+**Purpose.** Lists the install bundles of the edition (base, laravel, ai and others) with installed/total and the state; with `id`, returns one bundle with its items in order and the status of each one. Runs `{{bin}} bundle list` or `{{bin}} bundle show <id>`.
+
+**Input.**
+
+| Field | Type | Required | Default | Effect |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server` |
+| `id` | string | no | none | Bundle id, such as `laravel`; every bundle when left out |
+
+**Output.** Without `id`, an envelope with `data.bundles`: `id`, `name`, `description`, `icon`, `total`, `done`, `missing`, `outdated`, `failed` and `state` (`complete`, `partial`, `missing`, `attention` or `unavailable`). With `id`, `data.bundle` has the same fields and `items`.
+
+**Effects and permissions.** Read-only. Reads the inventory and the selection; no sudo.
+
+**Refusals and limits.** An unknown bundle returns exit code 6 (`NOT_FOUND`) with `data.accepted`. An unsupported system returns 11. Windows and WSL have no bundles and do not register the tool.
+
+**Examples.**
+
+- **See every bundle:** `bundles {}` returns the bundles of the edition with their progress.
+- **Open a bundle:** `bundles { "id": "laravel" }` returns the Laravel items with their status.
+- **Find what is missing:** `bundles {}` and the `missing` field of each bundle show what to install.
+- **Wrong bundle:** `bundles { "id": "java" }` returns exit 6 with the accepted ids in `data.accepted`.
+- **Before installing:** `bundles { "id": "ai" }` shows the items so the person picks what to leave out before `bundle_install`.
+
+### Tool `bundle_install`
+
+**Purpose.** Installs the items of a bundle that are still missing, through the inventory `install`, with a plan by default. Runs `{{bin}} bundle install <id>`.
+
+**Input.**
+
+| Field | Type | Required | Default | Effect |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server` |
+| `id` | string | yes | none | Bundle id, as `bundle list` shows it |
+| `exclude` | array of string | no | none | Items of the bundle to leave out; becomes `--exclude a,b` |
+| `dry_run` | boolean | no | `true` | `true` returns the plan; `false` installs |
+| `force` | boolean | no | `false` | `true` reinstalls items that already pass their check |
+| `confirm_security` | boolean | no | none | The person approved the firewall and SSH changes of the Security bundle; passes `--confirm-security` |
+
+**Output.** The `install` envelope (`data.dryRun` and `data.steps` in the plan; `data.results` and `data.log` in the run) with `data.bundle`: `id`, `name`, `targets`, `excluded` and `state`. A complete bundle returns `steps: []` and exit 0.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `false`, it installs each item by its method, may use `sudo` and the network, writes the log and updates `selection.json`.
+
+**Refusals and limits.** Without `init` it returns 3 (`CONFIG`). An `exclude` item outside the bundle returns 2 (`USAGE`); an unknown bundle, 6 (`NOT_FOUND`); a partial failure, 10; an unsupported system, 11; `sudo` with a password, 13. All mark `isError`. Outdated items are left to `update`.
+
+**Examples.**
+
+- **Plan:** `bundle_install { "id": "laravel" }` returns the plan of what is missing, without installing.
+- **Install:** `bundle_install { "id": "laravel", "dry_run": false }` installs and returns `results`.
+- **Leave items out:** `bundle_install { "id": "ai", "exclude": ["kimi", "hermes"] }` plans the bundle without two items.
+- **Reinstall:** `bundle_install { "id": "base", "dry_run": false, "force": true }` redoes the bundle even with the check passing.
+- **Complete bundle:** `bundle_install { "id": "python" }` on a complete bundle returns `steps: []` and nothing to install.
+
 ### Tool `install`
 
 **Purpose.** Installs inventory items; a dry run unless `dry_run: false`.

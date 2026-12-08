@@ -63,6 +63,12 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 
 | Module | Keys | Action |
 | --- | --- | --- |
+| Inventory | `v` | switches between the bundles view, which opens first, and the categories and tools view |
+| Inventory (Bundles) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move between the bundle cards |
+| Inventory (Bundles) | `Enter` | opens the bundle: its items in order, with status and version |
+| Inventory (Bundles) | `space` | in an open bundle, leaves out or brings back a missing or outdated item |
+| Inventory (Bundles) | `i` | installs what the bundle is missing (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
+| Inventory (Bundles) | `U` | updates the outdated items of the bundle, with plan and confirmation |
 | Inventory | `c`, `f`, `Tab` | focus on categories, on tools or alternate |
 | Inventory | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move in the panel, switch category, first and last item |
 | Inventory | `space`, `a`, `s` | mark the item, mark the visible ones, cycle the filter |
@@ -91,6 +97,15 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve publishes and `a` opens the publish form (local port, path, protocol and port in the tailnet); `x` stops publishing the chosen address. **Funnel** says whether the tailnet allows Funnel and shows each HTTPS address; `f` opens or closes the address to the internet, with a warning that names the URL and the port. **Settings** shows the options of `tailscale set`; `space` toggles and `e` edits the name, the exit node and the routes. In **This machine**, `c` connects, `d` disconnects and `o` signs out, with the warning that the tailnet access drops. Every action goes through the plan of `--dry-run`: the same key confirms and any other key cancels. The auth key never shows on the screen.
 
 ![Remote Inventory help, with the screen keys](../../../docs/images/tui/en/remote-ajuda.png)
+
+**Bundles.** The Inventory opens on the Bundles view (spec 0051): one card per
+install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon, name,
+`installed/total` count, meter and a state with symbol, colour and word
+(Complete, Partial, Not installed, Needs attention). `Enter` opens the bundle
+with its items in order; `space` leaves a missing item out before installing.
+`i` and `U` show the plan (dry run), ask for the same key to confirm, follow
+the progress through the log and end on the result. The status line suggests
+the next step. `v` switches to the categories and tools described below.
 
 In the **Inventory**, the module bar explains what SetupVibe installs on this
 machine, at pinned versions, and `e` swaps the tool list for the status legend

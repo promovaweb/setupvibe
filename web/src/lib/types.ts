@@ -213,6 +213,41 @@ export interface InventoryData {
   categories: InventoryCategory[];
 }
 
+/** State of an install bundle (spec 0051). */
+export type BundleState = "complete" | "partial" | "missing" | "attention" | "unavailable";
+
+/** One item of a bundle, with the status the Inventory shows. */
+export interface BundleItem {
+  id: string;
+  name: string;
+  status: ItemStatus | (string & {});
+  version: string;
+  method?: string;
+  installed?: string;
+  /** Whether the item counts in installed/total (init, gui and unavailable do not). */
+  counted: boolean;
+}
+
+/** One bundle of `GET /api/v1/bundles`. */
+export interface Bundle {
+  id: string;
+  name: { en: string; "pt-BR": string };
+  description: { en: string; "pt-BR": string };
+  icon: string;
+  items: BundleItem[];
+  total: number;
+  done: number;
+  missing: string[];
+  outdated: string[];
+  failed: string[];
+  state: BundleState;
+}
+
+export interface BundlesData {
+  system: string | null;
+  bundles: Bundle[];
+}
+
 export interface LinuxAccount {
   name: string;
   uid: number;

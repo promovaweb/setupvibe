@@ -1,14 +1,15 @@
 {
-  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page.",
+  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types.",
   "files": {
-    "lib/api.ts": "894501c9290a6dd9d9bb38391143ac51ace835574e7aa53fcc3f2a9ce0fabdd7",
+    "lib/api.ts": "6404fde10c0a6fcb8adc462a308141d03c83b910d997e9e8fba1da743be76d28",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "76a8158e5d68416b09d7f8937712cc23f6fdda443fe49c1b5c98e626d590f2d1"
+    "lib/types.ts": "5a380556c90000f66ef76fb1f3a75e9a2c11ef6acbbd662b79cb4b38fd4cdf22"
   },
   "routes": [
     "DELETE /settings/api-key",
     "DELETE /settings/mcp-url",
     "GET /auth/session",
+    "GET /bundles",
     "GET /disks",
     "GET /docker/containers",
     "GET /docker/images",

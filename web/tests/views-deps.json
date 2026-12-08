@@ -1,5 +1,5 @@
 {
-  "note": "Runtime dependencies and API routes at the close of spec 0046: the new information architecture adds none (NFR-004). The bundle of the web stays under bundleLimitKb, gzip. Spec 0050 (DEC-002) adds swagger-ui-dist, the Swagger UI of the API screen.",
+  "note": "Runtime dependencies and API routes at the close of spec 0046: the new information architecture adds none (NFR-004). The bundle of the web stays under bundleLimitKb, gzip. Spec 0050 (DEC-002) adds swagger-ui-dist, the Swagger UI of the API screen. Spec 0051 added GET /bundles.",
   "dependencies": [
     "@modelcontextprotocol/sdk",
     "@opentui/core",
@@ -23,6 +23,7 @@
     "DELETE /settings/api-key",
     "DELETE /settings/mcp-url",
     "GET /auth/session",
+    "GET /bundles",
     "GET /disks",
     "GET /docker/containers",
     "GET /docker/images",

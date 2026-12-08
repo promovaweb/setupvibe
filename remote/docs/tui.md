@@ -62,6 +62,12 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 
 | Módulo | Teclas | Ação |
 | --- | --- | --- |
+| Inventário | `v` | alterna entre a visão de pacotes, que abre primeiro, e a de categorias e ferramentas |
+| Inventário (Pacotes) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move entre os cartões dos pacotes |
+| Inventário (Pacotes) | `Enter` | abre o pacote: os itens na ordem, com status e versão |
+| Inventário (Pacotes) | `espaço` | no pacote aberto, tira ou devolve um item faltante ou desatualizado |
+| Inventário (Pacotes) | `i` | instala o que falta do pacote (`bundle install <id> --exclude ...`): a primeira tecla monta o plano, a segunda confirma |
+| Inventário (Pacotes) | `U` | atualiza os itens desatualizados do pacote, com plano e confirmação |
 | Inventário | `c`, `f`, `Tab` | foco nas categorias, nas ferramentas ou alternado |
 | Inventário | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move no painel, troca de categoria, primeiro e último item |
 | Inventário | `espaço`, `a`, `s` | marca o item, marca os visíveis, alterna o filtro |
@@ -90,6 +96,15 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 No Tailscale, `Tab` troca a visão (spec 0049). **Serviços** lista o que o Serve publica e `a` abre o formulário de publicar (porta local, caminho, protocolo e porta na tailnet); `x` deixa de publicar o endereço escolhido. **Funnel** diz se a tailnet permite o Funnel e mostra cada endereço HTTPS; `f` abre ou fecha o endereço na internet, com um aviso que nomeia a URL e a porta. **Configurações** mostra as opções de `tailscale set`; `espaço` liga ou desliga e `e` edita nome, exit node e rotas. Em **Esta máquina**, `c` conecta, `d` desconecta e `o` sai da tailnet, com o aviso de que o acesso pela tailnet cai. Toda ação passa pelo plano do `--dry-run`: a mesma tecla confirma e qualquer outra cancela. A chave de autenticação nunca aparece na tela.
 
 ![Ajuda do Inventário da edição Remote, com as teclas da tela](../../docs/images/tui/remote-ajuda.png)
+
+**Pacotes.** O Inventário abre na visão Pacotes (spec 0051): um cartão por
+pacote de instalação, como Base, Laravel, IA ou Docker e DevOps, com ícone,
+nome, contagem `instalados/total`, medidor e estado com símbolo, cor e palavra
+(Completo, Parcial, Não instalado, Requer atenção). `Enter` abre o pacote com
+os itens na ordem; `espaço` tira um item faltante antes de instalar. `i` e
+`U` mostram o plano (dry run), pedem a mesma tecla para confirmar, acompanham o
+progresso pelo log e terminam no resultado. A linha de status sugere o próximo
+passo. `v` troca para as categorias e ferramentas descritas abaixo.
 
 No **Inventário**, a barra do módulo explica o que a SetupVibe instala nesta
 máquina, com versões fixadas, e `e` troca a lista pela legenda dos status com

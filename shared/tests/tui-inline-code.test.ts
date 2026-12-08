@@ -68,6 +68,9 @@ describe("SPEC-0043 FR-004 on the TUI", () => {
     writeFileSync(join(dir, "selection.json"), JSON.stringify({ schemaVersion: 1, items: [] }));
     const setup = await createTestRenderer({ width: 200, height: 44 });
     const closed = mountTui(setup.renderer, { initialTab: "inventory" });
+    // Spec 0051: the Inventory opens on the bundles; v shows the tools these tests read.
+    await setup.renderOnce();
+    setup.mockInput.pressKey("v");
     cleanup.push(async () => {
       setup.renderer.destroy();
       await closed.catch(() => undefined);

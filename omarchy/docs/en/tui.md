@@ -100,6 +100,12 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | Module | Key | Action |
 | --- | --- | --- |
 | Home | `u` | read the local state again and refresh the cards |
+| Inventory | `v` | switches between the bundles view, which opens first, and the categories and tools view |
+| Inventory (Bundles) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move between the bundle cards |
+| Inventory (Bundles) | `Enter` | opens the bundle: its items in order, with status and version |
+| Inventory (Bundles) | `space` | in an open bundle, leaves out or brings back a missing or outdated item |
+| Inventory (Bundles) | `i` | installs what the bundle is missing (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
+| Inventory (Bundles) | `U` | updates the outdated items of the bundle, with plan and confirmation |
 | Inventory | `c` | move the focus to the category panel |
 | Inventory | `f` | move the focus to the tool panel |
 | Inventory | `Tab` | switch the focus between categories and tools |
@@ -162,6 +168,15 @@ code path.
 ![Omarchy install result, done](../../../docs/images/tui/en/omarchy-resultado.png)
 
 ## Inside each module
+
+**Bundles.** The Inventory opens on the Bundles view (spec 0051): one card per
+install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon, name,
+`installed/total` count, meter and a state with symbol, colour and word
+(Complete, Partial, Not installed, Needs attention). `Enter` opens the bundle
+with its items in order; `space` leaves a missing item out before installing.
+`i` and `U` show the plan (dry run), ask for the same key to confirm, follow
+the progress through the log and end on the result. The status line suggests
+the next step. `v` switches to the categories and tools described below.
 
 **Inventory.** Categories with a name, an `installed/total` count and a thin bar
 on the left; tools in two-line blocks on the right, with alternating bands: a

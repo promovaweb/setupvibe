@@ -84,12 +84,16 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   { tui: "preferences", kind: "global", web: "topbar", editions: ALL, owner: "SPEC-0033", data: ["language", "theme"], actions: [] },
   {
     tui: "inventory", kind: "module", web: "/inventory", editions: ALL,
-    data: ["categories with installed/total", "items with mark, id, name, status, versions, method, site and other copy", "filters all, actionable, installed, problems"],
+    data: ["categories with installed/total", "items with mark, id, name, status, versions, method, site and other copy", "filters all, actionable, installed, problems", "bundles with icon, name, description, installed/total, state and what is missing"],
     actions: [
       read("list", undefined, "GET /api/v1/inventory"),
       op("install", "i", ["install"]),
       op("remove", "r", ["remove"], { required: ["--yes"] }),
       op("update", "U", ["update"]),
+      // Spec 0051: the Bundles view, first view of the module where the edition offers bundles.
+      read("bundles", "v", "GET /api/v1/bundles"),
+      read("open bundle", "enter", "GET /api/v1/bundles/:id"),
+      op("install bundle", "i", ["bundle", "install"]),
     ],
   },
   {

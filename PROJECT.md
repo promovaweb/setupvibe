@@ -93,6 +93,13 @@ máquina e do Docker, e oferece a interface web, a API e o MCP por HTTP.
   altera a máquina. No terminal, `service url` e o módulo Serviço da TUI
   mostram os endereços da tela e do documento, e `service openapi` imprime o
   documento sem o serviço rodando.
+  A spec 0051 traz os pacotes de instalação: grupos nomeados de itens do
+  inventário (`base`, `laravel`, `ai`, `devops` e outros), definidos em
+  `shared/bundles.json` com schema próprio. O Inventário da TUI e da web abre
+  nos pacotes, com o progresso e o estado de cada um, e instala o que falta
+  com plano e confirmação; o CLI tem `bundle list`, `bundle show` e
+  `bundle install --exclude`, a API tem `GET /api/v1/bundles` e o MCP as
+  tools `bundles` e `bundle_install`. Windows e WSL não têm pacotes.
 
 ## Regra de paridade entre TUI e web
 

@@ -49,6 +49,7 @@ import { securityCommand } from "../../commands/security.ts";
 import { autoCommand } from "../../commands/auto.ts";
 import { checkCommand } from "../../commands/check.ts";
 import { inventoryCommands } from "../../commands/inventory.ts";
+import { bundleCommand } from "../../commands/bundle.ts";
 import { shellCommand } from "../../commands/shell.ts";
 import { swarmCommand } from "../../commands/swarm.ts";
 import { migrateCommand } from "../../commands/migrate.ts";
@@ -94,6 +95,8 @@ function editionCommands(): Command[] {
     editionCommand, createTuiCommand(id), systemCommand, id === "remote" ? remoteInitCommand : initCommand, autoCommand,
     ...(has("tailscale-serve") ? [remoteTailscaleCommand] : []),
     ...(catalog ? catalogCommands(inventoryCommands()) : inventoryCommands()), checkCommand,
+    // Spec 0051: install bundles where the inventory installs (not Windows nor WSL).
+    ...[bundleCommand(id)].filter((cmd): cmd is Command => Boolean(cmd)),
     ...(has("shell") ? [shellCommand] : []),
     ...(has("migrate") ? [migrateCommand] : []),
     upgradeCommand, catalogSkills ? ecosystemSkillCommand : skillCommand, reportCommand, selfCommand, sshCommand,

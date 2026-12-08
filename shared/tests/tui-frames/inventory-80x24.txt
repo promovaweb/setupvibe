@@ -19,4 +19,4 @@
  │  U Update   r Remove   Enter Details       Site        https://nodejs.org/ │
  ╰────────────────────────────────────────────────────────────────────────────╯
   ● 0 installed    ↑ 1 outdated    ○ 78 available    ◐ 0 from another manager
-  c  categories   f  tools   j/k  item   e  explain  │   ?  help   q  quit
+  v  bundles   c  categories   f  tools   j/k  item  │   ?  help   q  quit

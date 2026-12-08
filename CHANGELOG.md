@@ -4,6 +4,24 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.73] - 2026-12-08
+
+### Adicionado
+
+Pacotes de instalação no Inventário: grupos de ferramentas que se instalam juntos (spec 0051), nas edições Linux, Remote, macOS, Omarchy e Server.
+
+- **Treze pacotes:** Base, Laravel, Node e JavaScript, Python, Go, Rust, Ruby e Rails, IA, Docker e DevOps, Rede, Segurança, Documentos e Ecossistema Promovaweb. Cada edição mostra só os pacotes e os itens que ela tem.
+- **Web:** o Inventário abre na aba **Pacotes**, em bento. Cada pacote mostra ícone, descrição, estado e quantos itens já estão instalados; o pacote com itens faltando ganha célula maior com a lista do que falta. O detalhe do pacote abre ao lado, em `?bundle=<id>`, com um toggle por item e os botões "Instalar o que falta" e "Atualizar".
+- **CLI:** `bundle list`, `bundle show <id>` e `bundle install <id>`, com `--exclude` para tirar itens, `--dry-run` e `--json`. Pacote completo sai com 0 sem instalar nada.
+- **TUI:** o módulo Inventário abre na visão Pacotes, com cartões e medidor. A tecla `v` alterna com a lista de ferramentas.
+- **API e MCP:** rotas `GET /api/v1/bundles` e `/bundles/:id`, operação `bundle install` e tools `bundles` e `bundle_install`.
+
+A instalação de um pacote roda o `install` da própria edição: valem as mesmas regras, confirmações e exit codes de instalar os itens um a um.
+
+### Alterado
+
+- **Endereço do Inventário na web:** `/inventory` sem parâmetros abre a aba Pacotes. A lista completa passa a `/inventory?status=all`. Os endereços com `?item=` e `?category=` continuam abrindo a lista.
+
 ## [v2.0.0-dev.72] - 2026-12-08
 
 ### Adicionado

@@ -92,6 +92,8 @@ const SUMMARIES: Record<string, string> = {
   "GET /api/v1/system": "Read system facts and the update state",
   "GET /api/v1/modules": "List the modules of this edition",
   "GET /api/v1/inventory": "Read the inventory with status and versions",
+  "GET /api/v1/bundles": "List the install bundles with their state",
+  "GET /api/v1/bundles/{id}": "Read one install bundle with its items",
   "GET /api/v1/doctor": "Read the findings of the Doctor",
   "GET /api/v1/tailscale": "Read the local Tailscale client",
   "GET /api/v1/tailscale/netcheck": "Run the Tailscale network check",

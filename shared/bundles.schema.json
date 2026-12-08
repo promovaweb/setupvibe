@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://setupvibe.dev/schema/bundles-1.json",
+  "title": "SetupVibe install bundles",
+  "description": "Install bundles of the Inventory (spec 0051): named, ordered groups of existing inventory items, such as Base, Laravel or AI. A bundle installs nothing by itself: installing it installs its missing items through the inventory installer. In each edition a bundle shows only the items that edition has, and a bundle with no item in an edition is left out there.",
+  "type": "object",
+  "required": ["schemaVersion", "bundles"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "bundles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/bundle" }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["pt-BR", "en"],
+      "additionalProperties": false,
+      "properties": {
+        "pt-BR": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      }
+    },
+    "bundle": {
+      "type": "object",
+      "required": ["id", "name", "description", "icon", "editions", "items"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$", "description": "Unique id, used by bundle show and bundle install." },
+        "name": { "$ref": "#/$defs/localized" },
+        "description": { "$ref": "#/$defs/localized", "description": "One or two sentences on what the bundle prepares." },
+        "icon": {
+          "enum": ["terminal", "php", "node", "python", "go", "rust", "ruby", "ai", "docker", "network", "security", "documents", "promovaweb"],
+          "description": "Icon key, drawn by the TUI (Nerd Font or plain symbol) and the web (lucide)."
+        },
+        "editions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["linux", "remote", "macos", "omarchy", "server"] },
+          "description": "Editions where the bundle is offered. Each must have at least one of its items."
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "description": "Inventory item ids, in display and install order. An item may belong to more than one bundle."
+        }
+      }
+    }
+  }
+}

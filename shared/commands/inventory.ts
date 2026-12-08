@@ -317,10 +317,10 @@ const updateCommand: Command = {
 };
 
 /** Installs explicit items after the usual checks; used by config import. */
-export async function installItemsFor(ctx: Context, ids: string[]): Promise<Result> {
+export async function installItemsFor(ctx: Context, ids: string[], force = false): Promise<Result> {
   const m = machine(true);
   if (isResult(m)) return m;
-  return installItems(ctx, m, ids, false);
+  return installItems(ctx, m, ids, force);
 }
 
 /** O mise global da Omarchy pertence à distribuição. */

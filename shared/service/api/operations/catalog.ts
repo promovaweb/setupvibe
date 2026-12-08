@@ -54,6 +54,7 @@ export const MACHINE_COMMANDS: readonly CatalogEntry[] = Object.freeze([
   { path: ["install"], tui: ["inventory"] },
   { path: ["remove"], fixed: ["--yes"], tui: ["inventory"] },
   { path: ["update"] },
+  { path: ["bundle", "install"], tui: ["inventory"] },
   { path: ["check"], readOnly: true },
   { path: ["doctor"], tui: ["doctor"] },
   { path: ["init"] },

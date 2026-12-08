@@ -87,6 +87,14 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "install",
     },
     {
+      "description": "Install bundles of this edition with installed/total and state; with id, one bundle with its items.",
+      "name": "bundles",
+    },
+    {
+      "description": "Installs the missing items of a bundle; a dry run unless dry_run is false.",
+      "name": "bundle_install",
+    },
+    {
       "description": "Removes inventory items; needs confirm: true unless it is a dry run.",
       "name": "remove",
     },

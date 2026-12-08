@@ -57,6 +57,8 @@ visible:
 | `system` | OS, version, architecture, WSL, headless, public IP and variant | no |
 | `list` | inventory items with their status on this system | no |
 | `check` | installed items against the pinned versions | no |
+| `bundles` | install bundles with installed/total and the state | no |
+| `bundle_install` | installs what a bundle is missing | only with `dry_run: false` |
 | `install` | installs items and dependencies | only with `dry_run: false` |
 | `update` | updates items whose pinned version changed | only with `dry_run: false` |
 | `remove` | removes items from the user space | only with `dry_run: false` and `confirm: true` |
@@ -298,6 +300,58 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Find a wrong version:** `check { "items": ["node", "uv"] }` returns `status: "fail"` on the item off its version.
 - **Explain the failure:** `check { "items": ["docker"] }` returns `output` and `expected` to show the person what differs.
 - **Before updating:** `check { "items": ["node", "docker"] }` confirms what is off before `update`.
+
+### Tool `bundles`
+
+**Purpose.** Lists the install bundles of the edition (base, laravel, ai and others) with installed/total and the state; with `id`, returns one bundle with its items in order and the status of each one. Runs `{{bin}} bundle list` or `{{bin}} bundle show <id>`.
+
+**Input.**
+
+- `id`: string; required: no; default: none. Bundle id, such as `laravel`; every bundle when left out.
+
+Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
+
+**Output.** Without `id`, an envelope with `data.bundles`: `id`, `name`, `description`, `icon`, `total`, `done`, `missing`, `outdated`, `failed` and `state` (`complete`, `partial`, `missing`, `attention` or `unavailable`). With `id`, `data.bundle` has the same fields and `items`.
+
+**Effects and permissions.** Read-only. Reads the inventory and the selection; no sudo.
+
+**Refusals and limits.** An unknown bundle returns exit code 6 (`NOT_FOUND`) with `data.accepted`. An unsupported system returns 11. Windows and WSL have no bundles and do not register the tool.
+
+**Examples.**
+
+- **See every bundle:** `bundles {}` returns the bundles of the edition with their progress.
+- **Open a bundle:** `bundles { "id": "laravel" }` returns the Laravel items with their status.
+- **Find what is missing:** `bundles {}` and the `missing` field of each bundle show what to install.
+- **Wrong bundle:** `bundles { "id": "java" }` returns exit 6 with the accepted ids in `data.accepted`.
+- **Before installing:** `bundles { "id": "ai" }` shows the items so the person picks what to leave out before `bundle_install`.
+
+### Tool `bundle_install`
+
+**Purpose.** Installs the items of a bundle that are still missing, through the inventory `install`, with a plan by default. Runs `{{bin}} bundle install <id>`.
+
+**Input.**
+
+- `id`: string; required: yes; default: none. Bundle id, as `bundle list` shows it.
+- `exclude`: array of string; required: no; default: none. Items of the bundle to leave out; becomes `--exclude a,b`.
+- `dry_run`: boolean; required: no; default: `true`. `true` returns the plan; `false` installs.
+- `force`: boolean; required: no; default: `false`. `true` reinstalls items that already pass their check.
+- `confirm_security`: boolean; required: no; default: none. The person approved the firewall and SSH changes of the Security bundle; passes `--confirm-security`.
+
+Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
+
+**Output.** The `install` envelope (`data.dryRun` and `data.steps` in the plan; `data.results` and `data.log` in the run) with `data.bundle`: `id`, `name`, `targets`, `excluded` and `state`. A complete bundle returns `steps: []` and exit 0.
+
+**Effects and permissions.** With `dry_run: true`, nothing changes. With `false`, it installs each item by its method, may use `sudo` and the network, writes the log and updates `selection.json`.
+
+**Refusals and limits.** Without `init` it returns 3 (`CONFIG`). An `exclude` item outside the bundle returns 2 (`USAGE`); an unknown bundle, 6 (`NOT_FOUND`); a partial failure, 10; an unsupported system, 11; `sudo` with a password, 13. All mark `isError`. Outdated items are left to `update`.
+
+**Examples.**
+
+- **Plan:** `bundle_install { "id": "laravel" }` returns the plan of what is missing, without installing.
+- **Install:** `bundle_install { "id": "laravel", "dry_run": false }` installs and returns `results`.
+- **Leave items out:** `bundle_install { "id": "ai", "exclude": ["kimi", "hermes"] }` plans the bundle without two items.
+- **Reinstall:** `bundle_install { "id": "base", "dry_run": false, "force": true }` redoes the bundle even with the check passing.
+- **Complete bundle:** `bundle_install { "id": "python" }` on a complete bundle returns `steps: []` and nothing to install.
 
 ### Tool `install`
 

@@ -2076,6 +2076,302 @@ items not installable on the system are left out.
 {{bin}} check node || echo "run: {{bin}} install node"
 ```
 
+### `bundle`
+
+Groups the install bundles: named groups of inventory items, such as `base`,
+`laravel` or `ai`, that install together. `list` shows the bundles of the
+edition, `show` shows the items of one bundle and `install` installs what
+is missing.
+
+#### Syntax
+
+```bash
+{{bin}} bundle <list|show|install> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+Without a subcommand, the help exits with code 2. With `--json`, the help is in `data.help`.
+
+#### Output
+
+Depends on the subcommand. See the `bundle list`, `bundle show` and
+`bundle install` sections.
+
+#### Persistent effects
+
+Only `bundle install` changes the machine, through the same path as `install`.
+
+#### Permissions
+
+Those of `install` when it installs; none to read.
+
+#### Refusals and exit codes
+
+Invalid subcommand: `USAGE` (2). Unsupported system: `UNSUPPORTED_SYSTEM` (11).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The bundles come from the catalog embedded in the binary. Each
+edition shows only the bundles and items it installs; Windows and WSL have no
+bundles.
+
+#### Examples
+
+```bash
+{{bin}} bundle list   # show the bundles and the progress of each one
+```
+
+```bash
+{{bin}} bundle show laravel   # list the items of the Laravel bundle
+```
+
+```bash
+{{bin}} bundle install laravel --dry-run   # show the plan of what is missing
+```
+
+```bash
+{{bin}} bundle install ai --exclude kimi,hermes   # install the AI bundle without two items
+```
+
+```bash
+{{bin}} bundle list --json | jq -r '.data.bundles[] | select(.state!="complete") | .id'   # incomplete bundles
+```
+
+### `bundle list`
+
+Shows the install bundles of the edition with the progress of each one.
+
+#### Syntax
+
+```bash
+{{bin}} bundle list [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Text: one line per bundle, with the state symbol, the id, the name, the
+installed/total count, the state word and what is missing. `data.bundles`
+has, per bundle, `id`, `name`, `description`, `icon`, `total`,
+`done`, `missing`, `outdated`, `failed` and `state` (`complete`,
+`partial`, `missing`, `attention` or `unavailable`).
+
+#### Persistent effects
+
+None. Reads the inventory and the selection.
+
+#### Permissions
+
+None.
+
+#### Refusals and exit codes
+
+Unsupported system: `UNSUPPORTED_SYSTEM` (11).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The count follows the inventory: items from another manager or from the
+system count as installed; items the edition does not install on this system
+stay out of the total.
+
+#### Examples
+
+```bash
+{{bin}} bundle list   # show every bundle of the edition
+```
+
+```bash
+{{bin}} bundle list --json   # deliver the bundles as JSON
+```
+
+```bash
+{{bin}} bundle list --json | jq '.data.bundles[] | {id, done, total}'   # only the progress
+```
+
+```bash
+{{bin}} bundle list --json | jq -r '.data.bundles[] | select(.state=="attention") | .id'   # bundles to fix
+```
+
+```bash
+{{bin}} bundle list | grep -v "✓"   # hide the complete bundles
+```
+
+### `bundle show`
+
+Shows the items of one bundle, in the order of the bundle, with the status of each one.
+
+#### Syntax
+
+```bash
+{{bin}} bundle show <id> [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | – | yes | R, M, O, L, S | Bundle id, as `bundle list` shows it. |
+
+##### Options
+
+None.
+
+#### Output
+
+Text: the name, the count and the state, the description and one line per
+item with its status and pinned version. `data.bundle` has the fields of
+`bundle list` and `items`, with `id`, `name`, `status`, `version`,
+`installed` and `method`.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None.
+
+#### Refusals and exit codes
+
+Bundle unknown in this edition: `NOT_FOUND` (6), with the accepted bundles in
+`data.accepted`. Unsupported system: `UNSUPPORTED_SYSTEM` (11).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Shows only the items the edition installs on this system.
+
+#### Examples
+
+```bash
+{{bin}} bundle show laravel   # items of the Laravel bundle
+```
+
+```bash
+{{bin}} bundle show ai --json   # the AI bundle as JSON
+```
+
+```bash
+{{bin}} bundle show base --json | jq -r '.data.bundle.missing[]'   # what the base is missing
+```
+
+```bash
+{{bin}} bundle show devops --json | jq '.data.bundle.items[] | {id, status}'   # status per item
+```
+
+```bash
+{{bin}} bundle show documents   # document conversion items
+```
+
+### `bundle install`
+
+Installs the items of a bundle that are still missing, through the inventory `install`.
+
+#### Syntax
+
+```bash
+{{bin}} bundle install <id> [--exclude <items>] [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | – | yes | R, M, O, L, S | Bundle id, as `bundle list` shows it. |
+
+##### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--exclude` `<items>` | – | text (comma separated) | – | no | R, M, O, L, S | Items of the bundle to leave out. |
+| `--force` | – | flag | `false` | no | R, M, O, L, S | Reinstall items that already pass their check. |
+| `--dry-run` | – | flag | `false` | no | R, M, O, L, S | Show the plan before running. |
+| `--confirm-security` | – | flag | `false` | no | R, M, O, L, S | Confirm the firewall and SSH changes of the Security bundle. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | no | R, M, O, L, S | Show the full output of the steps. |
+| `--cache-dir` `<dir>` | – | text | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | no | R, M, O, L, S | Reuse downloads from this directory. |
+| `--ca-file` `<file>` | – | text | `SETUPVIBE_CA_FILE` / `network.caFile` | no | R, M, O, L, S | Load this PEM file of extra certificates. |
+
+#### Output
+
+The same as `install`, with `data.bundle`: `id`, `name`, `targets` (the
+items sent to install), `excluded` and `state`. A complete bundle answers
+`✓ <name> is complete: nothing to install.` and exits with 0.
+
+#### Persistent effects
+
+Those of `install`: installs each item by its method and updates
+`selection.json`.
+
+#### Permissions
+
+Those of `install`: sudo when the method needs it and the confirmation of the
+security module. Needs a finished init.
+
+#### Refusals and exit codes
+
+No init: `CONFIG` (3). An `--exclude` item outside the bundle: `USAGE` (2).
+Unknown bundle: `NOT_FOUND` (6). Failed step or check: `PARTIAL` (10).
+Unsupported system: `UNSUPPORTED_SYSTEM` (11). Sudo with a password:
+`SUDO_PASSWORD` (13). Refused confirmation or Ctrl+C: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Only the missing items go to install; installed and outdated items are left
+to `update`. The dependencies of an item come in even when another item was
+left out with `--exclude`. It does not collide with `omarchy-pack`, which
+installs the Omarchy packages.
+
+#### Examples
+
+```bash
+{{bin}} bundle install laravel   # install what the Laravel bundle is missing
+```
+
+```bash
+{{bin}} bundle install go --dry-run   # show the plan without installing
+```
+
+```bash
+{{bin}} bundle install ai --exclude kimi,hermes   # leave two items of the bundle out
+```
+
+```bash
+{{bin}} bundle install base --force   # reinstall the whole base bundle
+```
+
+```bash
+{{bin}} bundle install devops --dry-run --json | jq '.data.bundle.targets'   # the items that would go in
+```
+
 ### `shell`
 
 Manage the shell configuration written by SetupVibe.

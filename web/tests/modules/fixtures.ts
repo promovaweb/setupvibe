@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { BundleItem, BundlesData, AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 
 export const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq2n1Xb0pY3rT5uV7wX9zA1bC3dE5fG7hI9jK1lM3nO ana@notebook";
 
@@ -37,6 +37,21 @@ export function inventory(): InventoryData {
         counts: { installed: 0, outdated: 1, failed: 0, available: 0, other: 0, markable: 1 },
         items: [item("node", "outdated", "24.1.0", "22.9.0", { method: "mise node" })],
       },
+    ],
+  };
+}
+
+const bundleItem = (id: string, status: string, version: string, installed?: string): BundleItem => ({ id, name: id[0]!.toUpperCase() + id.slice(1), status, version, method: "mise", counted: true, ...(installed ? { installed } : {}) });
+
+/** Four bundles in the four states the bento draws (spec 0051): complete, partial, missing and attention. */
+export function bundles(): BundlesData {
+  return {
+    system: "debian",
+    bundles: [
+      { id: "base", name: { en: "Base", "pt-BR": "Base" }, description: { en: "Terminal essentials for every machine.", "pt-BR": "O essencial do terminal para toda máquina." }, icon: "terminal", items: [bundleItem("zsh", "installed", "5.9", "5.9"), bundleItem("tmux", "installed", "3.5", "3.5"), bundleItem("jq", "installed", "1.7.1", "1.7.1")], total: 3, done: 3, missing: [], outdated: [], failed: [], state: "complete" },
+      { id: "laravel", name: { en: "Laravel", "pt-BR": "Laravel" }, description: { en: "PHP, Composer and the Laravel installer.", "pt-BR": "PHP, Composer e o instalador do Laravel." }, icon: "php", items: [bundleItem("php", "installed", "8.4.1", "8.4.1"), bundleItem("composer", "available", "2.8.4"), bundleItem("laravel-installer", "available", "5.11.0"), bundleItem("pnpm", "available", "10.0.0")], total: 4, done: 1, missing: ["composer", "laravel-installer", "pnpm"], outdated: [], failed: [], state: "partial" },
+      { id: "go", name: { en: "Go", "pt-BR": "Go" }, description: { en: "The Go toolchain, pinned by mise.", "pt-BR": "O toolchain do Go, fixado pelo mise." }, icon: "go", items: [bundleItem("go", "available", "1.24.0")], total: 1, done: 0, missing: ["go"], outdated: [], failed: [], state: "missing" },
+      { id: "javascript", name: { en: "Node and JavaScript", "pt-BR": "Node e JavaScript" }, description: { en: "Node.js, Bun and the package managers.", "pt-BR": "Node.js, Bun e os gerenciadores de pacotes." }, icon: "node", items: [bundleItem("node", "outdated", "24.1.0", "22.9.0"), bundleItem("bun", "installed", "1.4.5", "1.4.5")], total: 2, done: 1, missing: [], outdated: ["node"], failed: [], state: "attention" },
     ],
   };
 }

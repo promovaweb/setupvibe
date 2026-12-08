@@ -570,6 +570,8 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/modules` | sessão ou chave | os módulos da TUI da edição, em ordem, cada um com a rota de leitura e `access`: `session-or-key` quando a chave lê a rota, `session` quando só a sessão da web lê (o módulo Serviço) |
 | `GET /api/v1/overview` | sessão ou chave | o resumo de cada módulo e o próximo passo, como no Início da TUI |
 | `GET /api/v1/inventory` | sessão ou chave | categorias e itens com status e versões |
+| `GET /api/v1/bundles` | sessão ou chave | os pacotes de instalação da edição com instalados/total, estado e o que falta (404 em Windows e WSL) |
+| `GET /api/v1/bundles/:id` | sessão ou chave | um pacote com os itens na ordem e o status de cada um; id desconhecido devolve 404 |
 | `GET /api/v1/doctor` | sessão ou chave | os achados do Doctor |
 | `GET /api/v1/migration` | sessão ou chave | o que o SetupVibe 1 deixou e se a migração é possível (`available`, `reason`), a leitura da página `/migrate` e da tool `migration_status` |
 | `GET /api/v1/tailscale` | sessão ou chave | cliente local do Tailscale: esta máquina, tailnet, pares, serve, `services` publicados e `funnel` |

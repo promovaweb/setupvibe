@@ -7,6 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import type {
+  BundlesData,
   AccountDetails,
   CliEnvelope,
   DockerContainer,
@@ -100,6 +101,8 @@ export interface World {
   history: HistoryPoint[];
   overview?: Overview;
   inventory?: InventoryData;
+  /** Install bundles (spec 0051); without them the route answers 404, as on Windows and WSL. */
+  bundles?: BundlesData;
   users?: UsersData;
   accountDetails?: Record<string, AccountDetails>;
   doctor?: DoctorData;
@@ -294,6 +297,8 @@ function answer(w: World, call: Call): Response {
       return w.overview ? ok(w.overview) : fail(503, "no_reading");
     case "GET /api/v1/inventory":
       return w.inventory ? ok(w.inventory) : fail(500, "generic_error");
+    case "GET /api/v1/bundles":
+      return w.bundles ? ok(w.bundles) : fail(404, "not_found");
     case "GET /api/v1/users":
       return w.users ? ok(w.users) : fail(500, "generic_error");
     case "GET /api/v1/migration":

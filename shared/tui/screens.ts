@@ -35,6 +35,7 @@ import { machineFindings } from "../commands/maintenance.ts";
 import { hasText, tr, tuiLanguage, type TextKey, findingFix, findingText } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import { accountPanel } from "./accounts.ts";
+import { createBundlesView, editionHasBundles, type BundlesView } from "./bundles.ts";
 import { codeChunks, meter, tint } from "./style.ts";
 import {
   currentGroups,
@@ -287,6 +288,22 @@ export const inventoryScreen: Screen = (() => {
   let scrollItem = (_delta: number) => {};
   /** Redraws the key bar when the item screen opens or closes; set by mount. */
   let keysChanged = () => {};
+  /** Bundles view (spec 0051): the first view where the edition offers bundles; v switches to the tools and back. */
+  let bundles: BundlesView | undefined;
+  let mode: "bundles" | "tools" = "tools";
+  let showMode = () => {};
+  const switchMode = (next: "bundles" | "tools") => {
+    mode = next;
+    showMode();
+    if (next === "bundles" && bundles) {
+      bundles.load();
+      bundles.refresh();
+    } else {
+      load();
+      refresh();
+    }
+    keysChanged();
+  };
   /** Rows of a category that pass the filter. */
   const shown = (c: InventoryCategory | undefined): InventoryRow[] => (c ? c.rows.filter((r) => passesFilter(r, filter)) : []);
 
@@ -379,6 +396,8 @@ export const inventoryScreen: Screen = (() => {
     },
     description: "What SetupVibe installs on this machine, at pinned versions: e explains the statuses",
     get keys() {
+      // The guard on the edition keeps a view mounted by another edition in the same process out of these keys.
+      if (mode === "bundles" && bundles && editionHasBundles()) return bundles.keys;
       // On the item screen the bar leads back to the list and keeps the actions of the item.
       if (itemOpen) {
         const r = shown(categories[cat])[row];
@@ -386,6 +405,7 @@ export const inventoryScreen: Screen = (() => {
         return [{ key: "esc", action: tr("key.backToList"), press: "escape" }, { key: "j/k", action: tr("key.scroll"), press: "j" }, ...verbs.map((verb) => ({ key: VERB_KEY[verb], action: tr(`key.${verb}` as TextKey), press: VERB_KEY[verb] }))];
       }
       return [
+        ...(bundles && editionHasBundles() ? [{ key: "v", action: tr("bundle.bundles"), press: "v" }] : []),
         { key: "c", action: tr("inv.categories").toLowerCase(), press: "c" },
         { key: "f", action: tr("inv.tools").toLowerCase(), press: "f" },
         { key: "j/k", action: tr("key.item"), press: "j" },
@@ -702,13 +722,38 @@ ${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText
         }
       };
       refresh();
-      return root;
+      // Spec 0051: the Bundles view sits beside the tools; one of the two shows.
+      const host = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1 });
+      bundles = editionHasBundles() ? createBundlesView(renderer, theme, () => switchMode("tools"), () => keysChanged()) : undefined;
+      mode = bundles ? "bundles" : "tools";
+      if (bundles) host.add(bundles.root);
+      host.add(root);
+      showMode = () => {
+        if (bundles) bundles.root.visible = mode === "bundles";
+        root.visible = mode === "tools";
+      };
+      showMode();
+      bundles?.refresh();
+      return host;
     },
     onEnter: () => {
       load();
       refresh();
+      bundles?.load();
+      bundles?.refresh();
     },
     onKey: (name) => {
+      if (mode === "bundles" && bundles) {
+        if (name === "v" && !bundles.open) {
+          switchMode("tools");
+          return true;
+        }
+        return bundles.onKey(name);
+      }
+      if (name === "v" && bundles && !itemOpen) {
+        switchMode("bundles");
+        return true;
+      }
       const c = categories[cat];
       // A finished run stays on screen until the next key.
       if (progress && progress.done !== undefined) progress = undefined;

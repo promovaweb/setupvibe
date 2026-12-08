@@ -56,6 +56,8 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `system` | SO, versão, arquitetura, WSL, headless, IP público e variação | não |
 | `list` | itens do inventário com o status neste sistema | não |
 | `check` | itens instalados contra as versões fixadas | não |
+| `bundles` | pacotes de instalação com instalados/total e o estado | não |
+| `bundle_install` | instala o que falta de um pacote | só com `dry_run: false` |
 | `install` | instala itens e dependências | só com `dry_run: false` |
 | `update` | atualiza itens cuja versão fixada mudou | só com `dry_run: false` |
 | `remove` | remove itens do espaço do usuário | só com `dry_run: false` e `confirm: true` |
@@ -297,6 +299,58 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Achar versão errada:** `check { "items": ["node", "uv"] }` devolve `status: "fail"` no item fora da versão.
 - **Explicar a falha:** `check { "items": ["docker"] }` devolve `output` e `expected` para mostrar à pessoa o que difere.
 - **Antes de atualizar:** `check { "items": ["node", "docker"] }` confirma o que está fora antes de `update`.
+
+### Tool `bundles`
+
+**Finalidade.** Lista os pacotes de instalação da edição (base, laravel, ai e outros) com instalados/total e o estado; com `id`, devolve um pacote com os itens na ordem e o status de cada um. Roda `{{bin}} bundle list` ou `{{bin}} bundle show <id>`.
+
+**Entrada.**
+
+- `id`: string; obrigatório: não; padrão: nenhum. Id do pacote, como `laravel`; sem ele, todos os pacotes.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Sem `id`, envelope com `data.bundles`: `id`, `name`, `description`, `icon`, `total`, `done`, `missing`, `outdated`, `failed` e `state` (`complete`, `partial`, `missing`, `attention` ou `unavailable`). Com `id`, `data.bundle` traz os mesmos campos e `items`.
+
+**Efeitos e permissões.** Só leitura. Lê o inventário e a seleção; não exige sudo.
+
+**Recusas e limites.** Pacote desconhecido devolve exit code 6 (`NOT_FOUND`) com `data.accepted`. Sistema sem suporte devolve 11. Windows e WSL não têm pacotes e não registram a tool.
+
+**Exemplos.**
+
+- **Ver todos os pacotes:** `bundles {}` devolve os pacotes da edição com o progresso.
+- **Abrir um pacote:** `bundles { "id": "laravel" }` devolve os itens do Laravel com o status.
+- **Achar o que falta:** `bundles {}` e o campo `missing` de cada pacote mostram o que instalar.
+- **Pacote errado:** `bundles { "id": "java" }` devolve exit 6 com os ids aceitos em `data.accepted`.
+- **Antes de instalar:** `bundles { "id": "ai" }` mostra os itens para a pessoa escolher o que tirar antes de `bundle_install`.
+
+### Tool `bundle_install`
+
+**Finalidade.** Instala os itens de um pacote que ainda faltam, pelo `install` do inventário, com plano por padrão. Roda `{{bin}} bundle install <id>`.
+
+**Entrada.**
+
+- `id`: string; obrigatório: sim; padrão: nenhum. Id do pacote, como `bundle list` mostra.
+- `exclude`: array de string; obrigatório: não; padrão: nenhum. Itens do pacote que ficam de fora; vira `--exclude a,b`.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` instala.
+- `force`: boolean; obrigatório: não; padrão: `false`. `true` reinstala itens que já passam no check.
+- `confirm_security`: boolean; obrigatório: não; padrão: nenhum. A pessoa aprovou firewall e SSH do pacote Segurança; repassa `--confirm-security`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope de `install` (`data.dryRun` e `data.steps` no plano; `data.results` e `data.log` na execução) com `data.bundle`: `id`, `name`, `targets`, `excluded` e `state`. Pacote completo devolve `steps: []` e exit 0.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `false`, instala pelo método de cada item, pode usar `sudo` e rede, grava o log e atualiza `selection.json`.
+
+**Recusas e limites.** Sem `init` devolve 3 (`CONFIG`). Item de `exclude` fora do pacote devolve 2 (`USAGE`); pacote desconhecido, 6 (`NOT_FOUND`); falha parcial, 10; sistema sem suporte, 11; `sudo` com senha, 13. Todos marcam `isError`. Itens desatualizados ficam para `update`.
+
+**Exemplos.**
+
+- **Planejar:** `bundle_install { "id": "laravel" }` devolve o plano do que falta, sem instalar.
+- **Instalar:** `bundle_install { "id": "laravel", "dry_run": false }` instala e devolve `results`.
+- **Tirar itens:** `bundle_install { "id": "ai", "exclude": ["kimi", "hermes"] }` planeja o pacote sem dois itens.
+- **Reinstalar:** `bundle_install { "id": "base", "dry_run": false, "force": true }` refaz o pacote mesmo com o check passando.
+- **Pacote completo:** `bundle_install { "id": "python" }` num pacote completo devolve `steps: []` e nada a instalar.
 
 ### Tool `install`
 

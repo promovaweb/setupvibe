@@ -142,6 +142,9 @@ describe("screens", () => {
   test("inventory: opened with 1, categories, columns, marking and details; Esc goes back", async () => {
     setup.mockInput.pressKey("1");
     await setup.renderOnce();
+    // Spec 0051: the Inventory opens on the bundles; v shows the tools these tests read.
+    setup.mockInput.pressKey("v");
+    await setup.renderOnce();
     let frame = setup.captureCharFrame();
     expect(frame).toMatch(/›\s.*Inventory/);
     expect(frame).toContain("Categories");

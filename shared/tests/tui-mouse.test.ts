@@ -68,6 +68,11 @@ describe("mouse and language", () => {
     await setup.mockMouse.click(card.x + 2, card.y + 2);
     await setup.renderOnce();
     expect(setup.captureCharFrame()).toMatch(/›\s.*Inventário/);
+    // Spec 0051: the module opens on the bundles; the button v shows the tools, as the key does.
+    expect(setup.captureCharFrame()).toContain("Pacotes");
+    const tools = find(" v  ferramentas ");
+    await setup.mockMouse.click(tools.x + 2, tools.y);
+    await setup.renderOnce();
     expect(setup.captureCharFrame()).toContain("Categorias");
   });
 
@@ -104,6 +109,9 @@ describe("inventory panel keys", () => {
     process.env.SETUPVIBE_LANG = "en";
     setup = await createTestRenderer({ width: 140, height: 40 });
     closed = mountTui(setup.renderer, { initialTab: "inventory" });
+    await setup.renderOnce();
+    // Spec 0051: the Inventory opens on the bundles; v shows the tools these tests read.
+    setup.mockInput.pressKey("v");
     await setup.renderOnce();
   });
   afterAll(async () => {

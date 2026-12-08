@@ -68,6 +68,10 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`remove`](#remove) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`update`](#update) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`check`](#check) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`bundle`](#bundle) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`bundle list`](#bundle-list) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`bundle show`](#bundle-show) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`bundle install`](#bundle-install) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`shell`](#shell) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`shell apply`](#shell-apply) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`shell remove`](#shell-remove) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
@@ -634,6 +638,77 @@ Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`.
 
 ```bash
 setupvibe linux check
+```
+
+### `bundle`
+
+Gerencie os pacotes de instalação: grupos nomeados de itens do inventário que se instalam juntos (spec 0051).
+
+```bash
+setupvibe <edição> bundle <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+### `bundle list`
+
+Mostre os pacotes da edição com instalados/total, o estado e o que falta.
+
+```bash
+setupvibe <edição> bundle list [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `11`, `12`.
+
+### `bundle show`
+
+Mostre os itens de um pacote, na ordem, com o status de cada um.
+
+```bash
+setupvibe <edição> bundle show <id> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, M, O, L, S | Id do pacote, como `bundle list` mostra. |
+
+Códigos de saída `0`, `1`, `6`, `11`, `12`.
+
+### `bundle install`
+
+Instale o que falta de um pacote, pelo `install` do inventário, com plano e confirmação.
+
+```bash
+setupvibe <edição> bundle install <id> [--exclude <items>] [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, M, O, L, S | Id do pacote. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--exclude` | – | texto (vírgulas) | – | não | R, M, O, L, S | Itens do pacote que ficam de fora. |
+| `--force` | – | flag | `false` | não | R, M, O, L, S | Reinstala itens que já passaram na verificação. |
+| `--dry-run` | – | flag | `false` | não | R, M, O, L, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, O, L, S | Confirma firewall e SSH do pacote Segurança. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`, `13`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe linux bundle install laravel --exclude pnpm --dry-run
 ```
 
 ### `shell`

@@ -85,6 +85,11 @@ async function harness(options: { language: "pt-BR" | "en"; initialTab?: string;
   const setup = await createTestRenderer({ width: options.width ?? 140, height: options.height ?? 40 });
   const closed = mountTui(setup.renderer, { initialTab: options.initialTab });
   await setup.renderOnce();
+  // Spec 0051: the Inventory opens on the bundles; v shows the tools these tests read.
+  if (options.initialTab === "inventory") {
+    setup.mockInput.pressKey("v");
+    await setup.renderOnce();
+  }
   return {
     dir,
     setup,

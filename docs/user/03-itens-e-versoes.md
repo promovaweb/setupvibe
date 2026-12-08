@@ -80,6 +80,46 @@ reparar uma instalação quebrada sem mexer no resto da seleção:
 setupvibe remote install node --force
 ```
 
+## Pacotes de instalação
+
+Um pacote junta os itens de um assunto, como Laravel ou IA, para instalar tudo
+de uma vez. O Inventário da TUI e da web abre na visão Pacotes: cada pacote
+mostra quantos itens já estão na máquina, o estado (Completo, Parcial, Não
+instalado ou Requer atenção) e o que falta. Ao abrir um pacote, você tira os
+itens que não quer antes de instalar.
+
+![Aba Pacotes do Inventário na web, com um cartão por pacote](../images/web/inventario-pacotes.png)
+
+![Visão Pacotes do Inventário na TUI da edição Linux](../images/tui/linux-inventario-pacotes.png)
+
+```bash
+setupvibe linux bundle list                              # os pacotes e o progresso
+setupvibe linux bundle show laravel                      # os itens de um pacote
+setupvibe linux bundle install laravel --dry-run         # o plano do que falta
+setupvibe linux bundle install ai --exclude kimi,hermes  # instala sem dois itens
+```
+
+Cada edição mostra só os pacotes e os itens que ela instala. Windows e WSL não
+têm pacotes. Os itens desatualizados de um pacote ficam para `update`.
+
+| Id | Pacote | O que traz | Itens | Edições |
+| --- | --- | --- | --- | --- |
+| `base` | Base | O essencial do terminal: zsh com Oh My Zsh e plugins, Starship, tmux, busca e navegação rápidas, Neovim, lazygit, mise e as ferramentas de compilação. | 20 | R, M, O, L, S |
+| `laravel` | Laravel | PHP compilado pelo mise com as extensões do Laravel, Composer, o instalador do Laravel, Node.js e pnpm para o front com Vite. | 6 | R, M, O, L |
+| `javascript` | Node e JavaScript | Node.js LTS, Bun, pnpm e PM2 para rodar e manter aplicações JavaScript e TypeScript. | 4 | R, M, O, L, S |
+| `python` | Python | Python pelo mise e uv para criar ambientes, instalar pacotes e rodar ferramentas. | 2 | R, M, L, S |
+| `go` | Go | Go pelo mise, com as ferramentas de compilação para o cgo. | 2 | R, M, L |
+| `rust` | Rust | Rust pelo mise (rustc e cargo), com as ferramentas de compilação que o cargo usa para ligar binários. | 2 | R, M, L |
+| `ruby` | Ruby e Rails | Ruby pelo mise, Bundler e Rails. | 3 | R, M, O, L |
+| `ai` | IA | Agentes de código no terminal (Claude Code, Codex, OpenCode, Copilot, Kimi, Antigravity, Hermes), skills, Herdr, Agentlytics e o Spec Kit. | 11 | R, M, O, L, S |
+| `devops` | Docker e DevOps | Docker com lazydocker, ctop e Portainer, Ansible e o GitHub CLI. | 6 | R, M, O, L, S |
+| `network` | Rede | Tailscale, servidor SSH, mosh e as ferramentas de diagnóstico de rede (gping, bandwhich, trippy, rustscan). | 8 | R, M, O, L, S |
+| `security` | Segurança | Firewall UFW, fail2ban, atualizações automáticas de segurança e sincronia do relógio. | 4 | L, S |
+| `documents` | Documentos | Conversão e geração de documentos: Pandoc, WeasyPrint, Poppler, xmllint, fontconfig, Calibre, ImageMagick e o Chromium do Playwright. | 8 | R, M, O, L, S |
+| `promovaweb` | Ecossistema Promovaweb | Os CLIs da Promovaweb: Specsfy, ClickUpfy, Designfy, Discordfy, Inboundfy, PageSpeedfy, Astrofy, Ebookfy, MVPfy e Stacksfy. | 10 | R, M, O |
+
+As letras das edições: R (Remote), M (macOS), O (Omarchy), L (Linux) e S (Server).
+
 ## Remover
 
 `remove` tira o que foi instalado no espaço do usuário e atualiza a seleção.

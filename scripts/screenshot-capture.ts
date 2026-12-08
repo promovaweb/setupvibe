@@ -52,6 +52,7 @@ const { autoPlan } = await import("../shared/auto/plan.ts");
 const { resolveAnswers } = await import("../shared/auto/answers.ts");
 const { selectItems } = await import("../shared/auto/selection.ts");
 const { tr } = await import("../shared/tui/i18n.ts");
+const { editionHasBundles } = await import("../shared/tui/bundles.ts");
 const { createTestRenderer } = await import("@opentui/core/testing");
 
 const inventory = edition().inventory as Inventory;
@@ -135,7 +136,7 @@ function screenTitle(screen: string, state: string): string {
     progress: ["em andamento", "in progress"], result: ["resultado", "result"], empty: ["vazio", "empty"], error: ["erro", "error"],
     actions: ["ações", "actions"], details: ["ficha", "details"], create: ["criar", "create"], shell: ["shell", "shell"],
     security: ["segurança", "security"], marked: ["marcado", "marked"], narrow: ["80×24", "80×24"],
-    off: ["acesso desligado", "access off"],
+    off: ["acesso desligado", "access off"], bundles: ["pacotes", "bundles"],
   };
   const name = names[screen]?.[en ? 1 : 0] ?? screen;
   const extra = states[state]?.[en ? 1 : 0];
@@ -155,9 +156,14 @@ async function open(ui: Driver, screenId: string) {
   await ui.key(numberOf(screenId));
 }
 
-/** Inventory: categories, the status filter, marking, the help and the install flow with a fake subprocess. */
+/** Inventory: the bundles (spec 0051), categories, the status filter, marking, the help and the install flow with a fake subprocess. */
 async function inventoryFlow(ui: Driver) {
   await open(ui, "inventory");
+  // Where the edition has install bundles the Inventory opens on them; `v` goes to the categories and tools.
+  if (editionHasBundles()) {
+    ui.save("inventario-pacotes", "inventory", "bundles", lang === "en" ? "Bundles" : "Pacotes");
+    await ui.key("v");
+  }
   const categories = inventory.categories.filter(c => inventory.items.some(item => item.category === c.id));
   let index = 0;
   const go = async (name: string) => {

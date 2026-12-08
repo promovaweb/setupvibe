@@ -68,6 +68,9 @@ async function harness(): Promise<{ setup: TestRendererSetup; frame: () => strin
   writeFileSync(join(dir, "selection.json"), JSON.stringify({ schemaVersion: 1, items: [{ id: "node", version: "1.0.0", status: "ok" }, { id: "python", version: version("python"), status: "ok" }] }));
   const setup = await createTestRenderer({ width: 200, height: 44 });
   const closed = mountTui(setup.renderer, { initialTab: "inventory" });
+  // Spec 0051: the Inventory opens on the bundles; v shows the tools these tests read.
+  await setup.renderOnce();
+  setup.mockInput.pressKey("v");
   cleanup.push(async () => {
     setup.renderer.destroy();
     await closed.catch(() => undefined);

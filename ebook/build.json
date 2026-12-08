@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "version": "2.0.0-dev.72",
-  "edition": "v2.0.0-dev.72",
+  "version": "2.0.0-dev.73",
+  "edition": "v2.0.0-dev.73",
   "design_system": "1.0.0",
-  "generated_at": "2026-12-08T14:17:05Z",
-  "source_sha256": "1ced982c8d5946774b8b76d034d3aba27f5737aadb082d660ee53e4f0bff720e",
+  "generated_at": "2026-12-08T15:43:50Z",
+  "source_sha256": "3fd7465bc314e8e50d741c1816faf6217fa1a86fbd018568ee10814b11c9a7f3",
   "sources": [
     ".ebook/assets/logo.png",
     ".ebook/build-ebook.mjs",
@@ -27,6 +27,7 @@
     "docs/images/tui/linux-inicio.png",
     "docs/images/tui/linux-inventario-categorias.png",
     "docs/images/tui/linux-inventario-filtro.png",
+    "docs/images/tui/linux-inventario-pacotes.png",
     "docs/images/tui/linux-inventario.png",
     "docs/images/tui/linux-logs.png",
     "docs/images/tui/linux-maquina.png",
@@ -62,6 +63,7 @@
     "docs/images/web/dashboard.png",
     "docs/images/web/entrada.png",
     "docs/images/web/inventario-item.png",
+    "docs/images/web/inventario-pacotes.png",
     "docs/images/web/inventario.png",
     "docs/images/web/migracao.png",
     "docs/images/web/primeira-execucao.png",
@@ -92,12 +94,12 @@
   ],
   "artifacts": {
     "pdf": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.72.pdf",
-      "sha256": "db090f36523578d340191235ee07980be1f843f173c8db16fe3b7557369de49b"
+      "file": "SetupVibe-Guia-v2.0.0-dev.73.pdf",
+      "sha256": "633683597b957c4e16483e5c42ca33f2ec9baf051e2e44280fb5699e6aa18f47"
     },
     "epub": {
-      "file": "SetupVibe-Guia-v2.0.0-dev.72.epub",
-      "sha256": "f2480f3f1e6b282a293023ef35dfb3f216a4b6c07bcbe6ddbc8c1850eeef4f3c"
+      "file": "SetupVibe-Guia-v2.0.0-dev.73.epub",
+      "sha256": "375084e1bd567850ce399840d62bca273d5c4f7a560aa3b1195f952e13833614"
     }
   }
 }

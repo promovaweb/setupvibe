@@ -1,0 +1,22 @@
+    Back     Inventory   What SetupVibe installs on this machine, at pinned v
+ ╭─ v ·   Bundles · 12 ──────────────────────────────────────────────────────╮
+ │ ━━━━━━━━━━━━━━━━━━━━━━━━  0 of 12 bundles complete                         │
+ │ ╭─   Base ────────────────────────╮ ╭─   Laravel ─────────────────────╮█ │
+ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/17  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/6  │█ │
+ │ │ ○ Not installed  Missing: zsh, … │ │ ○ Not installed  Missing: php-b… │█ │
+ │ ╰──────────────────────────────────╯ ╰──────────────────────────────────╯█ │
+ │ ╭─   Node and JavaScript ─────────╮ ╭─   Python ──────────────────────╮█ │
+ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/4  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/2  │  │
+ │ │ ○ Not installed  Missing: node,… │ │ ○ Not installed  Missing: pytho… │  │
+ │ ╰──────────────────────────────────╯ ╰──────────────────────────────────╯  │
+ │ ╭─   Go ──────────────────────────╮ ╭─   Rust ────────────────────────╮  │
+ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/1  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/1  │  │
+ │ │ ○ Not installed  Missing: go     │ │ ○ Not installed  Missing: rust   │  │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ ╭─   Base ──────────────────────────────────────────────────────────────────╮
+ │ ○ Not installed  Missing: zsh, oh-my-zsh, zsh-autosuggestions, zsh-syntax- │
+ │ highlighting, starship, tmux, tpm, bat, eza, zoxide, fzf, ripgrep, fd, jq, │
+ │  i  install missing    Enter  open    v  tools                             │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+  ● 0 of 12 bundles complete
+  v  tools   ←→  move   enter  open  │   esc  home   ?  help   q  quit

@@ -47,6 +47,8 @@ describe("TUI features", () => {
     closed = mountTui(setup.renderer, {});
     await setup.renderOnce();
     await press("1");
+    // Spec 0051: the Inventory opens on the bundles; v shows the tools these tests read.
+    await press("v");
     await press("l");
   });
 

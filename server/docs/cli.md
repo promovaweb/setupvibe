@@ -1000,6 +1000,300 @@ sistema não entram na verificação.
 {{bin}} check node || echo "run: {{bin}} install node"   # trata a falha em um script
 ```
 
+### `{{bin}} bundle`
+
+Agrupa os pacotes de instalação: grupos nomeados de itens do inventário, como
+`base`, `laravel` ou `ai`, que se instalam juntos. `list` mostra os
+pacotes da edição, `show` mostra os itens de um pacote e `install` instala
+o que falta.
+
+#### Sintaxe
+
+```bash
+{{bin}} bundle <list|show|install> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
+
+#### Saída
+
+Depende do subcommand. Consulte as seções `bundle list`, `bundle show` e
+`bundle install`.
+
+#### Efeitos persistentes
+
+Só `bundle install` muda a máquina, pelo mesmo caminho de `install`.
+
+#### Permissões
+
+As de `install` quando instala; nenhuma para ler.
+
+#### Recusas e exit codes
+
+Subcommand inválido: `USAGE` (2). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Os pacotes vêm do catálogo embutido no binário. Cada edição
+mostra só os pacotes e os itens que ela instala; Windows e WSL não têm pacotes.
+
+#### Exemplos
+
+```bash
+{{bin}} bundle list   # mostra os pacotes e o progresso de cada um
+```
+
+```bash
+{{bin}} bundle show laravel   # lista os itens do pacote Laravel
+```
+
+```bash
+{{bin}} bundle install laravel --dry-run   # mostra o plano do que falta
+```
+
+```bash
+{{bin}} bundle install ai --exclude kimi,hermes   # instala o pacote de IA sem dois itens
+```
+
+```bash
+{{bin}} bundle list --json | jq -r '.data.bundles[] | select(.state!="complete") | .id'   # pacotes incompletos
+```
+
+### `{{bin}} bundle list`
+
+Mostra os pacotes de instalação da edição com o progresso de cada um.
+
+#### Sintaxe
+
+```bash
+{{bin}} bundle list [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: uma linha por pacote, com o símbolo do estado, o id, o nome, a
+contagem instalados/total, a palavra do estado e o que falta. `data.bundles`
+traz, por pacote, `id`, `name`, `description`, `icon`, `total`,
+`done`, `missing`, `outdated`, `failed` e `state` (`complete`,
+`partial`, `missing`, `attention` ou `unavailable`).
+
+#### Efeitos persistentes
+
+Nenhum. Lê o inventário e a seleção.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A contagem segue o inventário: itens de outro gerenciador ou do sistema contam
+como instalados; itens que a edição não instala neste sistema ficam fora do total.
+
+#### Exemplos
+
+```bash
+{{bin}} bundle list   # mostra todos os pacotes da edição
+```
+
+```bash
+{{bin}} bundle list --json   # entrega os pacotes em JSON
+```
+
+```bash
+{{bin}} bundle list --json | jq '.data.bundles[] | {id, done, total}'   # só o progresso
+```
+
+```bash
+{{bin}} bundle list --json | jq -r '.data.bundles[] | select(.state=="attention") | .id'   # pacotes com pendência
+```
+
+```bash
+{{bin}} bundle list | grep -v "✓"   # esconde os pacotes completos
+```
+
+### `{{bin}} bundle show`
+
+Mostra os itens de um pacote, na ordem do pacote, com o status de cada um.
+
+#### Sintaxe
+
+```bash
+{{bin}} bundle show <id> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, M, O, L, S | Id do pacote, como `bundle list` mostra. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: o nome, a contagem e o estado, a descrição e uma linha por item com o
+status e a versão fixada. `data.bundle` traz os campos de `bundle list` e
+`items`, com `id`, `name`, `status`, `version`, `installed` e `method`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Pacote desconhecido nesta edição: `NOT_FOUND` (6), com a lista dos pacotes
+aceitos em `data.accepted`. Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Mostra só os itens que a edição instala neste sistema.
+
+#### Exemplos
+
+```bash
+{{bin}} bundle show laravel   # itens do pacote Laravel
+```
+
+```bash
+{{bin}} bundle show ai --json   # o pacote de IA em JSON
+```
+
+```bash
+{{bin}} bundle show base --json | jq -r '.data.bundle.missing[]'   # o que falta na base
+```
+
+```bash
+{{bin}} bundle show devops --json | jq '.data.bundle.items[] | {id, status}'   # status por item
+```
+
+```bash
+{{bin}} bundle show documents   # itens de conversão de documentos
+```
+
+### `{{bin}} bundle install`
+
+Instala os itens de um pacote que ainda faltam, pelo `install` do inventário.
+
+#### Sintaxe
+
+```bash
+{{bin}} bundle install <id> [--exclude <items>] [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | texto | – | sim | R, M, O, L, S | Id do pacote, como `bundle list` mostra. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--exclude` `<items>` | – | texto (separado por vírgulas) | – | não | R, M, O, L, S | Itens do pacote que ficam de fora. |
+| `--force` | – | flag | `false` | não | R, M, O, L, S | Reinstala itens que já passaram na verificação. |
+| `--dry-run` | – | flag | `false` | não | R, M, O, L, S | Mostra o plano antes da execução. |
+| `--confirm-security` | – | flag | `false` | não | R, M, O, L, S | Confirma as alterações de firewall e SSH do pacote Segurança. |
+| `--verbose` | – | flag | `SETUPVIBE_VERBOSE` | não | R, M, O, L, S | Exibe a saída completa das etapas. |
+| `--cache-dir` `<dir>` | – | texto | `SETUPVIBE_CACHE_DIR` / `network.cacheDir` | não | R, M, O, L, S | Reutiliza downloads do diretório indicado. |
+| `--ca-file` `<file>` | – | texto | `SETUPVIBE_CA_FILE` / `network.caFile` | não | R, M, O, L, S | Carrega o arquivo PEM de certificados adicionais. |
+
+#### Saída
+
+A mesma de `install`, com `data.bundle`: `id`, `name`, `targets` (os
+itens enviados ao install), `excluded` e `state`. Pacote completo responde
+`✓ <nome> is complete: nothing to install.` e sai com 0.
+
+#### Efeitos persistentes
+
+Os de `install`: instala pelo método de cada item e atualiza
+`selection.json`.
+
+#### Permissões
+
+As de `install`: sudo quando o método exige e confirmação do módulo de
+segurança. Exige init concluído.
+
+#### Recusas e exit codes
+
+Sem init: `CONFIG` (3). Item de `--exclude` fora do pacote: `USAGE` (2).
+Pacote desconhecido: `NOT_FOUND` (6). Etapa ou verificação com falha:
+`PARTIAL` (10). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11). Sudo com
+senha: `SUDO_PASSWORD` (13). Confirmação recusada ou Ctrl+C:
+`INTERRUPTED` (130).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Só os itens faltantes vão ao install; os instalados e os desatualizados ficam
+para `update`. Dependências de um item entram mesmo quando outro item foi
+tirado com `--exclude`. Não colide com `omarchy-pack`, que instala os
+pacotes da Omarchy.
+
+#### Exemplos
+
+```bash
+{{bin}} bundle install laravel   # instala o que falta do pacote Laravel
+```
+
+```bash
+{{bin}} bundle install go --dry-run   # mostra o plano sem instalar
+```
+
+```bash
+{{bin}} bundle install ai --exclude kimi,hermes   # tira dois itens do pacote
+```
+
+```bash
+{{bin}} bundle install base --force   # reinstala o pacote base inteiro
+```
+
+```bash
+{{bin}} bundle install devops --dry-run --json | jq '.data.bundle.targets'   # itens que entrariam
+```
+
 ### `{{bin}} shell`
 
 Agrupa a configuração do ambiente do terminal. `apply` escreve os blocos e

@@ -76,7 +76,8 @@ async function sweep(language: "pt-BR" | "en", theme: "night" | "day" | "termina
         if (placeholder) problems.push({ where, what: `unresolved ${placeholder[0]}` });
         const key = frame.match(keyPattern);
         if (key) problems.push({ where, what: `raw text key ${key[1]}` });
-        if (screen === "1" && !/● \d+ \S+ +↑ \d+ \S+/.test(frame)) problems.push({ where, what: "Inventory counts line broken" });
+        // Spec 0051: the Inventory opens on the Bundles view where the edition offers bundles; its status line counts the bundles.
+        if (screen === "1" && !/● \d+ \S+ +↑ \d+ \S+/.test(frame) && !/\d+ (de|of) \d+ (pacotes|bundles)|→ /.test(frame)) problems.push({ where, what: "Inventory counts line broken" });
         // Readability: every visible character against its own background.
         for (const [y, line] of setup.captureSpans().lines.entries()) {
           for (const span of line.spans) {

@@ -41,6 +41,12 @@ describe("tui", () => {
     setup.mockInput.pressEnter();
     await setup.renderOnce();
     frame = setup.captureCharFrame();
+    // Spec 0051: the Inventory opens on the bundles where the edition has them; v shows the categories.
+    if (frame.includes("Bundles")) {
+      setup.mockInput.pressKey("v");
+      await setup.renderOnce();
+      frame = setup.captureCharFrame();
+    }
     expect(frame).toContain("Categories");
     setup.mockInput.pressEscape();
     await Bun.sleep(60);

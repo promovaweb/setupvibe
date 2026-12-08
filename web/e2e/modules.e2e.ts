@@ -23,7 +23,8 @@ export default async function modules(journey: Journey): Promise<void> {
   });
 
   await journey.check("AC-001: the Inventory lists the real catalog with its categories", async () => {
-    await open(page, "/inventory");
+    // Spec 0051: the list is the tab Todos; /inventory opens on the bundles.
+    await open(page, "/inventory?status=all");
     const grid = page.getByRole("grid", { name: "Itens" });
     await grid.waitFor();
     expect((await grid.locator("tr[data-row]").count()) > 5, "fewer than six items in the inventory");

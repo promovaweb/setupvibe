@@ -91,6 +91,9 @@ async function harness(width: number, height: number, selection: Array<{ id: str
   writeFileSync(join(dir, "selection.json"), JSON.stringify({ schemaVersion: 1, items: selection }));
   const setup = await createTestRenderer({ width, height });
   const closed = mountTui(setup.renderer, { initialTab: "inventory" });
+  // Spec 0051: the Inventory opens on the bundles; v shows the tools these tests read.
+  await setup.renderOnce();
+  setup.mockInput.pressKey("v");
   cleanup.push(async () => {
     setup.renderer.destroy();
     await closed.catch(() => undefined);

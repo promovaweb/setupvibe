@@ -102,6 +102,7 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 | Termo | Significado |
 | --- | --- |
 | item | uma ferramenta da lista embutida, com id, versão, método e verificação |
+| Pacote | um grupo nomeado de itens que se instalam juntos, como `laravel` ou `ai`, mostrado na visão Pacotes do Inventário e em `bundle list` |
 | seleção | o conjunto de itens escolhidos, gravado em `selection.json` |
 | perfil | um recorte nomeado da lista, como `essencial` e `remoto` |
 | versão fixada | a versão que o binário instala e confere, não a última do fornecedor |

@@ -15,6 +15,12 @@
  * details; Mark visible is a button; the batch bar counts what each action
  * reaches and runs it only over those items.
  *
+ * Spec 0051: where the edition offers install bundles, the first tab,
+ * Pacotes, is the default view of /inventory: a bento with one cell per
+ * bundle (BundleBento) and the detail of a bundle at `?bundle=<id>`
+ * (BundleDetail). The other tabs keep their list and their addresses; Todos
+ * is `?status=all` there, and `?category=` or `?item=` alone open the list.
+ *
  * Keys, as in the TUI: `i` installs, `U` updates and `r` removes the marked
  * items, `a` marks the visible ones and `s` moves to the next status filter.
  */
@@ -42,14 +48,19 @@ import { ItemDetail } from "./ItemDetail.tsx";
 import { InventoryIntro } from "./InventoryIntro.tsx";
 import { LegendToggle, StatusLegend, useLegend } from "./StatusLegend.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
+import { BundleBento } from "./BundleBento.tsx";
+import { BundleDetail } from "./BundleDetail.tsx";
+import type { Bundle } from "../../lib/types.ts";
 import { allows, emptyKey, FILTERS, isFilter, legendOf, markable, passes, toneOf, type Filter, type Verb } from "./model.ts";
 
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function InventoryPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const url = useUrlState();
   const data = useResource(api.inventory, []);
+  // Spec 0051: the bundles of the edition; a 404 (Windows, WSL) leaves the list as the only view.
+  const bundles = useResource(api.bundles, []);
   const [marked, setMarked] = useState<Set<string>>(new Set());
   const [ask, setAsk] = useState<OperationAsk>();
   const listId = useId();
@@ -64,6 +75,11 @@ export function InventoryPage() {
   const scope = useMemo(() => (category ? (categories.find((entry) => entry.id === category)?.items ?? []) : all), [categories, all, category]);
   const visible = useMemo(() => scope.filter((item) => passes(item, filter)), [scope, filter]);
   const unsupported = !!data.data && !data.data.system && !categories.length;
+  const bundleList = bundles.data?.bundles ?? [];
+  const offersBundles = bundleList.length > 0;
+  const listAddress = Boolean(url.get("status") || url.get("category") || url.get("item"));
+  const view: "bundles" | "list" = offersBundles && !listAddress ? "bundles" : "list";
+  const openBundle = view === "bundles" ? bundleList.find((entry) => entry.id === url.get("bundle")) : undefined;
   const open = all.find((item) => item.id === url.get("item"));
   const markedItems = useMemo(() => all.filter((item) => marked.has(item.id)), [all, marked]);
   /** The marked items an action reaches: the keys and the batch bar run it only over them. */
@@ -75,6 +91,17 @@ export function InventoryPage() {
     const title = t(`inv.op.${verb}`, { ids: ids.join(", ") });
     if (verb === "remove") setAsk(removal(title, { command: ["remove"], args: ids, fixed: ["--yes"] }, t("inv.removeWarning")));
     else setAsk({ title, request: { command: [verb], args: ids } });
+  };
+
+  const installBundle = (bundle: Bundle, excluded: string[] = []) => {
+    const name = bundle.name[language];
+    setAsk({
+      title: excluded.length ? t("bun.op.installExcept", { name, ids: excluded.join(", ") }) : t("bun.op.install", { name }),
+      request: { command: ["bundle", "install"], args: [bundle.id], ...(excluded.length ? { options: { exclude: excluded.join(",") } } : {}) },
+    });
+  };
+  const updateItems = (_bundle: Bundle, ids: string[]) => {
+    if (ids.length) setAsk({ title: t("bun.op.update", { ids: ids.join(", ") }), request: { command: ["update"], args: ids } });
   };
 
   useEffect(() => {
@@ -99,7 +126,7 @@ export function InventoryPage() {
           </Button>
         }
       />
-      <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<GridSkeleton columns={6} rows={8} />} error={t("inv.error")} onRetry={data.reload}>
+      <RegionState loading={data.loading || (bundles.loading && !listAddress && !bundles.data)} failed={data.failed} ready={!!data.data} skeleton={<GridSkeleton columns={6} rows={8} />} error={t("inv.error")} onRetry={data.reload}>
         {unsupported ? (
           <EmptyNote icon={PackageX} title={t("empty.unsupported")} body={t("inv.unsupportedWhy")} />
         ) : (
@@ -124,10 +151,23 @@ export function InventoryPage() {
               base={base}
               marker="data-page-tabs"
               label={t("inv.filter")}
-              value={filter}
+              value={view === "bundles" ? "bundles" : filter}
               replace
-              items={FILTERS.map((value) => ({ id: value, label: upper(t(`filter.${value}`)), href: url.href({ status: value === "all" ? null : value, item: null }), count: scope.filter((entry) => passes(entry, value)).length }))}
+              items={[
+                ...(offersBundles ? [{ id: "bundles", label: t("bun.tab"), href: url.href({ status: null, category: null, item: null, bundle: null }), count: bundleList.length }] : []),
+                ...FILTERS.map((value) => ({ id: value, label: upper(t(`filter.${value}`)), href: url.href({ status: value === "all" ? (offersBundles ? "all" : null) : value, item: null, bundle: null }), count: scope.filter((entry) => passes(entry, value)).length })),
+              ]}
             />
+            {view === "bundles" ? (
+              <TabPanel base={base} value="bundles" className="lg:flex-row lg:items-start">
+                {/* A container: the columns of the bento follow the width of this column, the detail of a bundle at its right (spec 0051). */}
+                <div className="@container flex min-w-0 flex-1 flex-col gap-3">
+                  <p className="m-0 text-sm text-ink-2">{t("bun.intro")}</p>
+                  <BundleBento bundles={bundleList} href={(bundle) => url.href({ bundle: bundle.id })} onInstall={(bundle) => installBundle(bundle)} onUpdate={(bundle) => updateItems(bundle, bundle.outdated)} first={2} />
+                </div>
+                {openBundle ? <BundleDetail key={openBundle.id} bundle={openBundle} closeHref={url.href({ bundle: null })} onInstall={installBundle} onUpdate={updateItems} /> : null}
+              </TabPanel>
+            ) : (
             <TabPanel base={base} value={filter} className="lg:flex-row lg:items-start">
               {/* A container: the row buttons follow the width of this column, not of the window (Hallmark sweep of spec 0042). */}
               <Panel aria-labelledby={listId} className="@container flex h-auto min-w-0 flex-1 flex-col">
@@ -172,6 +212,7 @@ export function InventoryPage() {
               </Panel>
               {open ? <ItemDetail item={open} closeHref={url.href({ item: null })} onAction={act} /> : null}
             </TabPanel>
+            )}
           </div>
         )}
       </RegionState>
@@ -183,6 +224,7 @@ export function InventoryPage() {
             if (!changed) return;
             setMarked(new Set());
             data.reload();
+            bundles.reload();
           }}
         />
       ) : null}

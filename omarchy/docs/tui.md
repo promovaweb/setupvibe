@@ -101,6 +101,12 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Módulo | Tecla | Ação |
 | --- | --- | --- |
 | Início | `u` | relê o estado local e atualiza os cartões |
+| Inventário | `v` | alterna entre a visão de pacotes, que abre primeiro, e a de categorias e ferramentas |
+| Inventário (Pacotes) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move entre os cartões dos pacotes |
+| Inventário (Pacotes) | `Enter` | abre o pacote: os itens na ordem, com status e versão |
+| Inventário (Pacotes) | `espaço` | no pacote aberto, tira ou devolve um item faltante ou desatualizado |
+| Inventário (Pacotes) | `i` | instala o que falta do pacote (`bundle install <id> --exclude ...`): a primeira tecla monta o plano, a segunda confirma |
+| Inventário (Pacotes) | `U` | atualiza os itens desatualizados do pacote, com plano e confirmação |
 | Inventário | `c` | leva o foco ao painel de categorias |
 | Inventário | `f` | leva o foco ao painel de ferramentas |
 | Inventário | `Tab` | alterna o foco entre categorias e ferramentas |
@@ -163,6 +169,15 @@ caminho de código.
 ![Resultado da instalação na edição Omarchy, concluída](../../docs/images/tui/omarchy-resultado.png)
 
 ## Dentro de cada módulo
+
+**Pacotes.** O Inventário abre na visão Pacotes (spec 0051): um cartão por
+pacote de instalação, como Base, Laravel, IA ou Docker e DevOps, com ícone,
+nome, contagem `instalados/total`, medidor e estado com símbolo, cor e palavra
+(Completo, Parcial, Não instalado, Requer atenção). `Enter` abre o pacote com
+os itens na ordem; `espaço` tira um item faltante antes de instalar. `i` e
+`U` mostram o plano (dry run), pedem a mesma tecla para confirmar, acompanham o
+progresso pelo log e terminam no resultado. A linha de status sugere o próximo
+passo. `v` troca para as categorias e ferramentas descritas abaixo.
 
 **Inventário.** Categorias com nome, contagem `instalados/total` e barra fina à
 esquerda; ferramentas em blocos de duas linhas à direita, com faixas alternadas:

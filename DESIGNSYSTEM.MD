@@ -450,6 +450,14 @@ desconhecido.
   topo, números na linha do cabeçalho, linhas da grade na altura do conteúdo.
   Não é a grade uniforme de cartões iguais: sem cabeçalho de cartão e com
   `grid-flow-dense`, em 2, 4, 6, 7 e 8 colunas pela largura da região.
+- O Inventário abre na aba Pacotes (`BundleBento`, spec 0051): um cartão
+  por pacote com ícone, nome inteiro, estado, descrição, medidor e a ação.
+  Toda célula tem uma linha de altura e largura par: 4 colunas para pacote
+  parcial ou com pendência, com a lista do que falta em duas colunas (até
+  seis e "mais N"), e 2 para os demais, em 1, 4, 6 e 8 colunas pelo
+  container. O modelo reproduz a colocação densa e alarga a última célula
+  de cada linha aberta, então não fica buraco em largura nenhuma; a célula
+  2 × 2 foi descartada porque deixava buraco a partir de 1920 px.
 - A faixa de resumo distribui os números em colunas iguais (auto-fit com
   mínimo de 8,5rem); com distribuição ou medidores ao lado, cada parte fica
   com metade da linha a partir de 80rem.

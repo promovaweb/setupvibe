@@ -38,6 +38,8 @@ import { managedRead, readPrefs } from "../../../tailscale/manage.ts";
 import { currentGroups, inventoryModel, logEvents, logFiles, statusCounts, sudoWithoutPassword, userChecklist } from "../../../tui/model.ts";
 import { listAccounts, readAccountDetails } from "../../../users/accounts.ts";
 import { apiError } from "../errors.ts";
+import { bundleViews } from "../../../commands/bundle.ts";
+import { BUNDLES, hasBundles } from "../../../bundles.ts";
 import type { ApiRoute, ApiRuntime } from "../runtime.ts";
 import { liveData } from "./stats.ts";
 import { detectedSystem } from "./system.ts";
@@ -135,6 +137,29 @@ export function inventoryData(edition: EditionId, category?: string) {
   });
 }
 
+/**
+ * Install bundles of the edition with the state of each item (spec 0051), as
+ * `bundle list` and `bundle show` answer them. Name and description come in
+ * both languages, like the items of the inventory. With `id`, one bundle
+ * with its items; 404 for an id the edition does not offer.
+ */
+export function bundlesData(edition: EditionId, id?: string) {
+  return withEdition(edition, () => {
+    const inventory = editionOf(edition).inventory as Inventory;
+    const detected = detectedSystem(edition);
+    const selection = readState<{ items?: Parameters<typeof inventoryModel>[3] }>("selection.json", {}, { readOnly: true }).items ?? [];
+    const views = detected.system ? bundleViews(edition, inventory, detected.system, detected.headless, selection, "en") : [];
+    const localized = views.map((view) => {
+      const source = BUNDLES.bundles.find((b) => b.id === view.id)!;
+      return { ...view, name: source.name, description: source.description };
+    });
+    if (id === undefined) return { system: detected.system ?? null, bundles: localized };
+    const found = localized.find((b) => b.id === id);
+    if (!found) throw apiError("not_found", `Unknown bundle: ${id}.`, { field: "id", accepted: localized.map((b) => b.id) });
+    return { system: detected.system ?? null, bundle: found };
+  });
+}
+
 /** Findings of the Doctor module. */
 export async function doctorData(edition: EditionId) {
   const findings = await withEdition(edition, () => doctorFindings());
@@ -226,6 +251,25 @@ export const moduleRoutes: ApiRoute[] = [
     data: any,
     errors: [404],
     handler: ({ runtime, query }) => inventoryData(runtime.edition, query.category as string | undefined),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/bundles",
+    summary: "Install bundles of this edition with the installed/total of each one and its state, as the Bundles view of the Inventory shows them.",
+    tag: "modules",
+    available: (edition: EditionId) => has("inventory")(edition) && hasBundles(edition),
+    data: any,
+    handler: ({ runtime }) => bundlesData(runtime.edition),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/bundles/:id",
+    summary: "One install bundle with its items in order, the status and version of each one (the bundle screen of the Inventory).",
+    tag: "modules",
+    available: (edition: EditionId) => has("inventory")(edition) && hasBundles(edition),
+    data: any,
+    errors: [404],
+    handler: ({ runtime, params }) => bundlesData(runtime.edition, params.id ?? ""),
   },
   {
     method: "GET",

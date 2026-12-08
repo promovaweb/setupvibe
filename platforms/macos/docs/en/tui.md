@@ -62,6 +62,12 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 
 | Module | Key | Action |
 | --- | --- | --- |
+| Inventory | `v` | switches between the bundles view, which opens first, and the categories and tools view |
+| Inventory (Bundles) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move between the bundle cards |
+| Inventory (Bundles) | `Enter` | opens the bundle: its items in order, with status and version |
+| Inventory (Bundles) | `space` | in an open bundle, leaves out or brings back a missing or outdated item |
+| Inventory (Bundles) | `i` | installs what the bundle is missing (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
+| Inventory (Bundles) | `U` | updates the outdated items of the bundle, with plan and confirmation |
 | Inventory | `c` | moves focus to the categories panel |
 | Inventory | `f` | moves focus to the tools panel |
 | Inventory | `Tab` | toggles focus between categories and tools |
@@ -96,6 +102,15 @@ In Inventory, the first `i` or `r` builds the plan with `--dry-run` and shows th
 ![macOS install result, done](../../../../docs/images/tui/en/macos-resultado.png)
 
 ## Inside each module
+
+**Bundles.** The Inventory opens on the Bundles view (spec 0051): one card per
+install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon, name,
+`installed/total` count, meter and a state with symbol, colour and word
+(Complete, Partial, Not installed, Needs attention). `Enter` opens the bundle
+with its items in order; `space` leaves a missing item out before installing.
+`i` and `U` show the plan (dry run), ask for the same key to confirm, follow
+the progress through the log and end on the result. The status line suggests
+the next step. `v` switches to the categories and tools described below.
 
 **Inventory.** Categories on the left, with an `installed/total` count; tools on the right, with marker, name, status, description and pinned version. The details panel shows name, id, pinned and installed version, method (Homebrew, mise, official installer, Git or archive), status and site, or the path of the other copy when the tool came from another manager. During `i` or `r`, the panel turns into the progress view, with `✓`, `✗` and `↷` per step.
 

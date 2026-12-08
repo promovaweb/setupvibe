@@ -68,6 +68,10 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`remove`](#remove) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`update`](#update) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`check`](#check) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`bundle`](#bundle) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`bundle list`](#bundle-list) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`bundle show`](#bundle-show) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`bundle install`](#bundle-install) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`shell`](#shell) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`shell apply`](#shell-apply) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`shell remove`](#shell-remove) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
@@ -634,6 +638,77 @@ Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`.
 
 ```bash
 setupvibe linux check
+```
+
+### `bundle`
+
+Manage the install bundles: named groups of inventory items that install together (spec 0051).
+
+```bash
+setupvibe <edition> bundle <subcommand> [options]
+```
+
+Accepts only the global options.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+### `bundle list`
+
+Show the bundles of the edition with installed/total, the state and what is missing.
+
+```bash
+setupvibe <edition> bundle list [options]
+```
+
+Accepts only the global options.
+
+Exit codes `0`, `1`, `11`, `12`.
+
+### `bundle show`
+
+Show the items of one bundle, in order, with the status of each one.
+
+```bash
+setupvibe <edition> bundle show <id> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | – | yes | R, M, O, L, S | Bundle id, as `bundle list` shows it. |
+
+Exit codes `0`, `1`, `6`, `11`, `12`.
+
+### `bundle install`
+
+Install what a bundle is missing, through the inventory `install`, with plan and confirmation.
+
+```bash
+setupvibe <edition> bundle install <id> [--exclude <items>] [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | – | text | – | yes | R, M, O, L, S | Bundle id. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--exclude` | – | text (commas) | – | no | R, M, O, L, S | Items of the bundle to leave out. |
+| `--force` | – | flag | `false` | no | R, M, O, L, S | Reinstall items that already pass their check. |
+| `--dry-run` | – | flag | `false` | no | R, M, O, L, S | Show the plan before running. |
+| `--confirm-security` | – | flag | `false` | no | R, M, O, L, S | Confirm firewall and SSH of the Security bundle. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`, `13`, `130`.
+
+#### Example
+
+```bash
+setupvibe linux bundle install laravel --exclude pnpm --dry-run
 ```
 
 ### `shell`

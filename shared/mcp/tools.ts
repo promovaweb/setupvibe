@@ -267,6 +267,34 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     ],
   });
 
+  // Spec 0051: install bundles, named groups of inventory items.
+  command({
+    name: "bundles", path: ["bundle", "list"], title: "Install bundles",
+    summary: "Install bundles of this edition with installed/total and state; with id, one bundle with its items.",
+    description: "Lists the install bundles (base, laravel, ai and others) with the progress and state of each one: complete, partial, missing, attention or unavailable. With id, returns that bundle with its items in order and the status of each item.",
+    input: { id: z.string().optional().describe("Bundle id, such as laravel; every bundle when left out.") },
+    annotations: { readOnlyHint: true },
+    args: ({ id }) => (id ? ["bundle", "show", String(id)] : ["bundle", "list"]),
+  });
+
+  command({
+    name: "bundle_install", path: ["bundle", "install"], title: "Install a bundle", elevation: true,
+    summary: "Installs the missing items of a bundle; a dry run unless dry_run is false.",
+    description: "Hands the items of the bundle that are still missing to the inventory install, with the same plan and checks. Returns the plan when dry_run is true (default). A complete bundle installs nothing. Requires a completed init.",
+    input: {
+      id: z.string().describe("Bundle id, such as laravel."),
+      exclude: z.array(z.string()).optional().describe("Items of the bundle to leave out."),
+      dry_run: z.boolean().default(true).describe("Preview without changes. Set false to install."),
+      force: z.boolean().default(false).describe("Reinstall items that already pass their check."),
+      confirm_security: z.boolean().optional().describe("The user confirmed Server firewall, fail2ban and SSH changes on a graphical system."),
+    },
+    needs: { force: { option: "--force" }, confirm_security: { option: "--confirm-security" } },
+    args: ({ id, exclude, dry_run, force, confirm_security }) => [
+      "bundle", "install", String(id), ...((exclude as string[] | undefined)?.length ? ["--exclude", (exclude as string[]).join(",")] : []),
+      ...(dry_run !== false ? ["--dry-run"] : []), ...(force ? ["--force"] : []), ...(confirm_security ? ["--confirm-security"] : []),
+    ],
+  });
+
   command({
     name: "remove", path: ["remove"], title: "Remove items",
     summary: "Removes inventory items; needs confirm: true unless it is a dry run.",
