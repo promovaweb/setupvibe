@@ -14,27 +14,31 @@ import { cn } from "../../lib/cn.ts";
 import type { CardState } from "../../lib/types.ts";
 import { Button } from "./button.tsx";
 
-/** A raised surface for content of one kind, edged by a border. Never placed inside another Panel. */
+/**
+ * A raised surface for content of one kind, edged by a border. Never placed
+ * inside another Panel. It fills the height of its cell, so the cards of one
+ * row of a grid end on the same line (spec 0045, FR-001).
+ */
 export function Panel({ className, ...props }: HTMLAttributes<HTMLElement>) {
-  return <section className={cn("rounded-lg border border-rule bg-raised", className)} {...props} />;
+  return <section data-panel="" className={cn("h-full rounded-lg border border-rule bg-raised", className)} {...props} />;
 }
-
-/** The icon of a section header: decoration beside the title, which carries the name. */
+/** The one way a section title is written, in every card of every screen (spec 0045, FR-003). */
+export const PANEL_TITLE = "font-display text-base leading-6 font-bold";
+/** The icon of a section header: a quiet glyph beside the title, which carries the name. The accent of a region belongs to its content. */
 export function HeaderIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span data-panel-icon="" aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
-      <Icon size={15} strokeWidth={2} />
+    <span data-panel-icon="" aria-hidden="true" className="flex shrink-0 items-center text-muted">
+      <Icon size={16} strokeWidth={2} />
     </span>
   );
 }
-
-/** Heading row of a Panel: an icon, the title and, at the end, its state or its controls. */
+/** Heading row of a Panel: an icon, the title and, at the end, its state or its controls. White space separates it from the content, not a rule. */
 export function PanelHeader({ id, title, icon, children }: { id: string; title: string; icon?: LucideIcon; children?: ReactNode }) {
   return (
-    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule px-4 py-2">
+    <div data-panel-header="" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-4">
       <div className="flex min-w-0 items-center gap-2">
         {icon ? <HeaderIcon icon={icon} /> : null}
-        <h2 id={id} className="font-display text-base font-bold">
+        <h2 id={id} data-panel-title="" className={PANEL_TITLE}>
           {title}
         </h2>
       </div>
@@ -119,11 +123,13 @@ export function Segmented<T extends string>({ label, value, options, onChange, i
               key={option.value}
               title={iconOnly ? option.label : undefined}
               className={cn(
-                "flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-transparent text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:text-ink active:bg-paper-3 has-checked:border-rule has-checked:bg-raised has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                "relative isolate flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:text-ink active:bg-paper-3 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus",
                 iconOnly ? "w-8 justify-center pointer-coarse:w-11" : "px-3",
               )}
             >
               <input type="radio" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} className="sr-only" />
+              {/* The fill of the chosen option, which settles into place when the choice changes. */}
+              {option.value === value ? <span data-seg-thumb="" aria-hidden="true" className="seg-in absolute inset-0 -z-10 rounded-sm border border-rule bg-raised" /> : null}
               {Icon ? <Icon size={15} aria-hidden="true" /> : null}
               {iconOnly ? <span className="sr-only">{option.label}</span> : option.label}
             </label>

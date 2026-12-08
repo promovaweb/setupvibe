@@ -8,9 +8,10 @@
  * A dialog is mounted only while open. `Esc` closes the top one: the native
  * `cancel` event and the shell shortcut both end in `closeTopDialog()`.
  */
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "../../lib/cn.ts";
+import { leaveGhost } from "../../lib/motion.ts";
 import { Button } from "./button.tsx";
 
 const stack: Array<() => void> = [];
@@ -36,6 +37,8 @@ interface DialogProps {
   footer?: ReactNode;
   /** Draws only the children, with no title row and no padding: the content brings its own heading and the title names the dialog. */
   bare?: boolean;
+  /** The dialog shows a value that exists once (a key, a URL with a token): it closes at once, with no copy left fading on the page. */
+  secret?: boolean;
 }
 
 export function Dialog({
@@ -47,12 +50,20 @@ export function Dialog({
   closeLabel,
   footer,
   bare,
+  secret,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const close = useRef(onClose);
   close.current = onClose;
 
+  // A dialog is unmounted when it closes: before it goes, it leaves a copy that fades out (spec 0045, FR-010).
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (dialog && !secret) leaveGhost(dialog);
+    };
+  }, []);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;

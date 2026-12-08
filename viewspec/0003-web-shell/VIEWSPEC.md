@@ -32,7 +32,10 @@ trackedBy:
     path: specs/in-progress/0033-web-interface-shell-dashboard/spec.md
   - system: specsfy
     id: "0044"
-    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
+    path: specs/completed/0044-web-redesign-hallmark/spec.md
+  - system: specsfy
+    id: "0045"
+    path: specs/in-progress/0045-web-refine-hallmark/spec.md
 source: spec 0033 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -97,3 +100,5 @@ Quem entrou precisa saber em que máquina e edição está, se a conexão ao viv
 - Gates da Hallmark: `sloplint.mjs --render --scope app` com 0 FAIL, 0 REFLEX e 0 WARN em 2026-12-06.
 - O estado fica `in_progress` até a conferência de ponta a ponta contra o serviço real.
 - Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.
+- Refino de 2026-12-07 (spec 0045, pedido do Luiz: melhor diagramação, telas limpas e movimento): grade de 12 colunas com um só espaço entre cartões (`gap-gutter`), cartões da mesma linha com a mesma altura, cabeçalho de cartão sem régua, troca de módulo com a casca parada, entrada em sequência e esqueleto na forma da tela. Nenhum dado, ação ou tecla mudou. Na casca: a barra lateral e a faixa superior têm nome de transição próprio (`vt-side`, `vt-top`) e ficam paradas enquanto o conteúdo troca; o marcador do item ativo desliza até o novo módulo; a edição da faixa superior fica só para leitor de tela, porque a barra lateral já a mostra sob a marca; no celular o rótulo da conta some e o ícone fica.
+- Revisão de acabamento do refino (spec 0045, 2026-12-07): a trilha do topo não deixa a barra pendurada quando a tela não tem item corrente, e a tela de módulo ausente diz a frase uma vez (título da página e, na nota, a edição que não tem o módulo).

@@ -25,6 +25,7 @@ export function SecretRevealDialog({ title, value, onClose }: { title: string; v
     <Dialog
       title={title}
       onClose={onClose}
+      secret
       footer={
         <>
           <Button onClick={() => void copy()}>

@@ -35,14 +35,15 @@ export function RowActions({ item, onAction }: RowActionsProps) {
   return (
     <div className="flex items-center justify-end gap-1.5 py-0.5 pl-1 @max-4xl:gap-0.5 @max-4xl:pl-0">
       {verb ? (
-        <Button variant="outline" className={cn(compact, "min-w-19.5 @min-lg:min-w-23")} aria-label={`${t(`btn.${verb}`)} ${item.name}`} onClick={() => onAction(verb, [item.id])}>
-          {VerbIcon ? <VerbIcon size={14} aria-hidden="true" className="@max-lg:hidden" /> : null}
-          {t(`btn.${verb}`)}
+        <Button variant="outline" className={cn(compact, "max-sm:w-9 max-sm:px-0 sm:min-w-19.5 @min-2xl:min-w-27 pointer-coarse:max-sm:w-11")} aria-label={`${t(`btn.${verb}`)} ${item.name}`} onClick={() => onAction(verb, [item.id])}>
+          {/* On a phone the icon alone, so the status beside it is read whole; in a narrow grid the word alone. */}
+          {VerbIcon ? <VerbIcon size={14} aria-hidden="true" className="sm:@max-2xl:hidden" /> : null}
+          <span className="max-sm:sr-only">{t(`btn.${verb}`)}</span>
         </Button>
       ) : null}
-      <Link href={`/inventory/${encodeURIComponent(item.id)}`} aria-label={`${t("btn.details")}: ${item.name}`} className={cn(buttonVariants({ variant: "ghost" }), compact, "@max-4xl:w-8 @max-4xl:px-0 max-sm:px-0 pointer-coarse:@max-4xl:w-11 no-underline")}>
-        <PanelRight size={16} aria-hidden="true" className="@4xl:hidden" />
-        <span className="@max-4xl:hidden">{t("btn.details")}</span>
+      {/* One worded action per row; the way to the screen of the item is an icon with its name (spec 0045, FR-006). On a phone the row has no room for it: the row opens the detail, which links the screen of the item. */}
+      <Link href={`/inventory/${encodeURIComponent(item.id)}`} aria-label={`${t("btn.details")}: ${item.name}`} title={t("btn.details")} className={cn(buttonVariants({ variant: "ghost" }), "h-8 w-8 px-0 no-underline max-sm:hidden pointer-coarse:h-11 pointer-coarse:w-11")}>
+        <PanelRight size={16} aria-hidden="true" />
       </Link>
     </div>
   );

@@ -13,8 +13,9 @@ test("AC-013: a connected client shows this machine, what it serves, the warning
   const ui = mount("/tailscale", world({ tailscale: tailscale() }));
   const self = within(await ui.findByRole("region", { name: "Esta máquina" }));
   for (const text of ["vps-01", "vps-01.tail1234.ts.net", "100.64.0.1", "example.com", "1.80.2", "tag:server", "10.0.0.0/24", "funnel, ssh"]) expect(self.getAllByText(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).length).toBeGreaterThan(0);
-  // State, MagicDNS, key expiry and exit node are named.
-  for (const label of ["Estado", "MagicDNS", "Chave expira", "Exit node"]) self.getByText(label);
+  // MagicDNS, key expiry and exit node are named; the state is said once, by the badge of the card (spec 0045, FR-006).
+  for (const label of ["MagicDNS", "Chave expira", "Exit node"]) self.getByText(label);
+  expect(self.getAllByText("conectado").length).toBe(1);
   within(ui.getByRole("region", { name: "Serviços" })).getByText(/127\.0\.0\.1:7373 \(Funnel\)/);
   within(ui.getByRole("region", { name: "Avisos" })).getByText("Tailscale SSH is not enabled");
 

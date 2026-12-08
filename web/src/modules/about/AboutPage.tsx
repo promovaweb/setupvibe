@@ -39,8 +39,9 @@ export function AboutPage() {
   return (
     <>
       <PageHeader title={t("tab.about")} description={t("about.description")} />
-      <div data-layout="fluid" className="gap-5 *:mb-5 *:break-inside-avoid xl:columns-2 3xl:columns-3">
-        <Panel aria-labelledby="sv-about-binary" style={enter(1)} className="enter-rise">
+      {/* Twelve columns, two cards per line with one height (spec 0045, FR-002): no CSS columns, which left each card with its own height. */}
+      <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
+        <Panel aria-labelledby="sv-about-binary" style={enter(1)} className="enter-rise xl:col-span-7">
           <PanelHeader id="sv-about-binary" title={t("about.binary")} icon={Box}>
             {state ? <StatusBadge tone={state.updateAvailable ? "warn" : state.source === "offline" || state.source === "unknown" ? "off" : "ok"}>{t(state.updateAvailable ? "side.update" : state.source === "offline" || state.source === "unknown" ? "side.unchecked" : "side.current")}</StatusBadge> : null}
           </PanelHeader>
@@ -50,7 +51,7 @@ export function AboutPage() {
                 [t("about.executable"), <span className="font-mono break-all">{system?.binary?.executable ?? about.name}</span>],
                 [t("about.c.version"), system ? <span className="num">{system.version}</span> : undefined],
                 [t("about.c.edition"), system?.edition],
-                [t("about.c.update"), [update, overview.data ? (outdated ? t("home.itemsOutdated", { n: outdated }) : t("about.c.current")) : undefined].filter(Boolean).join(". ") || undefined],
+                [t("about.c.update"), [update, overview.data ? (outdated ? t("home.itemsOutdated", { n: outdated }) : t("about.c.current")) : undefined].filter(Boolean).join(", ") || undefined],
                 [t("about.runtime"), system?.binary?.runtime],
                 [t("about.platform"), system?.binary?.platform],
                 [t("about.data"), system?.binary ? <span className="font-mono text-sm break-all">{system.binary.data_dir}</span> : undefined],
@@ -60,11 +61,12 @@ export function AboutPage() {
             />
           </div>
         </Panel>
-        <Panel aria-labelledby="sv-about-project" style={enter(2)} className="enter-rise">
+        <Panel aria-labelledby="sv-about-project" style={enter(2)} className="enter-rise xl:col-span-5">
           <PanelHeader id="sv-about-project" title={t("about.project")} icon={FolderGit2} />
           <div className="p-4">
             <Facts
               stack
+              short
               rows={[
                 [t("about.author"), about.author],
                 [t("about.license"), about.license],
@@ -74,9 +76,9 @@ export function AboutPage() {
             />
           </div>
         </Panel>
-        <Panel aria-labelledby="sv-about-credits" style={enter(3)} className="enter-rise">
+        <Panel aria-labelledby="sv-about-credits" style={enter(3)} className="enter-rise xl:col-span-7">
           <PanelHeader id="sv-about-credits" title={t("about.credits")} icon={HeartHandshake} />
-          <ul className="grid gap-x-8 gap-y-2 p-4 sm:grid-cols-2">
+          <ul className="grid gap-x-8 gap-y-3 p-4 sm:grid-cols-2 3xl:grid-cols-3">
             {about.credits.map((credit) => (
               <li key={credit.name} className="flex min-w-0 flex-col">
                 <a href={credit.url} target="_blank" rel="noreferrer" className="font-medium text-accent">
@@ -87,7 +89,7 @@ export function AboutPage() {
             ))}
           </ul>
         </Panel>
-        <Panel aria-labelledby="sv-about-standards" style={enter(4)} className="enter-rise">
+        <Panel aria-labelledby="sv-about-standards" style={enter(4)} className="enter-rise xl:col-span-5">
           <PanelHeader id="sv-about-standards" title={t("about.standards")} icon={BookOpenCheck} />
           <div className="grid gap-4 p-4 sm:grid-cols-2">
             {STANDARDS.map(([title, lines]) => (

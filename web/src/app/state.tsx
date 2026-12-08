@@ -16,6 +16,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api, onUnauthorized } from "../lib/api.ts";
 import { useI18n } from "../lib/i18n.tsx";
 import { live } from "../lib/live.ts";
+import { transition } from "../lib/motion.ts";
 import { applyTheme, initialTheme, THEME_KEY, writeStored, type Theme } from "../lib/theme.ts";
 import { SYSTEM_REFRESH_MS } from "../lib/update.ts";
 import type { ModuleEntry, SessionState, SystemInfo } from "../lib/types.ts";
@@ -72,16 +73,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setModules([]);
   }, []);
 
+  // The last answer about the session: a sign-in is the change from "no" to "yes", not the first reading of a signed-in browser.
+  const signedIn = useRef<boolean | undefined>(undefined);
+
   const refresh = useCallback(async () => {
     try {
       const next = await api.session();
-      setSession(next);
-      setBoot("ready");
-      if (next.authenticated) {
-        setExpired(false);
-        setLostAt(undefined);
-        setNotice(undefined);
-      } else forget();
+      const apply = () => {
+        setSession(next);
+        setBoot("ready");
+        if (next.authenticated) {
+          setExpired(false);
+          setLostAt(undefined);
+          setNotice(undefined);
+        } else forget();
+      };
+      // From the entry screen to the Dashboard in one view transition, with the still version where motion is reduced (spec 0045, FR-012).
+      if (signedIn.current === false && next.authenticated) transition(apply, "enter");
+      else apply();
+      signedIn.current = next.authenticated;
     } catch {
       setBoot("error");
     }

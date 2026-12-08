@@ -83,7 +83,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         {t("app.skip")}
       </a>
       {/* Fixed to the left edge: the top bar is the only sticky element of the page, and the column beside it keeps the room. */}
-      <aside className={`fixed inset-y-0 left-0 z-200 hidden bg-side lg:block ${collapsed ? "w-(--sidebar-collapsed)" : "w-(--sidebar)"}`}>
+      {/* Named for the view transition, as the top bar is: the shell stays still while the page changes (spec 0045, FR-007). */}
+      <aside className={`vt-side fixed inset-y-0 left-0 z-200 hidden bg-side lg:block ${collapsed ? "w-(--sidebar-collapsed)" : "w-(--sidebar)"}`}>
         <AppSidebar items={items} counts={counts} collapsed={collapsed}>
           <button
             type="button"
@@ -98,9 +99,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <div className={`flex min-w-0 flex-1 flex-col ${collapsed ? "lg:pl-(--sidebar-collapsed)" : "lg:pl-(--sidebar)"}`}>
         <TopBar current={current ? t(current.labelKey) : ""} menuOpen={menu} onMenu={() => setMenu(true)} onShortcuts={() => setHelp(true)} onSettings={() => navigate("/settings")} />
-        <main id="sv-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+        <main id="sv-content" tabIndex={-1} className="vt-page min-w-0 flex-1 outline-none">
           <UpdateBanner />
-          <div key={page} data-page={page} className="page-enter flex w-full flex-col gap-5 p-4 lg:p-6 2xl:px-8">
+          <div key={page} data-page={page} className="page-enter flex w-full flex-col gap-section p-4 lg:p-6 2xl:px-8">
             {children}
           </div>
         </main>

@@ -32,7 +32,8 @@ export function RegionState({ loading, failed, ready, empty, skeleton, error, er
   if (!ready && failed) return <ErrorNote message={error} hint={errorHint} retryLabel={t("app.retry")} onRetry={onRetry} className="py-4" />;
   if (!ready || (loading && !ready)) {
     return (
-      <div role="status" aria-label={t("app.loading")} aria-busy="true">
+      // The skeleton waits a moment before it shows: a reading that answers at once never flashes one (spec 0045, FR-009).
+      <div role="status" aria-label={t("app.loading")} aria-busy="true" className="skeleton-wait">
         {skeleton}
       </div>
     );
@@ -42,27 +43,6 @@ export function RegionState({ loading, failed, ready, empty, skeleton, error, er
 }
 
 /** What belongs in an empty region and the one action that fills it. */
-/** A table with its visible title; the table keeps the same words as its accessible name. */
-export function Titled({ title, icon: Icon, aside, children }: { title: string; icon?: LucideIcon; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 className="flex items-center gap-2 font-display text-base font-bold">
-          {Icon ? (
-            <span data-panel-icon="" aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
-              <Icon size={15} strokeWidth={2} />
-            </span>
-          ) : null}
-          {title}
-        </h2>
-        {aside}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/** `className` widens it where it stands in for a grid (`max-w-none`), so its edge meets the filters above. */
 export function EmptyNote({ title, body, action, className, icon, framed }: { title: string; body?: ReactNode; action?: ReactNode; className?: string; icon?: LucideIcon; framed?: boolean }) {
   return <EmptyState icon={icon} title={title} reason={body} action={action} framed={framed} className={className} />;
 }

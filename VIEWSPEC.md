@@ -54,6 +54,7 @@ as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
 
 - Casca: barra lateral escura e fixa, de altura inteira, recolhível para ícones, e faixa superior clara de 56 px; abaixo de 64rem a barra vira painel aberto pelo botão Menu. `@agente` {#l001}
 - Conteúdo fluido, sem largura máxima: a grade de cada tela (`data-layout="fluid"`) ganha colunas em 80rem, 96rem e 120rem; a medida de leitura fica dentro do cartão (`measure`) e o formulário curto tem 26rem. `@agente` {#l002}
+- Grade de 12 colunas a partir de 80rem e um só espaço entre cartões (`gap-gutter`, 20 px); cartões da mesma linha têm a mesma altura e a tabela mora dentro do cartão, com uma coluna que absorve a sobra (spec 0045). Não existe breakpoint `md`. `@agente` {#l004}
 - Espaçamento pela escala do Tailwind; controles de 32 a 40 px, com alvo de 44 px no toque. `@agente` {#l003}
 
 ## Fundos e profundidade
@@ -68,9 +69,10 @@ as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
 
 ## Movimento
 
-- Entrada orquestrada das seções uma vez por tela (`enter-rise`, até 500 ms); medidores, anéis, barras e linhas animam quando o dado chega e a cada leitura; linha nova com `row-in`, diálogo com `dialog-in`. `@agente` {#m001}
+- Entrada orquestrada das seções uma vez por tela (`enter-rise`); medidores, anéis, barras e linhas animam quando o dado chega e a cada leitura; linha nova com `row-in`, diálogo com `dialog-in` e saída com `dialog-out`. `@agente` {#m001}
+- Troca de módulo por transição de visão, com a barra lateral e a faixa superior paradas; durações e curvas só pelos tokens `--dur-*` e `--ease-*`, nada acima de 400 ms numa interação (spec 0045). `@agente` {#m004}
 - Animação só com `transform`, `opacity` e `stroke-dashoffset`; nunca `transition: all`; tudo para em `prefers-reduced-motion`. `@agente` {#m002}
-- Nenhum laço que distrai: os únicos são o ponto "Ao vivo" e o ícone do passo em execução. `@agente` {#m003}
+- Nenhum laço que distrai: os únicos são o ponto "Ao vivo" e o indicador de progresso. `@agente` {#m003}
 
 ## Voz e conteúdo
 
@@ -110,6 +112,7 @@ as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
 - Use leituras reais do serviço. Sem o dado, a região mostra o vazio, não um exemplo. `@agente` {#d001}
 - Não use rótulo em caixa alta espaçada, ponto decorativo de estado, cartão dentro de cartão nem emoji como ícone. O ponto da conexão vale porque vem com a palavra "Ao vivo". `@agente` {#d002}
 - Não use contêiner centrado com largura máxima nem `type="checkbox"`. `@agente` {#d004}
+- Não repita um dado na mesma tela nem ponha régua sob o título do cartão; um destaque de cor por região e um botão com texto por linha de tabela (spec 0045). `@agente` {#d005}
 - Não carregue nada de outra origem: fontes, scripts e estilos saem do binário. `@agente` {#d003}
 
 ## Aprendizados
@@ -122,3 +125,6 @@ as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
 - 2026-12-07 `@pessoa` "layout fluido ja pedi isso" e "pedi toggle no lugar dos checkboxes": os dois viram padrão do produto (spec 0044). → {#v004} {#v005} {#l002} {#k005}
 - 2026-12-07 `@pessoa` "dar mais vida, mais detalhes para a tela", com movimento, gráficos e ícones, e "veja como as telas do specsfy são bonitas na web": barra lateral escura, cartões sobre fundo claro, anel de progresso, pílulas de estado e estado vazio em caixa tracejada, adaptados ao SetupVibe. → {#v006} {#f001} {#m001} {#k004} {#k006}
 - 2026-12-07 `@agente` Duas faixas `sticky` no mesmo topo falham na varredura da Hallmark: a barra lateral é `fixed` e só a faixa superior é `sticky`. → {#l001}
+- 2026-12-07 `@pessoa` "ainda podemos refinar mais toda a interface, mehoras a diagramação, telas limpas, movimento, motion com /hallmark": segunda passada na mesma direção, sem trocar tema, marca nem navegação (spec 0045). → {#l004} {#m004} {#d005}
+- 2026-12-07 `@agente` A cópia de saída de um diálogo guarda o conteúdo por 240 ms: diálogo que mostra um segredo uma única vez fecha sem cópia (`secret`). → {#m001}
+- 2026-12-07 `@agente` `auto-fill` numa grade de nove cartões deixa uma linha com dois; contagem de colunas por breakpoint resolve. → {#l004}

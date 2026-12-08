@@ -32,8 +32,7 @@ export function ofEdition(id: string, Page: ComponentType): ComponentType {
         <PageHeader title={t("module.missing")} />
         <EmptyState
           icon={Unplug}
-          title={t("module.missing")}
-          reason={t("module.missingBody", { edition: system.edition })}
+          title={t("module.missingBody", { edition: system.edition })}
           action={
             <Link href="/" className={buttonVariants({ className: "no-underline" })}>
               <ArrowLeft size={16} aria-hidden="true" />

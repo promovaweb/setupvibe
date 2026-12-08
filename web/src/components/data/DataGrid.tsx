@@ -18,7 +18,7 @@
  * scrolls the page. The lists of the product stay in the hundreds of rows,
  * so every row is rendered and the header stays fixed while the box scrolls.
  */
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { Link, useLocation } from "wouter";
@@ -27,11 +27,20 @@ import { useI18n } from "../../lib/i18n.tsx";
 import { Skeleton } from "../ui/misc.tsx";
 import { Switch } from "../ui/switch.tsx";
 
+/** From which width a roomy column is in the table. */
+const ROOMY = { "2xl": "hidden 2xl:table-cell", "3xl": "hidden 3xl:table-cell" } as const;
+
 export type GridColumn<T> = ColumnDef<T, any> & {
   /** Right-aligned, tabular figures. */
   numeric?: boolean;
   /** Hidden below 40rem. */
   wide?: boolean;
+  /** The one column that takes the width the others leave, such as the name. */
+  grow?: boolean;
+  /** Never breaks in two lines, such as a date. */
+  nowrap?: boolean;
+  /** Shown from 96rem ("2xl") or from 120rem ("3xl") only: what a wide screen has room for, such as a hash or a second wording of the state. */
+  roomy?: keyof typeof ROOMY;
 };
 
 export interface GridSelection {
@@ -40,6 +49,8 @@ export interface GridSelection {
   /** Accessible name of the switch of a row. */
   rowLabel(id: string): string;
   allLabel: string;
+  /** Rows the switch of the header reaches; without it, every row. A row left out can still be marked by its own switch. */
+  reach?(id: string): boolean;
 }
 
 interface DataGridProps<T> {
@@ -59,15 +70,23 @@ interface DataGridProps<T> {
   actionsLabel?: string;
   /** Extra line under a row, such as the error of a failed event. */
   detail?(row: T): ReactNode;
+  /** Inside a Panel, under its title: the table brings no border, corner or surface of its own. */
+  flush?: boolean;
   className?: string;
 }
 
 
-export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link, selection, actions, actionsLabel, detail, className }: DataGridProps<T>) {
+export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link, selection, actions, actionsLabel, detail, flush, className }: DataGridProps<T>) {
   const { t } = useI18n();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [, navigate] = useLocation();
   const body = useRef<HTMLTableSectionElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  // The rows enter in sequence once. After that the table is settled: a row a filter or a live reading brings is simply there.
+  useEffect(() => {
+    const timer = setTimeout(() => root.current?.setAttribute("data-settled", ""), 900);
+    return () => clearTimeout(timer);
+  }, []);
   const [focused, setFocused] = useState<string>();
   const data = useMemo(() => [...rows], [rows]);
   const table = useReactTable({
@@ -82,7 +101,8 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
   const model = table.getRowModel().rows;
   const ids = model.map((row) => row.id);
   const tabStop = focused && ids.includes(focused) ? focused : activeId && ids.includes(activeId) ? activeId : ids[0];
-  const allMarked = !!selection && ids.length > 0 && ids.every((id) => selection.selected.has(id));
+  const reached = selection?.reach ? ids.filter((id) => selection.reach!(id)) : ids;
+  const allMarked = !!selection && reached.length > 0 && reached.every((id) => selection.selected.has(id));
   const markedCount = selection ? ids.filter((id) => selection.selected.has(id)).length : 0;
 
   const toggle = (id: string) => {
@@ -95,7 +115,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
   const toggleAll = () => {
     if (!selection) return;
     const next = new Set(selection.selected);
-    for (const id of ids) {
+    for (const id of reached) {
       if (allMarked) next.delete(id);
       else next.add(id);
     }
@@ -120,7 +140,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
 
   const count = columns.length + (selection ? 1 : 0) + (actions ? 1 : 0);
   return (
-    <div className={cn("relative max-w-full overflow-x-auto rounded-lg border border-rule bg-raised", className)}>
+    <div ref={root} data-flush={flush ? "" : undefined} className={cn("relative max-w-full overflow-x-auto", flush ? "mt-3 rounded-b-lg border-t border-rule" : "rounded-lg border border-rule bg-raised", className)}>
       <table role="grid" aria-label={label} aria-rowcount={ids.length + 1} className="w-full border-collapse text-left text-sm">
         <thead>
           {table.getHeaderGroups().map((group) => (
@@ -128,7 +148,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
               {selection ? (
                 <th scope="col" className="w-10 px-3 py-2 font-normal max-sm:px-1.5 @max-4xl:px-2">
                   <span className="flex items-center gap-2">
-                    <Switch size="sm" aria-label={selection.allLabel} checked={allMarked} onCheckedChange={toggleAll} disabled={ids.length === 0} />
+                    <Switch size="sm" aria-label={selection.allLabel} checked={allMarked} onCheckedChange={toggleAll} disabled={reached.length === 0} />
                     {/* Beside the switch only when the table has room for it (a container of 64rem or more): narrower, the columns keep the width and the count stays for a screen reader. */}
                     <span data-selection-count="" className="num text-xs whitespace-nowrap text-ink-2 max-sm:sr-only @max-5xl:sr-only">
                       {t("grid.count", { n: markedCount, m: ids.length })}
@@ -145,7 +165,8 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                     key={header.id}
                     scope="col"
                     aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : header.column.getCanSort() ? "none" : undefined}
-                    className={cn("h-10 px-3 font-medium whitespace-nowrap text-ink-2 max-sm:px-1.5 @max-4xl:px-2", column.numeric && "text-right", column.wide && "hidden sm:table-cell")}
+                    data-grow={column.grow ? "" : undefined}
+                    className={cn("h-10 px-3 font-medium whitespace-nowrap text-ink-2 max-sm:px-1.5 @max-4xl:px-2", flush && "first:pl-4 last:pr-4", column.numeric && "text-right", column.wide && "hidden sm:table-cell", column.roomy && ROOMY[column.roomy], column.grow && "w-full")}
                   >
                     {header.column.getCanSort() ? (
                       // 32 px tall inside the 40 px header: the control height of app UI, with no change to the row (Hallmark sweep of spec 0042).
@@ -167,7 +188,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
             </tr>
           ))}
         </thead>
-        <tbody ref={body}>
+        <tbody ref={body} className="rows-enter">
           {model.map((row, index) => {
             const marked = selection?.selected.has(row.id) ?? false;
             const active = row.id === activeId;
@@ -177,6 +198,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                 key={row.id}
                 data-row={row.id}
                 tabIndex={row.id === tabStop ? 0 : -1}
+                data-marked={marked ? "" : undefined}
                 aria-selected={selection ? marked : undefined}
                 aria-current={active ? "true" : undefined}
                 onFocus={(event) => {
@@ -207,7 +229,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
                   const column = cell.column.columnDef as GridColumn<T>;
                   const content = flexRender(column.cell, cell.getContext());
                   return (
-                    <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle max-sm:px-1.5 @max-4xl:px-2", column.numeric && "num text-right whitespace-nowrap", column.wide && "hidden sm:table-cell")}>
+                    <td key={cell.id} className={cn("h-10 px-3 py-1.5 align-middle max-sm:px-1.5 @max-4xl:px-2", flush && "first:pl-4 last:pr-4", column.numeric && "num text-right whitespace-nowrap", column.nowrap && "whitespace-nowrap", column.wide && "hidden sm:table-cell", column.roomy && ROOMY[column.roomy])}>
                       {href && cell.column.id === link ? (
                         <Link href={href(row.original)} tabIndex={-1} className="font-medium text-ink no-underline hover:underline">
                           {content}
@@ -222,7 +244,7 @@ export function DataGrid<T>({ label, columns, rows, rowId, activeId, href, link,
               </tr>,
               extra ? (
                 <tr key={`${row.id}-detail`} className="border-b border-rule last:border-b-0">
-                  <td colSpan={count} className="px-3 pb-2 text-sm">
+                  <td colSpan={count} className={cn("px-3 pb-2 text-sm", flush && "px-4")}>
                     {extra}
                   </td>
                 </tr>

@@ -8,6 +8,7 @@
  * arrives by `popstate`.
  */
 import { useSyncExternalStore } from "react";
+import { transition, type TransitionKind } from "./motion.ts";
 
 const CHANGE = "sv:navigate";
 
@@ -20,10 +21,39 @@ const subscribe = (notify: () => void) => {
   };
 };
 
+/** Query parameters that open the side detail of a list. */
+const DETAIL = ["item", "peer", "vm"];
+
+/**
+ * The view transition a navigation asks for (spec 0045, FR-007): a new path
+ * changes the page, a detail parameter slides the side detail, and anything
+ * else in the query (a filter, a tab, a search) changes at once. A redirect
+ * replaces the entry while another change is being applied, so it never
+ * starts a transition of its own.
+ */
+function kindOf(to: string, options: NavigateOptions): TransitionKind | undefined {
+  if (options.transition !== undefined) return options.transition || undefined;
+  const target = new URL(to, location.href);
+  if (target.pathname !== location.pathname) return options.replace ? undefined : "page";
+  const current = new URLSearchParams(location.search);
+  return DETAIL.some((name) => target.searchParams.get(name) !== current.get(name)) ? "detail" : undefined;
+}
+
+interface NavigateOptions {
+  replace?: boolean;
+  /** Names the view transition, or `false` for none; without it the address decides. */
+  transition?: TransitionKind | false;
+}
+
 /** Goes to a path of the web; `replace` keeps the history entry. */
-export function navigate(to: string, options: { replace?: boolean } = {}): void {
-  history[options.replace ? "replaceState" : "pushState"](null, "", to);
-  window.dispatchEvent(new Event(CHANGE));
+export function navigate(to: string, options: NavigateOptions = {}): void {
+  const apply = () => {
+    history[options.replace ? "replaceState" : "pushState"](null, "", to);
+    window.dispatchEvent(new Event(CHANGE));
+  };
+  const kind = kindOf(to, options);
+  if (kind) transition(apply, kind);
+  else apply();
 }
 
 /** wouter location hook: `[path, navigate]`. */

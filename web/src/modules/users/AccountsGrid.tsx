@@ -30,12 +30,12 @@ export function AccountsGrid({ accounts, activeId, href }: { accounts: readonly 
     };
     return [
       { id: "uid", header: "UID", accessorKey: "uid", numeric: true },
-      { id: "name", header: t("users.c.name"), accessorKey: "name" },
+      { id: "name", header: t("users.c.name"), accessorKey: "name", grow: true },
       // Without the sudo column the shell stays on the phone, so the table keeps three columns.
       { id: "shell", header: "Shell", accessorKey: "shell", wide: withSudo, cell: (cell) => <span className="font-mono text-sm">{cell.row.original.shell}</span> },
       ...(withGroups ? [groups] : []),
       ...(withSudo ? [sudo] : []),
     ];
   }, [t, withGroups, withSudo]);
-  return <DataGrid label={t("users.accounts")} columns={columns} rows={accounts} rowId={(account) => account.name} activeId={activeId} href={href} link="name" />;
+  return <DataGrid flush label={t("users.accounts")} columns={columns} rows={accounts} rowId={(account) => account.name} activeId={activeId} href={href} link="name" />;
 }

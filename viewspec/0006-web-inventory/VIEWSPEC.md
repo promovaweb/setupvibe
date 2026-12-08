@@ -37,7 +37,10 @@ trackedBy:
     path: specs/defined/0042-inventory-easier/spec.md
   - system: specsfy
     id: "0044"
-    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
+    path: specs/completed/0044-web-redesign-hallmark/spec.md
+  - system: specsfy
+    id: "0045"
+    path: specs/in-progress/0045-web-refine-hallmark/spec.md
 source: specs 0034 e 0042 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -108,3 +111,5 @@ A pessoa entende em segundos o que é o inventário da edição, o que cada stat
 - Escopo da Hallmark: telas de aplicação. Tabela antes de cartão, botões da linha neutros (`outline`) para não competir com os status (DEC-006 da spec 0042), cor de destaque e perigo na barra de lote e no diálogo, estado na URL.
 - Assinatura: A tabela com explicação imediata, botões por status e progresso da operação ao vivo, ligada à tela dedicada `/inventory/:id` (`viewspec/0018-web-inventory-item/VIEWSPEC.md`).
 - Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.
+- Refino de 2026-12-07 (spec 0045, pedido do Luiz: melhor diagramação, telas limpas e movimento): grade de 12 colunas com um só espaço entre cartões (`gap-gutter`), cartões da mesma linha com a mesma altura, cabeçalho de cartão sem régua, troca de módulo com a casca parada, entrada em sequência e esqueleto na forma da tela. Nenhum dado, ação ou tecla mudou. No Inventário: distribuição e legenda viraram um só cartão de resumo, com a legenda fechada a um clique ("O que cada status quer dizer"), e a tabela subiu; cada linha tem um botão com texto e o detalhe em ícone; "Marcar visíveis" é a chave do cabeçalho da tabela (a tecla `a` segue igual) e só alcança itens que aceitam marcação; no celular a categoria e o status são dois selects lado a lado e o ícone de detalhe some, porque a linha abre o detalhe.
+- Revisão de acabamento do refino (spec 0045, 2026-12-07): no telefone o botão da linha é só o ícone (44 px, mesmo nome acessível) e o status mais longo ocupa duas linhas dentro do selo, sem ficar sob o botão; o select de status tem a largura do seu texto e o de categorias fica com o resto; com o detalhe aberto a coluna Instalada só aparece a partir de 120rem, porque o detalhe já a mostra.

@@ -12,7 +12,7 @@ import { buildWeb, restoreManifest } from "../../scripts/build-web.ts";
 import { config } from "../playwright.config.ts";
 import { journey, openBrowser, startService, type Check, type Journey } from "./harness.ts";
 
-const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules"] as const;
+const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules", "layout"] as const;
 const REQUIRED = ["first-run", "settings"];
 
 const wanted = process.argv.slice(2);

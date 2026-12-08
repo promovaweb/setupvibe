@@ -28,7 +28,10 @@ trackedBy:
     path: specs/completed/0038-web-update-notice/spec.md
   - system: specsfy
     id: "0044"
-    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
+    path: specs/completed/0044-web-redesign-hallmark/spec.md
+  - system: specsfy
+    id: "0045"
+    path: specs/in-progress/0045-web-refine-hallmark/spec.md
 source: spec 0038 do Specsfy
 ---
 
@@ -90,3 +93,4 @@ A pessoa precisa saber o próximo passo de uma atualização sem abrir a tela So
 
 - A faixa fica dentro de `main` para não empurrar a barra lateral fixa (DEC-005 da spec 0038).
 - Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.
+- Refino de 2026-12-07 (spec 0045, pedido do Luiz: melhor diagramação, telas limpas e movimento): grade de 12 colunas com um só espaço entre cartões (`gap-gutter`), cartões da mesma linha com a mesma altura, cabeçalho de cartão sem régua, troca de módulo com a casca parada, entrada em sequência e esqueleto na forma da tela. Nenhum dado, ação ou tecla mudou. No aviso de atualização: sem mudança de conteúdo; segue a casca e os tokens de movimento do refino.

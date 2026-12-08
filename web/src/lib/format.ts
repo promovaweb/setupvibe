@@ -32,6 +32,14 @@ export function dateTime(iso: string | undefined, language: Language): string {
   return date.toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** The day alone, in ten characters: for a table column, where the hour goes to the tooltip. */
+export function shortDate(iso: string | undefined, language: Language): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(language, { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
 /** Hour and minute in the time zone of the browser. */
 export function clock(iso: string | number, language: Language): string {
   return new Date(iso).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" });

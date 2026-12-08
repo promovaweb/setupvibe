@@ -288,8 +288,12 @@ da conexão (**Ao vivo**), o idioma (PT ou EN), o tema (claro, escuro ou do
 sistema) e o menu da conta, com a saída.
 
 O conteúdo ocupa toda a largura da janela. Em tela larga, os painéis ficam
-lado a lado e as tabelas ganham colunas. No celular, a barra lateral abre pelo
-botão **Menu**.
+lado a lado, com a mesma altura na mesma linha, e as tabelas ganham colunas.
+No celular, a barra lateral abre pelo botão **Menu**.
+
+Ao trocar de módulo, a barra lateral e o topo ficam parados e só o conteúdo
+muda. Números, anéis e gráficos acompanham cada leitura. Com a opção de
+reduzir movimento ligada no sistema, a web mostra tudo sem animação.
 
 No Painel, cada indicador traz um anel com o uso, o número e a linha das
 últimas seis horas. Ao lado do histórico ficam o próximo passo e o estado dos
@@ -314,15 +318,18 @@ e os números seguintes mudam.
 
 ### Inventário e a tela de um item
 
-O Inventário mostra quantos itens há em cada status, explica cada status com o
-que fazer e filtra por categoria e por situação. Cada linha tem uma chave para
-marcar o item e agir em lote. A chave do cabeçalho marca todos os itens
-visíveis.
+O Inventário abre com um resumo: quantos itens há em cada status. **O que
+cada status quer dizer** abre, no mesmo cartão, a explicação de cada status
+com o que fazer. Abaixo, a lista filtra por categoria e por situação. Cada
+linha tem uma chave para marcar o item e agir em lote. A chave do cabeçalho
+marca os itens visíveis que aceitam marcação, igual à tecla `a`.
 
-![Inventário da web com os itens por status, a legenda, as categorias e a tabela com uma chave por linha](../images/web/inventario.png)
+![Inventário da web com o resumo dos itens por status, as categorias e a tabela com uma chave por linha](../images/web/inventario.png)
 
-**Ver detalhes** abre a tela do item em `/inventory/<id>`, com o status
-explicado, o método de instalação, as versões fixada e instalada, o site e os
+Cada linha tem um botão com a ação do status (**Instalar**, **Atualizar** ou
+**Remover**) e o ícone **Ver detalhes**. Clicar na linha abre o detalhe ao
+lado, com **Abrir tela do item**. Os dois caminhos levam à tela do item em
+`/inventory/<id>`, com o status explicado, o método de instalação, as versões fixada e instalada, o site e os
 botões que o status permite. **Ver o que a instalação faz** pede o plano em
 dry-run, sem mudar nada.
 
@@ -331,7 +338,9 @@ dry-run, sem mudar nada.
 ### Ações, sudo e aviso de versão
 
 Uma ação na web monta primeiro o plano com `--dry-run` e mostra os passos.
-Você confirma ou cancela. Quando o plano precisa de `sudo` com senha, a web pede
+Você confirma ou cancela. O diálogo mostra as quatro fases (plano,
+confirmação, execução e resultado) com uma barra que acompanha o andamento e
+destaca o passo em execução. Quando o plano precisa de `sudo` com senha, a web pede
 a senha do sudo uma vez, entrega ao command por um canal próprio e roda
 `sudo -k` no fim. Sem HTTPS, a web avisa antes do campo que a senha vai sem
 criptografia pela rede. A senha nunca fica gravada.

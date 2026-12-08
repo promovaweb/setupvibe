@@ -9,14 +9,14 @@
  * Keys, as in the TUI: `/` filters, `n` opens the new account, `s` grants
  * sudo to the open account and `u` reads again.
  */
-import { useEffect, useMemo, useState } from "react";
-import { FilterX, RefreshCw, SearchX, UserPlus, UserX } from "lucide-react";
-import { GridSkeleton } from "../../components/data/DataGrid.tsx";
+import { useEffect, useId, useMemo, useState } from "react";
+import { FilterX, RefreshCw, SearchX, UserPlus, UserX, Users } from "lucide-react";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
-import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
+import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
+import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -27,6 +27,28 @@ import { AccountsGrid } from "./AccountsGrid.tsx";
 import { CreateUserForm } from "./CreateUserForm.tsx";
 import { GrantSudoDialog } from "./GrantSudoDialog.tsx";
 import { UserChecklist } from "./UserChecklist.tsx";
+
+/** The screen while the accounts are read: the checklist card beside the table card. */
+function UsersSkeleton() {
+  return (
+    <div aria-hidden="true" className="grid gap-gutter xl:grid-cols-12">
+      <div data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-4 3xl:col-span-3">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-2 w-full" />
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-9 w-full" />
+        ))}
+      </div>
+      <div data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-8 3xl:col-span-9">
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-9 w-64 max-w-full" />
+        {Array.from({ length: 5 }, (_, index) => (
+          <Skeleton key={index} className="h-8 w-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function UsersPage() {
   const { t } = useI18n();
@@ -40,6 +62,7 @@ export function UsersPage() {
   const visible = useMemo(() => (query ? accounts.filter((account) => `${account.name} ${account.uid} ${account.gecos}`.toLowerCase().includes(query)) : accounts), [accounts, query]);
   const open = accounts.find((account) => account.name === url.get("item"));
   const creating = url.get("new") === "1";
+  const accountsId = useId();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -61,7 +84,7 @@ export function UsersPage() {
           <>
             <Button onClick={data.reload}>
               <RefreshCw size={16} aria-hidden="true" />
-              {t("mod.reload")}
+              <ActionText>{t("mod.reload")}</ActionText>
             </Button>
             <Button variant="primary" onClick={() => url.set({ new: "1" })}>
               <UserPlus size={16} aria-hidden="true" />
@@ -70,18 +93,24 @@ export function UsersPage() {
           </>
         }
       />
-      <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<GridSkeleton columns={5} />} error={t("users.error")} onRetry={data.reload}>
-        <div data-layout="fluid" className="grid gap-5 2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] 2xl:items-start">
-        <div style={enter(1)} className="enter-rise min-w-0">
+      <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<UsersSkeleton />} error={t("users.error")} onRetry={data.reload}>
+        {/* Twelve columns: the checklist beside the accounts, both cards of the same height (spec 0045, FR-002). */}
+        <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
+        <div style={enter(1)} className="enter-rise min-w-0 xl:col-span-4 3xl:col-span-3">
           <UserChecklist entries={data.data?.checklist ?? []} pending={data.data?.pending ?? 0} />
         </div>
-        <div style={enter(2)} className="enter-rise flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <FilterBar param="q" label={t("users.filter")} placeholder={t("users.filter")} aside={t("users.count", { n: visible.length })} />
+        <div style={enter(2)} className="enter-rise flex min-w-0 flex-col gap-gutter lg:flex-row xl:col-span-8 3xl:col-span-9">
+          <Panel aria-labelledby={accountsId} className="flex min-w-0 flex-1 flex-col">
+            <PanelHeader id={accountsId} title={t("users.accounts")} icon={Users} />
+            <div className="px-4 pt-3">
+              <FilterBar param="q" label={t("users.filter")} placeholder={t("users.filter")} aside={t("users.count", { n: visible.length })} />
+            </div>
             {visible.length ? (
               <AccountsGrid accounts={visible} activeId={open?.name} href={(account) => url.href({ item: account.name })} />
             ) : (
               <EmptyNote
+                framed={false}
+                className="p-4"
                 icon={accounts.length ? SearchX : UserX}
                 title={t(accounts.length ? "users.noMatch" : "accounts.empty")}
                 body={t(accounts.length ? "users.noMatchWhy" : "users.emptyWhy")}
@@ -100,7 +129,7 @@ export function UsersPage() {
                 }
               />
             )}
-          </div>
+          </Panel>
           {open ? <AccountDetail account={open} closeHref={url.href({ item: null })} onGrant={() => setGranting(true)} /> : null}
         </div>
         </div>

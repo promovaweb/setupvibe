@@ -10,20 +10,21 @@
  * Keys: `/` filters, `n` creates a machine and `u` reads again.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, CircleStop, Disc3, Download, Ellipsis, FilterX, HardDriveDownload, MonitorCog, MonitorOff, MonitorPlay, Play, Plus, RefreshCw, SearchX, Server, SquareTerminal, Trash2, UserCog } from "lucide-react";
+import { ChartPie, ChevronDown, CircleStop, Disc3, Download, Ellipsis, FilterX, HardDriveDownload, MonitorCog, MonitorOff, MonitorPlay, Play, Plus, RefreshCw, SearchX, Server, SquareTerminal, Trash2, UserCog } from "lucide-react";
 import { useApp } from "../../app/state.tsx";
-import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
+import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { removal } from "../../components/operation/RemoveAction.tsx";
-import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
+import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { CopyCommand } from "../../components/ui/copy.tsx";
 import { Dialog } from "../../components/ui/dialog.tsx";
-import { DropdownMenu, Panel, PanelHeader } from "../../components/ui/misc.tsx";
+import { DropdownMenu, Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
+import { cn } from "../../lib/cn.ts";
 import { Distribution } from "../../components/viz/Distribution.tsx";
 import { MeterRow } from "../../components/viz/MeterRow.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
@@ -42,6 +43,31 @@ interface Form {
   title: string;
   fields: VmField[];
   plan(values: VmValues): OperationAsk;
+}
+
+/** The screen while the host is read: the host beside the summary, then the table of machines. */
+function QemuSkeleton() {
+  return (
+    <div aria-hidden="true" className="grid gap-gutter xl:grid-cols-12">
+      <div data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-5">
+        <Skeleton className="h-5 w-28" />
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-4 w-full" />
+        ))}
+      </div>
+      <div data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-7">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-2.5 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+      <div data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-12">
+        <Skeleton className="h-5 w-36" />
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-8 w-full" />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function QemuPage() {
@@ -106,7 +132,7 @@ export function QemuPage() {
 
   const columns = useMemo<GridColumn<QemuVm>[]>(
     () => [
-      { id: "name", header: t("vm.f.name"), accessorKey: "name" },
+      { id: "name", header: t("vm.f.name"), accessorKey: "name", grow: true },
       { id: "state", header: t("vm.d.state"), accessorKey: "state", cell: (cell) => <StatusBadge tone={cell.row.original.state === "running" ? "ok" : "off"}>{state(cell.row.original)}</StatusBadge> },
       { id: "cpus", header: t("vm.f.cpus"), accessorKey: "cpus", numeric: true, wide: true },
       { id: "memory", header: t("vm.f.memory"), accessorKey: "memoryMiB", numeric: true, cell: (cell) => bytes(cell.row.original.memoryMiB * MIB, language) },
@@ -126,14 +152,14 @@ export function QemuPage() {
           <>
             <Button onClick={data.reload}>
               <RefreshCw size={16} aria-hidden="true" />
-              {t("mod.reload")}
+              <ActionText>{t("mod.reload")}</ActionText>
             </Button>
             <DropdownMenu
               label={t("vm.c.hostActions")}
               trigger={
                 <>
                   <Server size={16} aria-hidden="true" />
-                  {t("vm.c.host")}
+                  <ActionText>{t("vm.c.host")}</ActionText>
                   <ChevronDown size={14} aria-hidden="true" />
                 </>
               }
@@ -149,9 +175,10 @@ export function QemuPage() {
           </>
         }
       />
-      <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<GridSkeleton columns={5} />} error={t("vm.c.error")} onRetry={data.reload}>
-        <div data-layout="fluid" className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
-        <Panel aria-labelledby="sv-vm-host" style={enter(1)} className="enter-rise">
+      <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<QemuSkeleton />} error={t("vm.c.error")} onRetry={data.reload}>
+        {/* Twelve columns: the host beside the summary of the machines, in cards of one height (spec 0045, FR-002). */}
+        <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
+        <Panel aria-labelledby="sv-vm-host" style={enter(1)} className={cn("enter-rise", vms.length ? "xl:col-span-5" : "xl:col-span-12")}>
           <PanelHeader id="sv-vm-host" title={t("vm.c.host")} icon={Server}>
             {host ? <StatusBadge tone={host.ready ? "ok" : "warn"}>{t(host.ready ? "vm.c.ready" : "vm.c.notReady")}</StatusBadge> : null}
           </PanelHeader>
@@ -177,8 +204,8 @@ export function QemuPage() {
           </div>
         </Panel>
         {vms.length ? (
-          <Panel aria-labelledby="sv-vm-summary" style={enter(2)} className="enter-rise">
-            <PanelHeader id="sv-vm-summary" title={t("vm.c.summary")} icon={MonitorPlay} />
+          <Panel aria-labelledby="sv-vm-summary" style={enter(2)} className="enter-rise xl:col-span-7">
+            <PanelHeader id="sv-vm-summary" title={t("vm.c.summary")} icon={ChartPie} />
             <div className="flex flex-col gap-5 p-4">
               {/* How the machines below split by state: a count of the same rows. */}
               <Distribution
@@ -189,7 +216,7 @@ export function QemuPage() {
                 ]}
               />
               {host ? (
-                <div className="grid gap-x-8 gap-y-4 3xl:grid-cols-3">
+                <div className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
                   {/* What the machines reserve, over what the host has: sums of the rows below. */}
                   <MeterRow label={t("vm.f.cpus")} value={t("vm.c.ofHost", { used: reserved.cpus, total: host.cpus })} percent={host.cpus ? (reserved.cpus / host.cpus) * 100 : 0} />
                   <MeterRow label={t("vm.f.memory")} value={t("vm.c.ofHost", { used: bytes(reserved.memory * MIB, language), total: bytes(host.memoryMiB * MIB, language) })} percent={host.memoryMiB ? (reserved.memory / host.memoryMiB) * 100 : 0} />
@@ -200,11 +227,15 @@ export function QemuPage() {
           </Panel>
         ) : null}
         </div>
-        <div style={enter(3)} className="enter-rise flex flex-col gap-5 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <FilterBar param="q" label={t("vm.c.filter")} placeholder={t("vm.c.filter")} aside={t("vm.c.count", { n: visible.length })} />
+        <div style={enter(3)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
+          <Panel aria-labelledby="sv-vm-list" className="flex min-w-0 flex-1 flex-col">
+            <PanelHeader id="sv-vm-list" title={t("vm.c.machines")} icon={MonitorPlay} />
+            <div className="px-4 pt-3">
+              <FilterBar param="q" label={t("vm.c.filter")} placeholder={t("vm.c.filter")} aside={t("vm.c.count", { n: visible.length })} />
+            </div>
             {visible.length ? (
               <DataGrid
+                flush
                 label={t("vm.c.machines")}
                 columns={columns}
                 rows={visible}
@@ -217,6 +248,8 @@ export function QemuPage() {
               />
             ) : (
               <EmptyNote
+                framed={false}
+                className="p-4"
                 icon={vms.length ? SearchX : MonitorOff}
                 title={t(vms.length ? "vm.c.noMatch" : "vm.c.none")}
                 body={t(vms.length ? "vm.c.noMatchWhy" : "vm.c.noneBody")}
@@ -235,7 +268,7 @@ export function QemuPage() {
                 }
               />
             )}
-          </div>
+          </Panel>
           {open ? (
             <DetailPanel title={open.name} closeHref={url.href({ vm: null })} closeLabel={t("detail.close")}>
               <Facts

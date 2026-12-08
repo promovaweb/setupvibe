@@ -14,5 +14,3 @@ export function parseRun(file: string): RunName {
   return { file, at: `${match[1]}T${match[2]}:${match[3]}:${match[4]}.${match[5]}Z`, command: match[6]! };
 }
 
-/** Runs the strip shows: as many as the TUI. */
-export const STRIP = 16;

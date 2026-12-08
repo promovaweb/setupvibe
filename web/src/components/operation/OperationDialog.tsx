@@ -10,7 +10,7 @@
  * `alertdialog` role and a red confirmation.
  */
 import { Check, CircleCheck, CircleX, CornerDownRight, Flag, ListChecks, LoaderCircle, Play, ShieldCheck, Terminal, TriangleAlert, X, type LucideIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "../../app/state.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -57,15 +57,15 @@ const LOOK: Record<StepState, { icon: typeof Check; tone: string; word: string }
   start: { icon: LoaderCircle, tone: "text-ink-2", word: "op.step.start" },
 };
 
-function StepLine({ state, text, message }: { state: StepState; text: string; message?: string }) {
+function StepLine({ state, text, message, current }: { state: StepState; text: string; message?: string; /** The step the run is on now: the one line with a ground behind it. */ current?: boolean }) {
   const { t } = useI18n();
   const look = LOOK[state] ?? LOOK.start;
   const Icon = look.icon;
   return (
-    <li data-step-state={state === "start" ? "running" : state} className="row-in flex flex-col gap-0.5 border-b border-rule py-2 last:border-b-0">
+    <li data-step-state={state === "start" ? "running" : state} data-step-current={current ? "" : undefined} className={cn("row-in -mx-2 flex flex-col gap-0.5 rounded-md px-2 py-1.5 transition-colors duration-(--dur-short) ease-out", current && "bg-well")}>
       <span className="flex items-baseline gap-2">
         <span className={`inline-flex w-24 shrink-0 items-center gap-1.5 text-sm font-medium ${look.tone}`}>
-          <Icon size={14} aria-hidden="true" className={cn("self-center", state === "start" && "motion-safe:animate-spin")} />
+          <Icon size={14} aria-hidden="true" className={cn("self-center", state === "start" && "spinner")} />
           {t(look.word)}
         </span>
         <span className="min-w-0 break-words">{text}</span>
@@ -87,32 +87,64 @@ const RAIL: ReadonlyArray<{ id: "plan" | "confirm" | "run" | "result"; icon: Luc
 ];
 
 /** Where the operation is: the phases behind are marked done, the current one is the step, the rest waits. */
-function PhaseRail({ current }: { current: (typeof RAIL)[number]["id"] }) {
+/**
+ * How far the operation is, from 0 to 100, for the line under the rail
+ * (spec 0045, FR-011): half a phase while the plan is read, the confirmation
+ * at 37, the run from 50 to 87 as its steps end, and 100 at the result.
+ */
+export function railProgress(current: (typeof RAIL)[number]["id"], ratio: number): number {
+  if (current === "plan") return 12;
+  if (current === "confirm") return 37;
+  if (current === "run") return Math.round(50 + Math.max(0, Math.min(1, ratio)) * 37);
+  return 100;
+}
+
+function PhaseRail({ current, ratio = 0, outcome }: { current: (typeof RAIL)[number]["id"]; /** Part of the steps of the run that ended, from 0 to 1. */ ratio?: number; /** How the operation ended, once it has. */ outcome?: "ok" | "error" }) {
   const { t } = useI18n();
   const at = RAIL.findIndex((phase) => phase.id === current);
+  const progress = railProgress(current, ratio);
   return (
-    <ol data-op-rail="" aria-label={t("op.rail")} className="flex gap-1 rounded-lg bg-well p-1 sm:grid sm:grid-cols-4">
-      {RAIL.map((phase, index) => {
-        const Icon = index < at ? Check : phase.icon;
-        return (
-          <li
-            key={phase.id}
-            data-op-phase={phase.id}
-            data-phase-state={index < at ? "done" : index === at ? "current" : "ahead"}
-            aria-current={index === at ? "step" : undefined}
-            className={cn(
-              "flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-ink-2 transition-colors duration-(--dur-short) ease-out max-sm:min-w-9",
-              index === at && "bg-raised font-semibold text-ink max-sm:flex-1",
-              index < at && "text-ok",
-            )}
-          >
-            <Icon size={15} aria-hidden="true" className="shrink-0" />
-            <span className={cn("truncate", index !== at && "max-sm:sr-only")}>{t(phase.label)}</span>
-          </li>
-        );
-      })}
-    </ol>
+    <div data-op-rail="" className="flex flex-col gap-1.5">
+      <ol aria-label={t("op.rail")} className="flex gap-1 rounded-lg bg-well p-1 sm:grid sm:grid-cols-4">
+        {RAIL.map((phase, index) => {
+          // The phase the operation ended on: the result of a run, or the plan the command refused.
+          const ended = index === at && outcome !== undefined;
+          const Icon = index < at || (ended && outcome === "ok") ? Check : ended ? X : phase.icon;
+          return (
+            <li
+              key={phase.id}
+              data-op-phase={phase.id}
+              data-phase-state={ended ? (outcome === "ok" ? "done" : "failed") : index < at ? "done" : index === at ? "current" : "ahead"}
+              aria-current={index === at ? "step" : undefined}
+              className={cn(
+                "flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-ink-2 transition-colors duration-(--dur-short) ease-out max-sm:min-w-9",
+                index === at && "bg-raised font-semibold text-ink max-sm:flex-1",
+                index < at && "text-ok",
+                ended && (outcome === "ok" ? "text-ok" : "text-error"),
+              )}
+            >
+              <Icon size={15} aria-hidden="true" className="shrink-0" />
+              <span className={cn("truncate", index !== at && "max-sm:sr-only")}>{t(phase.label)}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {/* The live line of the rail: it grows with the phases and with the steps of the run, by transform alone. */}
+      <div data-rail-progress="" data-progress={progress} aria-hidden="true" className="h-0.5 overflow-hidden rounded-full bg-well">
+        <div style={{ transform: `scaleX(${progress / 100})` }} className={cn("h-full origin-left rounded-full transition-[transform,background-color] duration-(--dur-long) ease-out", outcome === "error" ? "bg-error" : outcome === "ok" ? "bg-ok" : "bg-accent")} />
+      </div>
+    </div>
   );
+}
+
+/**
+ * Seconds left until a sudo limit ends (spec 0045, FR-011). The clock of a
+ * frame is never older than the moment the limit arrived: the dialog keeps
+ * its own clock since it was mounted, and without this the first frame after
+ * the limit counted from a stale reading ("3 min" for a wait of two).
+ */
+export function waitLeft(until: number, now: number, seenAt: number): number {
+  return Math.max(0, Math.ceil((until - Math.max(now, seenAt)) / 1000));
 }
 
 /** Final lines of a run: the results of the command, or the events it reported. */
@@ -145,7 +177,11 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
   const [focusKey, setFocusKey] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const until = op.sudoIssue?.kind === "limit" ? op.sudoIssue.until : undefined;
-  const waiting = until !== undefined && until > now;
+  // When this limit arrived: the reading of the first frame that shows it.
+  const seen = useRef<{ until: number | undefined; at: number }>({ until: undefined, at: 0 });
+  if (seen.current.until !== until) seen.current = { until, at: Date.now() };
+  const left = until === undefined ? 0 : waitLeft(until, now, seen.current.at);
+  const waiting = until !== undefined && left > 0;
   useEffect(() => {
     if (until === undefined) return;
     setNow(Date.now());
@@ -156,7 +192,6 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
   useEffect(() => {
     if (issue !== undefined) setFocusKey((value) => value + 1);
   }, [issue]);
-  const left = until === undefined ? 0 : Math.max(0, Math.ceil((until - now) / 1000));
   const sudoError = missing
     ? t("op.sudo.required")
     : op.sudoIssue?.kind === "denied"
@@ -181,7 +216,10 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
     op.confirm(typed);
   };
 
-  const rail = op.phase === "planning" || op.phase === "error" ? "plan" : op.phase === "plan" || op.phase === "busy" ? "confirm" : working ? "run" : "result";
+  // The step the run is on: the last line, while it has started and has no end yet.
+  const runningAt = working && op.events.length && eventState(op.events[op.events.length - 1]!) === "start" ? op.events.length - 1 : -1;
+  // A refused plan stops the rail on the plan: nothing after it happened, so nothing after it is marked.
+  const rail = op.phase === "planning" || op.phase === "error" || op.phase === "refused" ? "plan" : op.phase === "plan" || op.phase === "busy" ? "confirm" : working ? "run" : "result";
   const footer =
     op.phase === "plan" ? (
       <>
@@ -193,7 +231,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
       </>
     ) : working ? (
       <Button disabled>
-        <LoaderCircle size={16} aria-hidden="true" className="motion-safe:animate-spin" />
+        <LoaderCircle size={16} aria-hidden="true" className="spinner" />
         {t("op.runningLabel")}
       </Button>
     ) : op.phase === "planning" ? (
@@ -207,7 +245,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
   return (
     <Dialog variant="wide" role={ask.destructive ? "alertdialog" : "dialog"} title={ask.title} onClose={close} footer={footer}>
       <div className="flex flex-col gap-4">
-        <PhaseRail current={rail} />
+        <PhaseRail current={rail} ratio={steps.length ? finished / steps.length : 0} outcome={op.phase === "done" ? (succeeded ? "ok" : "error") : op.phase === "refused" ? "error" : undefined} />
         {op.phase === "planning" ? (
           <div role="status" aria-busy="true" className="flex flex-col gap-2">
             <p className="text-ink-2">{t("op.planning")}</p>
@@ -233,7 +271,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
               {steps.length ? (
                 <ol className="flex flex-col">
                   {steps.map((step, index) => (
-                    <li key={step.id} className="flex items-baseline gap-3 border-b border-rule py-2 break-words last:border-b-0">
+                    <li key={step.id} className="flex items-baseline gap-3 py-1.5 break-words">
                       <span aria-hidden="true" className="num flex size-5 shrink-0 items-center justify-center self-center rounded-full bg-well text-xs font-semibold text-ink-2">
                         {index + 1}
                       </span>
@@ -286,7 +324,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
             {op.events.length ? (
               <ul className="flex flex-col">
                 {op.events.map((event, index) => (
-                  <StepLine key={index} state={eventState(event)} text={eventText(event)} message={event.status === "fail" ? event.message : undefined} />
+                  <StepLine key={index} state={eventState(event)} text={eventText(event)} message={event.status === "fail" ? event.message : undefined} current={index === runningAt} />
                 ))}
               </ul>
             ) : (
@@ -297,7 +335,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
         ) : null}
 
         {op.phase === "done" ? (
-          <div role="status" data-result={succeeded ? "ok" : "error"} className={`dialog-in flex flex-col gap-3 rounded-lg border px-4 py-3 ${succeeded ? "border-ok/30 bg-ok-soft" : "border-error/30 bg-error-soft"}`}>
+          <div role="status" data-result={succeeded ? "ok" : "error"} className={`${succeeded ? "result-pop" : "result-shake"} flex flex-col gap-3 rounded-lg border px-4 py-3 ${succeeded ? "border-ok/30 bg-ok-soft" : "border-error/30 bg-error-soft"}`}>
             <p className={`flex items-center gap-2 font-semibold ${succeeded ? "text-ok" : "text-error"}`}>
               {succeeded ? <CircleCheck size={18} aria-hidden="true" className="shrink-0" /> : <CircleX size={18} aria-hidden="true" className="shrink-0" />}
               {succeeded ? (answered ?? ask.done ?? t("op.succeeded")) : status === "cancelled" ? t("op.cancelled") : status === "interrupted" ? t("op.interrupted") : t("op.failed", { code: code ?? "?" })}

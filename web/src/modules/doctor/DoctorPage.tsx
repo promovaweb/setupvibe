@@ -9,9 +9,9 @@
  * Keys, as in the TUI: `f` applies the safe fixes and `u` checks again.
  */
 import { useEffect, useId, useState } from "react";
-import { CircleAlert, CircleCheck, CircleX, ClipboardCheck, RefreshCw, Wrench, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, CircleCheck, CircleX, ClipboardCheck, RefreshCw, Wrench, type LucideIcon } from "lucide-react";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
-import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
+import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge, type Tone } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
@@ -61,6 +61,7 @@ export function DoctorPage() {
   const text = useFindingText();
   const findings = data.data?.findings ?? [];
   const safe = findings.filter((finding) => finding.safe && finding.level !== "ok").length;
+  const inOrder = findings.filter((finding) => finding.level === "ok");
   const fix = () => setAsk({ title: t("doctor.applySafe"), request: { command: ["doctor"], options: { fix: true } }, expected: { 3: t("doctor.remain") } });
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export function DoctorPage() {
           <>
             <Button onClick={data.reload} busy={data.loading && !!data.data}>
               <RefreshCw size={16} aria-hidden="true" />
-              {t("doctor.again")}
+              <ActionText>{t("doctor.again")}</ActionText>
             </Button>
             <Button variant="primary" disabled={!safe} onClick={fix}>
               <Wrench size={16} aria-hidden="true" />
@@ -96,55 +97,91 @@ export function DoctorPage() {
         failed={data.failed}
         ready={!!data.data}
         skeleton={
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="h-16" />
-            <Skeleton className="h-16" />
+          // The shape of the screen: the result across the page and the two cards of findings.
+          <div aria-hidden="true" className="grid gap-gutter xl:grid-cols-12">
+            <div data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-12">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-2.5 w-full" />
+            </div>
+            {[0, 1].map((cell) => (
+              <div key={cell} data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-6">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            ))}
           </div>
         }
         error={t("doctor.error")}
         onRetry={data.reload}
       >
-        <div data-layout="fluid" className="gap-5 *:mb-5 *:break-inside-avoid xl:columns-2 3xl:columns-3">
-          <Panel aria-labelledby={summaryId} style={enter(1)} className="enter-rise">
+        {/* Twelve columns (spec 0045, FR-002): the result across the page, problems beside warnings in cards of one height, and what is in order as one compact list. */}
+        <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
+          <Panel aria-labelledby={summaryId} style={enter(1)} className="enter-rise xl:col-span-12">
             <PanelHeader id={summaryId} title={t("doctor.summary")} icon={ClipboardCheck} />
-            <div className="grid gap-x-8 gap-y-3 p-4 xl:grid-cols-2 xl:items-center">
+            <div className="flex flex-col gap-3 p-4">
               {/* How the findings below split by level: a count of the same rows. */}
               <Distribution label={t("doctor.summary")} parts={GROUPS.map((group) => ({ key: group.level, label: t(group.word), value: findings.filter((finding) => finding.level === group.level).length, tone: group.tone }))} />
-              <p className="measure text-sm text-ink-2">{t("doctor.safeNote")}</p>
+              {/* What a safe fix covers, one click away instead of a paragraph always on the card. */}
+              <details className="group text-sm">
+                <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-sm font-medium text-ink-2 transition-colors duration-(--dur-micro) hover:text-ink [&::-webkit-details-marker]:hidden">
+                  {t("doctor.safeWhat")}
+                  <ChevronDown size={15} aria-hidden="true" className="transition-transform duration-(--dur-short) ease-out group-open:rotate-180" />
+                </summary>
+                <p className="measure pt-2 text-ink-2">{t("doctor.safeNote")}</p>
+              </details>
             </div>
           </Panel>
-          {GROUPS.map((group, index) => {
+          {GROUPS.filter((group) => group.level !== "ok").map((group, index) => {
             const entries = findings.filter((finding) => finding.level === group.level);
             const title = `${t(group.title)} (${entries.length})`;
             const id = `sv-doctor-${group.level}`;
             return (
-              <Panel key={group.level} aria-labelledby={id} style={enter(2 + index)} className="enter-rise">
+              <Panel key={group.level} aria-labelledby={id} style={enter(2 + index)} className="enter-rise xl:col-span-6">
                 <PanelHeader id={id} title={title} icon={group.icon} />
                 {entries.length ? (
-                  <ul className="flex flex-col">
+                  <ul className="flex flex-col gap-4 p-4">
                     {entries.map((finding) => (
-                      <li key={finding.id} className="flex flex-col gap-2 border-b border-rule px-4 py-3 last:border-b-0">
+                      <li key={finding.id} className="flex flex-col gap-2">
                         <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
                           <StatusBadge tone={group.tone} className="mt-0.5">
                             {t(group.word)}
                           </StatusBadge>
                           <span className="min-w-0 flex-1 basis-48 break-words">{text(finding, "text")}</span>
-                          {finding.safe && finding.level !== "ok" ? <span className="rounded-sm border border-ok/25 bg-ok-soft px-1.5 py-0.5 text-xs font-medium text-ok">{t("doctor.safe")}</span> : null}
+                          {finding.safe ? <span className="mt-0.5 rounded-sm border border-rule bg-well px-1.5 py-0.5 text-xs font-medium text-ink-2">{t("doctor.safe")}</span> : null}
                         </span>
-                        {finding.fix && finding.level !== "ok" ? <FixHint finding={finding} hint={text(finding, "fix")} /> : null}
+                        {finding.fix ? <FixHint finding={finding} hint={text(finding, "fix")} /> : null}
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <p className="flex items-center gap-2 p-4 text-sm text-ink-2">
-                    <CircleCheck size={15} aria-hidden="true" className={group.level === "ok" ? "text-muted" : "text-ok"} />
+                    <CircleCheck size={15} aria-hidden="true" className="text-ok" />
                     {t(`doctor.none.${group.level}`)}
                   </p>
                 )}
               </Panel>
             );
           })}
+          <Panel aria-labelledby="sv-doctor-ok" style={enter(4)} className="enter-rise xl:col-span-12">
+            <PanelHeader id="sv-doctor-ok" title={`${t("doctor.ok")} (${inOrder.length})`} icon={CircleCheck} />
+            {inOrder.length ? (
+              // One state for the whole list, said by its title: each line is a check and the text, with no pill repeated.
+              <ul data-ok-list="" className="grid gap-x-8 gap-y-2 p-4 text-sm sm:grid-cols-2 2xl:grid-cols-3 3xl:grid-cols-4">
+                {inOrder.map((finding) => (
+                  <li key={finding.id} className="flex min-w-0 items-start gap-2">
+                    <Check size={15} strokeWidth={2.5} aria-hidden="true" className="mt-0.5 shrink-0 text-ok" />
+                    <span className="min-w-0 break-words">{text(finding, "text")}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="flex items-center gap-2 p-4 text-sm text-ink-2">
+                <CircleCheck size={15} aria-hidden="true" className="text-muted" />
+                {t("doctor.none.ok")}
+              </p>
+            )}
+          </Panel>
         </div>
       </RegionState>
       {ask ? (

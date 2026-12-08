@@ -151,7 +151,7 @@ export function DockerPage() {
           }
         />
       ) : (
-        <div data-layout="fluid" className="flex min-w-0 flex-col gap-5">
+        <div data-layout="fluid" className="flex min-w-0 flex-col gap-gutter">
           {/* The five collections do not fit a phone: there they are a select, like the categories of the inventory. */}
           <Select aria-label={t("dk.c.collections")} value={tab} onChange={(event) => url.set({ tab: event.target.value })} className="sm:hidden">
             {TABS.map((entry) => (
@@ -182,14 +182,14 @@ export function DockerPage() {
           {summary ? (
             <Panel aria-labelledby={summaryId} style={enter(2)} className="enter-rise">
               <PanelHeader id={summaryId} title={t("dk.s.title", { name: t(`dk.${tab}`) })} icon={ChartPie} />
-              <div className="grid gap-x-10 gap-y-4 p-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-center">
+              <div className="grid gap-x-10 gap-y-4 p-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-center">
                 {/* How the rows below split: a count of the same rows. */}
                 <Distribution label={t("dk.s.title", { name: t(`dk.${tab}`) })} parts={summary.parts} />
                 <dl className="flex flex-wrap gap-x-10 gap-y-3">
                   {summary.figures.map(([label, value]) => (
                     <div key={label} className="flex min-w-0 flex-col">
                       <dt className="text-sm text-ink-2">{label}</dt>
-                      <dd className="num font-display text-2xl leading-tight font-extrabold">{value}</dd>
+                      <dd className="num font-display text-2xl leading-tight font-bold">{value}</dd>
                     </div>
                   ))}
                 </dl>

@@ -373,7 +373,7 @@ do SetupVibe.
 - Comparação de poucos valores: `Bars` (um `meter` por barra). Uso de um
   recurso: `MeterRow` ou `Meter`, calmo até 75%, aviso até 90% e erro acima.
 - Estado em pílula (`StateBadge`): símbolo, cor e palavra, com fundo suave.
-- Cabeçalho de painel com ícone em `PanelHeader` ou `Titled`.
+- Cabeçalho de painel com ícone em `PanelHeader`.
 
 ### Estado vazio
 
@@ -382,18 +382,77 @@ falta, o motivo e a ação que resolve, ao lado do texto. Vale para lista
 vazia, filtro sem resultado, módulo desligado, módulo desconhecido e item
 desconhecido.
 
+### Grade e ritmo (spec 0045)
+
+- Um só espaço entre cartões: `gap-gutter` (`--spacing-gutter`, 20 px) em
+  toda linha marcada com `data-layout="fluid"`. Entre blocos da página,
+  `--spacing-section` (24 px). Nenhuma tela usa outro valor entre cartões.
+- A página é uma grade de 12 colunas a partir de `xl`
+  (`grid gap-gutter xl:grid-cols-12`, cada cartão com `xl:col-span-N`).
+  Cartões empilhados ao lado de um cartão alto ficam num
+  `grid gap-gutter` aninhado, para a pilha terminar na mesma linha.
+- Cartões da mesma linha têm a mesma altura: `Panel` leva `h-full` e a
+  jornada `layout` de `web/e2e/` mede isso em 390, 1366, 1920 e 2560 px.
+- Os breakpoints são `sm`, `lg`, `xl`, `2xl` e `3xl`. Não existe `md`:
+  uma classe `md:` não faz nada.
+- Grade de cartões iguais usa contagem de colunas por breakpoint
+  (`CARD_GRID`: 1, 2, 3 e 5), nunca `auto-fill`, para não sobrar uma linha
+  com dois cartões.
+- Tabela mora dentro do cartão (`<DataGrid flush>`), com o filtro no
+  cabeçalho do cartão. Uma coluna por tabela leva `grow` e absorve a sobra
+  de largura; data e número levam `nowrap` e nunca quebram em duas linhas.
+  Tabela não rola de lado: a coluna que só cabe em tela larga leva `roomy`
+  (entra a partir de 96rem ou de 120rem) e o texto longo é cortado com
+  reticências, com o valor inteiro no `title`.
+- Fatos de um registro: `Facts` em lista (rótulo à esquerda) ou
+  `Facts columns` (rótulo sobre o valor, em 2 a 4 colunas).
+- Ajuste de configuração: uma linha por ajuste, com o título e a explicação
+  à esquerda e o controle à direita (`data-setting`).
+
+### Tela limpa (spec 0045)
+
+- Cabeçalho de cartão sem régua e sem selo colorido: ícone discreto e
+  título. O espaço separa antes da linha.
+- Um destaque de cor por região. Estado em ordem mostra só o visto; a
+  pílula fica para o que pede atenção.
+- Nada repetido: um dado aparece uma vez por tela. Explicação longa fica a
+  um clique, em `details` ou num painel que abre (a legenda do Inventário).
+- Um botão com texto por linha de tabela; a segunda ação é um ícone com
+  nome acessível. No cabeçalho da página, a ação secundária usa
+  `ActionText`, que no celular deixa só o ícone.
+- Nenhuma função some: o que saiu da vista fica a um clique ou a uma tecla.
+
 ### Movimento
 
+- Durações e curvas vêm dos tokens de `app.css`: `--dur-micro` (120 ms),
+  `--dur-short` (220 ms), `--dur-long` (360 ms), `--dur-draw` (400 ms),
+  `--dur-step` (45 ms entre itens de uma sequência) e `--ease-out`,
+  `--ease-in` e `--ease-in-out`. Nada passa de 400 ms numa interação.
+- Troca de módulo por `document.startViewTransition`
+  (`transition()` de `web/src/lib/motion.ts`): a barra lateral
+  (`vt-side`) e a faixa superior (`vt-top`) ficam paradas, o conteúdo
+  (`vt-page`) troca e o marcador do item ativo (`vt-mark`) desliza. Sem
+  suporte do navegador, a troca é direta.
 - Entrada orquestrada das seções, uma vez por tela: `enter-rise` com o
-  passo em `--enter` (use `enter(n)` de `PageHeader.tsx`), até 500 ms.
-- Medidores, anéis, barras e linhas animam quando o dado chega e a cada
-  leitura, por `transform` e `stroke-dashoffset`.
-- Linhas novas entram com `row-in`, diálogos com `dialog-in` e a troca de
-  módulo com `page-enter`.
-- Nenhum laço que distrai: os únicos são o ponto "Ao vivo" e o ícone do
-  passo em execução.
-- Tudo para em `prefers-reduced-motion`; o bloco final de `app.css` lista
-  cada classe.
+  passo em `--enter` (use `enter(n)` de `PageHeader.tsx`). As linhas de
+  uma tabela entram em sequência na primeira carga (`rows-enter`).
+- Dado vivo: número interpola com `Count`, anel, barra e linha seguem a
+  leitura por `transform` e `stroke-dashoffset`, gráfico desenha uma vez
+  (`draw-in`).
+- Espera: esqueleto na forma do conteúdo, que só aparece depois de
+  `--dur-wait` (`skeleton-wait`), para a carga rápida não piscar.
+- Diálogo entra com `dialog-in` e sai com uma cópia que esmaece
+  (`dialog-out`, `leaveGhost()`); o diálogo de um segredo mostrado uma
+  vez (`secret`) fecha sem cópia. O painel lateral de detalhe usa
+  `vt-detail`.
+- Operação: a barra do trilho (`data-rail-progress`) acompanha as fases e
+  o avanço dos passos; o resultado responde com `result-pop` (concluído) ou
+  `result-shake` (falhou).
+- Vazio com detalhe discreto: `empty-in`. Seleção do `Segmented`:
+  `seg-in`.
+- Laços: só o ponto "Ao vivo" e o indicador de progresso (`spinner`).
+- Tudo tem versão parada em `prefers-reduced-motion`: `motionOk()` no
+  código e o bloco final de `app.css` para cada classe.
 
 ### Paridade com a TUI
 
@@ -474,5 +533,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 1.2.0 | 2026-12-07 | Seção das telas de entrada vivas e a exceção da entrada orquestrada (spec 0041) | Tela |
 | 1.3.0 | 2026-12-07 | Ações da linha por container query, alvos de 44 px com ponteiro grosso e filtros em select no celular (spec 0042) | Produto |
 | 2.0.0 | 2026-12-07 | Redesenho da web autenticada: layout fluido e toggle como padrão, superfícies em cartão, barra lateral escura, gráficos, ícones, estado vazio e movimento (spec 0044) | Produto |
+| 2.1.0 | 2026-12-07 | Refino da web autenticada: grade de 12 colunas com um só espaço, tela limpa e movimento por tokens com transição de visão (spec 0045) | Produto |
 
 <!-- markdownlint-enable MD013 -->

@@ -23,7 +23,7 @@ interface EmptyStateProps {
 export function EmptyState({ icon: Icon = Inbox, title, reason, action, framed = true, className }: EmptyStateProps) {
   return (
     <div data-empty="" className={cn("flex flex-wrap items-center gap-x-4 gap-y-3", framed && "rounded-lg border border-dashed border-muted p-5", className)}>
-      <span data-empty-icon="" aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center self-start rounded-md bg-accent-soft text-accent">
+      <span data-empty-icon="" aria-hidden="true" className="empty-in flex size-10 shrink-0 items-center justify-center self-start rounded-md bg-well text-ink-2">
         <Icon size={20} strokeWidth={1.75} />
       </span>
       <div className="flex max-w-[68ch] min-w-0 flex-1 basis-64 flex-col gap-0.5">

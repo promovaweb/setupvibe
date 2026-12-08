@@ -6,12 +6,12 @@ import { logs } from "./fixtures.ts";
 afterEach(reset);
 
 // SPECSFY: SPEC-0034 AC-010 US-004 FR-006
-test("AC-010: the strip shows the last 16 runs, the list all of them, and a run shows its events", async () => {
+test("AC-010: the list shows every run, no strip repeats the latest ones, and a run shows its events", async () => {
   const data = logs();
   const ui = mount("/logs", world({ logs: data }));
-  const strip = within(await ui.findByRole("navigation", { name: "Últimas execuções" }));
-  expect(strip.getAllByRole("link").length).toBe(16);
-  const list = within(ui.getByRole("navigation", { name: "Execuções" }));
+  const list = within(await ui.findByRole("navigation", { name: "Execuções" }));
+  // Spec 0045 (FR-006) took the strip of the last 16 runs away: the list beside the events already holds them all.
+  expect(ui.queryAllByRole("navigation", { name: "Últimas execuções" }).length).toBe(0);
   const links = list.getAllByRole("link");
   expect(links.length).toBe(20);
   // Newest first.

@@ -68,7 +68,7 @@ export function CategoryList({ categories, current, narrow = false }: CategoryPr
           );
         })}
       </nav>
-      {narrow ? null : <CategorySelect categories={categories} current={current} className="lg:hidden" />}
+
     </>
   );
 }

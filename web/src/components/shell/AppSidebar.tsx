@@ -113,7 +113,8 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
                     collapsed && "justify-center px-0",
                   )}
                 >
-                  {active ? <span data-active-mark="" aria-hidden="true" className="row-in absolute inset-y-2 left-0 w-0.5 rounded-full bg-side-signal" /> : null}
+                  {/* One mark for the whole menu, named for the view transition: it slides from the old item to the new one. */}
+                  {active ? <span data-active-mark="" aria-hidden="true" className="vt-mark row-in absolute inset-y-2 left-0 w-0.5 rounded-full bg-side-signal" /> : null}
                   <Icon size={17} aria-hidden="true" className={cn("shrink-0 transition-transform duration-(--dur-short) ease-out group-hover:scale-110", active ? "text-side-signal" : "text-side-muted")} />
                   <span data-label className={cn("min-w-0 flex-1 truncate", collapsed && "sr-only")}>
                     {t(item.labelKey)}

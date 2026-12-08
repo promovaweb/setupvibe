@@ -31,7 +31,7 @@ export function NextStepBanner({ next, route }: { next: NextStep; route: string 
         <span className="text-sm text-ink-2">{t("overview.next")}</span>
         <span className="font-display font-bold">{withCommands(t(next.key))}</span>
       </span>
-      <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-accent transition-transform duration-(--dur-short) ease-out group-hover:translate-x-1" />
+      <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-ink-2 transition-transform duration-(--dur-short) ease-out group-hover:translate-x-1" />
     </Link>
   );
 }

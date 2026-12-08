@@ -116,7 +116,7 @@ function ItemView({ item, category, language, onAction }: { item: InventoryItem;
   const description = typeof item.description === "string" ? item.description : item.description[language as keyof typeof item.description];
   const badge = <StatusBadge tone={toneOf(item.status)}>{t(`status.${item.status}`)}</StatusBadge>;
   return (
-    <div data-layout="fluid" className="flex flex-col gap-5">
+    <div data-layout="fluid" className="flex flex-col gap-gutter">
       <nav aria-label={t("item.trail")}>
         <ol className="flex flex-wrap items-center gap-1.5 text-sm text-ink-2">
           <li>

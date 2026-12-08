@@ -17,7 +17,7 @@ import { navItems } from "../../app/modules.ts";
 import { useApp } from "../../app/state.tsx";
 import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { EmptyState } from "../../components/state/EmptyState.tsx";
-import { ErrorNote, HeaderIcon, Panel, PanelHeader, Skeleton, StateBadge } from "../../components/ui/misc.tsx";
+import { ErrorNote, HeaderIcon, PANEL_TITLE, Panel, PanelHeader, Skeleton, StateBadge } from "../../components/ui/misc.tsx";
 import { Distribution, type Part } from "../../components/viz/Distribution.tsx";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -59,10 +59,10 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader title={t("nav.dashboard")} description={t("dash.sub")} />
-      <div data-layout="fluid" className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <div data-layout="fluid" className="grid grid-cols-1 gap-gutter xl:grid-cols-12">
         <LiveGauges headingId={liveId} style={enter(1)} className="enter-rise overflow-hidden xl:col-span-12" />
         <HistoryChart headingId={historyId} style={enter(2)} className="enter-rise xl:col-span-8 3xl:col-span-9" />
-        <div style={enter(3)} className="enter-rise flex min-w-0 flex-col gap-5 xl:col-span-4 3xl:col-span-3">
+        <div style={enter(3)} className="enter-rise flex min-w-0 flex-col gap-gutter xl:col-span-4 3xl:col-span-3">
           {data ? <NextStepBanner next={data.next} route={target?.route ?? `/${data.next.target}`} /> : <Skeleton className="h-[4.5rem] rounded-lg" />}
           <Panel aria-labelledby={statesId} className="flex-1">
             <PanelHeader id={statesId} title={t("dash.states")} icon={ListChecks} />
@@ -71,13 +71,13 @@ export function DashboardPage() {
                 <>
                   <Distribution label={t("dash.states")} parts={parts} />
                   {attention.length ? (
-                    <ul className="flex flex-col border-t border-rule">
+                    <ul className="flex flex-col gap-0.5">
                       {attention.map((card) => {
                         const item = items.find((entry) => entry.id === (card.module === "service" ? "settings" : card.module));
                         const Icon = item?.icon ?? Box;
                         const why = card.summary.filter((fact) => fact.tone === "warn" || fact.tone === "error");
                         return (
-                          <li key={card.module} className="border-b border-rule last:border-b-0">
+                          <li key={card.module}>
                             <Link href={item?.route ?? `/${card.module}`} data-hit className="group -mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 text-ink no-underline transition-colors duration-(--dur-micro) hover:bg-well active:bg-paper-2">
                               <Icon size={16} aria-hidden="true" className="shrink-0 text-ink-2" />
                               <span className="flex min-w-0 flex-1 flex-col">
@@ -92,7 +92,7 @@ export function DashboardPage() {
                       })}
                     </ul>
                   ) : (
-                    <p className="flex items-center gap-2 border-t border-rule pt-3 text-sm text-ink-2">
+                    <p className="flex items-center gap-2 text-sm text-ink-2">
                       <Check size={15} aria-hidden="true" className="text-ok" />
                       {t("dash.statesClear")}
                     </p>
@@ -108,10 +108,12 @@ export function DashboardPage() {
         </div>
       </div>
       <section aria-labelledby={modulesId} aria-busy={overview.loading && !data} className="flex flex-col gap-3">
-        <h2 id={modulesId} style={enter(4)} className="enter-rise flex items-center gap-2 font-display text-base font-bold">
+        <div style={enter(4)} className="enter-rise flex items-center gap-2">
           <HeaderIcon icon={LayoutGrid} />
-          {t("dash.modules")}
-        </h2>
+          <h2 id={modulesId} data-panel-title="" className={PANEL_TITLE}>
+            {t("dash.modules")}
+          </h2>
+        </div>
         {data ? (
           data.cards.length ? (
             <ModuleCards cards={data.cards} items={items} first={4} />
@@ -121,7 +123,7 @@ export function DashboardPage() {
         ) : overview.loading ? (
           <div className={CARD_GRID}>
             {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-36 rounded-lg" />
+              <Skeleton key={index} className="h-28 rounded-lg" />
             ))}
           </div>
         ) : (

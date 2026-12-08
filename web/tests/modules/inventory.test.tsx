@@ -127,12 +127,15 @@ test("AC-001 (0042): the header explains the inventory, the detected system and 
 });
 
 // SPECSFY: SPEC-0042 AC-002 US-001 FR-002 NFR-002
-test("AC-002 (0042): the legend explains each status with the badge of the table, sentence and count, and opens and closes", async () => {
+test("AC-002 (0042): the legend explains each status with the badge of the table and a sentence, and opens and closes", async () => {
   const data = inventory();
   data.categories[0]!.items.push({ id: "git", name: "Git", description: { en: "git", "pt-BR": "git" }, version: "2", status: "system", method: "preinstalled" });
   const ui = mount("/inventory", world({ inventory: data }));
   await ui.findByRole("grid", { name: "Itens" });
   const toggle = ui.getByRole("button", { name: "O que cada status quer dizer" });
+  // Spec 0045 (FR-004): the explanations start closed, one click away, inside the summary card.
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
   const legend = document.getElementById(toggle.getAttribute("aria-controls")!)!;
   expect(legend).not.toBeNull();
@@ -149,7 +152,10 @@ test("AC-002 (0042): the legend explains each status with the badge of the table
   for (const [status, word, count] of expected) {
     const row = legend.querySelector(`[data-status="${status}"]`)!;
     const text = row.textContent ?? "";
-    for (const part of [word, gen[`legend.${status}`]!, String(count)]) expect(text, `${status}: ${part}`).toContain(part);
+    for (const part of [word, gen[`legend.${status}`]!]) expect(text, `${status}: ${part}`).toContain(part);
+    // The count is said once, by the distribution of the same card (spec 0045, FR-004).
+    const segment = document.querySelector(`[data-inv-summary] [data-chart="distribution"] [data-segment="${status}"]`) ?? document.querySelector(`[data-inv-summary] [data-legend-item="${status}"]`);
+    if (count > 0) expect(segment?.getAttribute("data-value") ?? segment?.textContent ?? "", `${status}: ${count}`).toContain(String(count));
     // The same badge as the table: an icon next to the word, not colour alone.
     expect(within(row as HTMLElement).getByText(word).querySelector("svg") ?? within(row as HTMLElement).getByText(word).parentElement?.querySelector("svg")).not.toBeNull();
   }
@@ -216,13 +222,13 @@ test("AC-006 (0042): each row has the button of its allowed action and See detai
 });
 
 // SPECSFY: SPEC-0042 AC-007 US-002 FR-004 NFR-002
-test("AC-007 (0042): Mark visible is a button, and the batch bar counts what each action reaches and says why one is off", async () => {
+test("AC-007 (0042): Mark visible is a control of the table, and the batch bar counts what each action reaches and says why one is off", async () => {
   const data = inventory();
   data.categories[0]!.items.push({ id: "yq", name: "Yq", description: { en: "yq", "pt-BR": "yq" }, version: "4.44.0", status: "available", method: "archive" });
   const ui = mount("/inventory", world({ inventory: data }));
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
-  // Marking every visible item does not depend on the key a.
-  ui.getByRole("button", { name: "Marcar visíveis" });
+  // Marking every visible item does not depend on the key a: it is the switch of the table header (spec 0045, FR-006).
+  grid.getByRole("switch", { name: "Marcar os itens visíveis" });
   for (const id of ["jq", "yq", "btop"]) fireEvent.click(grid.getByRole("switch", { name: `Marcar ${id}` }));
   const bar = within(ui.getByRole("region", { name: "Seleção" }));
   expect(bar.getByRole("status").textContent).toBe("3 marcados");
@@ -236,7 +242,7 @@ test("AC-007 (0042): Mark visible is a button, and the batch bar counts what eac
   expect(ui.queryByRole("region", { name: "Seleção" })).toBeNull();
   expect(grid.getByRole("switch", { name: "Marcar jq" }).getAttribute("aria-checked")).toBe("false");
   // Mark visible marks every visible item an action reaches.
-  fireEvent.click(ui.getByRole("button", { name: "Marcar visíveis" }));
+  fireEvent.click(grid.getByRole("switch", { name: "Marcar os itens visíveis" }));
   expect(within(ui.getByRole("region", { name: "Seleção" })).getByRole("status").textContent).toBe("7 marcados");
 });
 

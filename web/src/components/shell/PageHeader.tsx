@@ -22,9 +22,18 @@ interface PageHeaderProps {
 /** Step of the orchestrated entry of a page: each block rises in its turn (spec 0044, FR-003). */
 export const enter = (step: number) => ({ "--enter": step }) as CSSProperties;
 
+/** The words of a secondary action of the header: on a phone the button keeps its icon and its name, and the row of actions stays on one line (spec 0045, NFR-003). */
+export function ActionText({ children }: { children: ReactNode }) {
+  return (
+    <span data-action-text="" className="max-sm:sr-only">
+      {children}
+    </span>
+  );
+}
+
 export function PageHeader({ title, description, actions, meta }: PageHeaderProps) {
   return (
-    <div style={enter(0)} className="enter-rise flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-rule pb-4">
+    <div style={enter(0)} className="enter-rise flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <h1 className="font-display text-3xl leading-tight font-extrabold">{title}</h1>
         {description ? (
@@ -34,7 +43,11 @@ export function PageHeader({ title, description, actions, meta }: PageHeaderProp
         ) : null}
         {meta ? <div className="mt-3">{meta}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div data-page-actions="" className="flex max-w-full items-center gap-2 [&_[data-slot=button]:has([data-action-text])]:max-sm:px-2.5">
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }

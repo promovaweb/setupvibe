@@ -30,9 +30,10 @@ export function CopyCommand({ command, label, className }: { command: string; la
       <code aria-label={label} className="min-w-0 flex-1 rounded-sm bg-paper-2 px-3 py-2 font-mono text-sm break-words text-ink">
         {command}
       </code>
-      <Button onClick={() => void copy()}>
-        {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-        {t("op.copy")}
+      {/* The button answers in place: the check pops in and the word says it is done, for two seconds. Its width is held, so the command beside it does not move. */}
+      <Button data-copied={copied ? "true" : undefined} onClick={() => void copy()} className={cn("min-w-26", copied && "border-ok text-ok")}>
+        {copied ? <Check size={16} strokeWidth={2.5} aria-hidden="true" className="pin-pop" /> : <Copy size={16} aria-hidden="true" />}
+        {t(copied ? "op.copiedShort" : "op.copy")}
       </Button>
       <span aria-live="polite" className="sr-only">
         {copied ? t("op.copied") : ""}

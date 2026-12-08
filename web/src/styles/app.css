@@ -8,6 +8,9 @@
 /* Hallmark · waive 72 · the list of Execuções scrolls inside its card and each row keeps 12px at the sides · on Logs the runs past the height of the window are reached by scrolling that list, so the text the linter measures under the card is the scrolled part */
 /* Hallmark · finish-review: subagent (fix) · 8 findings · 8 resolved (QEMU meters stacked with whole labels, module-state bar counts only the cards that show a state, About and Doctor in packed columns, Logs keeps the item on a phone and shows whole dates, Docker and QEMU tables fit a phone and the collections become a select, the phase rail keeps the current word, memory detail on two lines and the axis says an hour once, Machine readings in one strip with percent on the cores) · gap: the live line, now opened with the six hours the service kept */
 /* Hallmark · sweep: Floor 0 FAIL · Reflex 1 (1 waived: 72) · rendered on the eleven routes of the authenticated web at 320 375 768 1280 1440 and 1920px (spec 0044) */
+/* Hallmark · refine: critique, polish, motion · scope: app (spec 0045) · screens: authenticated web · in the project's system, no new theme, brand or navigation · grid of twelve columns with one gutter, cards of one row at one height, every table inside its card · one accent per region and card headers without a rule · motion by tokens, nothing above 400ms in an interaction, loops only on the live dot and on progress, each move still under reduced motion */
+/* Hallmark · spec 0045 · finish-review: subagent (fix) · 12 findings · 9 resolved (the rail of a refused plan stops on the plan, the row button is an icon on a phone and the status reads whole, the Docker tables fit from 390 to 2560px with roomy columns, the installed column leaves beside the open detail, last contact on one line, the checklist stops at the height of the window beside a long list, the missing module says its sentence once and the trail leaves no slash hanging, a card with no facts says what its module holds, addresses break after a dot) · 1 partial (on a phone the status filter reads whole; a long category name is still cut by the native select beside it) · 2 answered (the reserved error line of Field keeps the PIN form from jumping, a rule of spec 0033; the English names of categories and credits are content of the catalogue the service sends) · recaptured: the plan of the operation on the rehearsal data, the side detail and the Docker tabs with the settled frame */
+/* Hallmark · spec 0045 · sweep: Floor 0 FAIL · Reflex 0 · 1 dismissed (70) · 1 answered (F18) · rendered on the twelve routes of the authenticated web at 375 1280 1440 and 1920px */
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · brand: SetupVibe (brand/colors/palette.json)
  * paper: #F2F8F9 · accent: #075985 · display: Manrope · body: Inter
  * nav: sidebar of up to eleven modules under a top bar · signature: the pulse, live gauges over their own history · states: loading, empty, error, full
@@ -115,12 +118,34 @@
   --breakpoint-2xl: 96rem;
   --breakpoint-3xl: 120rem;
 
+  /*
+   * Rhythm of the authenticated web (spec 0045, FR-001): one gutter between
+   * the cards of a grid and one distance between the sections of a page.
+   */
+  --spacing-gutter: 1.25rem;
+  --spacing-section: 1.5rem;
+
+  /*
+   * Time and curves of the motion (spec 0045, NFR-001). Every animation and
+   * transition names one of these: micro for a hover or a press, short for
+   * what enters or leaves, long for what settles, draw for a chart, a ring or
+   * a figure that counts, wait for the delay before a skeleton shows, step
+   * for the distance between two items of a sequence. Nothing that answers
+   * a person runs past 400 ms. stage is the entry of /login and /setup (spec
+   * 0041), which the owner asked for; tick is the second of a countdown.
+   */
   --ease-*: initial;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms;
   --dur-short: 220ms;
-  --dur-long: 420ms;
+  --dur-long: 360ms;
+  --dur-draw: 400ms;
+  --dur-wait: 150ms;
+  --dur-step: 45ms;
+  --dur-stage: 560ms;
+  --tick: 1s;
   --sidebar: 14.5rem;
   --sidebar-collapsed: 4rem;
   --topbar: 3.5rem;
@@ -286,7 +311,7 @@
  * transform and opacity, and none of them runs under reduced motion.
  */
 @utility page-enter {
-  animation: sv-page 280ms var(--ease-out) backwards;
+  animation: sv-page var(--dur-short) var(--ease-out) backwards;
 }
 @keyframes sv-page {
   from {
@@ -296,12 +321,12 @@
 }
 [data-page] .enter-rise {
   animation-duration: var(--dur-long);
-  animation-delay: calc(min(var(--enter, 0), 7) * 55ms);
+  animation-delay: calc(min(var(--enter, 0), 7) * var(--dur-step));
   /* Backwards only: once a section has risen it holds no transform, so a menu of one section still paints over the next. */
   animation-fill-mode: backwards;
 }
 @utility num-tick {
-  animation: sv-tick 320ms var(--ease-out) backwards;
+  animation: sv-tick var(--dur-short) var(--ease-out) backwards;
 }
 @keyframes sv-tick {
   from {
@@ -310,7 +335,7 @@
   }
 }
 @utility bar-grow {
-  animation: sv-grow 620ms var(--ease-out) backwards;
+  animation: sv-grow var(--dur-draw) var(--ease-out) backwards;
 }
 @keyframes sv-grow {
   from {
@@ -345,14 +370,234 @@
     transform: translateX(-6px);
   }
 }
-/* A small control reaches 44px for a finger through a pseudo-element, so the row that holds it does not grow. */
+/*
+ * Motion of the refinement (spec 0045, FR-007 to FR-011). Still transform
+ * and opacity only, once each, and every time is a token.
+ *
+ * Changing module is a view transition. Only what carries a name moves: the
+ * sidebar and the top bar are named so they stay where they are, the page
+ * leaves and the next one rises, and the mark of the current item of the
+ * menu slides from the old item to the new one. The rest of the document
+ * changes at once. A browser without the API, or a person who asked for
+ * less motion, gets the same screen with no transition.
+ */
+@utility vt-side {
+  view-transition-name: sv-side;
+}
+@utility vt-top {
+  view-transition-name: sv-top;
+}
+@utility vt-page {
+  view-transition-name: sv-page;
+}
+@utility vt-mark {
+  view-transition-name: sv-mark;
+}
+@utility vt-detail {
+  view-transition-name: sv-detail;
+}
+::view-transition-group(*) {
+  animation-duration: var(--dur-short);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(root),
+::view-transition-old(sv-side),
+::view-transition-old(sv-top),
+::view-transition-old(sv-mark) {
+  display: none;
+}
+::view-transition-new(root),
+::view-transition-new(sv-side),
+::view-transition-new(sv-top),
+::view-transition-new(sv-mark) {
+  animation: none;
+}
+::view-transition-group(sv-mark) {
+  animation-duration: var(--dur-short);
+}
+/* Each page keeps its own height while one leaves and the other arrives. */
+::view-transition-old(sv-page),
+::view-transition-new(sv-page) {
+  height: auto;
+}
+::view-transition-old(sv-page) {
+  animation: sv-vt-out var(--dur-micro) var(--ease-in) both;
+}
+::view-transition-new(sv-page) {
+  animation: sv-vt-in var(--dur-short) var(--ease-out) var(--dur-micro) both;
+}
+@keyframes sv-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sv-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+/* The side detail of a list: the page stays and the panel slides from its edge. */
+:root[data-vt="detail"]::view-transition-old(sv-page) {
+  display: none;
+}
+:root[data-vt="detail"]::view-transition-new(sv-page) {
+  animation: none;
+}
+::view-transition-old(sv-detail),
+::view-transition-new(sv-detail) {
+  height: auto;
+}
+::view-transition-new(sv-detail):only-child {
+  animation: sv-vt-side-in var(--dur-short) var(--ease-out) both;
+}
+::view-transition-old(sv-detail):only-child {
+  animation: sv-vt-side-out var(--dur-micro) var(--ease-in) both;
+}
+@keyframes sv-vt-side-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes sv-vt-side-out {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+/* From the entry screen to the shell: the whole document crosses once. */
+:root[data-vt="enter"]::view-transition-old(root) {
+  display: block;
+  animation: sv-vt-out var(--dur-short) var(--ease-in) both;
+}
+:root[data-vt="enter"]::view-transition-new(root),
+:root[data-vt="enter"]::view-transition-new(sv-side),
+:root[data-vt="enter"]::view-transition-new(sv-top),
+:root[data-vt="enter"]::view-transition-new(sv-page) {
+  animation: sv-vt-in var(--dur-long) var(--ease-out) both;
+}
+/* Where the transition exists it is the entry of the page and the slide of the mark, so their own entries stand down. */
+@supports (view-transition-name: none) {
+  @media (prefers-reduced-motion: no-preference) {
+    .page-enter,
+    .vt-mark {
+      animation: none;
+    }
+  }
+}
+/*
+ * The rows of a table enter in sequence, the first ten one step apart. Once
+ * the table has settled (data-settled, set by the grid) a row that arrives
+ * later, from a filter or from a live reading, is simply there.
+ */
+.rows-enter > tr {
+  animation: sv-row-rise var(--dur-short) var(--ease-out) backwards;
+}
+.rows-enter > tr:nth-child(2) { animation-delay: calc(var(--dur-step) * 1); }
+.rows-enter > tr:nth-child(3) { animation-delay: calc(var(--dur-step) * 2); }
+.rows-enter > tr:nth-child(4) { animation-delay: calc(var(--dur-step) * 3); }
+.rows-enter > tr:nth-child(5) { animation-delay: calc(var(--dur-step) * 4); }
+.rows-enter > tr:nth-child(6) { animation-delay: calc(var(--dur-step) * 5); }
+.rows-enter > tr:nth-child(7) { animation-delay: calc(var(--dur-step) * 6); }
+.rows-enter > tr:nth-child(8) { animation-delay: calc(var(--dur-step) * 7); }
+.rows-enter > tr:nth-child(9) { animation-delay: calc(var(--dur-step) * 8); }
+.rows-enter > tr:nth-child(n + 10) { animation-delay: calc(var(--dur-step) * 9); }
+[data-settled] > .rows-enter > tr,
+[data-settled] .rows-enter > tr {
+  animation: none;
+}
+@keyframes sv-row-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* The line of a chart draws from the left: the clip that reveals it scales, the line itself never changes. */
+@utility draw-in {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: sv-draw var(--dur-draw) var(--ease-out) backwards;
+}
+@keyframes sv-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* A figure that just changed: one soft breath, in the place it already has. The two names restart it without a new node. */
+[data-changed] {
+  animation: sv-change-a var(--dur-short) var(--ease-out) backwards;
+}
+[data-changed="b"] {
+  animation-name: sv-change-b;
+}
+@keyframes sv-change-a {
+  from {
+    opacity: 0.5;
+  }
+}
+@keyframes sv-change-b {
+  from {
+    opacity: 0.5;
+  }
+}
+/* A skeleton waits before it shows, so a reading that answers at once never flashes one. */
+@utility skeleton-wait {
+  animation: sv-spark var(--dur-micro) linear var(--dur-wait) backwards;
+}
+/* The icon of an empty region settles once. */
+@utility empty-in {
+  animation: sv-empty var(--dur-long) var(--ease-out) backwards;
+}
+@keyframes sv-empty {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.86) rotate(-8deg);
+  }
+}
+/* What a dialog leaves behind for an instant when it closes: a copy that fades and is removed. */
+@utility dialog-out {
+  animation: sv-dialog-out var(--dur-micro) var(--ease-in) forwards;
+}
+@keyframes sv-dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+/* The end of an operation: the result settles on success and shakes once on failure. */
+@utility result-pop {
+  animation: sv-result var(--dur-long) var(--ease-out) backwards;
+}
+@keyframes sv-result {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  60% {
+    transform: scale(1.01);
+  }
+}
+@utility result-shake {
+  animation: sv-shake var(--dur-long) var(--ease-in-out);
+}
+/* The fill of the chosen option of a segmented control. */
+@utility seg-in {
+  animation: sv-seg var(--dur-short) var(--ease-out) backwards;
+}
+@keyframes sv-seg {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
 /*
  * Arc of a progress ring (spec 0044, DEC-011). The circle has a path length
  * of 100, so the offset is the share left to fill; it follows the value by
  * a paint-only transition, with no layout.
  */
 @utility ring-arc {
-  transition: stroke-dashoffset var(--dur-long) ease-out;
+  transition: stroke-dashoffset var(--dur-draw) var(--ease-out);
 }
 
 /* The dot of a live connection: one soft ring leaves it every two seconds. */
@@ -621,7 +866,7 @@
   }
 }
 [data-pin-group][data-complete] [data-box] {
-  animation: sv-box 420ms var(--ease-out) calc(var(--i) * 40ms) both;
+  animation: sv-box var(--dur-long) var(--ease-out) calc(var(--i) * 40ms) both;
 }
 @keyframes sv-box {
   40% {
@@ -632,7 +877,7 @@
   }
 }
 .pin-shake {
-  animation: sv-shake 360ms var(--ease-in-out);
+  animation: sv-shake var(--dur-long) var(--ease-in-out);
 }
 @keyframes sv-shake {
   20% {
@@ -659,7 +904,7 @@
  * position move.
  */
 .enter-rise {
-  animation: sv-enter 560ms var(--ease-out) calc(var(--enter, 0) * 90ms) both;
+  animation: sv-enter var(--dur-stage) var(--ease-out) calc(var(--enter, 0) * 90ms) both;
 }
 @keyframes sv-enter {
   from {
@@ -707,7 +952,7 @@
   animation: sv-caret 1.1s steps(1) infinite;
 }
 @utility hold-bar {
-  transition: transform 1s linear;
+  transition: transform var(--tick) linear;
 }
 /* Spinner of a busy button (spec 0040): a turn of the icon, still under reduced motion. */
 @keyframes sv-spin {
@@ -791,6 +1036,26 @@
   .dialog-in[open],
   .row-in {
     animation: none;
+  }
+  /* The refinement (spec 0045): rows, chart, figures, skeleton, empties, dialogs, results and pills are at their end state, and no view transition runs. */
+  .rows-enter > tr,
+  .draw-in,
+  [data-changed],
+  .skeleton-wait,
+  .empty-in,
+  .dialog-out,
+  .result-pop,
+  .result-shake,
+  .seg-in {
+    animation: none;
+  }
+  .skeleton {
+    animation: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
   /* Digits and checks appear in place; the PIN row neither jumps nor shakes. */
   .pin-pop,

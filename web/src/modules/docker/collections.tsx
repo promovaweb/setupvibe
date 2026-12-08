@@ -11,7 +11,7 @@ import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Meter, toneOf } from "../../components/ui/misc.tsx";
 import type { Part } from "../../components/viz/Distribution.tsx";
 import { api } from "../../lib/api.ts";
-import { bytes, dateTime } from "../../lib/format.ts";
+import { bytes, dateTime, shortDate } from "../../lib/format.ts";
 import type { Language } from "../../lib/i18n.tsx";
 import type { DockerContainer, DockerImage, DockerNetwork, DockerService, DockerVolume } from "../../lib/types.ts";
 
@@ -40,6 +40,12 @@ export interface Collection<T> {
 }
 
 const mono = (text: ReactNode) => <span className="font-mono text-sm">{text}</span>;
+/** The name of a service or of a network: whole from 40rem, cut with an ellipsis on a phone, the whole text in the title. */
+const name = (value: string) => (
+  <span title={value} className="block truncate max-sm:max-w-[16ch]">
+    {value}
+  </span>
+);
 /** A long value in one line, cut with an ellipsis; the whole text stays in the title and for the screen reader. */
 const clip = (value: string | null | undefined, width = "max-w-[32ch]") =>
   value ? (
@@ -52,7 +58,7 @@ const clip = (value: string | null | undefined, width = "max-w-[32ch]") =>
 /** An image reference without the digest the Swarm appends (`name:tag@sha256:…`); the title keeps it. */
 const image = (value: string | null | undefined) =>
   value ? (
-    <span title={value} className="block max-w-[26ch] truncate font-mono text-sm">
+    <span title={value} className="block max-w-[20ch] truncate font-mono text-sm 3xl:max-w-[24ch]">
       {value.replace(/@sha256:[0-9a-f]+$/, "")}
     </span>
   ) : (
@@ -77,6 +83,12 @@ const ports = (container: DockerContainer) =>
     .join(", ");
 
 const sum = (values: Array<number | null | undefined>) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
+/** A date in a table: the day in one short line, with the hour in the tooltip (spec 0045, FR-003: no date in two lines at 1366). */
+const day = (iso: string | null | undefined, language: Language) => {
+  const text = shortDate(iso ?? undefined, language);
+  return text ? <time dateTime={iso ?? undefined} title={dateTime(iso ?? undefined, language)}>{text}</time> : "—";
+};
+
 const containers: Collection<DockerContainer> = {
   icon: Box,
   summary: (rows, t, language) => ({
@@ -96,11 +108,11 @@ const containers: Collection<DockerContainer> = {
   name: (row) => row.name,
   verbs: (row) => (row.state === "running" ? ["stop", "restart", "remove"] : ["start", "remove"]),
   columns: (t, language) => [
-    { id: "id", header: "ID", accessorKey: "short_id", wide: true, cell: (cell) => mono(cell.row.original.short_id) },
-    { id: "name", header: t("dk.c.name"), accessorKey: "name", cell: (cell) => <span title={cell.row.original.name} className="block max-w-[20ch] truncate sm:max-w-[28ch]">{cell.row.original.name}</span> },
+    { id: "id", header: "ID", accessorKey: "short_id", roomy: "2xl", cell: (cell) => mono(cell.row.original.short_id) },
+    { id: "name", header: t("dk.c.name"), accessorKey: "name", grow: true, cell: (cell) => <span title={cell.row.original.name} className="block max-w-[14ch] truncate sm:max-w-[28ch] 3xl:max-w-[30ch]">{cell.row.original.name}</span> },
     { id: "image", header: t("dk.c.image"), accessorKey: "image", wide: true, cell: (cell) => image(cell.row.original.image) },
     { id: "state", header: t("dk.c.state"), accessorKey: "state", cell: (cell) => <StatusBadge tone={cell.row.original.state === "running" ? "ok" : cell.row.original.state === "exited" ? "off" : "warn"}>{cell.row.original.state}</StatusBadge> },
-    { id: "status", header: t("dk.c.status"), accessorKey: "status", wide: true, cell: (cell) => <span className="whitespace-nowrap">{cell.row.original.status}</span> },
+    { id: "status", header: t("dk.c.status"), accessorKey: "status", roomy: "3xl", cell: (cell) => <span className="whitespace-nowrap">{cell.row.original.status}</span> },
     { id: "ports", header: t("dk.c.ports"), accessorFn: ports, wide: true, cell: (cell) => fewPorts(cell.row.original) },
     {
       id: "cpu",
@@ -118,7 +130,7 @@ const containers: Collection<DockerContainer> = {
         ),
     },
     { id: "memory", header: t("dk.c.memory"), accessorKey: "mem_bytes", numeric: true, wide: true, cell: (cell) => (cell.row.original.mem_bytes === null ? "—" : bytes(cell.row.original.mem_bytes, language)) },
-    { id: "created", header: t("dk.c.created"), accessorKey: "created", wide: true, cell: (cell) => dash(dateTime(cell.row.original.created ?? undefined, language)) },
+    { id: "created", header: t("dk.c.created"), accessorKey: "created", roomy: "3xl", nowrap: true, cell: (cell) => day(cell.row.original.created, language) },
   ],
 };
 
@@ -130,10 +142,10 @@ const services: Collection<DockerService> = {
   verbs: () => [],
   columns: (t) => [
     { id: "id", header: "ID", accessorKey: "id", wide: true, cell: (cell) => mono(cell.row.original.id.slice(0, 12)) },
-    { id: "name", header: t("dk.c.name"), accessorKey: "name" },
+    { id: "name", header: t("dk.c.name"), accessorKey: "name", grow: true, cell: (cell) => name(cell.row.original.name) },
     { id: "mode", header: t("dk.c.mode"), accessorKey: "mode", wide: true, cell: (cell) => dash(cell.row.original.mode) },
     { id: "replicas", header: t("dk.c.replicas"), accessorKey: "replicas", numeric: true, cell: (cell) => dash(cell.row.original.replicas) },
-    { id: "image", header: t("dk.c.image"), accessorKey: "image", cell: (cell) => image(cell.row.original.image) },
+    { id: "image", header: t("dk.c.image"), accessorKey: "image", wide: true, cell: (cell) => image(cell.row.original.image) },
   ],
 };
 
@@ -146,8 +158,8 @@ const networks: Collection<DockerNetwork> = {
   verbs: () => ["remove"],
   columns: (t) => [
     { id: "id", header: "ID", accessorKey: "id", wide: true, cell: (cell) => mono(cell.row.original.id.slice(0, 12)) },
-    { id: "name", header: t("dk.c.name"), accessorKey: "name" },
-    { id: "driver", header: "Driver", accessorKey: "driver", cell: (cell) => dash(cell.row.original.driver) },
+    { id: "name", header: t("dk.c.name"), accessorKey: "name", grow: true, cell: (cell) => name(cell.row.original.name) },
+    { id: "driver", header: "Driver", accessorKey: "driver", wide: true, cell: (cell) => dash(cell.row.original.driver) },
     { id: "scope", header: t("dk.c.scope"), accessorKey: "scope", wide: true, cell: (cell) => dash(cell.row.original.scope) },
     { id: "containers", header: t("dk.containers"), accessorKey: "containers", numeric: true },
   ],
@@ -168,11 +180,11 @@ const volumes: Collection<DockerVolume> = {
   name: (row) => row.name,
   verbs: () => ["remove"],
   columns: (t, language) => [
-    { id: "name", header: t("dk.c.name"), accessorKey: "name", cell: (cell) => clip(cell.row.original.name, "max-w-[28ch]") },
+    { id: "name", header: t("dk.c.name"), accessorKey: "name", grow: true, cell: (cell) => clip(cell.row.original.name, "max-w-[16ch] sm:max-w-[28ch] 2xl:max-w-[44ch]") },
     { id: "driver", header: "Driver", accessorKey: "driver", wide: true, cell: (cell) => dash(cell.row.original.driver) },
     { id: "mountpoint", header: t("dk.c.mountpoint"), accessorKey: "mountpoint", wide: true, cell: (cell) => clip(cell.row.original.mountpoint) },
     { id: "size", header: t("dk.c.size"), accessorKey: "size_bytes", numeric: true, cell: (cell) => (cell.row.original.size_bytes === null ? t("dk.measuring") : bytes(cell.row.original.size_bytes, language)) },
-    { id: "measured", header: t("dk.c.measured"), accessorKey: "size_measured_at", wide: true, cell: (cell) => dash(dateTime(cell.row.original.size_measured_at ?? undefined, language)) },
+    { id: "measured", header: t("dk.c.measured"), accessorKey: "size_measured_at", wide: true, nowrap: true, cell: (cell) => day(cell.row.original.size_measured_at, language) },
   ],
 };
 
@@ -191,10 +203,10 @@ const images: Collection<DockerImage> = {
   name: (row) => row.tags[0] ?? row.id.replace(/^sha256:/, "").slice(0, 12),
   verbs: () => ["remove"],
   columns: (t, language) => [
-    { id: "id", header: "ID", accessorKey: "id", wide: true, cell: (cell) => mono(cell.row.original.id.replace(/^sha256:/, "").slice(0, 12)) },
-    { id: "tags", header: "Tags", accessorFn: (row) => row.tags.join(", "), cell: (cell) => mono(dash(cell.row.original.tags.join(", "))) },
+    { id: "id", header: "ID", accessorKey: "id", roomy: "2xl", cell: (cell) => mono(cell.row.original.id.replace(/^sha256:/, "").slice(0, 12)) },
+    { id: "tags", header: "Tags", accessorFn: (row) => row.tags.join(", "), grow: true, cell: (cell) => clip(cell.row.original.tags.join(", "), "max-w-[13ch] sm:max-w-[44ch] 2xl:max-w-[64ch]") },
     { id: "size", header: t("dk.c.size"), accessorKey: "size_bytes", numeric: true, cell: (cell) => bytes(cell.row.original.size_bytes, language) },
-    { id: "created", header: t("dk.c.created"), accessorKey: "created", wide: true, cell: (cell) => dash(dateTime(cell.row.original.created ?? undefined, language)) },
+    { id: "created", header: t("dk.c.created"), accessorKey: "created", wide: true, nowrap: true, cell: (cell) => day(cell.row.original.created, language) },
     { id: "inUse", header: t("dk.c.inUse"), accessorKey: "in_use", numeric: true },
   ],
 };

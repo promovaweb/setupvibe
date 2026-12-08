@@ -57,7 +57,7 @@ export function TopBar({ current, menuOpen, onMenu, onShortcuts, onSettings }: T
   const { t } = useI18n();
   const { system, signOut } = useApp();
   return (
-    <header className="sticky top-0 z-300 flex h-(--topbar) items-center gap-3 border-b border-rule bg-raised px-3 lg:px-6 2xl:px-8">
+    <header className="vt-top sticky top-0 z-300 flex h-(--topbar) items-center gap-3 border-b border-rule bg-raised px-3 lg:px-6 2xl:px-8">
       <Button variant="ghost" className="lg:hidden" aria-expanded={menuOpen} aria-controls="sv-menu" onClick={onMenu}>
         <Menu size={18} aria-hidden="true" />
         {t("nav.menu")}
@@ -71,21 +71,25 @@ export function TopBar({ current, menuOpen, onMenu, onShortcuts, onSettings }: T
                 {system.hostname}
               </Link>
             ) : null}
-            <span aria-hidden="true" className="text-muted">
-              /
-            </span>
+            {current ? (
+              <span aria-hidden="true" className="text-muted">
+                /
+              </span>
+            ) : null}
           </li>
           <li aria-current="page" className="truncate font-semibold">
             {current}
           </li>
         </ol>
       </nav>
+      {/* The sidebar shows the edition under the brand; here it stays for who reads the bar without seeing it. */}
       {system ? (
-        <span className="hidden rounded-sm border border-rule bg-well px-2 py-0.5 text-xs font-medium text-ink-2 md:inline" title={t("top.edition")}>
-          <span className="sr-only">{t("top.edition")}: </span>
+        <span className="sr-only">
+          <span>{t("top.edition")}: </span>
           {system.edition}
         </span>
       ) : null}
+
       <ConnectionBadge />
       <Preferences className="hidden sm:flex" />
       <DropdownMenu
@@ -93,7 +97,7 @@ export function TopBar({ current, menuOpen, onMenu, onShortcuts, onSettings }: T
         trigger={
           <>
             <UserRound size={18} aria-hidden="true" />
-            <span className="max-md:sr-only">{t("top.account")}</span>
+            <span className="max-sm:sr-only">{t("top.account")}</span>
           </>
         }
         items={[

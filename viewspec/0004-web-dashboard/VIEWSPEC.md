@@ -31,7 +31,10 @@ trackedBy:
     path: specs/in-progress/0033-web-interface-shell-dashboard/spec.md
   - system: specsfy
     id: "0044"
-    path: specs/in-progress/0044-web-redesign-hallmark/spec.md
+    path: specs/completed/0044-web-redesign-hallmark/spec.md
+  - system: specsfy
+    id: "0045"
+    path: specs/in-progress/0045-web-refine-hallmark/spec.md
 source: spec 0033 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -96,3 +99,5 @@ Quem entra quer saber em segundos se a máquina está bem e o que fazer em segui
 - Gates da Hallmark: `sloplint.mjs --render --scope app` com 0 FAIL, 0 REFLEX e 0 WARN em 2026-12-06.
 - O estado fica `in_progress` até a conferência de ponta a ponta contra o serviço real.
 - Redesenho de 2026-12-07 (spec 0044, pedido do Luiz, com o painel web do Specsfy como referência): layout fluido de 1366 a 2560 px, toggle no lugar de checkbox, cartões `raised`, ícones, gráficos com dado da API, estado vazio com motivo e ação e entrada orquestrada. Só o desenho mudou: dados, ações e teclas são os mesmos da TUI.
+- Refino de 2026-12-07 (spec 0045, pedido do Luiz: melhor diagramação, telas limpas e movimento): grade de 12 colunas com um só espaço entre cartões (`gap-gutter`), cartões da mesma linha com a mesma altura, cabeçalho de cartão sem régua, troca de módulo com a casca parada, entrada em sequência e esqueleto na forma da tela. Nenhum dado, ação ou tecla mudou. No Painel: os cartões de módulo seguem contagens fixas de colunas (1, 2, 3 e 5), sem linha com dois cartões sobrando; o estado fica na linha do título sem cortar o nome e o resumo tem no máximo três linhas; as leituras de "Agora" alinham as linhas de histórico pela base e os números interpolam a cada leitura.
+- Revisão de acabamento do refino (spec 0045, 2026-12-07): o cartão de um módulo sem fatos no resumo mostra a frase da própria tela do módulo (`subKey` da navegação), em vez da mesma frase em três cartões.

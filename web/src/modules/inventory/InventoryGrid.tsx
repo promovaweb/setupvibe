@@ -32,19 +32,21 @@ export function InventoryGrid({ items, activeId, narrow = false, href, selection
   const { t } = useI18n();
   const columns = useMemo<GridColumn<InventoryItem>[]>(
     () => [
+      // Beside the open detail the grid is narrow: the name leaves, and the installed version stays for a wide screen only (the detail shows it).
       { id: "id", header: t("inv.c.id"), accessorKey: "id", cell: (cell) => <span className="font-mono text-sm">{cell.row.original.id}</span> },
-      ...(narrow ? [] : [{ id: "name", header: t("inv.c.name"), accessorKey: "name", wide: true } as GridColumn<InventoryItem>]),
+      ...(narrow ? [] : [{ id: "name", header: t("inv.c.name"), accessorKey: "name", wide: true, grow: true } as GridColumn<InventoryItem>]),
       {
         id: "status",
         header: t("inv.status"),
         accessorKey: "status",
         cell: (cell) => (
+          // On a phone the longest status takes two lines inside its pill instead of going under the button of the row.
           <span className="whitespace-nowrap">
-            <StatusBadge tone={toneOf(cell.row.original.status)}>{t(`status.${cell.row.original.status}`)}</StatusBadge>
+            <StatusBadge tone={toneOf(cell.row.original.status)} className="max-sm:h-auto max-sm:min-h-5 max-sm:py-px max-sm:text-left max-sm:leading-tight max-sm:whitespace-normal">{t(`status.${cell.row.original.status}`)}</StatusBadge>
           </span>
         ),
       },
-      { id: "installed", header: t("inv.installedVersion"), accessorFn: (item) => item.installed ?? "", cell: (cell) => version(cell.row.original.installed), numeric: true, wide: true },
+      { id: "installed", header: t("inv.installedVersion"), accessorFn: (item) => item.installed ?? "", cell: (cell) => version(cell.row.original.installed), numeric: true, ...(narrow ? { roomy: "3xl" as const } : { wide: true }) },
       { id: "pinned", header: t("inv.pinned"), accessorKey: "version", cell: (cell) => version(cell.row.original.version), numeric: true, wide: true },
     ],
     [t, narrow],

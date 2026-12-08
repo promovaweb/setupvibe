@@ -22,7 +22,7 @@
  * States: skeleton while loading, an empty state that says when the first
  * reading arrives, an error with a retry, and the chart.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import { useLocation, useSearch } from "wouter";
 import type { CSSProperties } from "react";
 import { ChartLine, Hourglass } from "lucide-react";
@@ -142,6 +142,7 @@ export function HistoryChart({ headingId, className, style }: { headingId: strin
   const points = series.data?.points ?? [];
   const drawn = useMemo(() => (points.length > 1 ? drawSeries(points, metric, period, language) : undefined), [points, metric, period, language]);
   const first = pending || (series.loading && !series.data);
+  const clipId = `sv-draw-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   return (
     <Panel aria-labelledby={headingId} aria-busy={first} style={style} className={className}>
@@ -171,6 +172,7 @@ export function HistoryChart({ headingId, className, style }: { headingId: strin
           <div
             role="img"
             aria-label={t("dash.chartLabel", { metric: t(`dash.metric.${metric}`), period: t(`dash.period.${period}`), min: drawn.min, max: drawn.max, last: drawn.last })}
+            data-chart-history=""
             className="num grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-3 pt-2 text-xs text-ink-2"
           >
             {/* Zero-height rows spread over the chart height put each label on its hairline. */}
@@ -185,8 +187,14 @@ export function HistoryChart({ headingId, className, style }: { headingId: strin
               {[0, 25, 50, 75, 100].map((line) => (
                 <line key={line} data-grid-line="" x1="0" x2={BOX} y1={line} y2={line} className="stroke-rule" strokeWidth="1" vectorEffect="non-scaling-stroke" />
               ))}
-              <path data-area={metric} d={drawn.area} className="fill-accent" opacity="0.1" />
-              <path data-series={metric} d={drawn.path} fill="none" className="stroke-accent" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              {/* The line draws from the left once: the clip that reveals it scales, the line itself is whole from the start (spec 0045, FR-008). */}
+              <clipPath id={clipId}>
+                <rect data-draw="" x="-2" y="-6" width={BOX + 4} height={BOX + 12} className="draw-in" />
+              </clipPath>
+              <g clipPath={`url(#${clipId})`}>
+                <path data-area={metric} d={drawn.area} className="fill-accent" opacity="0.1" />
+                <path data-series={metric} d={drawn.path} fill="none" className="stroke-accent" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              </g>
             </svg>
             <div className="col-start-2 flex justify-between leading-none">
               {drawn.ticksX.map((label, index) => (

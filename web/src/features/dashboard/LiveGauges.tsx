@@ -11,9 +11,10 @@
  * the reading fails, and the time of the last reading while the connection
  * is down.
  */
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Activity, Cpu, HardDrive, MemoryStick, Network, TriangleAlert, type LucideIcon } from "lucide-react";
 import { ErrorNote, Panel, PanelHeader, Skeleton, toneOf } from "../../components/ui/misc.tsx";
+import { Count } from "../../components/viz/Count.tsx";
 import { Ring } from "../../components/viz/Ring.tsx";
 import { Sparkline } from "../../components/viz/Sparkline.tsx";
 import { lineOf, usePast } from "./usePast.ts";
@@ -25,13 +26,16 @@ import { useConnection, useLive } from "../../lib/live.ts";
 import type { DisksData, LiveStats } from "../../lib/types.ts";
 import { useResource } from "./useResource.ts";
 
-const cell = "flex min-w-0 flex-col gap-3 border-rule p-4 not-first:border-l max-lg:nth-[2n+1]:border-l-0 max-lg:nth-[n+3]:border-t max-sm:p-3 2xl:px-6";
+// White space separates the four indicators: no rule between them (spec 0045, FR-005).
+const cell = "flex min-w-0 flex-col justify-between gap-3 p-4 max-sm:p-3 2xl:px-6";
 
 interface StatProps {
   name: string;
   icon: LucideIcon;
   label: string;
   figure: ReactNode;
+  /** Changes when the figure does: the figure breathes once, in place. */
+  reading: string;
   detail: ReactNode;
   /** 0 to 100: draws the ring. Without it the icon sits in a soft disc. */
   share?: number;
@@ -40,12 +44,19 @@ interface StatProps {
   max?: number;
 }
 
-function Stat({ name, icon: Icon, label, figure, detail, share, series, max }: StatProps) {
+function Stat({ name, icon: Icon, label, figure, reading, detail, share, series, max }: StatProps) {
+  // The two names of the mark restart the breath of the figure without creating the node again.
+  const last = useRef(reading);
+  const changed = useRef<"a" | "b" | undefined>(undefined);
+  if (last.current !== reading) {
+    last.current = reading;
+    changed.current = changed.current === "a" ? "b" : "a";
+  }
   return (
     <div data-stat={name} className={cell}>
       <div className="flex items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-2">
         {share === undefined ? (
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-well text-ink-2">
             <Icon size={20} aria-hidden="true" />
           </span>
         ) : (
@@ -55,7 +66,10 @@ function Stat({ name, icon: Icon, label, figure, detail, share, series, max }: S
         )}
         <div className="min-w-0">
           <p className="text-sm text-ink-2">{label}</p>
-          <div className="num font-display text-3xl leading-tight font-bold max-sm:text-2xl">{figure}</div>
+          {/* Tabular figures in a box as wide as the widest value: a new reading never moves what is beside it. */}
+          <div data-figure="" data-changed={changed.current} className="num min-w-[4ch] font-display text-3xl leading-tight font-bold max-sm:text-2xl">
+            {figure}
+          </div>
           <p className="num text-xs text-pretty text-ink-2">{detail}</p>
         </div>
       </div>
@@ -122,9 +136,9 @@ export function LiveGauges({ headingId, className, style }: { headingId: string;
           <ErrorNote message={t("dash.liveError")} retryLabel={t("app.retry")} onRetry={first.reload} />
         </div>
       ) : !stats ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4">
+        <div className="skeleton-wait grid grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className={cell}>
+            <div key={index} data-skeleton-cell="" className={cell}>
               <div className="flex items-center gap-3">
                 <Skeleton className="size-14 rounded-full" />
                 <div className="flex flex-col gap-2">
@@ -156,7 +170,8 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
         icon={Cpu}
         label={t("dash.cpu")}
         share={stats.cpu}
-        figure={<Tick value={percent(stats.cpu)} />}
+        figure={<Count value={stats.cpu} from={0} format={percent} />}
+        reading={percent(stats.cpu)}
         detail={t("dash.load", { value: stats.load[0].toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
         series={lines.cpu}
         max={100}
@@ -166,7 +181,8 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
         icon={MemoryStick}
         label={t("dash.memory")}
         share={memory}
-        figure={<Tick value={percent(memory)} />}
+        figure={<Count value={memory} from={0} format={percent} />}
+        reading={percent(memory)}
         detail={`${t("dash.diskUsed", { used: bytes(stats.mem.used, language), total: bytes(stats.mem.total, language) })}, ${t("dash.swap", { value: bytes(stats.swap.used, language) })}`}
         series={lines.memory}
         max={100}
@@ -176,7 +192,8 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
         icon={HardDrive}
         label={t("dash.disk")}
         share={root?.percent ?? 0}
-        figure={root ? <Tick value={percent(root.percent)} /> : "—"}
+        figure={root ? <Count value={root.percent} from={0} format={percent} /> : "—"}
+        reading={root ? percent(root.percent) : ""}
         detail={root ? t("dash.diskUsed", { used: bytes(root.used, language), total: bytes(root.size, language) }) : t(usageFailed ? "dash.diskError" : "dash.waiting")}
         series={lines.disk}
         max={100}
@@ -195,6 +212,7 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
             </span>
           </span>
         }
+        reading={`${rate(net.rx, language)} ${rate(net.tx, language)}`}
         detail={stats.net.map((item) => item.name).join(", ")}
         series={lines.network}
       />
@@ -203,10 +221,4 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
 }
 
 /** A figure that ticks once when its text changes. */
-function Tick({ value }: { value: string }) {
-  return (
-    <span key={value} className="num-tick inline-block">
-      {value}
-    </span>
-  );
-}
+

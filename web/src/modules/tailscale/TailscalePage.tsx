@@ -10,17 +10,17 @@
  * The reading is asked again every 15 seconds, the pace of the TUI. Keys:
  * `n` checks the network and `u` reads again.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Download, Globe, HeartPulse, Laptop, LogIn, Network, Radar, RefreshCw, TriangleAlert, Unplug, Waypoints } from "lucide-react";
-import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
+import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
-import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
-import { EmptyNote, RegionState, Titled } from "../../components/state/RegionState.tsx";
+import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
+import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { CopyCommand } from "../../components/ui/copy.tsx";
-import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
+import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { QrCode } from "../../components/ui/qr.tsx";
 import { Distribution } from "../../components/viz/Distribution.tsx";
 import { useApp } from "../../app/state.tsx";
@@ -43,7 +43,39 @@ function daysUntil(iso: string | undefined): number | undefined {
 }
 
 /** The first items of a long list and how many are left out: the whole list is the output of `tailscale status`. */
+/** An address with a place to break after each dot: a narrow card never cuts a name in the middle. */
+const address = (text: string): ReactNode[] => text.split(/(?<=\.)/).flatMap((part, index) => (index ? [<wbr key={index} />, part] : [part]));
 const few = (items: readonly string[], max: number) => (items.length > max ? `${items.slice(0, max).join(", ")} +${items.length - max}` : items.join(", "));
+
+/** The screen while the tailnet is read: this machine beside two small cards, then the table of the other machines. */
+function TailscaleSkeleton() {
+  return (
+    <div aria-hidden="true" className="grid gap-gutter xl:grid-cols-12">
+      <div data-skeleton-cell="" className="flex flex-col gap-4 rounded-lg border border-rule bg-raised p-4 xl:col-span-8">
+        <Skeleton className="h-5 w-32" />
+        <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+          {Array.from({ length: 9 }, (_, index) => (
+            <Skeleton key={index} className="h-9 w-full" />
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-gutter xl:col-span-4">
+        {[0, 1].map((cell) => (
+          <div key={cell} data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        ))}
+      </div>
+      <div data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-12">
+        <Skeleton className="h-5 w-40" />
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-8 w-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function TailscalePage() {
   const { t, language } = useI18n();
@@ -82,11 +114,11 @@ export function TailscalePage() {
   };
   const columns = useMemo<GridColumn<TailscalePeer>[]>(
     () => [
-      { id: "name", header: t("ts.c.name"), accessorKey: "name" },
+      { id: "name", header: t("ts.c.name"), accessorKey: "name", grow: true },
       { id: "os", header: t("ts.c.os"), accessorKey: "os", wide: true },
       { id: "ip", header: "IP", accessorFn: (peer) => peer.ips[0] ?? "", cell: (cell) => <span className="num font-mono text-sm">{cell.row.original.ips[0] ?? "—"}</span> },
       { id: "conn", header: t("ts.col.conn"), accessorFn: (peer) => connection(peer), cell: (cell) => <StatusBadge tone={!cell.row.original.online ? "off" : cell.row.original.curAddr ? "ok" : "warn"}>{connection(cell.row.original)}</StatusBadge> },
-      { id: "seen", header: t("ts.c.seen"), accessorFn: (peer) => peer.lastSeen ?? "", wide: true, cell: (cell) => (cell.row.original.online ? t("ts.now") : dateTime(cell.row.original.lastSeen, language) || "—") },
+      { id: "seen", header: t("ts.c.seen"), accessorFn: (peer) => peer.lastSeen ?? "", wide: true, nowrap: true, cell: (cell) => (cell.row.original.online ? t("ts.now") : dateTime(cell.row.original.lastSeen, language) || "—") },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [t, language],
@@ -105,7 +137,7 @@ export function TailscalePage() {
           <>
             <Button onClick={reload}>
               <RefreshCw size={16} aria-hidden="true" />
-              {t("mod.reload")}
+              <ActionText>{t("mod.reload")}</ActionText>
             </Button>
             {status?.installed ? (
               <Button onClick={() => setChecking((value) => value + 1)}>
@@ -126,7 +158,7 @@ export function TailscalePage() {
         loading={data.loading}
         failed={data.failed}
         ready={!!status}
-        skeleton={<GridSkeleton columns={5} />}
+        skeleton={<TailscaleSkeleton />}
         error={t("ts.error")}
         onRetry={reload}
         empty={!!status && !status.installed}
@@ -158,17 +190,18 @@ export function TailscalePage() {
             </div>
           </Panel>
         ) : null}
-        <div data-layout="fluid" style={enter(1)} className="enter-rise grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
-          <Panel aria-labelledby="sv-ts-self">
+        {/* Twelve columns: this machine beside its services and its health, in cards of one height (spec 0045, FR-002). */}
+        <div data-layout="fluid" style={enter(1)} className="enter-rise grid gap-gutter xl:grid-cols-12">
+          <Panel aria-labelledby="sv-ts-self" className="xl:col-span-8">
             <PanelHeader id="sv-ts-self" title={t("ts.self")} icon={Laptop}>
               <StatusBadge tone={status?.state === "Running" ? "ok" : "warn"}>{t(`ts.state.${status?.state || "NoState"}`)}</StatusBadge>
             </PanelHeader>
             <div className="p-4">
               <Facts
+                columns
                 rows={[
-                  [t("ts.state"), t(`ts.state.${status?.state || "NoState"}`)],
                   [t("ts.name"), self?.name],
-                  ["DNS", self ? <span className="font-mono text-sm break-all">{self.dnsName}</span> : undefined],
+                  ["DNS", self ? <span className="font-mono text-sm break-words">{address(self.dnsName)}</span> : undefined],
                   [t("ts.ips"), self?.ips.join(", ")],
                   [t("ts.tailnet"), status?.tailnet?.name],
                   ["MagicDNS", status?.tailnet ? (status.tailnet.magicDNSEnabled ? status.tailnet.magicDNSSuffix : t("ts.no")) : undefined],
@@ -188,14 +221,14 @@ export function TailscalePage() {
               ) : null}
             </div>
           </Panel>
-          <div className="flex flex-col gap-5">
+          <div className="grid min-w-0 gap-gutter xl:col-span-4">
             <Panel aria-labelledby="sv-ts-serve">
               <PanelHeader id="sv-ts-serve" title={t("ts.c.services")} icon={Globe} />
               {status?.serve.length ? (
                 <ul className="flex flex-col gap-1 p-4">
                   {status.serve.map((line) => (
                     <li key={line} className="font-mono text-sm [overflow-wrap:anywhere]">
-                      {line}
+                      {address(line)}
                     </li>
                   ))}
                 </ul>
@@ -223,11 +256,12 @@ export function TailscalePage() {
           </div>
         </div>
         {checking ? <NetcheckPanel turn={checking} /> : null}
-        <div style={enter(2)} className="enter-rise flex flex-col gap-5 lg:flex-row lg:items-start">
+        <div style={enter(2)} className="enter-rise flex flex-col gap-gutter lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1">
-            <Titled title={t("ts.peers")} icon={Waypoints}>
+            <Panel aria-labelledby="sv-ts-peers">
+              <PanelHeader id="sv-ts-peers" title={t("ts.peers")} icon={Waypoints} />
               {peers.length ? (
-                <div className="rounded-lg border border-rule bg-raised p-4">
+                <div className="p-4 pb-1">
                   {/* How the machines below are reached: a count of the same rows. */}
                   <Distribution
                     label={t("ts.peers")}
@@ -239,14 +273,14 @@ export function TailscalePage() {
                   />
                 </div>
               ) : null}
-              {peers.length ? <DataGrid label={t("ts.c.peers")} columns={columns} rows={peers} rowId={(peer) => peer.name} activeId={open?.name} href={(peer) => url.href({ peer: peer.name })} link="name" /> : <EmptyNote icon={Network} title={t("ts.noPeers")} body={t("ts.noPeersWhy")} />}
-            </Titled>
+              {peers.length ? <DataGrid flush label={t("ts.c.peers")} columns={columns} rows={peers} rowId={(peer) => peer.name} activeId={open?.name} href={(peer) => url.href({ peer: peer.name })} link="name" /> : <EmptyNote framed={false} className="p-4" icon={Network} title={t("ts.noPeers")} body={t("ts.noPeersWhy")} />}
+            </Panel>
           </div>
           {open ? (
             <DetailPanel title={open.name} closeHref={url.href({ peer: null })} closeLabel={t("detail.close")}>
               <Facts
                 rows={[
-                  ["DNS", <span className="font-mono text-sm break-all">{open.dnsName}</span>],
+                  ["DNS", <span className="font-mono text-sm break-words">{address(open.dnsName)}</span>],
                   [t("ts.ips"), open.ips.join(", ")],
                   [t("ts.c.os"), open.os],
                   [t("ts.user"), open.user],

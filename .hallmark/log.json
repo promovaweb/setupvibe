@@ -1,6 +1,37 @@
 [
  {
   "mode": "redesign",
+  "depth": "polish",
+  "scope": "app",
+  "shape": "app screen: the whole authenticated web in the fluid shell of spec 0044, second pass (critique, polish, motion)",
+  "theme": "brand: SetupVibe (custom)",
+  "axes": "tinted-cool/geometric-sans/deep-cyan",
+  "hero": "none (app scope)",
+  "nav": "dark fixed sidebar with labelled groups and counters under a light top bar, kept",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "entry": "/, /inventory, /inventory/:id, /users, /doctor, /logs, /tailscale, /machine, /about, /qemu, /docker, /settings",
+  "fingerprint": "grid of twelve columns with one gutter, cards of one row at one height, tables inside their card with columns that enter by width, card headers without a rule, one accent per region, shell that stays while the page crosses, numbers that count and lines that draw once",
+  "sections": [
+   "shell",
+   "live strip",
+   "history",
+   "next step",
+   "module states",
+   "module cards",
+   "lists with toggles",
+   "detail",
+   "operation rail with progress",
+   "settings rows"
+  ],
+  "signature": "the strip of live indicators, each with the line of the readings it received",
+  "waived": [],
+  "prompt": "spec 0045: refine the whole web interface, better layout, clean screens, motion, with Hallmark",
+  "date": "2026-12-07"
+ },
+ {
+  "mode": "redesign",
   "depth": "full",
   "scope": "app",
   "shape": "app screen: the whole authenticated web in a fluid shell (dashboard, lists, detail, settings, operation dialog)",

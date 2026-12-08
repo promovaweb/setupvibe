@@ -1,0 +1,21 @@
+{
+  "note": "Runtime dependencies at the close of spec 0045: the refinement adds none (NFR-005).",
+  "dependencies": [
+    "@modelcontextprotocol/sdk",
+    "@opentui/core",
+    "@tanstack/react-table",
+    "class-variance-authority",
+    "clsx",
+    "input-otp",
+    "lucide-react",
+    "motion",
+    "qrcode-generator",
+    "radix-ui",
+    "react",
+    "react-dom",
+    "tailwind-merge",
+    "tailwindcss",
+    "wouter",
+    "zod"
+  ]
+}

@@ -57,8 +57,9 @@ export function DetailPanel({ title, closeHref, closeLabel, children, footer }: 
     );
   }
   return (
-    <aside aria-label={title} className="row-in flex w-[25rem] shrink-0 flex-col self-start rounded-lg border border-rule bg-raised 3xl:w-[30rem]">
-      <div className="flex items-center justify-between gap-3 border-b border-rule py-2 pr-2 pl-4">
+    // Named for the view transition: the panel slides from its edge while the list stays (spec 0045, FR-010).
+    <aside aria-label={title} className="vt-detail row-in flex w-[25rem] shrink-0 flex-col self-start rounded-lg border border-rule bg-raised 3xl:w-[30rem]">
+      <div className="flex items-center justify-between gap-3 pt-2 pr-2 pl-4">
         <h2 className="min-w-0 font-display text-base font-bold break-words">{title}</h2>
         <Button variant="ghost" size="icon" aria-label={closeLabel} onClick={() => navigate(closeHref)}>
           <X size={18} aria-hidden="true" />
@@ -72,11 +73,14 @@ export function DetailPanel({ title, closeHref, closeLabel, children, footer }: 
 
 /** Label and value pairs of a detail, as a definition list. */
 /** `stack` puts each value under its label on a phone, for values that need the whole line, such as an address. */
-export function Facts({ rows, stack }: { rows: ReadonlyArray<readonly [label: string, value: ReactNode]>; stack?: boolean }) {
+export function Facts({ rows, stack, columns, short }: { rows: ReadonlyArray<readonly [label: string, value: ReactNode]>; stack?: boolean; /** Short labels: the value takes three quarters of the line, so an address fits a narrow card in one line. */ short?: boolean; /** A wide card: each fact is a label over its value, in two to four columns, instead of one long list beside an empty half (spec 0045, FR-002). */ columns?: boolean }) {
   return (
-    <dl className={cn("grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 text-sm", stack && "max-sm:grid-cols-1 max-sm:gap-y-0 max-sm:[&_dd]:mb-2")}>
+    <dl
+      data-facts={columns ? "columns" : undefined}
+      className={cn("grid text-sm", columns ? "grid-cols-2 gap-x-8 gap-y-4 xl:grid-cols-3 3xl:grid-cols-4" : short ? "grid-cols-[minmax(0,1fr)_minmax(0,3fr)] gap-x-4 gap-y-2" : "grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2", stack && !columns && "max-sm:grid-cols-1 max-sm:gap-y-0 max-sm:[&_dd]:mb-2")}
+    >
       {rows.map(([label, value]) => (
-        <div key={label} className="contents">
+        <div key={label} className={columns ? "flex min-w-0 flex-col gap-0.5" : "contents"}>
           <dt className="text-ink-2">{label}</dt>
           <dd className="min-w-0 break-words">{value === undefined || value === null || value === "" ? "—" : value}</dd>
         </div>

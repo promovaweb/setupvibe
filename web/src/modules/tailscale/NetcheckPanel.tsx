@@ -41,7 +41,7 @@ export function NetcheckPanel({ turn }: { turn: number }) {
         ) : data.failed || !result ? (
           <ErrorNote message={t("ts.netcheckError")} retryLabel={t("app.retry")} onRetry={data.reload} />
         ) : (
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
             <dl className="grid grid-cols-[max-content_1fr] items-center gap-x-6 gap-y-2 self-start">
               {READINGS.map((reading) => {
                 const yes = result[reading.key] === true;

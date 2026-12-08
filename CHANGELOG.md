@@ -4,6 +4,26 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.67] - 2026-12-07
+
+### Alterado
+
+Refino de toda a interface web depois da entrada (spec 0045), com o Hallmark, sobre o redesenho da dev.66:
+
+- **Diagramação:** uma grade de 12 colunas e um só espaçamento entre cartões e seções em todas as telas. Cartões da mesma linha têm a mesma altura, e toda tabela fica dentro de um cartão, com o filtro no cabeçalho.
+- **Telas largas:** Configurações virou linhas de ajuste que ocupam a largura; Doctor, Sobre, Usuários, Tailscale, Máquina, QEMU e Logs foram recompostos para 1920 e 2560 px.
+- **Tabelas:** nenhuma rola de lado. Datas e números ficam numa linha, e as colunas de ID, situação e criação do Docker entram só em tela larga.
+- **Telas limpas:** cabeçalho de cartão sem régua e sem selo colorido, um destaque de cor por região e textos de apoio mais curtos. O Inventário tem um resumo só, com a legenda dos status atrás de um botão, e a faixa repetida de Logs saiu.
+- **Seleção:** "Marcar visíveis" virou a chave do cabeçalho da tabela. A tecla `a` continua valendo.
+- **Celular:** todas as telas revistas em 390 px, com alvo de toque de 44 px e ação secundária em ícone.
+- **Movimento:** troca de módulo com a barra lateral e o topo parados, entrada das seções e das linhas em sequência, números que contam até o valor, gráficos e medidores que se desenham, esqueleto no formato da tela e painel de detalhe que desliza. Durações por tokens, nenhuma acima de 400 ms, tudo parado com movimento reduzido.
+- **Operações:** o trilho de fases mostra o progresso vivo, marca o passo atual e responde à conclusão e à falha.
+
+### Corrigido
+
+- O diálogo de operação mostrava "Tente de novo em 3 min." por um instante quando o limite de senhas do sudo era de 2 minutos. O tempo restante agora parte do momento em que o limite chega.
+- Numa operação recusada, o trilho de fases marcava como feitas etapas que não aconteceram.
+
 ## [v2.0.0-dev.66] - 2026-12-07
 
 ### Alterado
