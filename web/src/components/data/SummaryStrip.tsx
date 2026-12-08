@@ -54,7 +54,7 @@ export function SummaryStrip({ label, figures = [], children, className, style }
                   figure.label
                 )}
               </dt>
-              <dd className={cn("num font-display text-figure leading-tight font-bold whitespace-nowrap", figure.tone && TONES[figure.tone])}>{figure.value}</dd>
+              <dd className={cn("num text-figure leading-tight font-semibold whitespace-nowrap", figure.tone && TONES[figure.tone])}>{figure.value}</dd>
               {figure.detail ? <dd className="num truncate text-xs text-ink-2">{figure.detail}</dd> : null}
             </div>
           ))}

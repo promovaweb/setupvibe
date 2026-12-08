@@ -11,7 +11,7 @@ import type { NextStep } from "../../lib/types.ts";
 function withCommands(text: string) {
   return text.split(/(setupvibe(?: --?[a-z][a-z0-9-]*| (?:init|migrate|update|install|doctor)\b)+)/).map((part, index) =>
     index % 2 ? (
-      <code key={index} className="font-mono text-[0.9375em]">
+      <code key={index} className="font-mono text-code whitespace-nowrap">
         {part}
       </code>
     ) : (

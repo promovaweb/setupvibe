@@ -6,8 +6,23 @@
 - **Inter**: interface, texto corrido e dados; pesos 400 a 700.
 - **JetBrains Mono**: comandos e exemplos de terminal.
 
-As versões latinas de Manrope e Inter estão em `../fonts/`. Ambas usam a
+As versões latinas de Manrope e Inter estão em `../fonts/`. Todas usam a
 SIL Open Font License, preservada nos arquivos `OFL-*.txt`.
+
+## Interface web do serviço
+
+Desde a spec 0047, a web do serviço usa só duas famílias, ambas baixadas do
+Google Fonts e servidas pelo próprio binário, sem CDN:
+
+| Família | Uso na web | Arquivos em `../fonts/` | Licença |
+| --- | --- | --- | --- |
+| Inter | Texto, títulos e marca; pesos 400, 600 e 700 | `inter-latin.woff2`, `inter-latin-ext.woff2` | `OFL-Inter.txt` |
+| JetBrains Mono | Números, IDs, versões, teclas e comandos | `jetbrains-mono-latin.woff2`, `jetbrains-mono-latin-ext.woff2` | `OFL-JetBrainsMono.txt` |
+
+Origem: [Inter](https://fonts.google.com/specimen/Inter) e
+[JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) no Google
+Fonts. A Manrope segue nos arquivos da marca para o logotipo editável e não
+entra no binário.
 
 ## Escala para interfaces
 

@@ -51,6 +51,7 @@
 | 44 | 0044-web-redesign-hallmark | Complete | — |
 | 45 | 0045-web-refine-hallmark | Complete | — |
 | 46 | 0046-web-tabs-submenus | Complete | — |
+| 47 | 0047-web-palette-petroleo | Complete | — |
 
 ## Marcos
 

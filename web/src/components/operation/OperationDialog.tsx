@@ -258,7 +258,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
         {op.phase === "plan" ? (
           <>
             {ask.warning ? (
-              <p role="note" className="flex items-start gap-2 rounded-md border border-warn/30 bg-warn-soft px-3 py-2 text-warn">
+              <p role="note" className="flex items-start gap-2 rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-warn">
                 <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
                 <span className="min-w-0">{ask.warning}</span>
               </p>
@@ -335,7 +335,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
         ) : null}
 
         {op.phase === "done" ? (
-          <div role="status" data-result={succeeded ? "ok" : "error"} className={`${succeeded ? "result-pop" : "result-shake"} flex flex-col gap-3 rounded-lg border px-4 py-3 ${succeeded ? "border-ok/30 bg-ok-soft" : "border-error/30 bg-error-soft"}`}>
+          <div role="status" data-result={succeeded ? "ok" : "error"} className={`${succeeded ? "result-pop" : "result-shake"} flex flex-col gap-3 rounded-lg border px-4 py-3 ${succeeded ? "border-ok-line bg-ok-soft" : "border-error-line bg-error-soft"}`}>
             <p className={`flex items-center gap-2 font-semibold ${succeeded ? "text-ok" : "text-error"}`}>
               {succeeded ? <CircleCheck size={18} aria-hidden="true" className="shrink-0" /> : <CircleX size={18} aria-hidden="true" className="shrink-0" />}
               {succeeded ? (answered ?? ask.done ?? t("op.succeeded")) : status === "cancelled" ? t("op.cancelled") : status === "interrupted" ? t("op.interrupted") : t("op.failed", { code: code ?? "?" })}
@@ -355,7 +355,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
         ) : null}
 
         {op.phase === "refused" ? (
-          <div role="alert" className="flex flex-col gap-3 rounded-lg border border-error/30 bg-error-soft px-4 py-3">
+          <div role="alert" className="flex flex-col gap-3 rounded-lg border border-error-line bg-error-soft px-4 py-3">
             <p className="flex items-center gap-2 font-semibold text-error">
               <CircleX size={18} aria-hidden="true" className="shrink-0" />
               {t("op.refused")}

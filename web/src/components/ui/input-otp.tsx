@@ -49,7 +49,7 @@ export function InputOTPGroup({ className, ...props }: ComponentProps<"div">) {
 
 /**
  * One slot: the digit, or a dot when `mask` is set, and the caret on the
- * active empty slot. Rest: muted border; filled: ink-2 border; active: the
+ * active empty slot. Rest: the control border (rule-strong, spec 0047); filled: ink-2 border; active: the
  * focus border (the ring of keyboard focus goes round the whole row, on the
  * container, spec 0041); error: `invalid` turns the border to the error colour.
  */
@@ -63,7 +63,7 @@ export function InputOTPSlot({ index, mask, invalid, className, ...props }: Comp
       className={cn(
         // Square slots that grow with the field, between 40 and 52 px (review of spec 0040).
         "relative flex aspect-square min-w-10 max-w-13 flex-1 items-center justify-center rounded-sm border bg-paper font-display text-lg font-bold text-ink transition-colors duration-(--dur-micro)",
-        invalid ? "border-error" : char ? "border-ink-2" : "border-muted",
+        invalid ? "border-error" : char ? "border-ink-2" : "border-rule-strong",
         isActive && "z-10 border-focus",
         className,
       )}

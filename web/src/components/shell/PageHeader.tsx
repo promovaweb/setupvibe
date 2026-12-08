@@ -38,7 +38,7 @@ export function PageHeader({ title, description, actions, meta }: PageHeaderProp
     <>
     <div style={enter(0)} className="enter-rise flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="font-display text-2xl leading-tight font-extrabold">{title}</h1>
+        <h1 className="font-display text-2xl leading-tight font-bold">{title}</h1>
         {description ? (
           <p className="measure mt-0.5 text-ink-2">
             <InlineCode text={description} />

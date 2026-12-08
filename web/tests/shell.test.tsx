@@ -118,8 +118,9 @@ test("AC-009: the light and dark tokens keep 4.5:1 between text and background",
   };
   const block = (selector: RegExp) => css.match(selector)?.[1] ?? "";
   const token = (source: string, name: string) => source.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? "";
-  const light = block(/@theme\s*\{([^}]*)\}/);
-  const dark = block(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/);
+  // Spec 0047 (DEC-002): the dark mode is the @theme block; the light block overrides it by data-theme.
+  const dark = block(/@theme\s*\{([^}]*)\}/);
+  const light = block(/:root\[data-theme="light"\]\s*\{([^}]*)\}/) + dark;
   for (const mode of [light, dark]) {
     for (const ink of ["color-ink", "color-ink-2", "color-accent"]) {
       for (const paper of ["color-paper", "color-paper-2"]) expect(contrast(token(mode, ink), token(mode, paper))).toBeGreaterThanOrEqual(4.5);

@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 
 /** Classes of a command inside running text: the mono face, a little smaller, in the ink of the text. */
-export const CODE_CLASS = "font-mono text-[0.9375em] text-ink";
+export const CODE_CLASS = "font-mono text-code text-ink";
 
 /** One command inside running text. */
 export function Code({ children }: { children: ReactNode }) {

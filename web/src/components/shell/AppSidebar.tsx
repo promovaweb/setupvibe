@@ -93,6 +93,12 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
     const active = node?.querySelector<HTMLElement>("[data-sub] [aria-current=page]") ?? node?.querySelector<HTMLElement>("[aria-current]");
     active?.scrollIntoView?.({ block: "nearest" });
     measure();
+    // The group opens with a short motion: look again once it has its height, so the open view is never left under the footer (spec 0047, finish review).
+    const again = setTimeout(() => {
+      (node?.querySelector<HTMLElement>("[data-sub] [aria-current=page]") ?? active)?.scrollIntoView?.({ block: "center" });
+      measure();
+    }, 260);
+    return () => clearTimeout(again);
   }, [path, collapsed, measure]);
   useEffect(() => {
     const node = list.current;
@@ -109,7 +115,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
             <img src={mark} alt={t("app.name")} width={28} height={28} className="size-7" />
           </span>
           <span className={cn("min-w-0", collapsed && "sr-only")}>
-            <span className="block font-display text-base leading-5 font-extrabold">SetupVibe</span>
+            <span className="block font-display text-base leading-5 font-bold">SetupVibe</span>
             {system ? <span className="block truncate text-xs leading-4 text-side-muted">{system.edition}</span> : null}
           </span>
         </Link>

@@ -74,7 +74,7 @@ export function CreateUserForm({ onClose, onPlan }: { onClose(): void; onPlan(as
               spellCheck={false}
               value={account.sshKey}
               onChange={(event) => set({ sshKey: event.target.value })}
-              className="w-full min-w-0 rounded-sm border border-muted bg-paper px-3 py-2 font-mono text-sm break-all text-ink outline-2 -outline-offset-2 outline-transparent hover:bg-paper-2 focus-visible:outline-focus aria-invalid:border-error"
+              className="w-full min-w-0 rounded-md border border-rule-strong bg-paper px-3 py-2 font-mono text-sm break-all text-ink outline-2 -outline-offset-2 outline-transparent hover:bg-paper-2 focus-visible:outline-focus aria-invalid:border-error"
             />
           )}
         </Field>

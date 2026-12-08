@@ -22,8 +22,16 @@
  * 56rem, seven from 64rem (the Painel at 1366 px holds its ten modules in two
  * rows) and eight from 96rem. The cells enter in sequence and stand still
  * under reduced motion; hover and focus lift the cell.
+ *
+ * Spec 0047 (FR-009, DEC-005): the bento reads how many columns the grid has
+ * and, when the cells leave the last row open, widens the last 1 × 1 cells
+ * that carry facts to 2 × 1 until the rows close, so no hole stays beside a
+ * big cell (the Painel at 1920 px). A small cell sets each label above its
+ * value instead of cutting it, shows its state as symbol and colour (the word
+ * for screen readers and in the title) and its sentence whole.
  */
 import { ArrowUpRight, Box } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import type { NavItem } from "../../app/modules.ts";
 import { enter } from "../../components/shell/PageHeader.tsx";
@@ -56,27 +64,86 @@ export function sizeOf(card: ModuleCard, disabled = false, list?: BentoEntry[] |
   return urgent || LIVE.has(card.module) ? "wide" : "small";
 }
 
+const UNITS: Record<CellSize, number> = { large: 4, wide: 2, small: 1 };
+
+/**
+ * Closes the rows of the grid (spec 0047, DEC-005): when the cells leave the
+ * last row of `columns` open, the eligible small cells (the ones with facts),
+ * from the end of the list, become wide until the total fills whole rows. When
+ * there are not enough of them to close the row, the sizes stay as they are.
+ */
+export function fillCells(sizes: readonly CellSize[], columns: number, eligible: readonly boolean[]): CellSize[] {
+  const filled = [...sizes];
+  if (columns < 2) return filled;
+  const total = filled.reduce((sum, size) => sum + UNITS[size], 0);
+  let missing = (columns - (total % columns)) % columns;
+  const candidates = filled.map((size, index) => index).filter((index) => filled[index] === "small" && eligible[index]);
+  if (missing === 0 || candidates.length < missing) return filled;
+  for (let at = candidates.length - 1; at >= 0 && missing > 0; at -= 1, missing -= 1) filled[candidates[at]!] = "wide";
+  return filled;
+}
+
+/** The number of columns the grid draws now, read from its computed tracks and kept in step with its width. */
+function useColumns(fixed?: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (fixed || !element || typeof getComputedStyle !== "function") return;
+    const read = () => {
+      const tracks = getComputedStyle(element).gridTemplateColumns.trim();
+      const count = tracks && tracks !== "none" ? tracks.split(/\s+/).length : 0;
+      setColumns((current) => (current === count ? current : count));
+    };
+    read();
+    if (typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(read);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fixed]);
+  return [ref, fixed ?? columns] as const;
+}
+
 interface ModuleBentoProps {
   cards: readonly ModuleCard[];
   items: readonly NavItem[];
   /** The lists of the big cells, by module (useBentoLists). */
   lists?: Record<string, BentoEntry[] | null | undefined>;
   first?: number;
+  /** The number of columns, when the caller knows it (tests); otherwise the bento reads it from the grid. */
+  columns?: number;
 }
 
-export function ModuleBento({ cards, items, lists = {}, first = 0 }: ModuleBentoProps) {
+export function ModuleBento({ cards, items, lists = {}, first = 0, columns: fixed }: ModuleBentoProps) {
   const { t } = useI18n();
+  const [grid, columns] = useColumns(fixed);
   const value = (fact: CardFact) => (fact.value_key ? t(fact.value_key, { n: fact.value }) : fact.value);
+  const itemOf = (card: ModuleCard) => items.find((entry) => entry.id === (card.module === "service" ? "settings" : card.module));
+  const listOf = (card: ModuleCard) => (LISTED.has(card.module) ? lists[card.module] : null);
+  const sizes = fillCells(
+    cards.map((card) => sizeOf(card, itemOf(card)?.disabled, listOf(card))),
+    columns,
+    cards.map((card) => card.summary.length > 0 && !itemOf(card)?.disabled),
+  );
   return (
-    <div data-bento="" className="grid grid-flow-dense auto-rows-[minmax(4.5rem,auto)] grid-cols-2 gap-3 @xl:grid-cols-4 @4xl:grid-cols-6 @[64rem]:grid-cols-7 @[96rem]:grid-cols-8">
+    <div ref={grid} data-bento="" className="grid grid-flow-dense auto-rows-[minmax(4.5rem,auto)] grid-cols-2 gap-gutter @xl:grid-cols-4 @4xl:grid-cols-6 @[64rem]:grid-cols-7 @[96rem]:grid-cols-8">
       {cards.map((card, index) => {
         // The Service module of the TUI is the Settings screen of the web.
-        const item = items.find((entry) => entry.id === (card.module === "service" ? "settings" : card.module));
+        const item = itemOf(card);
         const Icon = item?.icon ?? Box;
-        const list = LISTED.has(card.module) ? lists[card.module] : null;
-        const size = sizeOf(card, item?.disabled, list);
+        const list = listOf(card);
+        const size = sizes[index]!;
         const large = size === "large";
         const name = t(card.title_key);
+        // A 1 × 1 cell is too narrow for the word of the state: the symbol and the colour show, the word stays for screen readers and in the title.
+        const word = item?.disabled ? t("nav.disabled") : card.summary.length ? t(`state.${card.state}`) : null;
+        const smallBadge = word ? (
+          <span title={word} className="shrink-0">
+            <StateBadge state={item?.disabled ? "off" : card.state}>
+              <span className="sr-only">{word}</span>
+            </StateBadge>
+          </span>
+        ) : null;
         const badge = item?.disabled ? <StateBadge state="off">{t("nav.disabled")}</StateBadge> : card.summary.length ? <StateBadge state={card.state}>{t(`state.${card.state}`)}</StateBadge> : null;
         return (
           <Link
@@ -111,7 +178,7 @@ export function ModuleBento({ cards, items, lists = {}, first = 0 }: ModuleBento
                   <Icon size={large ? 20 : 16} />
                 </span>
                 {size === "small" ? (
-                  badge
+                  smallBadge
                 ) : (
                   <>
                     <span className={cn("font-display leading-tight font-bold", large ? "text-lg whitespace-nowrap" : "min-w-0 truncate text-base")}>{name}</span>
@@ -130,7 +197,7 @@ export function ModuleBento({ cards, items, lists = {}, first = 0 }: ModuleBento
                 <span className="ml-auto flex shrink-0 items-baseline gap-4">
                   {card.summary.map((fact) => (
                     <span key={fact.label} data-cell-fact="" className="flex items-baseline gap-1.5">
-                      <span className={cn("num font-display text-figure leading-none font-bold", fact.tone && TONES[fact.tone])}>{value(fact)}</span>
+                      <span className={cn("num text-figure leading-none font-semibold", fact.tone && TONES[fact.tone])}>{value(fact)}</span>
                       <span className="text-xs text-ink-2">{sentence(t(fact.label))}</span>
                     </span>
                   ))}
@@ -140,8 +207,8 @@ export function ModuleBento({ cards, items, lists = {}, first = 0 }: ModuleBento
               {size === "small" ? null : <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 text-muted opacity-0 transition-opacity duration-(--dur-micro) group-hover:opacity-100 group-focus-visible:opacity-100" />}
             </span>
             {!card.summary.length ? (
-              // What the module holds, in two lines at most: the whole sentence stays in the title and on the screen of the module.
-              <span data-cell-empty="" title={t(item?.disabled ? "module.dockerOffCard" : (item?.subKey ?? "module.noFacts"))} className="line-clamp-2 text-sm text-ink-2">
+              // What the module holds, whole: the row grows with it (spec 0047, finish review).
+              <span data-cell-empty="" title={t(item?.disabled ? "module.dockerOffCard" : (item?.subKey ?? "module.noFacts"))} className="text-sm text-ink-2">
                 {t(item?.disabled ? "module.dockerOffCard" : (item?.subKey ?? "module.noFacts"))}
               </span>
             ) : large ? (
@@ -166,17 +233,17 @@ export function ModuleBento({ cards, items, lists = {}, first = 0 }: ModuleBento
               <span className="flex flex-wrap gap-x-6 gap-y-1">
                 {card.summary.map((fact) => (
                   <span key={fact.label} data-cell-fact="" className="flex min-w-0 flex-col">
-                    <span className={cn("num font-display text-figure leading-tight font-bold", fact.tone && TONES[fact.tone])}>{value(fact)}</span>
+                    <span className={cn("num text-figure leading-tight font-semibold", fact.tone && TONES[fact.tone])}>{value(fact)}</span>
                     <span className="text-xs text-ink-2">{sentence(t(fact.label))}</span>
                   </span>
                 ))}
               </span>
             ) : (
-              <span className="flex flex-col gap-0.5 text-sm">
+              <span className="flex flex-col gap-1.5 text-sm">
                 {card.summary.map((fact) => (
-                  <span key={fact.label} data-cell-fact="" className="flex min-w-0 items-baseline justify-between gap-x-2">
-                    <span title={sentence(t(fact.label))} className="min-w-0 truncate text-ink-2">{sentence(t(fact.label))}</span>
-                    <span className={cn("num font-medium whitespace-nowrap", fact.tone && TONES[fact.tone])}>{value(fact)}</span>
+                  <span key={fact.label} data-cell-fact="" className="flex min-w-0 flex-col">
+                    <span className="min-w-0 text-xs text-ink-2">{sentence(t(fact.label))}</span>
+                    <span className={cn("num font-medium break-words", fact.tone && TONES[fact.tone])}>{value(fact)}</span>
                   </span>
                 ))}
               </span>

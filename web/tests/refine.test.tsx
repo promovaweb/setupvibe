@@ -840,8 +840,9 @@ test("AC-033: the CSP holds and the bundle stays within the limit", () => {
 test("AC-034: the stylesheet carries the Hallmark stamp of the refinement", () => {
   const lines = css().split("\n");
   const first = lines.find((line) => line.trim().length > 0) ?? "";
-  expect(first).toMatch(/redesign: full · scope: app · screens: authenticated web \(spec 0044\)/);
   const head = lines.slice(0, 40).join("\n");
+  // Spec 0047 opens the stylesheet with its own stamp; the one of spec 0044 stays in the head (DEC-004).
+  expect(head).toMatch(/redesign: full · scope: app · screens: authenticated web \(spec 0044\)/);
   expect(head).toMatch(/refine: critique, polish, motion · scope: app \(spec 0045\)/);
   expect(head).toMatch(/spec 0045[\s\S]*sweep: Floor \d+ FAIL/);
 });

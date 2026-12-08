@@ -60,13 +60,14 @@ test("AC-001: both screens lay a fine grid behind the form and scan lines over t
     expect(scan.className).toContain("auth-scan");
     reset();
   }
-  const light = block(css, "@theme {");
-  const dark = block(css, ':root[data-theme="dark"] {');
+  // Spec 0047 (DEC-002): the dark mode is the @theme block, the light one is data-theme="light".
+  const dark = block(css, "@theme {");
+  const light = block(css, ':root[data-theme="light"] {');
   for (const token of ["--color-grid:", "--color-glow:"]) {
     expect(light).toContain(token);
     expect(dark).toContain(token);
   }
-  for (const token of ["--color-veil-grid:", "--color-veil-signal:"]) expect(light).toContain(token);
+  for (const token of ["--color-veil-grid:", "--color-veil-signal:"]) expect(dark).toContain(token);
 });
 
 // SPECSFY: SPEC-0041 AC-002 US-001 FR-001 NFR-002

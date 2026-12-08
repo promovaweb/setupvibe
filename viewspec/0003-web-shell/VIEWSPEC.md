@@ -60,8 +60,8 @@ Quem entrou precisa saber em que máquina e edição está, se a conexão ao viv
 ## Estrutura
 
 1. Barra lateral escura (`AppSidebar`), fixa à esquerda em altura inteira: marca no topo, módulos em grupos com rótulo (Visão geral, Máquina, Rede e serviços, Sistema) na ordem da TUI, ícone, tecla e contador de pendências por item, e rodapé com a versão e o estado da atualização.
-2. Faixa superior clara (`TopBar`): botão Menu no celular, trilha (máquina, tela), edição, conexão com o ponto e a palavra "Ao vivo", idioma, tema em três rádios e a conta.
-3. Conteúdo: `PageHeader` (título em Manrope, descrição, ações com ícone à direita) e a tela, fluida até a borda da janela, sem largura máxima.
+2. Faixa superior (`TopBar`): botão Menu no celular, trilha (máquina, tela), edição, conexão com o ponto e a palavra "Ao vivo", idioma, tema em três rádios e a conta.
+3. Conteúdo: `PageHeader` (título em Inter 700, descrição, ações com ícone à direita) e a tela, fluida até a borda da janela, sem largura máxima.
 4. Ajuda de atalhos: `ShortcutsDialog`, com as teclas do módulo antes das globais.
 
 ## Estados
@@ -107,3 +107,4 @@ Quem entrou precisa saber em que máquina e edição está, se a conexão ao viv
 - Revisão de acabamento do refino (spec 0045, 2026-12-07): a trilha do topo não deixa a barra pendurada quando a tela não tem item corrente, e a tela de módulo ausente diz a frase uma vez (título da página e, na nota, a edição que não tem o módulo).
 - Arquitetura de informação de 2026-12-08 (spec 0046, pedido do Luiz: menos colunas e cartões grandes, abas e submenus): barra lateral com submenu: os módulos com visões (Máquina, Docker, Tailscale, Configurações) abrem o grupo no módulo ativo, cada visão é um link com endereço próprio e `aria-current="page"`, o pai fica com `aria-current="true"`, o contador e a tecla; `[` e `]` andam entre as visões ou entre as abas da página; com a barra recolhida e no celular as visões aparecem como abas sob o título (`ViewTabs`). Nenhum dado, ação, rota da API ou tecla da TUI mudou.
 - Revisão das capturas de 2026-12-08 (spec 0046, DEC-011): em 1366 × 768 com um grupo aberto, a lista dos módulos rola dentro da barra, entre a marca e o rodapé da versão; a cada rota o item ativo (ou a visão aberta) é levado à vista, e um esmaecimento com seta no pé (ou no topo) mostra que há mais itens enquanto houver.
+- Paleta Petróleo de 2026-12-08 (spec 0047): a casca abre no escuro quando não há escolha guardada (`sv.theme`); o modo sistema grava `data-theme` conforme o navegador e acompanha a mudança. Barra lateral e faixa superior usam os papéis novos, com o título em Inter 700 e as chaves em JetBrains Mono.

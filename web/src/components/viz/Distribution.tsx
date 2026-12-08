@@ -37,7 +37,7 @@ export function Distribution({ label, parts, className, legend = true }: { label
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {parts.map((part) => (
             <li key={part.key} data-legend-item={part.key} className="flex items-center gap-1.5 text-ink-2">
-              <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[2px]", fills[part.tone])} />
+              <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-sm", fills[part.tone])} />
               <span className="num font-medium text-ink">{part.value}</span>
               <span>{part.label}</span>
             </li>

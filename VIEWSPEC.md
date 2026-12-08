@@ -33,26 +33,31 @@ referência de estrutura e acabamento; as regras completas estão em
 
 ## Cores
 
-Paleta de `brand/colors/palette.json`. Os papéis ficam no `@theme` de
-`web/src/styles/app.css`: `paper`, `paper-2`, `paper-3`, `ink`, `ink-2`,
-`muted`, `rule`, `accent`, `accent-ink`, `focus`, `ok`, `warn`, `error`,
-as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
-`warn-soft` e `error-soft` e a família `side-*` da barra lateral.
+Paleta Petróleo, escolhida pelo Luiz (spec 0047, direção C): preto
+esverdeado no matiz 195, acento menta e estados afastados dele. O tema escuro
+é o padrão e o principal: fica no `@theme` de `web/src/styles/app.css`, e o
+claro, secundário e derivado com AA, fica em `:root[data-theme="light"]`.
+Papéis: `paper`, `paper-2`, `paper-3`, `raised`, `well`, `ink`, `ink-2`,
+`muted`, `rule`, `rule-strong`, `accent`, `accent-ink`, `accent-soft`,
+`focus`, `ok`, `warn`, `error`, os fundos `*-soft`, as linhas `*-line`, as
+séries `chart-*` e as famílias `side-*` e `veil-*`, escuras nos dois temas.
 
 - Cores saem dos papéis do tema; nenhum componente leva cor literal. `@agente` {#c001}
-- O acento (#075985 no claro, #7DD3FC no escuro) marca a ação principal, a seleção, a série do gráfico e o ícone do cabeçalho de painel. `@agente` {#c002}
+- O acento (#5AE5CE no escuro, #00736A no claro) marca a ação principal, a seleção, o foco, a primeira série do gráfico e o ícone do cabeçalho de painel. `@agente` {#c002}
+- Quem nunca escolheu um tema abre no escuro; o seletor (escuro, claro, sistema) guarda a escolha. `@pessoa` {#c005}
+- Borda de controle em `rule-strong` (3:1); borda de estado em `ok-line`, `warn-line` e `error-line`; gráfico em `chart-*`. `@agente` {#c006}
 - Estado nunca é só cor: símbolo, cor e palavra juntos. `@agente` {#c003}
 - Texto e fundo com contraste de 4.5:1 ou mais, conferido no teste de AC-009. `@agente` {#c004}
 
 ## Tipografia
 
-- Manrope no `h1` e na marca; Inter no texto e na interface; mono do sistema em código, chaves e prefixos. `@agente` {#y001}
+- Inter no texto, nos títulos e na marca; JetBrains Mono em números, IDs, versões, chaves e comandos; as duas do Google Fonts, embutidas no binário (spec 0047). Três pesos: 400, 600 e 700. `@pessoa` {#y001}
 - Escala fixa de razão 1.125 a partir de 16 px; números em algarismos tabulares (`num`). `@agente` {#y002}
 - Um `h1` por tela, no `PageHeader`; níveis sem salto. `@agente` {#y003}
 
 ## Layout
 
-- Casca: barra lateral escura e fixa, de altura inteira, recolhível para ícones, e faixa superior clara de 56 px; abaixo de 64rem a barra vira painel aberto pelo botão Menu. `@agente` {#l001}
+- Casca: barra lateral escura e fixa, de altura inteira, recolhível para ícones, e faixa superior de 56 px; abaixo de 64rem a barra vira painel aberto pelo botão Menu. `@agente` {#l001}
 - Conteúdo fluido, sem largura máxima: a grade de cada tela (`data-layout="fluid"`) ganha colunas em 80rem, 96rem e 120rem; a medida de leitura fica dentro do cartão (`measure`) e o formulário curto tem 26rem. `@agente` {#l002}
 - Grade de 12 colunas a partir de 80rem e um só espaço entre cartões (`gap-gutter`, 20 px); cartões da mesma linha têm a mesma altura e a tabela mora dentro do cartão, com uma coluna que absorve a sobra (spec 0045). Não existe breakpoint `md`. `@agente` {#l004}
 - Espaçamento pela escala do Tailwind; controles de 32 a 40 px, com alvo de 44 px no toque. `@agente` {#l003}
@@ -65,7 +70,7 @@ as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
 
 ## Formas
 
-- Raio `md` nos controles e `lg` (12 px) nos cartões; pílula só em selo de estado, toggle e contador; ícones do `lucide-react`, de 16 a 18 px, sempre com rótulo. `@agente` {#s001}
+- Raio `sm` (6 px) em pílula e chave, `md` (8 px) nos controles e `lg` (12 px) nos cartões; pílula só em selo de estado, toggle e contador; ícones do `lucide-react`, de 16 a 18 px, sempre com rótulo. `@agente` {#s001}
 - Todo módulo, ação, estado e cabeçalho de painel leva ícone ao lado do texto. `@agente` {#s002}
 
 ## Movimento
@@ -130,3 +135,5 @@ as superfícies `raised` e `well`, os fundos suaves `accent-soft`, `ok-soft`,
 - 2026-12-07 `@agente` A cópia de saída de um diálogo guarda o conteúdo por 240 ms: diálogo que mostra um segredo uma única vez fecha sem cópia (`secret`). → {#m001}
 - 2026-12-07 `@agente` `auto-fill` numa grade de nove cartões deixa uma linha com dois; contagem de colunas por breakpoint resolve. → {#l004}
 - 2026-12-08 `@pessoa` "melhorou muit, mas tem muita coluna, muito card grande,. repense se nao poderiam ser abas, sub menus na barra lateral, etc": visões como filhas do módulo na barra lateral, abas na página, uma faixa de resumo por visão e tabelas de até seis colunas (spec 0046). → {#l005}
+- 2026-12-08 `@pessoa` "ajustar paleta de cores, ajudar design system e tipografia com /hallmark", "usar google fontes" e "quero um design tech, terminal moderno, limpo, escuro": direção C, Petróleo, com o escuro padrão, Inter e JetBrains Mono embutidas e raio 6/8/12 (spec 0047). → {#c002} {#c005} {#c006} {#y001} {#s001}
+- 2026-12-08 `@agente` Um bento de 14 unidades em 8 colunas deixa um buraco ao lado do cartão 2 × 2: o bento lê as colunas da grade e alarga as últimas células pequenas com fatos até fechar a linha (spec 0047, DEC-005). → {#l004}

@@ -284,8 +284,17 @@ A barra lateral mostra a edição sob a marca, reúne os módulos em grupos e
 numera cada um de `1` a `9` e `0`. Ao lado do nome aparece o número de
 pendências do módulo. O rodapé da barra traz a versão e o estado da
 atualização. `Esc` volta ao Painel. No topo ficam o nome da máquina, o estado
-da conexão (**Ao vivo**), o idioma (PT ou EN), o tema (claro, escuro ou do
+da conexão (**Ao vivo**), o idioma (PT ou EN), o tema (escuro, claro ou do
 sistema) e o menu da conta, com a saída.
+
+A web abre no tema escuro: um preto esverdeado com um acento menta, no estilo
+de um terminal. A escolha que você fizer no topo fica guardada no navegador.
+Com **sistema**, a web segue o modo claro ou escuro do seu computador e troca
+junto quando ele muda. O texto usa a fonte Inter e os números, IDs, versões,
+teclas e comandos usam a JetBrains Mono. As duas vêm do Google Fonts, sob a
+licença SIL Open Font License 1.1, e o próprio serviço as entrega: a página
+não busca nada fora da sua máquina. A tela **Sobre** lista as duas nos
+créditos.
 
 O conteúdo ocupa toda a largura da janela. Cada tela mostra um assunto por
 vez: no máximo uma faixa de resumo no topo e o conteúdo principal abaixo.
@@ -373,7 +382,7 @@ lado, com **Abrir tela do item**. Os dois caminhos levam à tela do item em
 botões que o status permite. **Ver o que a instalação faz** pede o plano em
 dry-run, sem mudar nada.
 
-![Tela do item sshpass com o status, o método de instalação, as versões e o botão Instalar](../images/web/inventario-item.png)
+![Tela do item jq com o status, o método de instalação, as versões e o botão Instalar](../images/web/inventario-item.png)
 
 ### Ações, sudo e aviso de versão
 

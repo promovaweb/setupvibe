@@ -25,7 +25,7 @@ export function Switch({ className, checked, defaultChecked, onCheckedChange, si
       data-slot="switch"
       data-size={size}
       className={cn(
-        "peer relative inline-flex shrink-0 items-center rounded-full border border-muted bg-paper-3 transition-colors duration-(--dur-micro) hover:border-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:border-ink data-[state=checked]:border-ink data-[state=checked]:bg-ink",
+        "peer relative inline-flex shrink-0 items-center rounded-full border border-rule-strong bg-paper-3 transition-colors duration-(--dur-micro) hover:border-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:border-ink data-[state=checked]:border-ink data-[state=checked]:bg-ink",
         size === "sm" ? "hit-44 h-4 w-7" : "h-5 w-9 before:absolute before:-inset-3",
         className,
       )}

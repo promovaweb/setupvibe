@@ -48,7 +48,7 @@ export function PanelHeader({ id, title, icon, children }: { id: string; title: 
 }
 
 /** State pills (spec 0044, DEC-010): the soft fill of the state, its colour on the text and a hairline of the same hue. */
-const tones: Record<CardState, string> = { ok: "border-ok/25 bg-ok-soft text-ok", warn: "border-warn/25 bg-warn-soft text-warn", error: "border-error/25 bg-error-soft text-error", off: "border-rule bg-well text-ink-2" };
+const tones: Record<CardState, string> = { ok: "border-ok-line bg-ok-soft text-ok", warn: "border-warn-line bg-warn-soft text-warn", error: "border-error-line bg-error-soft text-error", off: "border-rule bg-well text-ink-2" };
 const glyphs: Record<CardState, typeof Check> = { ok: Check, warn: AlertTriangle, error: X, off: CircleSlash };
 
 /** A state as symbol, colour and word together, drawn as a pill. */
@@ -115,7 +115,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, i
   const name = useId();
   return (
     <fieldset role="radiogroup" aria-label={label} className="flex min-w-0 items-center gap-2">
-      <div className="flex max-w-full gap-0.5 overflow-x-auto rounded-md border border-rule bg-well p-0.5">
+      <div className="flex max-w-full gap-0.5 overflow-x-auto rounded-md border border-rule-strong bg-well p-0.5">
         {options.map((option) => {
           const Icon = option.icon;
           return (

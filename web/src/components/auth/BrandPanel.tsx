@@ -58,7 +58,7 @@ export function BrandPanel({ variant, photo = pagePhoto, paused = false, onToggl
       <div aria-hidden="true" data-panel-texture="" className="auth-scan pointer-events-none absolute inset-0 -z-10" />
 
       <div data-enter="brand" style={enter(0)} className="enter-rise flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 lg:max-w-[26rem]">
-        <p className="flex items-center gap-2.5 font-display text-lg font-extrabold lg:text-xl">
+        <p className="flex items-center gap-2.5 font-display text-lg font-bold lg:text-xl">
           <img src={mark} alt="" width={32} height={32} className="size-7 lg:size-8" />
           <span>SetupVibe</span>
         </p>

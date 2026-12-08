@@ -351,15 +351,17 @@ do SetupVibe.
 
 - Três degraus: `paper` no fundo da página, `raised` nos cartões (borda de
   1 px `rule`, raio `lg` de 12 px, sem sombra) e `well` em cabeçalho de
-  tabela, trilho de medidor e hover. `shadow-overlay` só em sobreposição:
+  tabela, trilho de medidor e hover. Duas bordas (spec 0047): `rule` separa e
+  fica quieta; `rule-strong` desenha o contorno de campo, select, toggle,
+  grupo de rádios e botão de contorno, a 3:1 do fundo. `shadow-overlay` só em sobreposição:
   diálogo, menu e barra de lote.
 - Barra lateral escura de altura inteira (`side-*`), fixa à esquerda: marca
   no topo, módulos em grupos com rótulo na ordem da TUI, ícone e tecla por
   item, contador de pendências vindo do `/overview` e rodapé com versão e
   estado da atualização. No celular ela abre como folha.
-- Barra superior clara com a trilha, o indicador de conexão (ponto com a
+- Barra superior com a trilha, o indicador de conexão (ponto com a
   palavra "Ao vivo"), idioma, tema em três rádios e a conta.
-- `PageHeader` com título em Manrope, descrição e ações à direita. Todo
+- `PageHeader` com título em Inter 700, descrição e ações à direita. Todo
   botão de ação leva ícone `lucide-react` e texto.
 
 ### Dados visíveis
@@ -528,16 +530,75 @@ o ViewSpec em `viewspec/0017-web-auth-screens/VIEWSPEC.md`:
 
 ## Tokens e componentes
 
-Na web do serviço os tokens ficam no `@theme` de `web/src/styles/app.css`:
-cores `paper`, `paper-2`, `paper-3`, `ink`, `ink-2`, `muted`, `rule`,
-`accent`, `accent-ink`, `focus`, `ok`, `warn` e `error`, com o par escuro em
-`data-theme="dark"`; as superfícies `raised` e `well`, os fundos suaves
-`accent-soft`, `ok-soft`, `warn-soft` e `error-soft` e a família `side-*` da
-barra lateral (spec 0044); nas telas de entrada também `grid` e `glow` (claro e
-escuro) e a família `veil-*` do painel, escura nos dois temas (specs 0037 e
-0041); Manrope nos títulos e Inter no texto; escala de razão
-1.125; durações `--dur-micro` (120 ms), `--dur-short` (220 ms) e `--dur-long`
-(420 ms); raio `--radius-lg` (12 px); `--shadow-overlay`; quebras `2xl`
+### Paleta Petróleo (spec 0047)
+
+O Luiz escolheu a direção C, Petróleo: um preto esverdeado (matiz 195 no
+OKLCH), um único acento menta `#5AE5CE` e os estados afastados dele (ok no
+matiz 140). O tema escuro é o padrão e o principal: quem nunca escolheu um
+tema abre no escuro, e o seletor (escuro, claro, sistema) continua guardando a
+escolha. O claro é secundário e derivado do mesmo matiz, com AA em todos os
+pares de texto.
+
+| Papel | Escuro (padrão) | Claro | Uso |
+| --- | --- | --- | --- |
+| `paper` | `#081313` | `#F3F8F8` | Fundo da página |
+| `raised` | `#0E1A19` | `#FCFEFE` | Cartão |
+| `well` | `#141F1F` | `#EBF1F1` | Cabeçalho de tabela, trilho, hover |
+| `rule` | `#222E2E` | `#D3DBDB` | Separação quieta |
+| `rule-strong` | `#5F6C6C` | `#768383` | Contorno de controle, 3:1 |
+| `ink` | `#ECF1F1` | `#0D1818` | Texto |
+| `ink-2` | `#B5C0C0` | `#394545` | Texto secundário |
+| `muted` | `#8E9C9B` | `#566363` | Rótulo, legenda, eixo |
+| `accent` | `#5AE5CE` | `#00736A` | Ação principal, seleção, foco, série 1 |
+| `ok` | `#87D576` | `#3A732C` | Estado em ordem |
+| `warn` | `#F8C153` | `#955900` | Estado de atenção |
+| `error` | `#FC7A79` | `#BA2B2E` | Estado de erro |
+| `chart-1` a `chart-3` | `#5AE5CE`, `#24B6A1`, `#018E7D` | `#00736A`, `#209385`, `#409B8B` | Séries de gráfico |
+| `chart-ref` e `chart-grid` | `#8E9C9B` e `#222E2E` | `#566363` e `#D3DBDB` | Linha de referência e grade |
+
+Cada estado tem o fundo suave (`*-soft`) e a linha (`*-line`) do mesmo
+matiz, e o anel de foco é o acento (`focus: var(--color-accent)`). A barra
+lateral (`side-*`) e o painel das telas de entrada (`veil-*`) são escuros nos
+dois temas. Contraste medido:
+
+| Par | Escuro | Claro |
+| --- | --- | --- |
+| `ink` sobre `raised` | 15,60:1 | 17,87:1 |
+| `ink-2` sobre `raised` | 9,54:1 | 9,83:1 |
+| `muted` sobre `paper` | 6,63:1 | 5,83:1 |
+| `muted` sobre `well` | 5,92:1 | 5,47:1 |
+| `accent` sobre `raised` | 11,46:1 | 5,67:1 |
+| `accent-ink` sobre `accent` | 11,05:1 | 5,50:1 |
+| `error` sobre `error-soft` | 5,99:1 | 5,13:1 |
+| `warn` sobre `warn-soft` | 8,92:1 | 4,96:1 |
+| `rule-strong` sobre `raised` | 3,26:1 | 3,88:1 |
+| `chart-3` sobre `raised` | 4,38:1 | 3,30:1 |
+
+### Tipografia, raio e ritmo
+
+Inter no texto e nos títulos; JetBrains Mono em números, IDs, versões, chaves
+e comandos (`kbd`, `code`, `samp`, `[data-figure]` e a classe `num`), com
+algarismos tabulares em tabela e figura. As duas vêm do Google Fonts (licença
+SIL Open Font License 1.1, texto em `brand/fonts/OFL-*.txt`) e são servidas
+pelo próprio binário em woff2 latin e latin-ext, sem CDN e com a CSP intacta.
+Três pesos: 400 no texto, 600 em figura e rótulo forte, 700 em título. Raio
+por nível: `sm` 6 px (pílula, chave), `md` 8 px (controle), `lg` 12 px
+(cartão). Espaço entre cartões de 20 px (`--spacing-gutter`).
+
+### Tokens
+
+Na web do serviço os tokens ficam em `web/src/styles/app.css`: o `@theme`
+guarda o escuro e o bloco `:root[data-theme="light"]` guarda o claro. O modo
+sistema é resolvido por `web/src/lib/theme.ts`, que grava o atributo e segue
+a mudança do navegador. Cores `paper`, `paper-2`, `paper-3`, `raised`,
+`well`, `rule`, `rule-strong`, `ink`, `ink-2`, `muted`, `accent`,
+`accent-ink`, `accent-soft`, `focus`, `ok`, `warn`, `error`, os fundos
+`*-soft`, as linhas `*-line`, `chart-1` a `chart-3`, `chart-ref`,
+`chart-grid`, `scrim`, a família `side-*` da barra lateral; nas telas de
+entrada também `grid` e `glow` e a família `veil-*` do painel (specs 0037,
+0041 e 0047); escala de razão 1.125 com `--text-figure` e `--text-code`;
+durações `--dur-micro` (120 ms), `--dur-short` (220 ms) e `--dur-long`
+(360 ms); raios `sm`, `md` e `lg`; `--shadow-overlay`; quebras `2xl`
 (96 rem) e `3xl` (120 rem); largura da barra lateral em `--sidebar`.
 
 Tokens de cor, tipografia, espaçamento, raio, foco e movimento devem ser
@@ -556,6 +617,7 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 2026-12-07 | Telas de entrada (`/login` e `/setup`) | Regra de tela de aplicação da Hallmark: sem revelação na carga, movimento só de estado | Entrada orquestrada uma vez no carregamento e laços ilustrativos no painel da marca, todos pausáveis e parados em movimento reduzido | Tela | Pedido do Luiz por uma tela viva (spec 0041, DEC-006) | Luiz |
 | 2026-12-07 | Toda a web autenticada | Regras da Hallmark para tela de aplicação: contêiner centrado com largura máxima, sem gráfico em anel, sem revelação na carga | Layout fluido até a borda, anel de progresso nos indicadores ao vivo com o número em texto, entrada orquestrada das seções uma vez por tela e ponto "Ao vivo" na conexão. A seção "Web autenticada" guarda as regras | Produto | Pedido do Luiz no redesenho e referência do painel do Specsfy (spec 0044, DEC-003, DEC-004, DEC-010 e DEC-011) | Luiz |
 | 2026-12-07 | Toda a web autenticada | Superfícies planas separadas por linha e checkbox com `role="switch"` (linhas de 2026-12-06) | Cartões `raised` com borda fina e raio sobre o fundo `paper`, sem cartão dentro de cartão; `Switch` em toda escolha de ligado ou desligado, inclusive na seleção de linhas | Produto | Pedido do Luiz: tela com mais vida e toggle no lugar dos checkboxes (spec 0044) | Luiz |
+| 2026-12-08 | Toda a web do serviço | Tema claro como padrão, paleta azul da marca e uma face própria nos títulos | Paleta Petróleo com o escuro como padrão e principal, Inter e JetBrains Mono embutidas, raio 6/8/12 e espaço de 20 px entre cartões | Produto | Escolha do Luiz pela direção C, Petróleo, "um design tech, terminal moderno, limpo, escuro" (spec 0047, DEC-001 e DEC-002) | Luiz |
 | 2026-12-06 | Painel | Filtros e tabela de investigação do dashboard canônico | Painel com pulso (agora e histórico), próximo passo e um cartão por módulo, igual ao Início da TUI; o período e a métrica do gráfico ficam na URL | Tela | Paridade entre TUI e web | Agente de interface |
 
 ## Histórico
@@ -569,5 +631,6 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 2.0.0 | 2026-12-07 | Redesenho da web autenticada: layout fluido e toggle como padrão, superfícies em cartão, barra lateral escura, gráficos, ícones, estado vazio e movimento (spec 0044) | Produto |
 | 2.1.0 | 2026-12-07 | Refino da web autenticada: grade de 12 colunas com um só espaço, tela limpa e movimento por tokens com transição de visão (spec 0045) | Produto |
 | 2.2.0 | 2026-12-08 | Arquitetura de informação: submenu na barra lateral, abas na página, faixa de resumo, até seis colunas com o detalhe da linha e o Painel em linhas (spec 0046) | Produto |
+| 3.0.0 | 2026-12-08 | Paleta Petróleo com escuro padrão, Inter e JetBrains Mono do Google Fonts embutidas, raio 6/8/12, papéis `rule-strong`, `*-line` e `chart-*` e bento sem buraco (spec 0047) | Produto |
 
 <!-- markdownlint-enable MD013 -->

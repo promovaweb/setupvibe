@@ -56,6 +56,6 @@ test("AC-011: the side detail of the list renders the same code spans", async ()
 // SPECSFY: SPEC-0043 AC-012 US-002 FR-004 NFR-001
 test("AC-012: InlineCode leaves text without backticks alone and an unpaired backtick as text", () => {
   expect(renderToStaticMarkup(<InlineCode text="Sem comando aqui." />)).toBe("Sem comando aqui.");
-  expect(renderToStaticMarkup(<InlineCode text="Use `a` e `b`." />)).toBe('Use <code class="font-mono text-[0.9375em] text-ink">a</code> e <code class="font-mono text-[0.9375em] text-ink">b</code>.');
+  expect(renderToStaticMarkup(<InlineCode text="Use `a` e `b`." />)).toBe('Use <code class="font-mono text-code text-ink">a</code> e <code class="font-mono text-code text-ink">b</code>.');
   expect(renderToStaticMarkup(<InlineCode text="Um ` solto." />)).toBe("Um ` solto.");
 });

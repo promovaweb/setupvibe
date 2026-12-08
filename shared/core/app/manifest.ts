@@ -76,4 +76,6 @@ export const credits: ReadonlyArray<{ name: string; role: string; url: string }>
   { name: "MCP TypeScript SDK", role: "Model Context Protocol server over stdio", url: "https://modelcontextprotocol.io" },
   { name: "OpenCLI", role: "standard description of the command-line interface", url: "https://opencli.org" },
   { name: "Zod", role: "schema validation for MCP tools", url: "https://zod.dev" },
+  { name: "Inter", role: "text face of the web interface, Google Fonts, SIL OFL 1.1", url: "https://fonts.google.com/specimen/Inter" },
+  { name: "JetBrains Mono", role: "mono face of the web interface, Google Fonts, SIL OFL 1.1", url: "https://fonts.google.com/specimen/JetBrains+Mono" },
 ]);

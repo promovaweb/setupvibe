@@ -19,7 +19,7 @@ export function Ring({ value, label, tone = "accent", children, className }: { v
   return (
     <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamped)} className={cn("relative size-14 shrink-0", className)}>
       <svg viewBox="0 0 36 36" aria-hidden="true" className="size-full -rotate-90">
-        <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" className="stroke-paper-3" />
+        <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" className="stroke-chart-grid" />
         <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" strokeLinecap="round" pathLength={100} strokeDasharray="100" strokeDashoffset={drawn ? 100 - clamped : 100} className={cn("ring-arc", strokes[tone])} />
       </svg>
       {children ? <span className="absolute inset-0 flex items-center justify-center text-ink-2">{children}</span> : null}

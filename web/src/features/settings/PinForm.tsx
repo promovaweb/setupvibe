@@ -49,7 +49,7 @@ function PinInput({ label, name, value, onChange, autoComplete, help, error, inp
           autoComplete={autoComplete}
           aria-required="true"
           spellCheck={false}
-          className="max-w-40 font-mono tracking-[0.4em]"
+          className="max-w-40 font-mono tracking-pin"
         />
       )}
     </Field>

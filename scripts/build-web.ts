@@ -26,7 +26,8 @@ import tailwind from "bun-plugin-tailwind";
 // fileURLToPath, not URL.pathname: on Windows the pathname is /D:/..., a path that does not exist.
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const WEB = join(ROOT, "web");
-const FONTS = ["inter-latin.woff2", "manrope-latin.woff2"] as const;
+// Faces of the web (spec 0047): Inter and JetBrains Mono, latin and latin-ext. Manrope stays in brand/fonts/ for the logotype only.
+const FONTS = ["inter-latin.woff2", "inter-latin-ext.woff2", "jetbrains-mono-latin.woff2", "jetbrains-mono-latin-ext.woff2"] as const;
 export const MANIFEST_PATH = join(ROOT, "shared/service/web/assets.gen.ts");
 
 const TYPES: Record<string, string> = {

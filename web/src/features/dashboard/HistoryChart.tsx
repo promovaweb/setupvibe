@@ -185,15 +185,15 @@ export function HistoryChart({ headingId, className, style }: { headingId: strin
             </div>
             <svg key={`${metric}-${period}`} viewBox={`0 0 ${BOX} ${BOX}`} preserveAspectRatio="none" aria-hidden="true" className="spark-in h-48 w-full overflow-visible lg:h-64">
               {[0, 25, 50, 75, 100].map((line) => (
-                <line key={line} data-grid-line="" x1="0" x2={BOX} y1={line} y2={line} className="stroke-rule" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                <line key={line} data-grid-line="" x1="0" x2={BOX} y1={line} y2={line} className="stroke-chart-grid" strokeWidth="1" vectorEffect="non-scaling-stroke" />
               ))}
               {/* The line draws from the left once: the clip that reveals it scales, the line itself is whole from the start (spec 0045, FR-008). */}
               <clipPath id={clipId}>
                 <rect data-draw="" x="-2" y="-6" width={BOX + 4} height={BOX + 12} className="draw-in" />
               </clipPath>
               <g clipPath={`url(#${clipId})`}>
-                <path data-area={metric} d={drawn.area} className="fill-accent" opacity="0.1" />
-                <path data-series={metric} d={drawn.path} fill="none" className="stroke-accent" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                <path data-area={metric} d={drawn.area} className="fill-chart-1" opacity="0.1" />
+                <path data-series={metric} d={drawn.path} fill="none" className="stroke-chart-1" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
               </g>
             </svg>
             <div className="col-start-2 flex justify-between leading-none">

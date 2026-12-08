@@ -37,7 +37,7 @@ export function Terminal({ variant, className = "", style }: { variant: PanelVar
   const cursor = <span data-term-cursor="" aria-hidden="true" className="term-cursor" style={{ "--c": command.length + (variant === "setup" ? 12 : 4) } as CSSProperties} />;
 
   return (
-    <pre data-terminal="" aria-label={t("auth.terminal")} style={style} className={`overflow-hidden rounded-sm border border-veil-rule bg-veil-deep px-3 py-2.5 font-mono text-sm leading-relaxed whitespace-pre-wrap text-veil-ink ${className}`}>
+    <pre data-terminal="" aria-label={t("auth.terminal")} style={style} className={`overflow-hidden rounded-sm border border-veil-rule bg-veil-deep px-3 py-2.5 font-mono text-sm tracking-tight leading-relaxed whitespace-pre-wrap text-veil-ink ${className}`}>
       {variant === "setup" ? (
         <>
           <span className="text-veil-mark">$</span> {typed}

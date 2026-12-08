@@ -25,7 +25,7 @@ export function Bars({ chart, items, className }: { chart: string; items: readon
           <div key={item.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
             <span className="num text-xs text-ink-2">{Math.round(value)}%</span>
             <div role="meter" aria-label={item.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)} className="relative w-full max-w-6 flex-1 overflow-hidden rounded-sm bg-well">
-              <div className="bar-grow absolute inset-0 origin-bottom rounded-t-sm bg-accent transition-transform duration-(--dur-long) ease-out" style={{ transform: `scaleY(${value / 100})`, "--grow-x": 1, "--grow-y": 0 } as CSSProperties} />
+              <div className="bar-grow absolute inset-0 origin-bottom rounded-t-sm bg-chart-1 transition-transform duration-(--dur-long) ease-out" style={{ transform: `scaleY(${value / 100})`, "--grow-x": 1, "--grow-y": 0 } as CSSProperties} />
             </div>
             <span className="num text-xs text-muted">{item.tick}</span>
           </div>

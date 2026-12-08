@@ -204,11 +204,11 @@ function ItemView({ item, category, language, onAction }: { item: InventoryItem;
           <dl className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-0.5">
               <dt className="text-sm text-ink-2">{t("inv.pinned")}</dt>
-              <dd className="num font-display text-xl font-bold">{version(item.version)}</dd>
+              <dd className="num text-xl font-semibold">{version(item.version)}</dd>
             </div>
             <div className="flex flex-col gap-0.5">
               <dt className="text-sm text-ink-2">{t("inv.installedVersion")}</dt>
-              <dd className="num font-display text-xl font-bold">{version(item.installed)}</dd>
+              <dd className="num text-xl font-semibold">{version(item.installed)}</dd>
             </div>
           </dl>
           {item.homepage ? (

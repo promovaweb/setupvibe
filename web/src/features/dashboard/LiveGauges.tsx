@@ -68,13 +68,13 @@ function Stat({ name, icon: Icon, label, figure, reading, detail, share, series,
         <div className="min-w-0">
           <p className="text-sm text-ink-2">{label}</p>
           {/* Tabular figures in a box as wide as the widest value: a new reading never moves what is beside it. */}
-          <div data-figure="" data-changed={changed.current} className="num min-w-[4ch] font-display text-2xl leading-tight font-bold max-sm:text-figure">
+          <div data-figure="" data-changed={changed.current} className="num min-w-[4ch] text-2xl leading-tight font-bold max-sm:text-figure">
             {figure}
           </div>
           <p className="num text-xs text-pretty text-ink-2">{detail}</p>
         </div>
       </div>
-      <Sparkline values={series} max={max} className="text-accent" />
+      <Sparkline values={series} max={max} className="text-chart-1" />
     </div>
   );
 }
@@ -203,12 +203,13 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
         icon={Network}
         label={t("dash.network")}
         figure={
-          <span className="flex flex-col font-sans text-lg leading-snug font-semibold">
-            <span className="whitespace-nowrap">
-              <span>{rate(net.rx, language)}</span> <span className="text-sm font-normal text-ink-2">{t("dash.down")}</span>
+          // The rates in the mono of the figures, the words in the text face; a narrow card puts the word under its rate (spec 0047).
+          <span className="flex flex-col text-lg leading-snug font-semibold">
+            <span className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className="whitespace-nowrap">{rate(net.rx, language)}</span> <span className="font-body text-sm font-normal text-ink-2">{t("dash.down")}</span>
             </span>
-            <span className="whitespace-nowrap">
-              <span>{rate(net.tx, language)}</span> <span className="text-sm font-normal text-ink-2">{t("dash.up")}</span>
+            <span className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className="whitespace-nowrap">{rate(net.tx, language)}</span> <span className="font-body text-sm font-normal text-ink-2">{t("dash.up")}</span>
             </span>
           </span>
         }

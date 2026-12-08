@@ -40,8 +40,9 @@ function blockOf(source: string, opener: string): string {
 }
 
 const token = (source: string, name: string) => source.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? "";
-const lightTokens = () => css().match(/@theme\s*\{([^}]*)\}/)?.[1] ?? "";
-const darkTokens = () => css().match(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/)?.[1] ?? "";
+// Spec 0047 (DEC-002): the dark mode is the @theme block; the light block overrides it by data-theme, so a light token falls back to the dark one.
+const darkTokens = () => css().match(/@theme\s*\{([^}]*)\}/)?.[1] ?? "";
+const lightTokens = () => (css().match(/:root\[data-theme="light"\]\s*\{([^}]*)\}/)?.[1] ?? "") + darkTokens();
 
 function contrast(a: string, b: string): number {
   const luminance = (hex: string) => {
@@ -595,8 +596,9 @@ test("AC-026: the entry screens keep the targets of specs 0040 and 0041", async 
 test("AC-027: the stylesheet opens with the Hallmark stamp of this redesign", () => {
   const first = css().split("\n").find((line) => line.trim().length > 0) ?? "";
   expect(first).toMatch(/^\/\* Hallmark · /);
-  expect(first).toMatch(/redesign: full · scope: app · screens: authenticated web \(spec 0044\)/);
   const head = css().split("\n").slice(0, 40).join("\n");
+  // Spec 0047 opens the stylesheet with its own stamp; the one of spec 0044 stays in the head (DEC-004).
+  expect(head).toMatch(/redesign: full · scope: app · screens: authenticated web \(spec 0044\)/);
   expect(head).toMatch(/fluid layout/);
   expect(head).toMatch(/orchestrated entry/);
   expect(head).toMatch(/sweep: Floor \d+ FAIL/);

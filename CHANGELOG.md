@@ -4,6 +4,23 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.69] - 2026-12-08
+
+### Alterado
+
+Nova paleta, tipografia e ajustes do design system da interface web (spec 0047), na direção Petróleo: tech, terminal moderno, limpo e escuro.
+
+- **Tema escuro como padrão:** quem nunca escolheu um tema abre a web no escuro. O seletor de tema (escuro, claro e sistema) continua, e a escolha salva é respeitada.
+- **Paleta:** fundo preto esverdeado, acento menta e estados (em ordem, atenção, falha, desligado) afastados do acento para não se confundirem. Os gráficos ganharam cores próprias para fundo escuro.
+- **Tema claro:** segue disponível, derivado da mesma paleta. O texto secundário, que não passava no contraste mínimo, agora passa.
+- **Tipografia:** Inter no texto e JetBrains Mono em números, IDs, versões, teclas e comandos, com algarismos tabulares. As duas vêm do Google Fonts e ficam embutidas no binário: a web não busca nada em servidor externo.
+- **Cantos e bordas:** raios de 6, 8 e 12 px e borda de controle com contraste de 3:1.
+- **Telas de entrada:** `/login` e `/setup` receberam a paleta e as fontes, sem mudar de layout.
+- **Home:** o bento dos módulos não deixa mais buraco na grade em tela larga nem corta os rótulos das células pequenas em 1366 px.
+- **Guia:** as capturas da interface web passaram para o tema escuro.
+
+A TUI não mudou: ela segue as cores do terminal.
+
 ## [v2.0.0-dev.68] - 2026-12-08
 
 ### Alterado
