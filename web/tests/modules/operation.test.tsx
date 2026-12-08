@@ -60,7 +60,7 @@ test("AC-002: a run is read again each second, so a dropped connection still sho
   w.ops.steps = [{ id: "jq", description: "Install jq 1.7.1" }];
   w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { results: [{ id: "jq", status: "ok" }] } } };
   const ui = mount("/inventory?item=jq", w);
-  fireEvent.click(within(await ui.findByRole("complementary", { name: "Jq" })).getByRole("button", { name: "Instalar" }));
+  fireEvent.click(within(await ui.findByRole("dialog", { name: "Jq" })).getByRole("button", { name: "Instalar" }));
   const dialog = within(await ui.findByRole("dialog", { name: "Instalar jq" }));
   fireEvent.click(await dialog.findByRole("button", { name: "Confirmar" }));
   // No live message arrives: the result comes from GET /operations/<id>.

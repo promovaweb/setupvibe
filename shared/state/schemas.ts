@@ -35,7 +35,7 @@ export const selectionSchema = z
   .object({
     schemaVersion: z.number().int().min(1).optional(),
     profile: z.string().nullable().optional(),
-    items: z.array(z.object({ id: z.string(), version: z.string(), status: z.enum(["ok", "fail"]).optional(), adopted: z.boolean().optional().describe("Found on the machine by init; remove needs --force.") })).optional(),
+    items: z.array(z.object({ id: z.string(), version: z.string(), status: z.enum(["ok", "fail"]).optional(), adopted: z.boolean().optional().describe("Found on the machine by init; remove needs --force."), at: z.string().optional().describe("ISO 8601 time of the last install or update by SetupVibe (spec 0052).") })).optional(),
   })
   .loose()
   .describe("~/.setupvibe/selection.json: inventory items installed by SetupVibe");

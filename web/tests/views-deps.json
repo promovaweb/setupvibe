@@ -1,5 +1,5 @@
 {
-  "note": "Runtime dependencies and API routes at the close of spec 0046: the new information architecture adds none (NFR-004). The bundle of the web stays under bundleLimitKb, gzip. Spec 0050 (DEC-002) adds swagger-ui-dist, the Swagger UI of the API screen. Spec 0051 added GET /bundles.",
+  "note": "Runtime dependencies and API routes at the close of spec 0046: the new information architecture adds none (NFR-004). The bundle of the web stays under bundleLimitKb, gzip. Spec 0050 (DEC-002) adds swagger-ui-dist, the Swagger UI of the API screen. Spec 0051 added GET /bundles. Spec 0052 added GET /inventory/:id.",
   "dependencies": [
     "@modelcontextprotocol/sdk",
     "@opentui/core",
@@ -32,6 +32,7 @@
     "GET /docker/volumes",
     "GET /doctor",
     "GET /inventory",
+    "GET /inventory/",
     "GET /machine",
     "GET /migration",
     "GET /modules",

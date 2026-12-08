@@ -122,6 +122,10 @@
         "en": "Compilers and libraries that mise needs to build runtimes such as Ruby.",
         "pt-BR": "Compiladores e bibliotecas de que o mise precisa para compilar linguagens como o Ruby."
       },
+      "details": {
+        "en": "Compilers, make, pkg-config and the development libraries that mise needs to build runtimes from source, such as Ruby. They come from the package manager of the system and are installed before any runtime that compiles.",
+        "pt-BR": "Compiladores, make, pkg-config e as bibliotecas de desenvolvimento que o mise usa para compilar runtimes a partir do código-fonte, como o Ruby. Vêm do gerenciador de pacotes do sistema e são instalados antes de qualquer runtime que compila."
+      },
       "homepage": "https://mise.jdx.dev/",
       "version": "distro",
       "versionPolicy": "distro",
@@ -158,7 +162,12 @@
         "en": "Runtime and tool manager that installs and pins most inventory items.",
         "pt-BR": "Gerenciador de linguagens e ferramentas que instala e fixa a maior parte do inventário."
       },
+      "details": {
+        "en": "mise installs and switches versions of languages and command-line tools per user, with no root access. SetupVibe pins most inventory items through it, so each tool has the exact version written in the inventory.",
+        "pt-BR": "O mise instala e alterna versões de linguagens e ferramentas de linha de comando por usuário, sem acesso de root. O SetupVibe fixa a maior parte dos itens do inventário por ele, e cada ferramenta fica na versão exata escrita no inventário."
+      },
       "homepage": "https://mise.jdx.dev/",
+      "docs": "https://mise.jdx.dev/getting-started.html",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -179,6 +188,10 @@
       "description": {
         "en": "Non-interactive SSH password helper used by `setupvibe ssh copy-id`.",
         "pt-BR": "Auxiliar de senha SSH usado pelo `setupvibe ssh copy-id`."
+      },
+      "details": {
+        "en": "sshpass hands a password to ssh when no terminal is there to type it. SetupVibe uses it only in `setupvibe ssh copy-id`, to copy your public key to a server that still accepts passwords.",
+        "pt-BR": "O sshpass entrega uma senha ao ssh quando não há terminal para digitá-la. O SetupVibe o usa só no `setupvibe ssh copy-id`, para copiar a sua chave pública para um servidor que ainda aceita senha."
       },
       "homepage": "https://sourceforge.net/projects/sshpass/",
       "version": "distro",
@@ -204,7 +217,12 @@
         "en": "JavaScript runtime, LTS line.",
         "pt-BR": "Runtime JavaScript, linha LTS."
       },
+      "details": {
+        "en": "Node.js runs JavaScript outside the browser and comes with npm. SetupVibe installs the LTS line through mise, and the coding agents, pnpm and PM2 depend on it.",
+        "pt-BR": "O Node.js roda JavaScript fora do navegador e vem com o npm. O SetupVibe instala a linha LTS pelo mise, e os agentes de código, o pnpm e o PM2 dependem dele."
+      },
       "homepage": "https://nodejs.org/",
+      "docs": "https://nodejs.org/docs/latest/api/",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -225,6 +243,10 @@
       "description": {
         "en": "Libraries that mise needs to compile PHP and its extensions.",
         "pt-BR": "Bibliotecas de que o mise precisa para compilar o PHP e as extensões."
+      },
+      "details": {
+        "en": "Libraries such as libcurl, oniguruma, libzip, ICU and libsodium, plus re2c, that mise needs to compile PHP and its extensions. Without them the PHP build stops halfway.",
+        "pt-BR": "Bibliotecas como libcurl, oniguruma, libzip, ICU e libsodium, mais o re2c, que o mise usa para compilar o PHP e as suas extensões. Sem elas a compilação do PHP para no meio."
       },
       "homepage": "https://github.com/jdx/vfox-php",
       "version": "distro",
@@ -275,7 +297,12 @@
         "en": "PHP built by mise from the official source, with the extensions Laravel needs. Composer is a separate item.",
         "pt-BR": "PHP compilado pelo mise a partir do código oficial, com as extensões de que o Laravel precisa. O Composer é um item à parte."
       },
+      "details": {
+        "en": "PHP is the language Laravel runs on. SetupVibe builds it with mise from the official source, with GD (JPEG, WebP and FreeType) and the other extensions Laravel needs; Composer is a separate item.",
+        "pt-BR": "O PHP é a linguagem em que o Laravel roda. O SetupVibe o compila com o mise a partir do código oficial, com o GD (JPEG, WebP e FreeType) e as demais extensões que o Laravel pede; o Composer é um item à parte."
+      },
       "homepage": "https://www.php.net/",
+      "docs": "https://www.php.net/manual/en/",
       "version": "8.6.0",
       "versionPolicy": "exact",
       "default": true,
@@ -305,7 +332,12 @@
         "en": "Ruby built by mise.",
         "pt-BR": "Ruby compilado pelo mise."
       },
+      "details": {
+        "en": "Ruby is the language of Rails and of many command-line tools. SetupVibe builds it with mise, using the build dependencies of the system.",
+        "pt-BR": "O Ruby é a linguagem do Rails e de muitas ferramentas de linha de comando. O SetupVibe o compila com o mise, usando as dependências de compilação do sistema."
+      },
       "homepage": "https://www.ruby-lang.org/",
+      "docs": "https://www.ruby-lang.org/en/documentation/",
       "version": "system",
       "versionPolicy": "system",
       "default": false,
@@ -325,6 +357,10 @@
       "description": {
         "en": "cat with syntax highlighting.",
         "pt-BR": "cat com destaque de sintaxe."
+      },
+      "details": {
+        "en": "bat shows files like cat, with syntax highlighting, line numbers and Git changes in the margin. It pages long files on its own.",
+        "pt-BR": "O bat mostra arquivos como o cat, com destaque de sintaxe, números de linha e as mudanças do Git na margem. Ele pagina arquivos longos sozinho."
       },
       "homepage": "https://github.com/sharkdp/bat",
       "version": "system",
@@ -347,7 +383,12 @@
         "en": "Modern ls.",
         "pt-BR": "ls moderno."
       },
+      "details": {
+        "en": "eza lists files like ls, with colours, icons, Git status and a tree view. It is the maintained successor of exa.",
+        "pt-BR": "O eza lista arquivos como o ls, com cores, ícones, status do Git e visão em árvore. Ele é o sucessor mantido do exa."
+      },
       "homepage": "https://eza.rocks/",
+      "docs": "https://github.com/eza-community/eza",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -367,6 +408,10 @@
       "description": {
         "en": "Smarter cd.",
         "pt-BR": "cd mais esperto."
+      },
+      "details": {
+        "en": "zoxide remembers the folders you visit and jumps to them by part of the name, with `z`. It learns from use: the folders you open most come first.",
+        "pt-BR": "O zoxide guarda as pastas que você visita e salta para elas por parte do nome, com `z`. Ele aprende com o uso: as pastas que você mais abre vêm primeiro."
       },
       "homepage": "https://github.com/ajeetdsouza/zoxide",
       "version": "system",
@@ -389,7 +434,12 @@
         "en": "Fuzzy finder.",
         "pt-BR": "Busca aproximada no terminal."
       },
+      "details": {
+        "en": "fzf filters any list as you type: files, command history, Git branches or processes. The fzf plugin of Oh My Zsh, turned on by SetupVibe, binds its keys, such as Ctrl+R for the history.",
+        "pt-BR": "O fzf filtra qualquer lista enquanto você digita: arquivos, histórico de comandos, branches do Git ou processos. O plugin fzf do Oh My Zsh, ligado pelo SetupVibe, ativa as teclas dele, como Ctrl+R para o histórico."
+      },
       "homepage": "https://junegunn.github.io/fzf/",
+      "docs": "https://github.com/junegunn/fzf",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -410,7 +460,12 @@
         "en": "Fast recursive search (`rg`).",
         "pt-BR": "Busca recursiva rápida (`rg`)."
       },
+      "details": {
+        "en": "ripgrep (`rg`) searches text in every file under a folder, fast, and skips what .gitignore leaves out. Many editors and coding agents call it to search code.",
+        "pt-BR": "O ripgrep (`rg`) procura texto em todos os arquivos de uma pasta, rápido, e pula o que o .gitignore deixa de fora. Muitos editores e agentes de código o chamam para buscar no código."
+      },
       "homepage": "https://github.com/BurntSushi/ripgrep",
+      "docs": "https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -430,6 +485,10 @@
       "description": {
         "en": "Fast file finder.",
         "pt-BR": "Localizador de arquivos rápido."
+      },
+      "details": {
+        "en": "fd finds files by name, with a simpler syntax than find and colours in the output. Like ripgrep, it respects .gitignore.",
+        "pt-BR": "O fd encontra arquivos pelo nome, com sintaxe mais simples que a do find e cores na saída. Como o ripgrep, ele respeita o .gitignore."
       },
       "homepage": "https://github.com/sharkdp/fd",
       "version": "system",
@@ -452,6 +511,10 @@
         "en": "Terminal UI for Git.",
         "pt-BR": "Interface de terminal para o Git."
       },
+      "details": {
+        "en": "lazygit is a terminal interface for Git: stage lines, commit, rebase, resolve conflicts and switch branches with single keys. It runs inside any terminal, including over SSH.",
+        "pt-BR": "O lazygit é uma interface de terminal para o Git: preparar linhas, fazer commit, rebase, resolver conflitos e trocar de branch com uma tecla. Ele roda em qualquer terminal, inclusive por SSH."
+      },
       "homepage": "https://github.com/jesseduffield/lazygit",
       "version": "system",
       "versionPolicy": "system",
@@ -473,7 +536,12 @@
         "en": "Modern Vim.",
         "pt-BR": "Vim moderno."
       },
+      "details": {
+        "en": "Neovim is a text editor derived from Vim, with Lua configuration, a built-in language server client and plugins. It opens with `nvim`.",
+        "pt-BR": "O Neovim é um editor de texto derivado do Vim, com configuração em Lua, cliente de language server embutido e plugins. Ele abre com `nvim`."
+      },
       "homepage": "https://neovim.io/",
+      "docs": "https://neovim.io/doc/",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -494,7 +562,12 @@
         "en": "System information.",
         "pt-BR": "Informações do sistema."
       },
+      "details": {
+        "en": "fastfetch prints a summary of the machine: system, kernel, CPU, memory, disks and shell. It is a faster successor of neofetch.",
+        "pt-BR": "O fastfetch imprime um resumo da máquina: sistema, kernel, CPU, memória, discos e shell. Ele é um sucessor mais rápido do neofetch."
+      },
       "homepage": "https://github.com/fastfetch-cli/fastfetch",
+      "docs": "https://github.com/fastfetch-cli/fastfetch/wiki",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -515,7 +588,12 @@
         "en": "JSON processor.",
         "pt-BR": "Processador de JSON."
       },
+      "details": {
+        "en": "jq reads, filters and reshapes JSON on the command line. Scripts use it to pick a field from the output of an API or of `setupvibe ... --json`.",
+        "pt-BR": "O jq lê, filtra e transforma JSON na linha de comando. Scripts o usam para pegar um campo da saída de uma API ou do `setupvibe ... --json`."
+      },
       "homepage": "https://jqlang.org/",
+      "docs": "https://jqlang.org/manual/",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -536,7 +614,12 @@
         "en": "Cross-shell prompt, gruvbox-rainbow preset.",
         "pt-BR": "Prompt para qualquer shell, preset gruvbox-rainbow."
       },
+      "details": {
+        "en": "Starship draws the shell prompt with the folder, the Git branch and the version of the language of the project. SetupVibe configures it with the gruvbox-rainbow preset.",
+        "pt-BR": "O Starship desenha o prompt do shell com a pasta, o branch do Git e a versão da linguagem do projeto. O SetupVibe o configura com o preset gruvbox-rainbow."
+      },
       "homepage": "https://starship.rs/",
+      "docs": "https://starship.rs/config/",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -558,7 +641,12 @@
         "en": "Terminal multiplexer with session restore.",
         "pt-BR": "Multiplexador de terminal com restauração de sessões."
       },
+      "details": {
+        "en": "tmux keeps terminal sessions alive after you close the window or lose the SSH connection, with panes and windows inside one terminal. SetupVibe adds session restore through its plugins.",
+        "pt-BR": "O tmux mantém as sessões de terminal vivas depois de fechar a janela ou perder a conexão SSH, com painéis e janelas dentro de um terminal só. O SetupVibe acrescenta a restauração de sessões pelos plugins dele."
+      },
       "homepage": "https://github.com/tmux/tmux",
+      "docs": "https://github.com/tmux/tmux/wiki",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -583,7 +671,12 @@
         "en": "FiraCode and JetBrains Mono Nerd Fonts. On remote machines they belong on the client computer.",
         "pt-BR": "Nerd Fonts FiraCode e JetBrains Mono. Em máquinas remotas, ficam no computador de onde a pessoa conecta."
       },
+      "details": {
+        "en": "FiraCode and JetBrains Mono patched with the Nerd Fonts icons that the prompt, eza and the TUI draw. On a remote machine the font belongs on the computer you connect from, not on the server.",
+        "pt-BR": "FiraCode e JetBrains Mono com os ícones das Nerd Fonts que o prompt, o eza e a TUI desenham. Numa máquina remota, a fonte vai no computador de onde você se conecta, não no servidor."
+      },
       "homepage": "https://www.nerdfonts.com/",
+      "docs": "https://github.com/ryanoasis/nerd-fonts",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -605,7 +698,12 @@
         "en": "Image cropping and conversion.",
         "pt-BR": "Recorte e conversão de imagens."
       },
+      "details": {
+        "en": "ImageMagick converts, crops and resizes images from the command line with `magick`. The ebook and document tools use it for covers and figures.",
+        "pt-BR": "O ImageMagick converte, recorta e redimensiona imagens pela linha de comando com o `magick`. As ferramentas de ebooks e documentos o usam para capas e figuras."
+      },
       "homepage": "https://imagemagick.org/",
+      "docs": "https://imagemagick.org/script/command-line-processing.php",
       "version": "distro",
       "versionPolicy": "distro",
       "default": true,
@@ -632,7 +730,12 @@
         "en": "Markdown conversion to HTML and EPUB.",
         "pt-BR": "Conversão de Markdown para HTML e EPUB."
       },
+      "details": {
+        "en": "Pandoc converts documents between formats, such as Markdown to HTML, EPUB or Word. It is the base of the ebook pipeline of the Documents bundle.",
+        "pt-BR": "O Pandoc converte documentos entre formatos, como Markdown para HTML, EPUB ou Word. Ele é a base da produção de ebooks do pacote Documentos."
+      },
       "homepage": "https://pandoc.org/",
+      "docs": "https://pandoc.org/MANUAL.html",
       "version": "distro",
       "versionPolicy": "distro",
       "default": true,
@@ -656,7 +759,12 @@
         "en": "PDF rendering from HTML and CSS.",
         "pt-BR": "Geração de PDF a partir de HTML e CSS."
       },
+      "details": {
+        "en": "WeasyPrint turns HTML and CSS into PDF, with pages, margins and print styles. It renders the PDFs of the ebooks.",
+        "pt-BR": "O WeasyPrint transforma HTML e CSS em PDF, com páginas, margens e estilos de impressão. Ele gera os PDFs dos ebooks."
+      },
       "homepage": "https://weasyprint.org/",
+      "docs": "https://doc.courtbouillon.org/weasyprint/stable/",
       "version": "distro",
       "versionPolicy": "distro",
       "default": true,
@@ -679,6 +787,10 @@
       "description": {
         "en": "PDF text, fonts and page images.",
         "pt-BR": "Extração de texto, fontes e imagens das páginas do PDF."
+      },
+      "details": {
+        "en": "Poppler brings the command-line PDF tools: pdftocairo, pdfunite, pdftoppm and pdffonts. They extract pages as images, join files and list the fonts of a PDF.",
+        "pt-BR": "O Poppler traz as ferramentas de PDF de linha de comando: pdftocairo, pdfunite, pdftoppm e pdffonts. Elas extraem páginas como imagens, juntam arquivos e listam as fontes de um PDF."
       },
       "homepage": "https://poppler.freedesktop.org/",
       "version": "distro",
@@ -705,6 +817,10 @@
         "en": "XML validation for EPUB files.",
         "pt-BR": "Validação dos arquivos XML do EPUB."
       },
+      "details": {
+        "en": "xmllint, from libxml2, checks that XML files are well formed and valid. The ebook checks use it on the files inside an EPUB.",
+        "pt-BR": "O xmllint, da libxml2, confere se arquivos XML estão bem formados e válidos. As conferências de ebooks o usam nos arquivos de dentro de um EPUB."
+      },
       "homepage": "https://gitlab.gnome.org/GNOME/libxml2",
       "version": "distro",
       "versionPolicy": "distro",
@@ -728,6 +844,10 @@
       "description": {
         "en": "Font lookup for ebook covers.",
         "pt-BR": "Localização de fontes para as capas dos ebooks."
+      },
+      "details": {
+        "en": "Fontconfig finds the fonts installed on the machine by name and style, with `fc-match` and `fc-list`. The cover generators use it to pick the right font.",
+        "pt-BR": "O Fontconfig encontra as fontes instaladas na máquina pelo nome e estilo, com `fc-match` e `fc-list`. Os geradores de capa o usam para escolher a fonte certa."
       },
       "homepage": "https://www.fontconfig.org/",
       "version": "distro",
@@ -753,6 +873,10 @@
         "en": "EPUB archive inspection.",
         "pt-BR": "Inspeção do conteúdo do EPUB."
       },
+      "details": {
+        "en": "UnZip lists and extracts ZIP archives. An EPUB is a ZIP file, so the ebook checks use it to look inside.",
+        "pt-BR": "O UnZip lista e extrai arquivos ZIP. Um EPUB é um arquivo ZIP, e as conferências de ebooks o usam para olhar por dentro."
+      },
       "homepage": "https://infozip.sourceforge.net/",
       "version": "distro",
       "versionPolicy": "distro",
@@ -777,7 +901,12 @@
         "en": "Conversion to MOBI with ebook-convert.",
         "pt-BR": "Conversão para MOBI com ebook-convert."
       },
+      "details": {
+        "en": "Calibre manages ebook libraries and brings `ebook-convert`, which turns an EPUB into MOBI and other formats. SetupVibe installs it for that conversion.",
+        "pt-BR": "O Calibre gerencia bibliotecas de ebooks e traz o `ebook-convert`, que transforma um EPUB em MOBI e outros formatos. O SetupVibe o instala para essa conversão."
+      },
       "homepage": "https://calibre-ebook.com/",
+      "docs": "https://manual.calibre-ebook.com/",
       "version": "distro",
       "versionPolicy": "distro",
       "default": true,
@@ -801,7 +930,12 @@
         "en": "Headless browser for ebook covers and PDF rendering.",
         "pt-BR": "Navegador headless para capas e PDFs de ebooks."
       },
+      "details": {
+        "en": "A Chromium driven by Playwright, installed in ~/.setupvibe/playwright, that runs without a window. The document tools use it to render covers and pages to PDF.",
+        "pt-BR": "Um Chromium controlado pelo Playwright, instalado em ~/.setupvibe/playwright, que roda sem janela. As ferramentas de documentos o usam para gerar capas e páginas em PDF."
+      },
       "homepage": "https://playwright.dev/",
+      "docs": "https://playwright.dev/docs/intro",
       "version": "1.63.0",
       "versionPolicy": "exact",
       "default": true,
@@ -827,7 +961,12 @@
         "en": "Audio, video and image conversion.",
         "pt-BR": "Conversão de áudio, vídeo e imagem."
       },
+      "details": {
+        "en": "ffmpeg converts and cuts audio and video, and ImageMagick handles images. Together they cover the audio, video and image conversions of the machine.",
+        "pt-BR": "O ffmpeg converte e corta áudio e vídeo, e o ImageMagick cuida das imagens. Juntos eles cobrem as conversões de áudio, vídeo e imagem da máquina."
+      },
       "homepage": "https://ffmpeg.org/",
+      "docs": "https://ffmpeg.org/documentation.html",
       "version": "distro",
       "versionPolicy": "distro",
       "default": false,
@@ -857,7 +996,12 @@
         "en": "Docker Engine with Buildx and Compose; Docker Desktop on macOS.",
         "pt-BR": "Docker Engine com Buildx e Compose; Docker Desktop no macOS."
       },
+      "details": {
+        "en": "Docker runs applications in containers. On Linux SetupVibe installs Docker Engine from the official repository with Buildx and Compose; on macOS it installs Docker Desktop.",
+        "pt-BR": "O Docker roda aplicações em contêineres. No Linux o SetupVibe instala o Docker Engine pelo repositório oficial, com o Buildx e o Compose; no macOS, o Docker Desktop."
+      },
       "homepage": "https://www.docker.com/",
+      "docs": "https://docs.docker.com/",
       "version": "system",
       "versionPolicy": "system",
       "default": false,
@@ -878,7 +1022,12 @@
         "en": "GitHub from the terminal.",
         "pt-BR": "GitHub pelo terminal."
       },
+      "details": {
+        "en": "GitHub CLI (`gh`) opens pull requests, reads issues, watches Actions runs and creates releases from the terminal. Log in once with `gh auth login`.",
+        "pt-BR": "O GitHub CLI (`gh`) abre pull requests, lê issues, acompanha execuções do Actions e cria releases pelo terminal. Entre uma vez com `gh auth login`."
+      },
       "homepage": "https://cli.github.com/",
+      "docs": "https://cli.github.com/manual/",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -898,6 +1047,10 @@
       "description": {
         "en": "Terminal UI for Docker.",
         "pt-BR": "Interface de terminal para o Docker."
+      },
+      "details": {
+        "en": "lazydocker is a terminal interface for Docker and Compose: logs, stats, restarts and cleanup with single keys. It comes from the author of lazygit.",
+        "pt-BR": "O lazydocker é uma interface de terminal para o Docker e o Compose: logs, estatísticas, reinícios e limpeza com uma tecla. Ele é do mesmo autor do lazygit."
       },
       "homepage": "https://github.com/jesseduffield/lazydocker",
       "version": "system",
@@ -919,6 +1072,10 @@
       "description": {
         "en": "htop, btop, glances, nmap, mtr, tcpdump, iftop, nload, iotop, sysstat and DNS tools.",
         "pt-BR": "htop, btop, glances, nmap, mtr, tcpdump, iftop, nload, iotop, sysstat e ferramentas de DNS."
+      },
+      "details": {
+        "en": "A set of system packages for monitoring and network diagnosis: htop, btop, glances, nmap, mtr, tcpdump, iftop, nload, iotop, sysstat and DNS tools. They come from the package manager of the system.",
+        "pt-BR": "Um conjunto de pacotes do sistema para monitoramento e diagnóstico de rede: htop, btop, glances, nmap, mtr, tcpdump, iftop, nload, iotop, sysstat e ferramentas de DNS. Eles vêm do gerenciador de pacotes do sistema."
       },
       "homepage": "https://github.com/promovaweb/setupvibe",
       "version": "distro",
@@ -961,7 +1118,12 @@
         "en": "Private network. Joins automatically with TAILSCALE_AUTHKEY.",
         "pt-BR": "Rede privada. Entra sozinho com TAILSCALE_AUTHKEY."
       },
+      "details": {
+        "en": "Tailscale joins your machines in a private WireGuard network, with stable names and addresses, without opening ports. With TAILSCALE_AUTHKEY set, SetupVibe joins the machine to the tailnet on its own.",
+        "pt-BR": "O Tailscale junta as suas máquinas numa rede privada WireGuard, com nomes e endereços estáveis, sem abrir portas. Com TAILSCALE_AUTHKEY definida, o SetupVibe coloca a máquina na tailnet sozinho."
+      },
       "homepage": "https://tailscale.com/",
+      "docs": "https://tailscale.com/kb",
       "version": "stable",
       "versionPolicy": "repository",
       "default": false,
@@ -989,7 +1151,12 @@
         "en": "SSH server, never with password authentication turned on by SetupVibe.",
         "pt-BR": "Servidor SSH, sem que o SetupVibe ligue a autenticação por senha."
       },
+      "details": {
+        "en": "The OpenSSH server lets you log in to this machine with ssh. SetupVibe never turns password authentication on: access is by key.",
+        "pt-BR": "O servidor OpenSSH permite entrar nesta máquina com o ssh. O SetupVibe nunca liga a autenticação por senha: o acesso é por chave."
+      },
       "homepage": "https://www.openssh.com/",
+      "docs": "https://www.openssh.com/manual.html",
       "version": "distro",
       "versionPolicy": "distro",
       "default": false,
@@ -1012,6 +1179,10 @@
       "description": {
         "en": "Mobile shell for unstable connections.",
         "pt-BR": "Shell para conexões instáveis."
+      },
+      "details": {
+        "en": "mosh is a remote shell that survives Wi-Fi changes, sleep and lost packets, and answers typing at once. It logs in with ssh and then talks over UDP.",
+        "pt-BR": "O mosh é um shell remoto que resiste à troca de Wi-Fi, à suspensão e à perda de pacotes, e responde à digitação na hora. Ele entra pelo ssh e depois conversa por UDP."
       },
       "homepage": "https://mosh.org/",
       "version": "distro",
@@ -1037,7 +1208,12 @@
         "en": "Anthropic coding agent, official native installer with self-update.",
         "pt-BR": "Agente de código da Anthropic, pelo instalador nativo oficial, que se atualiza sozinho."
       },
+      "details": {
+        "en": "Claude Code is the coding agent of Anthropic: it reads the project, edits files and runs commands in the terminal. SetupVibe uses the official native installer, which updates itself.",
+        "pt-BR": "O Claude Code é o agente de código da Anthropic: ele lê o projeto, edita arquivos e roda comandos no terminal. O SetupVibe usa o instalador nativo oficial, que se atualiza sozinho."
+      },
       "homepage": "https://claude.com/claude-code",
+      "docs": "https://docs.claude.com/en/docs/claude-code/overview",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -1057,6 +1233,10 @@
       "description": {
         "en": "OpenAI coding agent.",
         "pt-BR": "Agente de código da OpenAI."
+      },
+      "details": {
+        "en": "Codex is the coding agent of OpenAI for the terminal: it reads the project, proposes changes and runs commands. It is installed as an npm package through mise on top of Node.js.",
+        "pt-BR": "O Codex é o agente de código da OpenAI para o terminal: ele lê o projeto, propõe mudanças e roda comandos. Ele é instalado como pacote npm pelo mise sobre o Node.js."
       },
       "homepage": "https://developers.openai.com/codex",
       "version": "system",
@@ -1079,6 +1259,10 @@
         "en": "GitHub Copilot in the terminal.",
         "pt-BR": "GitHub Copilot no terminal."
       },
+      "details": {
+        "en": "GitHub Copilot CLI brings the Copilot agent to the terminal, with access to your repositories, issues and pull requests. It needs a Copilot subscription and is installed as an npm package through mise.",
+        "pt-BR": "O GitHub Copilot CLI leva o agente do Copilot ao terminal, com acesso aos seus repositórios, issues e pull requests. Ele precisa de uma assinatura do Copilot e é instalado como pacote npm pelo mise."
+      },
       "homepage": "https://github.com/features/copilot/cli",
       "version": "system",
       "versionPolicy": "system",
@@ -1100,7 +1284,12 @@
         "en": "Open source coding agent.",
         "pt-BR": "Agente de código aberto."
       },
+      "details": {
+        "en": "OpenCode is an open source coding agent for the terminal that works with several model providers. SetupVibe installs its release binary through mise.",
+        "pt-BR": "O OpenCode é um agente de código open source para o terminal que funciona com vários provedores de modelos. O SetupVibe instala o binário da release dele pelo mise."
+      },
       "homepage": "https://opencode.ai/",
+      "docs": "https://opencode.ai/docs",
       "version": "system",
       "versionPolicy": "system",
       "default": true,
@@ -1120,6 +1309,10 @@
       "description": {
         "en": "Terminal multiplexer for coding agents.",
         "pt-BR": "Multiplexador de terminal para agentes de código."
+      },
+      "details": {
+        "en": "Herdr is a terminal multiplexer made for coding agents: one tab per agent, with their screens readable by other agents. SetupVibe installs it through mise.",
+        "pt-BR": "O Herdr é um multiplexador de terminal feito para agentes de código: uma aba por agente, com as telas legíveis por outros agentes. O SetupVibe o instala pelo mise."
       },
       "homepage": "https://herdr.dev/",
       "version": "system",

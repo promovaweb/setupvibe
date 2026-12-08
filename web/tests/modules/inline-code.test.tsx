@@ -1,12 +1,13 @@
 /**
  * Spec 0043, FR-004: a description of the inventory with a command between
  * backticks (the sshpass item says `setupvibe ssh copy-id`) shows the command
- * in `<code>`, without the backticks, on the item screen and in the side
- * detail, through the reusable InlineCode of INTERFACE.md.
+ * in `<code>`, without the backticks, through the reusable InlineCode of
+ * INTERFACE.md. Since spec 0052 both paths (the old address of the item and
+ * the row of the list) open the drawer, whose long description keeps it.
  */
 import { afterEach, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { fireEvent, mount, reset, within, world } from "../harness.tsx";
+import { fireEvent, mount, reset, waitFor, within, world } from "../harness.tsx";
 import { inventory } from "./fixtures.ts";
 import { InlineCode } from "../../src/components/ui/inline-code.tsx";
 
@@ -31,15 +32,23 @@ function withSshpass() {
 /** The text and the code spans of an element. */
 const codes = (element: Element) => [...element.querySelectorAll("code")].map((code) => code.textContent);
 
+/** The long description in the drawer, once the sheet is read. */
+async function details(ui: ReturnType<typeof mount>) {
+  const drawer = await ui.findByRole("dialog", { name: "sshpass" });
+  return waitFor(() => {
+    const found = drawer.querySelector("[data-item-details]");
+    expect(found).toBeTruthy();
+    return found as HTMLElement;
+  });
+}
+
 // SPECSFY: SPEC-0043 AC-010 US-002 FR-004 NFR-001
 test("AC-010: the item screen shows the command of the description in <code>, without backticks", async () => {
   const ui = mount("/inventory/sshpass", world({ inventory: withSshpass() }));
-  const title = await ui.findByRole("heading", { level: 1, name: "sshpass" });
-  const header = title.closest("header")!;
-  const description = within(header as HTMLElement).getByText((_, element) => element?.tagName === "P" && element.textContent?.startsWith("Responde a senha do SSH") === true);
-  expect(description.textContent).toBe("Responde a senha do SSH para o setupvibe ssh copy-id com --password-stdin.");
+  const description = await details(ui);
+  expect(description.textContent?.startsWith("Responde a senha do SSH para o setupvibe ssh copy-id com --password-stdin.")).toBe(true);
   expect(codes(description)).toEqual(["setupvibe ssh copy-id", "--password-stdin"]);
-  expect(header.textContent).not.toContain("`");
+  expect(description.textContent).not.toContain("`");
 });
 
 // SPECSFY: SPEC-0043 AC-011 US-002 FR-004
@@ -48,9 +57,9 @@ test("AC-011: the side detail of the list renders the same code spans", async ()
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
   const row = grid.getAllByRole("row").find((r) => r.getAttribute("data-row") === "sshpass")!;
   fireEvent.keyDown(row, { key: "Enter" });
-  const detail = await ui.findByRole("complementary", { name: "sshpass" });
-  expect(codes(detail)).toEqual(["setupvibe ssh copy-id", "--password-stdin"]);
-  expect(detail.textContent).not.toContain("`");
+  const description = await details(ui);
+  expect(codes(description)).toEqual(["setupvibe ssh copy-id", "--password-stdin"]);
+  expect(description.textContent).not.toContain("`");
 });
 
 // SPECSFY: SPEC-0043 AC-012 US-002 FR-004 NFR-001

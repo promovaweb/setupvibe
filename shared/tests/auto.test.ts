@@ -408,6 +408,7 @@ test("auto excludes Promovaweb tools unless explicitly requested", () => {
     homepage: "https://example.test/catalog-test", versionPolicy: "exact", default: false,
     id: "catalog-test", name: "Catalog test", category: "promovaweb", version: "1.0.0",
     description: { en: "Optional catalog CLI", "pt-BR": "Optional catalog CLI" },
+    details: { en: "Optional catalog CLI for the test.", "pt-BR": "CLI opcional do catálogo para o teste." },
     install: { unix: { method: "mise", tool: "npm:@promovaweb/catalog-test@1.0.0" } },
     verify: { command: "catalog-test --version", expect: "1.0.0" },
   }] };

@@ -89,7 +89,8 @@ const loadMotion = () => load<{ motionOk(): boolean; transition(update: () => vo
 async function openInstall(w: World) {
   w.ops.steps = [{ id: "jq", description: "Install jq 1.7.1" }];
   const ui = mount("/inventory/jq", w);
-  fireEvent.click(await ui.findByRole("button", { name: /^Instalar/ }));
+  // Since spec 0052 /inventory/jq opens the drawer of the item; Install is in its footer.
+  fireEvent.click(await within(await ui.findByRole("dialog", { name: "Jq" })).findByRole("button", { name: /^Instalar/ }));
   const dialog = await ui.findByRole("dialog");
   await within(dialog).findByText("Install jq 1.7.1");
   return { ui, dialog };
@@ -602,7 +603,8 @@ test("AC-024: a dialog and a detail close with motion", async () => {
   motion(true);
   let opened = await openInstall(world({ inventory: inventory() }));
   fireEvent.click(within(opened.dialog).getByRole("button", { name: "Cancelar" }));
-  await waitFor(() => expect(opened.ui.queryAllByRole("dialog").length).toBe(0));
+  // The drawer of the item comes back after the operation (spec 0052): wait for the operation dialog to leave.
+  await waitFor(() => expect(opened.ui.queryAllByRole("dialog").filter((d) => !d.hasAttribute("data-item-drawer")).length).toBe(0));
   const ghost = document.querySelector("[data-dialog-ghost]") as HTMLElement;
   expect(ghost).not.toBeNull();
   expect(ghost.className).toMatch(/\bdialog-out\b/);
@@ -610,10 +612,13 @@ test("AC-024: a dialog and a detail close with motion", async () => {
   // The copy leaves by itself.
   await waitFor(() => expect(document.querySelectorAll("[data-dialog-ghost]").length).toBe(0), { timeout: 1500 });
   reset();
+  // Unmounting the page closed the drawer of the item with motion still on: drop its copy before the still run.
+  for (const ghost of document.querySelectorAll("[data-dialog-ghost]")) ghost.remove();
   motion(false);
   opened = await openInstall(world({ inventory: inventory() }));
   fireEvent.click(within(opened.dialog).getByRole("button", { name: "Cancelar" }));
-  await waitFor(() => expect(opened.ui.queryAllByRole("dialog").length).toBe(0));
+  // The drawer of the item comes back after the operation (spec 0052): wait for the operation dialog to leave.
+  await waitFor(() => expect(opened.ui.queryAllByRole("dialog").filter((d) => !d.hasAttribute("data-item-drawer")).length).toBe(0));
   expect(document.querySelectorAll("[data-dialog-ghost]").length).toBe(0);
 });
 
@@ -677,7 +682,8 @@ test("AC-026: the end and the failure of an operation answer visually", async ()
   w = world({ inventory: inventory() });
   w.ops.refuse = { ok: false, error: { name: "ERROR", code: 1, message: "init has not been completed" } };
   const ui = mount("/inventory/jq", w);
-  fireEvent.click(await ui.findByRole("button", { name: /^Instalar/ }));
+  // Since spec 0052 /inventory/jq opens the drawer of the item; Install is in its footer.
+  fireEvent.click(await within(await ui.findByRole("dialog", { name: "Jq" })).findByRole("button", { name: /^Instalar/ }));
   const refused = await ui.findByRole("dialog");
   await within(refused).findByText("O serviço recusou este comando.");
   const phase = (id: string) => (refused.querySelector(`[data-op-phase="${id}"]`) as HTMLElement).getAttribute("data-phase-state");

@@ -77,7 +77,7 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Inventory | `a` | marks every visible item that can be installed or fixed; again, unmarks |
 | Inventory | `s` | cycles the filter between all, to install, installed and with problems |
 | Inventory | `e` | show or hide the status legend in place of the tool list: symbol, word, what each status means and what to do; `j` `k` scroll it |
-| Inventory | `Enter` | open the item detail screen in place of the tool list, with explained status, versions, method, site and allowed actions; `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
+| Inventory | `Enter` | open the item detail screen in place of the tool list, with the long description, explained status, versions, install date (Installed on), method, program (Binary), site, Documentation, Requires, Required by, Bundles, Command and allowed actions (spec 0052); `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
 | Inventory | `i` | installs the marked items, or the current one |
 | Inventory | `r` | removes the marked items, or the current one |
 | Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |

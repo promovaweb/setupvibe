@@ -36,6 +36,7 @@ import { hasText, tr, tuiLanguage, type TextKey, findingFix, findingText } from 
 import { icon } from "./icons.ts";
 import { accountPanel } from "./accounts.ts";
 import { createBundlesView, editionHasBundles, type BundlesView } from "./bundles.ts";
+import { itemInfo, type ItemInfo } from "../item-info.ts";
 import { codeChunks, meter, tint } from "./style.ts";
 import {
   currentGroups,
@@ -307,7 +308,18 @@ export const inventoryScreen: Screen = (() => {
   /** Rows of a category that pass the filter. */
   const shown = (c: InventoryCategory | undefined): InventoryRow[] => (c ? c.rows.filter((r) => passesFilter(r, filter)) : []);
 
+  /** Sheet of the open item (spec 0052), read once per item and again after each load. */
+  let sheet: { id: string; info: ItemInfo | undefined } | undefined;
+  const sheetOf = (id: string): ItemInfo | undefined => {
+    if (sheet?.id === id) return sheet.info;
+    const { inventory, detected } = machine();
+    const info = detected.system ? itemInfo(id, { edition: edition().id, inventory, system: detected.system, headless: detected.headless, selection: state().selection }) : undefined;
+    sheet = { id, info };
+    return info;
+  };
+
   const load = () => {
+    sheet = undefined;
     const { inventory, detected } = machine();
     const { selection } = state();
     categories = detected.system ? inventoryModel(inventory, detected.system, detected.headless, selection, tuiLanguage()) : [];
@@ -626,15 +638,28 @@ export const inventoryScreen: Screen = (() => {
           const k = (key: TextKey) => dim(fit(tr(key), 14));
           const how = methodSentence(open.method);
           const note = open.status === "gui" ? `\n${open.item.id === "nerd-fonts" ? tr("inv.fontsNote") : tr("inv.guiNote")}` : "";
+          const info = sheetOf(open.item.id);
+          const none = fg(theme.textDim)(tr("inv.none"));
+          const names = (entries: Array<{ id: string }>) => (entries.length ? fg(theme.text)(entries.map((e) => e.id).join(", ")) : none);
+          // Spec 0052: the long description, the facts of the machine, the documentation, the relations, the bundles and the command.
+          const sheetText = info
+            ? t`
+${k("inv.installedOn")}${fg(info.installedAt ? theme.text : theme.textDim)(info.installedAt ? info.installedAt.slice(0, 16).replace("T", " ") : tr("inv.notRecorded"))}
+${k("inv.binary")}${fg(info.binary ? theme.text : theme.textDim)(info.binary ?? tr("inv.noBinary"))}${info.docs ? "\n" : ""}${info.docs ? k("inv.docs") : ""}${info.docs ? fg(theme.accentSecondary)(info.docs) : ""}
+${k("inv.requires")}${names(info.requires)}
+${k("inv.requiredBy")}${names(info.requiredBy)}
+${k("inv.bundles")}${names(info.bundles)}
+${k("inv.command")}${fg(theme.accent)(info.command)}`
+            : t``;
           itemText.content = joinStyled(t`${bold(fg(theme.textStrong)(open.item.name))}   ${dim(open.item.id)}
 
-`, codeChunks(open.item.description[tuiLanguage()], theme.text, theme.accent), t`${note}
+`, codeChunks((open.item.details ?? open.item.description)[tuiLanguage()], theme.text, theme.accent), t`${note}
 
 ${fg(statusColor(theme, open.status))(`${STATUS_GLYPH[open.status] ?? ""} ${statusText(open.status)}`)}${fg(theme.textDim)(`: ${tr(`legend.${open.status}` as TextKey)}`)}
 
 ${k("inv.pinned")}${fg(theme.text)(`${open.item.version} (${open.item.versionPolicy})`)}
 ${k("inv.installedVersion")}${fg(open.installed ? theme.ok : theme.textDim)(open.installed ?? "-")}
-${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${" ".repeat(14)}${how}`) : ""}${open.item.homepage ? "\n" : ""}${open.item.homepage ? k("inv.site") : ""}${open.item.homepage ? fg(theme.accentSecondary)(open.item.homepage) : ""}${open.elsewhere ? "\n" : ""}${open.elsewhere ? k("inv.elsewhere") : ""}${open.elsewhere ? fg(theme.warn)(open.elsewhere) : ""}`);
+${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${" ".repeat(14)}${how}`) : ""}${open.item.homepage ? "\n" : ""}${open.item.homepage ? k("inv.site") : ""}${open.item.homepage ? fg(theme.accentSecondary)(open.item.homepage) : ""}${open.elsewhere ? "\n" : ""}${open.elsewhere ? k("inv.elsewhere") : ""}${open.elsewhere ? fg(theme.warn)(open.elsewhere) : ""}`, sheetText);
           setItemActions(actionsFor(open.status));
         }
         if (legend) {

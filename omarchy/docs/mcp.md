@@ -79,6 +79,7 @@ Só `POST` é aceito (outros métodos recebem 405). Hash errado, revogado ou aus
 | `credentials_status` | nomes e origem da master key, sem valores | não |
 | `system` | sistema, arquitetura, WSL, headless, IP público e variante | não |
 | `list` | itens do inventário com o status neste sistema | não |
+| `item` | ficha de um item: descrição longa, versões, data, programa, links e relações | não |
 | `check` | itens instalados contra as versões fixadas | não |
 | `bundles` | pacotes de instalação com instalados/total e o estado | não |
 | `bundle_install` | instala o que falta de um pacote | só com `dry_run: false` |
@@ -285,6 +286,31 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Encontrar itens de outro gerenciador:** `list {}` mostra `status: "other"` e `elsewhere` com o caminho da cópia atual.
 - **Separar o que falta:** `list {}` mostra `available`, `failed` e `outdated`, que o agente usa para escolher o próximo passo.
 - **Alimentar um install:** `list { "category": "languages" }` devolve ids válidos para a tool `install`.
+
+### Tool `item`
+
+**Finalidade.** Devolve a ficha de um item do inventário, com os mesmos dados de `show <item>`, da tela do item na TUI e do drawer do Inventário na web.
+
+**Entrada.**
+
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema |
+| `id` | string | sim | – | Id do item, como devolvido pela tool `list` |
+
+**Saída.** Envelope com `data.system` e `data.item`: descrição curta e longa (`details`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` com a origem, `binary`, `requires`, `requiredBy`, `bundles`, `actions` e `command`.
+
+**Efeitos e permissões.** Só leitura. Não instala, não remove e não altera `selection.json`.
+
+**Recusas e limites.** Id fora do inventário devolve exit code 6 (`NOT_FOUND`). Sistema sem suporte devolve exit code 11. `installedAt` e `binary` podem vir `null`.
+
+**Exemplos.**
+
+- **Explicar um item:** `item { "id": "docker" }` devolve a descrição longa para responder o que a ferramenta faz.
+- **Achar o programa:** `item { "id": "node" }` devolve `binary` com o caminho no `PATH`.
+- **Ver o que depende dele:** `item { "id": "jq" }` devolve `requiredBy` antes de sugerir uma remoção.
+- **Saber quando entrou:** `item { "id": "claude-code" }` devolve `installedAt` e `installedAtSource`.
+- **Montar o comando:** `item { "id": "neovim" }` devolve `command` para a pessoa rodar no terminal.
 
 ### Tool `check`
 

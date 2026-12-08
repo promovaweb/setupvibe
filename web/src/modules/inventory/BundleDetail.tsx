@@ -4,7 +4,8 @@
  * the bundle with its status and version. Each item still missing or outdated
  * has a Switch: off leaves it out of "Instalar o que falta" and "Atualizar".
  * Both open the operation dialog: `bundle install <id> --exclude <items>` and
- * `update <outdated items>`, the commands the TUI and the MCP run.
+ * `update <outdated items>`, the commands the TUI and the MCP run. The name of each item opens its
+ * drawer (spec 0052).
  */
 import { Download, RefreshCw } from "lucide-react";
 import { useState } from "react";
@@ -25,9 +26,11 @@ interface BundleDetailProps {
   onInstall(bundle: Bundle, excluded: string[]): void;
   /** Updates these outdated items. */
   onUpdate(bundle: Bundle, ids: string[]): void;
+  /** Opens the drawer of an item (spec 0052). */
+  onOpenItem(id: string): void;
 }
 
-export function BundleDetail({ bundle, closeHref, onInstall, onUpdate }: BundleDetailProps) {
+export function BundleDetail({ bundle, closeHref, onInstall, onUpdate, onOpenItem }: BundleDetailProps) {
   const { t, language } = useI18n();
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const name = bundle.name[language];
@@ -76,10 +79,11 @@ export function BundleDetail({ bundle, closeHref, onInstall, onUpdate }: BundleD
             return (
               <li key={item.id} data-bundle-item={item.id} className="flex min-w-0 items-center gap-3 py-2.5">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  {/* The name opens the drawer of the item over the bento (spec 0052). */}
+                  <button type="button" onClick={() => onOpenItem(item.id)} className="flex min-w-0 cursor-pointer flex-wrap items-baseline gap-x-2 self-start rounded-sm border-0 bg-transparent p-0 text-left outline-2 outline-offset-2 outline-transparent focus-visible:outline-focus">
                     <code className="font-mono text-sm text-ink">{item.id}</code>
-                    <span className="min-w-0 text-sm text-ink-2">{item.name}</span>
-                  </span>
+                    <span className="min-w-0 text-sm text-ink-2 underline-offset-2 hover:underline">{item.name}</span>
+                  </button>
                   <span className="flex flex-wrap items-center gap-2">
                     <StatusBadge tone={toneOf(item.status)}>{t(`status.${item.status}`)}</StatusBadge>
                     <span className="num text-xs text-muted">{item.installed && item.installed !== item.version ? `${item.installed} → ${item.version}` : item.version}</span>

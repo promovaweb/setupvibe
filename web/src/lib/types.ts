@@ -199,6 +199,45 @@ export interface InventoryItem {
   elsewhere?: string;
   /** Site of the item, when the API reports it. */
   homepage?: string;
+  /** Long description (spec 0052). */
+  details?: { en: string; "pt-BR": string };
+  /** Official documentation (spec 0052). */
+  docs?: string;
+}
+
+/** Sheet of one item (spec 0052), as GET /api/v1/inventory/:id answers it; the same shape as shared/item-info.ts. */
+export interface ItemInfo {
+  id: string;
+  name: string;
+  category: string;
+  categoryName: { en: string; "pt-BR": string };
+  description: { en: string; "pt-BR": string };
+  details: { en: string; "pt-BR": string };
+  homepage: string;
+  docs?: string;
+  status: ItemStatus | (string & {});
+  method: string;
+  version: string;
+  versionPolicy: string;
+  installed?: string;
+  elsewhere?: string;
+  /** When SetupVibe installed or updated it, ISO 8601; null when nothing recorded it. */
+  installedAt: string | null;
+  installedAtSource: "selection" | "log" | null;
+  /** Path of its program in PATH; null when there is none. */
+  binary: string | null;
+  requires: Array<{ id: string; name: string; status: string }>;
+  requiredBy: Array<{ id: string; name: string; status: string }>;
+  bundles: Array<{ id: string; name: { en: string; "pt-BR": string } }>;
+  actions: string[];
+  /** Terminal command of the main action. */
+  command: string;
+}
+
+/** Answer of GET /api/v1/inventory/:id (spec 0052). */
+export interface ItemSheetData {
+  system: string | null;
+  item: ItemInfo;
 }
 
 export interface InventoryCategory {

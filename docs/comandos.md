@@ -64,6 +64,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`tailscale down`](#tailscale-down) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`tailscale logout`](#tailscale-logout) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`list`](#list) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [`show`](#show) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`install`](#install) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`remove`](#remove) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`update`](#update) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
@@ -508,6 +509,28 @@ Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
 
 ```bash
 setupvibe linux list
+```
+
+### `show`
+
+Mostre a ficha de um item do inventário: descrição longa, versões, data de instalação, método, programa, site, documentação, dependências, quem depende dele, pacotes e o comando do terminal. É a mesma ficha da tela do item na TUI, do drawer do Inventário na web, da rota `GET /api/v1/inventory/{id}` e da tool `item` do MCP.
+
+```bash
+setupvibe <edição> show <item> [--json]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `item` | – | texto | – | sim | R, M, W, O, L, S | Id do item no inventário da edição. |
+
+Códigos de saída `0`, `1`, `2`, `6`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe linux show composer
 ```
 
 ### `install`

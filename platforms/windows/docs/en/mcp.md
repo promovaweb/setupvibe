@@ -83,6 +83,7 @@ same list as this document.
 | `edition_ecosystem` | Promovaweb CLIs | yes, with `confirm` |
 | `system` | Detected system | no |
 | `list` | Kit and CLIs with their state | no |
+| `item` | sheet of one item: long description, versions, date, program, links and relations | no |
 | `check` | Item check | no |
 | `install` | Installs kit items | yes, outside the dry run |
 | `remove` | Refuses on Windows | no |
@@ -412,6 +413,31 @@ and `detail`.
 - **System:** `list { "category": "system" }`.
 - **Languages:** `list { "category": "languages" }`.
 - **Network:** `list { "category": "network" }`.
+
+### Tool `item`
+
+**Purpose.** Returns the sheet of one inventory item, with the same data as `show <item>`, the item screen of the TUI and the Inventory drawer of the web.
+
+**Input.**
+
+| Field | Type | Required | Default | Effect |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system |
+| `id` | string | yes | – | Id of the item, as the `list` tool returns it |
+
+**Output.** Envelope with `data.system` and `data.item`: short and long description (`details`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` with its source, `binary`, `requires`, `requiredBy`, `bundles`, `actions` and `command`.
+
+**Effects and permissions.** Read-only. It does not install, remove or change `selection.json`.
+
+**Refusals and limits.** An id outside the inventory returns exit code 6 (`NOT_FOUND`). An unsupported system returns exit code 11. `installedAt` and `binary` may be `null`.
+
+**Examples.**
+
+- **Explain an item:** `item { "id": "git" }` returns the long description to answer what the tool does.
+- **Find the program:** `item { "id": "node" }` returns `binary` with the path in `PATH`.
+- **See what requires it:** `item { "id": "typescript" }` returns `requiredBy` before suggesting a removal.
+- **Know when it came in:** `item { "id": "tailscale" }` returns `installedAt` and `installedAtSource`.
+- **Build the command:** `item { "id": "specsfy" }` returns `command` for the person to run in the terminal.
 
 ### Tool `check`
 

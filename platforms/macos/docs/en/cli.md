@@ -535,6 +535,75 @@ The macOS inventory has 85 items; `docs inventory` prints the full table. The `o
 {{bin}} list --json | jq -r '.data.items[] | select(.status=="outdated") | .id'   # IDs with a new pinned version
 ```
 
+### `{{bin}} show`
+
+Shows the sheet of one inventory item: long description, versions, install date, method, program, links, relations and bundles.
+
+#### Syntax
+
+```bash
+{{bin}} show <item> [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `<item>` | text | yes | Id of the item in the inventory of the edition, as in `{{bin}} list`. |
+
+##### Options
+
+Only the global options, such as `--json`.
+
+#### Output
+
+Text: the name and the long description, a table with status, pinned version, installed version, install date, method, program, site and documentation, and the sections Requires, Required by, Bundles and Command.
+`data` carries `system` and `item`, with `id`, `name`, `category`, `categoryName`, `description`, `details`, `homepage`, `docs` when there is one, `status`, `method`, `version`, `versionPolicy`, `installed`, `elsewhere`, `installedAt`, `installedAtSource` (`selection`, `log` or `null`), `binary`, `requires`, `requiredBy`, `bundles`, `actions` and `command`.
+
+#### Persistent effects
+
+None. It reads the inventory, `selection.json` and the run logs; it does not install or remove.
+
+#### Permissions
+
+None. It does not require init.
+
+#### Refusals and exit codes
+
+Item outside the inventory of the edition: `NOT_FOUND` (6), with the hint to run `{{bin}} list`.
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside macOS 12 or later on Intel or Apple Silicon, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+On every command, `SUCCESS` (0) means success, `GENERIC_ERROR` (1) an unexpected failure and `USAGE` (2) an invalid argument, option or subcommand.
+
+#### Limits
+
+The install date comes from the record in `selection.json`; without it, from the last successful event of the item in the logs; without both, it shows as not recorded. `binary` is the path of the program in `PATH`, also searched in the mise folders and in `~/.local/bin`; a configuration item or one without its own program returns `null`.
+
+#### Examples
+
+```bash
+{{bin}} show composer   # the whole sheet of the item
+```
+
+```bash
+{{bin}} show docker --json   # the sheet in JSON for scripts
+```
+
+```bash
+{{bin}} show node   # versions, method and path of the program
+```
+
+```bash
+{{bin}} show jq   # what requires the item and the bundles that bring it
+```
+
+```bash
+{{bin}} show claude-code --json   # the `installedAt` field in JSON
+```
+
 ### `{{bin}} install`
 
 Installs inventory items and their dependencies, or a mise tool outside the inventory with `--external`.

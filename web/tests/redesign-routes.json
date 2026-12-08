@@ -1,9 +1,9 @@
 {
-  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types.",
+  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type.",
   "files": {
-    "lib/api.ts": "6404fde10c0a6fcb8adc462a308141d03c83b910d997e9e8fba1da743be76d28",
+    "lib/api.ts": "fb6184abd630f20cbe9cd8f323cd8887d4ffa4443437daee38bf2bd062743548",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "5a380556c90000f66ef76fb1f3a75e9a2c11ef6acbbd662b79cb4b38fd4cdf22"
+    "lib/types.ts": "431c64dedbd1e1ecf1b4b2abc3089f01ced5d28eddcdec3457d20a9f3df6b41c"
   },
   "routes": [
     "DELETE /settings/api-key",
@@ -18,6 +18,7 @@
     "GET /docker/volumes",
     "GET /doctor",
     "GET /inventory",
+    "GET /inventory/",
     "GET /machine",
     "GET /migration",
     "GET /modules",

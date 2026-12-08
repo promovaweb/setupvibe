@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { BundleItem, BundlesData, AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleItem, BundlesData, AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 
 export const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq2n1Xb0pY3rT5uV7wX9zA1bC3dE5fG7hI9jK1lM3nO ana@notebook";
 
@@ -234,5 +234,35 @@ export function docker() {
     networks: [{ id: "net1", name: "bridge", driver: "bridge", scope: "local", containers: 2 }],
     volumes: [{ name: "pgdata", driver: "local", mountpoint: "/var/lib/docker/volumes/pgdata/_data", size_bytes: 190_000_000, size_measured_at: "2026-12-06T11:55:00.000Z" }],
     images: [{ id: IMAGE_ID, tags: ["nginx:1.27"], size_bytes: 190_000_000, created: "2026-11-20T09:00:00.000Z", in_use: 1 }],
+  };
+}
+
+/** Sheets of the items of the drawer (spec 0052), as GET /api/v1/inventory/:id answers them. */
+export function itemInfo(id: "composer" | "php"): ItemInfo {
+  const php = id === "php";
+  return {
+    id,
+    name: php ? "PHP" : "Composer",
+    category: "languages",
+    categoryName: { en: "Languages", "pt-BR": "Linguagens" },
+    description: php ? { en: "PHP built by mise.", "pt-BR": "PHP compilado pelo mise." } : { en: "PHP dependency manager.", "pt-BR": "Gerenciador de dependências do PHP." },
+    details: php
+      ? { en: "PHP is the language Laravel runs on. SetupVibe builds it with mise.", "pt-BR": "O PHP é a linguagem em que o Laravel roda. O SetupVibe o compila com o mise." }
+      : { en: "Composer is the dependency manager of PHP. It reads composer.json and installs the packages of a project.", "pt-BR": "O Composer é o gerenciador de dependências do PHP. Ele lê o composer.json e instala os pacotes de um projeto." },
+    homepage: php ? "https://www.php.net/" : "https://getcomposer.org/",
+    ...(php ? { docs: "https://www.php.net/manual/" } : { docs: "https://getcomposer.org/doc/" }),
+    status: "installed",
+    method: php ? "mise php" : "composer (oficial)",
+    version: php ? "8.4.1" : "2.8.4",
+    versionPolicy: "exact",
+    installed: php ? "8.4.1" : "2.8.3",
+    installedAt: "2026-12-01T10:00:00.000Z",
+    installedAtSource: "selection",
+    binary: php ? "/home/ana/.local/share/mise/shims/php" : "/home/ana/.local/bin/composer",
+    requires: php ? [{ id: "build-deps", name: "Build dependencies", status: "installed" }] : [{ id: "php", name: "PHP", status: "installed" }],
+    requiredBy: php ? [{ id: "composer", name: "Composer", status: "installed" }, { id: "laravel-installer", name: "Laravel Installer", status: "available" }] : [{ id: "laravel-installer", name: "Laravel Installer", status: "available" }],
+    bundles: [{ id: "laravel", name: { en: "Laravel", "pt-BR": "Laravel" } }],
+    actions: ["remove"],
+    command: `setupvibe linux remove ${id}`,
   };
 }

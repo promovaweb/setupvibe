@@ -1,7 +1,8 @@
 /**
  * Table of the items of the Inventory (spec 0034, FR-001 and the CRUD
  * contract): mark, ID, name, status, installed version and pinned version.
- * The whole row is the link to the detail of the item; the last column holds
+ * The whole row opens the drawer of the item and its name is the link
+ * (spec 0052); the last column holds
  * the buttons of the row (spec 0042, FR-004).
  */
 import { useMemo } from "react";
@@ -62,9 +63,9 @@ export function InventoryGrid({ items, activeId, narrow = false, href, selection
       rowId={(item) => item.id}
       activeId={activeId}
       href={href}
-      link="id"
+      link={narrow ? "id" : "name"}
       selection={selection}
-      actions={(item) => <RowActions item={item} onAction={onAction} />}
+      actions={(item) => <RowActions item={item} onAction={onAction} detailHref={href(item)} />}
       actionsLabel={t("inv.rowActions")}
     />
   );

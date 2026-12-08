@@ -605,6 +605,75 @@ Uma categoria inexistente devolve lista vazia, sem erro. A lista não baixa o bi
 {{bin}} list --no-color   # mesma lista, sem ANSI
 ```
 
+### `{{bin}} show`
+
+Mostra a ficha de um item do inventário: descrição longa, versões, data de instalação, método, programa, links, relações e pacotes.
+
+#### Sintaxe
+
+```powershell
+{{bin}} show <item> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Tipo | Obrigatório | Descrição |
+| --- | --- | --- | --- |
+| `<item>` | texto | sim | Id do item no inventário da edição, como em `{{bin}} list`. |
+
+##### Opções
+
+Só as opções globais, como `--json`.
+
+#### Saída
+
+Texto: o nome e a descrição longa, uma tabela com status, versão fixada, versão instalada, data de instalação, método, programa, site e documentação, e as seções Depende de, Usado por, Pacotes e Comando.
+`data` traz `system` e `item`, com `id`, `name`, `category`, `categoryName`, `description`, `details`, `homepage`, `docs` quando existe, `status`, `method`, `version`, `versionPolicy`, `installed`, `elsewhere`, `installedAt`, `installedAtSource` (`selection`, `log` ou `null`), `binary`, `requires`, `requiredBy`, `bundles`, `actions` e `command`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê o inventário, `selection.json` e os logs de execução; não instala nem remove.
+
+#### Permissões
+
+Nenhuma. Não exige init.
+
+#### Recusas e exit codes
+
+- `NOT_FOUND` (6): com a sugestão de `{{bin}} list`.
+- `SUCCESS` (0): a operação terminou.
+- `GENERIC_ERROR` (1): falha sem classificação; leia a mensagem e rode `{{bin}} report`.
+- `USAGE` (2): argumento, option ou subcommand inválido.
+- `UNSUPPORTED_SYSTEM` (11): o host não é um Windows cliente x64 com build 22621 ou mais nova, ou é o Windows Server; a checagem de início recusa antes de ler as options.
+
+#### Limites
+
+A data de instalação vem do registro de `selection.json`; sem ele, do último evento bem-sucedido do item nos logs; sem os dois, aparece como não registrada. `binary` é o caminho do programa no `PATH`, procurado também nas pastas do mise e em `~/.local/bin`; item de configuração ou sem programa próprio devolve `null`.
+
+#### Exemplos
+
+```powershell
+{{bin}} show git   # a ficha completa do item
+```
+
+```powershell
+{{bin}} show node --json   # a ficha em JSON para scripts
+```
+
+```powershell
+{{bin}} show typescript   # versões, método e caminho do programa
+```
+
+```powershell
+{{bin}} show tailscale   # o que depende do item e os pacotes que o trazem
+```
+
+```powershell
+{{bin}} show specsfy --json   # o campo `installedAt` em JSON
+```
+
 ### `{{bin}} install`
 
 Instala ou adota itens do catálogo do Windows, com as dependências de cada um.

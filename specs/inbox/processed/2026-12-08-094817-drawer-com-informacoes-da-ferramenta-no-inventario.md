@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-08T14:48:17Z |
 | Slug | drawer-com-informacoes-da-ferramenta-no-inventario |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `8f1b4f9bde19d5229de9e4ef0283baad16d0a930d2e23397eca7b77627241887` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0052: specs/completed/0052-inventory-item-drawer/spec.md |
+| Processada em | 2026-12-08T15:47:53Z |
 
 ## Texto original
 

@@ -100,6 +100,12 @@ máquina e do Docker, e oferece a interface web, a API e o MCP por HTTP.
   com plano e confirmação; o CLI tem `bundle list`, `bundle show` e
   `bundle install --exclude`, a API tem `GET /api/v1/bundles` e o MCP as
   tools `bundles` e `bundle_install`. Windows e WSL não têm pacotes.
+  A spec 0052 dá a cada item uma ficha completa: descrição longa em
+  português e inglês, documentação, data de instalação, caminho do
+  programa, dependências, quem depende dele e pacotes. A web a abre num
+  drawer ao clicar no nome da ferramenta no Inventário (`?item=<id>`), a
+  TUI na tela do item, o CLI em `show <item>`, a API em
+  `GET /api/v1/inventory/:id` e o MCP na tool `item`.
 
 ## Regra de paridade entre TUI e web
 

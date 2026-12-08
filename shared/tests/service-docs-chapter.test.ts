@@ -189,7 +189,7 @@ describe("capítulo 12 no guia", () => {
   test("AC-004 as capturas citadas existem em docs/images/web com texto alternativo, as seis telas do brief", () => {
     const shots = images(chapter());
     const names = shots.map((s) => s.src.replace("../images/web/", ""));
-    expect(names).toEqual(expect.arrayContaining(["primeira-execucao.png", "entrada.png", "dashboard.png", "inventario.png", "inventario-item.png", "configuracoes.png"]));
+    expect(names).toEqual(expect.arrayContaining(["primeira-execucao.png", "entrada.png", "dashboard.png", "inventario.png", "inventario-drawer.png", "configuracoes.png"]));
     for (const shot of shots) {
       expect(shot.src.startsWith("../images/web/"), shot.src).toBe(true);
       expect(existsSync(join(ROOT, "docs", "user", shot.src)), shot.src).toBe(true);

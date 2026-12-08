@@ -56,6 +56,7 @@ visible:
 | `credentials_status` | names and master key source, without values | no |
 | `system` | OS, version, architecture, WSL, headless, public IP and variant | no |
 | `list` | inventory items with their status on this system | no |
+| `item` | sheet of one item: long description, versions, date, program, links and relations | no |
 | `check` | installed items against the pinned versions | no |
 | `bundles` | install bundles with installed/total and the state | no |
 | `bundle_install` | installs what a bundle is missing | only with `dry_run: false` |
@@ -277,6 +278,30 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Separate what is missing:** `list {}` shows `available`, `failed` and `outdated`, which the agent uses to choose the next step.
 - **Feed an install:** `list { "category": "languages" }` returns ids valid for the `install` tool.
 
+### Tool `item`
+
+**Purpose.** Returns the sheet of one inventory item, with the same data as `show <item>`, the item screen of the TUI and the Inventory drawer of the web.
+
+**Input.**
+
+- `id`: string; required: yes; default: none. Id of the item, as the `list` tool returns it.
+
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
+
+**Output.** Envelope with `data.system` and `data.item`: short and long description (`details`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` with its source, `binary`, `requires`, `requiredBy`, `bundles`, `actions` and `command`.
+
+**Effects and permissions.** Read-only. It does not install, remove or change `selection.json`.
+
+**Refusals and limits.** An id outside the inventory returns exit code 6 (`NOT_FOUND`). An unsupported system returns exit code 11. `installedAt` and `binary` may be `null`.
+
+**Examples.**
+
+- **Explain an item:** `item { "id": "composer" }` returns the long description to answer what the tool does.
+- **Find the program:** `item { "id": "docker" }` returns `binary` with the path in `PATH`.
+- **See what requires it:** `item { "id": "node" }` returns `requiredBy` before suggesting a removal.
+- **Know when it came in:** `item { "id": "jq" }` returns `installedAt` and `installedAtSource`.
+- **Build the command:** `item { "id": "claude-code" }` returns `command` for the person to run in the terminal.
+
 ### Tool `check`
 
 **Purpose.** Checks installed items against the version pinned in the inventory, running each item check.
@@ -309,7 +334,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 - `id`: string; required: no; default: none. Bundle id, such as `laravel`; every bundle when left out.
 
-Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** Without `id`, an envelope with `data.bundles`: `id`, `name`, `description`, `icon`, `total`, `done`, `missing`, `outdated`, `failed` and `state` (`complete`, `partial`, `missing`, `attention` or `unavailable`). With `id`, `data.bundle` has the same fields and `items`.
 
@@ -337,7 +362,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 - `force`: boolean; required: no; default: `false`. `true` reinstalls items that already pass their check.
 - `confirm_security`: boolean; required: no; default: none. The person approved the firewall and SSH changes of the Security bundle; passes `--confirm-security`.
 
-Common field: `edition`, optional text with the edition of the request; without it, the edition of the connection applies.
+Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
 **Output.** The `install` envelope (`data.dryRun` and `data.steps` in the plan; `data.results` and `data.log` in the run) with `data.bundle`: `id`, `name`, `targets`, `excluded` and `state`. A complete bundle returns `steps: []` and exit 0.
 

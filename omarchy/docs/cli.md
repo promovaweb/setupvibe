@@ -656,6 +656,75 @@ A categoria `promovaweb` traz `clickupfy` 1.2.0, `designfy` 0.2.5, `discordfy` 0
 {{bin}} list --category promovaweb   # CLIs oficiais da Promovaweb
 ```
 
+### `{{bin}} show`
+
+Mostra a ficha de um item do inventário: descrição longa, versões, data de instalação, método, programa, links, relações e pacotes.
+
+#### Sintaxe
+
+```bash
+{{bin}} show <item> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Tipo | Obrigatório | Descrição |
+| --- | --- | --- | --- |
+| `<item>` | texto | sim | Id do item no inventário da edição, como em `{{bin}} list`. |
+
+##### Opções
+
+Só as opções globais, como `--json`.
+
+#### Saída
+
+Texto: o nome e a descrição longa, uma tabela com status, versão fixada, versão instalada, data de instalação, método, programa, site e documentação, e as seções Depende de, Usado por, Pacotes e Comando.
+`data` traz `system` e `item`, com `id`, `name`, `category`, `categoryName`, `description`, `details`, `homepage`, `docs` quando existe, `status`, `method`, `version`, `versionPolicy`, `installed`, `elsewhere`, `installedAt`, `installedAtSource` (`selection`, `log` ou `null`), `binary`, `requires`, `requiredBy`, `bundles`, `actions` e `command`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê o inventário, `selection.json` e os logs de execução; não instala nem remove.
+
+#### Permissões
+
+Nenhuma. Não exige init.
+
+#### Recusas e exit codes
+
+Item fora do inventário da edição: `NOT_FOUND` (6), com a sugestão de `{{bin}} list`.
+
+Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A data de instalação vem do registro de `selection.json`; sem ele, do último evento bem-sucedido do item nos logs; sem os dois, aparece como não registrada. `binary` é o caminho do programa no `PATH`, procurado também nas pastas do mise e em `~/.local/bin`; item de configuração ou sem programa próprio devolve `null`.
+
+#### Exemplos
+
+```bash
+{{bin}} show docker   # a ficha completa do item
+```
+
+```bash
+{{bin}} show node --json   # a ficha em JSON para scripts
+```
+
+```bash
+{{bin}} show jq   # versões, método e caminho do programa
+```
+
+```bash
+{{bin}} show claude-code   # o que depende do item e os pacotes que o trazem
+```
+
+```bash
+{{bin}} show neovim --json   # o campo `installedAt` em JSON
+```
+
 ### `{{bin}} install`
 
 Instale os itens do inventário e suas dependências.

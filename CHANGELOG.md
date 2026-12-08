@@ -4,6 +4,24 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.74] - 2026-12-08
+
+### Adicionado
+
+Ficha da ferramenta no Inventário (spec 0052): mais informação sobre cada item, na web num painel lateral, sem trocar de página.
+
+- **Web:** clicar no nome de uma ferramenta, na linha, em "Ver detalhes" ou num item de um pacote abre um painel lateral por cima da lista. Filtro, aba, seleção e rolagem ficam como estavam. O item aberto vai para o endereço (`?item=<id>`), então recarregar ou compartilhar o link reabre o painel; `Esc` e o voltar do navegador fecham. No celular o painel ocupa a tela.
+- **Conteúdo da ficha:** o que a ferramenta é e para que serve, estado, versão fixada e instalada, quando foi instalada, método de instalação, caminho do binário, site e documentação, do que depende, quem depende dela, pacotes de que faz parte, o comando equivalente e as ações de instalar, atualizar e remover.
+- **Catálogo:** descrição longa em português e inglês nos 84 itens, e link de documentação em 43 deles.
+- **CLI:** `show <item>` mostra a mesma ficha, e `list --json` traz os campos novos.
+- **TUI:** a tela do item ganhou Instalado em, Binário, Documentação, Depende de, Usado por, Pacotes e Comando.
+- **API e MCP:** rota `GET /api/v1/inventory/:id` e tool `item`, só leitura.
+
+### Alterado
+
+- **Página do item na web:** `/inventory/<id>` redireciona para a lista com o painel aberto.
+- **Data de instalação:** instalar e atualizar passam a gravar quando aconteceu. Itens instalados antes desta versão aparecem como "não registrado".
+
 ## [v2.0.0-dev.73] - 2026-12-08
 
 ### Adicionado

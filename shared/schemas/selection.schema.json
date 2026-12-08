@@ -35,6 +35,10 @@
           "adopted": {
             "description": "Found on the machine by init; remove needs --force.",
             "type": "boolean"
+          },
+          "at": {
+            "description": "ISO 8601 time of the last install or update by SetupVibe (spec 0052).",
+            "type": "string"
           }
         },
         "required": [

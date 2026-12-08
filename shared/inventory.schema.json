@@ -379,6 +379,7 @@
         "name",
         "category",
         "description",
+        "details",
         "homepage",
         "version",
         "versionPolicy",
@@ -400,8 +401,17 @@
         "description": {
           "$ref": "#/$defs/localized"
         },
+        "details": {
+          "$ref": "#/$defs/localized",
+          "description": "Long description shown by show, the item screen of the TUI and the drawer of the web: what the tool is, what it is for and how SetupVibe uses it (spec 0052)."
+        },
         "homepage": {
           "type": "string"
+        },
+        "docs": {
+          "type": "string",
+          "pattern": "^https://",
+          "description": "Official documentation, when it has its own address apart from homepage (spec 0052)."
         },
         "version": {
           "type": "string"

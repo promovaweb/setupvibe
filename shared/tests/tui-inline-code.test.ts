@@ -98,7 +98,8 @@ describe("SPEC-0043 FR-004 on the TUI", () => {
     setup.mockInput.pressEnter();
     await setup.renderOnce();
     const open = setup.captureCharFrame().replace(/[│╭╮╰╯─]/g, " ").replace(/\s+/g, " ");
-    expect(open).toContain("Non-interactive SSH password helper used by setupvibe ssh copy-id.");
+    // The item screen shows the long description since spec 0052; its command keeps no backtick either.
+    expect(open).toContain("SetupVibe uses it only in setupvibe ssh copy-id");
     expect(open).not.toContain("`");
   }, 30_000);
 });

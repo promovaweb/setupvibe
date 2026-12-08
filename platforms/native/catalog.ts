@@ -29,6 +29,10 @@ export type WindowsId = typeof windowsIds[number];
 export const TYPESCRIPT_ITEM: Item = {
   id: "typescript", name: "TypeScript", category: "languages",
   description: { en: "TypeScript compiler for Node.js.", "pt-BR": "Compilador TypeScript para Node.js." },
+  details: {
+    en: "The TypeScript compiler, tsc, checks types and turns TypeScript into JavaScript. SetupVibe installs it globally with the npm of Node.js, at the pinned version.",
+    "pt-BR": "O compilador TypeScript, tsc, confere os tipos e transforma TypeScript em JavaScript. O SetupVibe o instala de forma global pelo npm do Node.js, na versão fixada.",
+  },
   homepage: "https://www.typescriptlang.org/", version: "7.0.2", versionPolicy: "exact",
   default: true, requires: ["node"], install: { windows: { method: "config", action: "npm-global" } },
   verify: { command: "tsc --version", expect: "7.0.2" },
@@ -42,15 +46,24 @@ export function windowsNativeCatalog(base: Inventory): Inventory {
     return item;
   };
   const template = definition("build-deps");
-  const system = (id: WindowsId, name: string, homepage: string, command: string): Item => ({
+  const system = (id: WindowsId, name: string, homepage: string, command: string, details: Item["details"]): Item => ({
     ...template, id, name, homepage, category: "system", default: true, initOnly: true,
-    description: { "pt-BR": name, en: name }, versionPolicy: "system", version: "system",
+    description: { "pt-BR": name, en: name }, details, versionPolicy: "system", version: "system",
     install: { windows: { method: "config", action: id } }, verify: { command },
   });
   const items = [
-    system("powershell", "PowerShell", "https://learn.microsoft.com/powershell/", "powershell -NoProfile -Command $PSVersionTable.PSVersion"),
-    system("openssh-client", "OpenSSH Client", "https://www.openssh.com/", "ssh -V"),
-    { ...system("git", "Git", "https://git-scm.com/", "git --version"), install: { windows: { method: "winget", id: windowsPackages.git[0] } } },
+    system("powershell", "PowerShell", "https://learn.microsoft.com/powershell/", "powershell -NoProfile -Command $PSVersionTable.PSVersion", {
+      en: "Windows PowerShell comes with Windows and runs the SetupVibe kit. SetupVibe only checks that it answers.",
+      "pt-BR": "O Windows PowerShell vem com o Windows e roda o kit do SetupVibe. O SetupVibe só confere se ele responde.",
+    }),
+    system("openssh-client", "OpenSSH Client", "https://www.openssh.com/", "ssh -V", {
+      en: "The OpenSSH client of Windows opens SSH sessions to servers. SetupVibe adds the OpenSSH.Client Windows capability when it is missing.",
+      "pt-BR": "O cliente OpenSSH do Windows abre sessões SSH com servidores. O SetupVibe adiciona a capacidade OpenSSH.Client do Windows quando ela falta.",
+    }),
+    { ...system("git", "Git", "https://git-scm.com/", "git --version", {
+      en: "Git for Windows brings git and Git Bash. SetupVibe installs it with WinGet or Chocolatey.",
+      "pt-BR": "O Git for Windows traz o git e o Git Bash. O SetupVibe o instala pelo WinGet ou pelo Chocolatey.",
+    }), install: { windows: { method: "winget", id: windowsPackages.git[0] } } },
     { ...definition("node"), default: true, version: "LTS", versionPolicy: "repository", verify: { command: "node --version" },
       install: { windows: { method: "winget", id: windowsPackages.node[0] } } },
     { ...TYPESCRIPT_ITEM },

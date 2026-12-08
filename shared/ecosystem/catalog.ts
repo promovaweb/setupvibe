@@ -40,6 +40,28 @@ export const toolCatalog = tools.map(([id, version]) => ({
   nativeWindows: ["clickupfy", "designfy", "discordfy", "inboundfy", "pagespeedfy", "specsfy"].includes(id),
 }));
 
+/** What each CLI does, for the long description of its sheet (spec 0052); the install sentence is added by toolDetails. */
+const toolPurpose: Record<(typeof tools)[number][0], { en: string; "pt-BR": string }> = {
+  astrofy: { en: "Astrofy is the Promovaweb CLI and skill set for Astro sites: setup, site specs and checks.", "pt-BR": "O Astrofy é o CLI e o conjunto de skills da Promovaweb para sites em Astro: setup, sitespecs e conferências." },
+  clickupfy: { en: "ClickUpfy is the Promovaweb CLI and MCP server for ClickUp tasks, comments and time tracking.", "pt-BR": "O ClickUpfy é o CLI e o servidor MCP da Promovaweb para tarefas, comentários e controle de tempo do ClickUp." },
+  designfy: { en: "Designfy is the Promovaweb visual framework: design skills, viewspecs, components and captures, through a CLI, a TUI and an MCP server.", "pt-BR": "O Designfy é o framework visual da Promovaweb: skills de design, viewspecs, componentes e capturas, por CLI, TUI e servidor MCP." },
+  discordfy: { en: "Discordfy sends rich messages to named Discord channels through webhooks, from a CLI, a TUI or an MCP server.", "pt-BR": "O Discordfy envia mensagens ricas para canais nomeados do Discord por webhooks, pelo CLI, pela TUI ou pelo servidor MCP." },
+  ebookfy: { en: "Ebookfy is the Promovaweb ebook framework: each book project is built from its ebook.toml into the formats it declares.", "pt-BR": "O Ebookfy é o framework de ebooks da Promovaweb: cada projeto de livro é gerado a partir do seu ebook.toml nos formatos que declara." },
+  inboundfy: { en: "Inboundfy is the Promovaweb framework of copy, marketing and SEO skills.", "pt-BR": "O Inboundfy é o framework de skills de copy, marketing e SEO da Promovaweb." },
+  mvpfy: { en: "mvpfy is a Promovaweb CLI published on npm.", "pt-BR": "O mvpfy é um CLI da Promovaweb publicado no npm." },
+  pagespeedfy: { en: "PageSpeedfy measures a page with PageSpeed Insights from the terminal, one page per run.", "pt-BR": "O PageSpeedfy mede uma página no PageSpeed Insights pelo terminal, uma página por execução." },
+  specsfy: { en: "Specsfy is the Promovaweb specification system: inbox, backlog, specs, tasks and gates, from the CLI and its MCP server.", "pt-BR": "O Specsfy é o sistema de especificação da Promovaweb: inbox, backlog, specs, tarefas e gates, pelo CLI e pelo servidor MCP." },
+  stacksfy: { en: "stacksfy is a Promovaweb CLI published on npm.", "pt-BR": "O stacksfy é um CLI da Promovaweb publicado no npm." },
+};
+
+/** Long description of a CLI of the ecosystem (spec 0052): what it does and how SetupVibe installs it. */
+function toolDetails(id: (typeof tools)[number][0], pkg: string, version: string): { en: string; "pt-BR": string } {
+  return {
+    en: `${toolPurpose[id].en} SetupVibe installs ${pkg} ${version} from npm through mise, which keeps the pinned version.`,
+    "pt-BR": `${toolPurpose[id]["pt-BR"]} O SetupVibe instala o ${pkg} ${version} do npm pelo mise, que mantém a versão fixada.`,
+  };
+}
+
 export const otherProjects = [
   { ids: ["brandfy", "companify", "termfy", "herdrfy"], kind: "skills", reason: "Available through the skills catalog." },
 ];
@@ -57,6 +79,7 @@ export function withEcosystemInventory(inventory: Inventory): Inventory {
     return {
       id: tool.id, name: tool.id, category: "promovaweb", default: false,
       description: { en: `Official ${tool.id} CLI`, "pt-BR": `Official ${tool.id} CLI` },
+      details: toolDetails(tool.id, tool.package, tool.version),
       homepage: tool.source, version: tool.version, versionPolicy: "exact", requires: ["node"],
       install: { unix: entry, windows: tool.nativeWindows ? entry : { method: "unsupported", reason: "Outside the native Windows kit. Use Remote on Debian." } },
       verify: { command, expect: `^(?:[^\\r\\n]*?[^0-9A-Za-z.+-])?v?${tool.version.replaceAll(".", "\\.")}(?:\\s|$)` },

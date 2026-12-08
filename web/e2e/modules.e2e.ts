@@ -57,30 +57,35 @@ export default async function modules(journey: Journey): Promise<void> {
     expect(sent.length === 1 && sent[0]!.body.dry_run === true && sent[0]!.status === 201, `install requests: ${JSON.stringify(sent)}`);
   });
 
-  await journey.check("AC-010 to AC-013 (0042): the item screen opens from See details, asks for the plan only on click, and handles unknown ids", async () => {
+  await journey.check("AC-010 to AC-013 (0042), drawer since 0052: See details opens the sheet over the list, asks for the plan only on click, and handles unknown ids", async () => {
     const before = posts.length;
     const row = page.getByRole("grid", { name: "Itens" }).locator("tr[data-row]").first();
     const id = await row.getAttribute("data-row");
     expect(Boolean(id), "first row has no data-row id");
     await row.getByRole("link", { name: /^Ver detalhes/ }).click();
-    await page.waitForURL(new RegExp(`/inventory/${id}$`));
-    await page.getByRole("navigation", { name: "Trilha" }).waitFor();
-    await page.getByRole("heading", { level: 1 }).waitFor();
-    await page.getByRole("region", { name: "Versões e origem" }).waitFor();
-    // Opening the item screen must not ask for any plan on its own.
-    expect(posts.length === before, `opening /inventory/${id} triggered ${posts.length - before} operation call(s)`);
+    await page.waitForURL(new RegExp(`[?&]item=${id}$`));
+    const drawer = page.locator("dialog[data-item-drawer]");
+    await drawer.locator("[data-item-details]").waitFor();
+    // The list stays behind the drawer, and opening the sheet asks for no plan on its own.
+    expect((await page.getByRole("grid", { name: "Itens", includeHidden: true }).count()) === 1, "the list left the page");
+    expect(posts.length === before, `opening the drawer of ${id} triggered ${posts.length - before} operation call(s)`);
 
-    const askPlan = page.getByRole("button", { name: /^Ver o que a (instalação|atualização|remoção) faz$/ });
+    const askPlan = drawer.getByRole("button", { name: "Ver o plano" });
     if (await askPlan.isVisible()) {
       await askPlan.click();
-      const planRegion = page.getByRole("region", { name: /^O que a (instalação|atualização|remoção) faz$/ });
+      const planRegion = drawer.getByRole("region", { name: /^O que a (instalação|atualização|remoção) faz$/ });
+      await planRegion.getByRole("button", { name: /^Ver o que a (instalação|atualização|remoção) faz$/ }).click();
       await planRegion.getByRole("listitem").first().or(planRegion.getByRole("alert")).or(planRegion.locator("code")).first().waitFor();
       expect(posts.length === before + 1 && posts.at(-1)!.body.dry_run === true && !posts.at(-1)!.body.confirm, "item plan must send a single dry_run request");
     }
+    await page.keyboard.press("Escape");
+    await drawer.waitFor({ state: "detached" });
 
+    // The old address of the item screen leads to the drawer (spec 0052, DEC-001).
     await open(page, "/inventory/nao-existe");
-    await page.getByText("Este item não está no inventário desta edição.").waitFor();
-    expect((await page.getByRole("link", { name: "Voltar ao inventário" }).getAttribute("href")) === "/inventory", "missing item must link back to /inventory");
+    await page.waitForURL(/\/inventory\?status=all&item=nao-existe$/);
+    await page.locator("dialog[data-item-drawer] [data-item-missing]").waitFor();
+    await page.keyboard.press("Escape");
   });
 
   await journey.check("AC-004: Users shows the accounts, the checklist and the details of an account", async () => {

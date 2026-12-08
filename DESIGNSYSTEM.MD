@@ -488,7 +488,10 @@ desconhecido.
 - Diálogo entra com `dialog-in` e sai com uma cópia que esmaece
   (`dialog-out`, `leaveGhost()`); o diálogo de um segredo mostrado uma
   vez (`secret`) fecha sem cópia. O painel lateral de detalhe usa
-  `vt-detail`.
+  `vt-detail`. O drawer de um item (`Dialog` com `variant="side"`, spec
+  0052) entra deslizando da borda direita com `drawer-in`, parado em
+  `prefers-reduced-motion`, fica com cabeçalho e rodapé fixos e ocupa a
+  tela inteira no celular, com o botão de fechar no cabeçalho.
 - Operação: a barra do trilho (`data-rail-progress`) acompanha as fases e
   o avanço dos passos; o resultado responde com `result-pop` (concluído) ou
   `result-shake` (falhou).

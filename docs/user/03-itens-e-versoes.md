@@ -190,6 +190,26 @@ versão sem rodar `check` duas vezes.
 
 ![Inventário da edição Linux com o filtro de status em para instalar](../images/tui/linux-inventario-filtro.png)
 
+## Ficha de um item
+
+`show` mostra tudo o que o SetupVibe sabe de um item: a descrição longa, as
+versões fixada e instalada, quando ele foi instalado, o método, o caminho do
+programa, o site, a documentação, do que ele depende, o que depende dele, os
+pacotes que o trazem e o comando do terminal.
+
+```bash
+setupvibe remote show composer
+setupvibe remote show docker --json | jq .data.item.binary
+```
+
+A mesma ficha aparece no `Enter` sobre um item no Inventário da TUI, no
+drawer que abre ao clicar no nome da ferramenta no Inventário da web e na tool
+`item` do MCP. A data de instalação vem de `selection.json` ou, para itens
+instalados antes desse registro, do último evento do item nos logs; sem os
+dois, a ficha diz que ela não foi registrada.
+
+![Drawer do item jq no Inventário da web, com a descrição longa, as versões, a data de instalação, o programa e os links](../images/web/inventario-drawer.png)
+
 ## Ferramenta fora da lista
 
 Uma ferramenta que não está na lista entra pelo mise, com a versão resolvida na

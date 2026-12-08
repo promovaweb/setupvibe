@@ -22,6 +22,7 @@ import type {
   DockerVolume,
   DoctorData,
   InventoryData,
+  ItemSheetData,
   BundlesData,
   LogsData,
   MachineData,
@@ -155,6 +156,8 @@ export const api = {
 
   /* Modules (spec 0034): one read per screen of the TUI. */
   inventory: () => request<InventoryData>("GET", "/inventory"),
+  /** Sheet of one item (spec 0052); 404 for an id the inventory does not have. */
+  item: (id: string) => request<ItemSheetData>("GET", `/inventory/${encodeURIComponent(id)}`),
   /** Install bundles (spec 0051); 404 where the edition offers none (Windows, WSL). */
   bundles: () => request<BundlesData>("GET", "/bundles"),
   users: () => request<UsersData>("GET", "/users"),

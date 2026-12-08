@@ -39,6 +39,8 @@ interface DialogProps {
   bare?: boolean;
   /** The dialog shows a value that exists once (a key, a URL with a token): it closes at once, with no copy left fading on the page. */
   secret?: boolean;
+  /** A data attribute that names the dialog for styles and tests, such as `data-item-drawer` (spec 0052). */
+  marker?: `data-${string}`;
 }
 
 export function Dialog({
@@ -51,6 +53,7 @@ export function Dialog({
   footer,
   bare,
   secret,
+  marker,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -80,6 +83,7 @@ export function Dialog({
     <dialog
       ref={ref}
       role={role}
+      {...(marker ? { [marker]: "" } : {})}
       aria-labelledby={bare ? undefined : titleId}
       aria-label={bare ? title : undefined}
       onCancel={(event) => {
@@ -90,21 +94,25 @@ export function Dialog({
         if (role === "dialog" && event.target === ref.current) onClose();
       }}
       className={cn(
-        "dialog-in fixed border border-rule bg-raised p-0 text-ink shadow-overlay",
+        // The side dialog slides in from the right edge it docks to (spec 0052); the others rise in place.
+        variant === "side" ? "drawer-in" : "dialog-in",
+        "fixed border border-rule bg-raised p-0 text-ink shadow-overlay",
         variant === "center" &&
           "inset-0 m-auto h-fit max-h-[min(80dvh,40rem)] w-[min(32rem,calc(100vw-2rem))] rounded-lg",
         variant === "wide" &&
           "inset-0 m-auto h-fit max-h-[min(86dvh,46rem)] w-[min(42rem,calc(100vw-2rem))] rounded-lg",
         variant === "sheet" &&
           "inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(18rem,calc(100vw-3rem))] border-y-0 border-l-0",
+        // max-w-none drops the browser default (100% - 2em - 6px), so on a phone the drawer takes the whole width (spec 0052).
         variant === "side" &&
-          "inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(28rem,100vw)] border-y-0 border-r-0",
+          "inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(30rem,100vw)] max-w-none border-y-0 border-r-0",
       )}
     >
       {bare ? (
         children
       ) : (
-        <div className="flex max-h-[inherit] flex-col">
+        // The side dialog fills the screen height: the header and the footer stay in place and only the body scrolls (spec 0052).
+        <div className={cn("flex max-h-[inherit] flex-col", variant === "side" && "h-full")}>
           <div className="flex items-center justify-between gap-4 border-b border-rule px-4 py-3">
             <h2 id={titleId} className="font-display text-lg font-bold">
               {title}
@@ -120,7 +128,7 @@ export function Dialog({
               </Button>
             ) : null}
           </div>
-          <div className="min-h-0 overflow-y-auto p-4">{children}</div>
+          <div className={cn("min-h-0 overflow-y-auto p-4", variant === "side" && "flex-1")}>{children}</div>
           {footer ? (
             <div className="flex flex-wrap justify-end gap-2 border-t border-rule px-4 py-3">
               {footer}

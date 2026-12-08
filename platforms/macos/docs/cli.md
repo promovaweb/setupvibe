@@ -535,6 +535,75 @@ O inventário do macOS tem 85 itens; `docs inventory` imprime a tabela completa.
 {{bin}} list --json | jq -r '.data.items[] | select(.status=="outdated") | .id'   # IDs com versão fixada nova
 ```
 
+### `{{bin}} show`
+
+Mostra a ficha de um item do inventário: descrição longa, versões, data de instalação, método, programa, links, relações e pacotes.
+
+#### Sintaxe
+
+```bash
+{{bin}} show <item> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Tipo | Obrigatório | Descrição |
+| --- | --- | --- | --- |
+| `<item>` | texto | sim | Id do item no inventário da edição, como em `{{bin}} list`. |
+
+##### Opções
+
+Só as opções globais, como `--json`.
+
+#### Saída
+
+Texto: o nome e a descrição longa, uma tabela com status, versão fixada, versão instalada, data de instalação, método, programa, site e documentação, e as seções Depende de, Usado por, Pacotes e Comando.
+`data` traz `system` e `item`, com `id`, `name`, `category`, `categoryName`, `description`, `details`, `homepage`, `docs` quando existe, `status`, `method`, `version`, `versionPolicy`, `installed`, `elsewhere`, `installedAt`, `installedAtSource` (`selection`, `log` ou `null`), `binary`, `requires`, `requiredBy`, `bundles`, `actions` e `command`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê o inventário, `selection.json` e os logs de execução; não instala nem remove.
+
+#### Permissões
+
+Nenhuma. Não exige init.
+
+#### Recusas e exit codes
+
+Item fora do inventário da edição: `NOT_FOUND` (6), com a sugestão de `{{bin}} list`.
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do macOS 12 ou mais novo em Intel ou Apple Silicon e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma falha inesperada e `USAGE` (2) argumento, option ou subcommand inválido.
+
+#### Limites
+
+A data de instalação vem do registro de `selection.json`; sem ele, do último evento bem-sucedido do item nos logs; sem os dois, aparece como não registrada. `binary` é o caminho do programa no `PATH`, procurado também nas pastas do mise e em `~/.local/bin`; item de configuração ou sem programa próprio devolve `null`.
+
+#### Exemplos
+
+```bash
+{{bin}} show composer   # a ficha completa do item
+```
+
+```bash
+{{bin}} show docker --json   # a ficha em JSON para scripts
+```
+
+```bash
+{{bin}} show node   # versões, método e caminho do programa
+```
+
+```bash
+{{bin}} show jq   # o que depende do item e os pacotes que o trazem
+```
+
+```bash
+{{bin}} show claude-code --json   # o campo `installedAt` em JSON
+```
+
 ### `{{bin}} install`
 
 Instala itens do inventário e as dependências, ou uma ferramenta do mise fora do inventário com `--external`.

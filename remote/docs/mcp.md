@@ -55,6 +55,7 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `credentials_status` | nomes e origem da chave mestra, sem valores | não |
 | `system` | SO, versão, arquitetura, WSL, headless, IP público e variação | não |
 | `list` | itens do inventário com o status neste sistema | não |
+| `item` | ficha de um item: descrição longa, versões, data, programa, links e relações | não |
 | `check` | itens instalados contra as versões fixadas | não |
 | `bundles` | pacotes de instalação com instalados/total e o estado | não |
 | `bundle_install` | instala o que falta de um pacote | só com `dry_run: false` |
@@ -275,6 +276,30 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Encontrar itens de outro gerenciador:** `list {}` mostra `status: "other"` e `elsewhere` com o caminho da cópia atual.
 - **Separar o que falta:** `list {}` mostra `available`, `failed` e `outdated`, que o agente usa para escolher o próximo passo.
 - **Alimentar um install:** `list { "category": "languages" }` devolve ids válidos para a tool `install`.
+
+### Tool `item`
+
+**Finalidade.** Devolve a ficha de um item do inventário, com os mesmos dados de `show <item>`, da tela do item na TUI e do drawer do Inventário na web.
+
+**Entrada.**
+
+- `id`: string; obrigatório: sim; padrão: nenhum. Id do item, como devolvido pela tool `list`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.system` e `data.item`: descrição curta e longa (`details`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` com a origem, `binary`, `requires`, `requiredBy`, `bundles`, `actions` e `command`.
+
+**Efeitos e permissões.** Só leitura. Não instala, não remove e não altera `selection.json`.
+
+**Recusas e limites.** Id fora do inventário devolve exit code 6 (`NOT_FOUND`). Sistema sem suporte devolve exit code 11. `installedAt` e `binary` podem vir `null`.
+
+**Exemplos.**
+
+- **Explicar um item:** `item { "id": "composer" }` devolve a descrição longa para responder o que a ferramenta faz.
+- **Achar o programa:** `item { "id": "docker" }` devolve `binary` com o caminho no `PATH`.
+- **Ver o que depende dele:** `item { "id": "node" }` devolve `requiredBy` antes de sugerir uma remoção.
+- **Saber quando entrou:** `item { "id": "jq" }` devolve `installedAt` e `installedAtSource`.
+- **Montar o comando:** `item { "id": "claude-code" }` devolve `command` para a pessoa rodar no terminal.
 
 ### Tool `check`
 

@@ -56,6 +56,7 @@
 | 49 | 0049-tailscale-manager | Complete | — |
 | 50 | 0050-api-swagger-explorer | Complete | — |
 | 51 | 0051-inventory-bundles | Complete | — |
+| 52 | 0052-inventory-item-drawer | Complete | — |
 
 ## Marcos
 

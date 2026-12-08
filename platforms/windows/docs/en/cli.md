@@ -609,6 +609,75 @@ An unknown category returns an empty list, without an error. The list does not d
 {{bin}} list --no-color   # same list, without ANSI
 ```
 
+### `{{bin}} show`
+
+Shows the sheet of one inventory item: long description, versions, install date, method, program, links, relations and bundles.
+
+#### Syntax
+
+```powershell
+{{bin}} show <item> [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `<item>` | text | yes | Id of the item in the inventory of the edition, as in `{{bin}} list`. |
+
+##### Options
+
+Only the global options, such as `--json`.
+
+#### Output
+
+Text: the name and the long description, a table with status, pinned version, installed version, install date, method, program, site and documentation, and the sections Requires, Required by, Bundles and Command.
+`data` carries `system` and `item`, with `id`, `name`, `category`, `categoryName`, `description`, `details`, `homepage`, `docs` when there is one, `status`, `method`, `version`, `versionPolicy`, `installed`, `elsewhere`, `installedAt`, `installedAtSource` (`selection`, `log` or `null`), `binary`, `requires`, `requiredBy`, `bundles`, `actions` and `command`.
+
+#### Persistent effects
+
+None. It reads the inventory, `selection.json` and the run logs; it does not install or remove.
+
+#### Permissions
+
+None. It does not require init.
+
+#### Refusals and exit codes
+
+- `NOT_FOUND` (6): with the hint to run `{{bin}} list`.
+- `SUCCESS` (0): the operation finished.
+- `GENERIC_ERROR` (1): unclassified failure; read the message and run `{{bin}} report`.
+- `USAGE` (2): invalid argument, option or subcommand.
+- `UNSUPPORTED_SYSTEM` (11): the host is not a Windows x64 client with build 22621 or later, or it is Windows Server; the startup check refuses before reading the options.
+
+#### Limits
+
+The install date comes from the record in `selection.json`; without it, from the last successful event of the item in the logs; without both, it shows as not recorded. `binary` is the path of the program in `PATH`, also searched in the mise folders and in `~/.local/bin`; a configuration item or one without its own program returns `null`.
+
+#### Examples
+
+```powershell
+{{bin}} show git   # the whole sheet of the item
+```
+
+```powershell
+{{bin}} show node --json   # the sheet in JSON for scripts
+```
+
+```powershell
+{{bin}} show typescript   # versions, method and path of the program
+```
+
+```powershell
+{{bin}} show tailscale   # what requires the item and the bundles that bring it
+```
+
+```powershell
+{{bin}} show specsfy --json   # the `installedAt` field in JSON
+```
+
 ### `{{bin}} install`
 
 Installs or adopts Windows catalog items, with the dependencies of each one.

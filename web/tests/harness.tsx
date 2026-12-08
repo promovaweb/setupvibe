@@ -7,6 +7,7 @@ import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
 import type {
+  ItemInfo,
   BundlesData,
   AccountDetails,
   CliEnvelope,
@@ -103,6 +104,8 @@ export interface World {
   inventory?: InventoryData;
   /** Install bundles (spec 0051); without them the route answers 404, as on Windows and WSL. */
   bundles?: BundlesData;
+  /** Sheets of GET /api/v1/inventory/:id (spec 0052); an item of `inventory` without one gets a sheet derived from its row. */
+  items?: Record<string, ItemInfo>;
   users?: UsersData;
   accountDetails?: Record<string, AccountDetails>;
   doctor?: DoctorData;
@@ -230,6 +233,28 @@ function settingsView(w: World) {
   return { username: w.account?.username ?? "", apiEnabled: w.apiEnabled, dockerEnabled: w.dockerEnabled, docker: { socketAccessible: true }, apiKey: w.apiKey, mcpUrl: w.mcpUrl, ...(w.connection ? { connection: w.connection } : {}) };
 }
 
+/** Sheet of one item (spec 0052): the one the test gave, or one derived from the row of the inventory; 404 otherwise. */
+function itemSheet(w: World, id: string): Response {
+  const given = w.items?.[id];
+  if (given) return ok({ system: w.inventory?.system ?? "debian", item: given });
+  for (const category of w.inventory?.categories ?? []) {
+    const row = category.items.find((entry) => entry.id === id);
+    if (!row) continue;
+    const description = typeof row.description === "string" ? { en: row.description, "pt-BR": row.description } : row.description;
+    const actions = [...(["available", "failed", "other"].includes(row.status) ? ["install"] : []), ...(row.status === "outdated" ? ["update"] : []), ...(["installed", "outdated", "failed"].includes(row.status) ? ["remove"] : [])];
+    const item: ItemInfo = {
+      id: row.id, name: row.name, category: category.id, categoryName: { en: category.title, "pt-BR": category.title }, description,
+      details: { en: `${description.en}. More about ${row.name}.`, "pt-BR": `${description["pt-BR"]}. Mais sobre ${row.name}.` },
+      homepage: row.homepage ?? "https://example.org/", status: row.status, method: row.method, version: row.version, versionPolicy: "exact",
+      ...(row.installed ? { installed: row.installed } : {}), ...(row.elsewhere ? { elsewhere: row.elsewhere } : {}),
+      installedAt: null, installedAtSource: null, binary: null, requires: [], requiredBy: [], bundles: [], actions,
+      command: `setupvibe linux ${actions[0] ?? "show"} ${row.id}`,
+    };
+    return ok({ system: w.inventory?.system ?? "debian", item });
+  }
+  return fail(404, "not_found");
+}
+
 /** Answers one request the way the service of specs 0030 and 0031 does. */
 function answer(w: World, call: Call): Response {
   const route = `${call.method} ${call.path}`;
@@ -332,6 +357,7 @@ function answer(w: World, call: Call): Response {
   }
   if (call.method === "GET" && call.path.startsWith("/api/v1/operations/")) return operation(w, decodeURIComponent(call.path.slice("/api/v1/operations/".length)));
   if (call.method === "GET" && call.path.startsWith("/api/v1/docker/")) return docker(w, call.path.slice("/api/v1/docker/".length));
+  if (call.method === "GET" && call.path.startsWith("/api/v1/inventory/")) return itemSheet(w, decodeURIComponent(call.path.slice("/api/v1/inventory/".length)));
   if (call.method === "GET" && call.path.startsWith("/api/v1/users/")) {
     const details = w.accountDetails?.[decodeURIComponent(call.path.slice("/api/v1/users/".length))];
     return details ? ok(details) : fail(404, "not_found");

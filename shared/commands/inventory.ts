@@ -10,7 +10,7 @@ import { currentUser } from "../system/user.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { edition } from "../core/app/edition.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
-import { blocks, color, section } from "../core/cli/format.ts";
+import { blocks, color, section, table } from "../core/cli/format.ts";
 import { confirm } from "../core/cli/input.ts";
 import type { Command, Context, Result } from "../core/cli/registry.ts";
 import type { Inventory, Item, System } from "../inventory.ts";
@@ -30,12 +30,13 @@ import { totalMemoryGb } from "../init/requirements.ts";
 import { otherManagerPath } from "../ops/other-manager.ts";
 import { detectV1Here } from "../legacy/v1.ts";
 import { agentAliasesEnabled } from "../shell/config.ts";
+import { itemInfo, itemRelations, type ItemInfo } from "../item-info.ts";
 import {
   dependentsOf,
   dropFromSelection,
   externalInstallStep,
   externalRemoveStep,
-  mergeSelection,
+  recordInstalled,
   MISE_TOOL,
   outdatedItems,
   removePlan,
@@ -108,6 +109,7 @@ const listCommand: Command = {
     const category = ctx.options.category as string | undefined;
     const items = m.inventory.items.filter((i) => !category || i.category === category);
     const checks = ctx.options.check ? await checkItems(items.filter((i) => m.selection.some((s) => s.id === i.id)), realRunner()) : [];
+    const relations = itemRelations(manifest.edition, m.inventory);
     const rows = items.map((i) => ({
       id: i.id,
       name: i.name,
@@ -116,6 +118,10 @@ const listCommand: Command = {
       default: i.default,
       ...statusWithOrigin(i, m.system, m.detected.headless, m.selection),
       ...(checks.length ? { check: checks.find((c) => c.id === i.id)?.status } : {}),
+      // Spec 0052: the long description, the documentation and the relations of the item sheet.
+      details: i.details,
+      ...(i.docs ? { docs: i.docs } : {}),
+      ...relations(i.id),
     }));
     return {
       data: { system: m.system, items: rows },
@@ -133,6 +139,48 @@ const listCommand: Command = {
           )
           .join("\n\n"),
     };
+  },
+};
+
+/** Text of the sheet of one item, for `show` (spec 0052). */
+function sheetText(info: ItemInfo): string {
+  const list = (entries: Array<{ id: string; status?: string }>) => (entries.length ? entries.map((e) => (e.status ? `${e.id} (${e.status})` : e.id)).join(", ") : color.dim("none"));
+  const facts: Array<[string, string]> = [
+    ["Status", info.status],
+    ["Category", info.categoryName.en],
+    ["Pinned", `${info.version} (${info.versionPolicy})`],
+    ["Installed", info.installed ?? color.dim("-")],
+    ["Installed on", info.installedAt ?? color.dim("not recorded")],
+    ["Method", info.method],
+    ["Binary", info.binary ?? color.dim("no program in PATH")],
+    ["Site", info.homepage],
+    ...(info.docs ? ([["Documentation", info.docs]] as Array<[string, string]>) : []),
+    ...(info.elsewhere ? ([["Other copy", info.elsewhere]] as Array<[string, string]>) : []),
+  ];
+  return blocks(
+    `${color.strong(info.name)}  ${color.dim(info.id)}`,
+    info.details.en,
+    table(facts),
+    `${section("Requires")}\n  ${list(info.requires)}`,
+    `${section("Required by")}\n  ${list(info.requiredBy)}`,
+    `${section("Bundles")}\n  ${list(info.bundles)}`,
+    `${section("Command")}\n  ${info.command}`,
+  );
+}
+
+const showCommand: Command = {
+  name: "show",
+  description: "Show the sheet of one inventory item: long description, versions, install date, program, links, relations and bundles.",
+  arguments: [{ name: "item", description: "Inventory item id.", required: true }],
+  exitCodes: [ExitCode.NOT_FOUND, ExitCode.UNSUPPORTED_SYSTEM],
+  examples: [`${manifest.bin} show composer`, `${manifest.bin} show docker --json`],
+  run: async (ctx) => {
+    const m = machine(false);
+    if (isResult(m)) return m;
+    const id = ctx.args[0] ?? "";
+    const info = itemInfo(id, { edition: manifest.edition, inventory: m.inventory, system: m.system, headless: m.detected.headless, selection: m.selection });
+    if (!info) return { code: ExitCode.NOT_FOUND, data: { id }, text: `✗ Unknown item: ${id}. Run: ${manifest.bin} ${manifest.edition} list` };
+    return { data: { system: m.system, item: info }, text: () => sheetText(info) };
   },
 };
 
@@ -185,7 +233,7 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
   if (!dryRun && selection.items.length) {
     const checked = await checkItems(selection.items.filter((i) => !i.securityModule), realRunner());
     const added = selection.items.map((i) => ({ id: i.id, version: i.version, status: checked.find((c) => c.id === i.id)?.status ?? ("ok" as const) }));
-    writeState("selection.json", { items: mergeSelection(m.selection, added) });
+    writeState("selection.json", { items: recordInstalled(m.selection, added) });
     if (checked.some((c) => c.status === "fail")) return { ...result, code: ExitCode.PARTIAL, data: { ...(result.data as object), checks: checked } };
   }
   return result;
@@ -325,7 +373,7 @@ export async function installItemsFor(ctx: Context, ids: string[], force = false
 
 /** O mise global da Omarchy pertence à distribuição. */
 export function inventoryCommands(): Command[] {
-  if (manifest.edition !== "omarchy") return [listCommand, installCommand, removeCommand, updateCommand];
+  if (manifest.edition !== "omarchy") return [listCommand, showCommand, installCommand, removeCommand, updateCommand];
   const inventoryOnly = (command: Command, description: string): Command => ({
     ...command,
     description,
@@ -336,6 +384,7 @@ export function inventoryCommands(): Command[] {
   });
   return [
     listCommand,
+    showCommand,
     inventoryOnly(installCommand, "Install inventory items and their dependencies."),
     inventoryOnly(removeCommand, "Remove inventory items."),
     updateCommand,

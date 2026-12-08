@@ -30,6 +30,8 @@ export interface SelectedItem {
   status?: "ok" | "fail";
   /** Found on the machine by init, not installed by SetupVibe; remove needs --force. */
   adopted?: boolean;
+  /** ISO 8601 time of the last install or update by SetupVibe (spec 0052); absent for items recorded before it. */
+  at?: string;
 }
 
 /** One entry of external.json. */
@@ -45,6 +47,15 @@ const mise = (home: string) => miseCmd(home);
 export function mergeSelection(current: SelectedItem[], added: SelectedItem[]): SelectedItem[] {
   const out = current.filter((c) => !added.some((a) => a.id === c.id));
   return [...out, ...added].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/**
+ * Merges what an install or an update added, stamping each added item with
+ * the time of the run (spec 0052), so the item sheet can say when it was
+ * installed. Items not touched keep their own date.
+ */
+export function recordInstalled(current: SelectedItem[], added: SelectedItem[], at: string = new Date().toISOString()): SelectedItem[] {
+  return mergeSelection(current, added.map((item) => ({ ...item, at })));
 }
 
 /** Removes ids from the selection. */

@@ -40,6 +40,8 @@ import { listAccounts, readAccountDetails } from "../../../users/accounts.ts";
 import { apiError } from "../errors.ts";
 import { bundleViews } from "../../../commands/bundle.ts";
 import { BUNDLES, hasBundles } from "../../../bundles.ts";
+import { itemInfo } from "../../../item-info.ts";
+import type { SelectedItem } from "../../../ops/inventory-ops.ts";
 import type { ApiRoute, ApiRuntime } from "../runtime.ts";
 import { liveData } from "./stats.ts";
 import { detectedSystem } from "./system.ts";
@@ -124,6 +126,9 @@ export function inventoryData(edition: EditionId, category?: string) {
         description: r.item.description,
         version: r.item.version,
         homepage: r.item.homepage,
+        // Spec 0052: the long description and the documentation of the item sheet.
+        details: r.item.details,
+        ...(r.item.docs ? { docs: r.item.docs } : {}),
         status: r.status,
         method: r.method,
         ...(r.installed ? { installed: r.installed } : {}),
@@ -134,6 +139,22 @@ export function inventoryData(edition: EditionId, category?: string) {
     const found = shaped.find((c) => c.id === category);
     if (!found) throw apiError("not_found", `Unknown category: ${category}.`, { field: "category", accepted: shaped.map((c) => c.id) });
     return { system: detected.system ?? null, categories: [found] };
+  });
+}
+
+/**
+ * Sheet of one inventory item (spec 0052), as `show <id>` answers it: the
+ * catalog, the status, the install date, the program, the relations and the
+ * bundles. 404 for an id the edition inventory does not have.
+ */
+export function itemData(edition: EditionId, id: string) {
+  return withEdition(edition, () => {
+    const inventory = editionOf(edition).inventory as Inventory;
+    const detected = detectedSystem(edition);
+    const selection = readState<{ items?: SelectedItem[] }>("selection.json", {}, { readOnly: true }).items ?? [];
+    const item = detected.system ? itemInfo(id, { edition, inventory, system: detected.system, headless: detected.headless, selection }) : undefined;
+    if (!item) throw apiError("not_found", `Unknown item: ${id}.`, { field: "id", accepted: inventory.items.map((i) => i.id) });
+    return { system: detected.system ?? null, item };
   });
 }
 
@@ -251,6 +272,16 @@ export const moduleRoutes: ApiRoute[] = [
     data: any,
     errors: [404],
     handler: ({ runtime, query }) => inventoryData(runtime.edition, query.category as string | undefined),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/inventory/:id",
+    summary: "Sheet of one inventory item: long description, versions, install date, program, documentation, what it requires, what requires it and its bundles, as the drawer of the web and the item screen of the TUI show it.",
+    tag: "modules",
+    available: has("inventory"),
+    data: any,
+    errors: [404],
+    handler: ({ runtime, params }) => itemData(runtime.edition, params.id ?? ""),
   },
   {
     method: "GET",

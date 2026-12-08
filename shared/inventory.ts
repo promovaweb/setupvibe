@@ -67,7 +67,11 @@ export interface Item {
   name: string;
   category: string;
   description: Localized;
+  /** Long description (spec 0052): what the tool is, what it is for and how SetupVibe uses it. */
+  details: Localized;
   homepage: string;
+  /** Official documentation, when it has its own address apart from `homepage` (spec 0052). */
+  docs?: string;
   version: string;
   versionPolicy: VersionPolicy;
   default: boolean;

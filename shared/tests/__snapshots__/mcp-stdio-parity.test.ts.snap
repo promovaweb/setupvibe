@@ -79,6 +79,10 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "list",
     },
     {
+      "description": "Sheet of one inventory item: long description, versions, install date, program, links, relations and bundles.",
+      "name": "item",
+    },
+    {
       "description": "Verifies installed items against their pinned versions.",
       "name": "check",
     },

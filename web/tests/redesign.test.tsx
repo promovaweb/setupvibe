@@ -401,14 +401,15 @@ test("AC-017: an unknown module and an unknown item use the empty state with the
   expect(document.querySelectorAll("h1").length).toBe(1);
   reset();
 
+  // Since spec 0052 the old address of an item opens its drawer, and an unknown id shows the empty state there.
   ui = mount("/inventory/nao-existe", world({ inventory: inventory() }));
   note = await waitFor(() => {
-    const found = document.querySelector("main [data-empty]");
+    const found = document.querySelector("dialog[data-item-drawer] [data-empty]");
     expect(found).not.toBeNull();
     return found as HTMLElement;
   });
   expect((note.querySelector("[data-empty-reason]")?.textContent ?? "").length).toBeGreaterThan(0);
-  expect(within(note).getByRole("link", { name: "Voltar ao inventário" }).getAttribute("href")).toBe("/inventory");
+  expect(location.search).toBe("?status=all&item=nao-existe");
   expect(document.querySelectorAll("h1").length).toBe(1);
   expect(ui.queryByRole("alert")).toBeNull();
 });
@@ -476,7 +477,8 @@ test("AC-020: the operation dialog shows its phases and the live progress", asyn
   w.ops.steps = [{ id: "jq", description: "Install jq 1.7.1" }];
   w.ops.hold = true;
   const ui = mount("/inventory/jq", w);
-  fireEvent.click(await ui.findByRole("button", { name: /^Instalar/ }));
+  // Since spec 0052 /inventory/jq opens the drawer of the item; Install is in its footer.
+  fireEvent.click(await within(await ui.findByRole("dialog", { name: "Jq" })).findByRole("button", { name: /^Instalar/ }));
   const dialog = await ui.findByRole("dialog");
   await within(dialog).findByText("Install jq 1.7.1");
   const rail = () => dialog.querySelector("[data-op-rail]") as HTMLElement;
@@ -615,7 +617,8 @@ test("AC-028: the whole keyboard works: modules, grid and dialogs", async () => 
   fireEvent.keyDown(rows[0]!, { key: "ArrowDown" });
   expect(document.activeElement).toBe(rows[1]!);
   fireEvent.keyDown(rows[1]!, { key: "Enter" });
-  await waitFor(() => expect(document.querySelector("main aside")).not.toBeNull());
+  // Since spec 0052 Enter opens the drawer of the item.
+  await waitFor(() => expect(document.querySelector("dialog[data-item-drawer]")).toBeTruthy());
   expect(new URLSearchParams(location.search).get("item")).toBe(rows[1]!.getAttribute("data-row"));
   const skip = document.querySelector('a[href="#sv-content"]') as HTMLElement;
   expect(skip).not.toBeNull();

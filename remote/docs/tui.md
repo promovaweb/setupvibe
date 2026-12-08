@@ -72,7 +72,7 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 | Inventário | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move no painel, troca de categoria, primeiro e último item |
 | Inventário | `espaço`, `a`, `s` | marca o item, marca os visíveis, alterna o filtro |
 | Inventário | `e` | mostra ou esconde a legenda dos status: o que cada status quer dizer e o que fazer; `j` `k` rolam a legenda |
-| Inventário | `Enter` | abre a tela de detalhes do item selecionado no lugar da lista, com status explicado, versões, método, site e ações permitidas; `j` `k` rolam e `Esc` ou `Backspace` voltam à lista no mesmo item |
+| Inventário | `Enter` | abre a tela de detalhes do item selecionado no lugar da lista, com a descrição longa, status explicado, versões, data de instalação (Instalado em), método, programa (Binário), site, Documentação, Depende de, Usado por, Pacotes, Comando e ações permitidas (spec 0052); `j` `k` rolam e `Esc` ou `Backspace` voltam à lista no mesmo item |
 | Inventário | `i`, `r` | instala ou remove; a primeira tecla monta o plano e a segunda executa |
 | Inventário | `U` | atualiza os itens marcados, ou o item atual, com `update <ids>`; a primeira tecla monta o plano com `--dry-run` e a segunda executa |
 | Usuários | `↑` `↓`, `/`, `n`, `s`, `u` | seleciona, filtra, cria conta, concede sudo e relê |

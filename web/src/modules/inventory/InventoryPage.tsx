@@ -21,6 +21,12 @@
  * (BundleDetail). The other tabs keep their list and their addresses; Todos
  * is `?status=all` there, and `?category=` or `?item=` alone open the list.
  *
+ * Spec 0052: the name of an item, in any tab or in the detail of a bundle,
+ * opens its sheet in a drawer over the page (ItemDrawer), at `?item=<id>`
+ * added to the current address; the side panel of before is gone. The drawer
+ * waits while the operation dialog of one of its actions is open, so one
+ * dialog shows at a time, and comes back with the sheet read again.
+ *
  * Keys, as in the TUI: `i` installs, `U` updates and `r` removes the marked
  * items, `a` marks the visible ones and `s` moves to the next status filter.
  */
@@ -44,7 +50,7 @@ import type { InventoryItem } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
 import { CategorySelect } from "./CategoryList.tsx";
 import { InventoryGrid } from "./InventoryGrid.tsx";
-import { ItemDetail } from "./ItemDetail.tsx";
+import { ItemDrawer } from "./ItemDrawer.tsx";
 import { InventoryIntro } from "./InventoryIntro.tsx";
 import { LegendToggle, StatusLegend, useLegend } from "./StatusLegend.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
@@ -77,10 +83,11 @@ export function InventoryPage() {
   const unsupported = !!data.data && !data.data.system && !categories.length;
   const bundleList = bundles.data?.bundles ?? [];
   const offersBundles = bundleList.length > 0;
-  const listAddress = Boolean(url.get("status") || url.get("category") || url.get("item"));
+  // An item over a bundle (?bundle=&item=) keeps the bento behind the drawer; an item alone opens the list, as before.
+  const listAddress = Boolean(url.get("status") || url.get("category") || (url.get("item") && !url.get("bundle")));
   const view: "bundles" | "list" = offersBundles && !listAddress ? "bundles" : "list";
   const openBundle = view === "bundles" ? bundleList.find((entry) => entry.id === url.get("bundle")) : undefined;
-  const open = all.find((item) => item.id === url.get("item"));
+  const openId = url.get("item");
   const markedItems = useMemo(() => all.filter((item) => marked.has(item.id)), [all, marked]);
   /** The marked items an action reaches: the keys and the batch bar run it only over them. */
   const reach = (verb: Verb) => markedItems.filter((item) => allows(verb, item)).map((item) => item.id);
@@ -165,7 +172,7 @@ export function InventoryPage() {
                   <p className="m-0 text-sm text-ink-2">{t("bun.intro")}</p>
                   <BundleBento bundles={bundleList} href={(bundle) => url.href({ bundle: bundle.id })} onInstall={(bundle) => installBundle(bundle)} onUpdate={(bundle) => updateItems(bundle, bundle.outdated)} first={2} />
                 </div>
-                {openBundle ? <BundleDetail key={openBundle.id} bundle={openBundle} closeHref={url.href({ bundle: null })} onInstall={installBundle} onUpdate={updateItems} /> : null}
+                {openBundle ? <BundleDetail key={openBundle.id} bundle={openBundle} closeHref={url.href({ bundle: null, item: null })} onInstall={installBundle} onUpdate={updateItems} onOpenItem={(id) => url.set({ item: id })} /> : null}
               </TabPanel>
             ) : (
             <TabPanel base={base} value={filter} className="lg:flex-row lg:items-start">
@@ -186,8 +193,7 @@ export function InventoryPage() {
                   <InventoryGrid
                     flush
                     items={visible}
-                    activeId={open?.id}
-                    narrow={!!open}
+                    activeId={openId ?? undefined}
                     href={(item: InventoryItem) => url.href({ item: item.id })}
                     selection={{ selected: marked, onChange: setMarked, rowLabel: (id) => t("inv.mark", { id }), allLabel: t("inv.markVisible"), reach: (id) => visible.some((item) => item.id === id && markable(item)) }}
                     onAction={act}
@@ -210,12 +216,21 @@ export function InventoryPage() {
                   />
                 )}
               </Panel>
-              {open ? <ItemDetail item={open} closeHref={url.href({ item: null })} onAction={act} /> : null}
             </TabPanel>
             )}
           </div>
         )}
       </RegionState>
+      {openId && !ask ? (
+        <ItemDrawer
+          key={openId}
+          id={openId}
+          name={all.find((item) => item.id === openId)?.name}
+          onClose={() => url.set({ item: null }, { replace: true })}
+          onOpen={(id) => url.set({ item: id })}
+          onAction={act}
+        />
+      ) : null}
       {ask ? (
         <OperationDialog
           ask={ask}

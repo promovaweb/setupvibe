@@ -367,6 +367,18 @@
     animation: sv-dialog var(--dur-short) var(--ease-out) backwards;
   }
 }
+/* The side dialog (the drawer of an item, spec 0052) slides in from the right edge. */
+@utility drawer-in {
+  &[open] {
+    animation: sv-drawer var(--dur-short) var(--ease-out) backwards;
+  }
+}
+@keyframes sv-drawer {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
 @keyframes sv-dialog {
   from {
     opacity: 0;
@@ -1065,6 +1077,7 @@
   .bar-grow,
   .spark-in,
   .dialog-in[open],
+  .drawer-in[open],
   .row-in {
     animation: none;
   }

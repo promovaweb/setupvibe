@@ -1,7 +1,7 @@
 /**
  * Buttons at the end of a row of the Inventory (spec 0042, FR-004 and
  * FR-006): the action the status allows (install, update or remove) and See
- * details, which opens the screen of the item (/inventory/:id). They sit outside the link of the row, so a click on them does not
+ * details, which opens the drawer of the item (`?item=<id>`, spec 0052). They sit outside the link of the row, so a click on them does not
  * open the detail; the rest of the row still does. When the column of the
  * grid is under 56rem (a phone, a window of 1366px, or the side detail open) See details keeps
  * only its icon, with the same accessible name; under a coarse pointer both
@@ -22,13 +22,15 @@ import { primaryAction, type Verb } from "./model.ts";
 interface RowActionsProps {
   item: InventoryItem;
   onAction(verb: Verb, ids: string[]): void;
+  /** Address of the drawer of the item (spec 0052). */
+  detailHref: string;
 }
 
 /** Compact height of the buttons inside a row of 40px, 44px under a coarse pointer, narrower in a narrow grid. */
 const ICON = { install: Download, update: RefreshCw, remove: Trash2 } as const;
 const compact = "h-8 px-3 pointer-coarse:h-11 @max-4xl:px-2 max-sm:px-1.5";
 
-export function RowActions({ item, onAction }: RowActionsProps) {
+export function RowActions({ item, onAction, detailHref }: RowActionsProps) {
   const { t } = useI18n();
   const verb = primaryAction(item);
   const VerbIcon = verb ? ICON[verb] : undefined;
@@ -41,8 +43,8 @@ export function RowActions({ item, onAction }: RowActionsProps) {
           <span className="max-sm:sr-only">{t(`btn.${verb}`)}</span>
         </Button>
       ) : null}
-      {/* One worded action per row; the way to the screen of the item is an icon with its name (spec 0045, FR-006). On a phone the row has no room for it: the row opens the detail, which links the screen of the item. */}
-      <Link href={`/inventory/${encodeURIComponent(item.id)}`} aria-label={`${t("btn.details")}: ${item.name}`} title={t("btn.details")} className={cn(buttonVariants({ variant: "ghost" }), "h-8 w-8 px-0 no-underline max-sm:hidden pointer-coarse:h-11 pointer-coarse:w-11")}>
+      {/* One worded action per row; the way to the screen of the item is an icon with its name (spec 0045, FR-006). On a phone the row has no room for it: the row itself opens the drawer. */}
+      <Link href={detailHref} aria-label={`${t("btn.details")}: ${item.name}`} title={t("btn.details")} className={cn(buttonVariants({ variant: "ghost" }), "h-8 w-8 px-0 no-underline max-sm:hidden pointer-coarse:h-11 pointer-coarse:w-11")}>
         <PanelRight size={16} aria-hidden="true" />
       </Link>
     </div>
