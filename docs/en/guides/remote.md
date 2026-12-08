@@ -94,6 +94,46 @@ Reference: [`auto`](../../../remote/docs/en/cli.md#auto),
 [`install`](../../../remote/docs/en/cli.md#install),
 [`check`](../../../remote/docs/en/cli.md#check).
 
+## Install a bundle and read an item card
+
+A bundle groups the items of one subject and installs only what is missing.
+`show` prints the card of one item: what it does, versions, binary path,
+links and dependencies.
+
+```bash
+setupvibe remote bundle list
+setupvibe remote bundle show python
+setupvibe remote bundle install python --exclude uv --dry-run
+setupvibe remote show jq
+```
+
+Reference: [`bundle list`](../../../remote/docs/en/cli.md#bin-bundle-list),
+[`bundle show`](../../../remote/docs/en/cli.md#bin-bundle-show),
+[`bundle install`](../../../remote/docs/en/cli.md#bin-bundle-install),
+[`show`](../../../remote/docs/en/cli.md#bin-show).
+
+## Manage Tailscale and open the web interface
+
+After the machine joins the tailnet, publish a local service with Serve, open
+it on the internet with Funnel (`--confirm-public`), change the node
+preferences and reconnect. The service gives the web interface, the API and
+the MCP over HTTP; the API screen (`/api-docs`) and `service openapi` show
+every route.
+
+```bash
+setupvibe remote tailscale serve add --port 3000 --dry-run
+setupvibe remote tailscale funnel on --listen 443 --confirm-public --dry-run
+setupvibe remote tailscale set --accept-routes on --dry-run
+setupvibe remote service install --dry-run
+setupvibe remote service openapi > openapi.json
+```
+
+Reference: [`tailscale serve add`](../../../remote/docs/en/cli.md#bin-tailscale-serve-add),
+[`tailscale funnel on`](../../../remote/docs/en/cli.md#bin-tailscale-funnel-on),
+[`tailscale set`](../../../remote/docs/en/cli.md#bin-tailscale-set),
+[`service install`](../../../remote/docs/en/cli.md#bin-service-install),
+[`service openapi`](../../../remote/docs/en/cli.md#bin-service-openapi).
+
 ## Configure the shell
 
 Review the files in the plan and apply it. Reopen the terminal to load the

@@ -105,6 +105,32 @@ detalha os requisitos de cada sistema.
 
 A lista completa por sistema sai de `setupvibe <edição> list`, como `setupvibe linux list`.
 
+## Pacotes e ficha do item
+
+Os pacotes juntam os itens de um assunto, como `laravel`, `python` ou
+`docker`, e instalam só o que falta. `show <item>` mostra a ficha de uma
+ferramenta: o que ela faz, versões, onde está o binário, links e dependências.
+
+```bash
+setupvibe linux bundle list
+setupvibe linux bundle install laravel --dry-run
+setupvibe linux show docker
+```
+
+## Tailscale
+
+Nas edições Remote, Linux, Omarchy e Server, o SetupVibe também gerencia a
+máquina na tailnet: publica serviços com o Serve, abre endereços na internet
+com o Funnel (com confirmação), muda as preferências do nó e conecta ou
+desconecta, pelo CLI (`setupvibe linux tailscale --help`), pela TUI e pela web.
+
+## Migração do SetupVibe 1
+
+Numa máquina preparada pela versão 1, `setupvibe <edição> migrate --dry-run`
+mostra o que muda, e a tela Migração (tecla `M` na TUI e na web) roda a
+migração com plano e confirmação. O [capítulo 10](docs/user/10-vindo-do-setupvibe-1.md)
+conta o caminho.
+
 ## Interface web
 
 Nas edições Remote, Linux, Omarchy e Server, você acompanha e opera a máquina
@@ -114,6 +140,10 @@ dias de estatísticas. Na primeira execução, você digita o código mostrado n
 terminal e escolhe um PIN de 6 dígitos. A web tem os mesmos módulos e as mesmas
 teclas da TUI. O serviço não tem TLS próprio: abra-o pelo Tailscale ou atrás de
 um proxy com HTTPS.
+
+A web abre no tema escuro, com submenus na barra lateral e abas nas telas.
+A tela **API** (`/api-docs`) traz o Swagger UI com todas as rotas, e
+`setupvibe <edição> service openapi` imprime o mesmo documento OpenAPI.
 
 ![Painel da interface web com CPU, memória, disco e rede ao vivo, o próximo passo e os módulos em blocos com ícones](docs/images/web/dashboard.png)
 

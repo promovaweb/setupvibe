@@ -116,6 +116,18 @@ Reference: [`auto`](../../../platforms/windows/docs/en/cli.md#bin-auto),
 [`update`](../../../platforms/windows/docs/en/cli.md#bin-update),
 [`remove`](../../../platforms/windows/docs/en/cli.md#bin-remove).
 
+## Read an item card
+
+`show` prints the card of one item: what it does, versions, binary path,
+links and dependencies.
+
+```powershell
+setupvibe windows show git
+setupvibe windows show git --json
+```
+
+Reference: [`show`](../../../platforms/windows/docs/en/cli.md#bin-show).
+
 ## Reach servers over SSH
 
 Create an Ed25519 key with a name of your choice, authorize the public key on

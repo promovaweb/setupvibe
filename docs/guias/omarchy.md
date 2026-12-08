@@ -93,6 +93,45 @@ Referência: [`auto`](../../omarchy/docs/cli.md#bin-auto),
 [`install`](../../omarchy/docs/cli.md#bin-install),
 [`check`](../../omarchy/docs/cli.md#bin-check).
 
+## Instalar um pacote e ler a ficha de um item
+
+Um pacote junta os itens de um assunto e instala só o que falta. `show`
+imprime a ficha de um item: o que ele faz, versões, caminho do binário, links
+e dependências.
+
+```bash
+setupvibe omarchy bundle list
+setupvibe omarchy bundle show python
+setupvibe omarchy bundle install python --exclude uv --dry-run
+setupvibe omarchy show jq
+```
+
+Referência: [`bundle list`](../../omarchy/docs/cli.md#bin-bundle-list),
+[`bundle show`](../../omarchy/docs/cli.md#bin-bundle-show),
+[`bundle install`](../../omarchy/docs/cli.md#bin-bundle-install),
+[`show`](../../omarchy/docs/cli.md#bin-show).
+
+## Gerenciar o Tailscale e abrir a interface web
+
+Depois da entrada na tailnet, publique um serviço local com o Serve, abra-o na
+internet com o Funnel (`--confirm-public`), mude as preferências do nó e
+reconecte. O serviço entrega a interface web, a API e o MCP por HTTP; a tela
+API (`/api-docs`) e `service openapi` mostram todas as rotas.
+
+```bash
+setupvibe omarchy tailscale serve add --port 3000 --dry-run
+setupvibe omarchy tailscale funnel on --listen 443 --confirm-public --dry-run
+setupvibe omarchy tailscale set --accept-routes on --dry-run
+setupvibe omarchy service install --dry-run
+setupvibe omarchy service openapi > openapi.json
+```
+
+Referência: [`tailscale serve add`](../../omarchy/docs/cli.md#bin-tailscale-serve-add),
+[`tailscale funnel on`](../../omarchy/docs/cli.md#bin-tailscale-funnel-on),
+[`tailscale set`](../../omarchy/docs/cli.md#bin-tailscale-set),
+[`service install`](../../omarchy/docs/cli.md#bin-service-install),
+[`service openapi`](../../omarchy/docs/cli.md#bin-service-openapi).
+
 ## Integrar o shell
 
 O `shell apply` grava o bloco do SetupVibe em `~/.bashrc`, com aliases e

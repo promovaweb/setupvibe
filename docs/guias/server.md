@@ -89,6 +89,45 @@ Referência: [`auto`](../../server/docs/cli.md#bin-auto),
 [`install`](../../server/docs/cli.md#bin-install),
 [`check`](../../server/docs/cli.md#bin-check).
 
+## Instalar um pacote e ler a ficha de um item
+
+Um pacote junta os itens de um assunto e instala só o que falta. `show`
+imprime a ficha de um item: o que ele faz, versões, caminho do binário, links
+e dependências.
+
+```bash
+setupvibe server bundle list
+setupvibe server bundle show python
+setupvibe server bundle install python --exclude uv --dry-run
+setupvibe server show jq
+```
+
+Referência: [`bundle list`](../../server/docs/cli.md#bin-bundle-list),
+[`bundle show`](../../server/docs/cli.md#bin-bundle-show),
+[`bundle install`](../../server/docs/cli.md#bin-bundle-install),
+[`show`](../../server/docs/cli.md#bin-show).
+
+## Gerenciar o Tailscale e abrir a interface web
+
+Depois da entrada na tailnet, publique um serviço local com o Serve, abra-o na
+internet com o Funnel (`--confirm-public`), mude as preferências do nó e
+reconecte. O serviço entrega a interface web, a API e o MCP por HTTP; a tela
+API (`/api-docs`) e `service openapi` mostram todas as rotas.
+
+```bash
+setupvibe server tailscale serve add --port 3000 --dry-run
+setupvibe server tailscale funnel on --listen 443 --confirm-public --dry-run
+setupvibe server tailscale set --accept-routes on --dry-run
+setupvibe server service install --dry-run
+setupvibe server service openapi > openapi.json
+```
+
+Referência: [`tailscale serve add`](../../server/docs/cli.md#bin-tailscale-serve-add),
+[`tailscale funnel on`](../../server/docs/cli.md#bin-tailscale-funnel-on),
+[`tailscale set`](../../server/docs/cli.md#bin-tailscale-set),
+[`service install`](../../server/docs/cli.md#bin-service-install),
+[`service openapi`](../../server/docs/cli.md#bin-service-openapi).
+
 ## Configurar o shell e as contas
 
 Confira e aplique os blocos de shell. Consulte as contas e confira o plano de

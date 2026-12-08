@@ -87,6 +87,24 @@ Reference: [`auto`](../../../platforms/macos/docs/en/cli.md#bin-auto),
 [`install`](../../../platforms/macos/docs/en/cli.md#bin-install),
 [`check`](../../../platforms/macos/docs/en/cli.md#bin-check).
 
+## Install a bundle and read an item card
+
+A bundle groups the items of one subject and installs only what is missing.
+`show` prints the card of one item: what it does, versions, binary path,
+links and dependencies.
+
+```bash
+setupvibe macos bundle list
+setupvibe macos bundle show python
+setupvibe macos bundle install python --exclude uv --dry-run
+setupvibe macos show jq
+```
+
+Reference: [`bundle list`](../../../platforms/macos/docs/en/cli.md#bin-bundle-list),
+[`bundle show`](../../../platforms/macos/docs/en/cli.md#bin-bundle-show),
+[`bundle install`](../../../platforms/macos/docs/en/cli.md#bin-bundle-install),
+[`show`](../../../platforms/macos/docs/en/cli.md#bin-show).
+
 ## Configure the shell
 
 `shell apply` writes the SetupVibe block, the aliases, the Starship preset and

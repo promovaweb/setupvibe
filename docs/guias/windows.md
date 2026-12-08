@@ -114,6 +114,18 @@ Referência: [`auto`](../../platforms/windows/docs/cli.md#bin-auto),
 [`update`](../../platforms/windows/docs/cli.md#bin-update),
 [`remove`](../../platforms/windows/docs/cli.md#bin-remove).
 
+## Ler a ficha de um item
+
+`show` imprime a ficha de um item: o que ele faz, versões, caminho do
+binário, links e dependências.
+
+```powershell
+setupvibe windows show git
+setupvibe windows show git --json
+```
+
+Referência: [`show`](../../platforms/windows/docs/cli.md#bin-show).
+
 ## Acessar servidores por SSH
 
 Crie uma chave Ed25519 com um nome seu, autorize a chave pública no servidor e

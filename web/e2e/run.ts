@@ -18,7 +18,8 @@ import { installE2eTailscale } from "./fake-tailscale.ts";
 // "api" (spec 0050) opens the API screen, runs GET /api/v1/system with "Try it out" and watches every request of the browser.
 // "bundles" (spec 0051) plants sample data in the isolated HOME and checks the Bundles tab of the Inventory; its confirmed run is answered in the browser.
 // "item-drawer" (spec 0052) plants sample data and checks the drawer of an item in three states, sizes and themes; the install is planned and cancelled.
-const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules", "layout", "tailscale", "api", "bundles", "item-drawer", "migration"] as const;
+// "guide" takes the captures of the user guide that no feature journey takes (dashboard, configuracoes, inventario); run it after "bundles" for the sample data.
+const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules", "layout", "tailscale", "api", "bundles", "item-drawer", "guide", "migration"] as const;
 const REQUIRED = ["first-run", "settings"];
 
 const wanted = process.argv.slice(2);

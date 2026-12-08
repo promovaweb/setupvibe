@@ -379,25 +379,39 @@ e "mais N". A aba **Histórico** mostra o gráfico de 6 horas ou 7 dias na
 largura inteira. Listas vazias dizem o que falta, o motivo e a ação que
 resolve.
 
-| Na web | Tecla | Na TUI | O que você faz |
-| --- | --- | --- | --- |
-| Painel | `Esc` | Início | vê CPU, memória, disco e rede ao vivo, o próximo passo e um bloco por módulo; a aba Histórico traz 6 horas ou 7 dias |
-| Inventário | `1` | Inventário | consulta os itens por categoria e status, instala, remove ou atualiza um item ou um lote |
-| Usuários | `2` | Usuários | confere o usuário de trabalho, abre a ficha de uma conta e cria um usuário |
-| Doctor | `3` | Doctor | lê problemas e avisos com o comando que resolve e aplica as correções seguras |
-| Logs | `4` | Logs | relê as execuções do SetupVibe e os eventos de cada uma |
-| Tailscale | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
-| Máquina | `6` | Máquina | acompanha sistema, CPU, memória, discos e rede ao vivo |
-| Sobre | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Docker | `8` | Docker | lista contêineres, serviços, redes, volumes e imagens; aparece desabilitado com o acesso ao Docker desligado |
-| Configurações | `9` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP e escolhe a edição padrão |
+| Na web | Endereço | Tecla | Na TUI | O que você faz |
+| --- | --- | --- | --- | --- |
+| Painel | `/` | `Esc` | Início | vê CPU, memória, disco e rede ao vivo, o próximo passo e um bloco por módulo; a aba Histórico traz 6 horas ou 7 dias |
+| Inventário | `/inventory` | `1` | Inventário | consulta os itens por categoria e status, instala, remove ou atualiza um item ou um lote |
+| Usuários | `/users` | `2` | Usuários | confere o usuário de trabalho, abre a ficha de uma conta e cria um usuário |
+| Doctor | `/doctor` | `3` | Doctor | lê problemas e avisos com o comando que resolve e aplica as correções seguras |
+| Logs | `/logs` | `4` | Logs | relê as execuções do SetupVibe e os eventos de cada uma |
+| Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
+| Máquina | `/machine` | `6` | Máquina | acompanha sistema, CPU, memória, discos e rede ao vivo |
+| Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
+| Docker | `/docker` | `8` | Docker | lista contêineres, serviços, redes, volumes e imagens; aparece desabilitado com o acesso ao Docker desligado |
+| Configurações | `/settings` | `9` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP e escolhe a edição padrão |
+| API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
+| Migração | `/migrate` | `M` | Migração | aparece só enquanto há um SetupVibe 1 a migrar; mostra o que foi encontrado e roda o `migrate` |
 
-Os números seguem a ordem da edição. Na Omarchy, o módulo QEMU entra na lista
-e os números seguintes mudam.
+Os números seguem a ordem da edição. Na Omarchy, o módulo QEMU (`/qemu`)
+entra na lista e os números seguintes mudam. Sem sessão, a web abre em
+`/login`; antes de a conta existir, em `/setup`.
 
 ### Inventário e a ficha de um item
 
-O Inventário abre com uma faixa de resumo: quantos itens há em cada status.
+O Inventário abre na aba **Pacotes** (`/inventory`), com os pacotes de
+instalação em blocos: cada um mostra o ícone, a descrição, o estado e quantos
+itens já estão instalados, e o pacote com itens faltando ganha o bloco maior
+com a lista do que falta. Clicar num pacote abre o detalhe, no qual você tira
+um item com a chave dele e instala o resto pelo diálogo de operação, o mesmo
+de `bundle install`. O [capítulo 3](03-itens-e-versoes.md#pacotes-de-instalação)
+mostra os pacotes pelo terminal.
+
+As outras abas mostram a lista de ferramentas. **Todos** fica em
+`/inventory?status=all`, e as abas de situação usam o mesmo parâmetro. Os
+endereços com `?item=` e `?category=` também abrem a lista. A lista começa
+com uma faixa de resumo: quantos itens há em cada status.
 **O que cada status quer dizer** abre, na mesma faixa, a explicação de cada
 status com o que fazer. Abaixo, as abas filtram por situação e mostram
 quantos itens há em cada uma, e o cabeçalho da lista escolhe a categoria. Cada

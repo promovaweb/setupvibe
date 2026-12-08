@@ -87,6 +87,24 @@ Referência: [`auto`](../../platforms/macos/docs/cli.md#bin-auto),
 [`install`](../../platforms/macos/docs/cli.md#bin-install),
 [`check`](../../platforms/macos/docs/cli.md#bin-check).
 
+## Instalar um pacote e ler a ficha de um item
+
+Um pacote junta os itens de um assunto e instala só o que falta. `show`
+imprime a ficha de um item: o que ele faz, versões, caminho do binário, links
+e dependências.
+
+```bash
+setupvibe macos bundle list
+setupvibe macos bundle show python
+setupvibe macos bundle install python --exclude uv --dry-run
+setupvibe macos show jq
+```
+
+Referência: [`bundle list`](../../platforms/macos/docs/cli.md#bin-bundle-list),
+[`bundle show`](../../platforms/macos/docs/cli.md#bin-bundle-show),
+[`bundle install`](../../platforms/macos/docs/cli.md#bin-bundle-install),
+[`show`](../../platforms/macos/docs/cli.md#bin-show).
+
 ## Configurar o shell
 
 O `shell apply` grava o bloco do SetupVibe, os aliases, o preset do Starship e

@@ -89,6 +89,46 @@ Reference: [`auto`](../../../server/docs/en/cli.md#bin-auto),
 [`install`](../../../server/docs/en/cli.md#bin-install),
 [`check`](../../../server/docs/en/cli.md#bin-check).
 
+## Install a bundle and read an item card
+
+A bundle groups the items of one subject and installs only what is missing.
+`show` prints the card of one item: what it does, versions, binary path,
+links and dependencies.
+
+```bash
+setupvibe server bundle list
+setupvibe server bundle show python
+setupvibe server bundle install python --exclude uv --dry-run
+setupvibe server show jq
+```
+
+Reference: [`bundle list`](../../../server/docs/en/cli.md#bin-bundle-list),
+[`bundle show`](../../../server/docs/en/cli.md#bin-bundle-show),
+[`bundle install`](../../../server/docs/en/cli.md#bin-bundle-install),
+[`show`](../../../server/docs/en/cli.md#bin-show).
+
+## Manage Tailscale and open the web interface
+
+After the machine joins the tailnet, publish a local service with Serve, open
+it on the internet with Funnel (`--confirm-public`), change the node
+preferences and reconnect. The service gives the web interface, the API and
+the MCP over HTTP; the API screen (`/api-docs`) and `service openapi` show
+every route.
+
+```bash
+setupvibe server tailscale serve add --port 3000 --dry-run
+setupvibe server tailscale funnel on --listen 443 --confirm-public --dry-run
+setupvibe server tailscale set --accept-routes on --dry-run
+setupvibe server service install --dry-run
+setupvibe server service openapi > openapi.json
+```
+
+Reference: [`tailscale serve add`](../../../server/docs/en/cli.md#bin-tailscale-serve-add),
+[`tailscale funnel on`](../../../server/docs/en/cli.md#bin-tailscale-funnel-on),
+[`tailscale set`](../../../server/docs/en/cli.md#bin-tailscale-set),
+[`service install`](../../../server/docs/en/cli.md#bin-service-install),
+[`service openapi`](../../../server/docs/en/cli.md#bin-service-openapi).
+
 ## Configure the shell and the accounts
 
 Review and apply the shell blocks. List the accounts and review the plan to

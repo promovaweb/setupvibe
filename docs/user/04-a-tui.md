@@ -74,6 +74,7 @@ próximas execuções.
 | `←` `→` `↑` `↓` | move entre os cartões do Início |
 | `Enter` ou `espaço` | abre o cartão selecionado |
 | `E` | troca a edição salva |
+| `M` | abre a tela Migração, só enquanto há um SetupVibe 1 a migrar |
 | `Esc` ou `Backspace` | volta ao Início; no Início, sai |
 | `L` | troca o idioma |
 | `T` | troca o tema |
@@ -90,13 +91,22 @@ clicável: cada tecla exibida também funciona como botão.
 
 ## Inventário
 
-O módulo abre com as categorias à esquerda e as ferramentas à direita. Cada
+O módulo abre na visão **Pacotes**: um cartão por pacote de instalação, com
+o estado e um medidor dos itens já instalados. `Enter` abre o pacote com os
+itens na ordem, `espaço` tira ou devolve um item que falta e `i` instala o
+resto, com plano e confirmação. `v` troca para a visão de categorias e
+ferramentas.
+
+![Visão Pacotes do Inventário da edição Linux, com um cartão por pacote](../images/tui/linux-inventario-pacotes.png)
+
+Na visão de ferramentas, as categorias ficam à esquerda e as ferramentas à direita. Cada
 categoria mostra `instalados/total` e uma barra. Cada ferramenta mostra nome,
 status e versão, com a borda colorida quando o estado é instalado,
 desatualizado ou falhou.
 
 | Tecla | Ação |
 | --- | --- |
+| `v` | alterna entre a visão Pacotes e a de categorias e ferramentas |
 | `c` e `f` | levam o foco às categorias e às ferramentas |
 | `Tab` | alterna o foco entre os dois painéis |
 | `j` `k` ou `↓` `↑` | move no painel com foco; nas categorias, troca de categoria |
@@ -123,11 +133,12 @@ O painel de detalhes mostra só os botões das ações que o status do item
 permite e o botão **Enter Detalhes**, e os botões **Marcar visíveis** e **Filtro**, ao lado das contagens,
 fazem com o mouse o que `a` e `s` fazem. Pressionar `Enter` (ou clicar em **Enter
 Detalhes**) abre o detalhe completo do item ocupando a área da lista, com status
-e método explicados, versões fixada e instalada, site, outra cópia e os botões
-das ações permitidas; `Esc` ou `Backspace` voltam à lista com o mesmo item
-selecionado. Na interface web, a mesma informação tem tela própria em
-`/inventory/<id>`, aberta por **Ver detalhes** na linha ou por **Abrir tela do
-item** no detalhe lateral, com o plano em dry-run pedido sob demanda.
+e método explicados, versões fixada e instalada, a data de instalação
+(**Instalado em**), o **Binário**, o site, a **Documentação**, **Depende de**,
+**Usado por**, **Pacotes**, o **Comando** e os botões das ações permitidas;
+`Esc` ou `Backspace` voltam à lista com o mesmo item selecionado. No terminal,
+`show <item>` imprime a mesma ficha. Na interface web, ela abre num drawer por
+cima da lista, com o endereço `?item=<id>`.
 
 ![Inventário Linux filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/linux-inventario.png)
 
@@ -190,7 +201,14 @@ aparecer ali.
 ## Tailscale e Máquina
 
 O módulo Tailscale consulta o cliente local para mostrar esta máquina, os
-serviços publicados com `serve` e Funnel e os avisos de saúde. A lista da
+serviços publicados com `serve` e Funnel e os avisos de saúde. Na Remote, na
+Server, na Linux e na Omarchy, `Tab` troca entre seis visões (Esta máquina,
+Serviços, Funnel, Configurações, Máquinas e Diagnóstico), e cada uma tem as
+suas ações: `a` publica e `x` remove um serviço, `f` abre ou fecha um endereço
+na internet, `espaço` e `e` mudam uma configuração e `c`, `d` e `o` conectam,
+desconectam e saem da tailnet, sempre com plano e confirmação. O
+[capítulo 7](07-servidor-e-seguranca.md#gerenciar-o-tailscale-pelo-setupvibe)
+mostra os mesmos passos pelo CLI. A lista da
 tailnet identifica cada máquina pelo sistema e pelo IP, com o tipo de conexão
 (direta ou por relay) e o último contato.
 

@@ -103,6 +103,7 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 | --- | --- |
 | item | uma ferramenta da lista embutida, com id, versão, método e verificação |
 | Pacote | um grupo nomeado de itens que se instalam juntos, como `laravel` ou `ai`, mostrado na visão Pacotes do Inventário e em `bundle list` |
+| ficha do item | o que se sabe de um item num lugar só: descrição, status, versões, data de instalação, método, binário, links, dependências, pacotes e o comando; aparece em `show <item>`, na tela do item da TUI e no drawer da web (`?item=<id>`) |
 | seleção | o conjunto de itens escolhidos, gravado em `selection.json` |
 | perfil | um recorte nomeado da lista, como `essencial` e `remoto` |
 | versão fixada | a versão que o binário instala e confere, não a última do fornecedor |
@@ -135,6 +136,8 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 | Funnel | recurso do Tailscale que abre na internet um endereço HTTPS que o Serve já publica, nas portas 443, 8443 ou 10000; a tailnet precisa permitir; gerido em `tailscale funnel` e na visão Funnel |
 | Exit node | máquina da tailnet por onde sai o tráfego de internet de outra; oferecer ou usar um é uma mudança sensível de `tailscale set` |
 | **OpenAPI** | padrão aberto que descreve uma API HTTP em JSON: rotas, parâmetros, corpos, respostas e acesso; o serviço serve o seu em `/api/v1/openapi.json`, `service openapi` o imprime e a tela API da web (`/api-docs`) o explora com o Swagger UI |
+| Swagger UI | explorador das rotas da API que a tela API da web mostra; vem dentro do binário e chama as rotas com a sessão do navegador ou com a chave informada em Authorize |
+| visão | uma parte de um módulo da web com endereço próprio, aberta pelo submenu da barra lateral ou pelas abas; `[` e `]` passam para a anterior e a seguinte |
 | hash do MCP | parte final da URL `/mcp/<hash>` do MCP por HTTP; é a única credencial dessa conexão e gira com `service mcp-url --rotate` |
 
 ## Fechamento

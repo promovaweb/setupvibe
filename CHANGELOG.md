@@ -4,6 +4,19 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.75] - 2026-12-08
+
+### Alterado
+
+Conferência da documentação contra o produto real, depois das specs 0044 a 0052: 599 commands, 878 options, 47 rotas da API e 30 endereços da web nas sete edições. As quinze lacunas encontradas foram fechadas.
+
+- **Guia do usuário:** seção nova sobre gerenciar o Tailscale pelo SetupVibe (Serve, Funnel, configurações do nó e sessão), com a saída real dos planos. O capítulo da interface web passa a dizer que o Inventário abre em Pacotes, traz o endereço de cada módulo e inclui a tela API, a Migração, o QEMU e as telas de entrada. O capítulo da TUI cobre a visão Pacotes, a tecla `v`, a tecla `M`, a ficha do item e as seis visões do Tailscale.
+- **Glossário:** ficha do item, Swagger UI e visão.
+- **Guias por edição**, em português e inglês: pacotes e ficha (`bundle`, `show`) e, nas quatro edições com Tailscale gerenciado, Tailscale e interface web (`tailscale serve add`, `funnel on`, `set`, `service install`, `service openapi`).
+- **README:** pacotes, ficha do item, Tailscale, Migração, tema escuro, tela API e `service openapi`.
+- **Capturas da web:** Painel, Configurações e Inventário regerados com a navegação e o tema atuais, e duas capturas novas dos pacotes.
+- **Medidor:** um teste novo exige que cada página e visão da interface web apareça no guia.
+
 ## [v2.0.0-dev.74] - 2026-12-08
 
 ### Adicionado

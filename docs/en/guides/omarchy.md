@@ -93,6 +93,46 @@ Reference: [`auto`](../../../omarchy/docs/en/cli.md#bin-auto),
 [`install`](../../../omarchy/docs/en/cli.md#bin-install),
 [`check`](../../../omarchy/docs/en/cli.md#bin-check).
 
+## Install a bundle and read an item card
+
+A bundle groups the items of one subject and installs only what is missing.
+`show` prints the card of one item: what it does, versions, binary path,
+links and dependencies.
+
+```bash
+setupvibe omarchy bundle list
+setupvibe omarchy bundle show python
+setupvibe omarchy bundle install python --exclude uv --dry-run
+setupvibe omarchy show jq
+```
+
+Reference: [`bundle list`](../../../omarchy/docs/en/cli.md#bin-bundle-list),
+[`bundle show`](../../../omarchy/docs/en/cli.md#bin-bundle-show),
+[`bundle install`](../../../omarchy/docs/en/cli.md#bin-bundle-install),
+[`show`](../../../omarchy/docs/en/cli.md#bin-show).
+
+## Manage Tailscale and open the web interface
+
+After the machine joins the tailnet, publish a local service with Serve, open
+it on the internet with Funnel (`--confirm-public`), change the node
+preferences and reconnect. The service gives the web interface, the API and
+the MCP over HTTP; the API screen (`/api-docs`) and `service openapi` show
+every route.
+
+```bash
+setupvibe omarchy tailscale serve add --port 3000 --dry-run
+setupvibe omarchy tailscale funnel on --listen 443 --confirm-public --dry-run
+setupvibe omarchy tailscale set --accept-routes on --dry-run
+setupvibe omarchy service install --dry-run
+setupvibe omarchy service openapi > openapi.json
+```
+
+Reference: [`tailscale serve add`](../../../omarchy/docs/en/cli.md#bin-tailscale-serve-add),
+[`tailscale funnel on`](../../../omarchy/docs/en/cli.md#bin-tailscale-funnel-on),
+[`tailscale set`](../../../omarchy/docs/en/cli.md#bin-tailscale-set),
+[`service install`](../../../omarchy/docs/en/cli.md#bin-service-install),
+[`service openapi`](../../../omarchy/docs/en/cli.md#bin-service-openapi).
+
 ## Integrate the shell
 
 `shell apply` writes the SetupVibe block to `~/.bashrc`, with aliases and

@@ -173,6 +173,68 @@ setupvibe server ssh copy-id deploy@203.0.113.10
 
 ![Máquina local e dispositivo da tailnet com seus endereços Tailscale](../images/tui/server-tailscale.png)
 
+### Gerenciar o Tailscale pelo SetupVibe
+
+Na Remote, na Server, na Linux e na Omarchy, o grupo `tailscale` cuida da
+máquina na tailnet depois da entrada. Os mesmos commands rodam pela TUI (seis
+visões trocadas por `Tab`), pela web (submenu do Tailscale) e pelo MCP (tool
+`tailscale_manage`). Toda escrita aceita `--dry-run` e mostra o comando do
+Tailscale antes de rodar.
+
+Para publicar um serviço local só para a tailnet, use o Serve. O padrão é
+HTTPS na porta 443; `--http` usa HTTP e `--tcp` encaminha uma porta TCP
+inteira, com `--listen`:
+
+```bash
+setupvibe server tailscale serve list
+setupvibe server tailscale serve add --port 3000 --dry-run
+setupvibe server tailscale serve add --port 5432 --tcp --listen 5432
+setupvibe server tailscale serve remove --path /
+```
+
+O plano do primeiro `add` diz o endereço e o comando:
+
+```text
+Publish http://127.0.0.1:3000 at https://maquina-exemplo.tailnet-exemplo.ts.net inside the tailnet
+tailscale serve --bg --https=443 --set-path=/ http://127.0.0.1:3000
+```
+
+Para abrir um endereço HTTPS na internet, use o Funnel. Ele exige que a
+política da tailnet libere o atributo `funnel` e a confirmação
+`--confirm-public`, que nomeia a URL e a porta que ficam públicas. Sem o
+atributo, o command sai com o código 3 e diz a quem pedir:
+
+```bash
+setupvibe server tailscale funnel list
+setupvibe server tailscale funnel on --listen 443 --confirm-public
+setupvibe server tailscale funnel off --listen 443
+```
+
+As preferências do nó ficam em `tailscale prefs`, e `tailscale set` muda uma
+ou mais de uma vez. Ligar o exit node, desligar o Tailscale SSH e ligar o
+shields up pedem `--confirm-sensitive`:
+
+```bash
+setupvibe server tailscale prefs
+setupvibe server tailscale set --accept-routes on --auto-update on
+setupvibe server tailscale set --ssh off --confirm-sensitive --dry-run
+```
+
+`tailscale up` reconecta a máquina. `down` e `logout` derrubam o acesso pela
+tailnet, inclusive o SSH e a web abertos por ela, e por isso pedem
+`--confirm-disconnect`. Com `--after`, o command espera alguns segundos em
+segundo plano antes de rodar, para a resposta chegar antes da queda:
+
+```bash
+setupvibe server tailscale up
+setupvibe server tailscale down --confirm-disconnect --after 5
+setupvibe server tailscale logout --confirm-disconnect --dry-run
+```
+
+Se a mudança pede permissão do operador, rode uma vez
+`sudo tailscale set --operator=$USER`. As options completas estão na
+referência do CLI da edição (`setupvibe server --skill cli`).
+
 ## Conferir o servidor
 
 Depois da instalação, a conferência é a mesma da linux, com o binário da
