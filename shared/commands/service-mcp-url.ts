@@ -23,7 +23,7 @@ import { ExitCode } from "../core/app/exit-codes.ts";
 import { blocks, color, section, table } from "../core/cli/format.ts";
 import type { Command } from "../core/cli/registry.ts";
 import { openServiceDb, serviceDbPath } from "../service/db.ts";
-import { serviceAddress } from "../service/server.ts";
+import { effectiveServiceAddress } from "../service/server.ts";
 import { mcpUrlStatus, revokeMcpUrl, rotateMcpUrl, type McpUrlStatus } from "../service/mcp-http/token.ts";
 
 function permissionDenied(path: string): AppError {
@@ -48,11 +48,11 @@ function openWritable(path: string): Database {
   }
 }
 
-/** Address the URL starts with: a Tailscale interface first, then the first useful one, then the configured host. */
+/** Address the URL starts with, on the address in use (spec 0043): a Tailscale interface first, then the first useful one, then the host. */
 async function baseUrl(): Promise<string> {
   // Imported here: service.ts lists this command among its subcommands.
   const { serviceDeps, serviceUrls } = await import("./service.ts");
-  const address = serviceAddress();
+  const { address } = effectiveServiceAddress();
   const urls = serviceUrls(address, serviceDeps.interfaces());
   const chosen = urls.find((u) => u.tailscale) ?? urls[0];
   if (chosen) return chosen.url;

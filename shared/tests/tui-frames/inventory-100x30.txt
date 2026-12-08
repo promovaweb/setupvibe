@@ -12,7 +12,7 @@
  │ ▌ ───────────────────  █ │  │   󰄱  Composer                                     ○ available  ▀ │
  │ ▌   Network and … 0/8 █ │  │      PHP dependency manager, from the official insta…  2.11.2    │
  │ ▌ ───────────────────  █ │  │   󰄱  Laravel Installer                            ○ available    │
- │ ▌ 󰚩  AI agents   0/11  █ │  │      `laravel new` command.                            5.33.0    │
+ │ ▌ 󰚩  AI agents   0/11  █ │  │      laravel new command.                              5.33.0    │
  │ ▌ ───────────────────  █ │  │   󰄱  Ruby                                         ○ available    │
  │ ▌   Security      0/4   │  │      Ruby built by mise.                               3.4.13    │
  │ ▌ ───────────────────    │  │   󰄱  Bundler                                      ○ available    │

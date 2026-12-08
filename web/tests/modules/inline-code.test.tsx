@@ -1,0 +1,61 @@
+/**
+ * Spec 0043, FR-004: a description of the inventory with a command between
+ * backticks (the sshpass item says `setupvibe ssh copy-id`) shows the command
+ * in `<code>`, without the backticks, on the item screen and in the side
+ * detail, through the reusable InlineCode of INTERFACE.md.
+ */
+import { afterEach, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { fireEvent, mount, reset, within, world } from "../harness.tsx";
+import { inventory } from "./fixtures.ts";
+import { InlineCode } from "../../src/components/ui/inline-code.tsx";
+
+afterEach(reset);
+
+const PT = "Responde a senha do SSH para o `setupvibe ssh copy-id` com `--password-stdin`.";
+
+/** The inventory with sshpass in the DevOps category. */
+function withSshpass() {
+  const data = inventory();
+  data.categories[0]!.items.push({
+    id: "sshpass",
+    name: "sshpass",
+    description: { en: "Answers the SSH password for `setupvibe ssh copy-id` with `--password-stdin`.", "pt-BR": PT },
+    version: "1.10",
+    status: "available",
+    method: "native",
+  } as never);
+  return data;
+}
+
+/** The text and the code spans of an element. */
+const codes = (element: Element) => [...element.querySelectorAll("code")].map((code) => code.textContent);
+
+// SPECSFY: SPEC-0043 AC-010 US-002 FR-004 NFR-001
+test("AC-010: the item screen shows the command of the description in <code>, without backticks", async () => {
+  const ui = mount("/inventory/sshpass", world({ inventory: withSshpass() }));
+  const title = await ui.findByRole("heading", { level: 1, name: "sshpass" });
+  const header = title.closest("header")!;
+  const description = within(header as HTMLElement).getByText((_, element) => element?.tagName === "P" && element.textContent?.startsWith("Responde a senha do SSH") === true);
+  expect(description.textContent).toBe("Responde a senha do SSH para o setupvibe ssh copy-id com --password-stdin.");
+  expect(codes(description)).toEqual(["setupvibe ssh copy-id", "--password-stdin"]);
+  expect(header.textContent).not.toContain("`");
+});
+
+// SPECSFY: SPEC-0043 AC-011 US-002 FR-004
+test("AC-011: the side detail of the list renders the same code spans", async () => {
+  const ui = mount("/inventory?category=devops", world({ inventory: withSshpass() }));
+  const grid = within(await ui.findByRole("grid", { name: "Itens" }));
+  const row = grid.getAllByRole("row").find((r) => r.getAttribute("data-row") === "sshpass")!;
+  fireEvent.keyDown(row, { key: "Enter" });
+  const detail = await ui.findByRole("complementary", { name: "sshpass" });
+  expect(codes(detail)).toEqual(["setupvibe ssh copy-id", "--password-stdin"]);
+  expect(detail.textContent).not.toContain("`");
+});
+
+// SPECSFY: SPEC-0043 AC-012 US-002 FR-004 NFR-001
+test("AC-012: InlineCode leaves text without backticks alone and an unpaired backtick as text", () => {
+  expect(renderToStaticMarkup(<InlineCode text="Sem comando aqui." />)).toBe("Sem comando aqui.");
+  expect(renderToStaticMarkup(<InlineCode text="Use `a` e `b`." />)).toBe('Use <code class="font-mono text-[0.9375em] text-ink">a</code> e <code class="font-mono text-[0.9375em] text-ink">b</code>.');
+  expect(renderToStaticMarkup(<InlineCode text="Um ` solto." />)).toBe("Um ` solto.");
+});

@@ -30,7 +30,7 @@ import { detectSystem, type DetectedSystem } from "../../../system/detect.ts";
 import { aboutData } from "../../../core/cli/commands/about.ts";
 import { readSettings } from "../../../core/config/settings.ts";
 import { savedEdition } from "../../../commands/edition.ts";
-import { checkForUpdate, INSTALL_COMMAND, type UpdateStatus } from "../../../state/update.ts";
+import { checkForUpdate, INSTALL_COMMAND, updateChannel, type UpdateStatus } from "../../../state/update.ts";
 import { defaultProbe, installedState, restartFor, runningAsRoot, unitInstalled, type InstalledState, type VersionSource } from "../../installed.ts";
 import type { ApiRoute } from "../runtime.ts";
 
@@ -113,13 +113,13 @@ let probe: VersionSource | undefined;
 
 /** Reads the cached update state without the network (an expired cache counts as offline). */
 async function cachedUpdate(): Promise<UpdateStatus> {
-  return checkForUpdate(manifest.version, "stable", { fetcher: (() => Promise.reject(new Error("cache only"))) as unknown as typeof fetch });
+  return checkForUpdate(manifest.version, updateChannel(manifest.version), { fetcher: (() => Promise.reject(new Error("cache only"))) as unknown as typeof fetch });
 }
 
 /** Refreshes the update state through the network (2 s), as the TUI Home does; the running service calls it in the background. */
 export async function refreshUpdate(): Promise<void> {
   try {
-    update = await checkForUpdate(manifest.version, "stable");
+    update = await checkForUpdate(manifest.version, updateChannel(manifest.version));
   } catch {
     // The state stays as it was.
   }

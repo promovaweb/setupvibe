@@ -2676,7 +2676,7 @@ setupvibe server service uninstall --dry-run
 
 ### `service status`
 
-Show the unit, the address, the sources and the database of the service.
+Show the unit, the address, the sources and the database of the service. The address is the one of the running service (`addressSource: running`) or, with it stopped, the one of the `service.host` and `service.port` keys.
 
 ```bash
 setupvibe server service status
@@ -2694,7 +2694,7 @@ setupvibe server service status --json
 
 ### `service url`
 
-List the addresses of the service, marking Tailscale.
+List the addresses of the service, marking Tailscale, on the port the running service listens on.
 
 ```bash
 setupvibe server service url

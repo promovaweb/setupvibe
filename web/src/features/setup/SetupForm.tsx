@@ -19,6 +19,7 @@ import { settle } from "../auth/settle.ts";
 import { PinInput } from "../../components/auth/PinInput.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { Field, Input } from "../../components/ui/field.tsx";
+import { Code } from "../../components/ui/inline-code.tsx";
 import { SwitchRow } from "../../components/ui/switch.tsx";
 import { ApiError, api } from "../../lib/api.ts";
 import { cn } from "../../lib/cn.ts";
@@ -37,15 +38,8 @@ const EMPTY = { setupCode: "", pin: "", confirmation: "" };
 
 /** The command of the help line ("setupvibe service status") is set in the mono face, on the same single line (finish review of spec 0041). */
 function withCommand(text: string): ReactNode {
-  return text.split(/(setupvibe service status)/).map((part, index) =>
-    index % 2 ? (
-      <code key={index} className="font-mono text-[0.9375em] text-ink">
-        {part}
-      </code>
-    ) : (
-      part
-    ),
-  );
+  // The same treatment as the commands of the inventory descriptions (Code of inline-code.tsx, spec 0043).
+  return text.split(/(setupvibe service status)/).map((part, index) => (index % 2 ? <Code key={index}>{part}</Code> : part));
 }
 
 export function SetupForm({ onCreated, onTaken }: SetupFormProps) {

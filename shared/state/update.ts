@@ -8,7 +8,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { INSTALL_SH_URL, VERSION_MANIFEST_URL } from "../repo.ts";
-import { statePath, writeJsonAtomic } from "./store.ts";
+import { readState, statePath, writeJsonAtomic } from "./store.ts";
 
 export type Channel = "stable" | "beta";
 
@@ -140,4 +140,28 @@ export function parseVersionOutput(text: string): string | undefined {
     if (match) found = match[1];
   }
   return found;
+}
+
+
+/** `channel` of config.json, or null when it is missing or not a channel. */
+export function configuredChannel(): Channel | null {
+  try {
+    const value = readState<Record<string, unknown>>("config.json", {}, { readOnly: true }).channel;
+    return value === "stable" || value === "beta" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Channel the update notice reads (spec 0043, FR-005): the `channel` of
+ * config.json when set; otherwise `beta` for a pre-release build and
+ * `stable` for a release. `version.json` keeps `stable` at an old
+ * pre-release, so a dev build reading it would show a `latest` older than
+ * the version that runs. `upgrade` keeps its own default (`--channel`,
+ * then config.json, then stable).
+ */
+export function updateChannel(current: string, configured: Channel | string | null = configuredChannel()): Channel {
+  if (configured === "stable" || configured === "beta") return configured;
+  return current.replace(/^v/, "").includes("-") ? "beta" : "stable";
 }

@@ -8,7 +8,9 @@
  *   `daemon-reload` and `enable --now`; `--dry-run` shows the unit and the
  *   steps without changing anything.
  * - `service uninstall` stops and removes the unit and keeps `service.db`.
- * - `service status` reports the unit, the address, the last collection,
+ * - `service status` reports the unit, the address (the one the live
+ *   service listens on, from service.lock, or the settings one with
+ *   `addressSource: "settings"`, spec 0043), the last collection,
  *   each source, the database and, before the account exists, the setup
  *   code (spec 0030); `service url` lists one address per useful
  *   interface, marking Tailscale.
@@ -38,7 +40,7 @@ import type { Command, Context, OptionDefinition, Result } from "../core/cli/reg
 import { planNeedsSudo, realRunner, type Runner } from "../exec/runner.ts";
 import { DRY_RUN_OPTION, ensureSudo, executePlan, planText } from "./execute.ts";
 import { lastCollection, openServiceDb, serviceDbPath, serviceDbStats, storedSourceStates } from "../service/db.ts";
-import { serviceAddress, serviceLockOwner, startService, type ServiceAddress } from "../service/server.ts";
+import { effectiveServiceAddress, serviceAddress, serviceLockOwner, startService, type AddressSource, type ServiceAddress } from "../service/server.ts";
 import { hasSystemd, planInstall, planUninstall, SYSTEMD_RUNTIME_DIR, UNIT_DIR, UNIT_NAME, unitPath, unitState } from "../service/systemd.ts";
 import { SOURCES } from "../service/types.ts";
 import { getCredential, getPermissions, readLoginLock, readSetupState } from "../service/auth/store.ts";
@@ -141,6 +143,23 @@ export function serviceUrls(address: ServiceAddress, interfaces = serviceDeps.in
 function urlLines(urls: ServiceUrl[]): string {
   if (!urls.length) return color.dim("No network interface with an address; check ip addr.");
   return urls.map((u) => `${u.url}  ${color.dim(u.interface)}${u.tailscale ? `  ${color.ok("Tailscale")}` : ""}`).join("\n");
+}
+
+/** Said when the address comes from service.host and service.port (spec 0043). */
+const SETTINGS_NOTE = "From the settings (service.host, service.port): the service is not running.";
+/** A service started by an older version runs but did not record its address in service.lock. */
+const UNRECORDED_NOTE = "From the settings (service.host, service.port): the running service did not record its address; restart it to show the one in use.";
+
+/** The note under the URLs when they come from the settings: no service, or one that did not record its address. */
+function settingsNote(): string {
+  return serviceLockOwner() ? UNRECORDED_NOTE : SETTINGS_NOTE;
+}
+
+/** The address line of `service status`: the one in use, or the settings one, said as such (spec 0043, FR-001). */
+function addressLine(address: ServiceAddress, source: AddressSource): string {
+  const text = `${address.host}:${address.port}`;
+  if (source === "running") return `${text} ${color.dim("(in use)")}`;
+  return `${text} ${color.dim(serviceLockOwner() ? "(settings; restart the service to record the address in use)" : "(settings; the service is not running)")}`;
 }
 
 function requireSystemd(id: EditionId): void {
@@ -256,7 +275,7 @@ const statusCommand: Command = {
   examples: [`${manifest.bin} server service status`, `${manifest.bin} server service status --json`],
   run: async () => {
     const unit = await unitState(serviceDeps.runner ?? realRunner(), serviceDeps.unitDir, serviceDeps.systemdRoot);
-    const address = serviceAddress();
+    const { address, source: addressSource } = effectiveServiceAddress();
     const path = serviceDbPath();
     let stats = serviceDbStats(undefined, path);
     let last: number | undefined;
@@ -294,6 +313,7 @@ const statusCommand: Command = {
       unit,
       running: pid ? { pid } : null,
       address,
+      addressSource,
       lastCollectionAt: last ? new Date(last * 1000).toISOString() : null,
       schemaVersion: stats.schemaVersion,
       setupRequired: setup.setupRequired,
@@ -316,7 +336,7 @@ const statusCommand: Command = {
           table([
             ["Unit", unit.installed ? `${unit.path} (${unit.active ? color.ok("✓ active") : "inactive"}, ${unit.enabled ? "enabled" : "disabled"}${unit.pid ? `, PID ${unit.pid}` : ""})` : "not installed"],
             ["Process", pid ? `running (PID ${pid})` : "not running"],
-            ["Address", `${address.host}:${address.port}`],
+            ["Address", addressLine(address, addressSource)],
             ["Last collection", data.lastCollectionAt ?? "never"],
             ["Account", setup.setupRequired ? (data.setupCode ? `not created; setup code ${data.setupCode}` : "not created; start the service to get the setup code") : color.ok("created")],
             ["Entry", loginLock.locked ? color.warn(`locked until ${loginLock.until} (too many wrong PINs); unlock with ${manifest.bin} ${currentEditionId()} service reset-pin`) : color.ok("open")],
@@ -347,9 +367,9 @@ const urlCommand: Command = {
   exitCodes: [ExitCode.CONFIG],
   examples: [`${manifest.bin} server service url`, `${manifest.bin} server service url --json`],
   run: () => {
-    const address = serviceAddress();
+    const { address, source: addressSource } = effectiveServiceAddress();
     const urls = serviceUrls(address);
-    return { data: { address, urls }, text: () => urlLines(urls) };
+    return { data: { address, addressSource, urls }, text: () => (addressSource === "settings" ? blocks(urlLines(urls), color.dim(settingsNote())) : urlLines(urls)) };
   },
 };
 

@@ -15,7 +15,7 @@ import type { Inventory } from "../inventory.ts";
 import { detectSystem } from "../system/detect.ts";
 import { homedir } from "../system/home.ts";
 import { detectV1Here } from "../legacy/v1.ts";
-import { checkForUpdate } from "../state/update.ts";
+import { checkForUpdate, updateChannel } from "../state/update.ts";
 
 export const systemCommand: Command = {
   name: "system",
@@ -26,7 +26,7 @@ export const systemCommand: Command = {
   run: async (ctx) => {
     const inventory = edition().inventory as Inventory;
     const detected = detectSystem(inventory.systems);
-    const update = ctx.options["no-update-check"] ? undefined : await checkForUpdate(manifest.version, "stable");
+    const update = ctx.options["no-update-check"] ? undefined : await checkForUpdate(manifest.version, updateChannel(manifest.version));
     const v1 = detectV1Here(homedir());
     const data = { edition: manifest.edition, modules: edition().capabilities, ...detected, update, setupvibe1: v1 };
     const yes = (b: boolean) => (b ? "yes" : "no");

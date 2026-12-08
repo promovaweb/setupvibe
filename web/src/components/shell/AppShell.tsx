@@ -5,11 +5,14 @@
  * opens as a panel from the Menu button and closes when an item is chosen.
  * The shell owns the keyboard shortcuts of the TUI: digits open the numbered
  * modules, `?` opens the help, `Esc` closes the open dialog or returns to the
- * dashboard. The content is capped and centred, so at wide screens only the
+ * dashboard. The listener is registered once and reads the modules, the
+ * path and the navigation of the latest render through a ref, so a key
+ * pressed the moment a screen shows acts on that screen, not on the one of
+ * the render that registered the listener (spec 0043, FR-008). The content is capped and centred, so at wide screens only the
  * gutters grow. The update banner of spec 0038 sits at the top of the
  * content, inside `main`, so it never pushes the fixed sidebar.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useLocation } from "wouter";
 import { itemForPath, navItems } from "../../app/modules.ts";
@@ -33,10 +36,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const items = useMemo(() => navItems(modules, session?.dockerEnabled ?? false), [modules, session?.dockerEnabled]);
   const current = itemForPath(items, path);
 
-  useEffect(() => {
+  // Assigned in the render, before the DOM shows it: the listener never sees an older screen.
+  const latest = useRef({ items, path, navigate });
+  latest.current = { items, path, navigate };
+
+  // A layout effect: the listener exists from the commit of the first screen, before any passive effect.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const action = shortcutFor(event);
       if (!action) return;
+      const { items, path, navigate } = latest.current;
       if (action.type === "escape") {
         if (closeTopDialog()) return;
         if (path !== "/") navigate("/");
@@ -52,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [items, navigate, path]);
+  }, []);
 
   return (
     <div className="min-h-dvh">

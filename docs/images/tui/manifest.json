@@ -117,7 +117,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "3c7ee58009cb56ffb82e6e3ef624f3ea028a5c2224d1a7c1c433bbddd1050f59"
+    "hash": "20e7454f220170375cb7fd3e4c821d4f67593f7d10e879dac009d62272a452fd"
   },
   {
     "file": "en/linux-inventario-filtro.png",
@@ -127,7 +127,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "71f077b952179c4cc7fdecda8be7c5dcc84fb4a3ad91fa6c2b0bc1ecae3ad07e"
+    "hash": "0701cde8130a184142020a98be80b4c40586b1a233337d65cb537505d3d36800"
   },
   {
     "file": "en/linux-inventario.png",
@@ -137,7 +137,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "534099ac43da5ca22014ec710cad5529fed44b0b9b4a1a94b0ec10fa0b10791f"
+    "hash": "92de0b11f9a8a26a862500d3eb6ecb4883defb315558bbaf38166a1e07ec6cdc"
   },
   {
     "file": "en/linux-logs.png",
@@ -167,7 +167,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0ef86d7e5daf64abb08ec32825d7c128e5972757d33edc99fcbc742d37f9d0b6"
+    "hash": "aa6e896cc949a090ea9f981fa4f5cc6e3fa46f3471d7e730dac5deca6f6278dd"
   },
   {
     "file": "en/linux-progresso.png",
@@ -177,7 +177,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "ac3dd66f91d13a9f9e156b9752e6102031ef21d13376855b8c572ec1560be863"
+    "hash": "3d0f90c2d6384cd451e08291643bbc724b6738eab0d0547e6336db89f8b7add9"
   },
   {
     "file": "en/linux-resultado.png",
@@ -187,7 +187,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0b6a7e4d65ffa3e2f9787633dbd41cb839e99d33059f737c2f9d7a14216f4bac"
+    "hash": "d3deb306b6748ecd32c27cbf208a6396b0e3802b5a9e58666c945c91773a6974"
   },
   {
     "file": "en/linux-seguranca.png",
@@ -317,7 +317,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "df86c02f2db93586554c2c6399e83fd1ee988431b998ee018972faab3b8a61c1"
+    "hash": "29e8f583aac560ecd5c833e14dadf51226acbe9b4253595fd6bfb93ed15dae2b"
   },
   {
     "file": "en/macos-inventario-filtro.png",
@@ -327,7 +327,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0cbe4edca3c7dc04e55649b1e69581aac440260d2124a7109a98408297ea3c7e"
+    "hash": "ac5fdc2af6990f04d2d51ec477b15069d572f76c72c93a42374895621b7cfe43"
   },
   {
     "file": "en/macos-inventario.png",
@@ -337,7 +337,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "dbfbcc440c753bebcac95af0e492f625f9c6bdb6f5da8ecd4a2e29429c245e17"
+    "hash": "aa0810d1b6e62181008b278e60de7fc94b6e2f3b4178c46b93cd1c6516d67843"
   },
   {
     "file": "en/macos-logs.png",
@@ -367,7 +367,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "25aa333812cbef91794d120a16e9341be1fe6db2a46e9e277e216ab1f5c25a39"
+    "hash": "20347d3b57b1870a8032c171ecdec3c40f28ba038ef4dcb6b65275ec0e9c6918"
   },
   {
     "file": "en/macos-progresso.png",
@@ -377,7 +377,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "3706522f1344ab1c6cadd66f250d1055698027b6973844b1e4509572b679d4ab"
+    "hash": "346a3ebe28d1565b0e26723108585914ecbddbb6c182d855e6bd7e8b8257e2b8"
   },
   {
     "file": "en/macos-resultado.png",
@@ -387,7 +387,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8ee3d1e4fb5406d229f57a5511a38d67889d932e235ca3f8c657c62171524233"
+    "hash": "0702f5304b59aa674561b52459e1487f2a5c55f08decc06c8984ef68203a9259"
   },
   {
     "file": "en/macos-shell.png",
@@ -537,7 +537,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "dd229d46bc7b224a6eeadc0052caefda88c5d54db8c0dc57c8c201ab2302583a"
+    "hash": "5611c6af8a563ba86e02b3c6660c1025108648bfae125581181e229a80651ade"
   },
   {
     "file": "en/omarchy-inventario-filtro.png",
@@ -867,7 +867,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "4ddc4b10aad9615f5707dee5508f8e577108aba773da391c0bb92f6a1b6f1f5e"
+    "hash": "1dca16f9fde7c68b9545ea405973c5f4cec4b51f2abb27f14dc056aae76edbaf"
   },
   {
     "file": "en/remote-inventario-filtro.png",
@@ -877,7 +877,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "5ad48591e1d198682cd9e856fba071dbcc4ff241d649b4b327b90f6ae37ccc87"
+    "hash": "77016c54cb823b2d0ce03d7b4590e4132188beb22d3f846d3f0bb03952419d01"
   },
   {
     "file": "en/remote-inventario.png",
@@ -887,7 +887,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "290b35012aded316ca3813fd4a9688bcf4ac736ebe1297c168d7a3b099c8d88d"
+    "hash": "776a9e1d8d0b65d10f4a033bbb759456091c5cb85e3ff60874650d644367c16f"
   },
   {
     "file": "en/remote-logs.png",
@@ -917,7 +917,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "de153584ba9c5d43255243167cc6b8e4b220100ea71b70e7e5dfa72c993d225f"
+    "hash": "d7e248df5c8dd105fbb85d7c981be2a1dfc02c5e06b62fd4ac2bc272c7ab0eab"
   },
   {
     "file": "en/remote-progresso.png",
@@ -927,7 +927,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "c32f81c11d11d5fa2fb172517b2f0de17f9123cc3b6e0fca22ccfd4d0a0d1ebd"
+    "hash": "69d359e5bc875867e82a5e290e484f47c5656a9768dd7dbcc0c6269e3e191e51"
   },
   {
     "file": "en/remote-resultado.png",
@@ -937,7 +937,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "831cbdb8bdf101783ea405c0de68b04646b0a7cd72453db1c66ff380515d4e63"
+    "hash": "c161e545f85c5bf81cf7ce64a0437bb9b71078ae3ede40fe6adf3fa3e8152f2f"
   },
   {
     "file": "en/remote-shell.png",
@@ -1087,7 +1087,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "49de446c8737d0239ae96880527d637f9fac00b9cb4788347f470aedb8243a52"
+    "hash": "e3f46d3a57db5b7591035aa10623ee0d9f900c0727d31f3b5584485e3c83ad94"
   },
   {
     "file": "en/server-inventario-filtro.png",
@@ -1777,7 +1777,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "e136b2b51c01d112aff7a879bf682f0f2043bfa45c564f069aeaf89e081b2c9d"
+    "hash": "eea7bb96559af45ebe344c32899adc232dee1fe8e584d21d00ef251910249187"
   },
   {
     "file": "linux-inventario-filtro.png",
@@ -1787,7 +1787,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f123c17f779584738a07476cb3f525732d60b8b7bd5b1279de4ae62a673f58d5"
+    "hash": "f6a9469f2f194531ed9ef57a996dbc71da8a3f33c25d235395bcae7ed009f161"
   },
   {
     "file": "linux-inventario.png",
@@ -1797,7 +1797,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "2c4793fb3eba840ed38254d8148bbaeb9c5537d527984070d0af54d4640ffc51"
+    "hash": "ec4550f12e02c42e08e7994c7bffe78c8182316193c57f79206e4db82d68b3cb"
   },
   {
     "file": "linux-logs.png",
@@ -1827,7 +1827,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "782665ab623853f262b8890a1cfd7f2cbfcbffc8a37b341fe9183b3fcd07a30f"
+    "hash": "7649ab978f06ebef24ae695bda37a2f6e01790a6f69da8ec5052dea2b4c6901e"
   },
   {
     "file": "linux-progresso.png",
@@ -1837,7 +1837,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "5c438d04bb5b9879cda9e6b32a604393f3fb47ff69696282c1a957f73e236507"
+    "hash": "8437a02f06171be07f2584adfa18c6cca04211c479ef8e904731e506207ef04e"
   },
   {
     "file": "linux-resultado.png",
@@ -1847,7 +1847,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "cfee7d79fbaa5adc929400f76c17b8fcac7b8b0636f889aa18bfe52cf59ccfb9"
+    "hash": "8b0f716a628a141ed42d1d1a5b71daa582441bcd17dae2aee4087685c02a5420"
   },
   {
     "file": "linux-seguranca.png",
@@ -1977,7 +1977,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "04ff0a5eadda4c979890a72eb29f1c249e7d52bf0fcc983685b38f5a1a866fcb"
+    "hash": "ab5b0e380a51b4067aa02bc0c755c0129556ade1562f6f0e030a94fe5d2d3f16"
   },
   {
     "file": "macos-inventario-filtro.png",
@@ -1987,7 +1987,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "de50956a1448b8bcdec503dba4faea0d34f556dde9c33880a40b55f17b096ec8"
+    "hash": "00a0ba7b9382f8f759a283618b38b0092b0489fe2c1d116d7cb67ec11f58a798"
   },
   {
     "file": "macos-inventario.png",
@@ -1997,7 +1997,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "783ad42c7a3260c58b891d52ef2cc6b727bb8b8d01e496ac215b675e7c0e2c5f"
+    "hash": "d90103348a9bae896e783cf10e36e038d15eccbae6cfc3a564c14cfe7983c0ae"
   },
   {
     "file": "macos-logs.png",
@@ -2027,7 +2027,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "93aa00ac5f9cfbe6df23a344242d16fa96119036320f8de70a89dcd470391357"
+    "hash": "2b92fecb07fba8f70fc7a55ff811134b96f58ea63470d6bc0df97c180445475e"
   },
   {
     "file": "macos-progresso.png",
@@ -2037,7 +2037,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0b7a298340f98e98716c43a4e0cabe62ace7447ae0ac6eb922cef0055ac3b3cb"
+    "hash": "43399fd03ec52181072cb8d5313f82f5e25d5536d637145346250c7689ed0359"
   },
   {
     "file": "macos-resultado.png",
@@ -2047,7 +2047,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "3d9978799e2072c017f29610faf0b3b95b6cd2d007db3365b857727786c6ed44"
+    "hash": "bf1a9f67423623f25677a2e5dcebb95ada7d59b7760de8503440c62e03906154"
   },
   {
     "file": "macos-shell.png",
@@ -2197,7 +2197,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "59ed7e87bf77edfacbbb1d62ef4d7849976c93d70ff92f98527a9d44cf00118a"
+    "hash": "6eb07695084d5513e4ba2671363f51b68cb6e4bfa9c54271b262f35687185d90"
   },
   {
     "file": "omarchy-inventario-filtro.png",
@@ -2527,7 +2527,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "4e9a69cb734d1c189fbea5783764e6e257b31e4052bca5c05f06aca417aada7c"
+    "hash": "630afcf5798908a7d426a7be2b9036638f65c39158d1f0ca6c4b602512d14e81"
   },
   {
     "file": "remote-inventario-filtro.png",
@@ -2537,7 +2537,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "37bb0f43675eded4885fd320a4614487c6c9eb3272277bdd02ef31a7b3581c54"
+    "hash": "14bec9d7e8a7461c82cb5bda3a907cdde0498f1bffd424a8d45366cca1671fb1"
   },
   {
     "file": "remote-inventario.png",
@@ -2547,7 +2547,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "9fb5123b767bbb1acec2c073deb1da341931025eae2e07b678329fe90d9d6293"
+    "hash": "4897ecf191b6241ba913e682a59f4c36cfdd82de4a2441ff7db79cf084cff4bb"
   },
   {
     "file": "remote-logs.png",
@@ -2577,7 +2577,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a437e7b2127980ac5e9a558645df7eb822e32b3dcde545737ad3b972d9cef049"
+    "hash": "4e79c5e155a9caad338ede2d765a2c1fb48f23191a89e5b1a273ea79f3cb7808"
   },
   {
     "file": "remote-progresso.png",
@@ -2587,7 +2587,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "dbe1a5231de90c2514fc7c61db4bdfbe9d90bc1a0fb7175f26e1f8f3e81c3522"
+    "hash": "49ec2cfdebb50c9dcc10e6cdf7aa7f72c69030b6e00557c0bc51ba3e11fdb28a"
   },
   {
     "file": "remote-resultado.png",
@@ -2597,7 +2597,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "1091ee3d6327c3e323fa615bebde5f0a0a8662c43337de9771c6f545dd9d5a59"
+    "hash": "f2fbafcde7a8577aa7814e7d9d24be7ec9477b7fae1f255e6cacc31281cc824b"
   },
   {
     "file": "remote-shell.png",
@@ -2747,7 +2747,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b71ac535cfeec5397ac32103ddee0363203243f0bbf869cd3a0c8ce47e0b2b2b"
+    "hash": "7a6ccfcc0b4d325f9cfcd1466d5626a3bc32c8ee5f20ebd08ba4bda1a1ec12f0"
   },
   {
     "file": "server-inventario-filtro.png",

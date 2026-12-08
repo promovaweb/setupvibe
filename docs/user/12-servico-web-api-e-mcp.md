@@ -115,7 +115,7 @@ Service
 
   Unit             not installed
   Process          running (PID 3506605)
-  Address          0.0.0.0:7373
+  Address          0.0.0.0:7373 (in use)
   Last collection  2026-12-07T19:10:00.000Z
   Account          not created; setup code <código>
   Entry            open
@@ -160,9 +160,16 @@ http://<ip-da-rede-local>:7641  ens18
 http://<ip-do-tailscale>:7641  tailscale0  Tailscale
 ```
 
-`status` e `url` leem o endereço das chaves `service.host` e `service.port`,
-não das options de um `service run` em andamento. No ensaio, a porta só
-apareceu como 7641 depois de `setupvibe linux config set service.port 7641`.
+`status`, `url` e `mcp-url --rotate` mostram o endereço em que o serviço em
+execução escuta, inclusive quando ele subiu com `--host` ou `--port`: o
+serviço grava host e porta em `service.lock`, depois do PID. No ensaio, a
+porta 7641 do `service run --port 7641` aparece sem mudar nenhuma chave, e a
+linha `Address` termina com `(in use)`. Com o serviço parado, os três leem as
+chaves `service.host` e `service.port`; a linha vira
+`(settings; the service is not running)` e o `url` avisa
+`From the settings (service.host, service.port): the service is not running.`
+O JSON traz `addressSource`, `running` ou `settings`. Na TUI, a tela Serviço
+mostra a mesma nota abaixo dos endereços.
 
 ### Remover a unit
 
@@ -318,6 +325,12 @@ criptografia pela rede. A senha nunca fica gravada.
 Quando o binário em disco fica mais novo que o serviço em execução, a web
 mostra o aviso de reinício com o comando para reiniciar.
 
+O aviso de versão nova (`system.update.latest`, na web, na Home da TUI e em
+`setupvibe linux system`) consulta o canal de `config set channel`. Sem canal
+gravado, uma versão de pré-lançamento, como `2.0.0-dev.64`, consulta o canal
+`beta`, e uma versão final consulta o `stable`, para não oferecer uma versão
+mais velha que a instalada.
+
 ### Configurações
 
 **Configurações** reúne o que a TUI mostra no módulo Serviço: PIN, acessos,
@@ -414,7 +427,7 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `POST /api/v1/settings/mcp-url` | sessão | gera a URL do MCP e a devolve só nesta resposta (201) |
 | `DELETE /api/v1/settings/mcp-url` | sessão | revoga a URL do MCP (204) |
 | `GET /api/v1/system` | sessão ou chave | versão, edição, sistema, kernel, arquitetura, uptime e aviso de versão |
-| `GET /api/v1/modules` | sessão ou chave | os módulos da TUI da edição, em ordem, cada um com a rota de leitura |
+| `GET /api/v1/modules` | sessão ou chave | os módulos da TUI da edição, em ordem, cada um com a rota de leitura e `access`: `session-or-key` quando a chave lê a rota, `session` quando só a sessão da web lê (o módulo Serviço) |
 | `GET /api/v1/overview` | sessão ou chave | o resumo de cada módulo e o próximo passo, como no Início da TUI |
 | `GET /api/v1/inventory` | sessão ou chave | categorias e itens com status e versões |
 | `GET /api/v1/doctor` | sessão ou chave | os achados do Doctor |
@@ -739,7 +752,7 @@ O serviço nunca apaga o banco. Para zerar o histórico, pare o serviço e apagu
 | o módulo Docker aparece desabilitado | o acesso ao Docker está desligado | `service settings --docker on`; confira `Docker socket` |
 | `Docker socket` não abre | o usuário do serviço não está no grupo `docker` | `sudo usermod -aG docker <usuário>` e reinicie o serviço |
 | o cliente MCP recebe 404 | a URL foi girada ou revogada | gere outra com `service mcp-url --rotate` |
-| `service url` mostra a porta errada | o serviço subiu com `--port`, e `url` lê as chaves | grave `service.port` com `config set` |
+| `service url` mostra a porta das chaves, não a do `--port` | o serviço está parado e a linha final diz `From the settings` | suba o serviço ou grave `service.port` com `config set` |
 | o gráfico de histórico está vazio | o serviço acabou de subir | a primeira leitura chega em até 1 minuto |
 
 ## Próximo passo

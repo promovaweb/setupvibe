@@ -2676,7 +2676,7 @@ setupvibe server service uninstall --dry-run
 
 ### `service status`
 
-Veja a unit, o endereço, as fontes e o banco do serviço.
+Veja a unit, o endereço, as fontes e o banco do serviço. O endereço é o do serviço em execução (`addressSource: running`) ou, com ele parado, o das chaves `service.host` e `service.port`.
 
 ```bash
 setupvibe server service status
@@ -2694,7 +2694,7 @@ setupvibe server service status --json
 
 ### `service url`
 
-Liste os endereços do serviço, marcando o Tailscale.
+Liste os endereços do serviço, marcando o Tailscale, na porta em que o serviço em execução escuta.
 
 ```bash
 setupvibe server service url

@@ -16,7 +16,7 @@
  * list of distributions or virtual machines answers.
  */
 import { BoxRenderable, StyledText, TextRenderable, bold, fg, t } from "@opentui/core";
-import { checkForUpdate, type UpdateStatus } from "../state/update.ts";
+import { checkForUpdate, updateChannel, type UpdateStatus } from "../state/update.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { edition } from "../core/app/edition.ts";
 import { panel } from "../core/tui/components.ts";
@@ -378,7 +378,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
       }
 
       // Update status for the About card: cache first, a short network check otherwise.
-      void checkForUpdate(manifest.version, "stable").then((u) => {
+      void checkForUpdate(manifest.version, updateChannel(manifest.version)).then((u) => {
         if (!isCurrent()) return;
         update = u;
         paint();

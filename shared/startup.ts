@@ -8,7 +8,7 @@ import type { Inventory } from "./inventory.ts";
 import { isRoot } from "./exec/runner.ts";
 import { detectSystem } from "./system/detect.ts";
 import { readState, statePath, STATE_FILES } from "./state/store.ts";
-import { checkForUpdate, type Channel } from "./state/update.ts";
+import { checkForUpdate, updateChannel } from "./state/update.ts";
 import { stateProblems } from "./state/schemas.ts";
 
 /** First word of argv that is not an option. */
@@ -85,8 +85,7 @@ export async function startup(argv: string[], id: EditionId, options: { chooseEd
 
   if (wantsUpdateNotice(argv, Boolean(process.stderr.isTTY))) {
     try {
-      const channel = ((readState<Record<string, unknown>>("config.json", {}).channel as Channel | undefined) ?? "stable") as Channel;
-      const status = await checkForUpdate(manifest.version, channel, { timeoutMs: 1500 });
+      const status = await checkForUpdate(manifest.version, updateChannel(manifest.version), { timeoutMs: 1500 });
       if (status.updateRequired) process.stderr.write(`! ${manifest.bin} ${status.latest} is required (minimum ${status.minimum}). Run: ${manifest.bin} ${id} upgrade\n`);
       else if (status.updateAvailable) process.stderr.write(`↑ ${manifest.bin} ${status.latest} is available. Run: ${manifest.bin} ${id} upgrade\n`);
     } catch {

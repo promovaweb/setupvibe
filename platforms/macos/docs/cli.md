@@ -286,7 +286,7 @@ Em qualquer command, `SUCCESS` (0) indica conclusão, `GENERIC_ERROR` (1) uma fa
 
 #### Limites
 
-A consulta tem timeout curto e nunca interrompe o command. Sem rede, `source` fica `offline` e `latest` some.
+A consulta tem timeout curto e nunca interrompe o command. Sem rede, `source` fica `offline` e `latest` some. A consulta usa o canal de `config set channel`; sem canal gravado, `beta` numa versão de pré-lançamento e `stable` numa versão final (spec 0043).
 
 #### Exemplos
 

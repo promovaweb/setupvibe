@@ -360,7 +360,7 @@ None beyond reading the Windows registry (`ProductType`).
 
 #### Limits
 
-Without network, `update.latest` is empty and the command exits with 0.
+Without network, `update.latest` is empty and the command exits with 0. The check uses the channel of `config set channel`; with no channel saved, `beta` on a pre-release version and `stable` on a final version (spec 0043).
 
 #### Examples
 

@@ -35,7 +35,7 @@ import { machineFindings } from "../commands/maintenance.ts";
 import { hasText, tr, tuiLanguage, type TextKey, findingFix, findingText } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import { accountPanel } from "./accounts.ts";
-import { meter, tint } from "./style.ts";
+import { codeChunks, meter, tint } from "./style.ts";
 import {
   currentGroups,
   fit,
@@ -182,6 +182,11 @@ function statusTag(theme: Theme, status: string, width: number) {
   return fg(status === "other" || status === "init" || status === "system" || status === "gui" || status === "unavailable" ? theme.textDim : color)(`${text} `.padStart(width));
 }
 
+/** StyledText from styled parts and chunk lists, in order (a description with code spans inside a template). */
+function joinStyled(...parts: Array<StyledText | ReturnType<typeof codeChunks>>): StyledText {
+  return new StyledText(parts.flatMap((part) => (part instanceof StyledText ? part.chunks : part)));
+}
+
 /**
  * An item as a two-line block. Line one: a left edge in the status color
  * (installed, outdated, failed), the check box and the name in bold, with the
@@ -200,8 +205,11 @@ function itemBlock(theme: Theme, r: InventoryRow, marked: boolean, selected: boo
   // Ends one cell before the edge, like the status tag above it.
   const descWidth = Math.max(10, width - version.length - 8);
   const versionColor = r.status === "outdated" ? theme.warn : r.status === "unavailable" ? theme.textDim : theme.accentSecondary;
-  return t`${edge} ${box}  ${bold(fg(nameColor)(fit(r.item.name, nameWidth)))}${statusTag(theme, r.status, tagWidth)}
-${edge}    ${fg(c.dim === theme.text ? theme.text : theme.textDim)(fit(r.item.description[tuiLanguage()], descWidth))}  ${fg(versionColor)(version.padStart(1))} `;
+  // The description shows its commands without backticks, in the accent (spec 0043, FR-004).
+  const head = t`${edge} ${box}  ${bold(fg(nameColor)(fit(r.item.name, nameWidth)))}${statusTag(theme, r.status, tagWidth)}
+${edge}    `;
+  const description = codeChunks(r.item.description[tuiLanguage()], c.dim === theme.text ? theme.text : theme.textDim, theme.accent, descWidth);
+  return new StyledText([...head.chunks, ...description, ...t`  ${fg(versionColor)(version.padStart(1))} `.chunks]);
 }
 
 /** Counts of the shown category, plus the marks and what i/r do with them. */
@@ -598,15 +606,15 @@ export const inventoryScreen: Screen = (() => {
           const k = (key: TextKey) => dim(fit(tr(key), 14));
           const how = methodSentence(open.method);
           const note = open.status === "gui" ? `\n${open.item.id === "nerd-fonts" ? tr("inv.fontsNote") : tr("inv.guiNote")}` : "";
-          itemText.content = t`${bold(fg(theme.textStrong)(open.item.name))}   ${dim(open.item.id)}
+          itemText.content = joinStyled(t`${bold(fg(theme.textStrong)(open.item.name))}   ${dim(open.item.id)}
 
-${fg(theme.text)(open.item.description[tuiLanguage()])}${note}
+`, codeChunks(open.item.description[tuiLanguage()], theme.text, theme.accent), t`${note}
 
 ${fg(statusColor(theme, open.status))(`${STATUS_GLYPH[open.status] ?? ""} ${statusText(open.status)}`)}${fg(theme.textDim)(`: ${tr(`legend.${open.status}` as TextKey)}`)}
 
 ${k("inv.pinned")}${fg(theme.text)(`${open.item.version} (${open.item.versionPolicy})`)}
 ${k("inv.installedVersion")}${fg(open.installed ? theme.ok : theme.textDim)(open.installed ?? "-")}
-${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${" ".repeat(14)}${how}`) : ""}${open.item.homepage ? "\n" : ""}${open.item.homepage ? k("inv.site") : ""}${open.item.homepage ? fg(theme.accentSecondary)(open.item.homepage) : ""}${open.elsewhere ? "\n" : ""}${open.elsewhere ? k("inv.elsewhere") : ""}${open.elsewhere ? fg(theme.warn)(open.elsewhere) : ""}`;
+${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${" ".repeat(14)}${how}`) : ""}${open.item.homepage ? "\n" : ""}${open.item.homepage ? k("inv.site") : ""}${open.item.homepage ? fg(theme.accentSecondary)(open.item.homepage) : ""}${open.elsewhere ? "\n" : ""}${open.elsewhere ? k("inv.elsewhere") : ""}${open.elsewhere ? fg(theme.warn)(open.elsewhere) : ""}`);
           setItemActions(actionsFor(open.status));
         }
         if (legend) {
@@ -673,8 +681,8 @@ ${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${"
           detailTitle.content = t`${fg(theme.textStrong)(r.item.name)}   ${dim(r.item.id)}`;
           const note = r.status === "gui" ? `\n\n${r.item.id === "nerd-fonts" ? tr("inv.fontsNote") : tr("inv.guiNote")}` : "";
           const how = methodSentence(r.method);
-          detailText.content = t`${fg(theme.text)(r.item.description[tuiLanguage()])}${note}
-${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText(r.status)}`)}${fg(theme.textDim)(`: ${tr(`legend.${r.status}` as TextKey)}`)}${how ? fg(theme.textDim)(`\n${tr("inv.method")} ${r.method}: ${how}`) : ""}`;
+          detailText.content = joinStyled(codeChunks(r.item.description[tuiLanguage()], theme.text, theme.accent), t`${note}
+${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText(r.status)}`)}${fg(theme.textDim)(`: ${tr(`legend.${r.status}` as TextKey)}`)}${how ? fg(theme.textDim)(`\n${tr("inv.method")} ${r.method}: ${how}`) : ""}`);
           const k = (key: TextKey) => dim(fit(tr(key), 12));
           detailFacts.content = t`${k("inv.pinned")}${fg(theme.text)(`${r.item.version} (${r.item.versionPolicy})`)}\n${k("inv.installedVersion")}${fg(r.installed ? theme.ok : theme.textDim)(r.installed ?? "-")}\n${k("inv.method")}${fg(theme.text)(r.method)}\n${k("inv.status")}${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText(r.status)}`)}\n${r.elsewhere ? k("inv.elsewhere") : k("inv.site")}${fg(r.elsewhere ? theme.warn : theme.accentSecondary)(r.elsewhere ?? r.item.homepage)}`;
         } else {

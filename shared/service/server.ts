@@ -16,6 +16,11 @@
  * `installAuth` (spec 0030) adds the setup, session and settings routes,
  * the guard and the setup code before the server opens the port. Unless
  * `mcp: false`, `installMcpHttp` (spec 0032) adds `/mcp/:hash`.
+ *
+ * Once the port is open, the host and the port it listens on go into
+ * `service.lock` after the PID (spec 0043, FR-001), so `service status`,
+ * `service url` and `service mcp-url` show the address in use, which a
+ * `--host` or `--port` may have changed, through `effectiveServiceAddress()`.
  */
 import type { Database } from "bun:sqlite";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -84,13 +89,55 @@ export function serviceLockPath(): string {
   return statePath("service.lock");
 }
 
-/** PID of the live process holding `service.lock`, or undefined. */
-export function serviceLockOwner(): number | undefined {
+/**
+ * `service.lock` holds the PID of the service on the first line and, once
+ * the server listens, the host and the port on the next two (spec 0043,
+ * FR-001). An older reader takes the PID with parseInt and ignores the rest.
+ */
+function readLock(): { pid: number; host?: string; port?: number } | undefined {
   try {
-    const pid = Number.parseInt(readFileSync(serviceLockPath(), "utf8"), 10);
-    return pid && processAlive(pid) ? pid : undefined;
+    const [pidLine, host, portLine] = readFileSync(serviceLockPath(), "utf8").split("\n").map((line) => line.trim());
+    const pid = Number.parseInt(pidLine ?? "", 10);
+    if (!pid || !processAlive(pid)) return undefined;
+    const port = Number(portLine);
+    return host && Number.isInteger(port) && port > 0 && port < 65536 ? { pid, host, port } : { pid };
   } catch {
     return undefined;
+  }
+}
+
+/** PID of the live process holding `service.lock`, or undefined. */
+export function serviceLockOwner(): number | undefined {
+  return readLock()?.pid;
+}
+
+/** Address the live service listens on, read from `service.lock`; undefined when no service runs or it has not bound yet. */
+export function runningServiceAddress(): (ServiceAddress & { pid: number }) | undefined {
+  const lock = readLock();
+  return lock?.host && lock.port ? { pid: lock.pid, host: lock.host, port: lock.port } : undefined;
+}
+
+/** Where a shown address comes from: the live service, or the settings when none runs. */
+export type AddressSource = "running" | "settings";
+
+/**
+ * Address to show and to build URLs on (spec 0043, FR-001): the one the live
+ * service listens on, which a --host or --port of `service run` may have
+ * changed, or `serviceAddress()` from the settings when no service runs.
+ */
+export function effectiveServiceAddress(): { address: ServiceAddress; source: AddressSource } {
+  const running = runningServiceAddress();
+  return running ? { address: { host: running.host, port: running.port }, source: "running" } : { address: serviceAddress(), source: "settings" };
+}
+
+/** Records the bound address in `service.lock`, after the PID; only the owner writes. */
+function recordLockAddress(host: string, port: number, pid = process.pid): void {
+  try {
+    const path = serviceLockPath();
+    if (readFileSync(path, "utf8").split("\n")[0]?.trim() !== String(pid)) return;
+    writeFileSync(path, `${pid}\n${host}\n${port}\n`, { mode: 0o600 });
+  } catch {
+    // The address is a convenience for the other commands; the service runs without it.
   }
 }
 
@@ -108,7 +155,7 @@ export function acquireServiceLock(pid = process.pid): () => void {
   writeFileSync(path, String(pid), { mode: 0o600 });
   return () => {
     try {
-      if (existsSync(path) && readFileSync(path, "utf8").trim() === String(pid)) rmSync(path);
+      if (existsSync(path) && readFileSync(path, "utf8").split("\n")[0]?.trim() === String(pid)) rmSync(path);
     } catch {
       // Already gone.
     }
@@ -238,6 +285,7 @@ export async function startService(options: ServiceOptions = {}): Promise<Servic
       : new Collector({ db, log, ...(directories ? { directories: () => directories } : {}), ...options.collector });
     collector?.start();
     api?.start();
+    recordLockAddress(host, server.port ?? port);
     ready = true;
     log.write({ event: "start", message: `Service listening on ${host}:${server.port}.` });
 

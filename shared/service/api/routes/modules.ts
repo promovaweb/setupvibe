@@ -3,7 +3,10 @@
  *
  * `GET /api/v1/modules` lists the modules of the running edition (the ids
  * of `screenIds`, the same list `availableScreens()` maps), in the order of the TUI, each with the route that reads
- * it. Each module route uses the same functions as the TUI module:
+ * it and who can read that route (spec 0043, FR-006): `access` is
+ * `session-or-key` when the API key reads it and `session` when only the
+ * session of the web does, as for the Service module, read by
+ * `/api/v1/settings`. Every module stays listed (spec 0031, AC-025). Each module route uses the same functions as the TUI module:
  * Inventory (`inventoryModel` over the selection), User (Linux accounts and
  * the checklist), Doctor (`doctorFindings`), Logs (`logFiles`, `logEvents`,
  * with `run` limited to the names `logFiles()` returns), Tailscale
@@ -76,10 +79,17 @@ export const MODULE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   wsl: "/api/v1/wsl",
 });
 
+/** Who can read the route of a module: the API key too, or only the session of the web. */
+export type ModuleAccess = "session-or-key" | "session";
+
+/** Modules whose read route accepts only the session: the account settings of spec 0030 never take the API key. */
+const SESSION_ONLY: ReadonlySet<string> = new Set(["service"]);
+
 export interface ModuleEntry {
   id: string;
   title: string;
   route: string;
+  access: ModuleAccess;
 }
 
 /** Ids of the TUI modules of an edition. */
@@ -89,7 +99,7 @@ export function moduleIds(edition: EditionId): string[] {
 
 /** Modules of the edition in the TUI order, each with its read route. */
 export function modulesData(edition: EditionId): ModuleEntry[] {
-  return screenIds(edition).map((id) => ({ id, title: tr(`tab.${id}` as TextKey), route: MODULE_ROUTES[id] ?? `/api/v1/${id}` }));
+  return screenIds(edition).map((id) => ({ id, title: tr(`tab.${id}` as TextKey), route: MODULE_ROUTES[id] ?? `/api/v1/${id}`, access: SESSION_ONLY.has(id) ? "session" : "session-or-key" }));
 }
 
 const has = (id: string) => (edition: EditionId) => moduleIds(edition).includes(id);
@@ -179,14 +189,19 @@ export async function qemuData(edition: EditionId) {
   return { vms, isos, doctor };
 }
 
-const moduleSchema = z.object({ id: z.string(), title: z.string(), route: z.string() });
+const moduleSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  route: z.string(),
+  access: z.enum(["session-or-key", "session"]).describe("session-or-key: the API key reads the route; session: only the session of the web (spec 0043)."),
+});
 const any = z.record(z.string(), z.unknown());
 
 export const moduleRoutes: ApiRoute[] = [
   {
     method: "GET",
     path: "/api/v1/modules",
-    summary: "Modules of the TUI of this edition, in order, each with its read route.",
+    summary: "Modules of the TUI of this edition, in order, each with its read route and who can read it (access).",
     tag: "modules",
     data: z.array(moduleSchema),
     handler: ({ runtime }) => modulesData(runtime.edition),

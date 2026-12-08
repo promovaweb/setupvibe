@@ -1,22 +1,13 @@
 /**
  * Form rules checked in the browser before a request leaves. They repeat the
- * rules of the account schema of spec 0030; the service checks again.
+ * rules of the account schema of specs 0030 and 0039 (the 6-digit PIN; the
+ * password rules of spec 0030 left with it, spec 0043); the service checks again.
  * Each function returns the message key of the failure, or undefined.
  */
 import type { WebKey } from "../i18n/web-messages.ts";
 
-export const PASSWORD_MIN = 12;
-export const PASSWORD_MAX = 256;
 /** Ten characters of the Crockford alphabet in two groups, as the terminal shows. */
 export const SETUP_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{5}-?[0-9A-HJKMNP-TV-Z]{5}$/i;
-
-export function passwordError(value: string): WebKey | undefined {
-  return value.length >= PASSWORD_MIN && value.length <= PASSWORD_MAX ? undefined : "form.passwordRule";
-}
-
-export function confirmationError(password: string, confirmation: string): WebKey | undefined {
-  return password === confirmation ? undefined : "form.confirmationRule";
-}
 
 /** Exactly six decimal digits (spec 0039). */
 export const PIN_PATTERN = /^\d{6}$/;

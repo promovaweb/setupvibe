@@ -62,7 +62,9 @@ describe("generation", () => {
     expect(credential(fx)).toBeNull();
     const generated = await mcpUrl({ rotate: true });
     expect(generated.code).toBe(0);
-    const match = /^http:\/\/192\.0\.2\.10:\d+\/mcp\/([A-Za-z0-9_-]{43})$/.exec(generated.data.url);
+    // Spec 0043, FR-001: the URL starts with the address the live service listens on (127.0.0.1 in the fixture), not the settings one.
+    expect(String(generated.data.url)).toStartWith(`http://127.0.0.1:${fx.handle.port}/mcp/`);
+    const match = /^http:\/\/127\.0\.0\.1:\d+\/mcp\/([A-Za-z0-9_-]{43})$/.exec(generated.data.url);
     expect(match).not.toBeNull();
     const hash = match![1]!;
     const row = credential(fx)!;

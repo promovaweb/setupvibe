@@ -101,7 +101,7 @@ export interface ApiHandle {
   routes: ApiRoute[];
   hub: LiveHub;
   /** Modules of the edition with their read routes. */
-  modules(): Array<{ id: string; title: string; route: string }>;
+  modules(): Array<{ id: string; title: string; route: string; access: "session-or-key" | "session" }>;
   /** Starts the live sources (stats, cycle topics, credential check). */
   start(): void;
   stop(): void;

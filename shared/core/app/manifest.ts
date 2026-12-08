@@ -1,5 +1,5 @@
 import pkg from "../../../package.json" with { type: "json" };
-import { edition, type EditionId } from "./edition.ts";
+import { EDITIONS, edition, type EditionId } from "./edition.ts";
 
 /** Static identity of the executable. */
 export interface Manifest {
@@ -53,8 +53,18 @@ export function commandPrefix(path: readonly string[]): string {
   return path[0] === "edition" ? manifest.bin : `${manifest.bin} ${manifest.edition}`;
 }
 
+/** `setupvibe` followed by an optional edition named in the source example. */
+const EXAMPLE_HEAD = new RegExp(`(?<![\\w/.-])setupvibe(?: (?:${EDITIONS.join("|")})(?= |$))?(?= |$)`, "g");
+
+/**
+ * Example as the help and `--skill` show it: `setupvibe` and the edition of
+ * the command. A source example may name any edition (`setupvibe server
+ * service status`); that edition is replaced by the current one, never kept
+ * after it (spec 0043, FR-002). No command is named like an edition, so the
+ * word after `setupvibe` is always the edition when it is one.
+ */
 export function qualifyExample(example: string, path: readonly string[]): string {
-  return example.replace(/(?<![\w/.-])setupvibe(?= |$)/g, commandPrefix(path));
+  return example.replace(EXAMPLE_HEAD, commandPrefix(path));
 }
 
 /** Credits shown in the About tab and by the `about` command. */

@@ -356,7 +356,7 @@ Nenhuma além da leitura do registro do Windows (`ProductType`).
 
 #### Limites
 
-Sem rede, `update.latest` fica vazio e o command sai com 0.
+Sem rede, `update.latest` fica vazio e o command sai com 0. A consulta usa o canal de `config set channel`; sem canal gravado, `beta` numa versão de pré-lançamento e `stable` numa versão final (spec 0043).
 
 #### Exemplos
 

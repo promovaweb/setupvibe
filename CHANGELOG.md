@@ -4,6 +4,21 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.65] - 2026-12-07
+
+### Corrigido
+
+Spec 0043, com os erros achados ao documentar o serviço:
+
+- **Endereço em uso:** `service status`, `service url` e `service mcp-url` mostram o endereço em que o serviço escuta, inclusive quando ele sobe com `--host` ou `--port`. O serviço grava host e porta no `service.lock`. A linha `Address` termina com `(in use)` ou `(settings; the service is not running)`, e a tela Serviço da TUI traz a mesma nota. Um serviço iniciado por versão anterior pede reinício.
+- **Exemplos da ajuda:** nenhum exemplo repete ou troca a edição (`setupvibe linux linux service install` virou `setupvibe linux service install`), no `--help` e no `--skill` das sete edições.
+- **PIN:** o subtítulo de Configurações na web e o índice de problemas dos manuais falam em PIN. Saíram textos e um componente de senha sem uso.
+- **Descrições do inventário:** o comando citado numa descrição aparece em fonte de código na web e com destaque na TUI, sem as crases.
+- **Aviso de versão:** uma versão de pré-lançamento consulta o canal `beta` quando o `config.json` não define canal. Antes consultava `stable` e mostrava uma versão mais antiga que a instalada.
+- **API:** cada entrada de `GET /api/v1/modules` traz o campo `access` (`session-or-key` ou `session`), para a chave da API saber quais módulos ela lê.
+- **Config antiga:** um `config.json` com `edition: "desktop"` é lido como a edição que a substituiu (`linux`, `macos` ou `windows`), sem aviso a cada comando.
+- **Atalhos da web:** uma tecla pressionada no instante em que a tela aparece age na tela certa.
+
 ## [v2.0.0-dev.64] - 2026-12-07
 
 ### Adicionado

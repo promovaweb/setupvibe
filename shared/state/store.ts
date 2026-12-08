@@ -21,7 +21,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { baseDir } from "../core/config/paths.ts";
-import { currentEditionId } from "../core/app/edition.ts";
+import { currentEditionId, type EditionId } from "../core/app/edition.ts";
 import { manifest } from "../core/app/manifest.ts";
 
 export const STATE_FILES = ["config.json", "selection.json", "external.json", "edition.json"] as const;
@@ -85,6 +85,27 @@ export function backupFile(path: string, label: string): string {
 }
 
 /**
+ * Edition that replaced `desktop` on this host (spec 0026): macOS on a Mac,
+ * Windows on Windows and Linux elsewhere.
+ */
+export function legacyDesktopSuccessor(platform: NodeJS.Platform = process.platform): EditionId {
+  return platform === "darwin" ? "macos" : platform === "win32" ? "windows" : "linux";
+}
+
+/**
+ * Values written by earlier SetupVibe 2 builds, read as their successors
+ * without a schema change (spec 0043, FR-007): `edition: "desktop"` in
+ * `config.json`, the edition that ran init before spec 0026, reads as
+ * `legacyDesktopSuccessor()`. The file is not rewritten on read; the first
+ * write carries the new value. `edition.json` keeps the rule of spec 0026:
+ * `desktop` there counts as no saved edition.
+ */
+function readLegacy(file: StateFile, data: Record<string, unknown>): Record<string, unknown> {
+  if (file === "config.json" && data.edition === "desktop") return { ...data, edition: legacyDesktopSuccessor() };
+  return data;
+}
+
+/**
  * Reads a state file, migrating it to the current schema when needed.
  *
  * A leitura de uma prévia migra os dados apenas em memória.
@@ -111,10 +132,11 @@ export function readState<T extends Record<string, unknown>>(file: StateFile, fa
     }
     if (!readOnly) writeJsonAtomic(path, data);
   }
-  return data as T;
+  return readLegacy(file, data) as T;
 }
 
 /** Writes a state file with the current schema version. */
 export function writeState(file: StateFile, data: Record<string, unknown>): void {
   writeJsonAtomic(statePath(file), { ...data, schemaVersion: SCHEMA_VERSIONS[file] });
 }
+

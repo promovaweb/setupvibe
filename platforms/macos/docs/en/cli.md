@@ -286,7 +286,7 @@ On every command, `SUCCESS` (0) means success, `GENERIC_ERROR` (1) an unexpected
 
 #### Limits
 
-The check has a short timeout and never stops the command. Without network, `source` becomes `offline` and `latest` is absent.
+The check has a short timeout and never stops the command. Without network, `source` becomes `offline` and `latest` is absent. The check uses the channel of `config set channel`; with no channel saved, `beta` on a pre-release version and `stable` on a final version (spec 0043).
 
 #### Examples
 

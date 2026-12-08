@@ -24,7 +24,7 @@ code envolvido.
 | `Run: <bin> upgrade` ao ler um arquivo de estado | [Estado de versão mais nova](#estado-de-versão-mais-nova) |
 | ferramenta MCP com `isError: true` | [Ferramenta MCP devolve isError](#ferramenta-mcp-devolve-iserror) |
 | comando em pipe imprime a ajuda e sai com 2 | [Sem terminal](#sem-terminal) |
-| `Wrong username or password.` ou HTTP 429 na entrada do serviço | [Senha do serviço esquecida](#senha-do-serviço-esquecida) |
+| `Wrong PIN.`, HTTP 429 ou HTTP 423 na entrada do serviço | [PIN do serviço esquecido ou entrada travada](#pin-do-serviço-esquecido-ou-entrada-travada) |
 | a primeira tela do serviço pede um código de configuração | [Código de configuração do serviço](#código-de-configuração-do-serviço) |
 
 ## Sudo sem senha

@@ -292,7 +292,7 @@ Windows Server, 32-bit Windows, Windows on ARM, a build older than the minimum o
 
 #### Limits
 
-The check always uses the `stable` channel and never stops the command; offline, `source` is `offline`. When SetupVibe 1 is found, the `SetupVibe 1` row suggests `migrate`, which this edition does not have; read [migration.md](migration.md).
+The check uses the channel of `config set channel` (with no channel saved, `beta` on a pre-release version and `stable` on a final version, spec 0043) and never stops the command; offline, `source` is `offline`. When SetupVibe 1 is found, the `SetupVibe 1` row suggests `migrate`, which this edition does not have; read [migration.md](migration.md).
 
 #### Examples
 

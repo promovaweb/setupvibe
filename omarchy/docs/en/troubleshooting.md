@@ -23,7 +23,7 @@ cause, the command and the exit code involved.
 | `Run: <bin> upgrade` when reading a state file | [Newer state version](#newer-state-version) |
 | MCP tool with `isError: true` | [MCP tool returns isError](#mcp-tool-returns-iserror) |
 | a command in a pipe prints the help and exits with 2 | [No terminal](#no-terminal) |
-| `Wrong username or password.` or HTTP 429 on the service sign-in | [Forgotten service password](#forgotten-service-password) |
+| `Wrong PIN.`, HTTP 429 or HTTP 423 on the service sign-in | [Forgotten service PIN or locked entry](#forgotten-service-pin-or-locked-entry) |
 | the first screen of the service asks for a setup code | [Service setup code](#service-setup-code) |
 
 ## Sudo without a password

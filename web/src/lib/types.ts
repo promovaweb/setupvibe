@@ -85,6 +85,8 @@ export interface ModuleEntry {
   id: string;
   title: string;
   route: string;
+  /** Who reads the route (spec 0043): the API key too, or only the session; an older service leaves it out. */
+  access?: "session-or-key" | "session";
 }
 
 /**

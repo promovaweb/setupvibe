@@ -292,7 +292,7 @@ Windows Server, Windows de 32 bits, Windows on ARM, build anterior ao mínimo ou
 
 #### Limites
 
-A consulta usa sempre o canal `stable` e nunca interrompe o command; sem rede, `source` é `offline`. Quando encontra o SetupVibe 1, a linha `SetupVibe 1` sugere `migrate`, que não existe nesta edição; leia [migration.md](migration.md).
+A consulta usa o canal de `config set channel` (sem canal gravado, `beta` numa versão de pré-lançamento e `stable` numa versão final, spec 0043) e nunca interrompe o command; sem rede, `source` é `offline`. Quando encontra o SetupVibe 1, a linha `SetupVibe 1` sugere `migrate`, que não existe nesta edição; leia [migration.md](migration.md).
 
 #### Exemplos
 

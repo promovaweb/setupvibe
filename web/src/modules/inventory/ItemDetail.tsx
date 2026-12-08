@@ -7,6 +7,7 @@
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
+import { InlineCode } from "../../components/ui/inline-code.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { InventoryItem } from "../../lib/types.ts";
 import { ArrowRight } from "lucide-react";
@@ -50,7 +51,9 @@ export function ItemDetail({ item, closeHref, onAction }: ItemDetailProps) {
     >
       {/* One column with its own gap: the phone sheet of DetailPanel stacks its children with none. */}
       <div className="flex flex-col gap-4">
-        <p className="text-ink-2">{description}</p>
+        <p className="text-ink-2">
+          <InlineCode text={description} />
+        </p>
         <p data-status-note className="text-sm">
           <StatusBadge tone={toneOf(item.status)}>{t(`status.${item.status}`)}</StatusBadge> <span className="text-ink-2">{t(`legend.${item.status}`)}</span>
         </p>

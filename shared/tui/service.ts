@@ -22,6 +22,10 @@
  * banner when the executable on disk is newer than the running service
  * (read from `state/service-runtime.json` by `serviceRestartNotice`), with
  * the restart command; `setServiceUpdateSource` replaces it in tests.
+ *
+ * Spec 0043: the addresses are the ones of the live service (`service url`
+ * reads service.lock); without one they come from the settings and a dim
+ * line says so.
  */
 import { BoxRenderable, TextRenderable, bold, fg, t, type KeyEvent, type StyledText } from "@opentui/core";
 import { existsSync } from "node:fs";
@@ -98,6 +102,8 @@ interface StatusData {
 
 interface UrlData {
   urls?: Array<string | { url: string; tailscale?: boolean }>;
+  /** "running" for the address the live service listens on, "settings" when none runs (spec 0043). */
+  addressSource?: "running" | "settings";
 }
 
 interface McpUrlData {
@@ -322,6 +328,8 @@ export const serviceScreen: Screen = (() => {
             "",
             ...list.map((entry, index) => t`${index ? dim(" ".repeat(15)) : k("svc.urls")}${fg(theme.accent)(entry.url)}${entry.tailscale ? dim("  Tailscale") : ""}`),
             ...(list.length ? [] : [t`${k("svc.urls")}${dim("-")}`]),
+            // A running service from an older version did not record its address: restarting it shows the one in use.
+            ...(urls?.addressSource === "settings" ? [t`${dim(" ".repeat(15))}${dim(tr(up ? "svc.urlsUnrecorded" : "svc.urlsSettings"))}`] : []),
           ]);
           const prefix = s.apiKey === undefined ? access.apiKeyPrefix : (s.apiKey?.prefix ?? null);
           accessBody([
