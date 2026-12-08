@@ -31,7 +31,7 @@ import type {
   MigrationStatus,
   RunEvent,
   SecretInfo,
-  TailscaleData, TailscalePrefs,
+  TailscaleData, TailscalePanel, TailscalePrefs,
   UsersData,
 } from "../src/lib/types.ts";
 
@@ -113,6 +113,8 @@ export interface World {
   tailscale?: TailscaleData;
   /** Answer of GET /api/v1/tailscale/prefs (spec 0049). */
   tailscalePrefs?: TailscalePrefs;
+  /** Answer of GET /api/v1/tailscale/panel (spec 0054). */
+  tailscalePanel?: TailscalePanel;
   netcheck?: NetcheckResult;
   machine?: MachineData;
   qemu?: QemuData;
@@ -341,6 +343,8 @@ function answer(w: World, call: Call): Response {
       return w.tailscale ? ok(w.tailscale) : fail(500, "generic_error");
     case "GET /api/v1/tailscale/prefs":
       return w.tailscalePrefs ? ok(w.tailscalePrefs) : fail(503, "generic_error");
+    case "GET /api/v1/tailscale/panel":
+      return w.tailscalePanel ? ok(w.tailscalePanel) : fail(503, "generic_error");
     case "GET /api/v1/tailscale/netcheck":
       return w.netcheck ? ok(w.netcheck) : fail(503, "generic_error");
     case "GET /api/v1/machine":

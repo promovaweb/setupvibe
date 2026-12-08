@@ -210,6 +210,29 @@ setupvibe server tailscale funnel on --listen 443 --confirm-public
 setupvibe server tailscale funnel off --listen 443
 ```
 
+Para abrir o próprio SetupVibe pelo nome da máquina na tailnet, ligue o
+Painel. Ele publica o serviço em `https://<máquina>.<tailnet>.ts.net` com o
+Tailscale Serve, em HTTPS 443, só para as máquinas da tailnet e nunca com o
+Funnel. O serviço precisa estar rodando, a tailnet precisa ter MagicDNS e
+HTTPS ligados e o endereço não pode estar aberto no Funnel. Se o endereço já
+atende outro destino, o command para com o código 2 e nomeia o destino;
+`--replace` confirma a substituição. Quando a porta do serviço muda, `status`
+mostra o desalinhamento e um novo `on` corrige, sem escrita automática. O
+`off` remove só a entrada do painel:
+
+```bash
+setupvibe server tailscale panel status
+setupvibe server tailscale panel on --dry-run
+setupvibe server tailscale panel on
+setupvibe server tailscale panel off
+```
+
+Com o Painel ligado, `service url` e a URL do MCP passam a mostrar primeiro o
+endereço da tailnet. O login, o cookie seguro, a checagem de origem e o canal
+ao vivo funcionam atrás do proxy, porque o serviço confia no
+`X-Forwarded-Proto` e no `X-Forwarded-Host` que chegam do loopback. A TUI e
+a web têm a visão Painel no módulo Tailscale.
+
 As preferências do nó ficam em `tailscale prefs`, e `tailscale set` muda uma
 ou mais de uma vez. Ligar o exit node, desligar o Tailscale SSH e ligar o
 shields up pedem `--confirm-sensitive`:

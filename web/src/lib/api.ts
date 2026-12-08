@@ -27,7 +27,7 @@ import type {
   LogsData,
   MachineData,
   NetcheckResult,
-  TailscalePrefs,
+  TailscalePanel, TailscalePrefs,
   OperationRequest,
   OperationView,
   QemuData,
@@ -168,6 +168,8 @@ export const api = {
   netcheck: () => request<NetcheckResult>("GET", "/tailscale/netcheck"),
   /** Node settings of `tailscale set` and the exit nodes of the tailnet (spec 0049). */
   tailscalePrefs: () => request<TailscalePrefs>("GET", "/tailscale/prefs"),
+  /** The Panel in the tailnet (spec 0054). */
+  tailscalePanel: () => request<TailscalePanel>("GET", "/tailscale/panel"),
   machine: () => request<MachineData>("GET", "/machine"),
   qemu: () => request<QemuData>("GET", "/qemu"),
   dockerContainers: () => request<DockerContainer[]>("GET", "/docker/containers"),

@@ -127,7 +127,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Doctor | `f` | apply the safe fixes |
 | Doctor | `u` | run the check again |
 | Logs | `j` `k`, `↓` `↑` | change the run shown on the right |
-| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `space`, `e` | switch the view (This machine, Services, Funnel, Settings, Machines and Diagnosis); choose the item; run `netcheck`; reload; `l` login with a QR, `c` connect, `d` disconnect, `o` sign out; `a` publish and `x` remove a service; `f` open or close the address to the internet; `space` toggle and `e` edit a setting |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `space`, `e` | switch the view (This machine, Services, Funnel, Panel, Settings, Machines and Diagnosis); choose the item; run `netcheck`; reload; `l` login with a QR, `c` connect, `d` disconnect, `o` sign out; `a` publish and `x` remove a service; `f` open or close the address to the internet; `space` toggle and `e` edit a setting |
 | Tailscale | `n` | run the network check (`netcheck`) |
 | Tailscale | `u` | reload the local client state |
 | Machine | `u` | reload the system reading |
@@ -144,7 +144,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Service | `p` | changes the 6-digit PIN of the account: typed twice, sent to `{{bin}} service reset-pin --pin-stdin` by standard input, and every session ends |
 | Service | `u` | reads the state of the service again |
 
-In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve publishes and `a` opens the publish form (local port, path, protocol and port in the tailnet); `x` stops publishing the chosen address. **Funnel** says whether the tailnet allows Funnel and shows each HTTPS address; `f` opens or closes the address to the internet, with a warning that names the URL and the port. **Settings** shows the options of `tailscale set`; `space` toggles and `e` edits the name, the exit node and the routes. In **This machine**, `c` connects, `d` disconnects and `o` signs out, with the warning that the tailnet access drops. Every action goes through the plan of `--dry-run`: the same key confirms and any other key cancels. The auth key never shows on the screen.
+In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve publishes and `a` opens the publish form (local port, path, protocol and port in the tailnet); `x` stops publishing the chosen address. **Funnel** says whether the tailnet allows Funnel and shows each HTTPS address; `f` opens or closes the address to the internet, with a warning that names the URL and the port. **Panel** (spec 0054) publishes SetupVibe by the name of this machine in the tailnet with Tailscale Serve, only inside the tailnet: it shows the state, the address, the target and the local port, and each impediment with the next step; `space` turns it on or off, and with another target at the address it plans the replacement with `--replace`. **Settings** shows the options of `tailscale set`; `space` toggles and `e` edits the name, the exit node and the routes. In **This machine**, `c` connects, `d` disconnects and `o` signs out, with the warning that the tailnet access drops. Every action goes through the plan of `--dry-run`: the same key confirms and any other key cancels. The auth key never shows on the screen.
 
 ![Server Inventory help, with the screen keys](../../../docs/images/tui/en/server-ajuda.png)
 

@@ -53,6 +53,17 @@ export function viaHttps(request: Request, connectionIp: string): boolean {
   return isLoopback(connectionIp) && request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() === "https";
 }
 
+/**
+ * Hosts this service answers as for one request: the Host header, the host
+ * of the URL and, behind a local proxy such as Tailscale Serve (spec 0054),
+ * the first `X-Forwarded-Host`, trusted only from loopback. The origin check
+ * of state changes, of the live channel and of the MCP over HTTP use it.
+ */
+export function ownHosts(request: Request, connectionIp: string): string[] {
+  const forwarded = isLoopback(connectionIp) ? request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() : undefined;
+  return [request.headers.get("host"), new URL(request.url).host, forwarded].filter((h): h is string => Boolean(h)).map((h) => h.toLowerCase());
+}
+
 /** Seconds until this IP may try again, or 0 when it is below the limit. */
 export function retryAfter(db: Database, ip: string, nowSeconds: number): number {
   const { count, oldest } = countFailures(db, ip, nowSeconds - FAILURE_WINDOW_SECONDS);

@@ -131,6 +131,10 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("remove service", "x", ["tailscale", "serve", "remove"]),
       op("open to the internet", "f", ["tailscale", "funnel", "on"]),
       op("close to the internet", "f", ["tailscale", "funnel", "off"]),
+      // Spec 0054: the Panel view publishes the SetupVibe panel by the machine name in the tailnet.
+      read("panel", undefined, "GET /api/v1/tailscale/panel"),
+      op("publish the panel", "space", ["tailscale", "panel", "on"]),
+      op("stop publishing the panel", "space", ["tailscale", "panel", "off"]),
       op("change setting", "space", ["tailscale", "set"]),
       op("connect", "c", ["tailscale", "up"]),
       op("disconnect", "d", ["tailscale", "down"]),

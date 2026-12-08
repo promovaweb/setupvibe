@@ -45,6 +45,7 @@
     "GET /system",
     "GET /tailscale",
     "GET /tailscale/netcheck",
+    "GET /tailscale/panel",
     "GET /tailscale/prefs",
     "GET /users",
     "GET /users/",

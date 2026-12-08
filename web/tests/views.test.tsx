@@ -114,8 +114,8 @@ test("AC-003: the parent keeps the counter and the key", async () => {
   const keys = [...document.querySelectorAll("aside nav a[data-label] > kbd")].map((kbd) => kbd.textContent);
   expect(keys).toEqual(["Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
   const children = document.querySelector("aside [data-sub='tailscale']") as HTMLElement;
-  // SPEC-0049: an edition that manages Tailscale has six views (Services, Funnel and Settings added).
-  expect(children.querySelectorAll("a").length).toBe(6);
+  // SPEC-0049: an edition that manages Tailscale has six views (Services, Funnel and Settings added); SPEC-0054 adds the Panel.
+  expect(children.querySelectorAll("a").length).toBe(7);
   expect(children.querySelectorAll("kbd").length).toBe(0);
 });
 

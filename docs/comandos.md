@@ -58,6 +58,10 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`tailscale funnel list`](#tailscale-funnel-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`tailscale funnel on`](#tailscale-funnel-on) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`tailscale funnel off`](#tailscale-funnel-off) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale panel`](#tailscale-panel) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale panel status`](#tailscale-panel-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale panel on`](#tailscale-panel-on) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale panel off`](#tailscale-panel-off) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`tailscale prefs`](#tailscale-prefs) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`tailscale set`](#tailscale-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`tailscale up`](#tailscale-up) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3617,6 +3621,87 @@ Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omar
 
 ```bash
 setupvibe server tailscale funnel off --dry-run
+```
+
+### `tailscale panel`
+
+Publique o painel do SetupVibe pelo nome desta máquina na tailnet, com o Tailscale Serve.
+
+```bash
+setupvibe server tailscale panel <subcommand> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale panel --help
+```
+
+### `tailscale panel status`
+
+Veja se o painel está publicado na tailnet, o endereço, o destino local e o que impede ligar.
+
+```bash
+setupvibe server tailscale panel status [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale panel status
+```
+
+### `tailscale panel on`
+
+Publique o painel em HTTPS 443 dentro da tailnet; também corrige o destino quando a porta do serviço mudou.
+
+```bash
+setupvibe server tailscale panel on [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--replace` | – | flag | `false` | não | R O L S | Substitui outro destino já publicado no endereço (HTTPS 443, caminho `/`). Sem ela, um conflito sai com `USAGE` (2). |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale panel on --dry-run
+```
+
+### `tailscale panel off`
+
+Deixe de publicar o painel e mantenha os outros endereços do Serve.
+
+```bash
+setupvibe server tailscale panel off [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale panel off --dry-run
 ```
 
 ### `tailscale prefs`

@@ -202,10 +202,11 @@ aparecer ali.
 
 O módulo Tailscale consulta o cliente local para mostrar esta máquina, os
 serviços publicados com `serve` e Funnel e os avisos de saúde. Na Remote, na
-Server, na Linux e na Omarchy, `Tab` troca entre seis visões (Esta máquina,
-Serviços, Funnel, Configurações, Máquinas e Diagnóstico), e cada uma tem as
-suas ações: `a` publica e `x` remove um serviço, `f` abre ou fecha um endereço
-na internet, `espaço` e `e` mudam uma configuração e `c`, `d` e `o` conectam,
+Server, na Linux e na Omarchy, `Tab` troca entre sete visões (Esta máquina,
+Serviços, Funnel, Painel, Configurações, Máquinas e Diagnóstico), e cada uma
+tem as suas ações: `a` publica e `x` remove um serviço, `f` abre ou fecha um
+endereço na internet, `espaço` no Painel publica o SetupVibe pelo nome da
+máquina na tailnet, `espaço` e `e` mudam uma configuração e `c`, `d` e `o` conectam,
 desconectam e saem da tailnet, sempre com plano e confirmação. O
 [capítulo 7](07-servidor-e-seguranca.md#gerenciar-o-tailscale-pelo-setupvibe)
 mostra os mesmos passos pelo CLI. A lista da

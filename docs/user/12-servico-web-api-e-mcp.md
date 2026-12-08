@@ -310,7 +310,7 @@ compartilhar:
 | --- | --- |
 | Máquina | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
 | Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Redes (`/docker/networks`), Volumes (`/docker/volumes`) e Imagens (`/docker/images`) |
-| Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`), Funnel (`/tailscale/funnel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel e Configurações só na Remote, na Server, na Linux e na Omarchy |
+| Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
 | Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`) e Edição (`/settings/edition`) |
 
 O submenu abre sozinho no módulo em que você está, e o módulo continua com o
@@ -352,6 +352,12 @@ autenticação nunca aparece no plano, no log ou na tela.
 ![Visão Serviços do Tailscale com a faixa de resumo, o botão Publicar serviço e a tabela dos endereços publicados](../images/web/tailscale-servicos.png)
 
 ![Visão Funnel do Tailscale com o Funnel habilitado na tailnet e os endereços HTTPS, cada um com a sua exposição](../images/web/tailscale-funnel.png)
+
+A visão Painel (`/tailscale/panel`) publica o próprio SetupVibe pelo nome da
+máquina na tailnet. O interruptor abre o diálogo com o plano; um endereço que
+já atende outro destino abre o alerta Substituir, que nomeia esse destino.
+
+![Visão Painel do Tailscale com o painel publicado, o endereço da tailnet, os botões Copiar e Abrir e o destino local](../images/web/tailscale-painel.png)
 
 ![Visão Configurações do Tailscale com os interruptores do nó e o campo do exit node](../images/web/tailscale-configuracoes.png)
 
@@ -605,6 +611,7 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/migration` | sessão ou chave | o que o SetupVibe 1 deixou e se a migração é possível (`available`, `reason`), a leitura da página `/migrate` e da tool `migration_status` |
 | `GET /api/v1/tailscale` | sessão ou chave | cliente local do Tailscale: esta máquina, tailnet, pares, serve, `services` publicados e `funnel` |
 | `GET /api/v1/tailscale/netcheck` | sessão ou chave | teste de rede do Tailscale; `null` sem cliente rodando |
+| `GET /api/v1/tailscale/panel` | sessão ou chave | estado do Painel (spec 0054): se o Serve publica o SetupVibe pelo nome da máquina, endereço, destino, porta, alinhamento com a porta do serviço e impedimentos com o próximo passo; Remote, Server, Linux e Omarchy |
 | `GET /api/v1/tailscale/prefs` | sessão ou chave | configurações do nó de `tailscale set` (sem chaves), `sudoRequired` e as máquinas que oferecem exit node; Remote, Server, Linux e Omarchy |
 | `GET /api/v1/machine` | sessão ou chave | fatos da máquina e a última leitura ao vivo |
 | `GET /api/v1/users` | sessão ou chave | contas e checklist do módulo Usuários |

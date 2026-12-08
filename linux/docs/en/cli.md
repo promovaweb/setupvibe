@@ -2227,7 +2227,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-Pick a subcommand (`status`, `netcheck`, `login`, `serve`, `funnel`, `prefs`, `set`, `up`, `down`, `logout`).
+Pick a subcommand (`status`, `netcheck`, `login`, `serve`, `funnel`, `panel`, `prefs`, `set`, `up`, `down`, `logout`).
 
 #### Examples
 
@@ -2939,6 +2939,255 @@ Does not remove the service; use `serve remove` for that.
 
 ```bash
 {{bin}} tailscale funnel list
+```
+
+### `{{bin}} tailscale panel`
+
+Publish the SetupVibe panel by the name of this machine in the tailnet, with Tailscale Serve.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale panel <subcommand> [options]
+```
+
+#### Arguments and options
+
+Accepts only the global options.
+
+#### Output
+
+Without a subcommand, it shows the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+You can read the help as a regular user.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Pick a subcommand (`status`, `on`, `off`). The panel stays inside the tailnet: Funnel is never used.
+
+#### Examples
+
+```bash
+{{bin}} tailscale panel --help
+```
+
+```bash
+{{bin}} tailscale panel status
+```
+
+```bash
+{{bin}} tailscale panel on --dry-run
+```
+
+```bash
+{{bin}} tailscale panel off --dry-run
+```
+
+```bash
+{{bin}} tailscale panel status --json
+```
+
+### `{{bin}} tailscale panel status`
+
+See whether the panel is published in the tailnet, the address, the local target and what blocks turning it on.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale panel status [options]
+```
+
+#### Arguments and options
+
+Accepts only the global options.
+
+#### Output
+
+`data.enabled` says whether Serve publishes the panel; `data.url` holds the address `https://<machine>.<tailnet>.ts.net`, `data.target` the target `http://127.0.0.1:<port>` and `data.port` the service port. `data.aligned` is `false` when Serve points at another port, with `data.misaligned`; `data.conflict` names another target already published at HTTPS 443 `/`. `data.impediments` lists each impediment with `code` (`not_installed`, `not_connected`, `https_off`, `service_down`, `funnel_open`, `conflict`), `message` and `next`.
+
+#### Persistent effects
+
+Reads the Tailscale state, the Serve configuration and the record `~/.setupvibe/state/tailscale-panel.json`.
+
+#### Permissions
+
+The account must be able to query the client.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Recognizes the panel by the record or by a target on the service port. It changes nothing.
+
+#### Examples
+
+```bash
+{{bin}} tailscale panel status
+```
+
+```bash
+{{bin}} tailscale panel status --json
+```
+
+```bash
+{{bin}} tailscale panel status --help
+```
+
+```bash
+{{bin}} tailscale panel status --no-color
+```
+
+```bash
+{{bin}} tailscale panel status --help --json
+```
+
+### `{{bin}} tailscale panel on`
+
+Publish the panel at HTTPS 443 inside the tailnet; it also fixes the target when the service port changed.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale panel on [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--replace` | – | flag | `false` | no | R O L S | Replaces another target already published at the address (HTTPS 443, path `/`). Without it, a conflict exits with `USAGE` (2). |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
+
+#### Output
+
+Returns `url`, `target`, `enabled: true` and `changed`. The plan holds the command `tailscale serve --bg --https=443 --set-path=/ http://127.0.0.1:<port>` and, with `--replace`, the replaced target in `replaces`.
+
+#### Persistent effects
+
+Publishes the panel in Serve, checks the target read afterwards and writes the record `~/.setupvibe/state/tailscale-panel.json` (mode 0600). With the panel already on and aligned, it writes nothing.
+
+#### Permissions
+
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator (`tailscale set --operator=$USER`) needs no sudo. The plan reports `sudoRequired`.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `USAGE` (2) when the address already serves another target and `--replace` is missing, `CONFIG` (3) without a connection, without HTTPS or MagicDNS in the tailnet, with the service stopped, with Funnel open at the address or when the target read afterwards diverges, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal. Each refusal carries the next step. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Only HTTPS 443 at path `/`, for the machines of the tailnet. It never turns Funnel on. Did the service port change? `status` shows the misalignment and `on` fixes it; nothing is written by itself.
+
+#### Examples
+
+```bash
+{{bin}} tailscale panel on --dry-run
+```
+
+```bash
+{{bin}} tailscale panel on
+```
+
+```bash
+{{bin}} tailscale panel on --replace --dry-run
+```
+
+```bash
+{{bin}} tailscale panel on --replace
+```
+
+```bash
+{{bin}} tailscale panel on --json
+```
+
+### `{{bin}} tailscale panel off`
+
+Stop publishing the panel and keep the other Serve addresses.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale panel off [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
+
+#### Output
+
+Returns `enabled: false` and `changed`. Without a published panel, it exits with 0 without writing.
+
+#### Persistent effects
+
+Removes only the panel entry (HTTPS 443, path `/`) and deletes the record.
+
+#### Permissions
+
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator needs no sudo. The plan reports `sudoRequired`.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `USAGE` (2) for an invalid option, `CONFIG` (3) when Tailscale refuses the change, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside a Linux with a graphical session accepted by the inventory (Omarchy and WSL included), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It removes neither other services nor a target that is not the panel.
+
+#### Examples
+
+```bash
+{{bin}} tailscale panel off --dry-run
+```
+
+```bash
+{{bin}} tailscale panel off
+```
+
+```bash
+{{bin}} tailscale panel off --json
+```
+
+```bash
+{{bin}} tailscale panel off --dry-run --json
+```
+
+```bash
+{{bin}} tailscale panel status
 ```
 
 ### `{{bin}} tailscale prefs`

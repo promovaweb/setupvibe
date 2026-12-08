@@ -99,6 +99,7 @@ const SUMMARIES: Record<string, string> = {
   "GET /api/v1/tailscale": "Read the local Tailscale client",
   "GET /api/v1/tailscale/netcheck": "Run the Tailscale network check",
   "GET /api/v1/tailscale/prefs": "Read the Tailscale node settings",
+  "GET /api/v1/tailscale/panel": "Read the Panel of the SetupVibe in the tailnet",
   "GET /api/v1/machine": "Read machine facts and the last reading",
   "GET /api/v1/users": "List the accounts of the User module",
   "GET /api/v1/users/{name}": "Read one account",

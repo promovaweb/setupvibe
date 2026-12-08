@@ -133,6 +133,7 @@ antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 | PIN | os 6 dígitos que abrem a interface web; troca em Configurações ou com `service reset-pin` |
 | chave da API | credencial `svk_…` enviada em `Authorization: Bearer`, gerada com `service api-key create` e mostrada uma vez |
 | Serve | recurso do Tailscale que publica uma porta local desta máquina para as outras máquinas da tailnet, por HTTPS, HTTP ou TCP; gerido em `tailscale serve` e na visão Serviços |
+| Painel | visão do módulo Tailscale e command `tailscale panel` (spec 0054) que publica o SetupVibe pelo nome da máquina na tailnet com o Serve, em HTTPS 443, só dentro da tailnet e nunca com o Funnel |
 | Funnel | recurso do Tailscale que abre na internet um endereço HTTPS que o Serve já publica, nas portas 443, 8443 ou 10000; a tailnet precisa permitir; gerido em `tailscale funnel` e na visão Funnel |
 | Exit node | máquina da tailnet por onde sai o tráfego de internet de outra; oferecer ou usar um é uma mudança sensível de `tailscale set` |
 | **OpenAPI** | padrão aberto que descreve uma API HTTP em JSON: rotas, parâmetros, corpos, respostas e acesso; o serviço serve o seu em `/api/v1/openapi.json`, `service openapi` o imprime e a tela API da web (`/api-docs`) o explora com o Swagger UI |

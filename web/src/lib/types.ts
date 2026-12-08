@@ -428,6 +428,27 @@ export interface TailscaleSettings {
 }
 
 /** Answer of GET /api/v1/tailscale/prefs (spec 0049). */
+/** Something that keeps the Panel from turning on (spec 0054), with the next step. */
+export interface TailscalePanelImpediment {
+  code: "not_installed" | "not_connected" | "https_off" | "service_down" | "funnel_open" | "conflict";
+  message: string;
+  next: string;
+}
+
+/** Answer of GET /api/v1/tailscale/panel (spec 0054): the SetupVibe by the machine name in the tailnet. */
+export interface TailscalePanel {
+  enabled: boolean;
+  url?: string;
+  host?: string;
+  target: string;
+  port: number;
+  aligned: boolean;
+  misaligned?: { current: string; wanted: string };
+  conflict?: { target: string };
+  entry?: { listen: number; path: string; target: string };
+  impediments: TailscalePanelImpediment[];
+}
+
 export interface TailscalePrefs {
   settings: TailscaleSettings;
   sudoRequired: boolean;

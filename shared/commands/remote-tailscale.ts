@@ -5,6 +5,7 @@ import { activeSudoSecret, SUDO_SECRET_FLAGS } from "../exec/sudo-secret.ts";
 import { collect, parseServe, runNetcheck } from "../tailscale/status.ts";
 import { clientInstalled, detachedArgv, FUNNEL_PORTS, funnelInfo, listenerUrl, nodeState, planLine, readPrefs, runTailscale, serveConfig, serveEntries, setChanges, sudoRequired, tailscaleDeps, type ServeConfig } from "../tailscale/manage.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
+import { panelOff, panelOn, panelStatus } from "../tailscale/panel.ts";
 
 /** O QR e a URL temporária aparecem somente no terminal conectado. */
 export async function loginWithQr(): Promise<number> {
@@ -265,6 +266,14 @@ export const remoteTailscaleCommand: Command = {
       } },
       { name: "on", exitCodes: WRITE_CODES, description: "Abre um endereço HTTPS publicado para qualquer pessoa na internet.", options: [funnelListen, { name: "--confirm-public", description: "Confirm that the address becomes public on the internet." }, DRY_RUN_OPTION], run: ctx => changeFunnel(ctx, true) },
       { name: "off", exitCodes: WRITE_CODES, description: "Fecha o endereço para a internet e mantém o serviço na tailnet.", options: [funnelListen, DRY_RUN_OPTION], run: ctx => changeFunnel(ctx, false) },
+    ] },
+    { name: "panel", description: "Publica o painel do SetupVibe pelo nome da máquina na tailnet com Tailscale Serve (spec 0054).", subcommands: [
+      { name: "status", description: "Mostra se o painel está publicado, o endereço, o destino local e o que impede ligar.", run: async () => {
+        const status = await panelStatus();
+        return { data: status, text: status.enabled ? `Ligado: ${status.url} → ${status.target}${status.aligned ? "" : ` (aponta para ${status.misaligned?.current}; ligue de novo para corrigir)`}` : `Desligado${status.url ? `: ${status.url} → ${status.target}` : ""}${status.impediments.length ? "\n" + status.impediments.map((i) => `! ${i.message} ${i.next}`).join("\n") : ""}` };
+      } },
+      { name: "on", exitCodes: WRITE_CODES, description: "Publica o painel em HTTPS 443 dentro da tailnet, sem Funnel; corrige a porta quando ela mudou.", options: [{ name: "--replace", description: "Replace another target already published at the address (HTTPS 443, path /)." }, DRY_RUN_OPTION], run: (ctx) => panelOn({ replace: Boolean(ctx.options.replace), dryRun: Boolean(ctx.options["dry-run"]), interactive: ctx.interactive, sudoRequired: planSudo }) },
+      { name: "off", exitCodes: WRITE_CODES, description: "Deixa de publicar o painel e mantém os outros endereços do Serve.", options: [DRY_RUN_OPTION], run: (ctx) => panelOff({ dryRun: Boolean(ctx.options["dry-run"]), interactive: ctx.interactive, sudoRequired: planSudo }) },
     ] },
     { name: "prefs", exitCodes: [ExitCode.CONFIG], description: "Mostra as configurações do nó, sem chaves nem segredos.", run: async () => {
       const data = await readPrefs();

@@ -123,6 +123,9 @@ Nas edições Remote, Linux, Omarchy e Server, o SetupVibe também gerencia a
 máquina na tailnet: publica serviços com o Serve, abre endereços na internet
 com o Funnel (com confirmação), muda as preferências do nó e conecta ou
 desconecta, pelo CLI (`setupvibe linux tailscale --help`), pela TUI e pela web.
+O Painel (`setupvibe linux tailscale panel on`) publica o próprio SetupVibe
+pelo nome da máquina na tailnet, em `https://<máquina>.<tailnet>.ts.net`, só
+dentro da tailnet e nunca com o Funnel.
 
 ## Migração do SetupVibe 1
 
@@ -138,8 +141,8 @@ pelo navegador. `setupvibe <edição> service install` instala o serviço no
 systemd, com a interface web, a API HTTP em `/api/v1`, o MCP por HTTP e sete
 dias de estatísticas. Na primeira execução, você digita o código mostrado no
 terminal e escolhe um PIN de 6 dígitos. A web tem os mesmos módulos e as mesmas
-teclas da TUI. O serviço não tem TLS próprio: abra-o pelo Tailscale ou atrás de
-um proxy com HTTPS.
+teclas da TUI. O serviço não tem TLS próprio: abra-o pelo Painel do Tailscale ou atrás
+de um proxy com HTTPS.
 
 A web abre no tema escuro, com submenus na barra lateral e abas nas telas.
 A tela **API** (`/api-docs`) traz o Swagger UI com todas as rotas, e

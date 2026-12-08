@@ -257,7 +257,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "ff7426eb3bbdc29f7dc9140343e1fb4a602acf9e41d557acc15783c6fa118d76"
+    "hash": "3346efb213b6da8ed518f11120b43825f5689c4fc2c7bb42b6267a00cce68a7e"
   },
   {
     "file": "en/linux-usuarios.png",
@@ -817,7 +817,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8572b97f680b88954fd03054a3e3f654d0c862ef34a67b8e7582f0c46260b471"
+    "hash": "2374d5826d447862b70226fe719dee00abb7ad388257edeaf54068a34dcf8c10"
   },
   {
     "file": "en/omarchy-usuarios.png",
@@ -1067,7 +1067,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "52dd67ef2319cbf77c152a9159f49e734ec1fd888219c02e40774c00f8292cf1"
+    "hash": "0a74a8c247e7dcd18435288b33fd86cee6bb2954829781bf90834bde8c21780d"
   },
   {
     "file": "en/remote-usuarios.png",
@@ -1327,7 +1327,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a4958891b1ce56d4e5f540ecbbd64b2435651cc476ec6aa60b949cbcf825b9b7"
+    "hash": "b848fb32c308b3e5eb4090367b04391e9344e3db5ca95f9213a754ab166380f2"
   },
   {
     "file": "en/server-usuarios.png",
@@ -2067,7 +2067,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "819070933a40f361da0172364e94bfa8d16cb94c068818aec7fee1ae261bc76c"
+    "hash": "000b9fe766eb7ee1b9982fef91d4ee3677d9a92eeae2fb13494663a806e62f50"
   },
   {
     "file": "linux-usuarios.png",
@@ -2627,7 +2627,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "013b97aa77855dcb2baade346fbd2186b64c69f658e5c497c46d93bff480bc16"
+    "hash": "22d686cd156ed546e11f89fb5fb694b4971addf5aa72ef4bb582b6b413b5db31"
   },
   {
     "file": "omarchy-usuarios.png",
@@ -2877,7 +2877,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "c382259907133c25ba6a1e3237befe29b18ef4d0fb499b27733f1afa1f7866d9"
+    "hash": "434943594046ed52577f25d169da2b1cbaf4aba590aeb91786ac45820a205d65"
   },
   {
     "file": "remote-usuarios.png",
@@ -3137,7 +3137,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ae3c7db6f0700fbdf893c74a42aa0e72f5fe7dfaca91eadfcc95779de85bb74e"
+    "hash": "ca199880423e27ada56d9cac7c16cc6c29f1360237e908963e8c455b37502625"
   },
   {
     "file": "server-usuarios.png",

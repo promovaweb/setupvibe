@@ -4,6 +4,27 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.77] - 2026-12-08
+
+### Adicionado
+
+Painel na tailnet (spec 0054): o SetupVibe passa a abrir pelo nome da máquina na rede do Tailscale.
+
+- **Visão Painel no Tailscale**, na web e na TUI: um toggle "Publicar o painel na tailnet" liga o Tailscale Serve de `https://<máquina>.<tailnet>.ts.net` para a porta local do serviço do SetupVibe. Só dentro da tailnet, nunca com Funnel.
+- **O que a visão mostra:** ligado ou desligado, o endereço com copiar e abrir, o destino, a porta local e o que impede ligar, com o próximo passo: Tailscale não instalado ou desconectado, HTTPS da tailnet desligado, serviço parado, Funnel aberto no mesmo endereço ou endereço já usado por outro destino.
+- **Sem sobrescrever:** quando o endereço já atende outro destino, ligar exige confirmar a substituição. Desligar remove só a entrada do painel.
+- **CLI:** `tailscale panel status`, `on` e `off`, com `--dry-run`, `--json` e `--replace`, nas edições Remote, Server, Linux e Omarchy.
+- **API e MCP:** rota `GET /api/v1/tailscale/panel` e as ações `panel_status`, `panel_on` e `panel_off` na tool `tailscale_manage`.
+
+### Alterado
+
+- **Serviço atrás do proxy:** o login grava o cookie como `Secure` quando o acesso chega por HTTPS, e o canal ao vivo e o MCP por HTTP passam a aceitar a origem da tailnet.
+- **`service url` e `service mcp-url`:** com o Painel ligado, o endereço da tailnet aparece primeiro.
+
+### Corrigido
+
+- **Testes da TUI:** quatro arquivos substituíam funções internas sem restaurar, o que fez o CI da branch falhar na dev.76 conforme a ordem dos arquivos. O produto não muda.
+
 ## [v2.0.0-dev.76] - 2026-12-08
 
 ### Alterado

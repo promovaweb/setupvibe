@@ -24,7 +24,7 @@
  * replace.
  */
 import { z } from "zod";
-import { edition as editionOf, withEdition, type EditionId } from "../../../core/app/edition.ts";
+import { EDITION_CAPABILITIES, edition as editionOf, withEdition, type EditionId } from "../../../core/app/edition.ts";
 // Ids from ids.ts, not the screens: importing the TUI here closes a cycle through commands.ts and service.ts.
 import { screenIds } from "../../../core/tui/screens/ids.ts";
 import { tr, type TextKey } from "../../../tui/i18n.ts";
@@ -35,6 +35,7 @@ import { readState } from "../../../state/store.ts";
 import { machineInfo } from "../../../system/info.ts";
 import { collect, runNetcheck } from "../../../tailscale/status.ts";
 import { managedRead, readPrefs } from "../../../tailscale/manage.ts";
+import { panelStatus } from "../../../tailscale/panel.ts";
 import { currentGroups, inventoryModel, logEvents, logFiles, statusCounts, sudoWithoutPassword, userChecklist } from "../../../tui/model.ts";
 import { listAccounts, readAccountDetails } from "../../../users/accounts.ts";
 import { apiError } from "../errors.ts";
@@ -337,6 +338,15 @@ export const moduleRoutes: ApiRoute[] = [
     available: has("tailscale"),
     data: any,
     handler: () => tailscalePrefsData(),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/tailscale/panel",
+    summary: "Panel of the SetupVibe in the tailnet (spec 0054): whether Tailscale Serve publishes the service by the machine name, the address, the local target and port, whether the target follows the service port, and what blocks turning it on (impediments with code, message and next step).",
+    tag: "modules",
+    available: (edition: EditionId) => has("tailscale")(edition) && (EDITION_CAPABILITIES[edition] ?? []).includes("tailscale-serve"),
+    data: any,
+    handler: () => panelStatus(),
   },
   {
     method: "GET",

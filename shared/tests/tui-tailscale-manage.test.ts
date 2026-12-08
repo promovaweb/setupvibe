@@ -1,5 +1,5 @@
 /**
- * Tailscale module of the TUI as a manager (spec 0049): six views switched
+ * Tailscale module of the TUI as a manager (spec 0049): seven views (the Panel since spec 0054) switched
  * by Tab, the publish form, the Funnel, the settings and the session, each
  * action through the registered command with plan, confirmation, progress
  * and result. The reads come from the fake client of fake-tailscale.ts; the
@@ -81,13 +81,14 @@ async function until(h: Awaited<ReturnType<typeof fixture>>, text: string, tries
   return h.frame();
 }
 
-const VIEWS = ["This machine", "Services", "Funnel", "Settings", "Machines", "Diagnosis"];
+// Spec 0054 added the Panel view after Funnel; its frames belong to tui-tailscale-panel.test.ts.
+const VIEWS = ["This machine", "Services", "Funnel", "Panel", "Settings", "Machines", "Diagnosis"];
 /** Text each view shows once its data is read, so the frame is not taken while loading. */
-const READY = [HOST, "127.0.0.1:3000", "Accepted ports", "Accept routes", "relay-01", "netcheck"];
+const READY = [HOST, "127.0.0.1:3000", "Accepted ports", "Local port", "Accept routes", "relay-01", "netcheck"];
 
 describe("Tailscale module of the TUI", () => {
   // SPECSFY: SPEC-0049 AC-020 US-005 FR-011 NFR-003
-  test("AC-020 a TUI troca de visão com Tab nas seis visões do Tailscale", async () => {
+  test("AC-020 a TUI troca de visão com Tab nas visões do Tailscale", async () => {
     expect(screen.tailscaleTuiDeps).toBeDefined();
     // Key expiry is shown in days: a fixed clock keeps the frames stable.
     using _now = spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 8));
@@ -103,6 +104,10 @@ describe("Tailscale module of the TUI", () => {
         expect(frame).not.toMatch(/\{[a-z]+\}|undefined|\[object Object\]/);
         const panels = lines.slice(3, height - 1).map((line) => line.trimEnd()).join("\n") + "\n";
         const name = VIEWS[i]!.toLowerCase().replace(/ /g, "-");
+        if (name === "panel") {
+          await h.key("TAB");
+          continue;
+        }
         const file = Bun.file(new URL(`./tui-frames/tailscale-${name}-${width}x${height}.txt`, import.meta.url));
         if (process.env.SETUPVIBE_UPDATE_TAILSCALE_FRAMES === "1") await Bun.write(file, panels);
         expect(panels, `${name} ${width}x${height}`).toBe(await file.text());
@@ -144,7 +149,7 @@ describe("Tailscale module of the TUI", () => {
   test("AC-022 configurações e sessão pela TUI usam o mesmo command e avisam da queda", async () => {
     expect(screen.tailscaleTuiDeps).toBeDefined();
     const h = await fixture();
-    for (let i = 0; i < 3; i++) await h.key("TAB");
+    for (let i = 0; i < 4; i++) await h.key("TAB");
     const settingsFrame = await until(h, "Accept routes");
     expect(settingsFrame).toContain("Accept routes");
     await h.key(" ");

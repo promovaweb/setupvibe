@@ -48,12 +48,13 @@ function openWritable(path: string): Database {
   }
 }
 
-/** Address the URL starts with, on the address in use (spec 0043): a Tailscale interface first, then the first useful one, then the host. */
+/** Address the URL starts with, on the address in use (spec 0043): the Panel in the tailnet (spec 0054), a Tailscale interface, then the first useful one, then the host. */
 async function baseUrl(): Promise<string> {
   // Imported here: service.ts lists this command among its subcommands.
-  const { serviceDeps, serviceUrls } = await import("./service.ts");
+  const { serviceDeps, serviceUrls, withPanelUrl } = await import("./service.ts");
   const { address } = effectiveServiceAddress();
-  const urls = serviceUrls(address, serviceDeps.interfaces());
+  // The Panel in the tailnet first when Tailscale Serve publishes it (spec 0054).
+  const urls = await withPanelUrl(serviceUrls(address, serviceDeps.interfaces()));
   const chosen = urls.find((u) => u.tailscale) ?? urls[0];
   if (chosen) return chosen.url;
   const host = address.host === "0.0.0.0" || address.host === "::" ? "127.0.0.1" : address.host.includes(":") ? `[${address.host}]` : address.host;

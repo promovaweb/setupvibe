@@ -115,13 +115,14 @@ Reference: [`bundle list`](../../../omarchy/docs/en/cli.md#bin-bundle-list),
 
 After the machine joins the tailnet, publish a local service with Serve, open
 it on the internet with Funnel (`--confirm-public`), change the node
-preferences and reconnect. The service gives the web interface, the API and
+preferences and reconnect. The Panel (`tailscale panel on`) publishes SetupVibe itself by the machine name in the tailnet, only inside it. The service gives the web interface, the API and
 the MCP over HTTP; the API screen (`/api-docs`) and `service openapi` show
 every route.
 
 ```bash
 setupvibe omarchy tailscale serve add --port 3000 --dry-run
 setupvibe omarchy tailscale funnel on --listen 443 --confirm-public --dry-run
+setupvibe omarchy tailscale panel on --dry-run
 setupvibe omarchy tailscale set --accept-routes on --dry-run
 setupvibe omarchy service install --dry-run
 setupvibe omarchy service openapi > openapi.json
@@ -129,6 +130,7 @@ setupvibe omarchy service openapi > openapi.json
 
 Reference: [`tailscale serve add`](../../../omarchy/docs/en/cli.md#bin-tailscale-serve-add),
 [`tailscale funnel on`](../../../omarchy/docs/en/cli.md#bin-tailscale-funnel-on),
+[`tailscale panel on`](../../../omarchy/docs/en/cli.md#bin-tailscale-panel-on),
 [`tailscale set`](../../../omarchy/docs/en/cli.md#bin-tailscale-set),
 [`service install`](../../../omarchy/docs/en/cli.md#bin-service-install),
 [`service openapi`](../../../omarchy/docs/en/cli.md#bin-service-openapi).

@@ -9,6 +9,8 @@
  * | `serve_add`, `serve_remove` | `tailscale serve add`, `serve remove` |
  * | `funnel_on`, `funnel_off` | `tailscale funnel on`, `funnel off` |
  * | `set` | `tailscale set` |
+ * | `panel_status` | `tailscale panel status` (read, spec 0054) |
+ * | `panel_on`, `panel_off` | `tailscale panel on`, `panel off` (spec 0054) |
  * | `up`, `down`, `logout` | `tailscale up`, `down`, `logout` |
  *
  * Every write starts from the dry run (`dry_run` is true by default) and
@@ -16,7 +18,9 @@
  * edition tools. The sensitive ones also need the named confirmation the
  * CLI asks for: `confirm_public` for Funnel on, `confirm_sensitive` for an
  * exit node, shields up or SSH off, and `confirm_disconnect` for down and
- * logout. The tool refuses before running anything when one is missing.
+ * logout, and `confirm_replace` for a `panel_on` that replaces another
+ * target (`replace: true`, spec 0054). The tool refuses before running
+ * anything when one is missing.
  */
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
@@ -26,14 +30,14 @@ import { PARITY_EDITIONS } from "../parity.ts";
 import type { Registrar } from "../core/mcp/server.ts";
 import type { CliRun } from "./tools.ts";
 
-const READS = ["serve_list", "funnel_list", "prefs", "login_url"] as const;
-const WRITES = ["serve_add", "serve_remove", "funnel_on", "funnel_off", "set", "up", "down", "logout"] as const;
+const READS = ["serve_list", "funnel_list", "prefs", "login_url", "panel_status"] as const;
+const WRITES = ["serve_add", "serve_remove", "funnel_on", "funnel_off", "set", "up", "down", "logout", "panel_on", "panel_off"] as const;
 
 const onOff = (description: string) => z.boolean().optional().describe(description);
 
 /** Input of one operation; fields that do not apply to the action are ignored. */
 export const tailscaleOperation = z.object({
-  action: z.enum([...READS, ...WRITES]).describe("What to do. Reads: serve_list, funnel_list, prefs, login_url. Writes: serve_add, serve_remove, funnel_on, funnel_off, set, up, down, logout."),
+  action: z.enum([...READS, ...WRITES]).describe("What to do. Reads: serve_list, funnel_list, prefs, login_url, panel_status. Writes: serve_add, serve_remove, funnel_on, funnel_off, set, up, down, logout, panel_on, panel_off."),
   port: z.number().int().min(1).max(65535).optional().describe("serve_add: local port of the service on 127.0.0.1."),
   path: z.string().optional().describe("serve_add, serve_remove: path of the address, such as / or /app."),
   listen: z.number().int().min(1).max(65535).optional().describe("serve_*: port in the tailnet (443 HTTPS, 80 HTTP by default; required with tcp). funnel_*: 443, 8443 or 10000."),
@@ -50,11 +54,13 @@ export const tailscaleOperation = z.object({
   advertise_routes: z.string().optional().describe("set: subnet routes separated by commas; 'off' stops."),
   auto_update: onOff("set: let the client update itself."),
   after: z.number().int().min(1).max(60).optional().describe("down, logout: wait this many seconds in the background before running."),
+  replace: z.boolean().optional().describe("panel_on: replace another target already published at the address (HTTPS 443, path /)."),
   dry_run: z.boolean().default(true).describe("Writes: return the plan without changing anything (default)."),
   confirm: z.boolean().default(false).describe("Writes: the user saw the plan and allows it. Needed with dry_run: false."),
   confirm_public: z.boolean().default(false).describe("funnel_on: the user agrees the address becomes public on the internet."),
   confirm_sensitive: z.boolean().default(false).describe("set: the user agrees with an exit node, shields up or SSH off."),
   confirm_disconnect: z.boolean().default(false).describe("down, logout: the user agrees the tailnet access to this machine drops."),
+  confirm_replace: z.boolean().default(false).describe("panel_on with replace: the user agrees to replace the target published at the address."),
 });
 export type TailscaleOperation = z.output<typeof tailscaleOperation>;
 
@@ -73,12 +79,16 @@ export function tailscaleArgs(op: TailscaleOperation): { args: string[]; write: 
   if (apply && op.action === "funnel_on" && !op.confirm_public) return { missing: "confirm_public" };
   if (apply && op.action === "set" && sensitiveSet(op) && !op.confirm_sensitive) return { missing: "confirm_sensitive" };
   if (apply && (op.action === "down" || op.action === "logout") && !op.confirm_disconnect) return { missing: "confirm_disconnect" };
+  if (apply && op.action === "panel_on" && op.replace && !op.confirm_replace) return { missing: "confirm_replace" };
   const listen = op.listen === undefined ? [] : ["--listen", String(op.listen)];
   const args: string[] = ["tailscale"];
   switch (op.action) {
     case "serve_list": args.push("serve", "list"); break;
     case "funnel_list": args.push("funnel", "list"); break;
     case "prefs": args.push("prefs"); break;
+    case "panel_status": args.push("panel", "status"); break;
+    case "panel_on": args.push("panel", "on", ...(op.replace ? ["--replace"] : [])); break;
+    case "panel_off": args.push("panel", "off"); break;
     case "login_url": args.push("login", "--url-only"); break;
     case "serve_add":
     case "serve_remove":
@@ -126,6 +136,7 @@ const MISSING: Record<string, string> = {
   confirm_public: "Funnel makes the address public on the internet. Name the URL and the port to the user and send confirm_public: true.",
   confirm_sensitive: "This change touches an exit node, shields up or SSH off. Tell the user the effect and send confirm_sensitive: true.",
   confirm_disconnect: "Down and logout drop the tailnet access to this machine. Warn the user and send confirm_disconnect: true.",
+  confirm_replace: "The address already serves another target. Name it to the user and send confirm_replace: true to replace it with the panel.",
 };
 
 /** Registers `tailscale_manage` in the four editions with the service. */
@@ -135,7 +146,7 @@ export function registerTailscaleManage(
   resolveEdition: (requested: EditionId | undefined, fallback: EditionId | undefined) => EditionId,
 ): void {
   if (defaultEdition && !PARITY_EDITIONS.includes(defaultEdition)) return;
-  const description = "Tailscale as a manager: published services (Serve), Funnel, node settings (tailscale set) and the session (up, down, logout, login URL). Writes start from a dry run; Funnel on, sensitive settings and disconnects also need their named confirmation.";
+  const description = "Tailscale as a manager: published services (Serve), Funnel, node settings (tailscale set), the session (up, down, logout, login URL) and the Panel (the SetupVibe by the machine name in the tailnet). Writes start from a dry run; Funnel on, sensitive settings, disconnects and a Panel that replaces another target also need their named confirmation.";
   const input = z.object({
     edition: z.enum(PARITY_EDITIONS as [EditionId, ...EditionId[]]).optional().describe("Edition for this request: remote, server, linux or omarchy."),
     operation: tailscaleOperation,

@@ -67,6 +67,8 @@ export const MACHINE_COMMANDS: readonly CatalogEntry[] = Object.freeze([
   { path: ["tailscale", "serve", "remove"] },
   { path: ["tailscale", "funnel", "on"] },
   { path: ["tailscale", "funnel", "off"] },
+  { path: ["tailscale", "panel", "on"] },
+  { path: ["tailscale", "panel", "off"] },
   { path: ["tailscale", "set"] },
   { path: ["tailscale", "up"] },
   { path: ["tailscale", "down"] },

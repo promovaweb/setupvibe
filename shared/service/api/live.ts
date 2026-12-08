@@ -27,6 +27,7 @@ import { onCycle } from "../collector.ts";
 import type { CycleData } from "../types.ts";
 import type { RouteContext, Router, WebSocketData } from "../router.ts";
 import { apiError, errorResponse } from "./errors.ts";
+import { ownHosts } from "../auth/rate-limit.ts";
 import type { ApiRoute, ApiRuntime, LiveSource, MeasuredReading } from "./runtime.ts";
 import { liveData } from "./routes/stats.ts";
 import { LiveSampler } from "../../system/live.ts";
@@ -211,8 +212,8 @@ export class LiveHub {
         const principal = ctx.principal as { kind?: string } | undefined;
         const origin = ctx.request.headers.get("origin");
         if (principal?.kind === "session" && origin !== null) {
-          const own = [ctx.request.headers.get("host"), ctx.url.host].filter(Boolean).map((h) => h!.toLowerCase());
-          if (!own.includes(originHost(origin))) return errorResponse(403, "cross_origin", "Requests from another origin cannot open the live channel.");
+          // Behind Tailscale Serve the origin is the name in the tailnet (spec 0054).
+          if (!ownHosts(ctx.request, ctx.ip).includes(originHost(origin))) return errorResponse(403, "cross_origin", "Requests from another origin cannot open the live channel.");
         }
         if (this.clients.size >= this.maxClients) return errorResponse(503, "too_many_clients", `The service already serves ${this.maxClients} live clients.`);
         return undefined;

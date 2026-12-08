@@ -67,7 +67,7 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "credentials_status",
     },
     {
-      "description": "Tailscale as a manager: published services (Serve), Funnel, node settings (tailscale set) and the session (up, down, logout, login URL). Writes start from a dry run; Funnel on, sensitive settings and disconnects also need their named confirmation.",
+      "description": "Tailscale as a manager: published services (Serve), Funnel, node settings (tailscale set), the session (up, down, logout, login URL) and the Panel (the SetupVibe by the machine name in the tailnet). Writes start from a dry run; Funnel on, sensitive settings, disconnects and a Panel that replaces another target also need their named confirmation.",
       "name": "tailscale_manage",
     },
     {

@@ -11,7 +11,8 @@
  * TUI does.
  *
  * Spec 0049: the editions that manage Tailscale (Remote, Server, Linux and
- * Omarchy) add three views, Services, Funnel and Settings, and the session
+ * Omarchy) add three views, Services, Funnel and Settings (and the Panel
+ * since spec 0054, the SetupVibe by the machine name), and the session
  * actions of this machine: connect, disconnect and sign out. Disconnecting
  * or signing out from the web is scheduled 5 seconds ahead (`--after 5`),
  * so the answer arrives before the tailnet drops, and the page says that
@@ -46,6 +47,7 @@ import { TAILSCALE_MANAGERS, viewIdOf } from "../../app/modules.ts";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { NetcheckPanel } from "./NetcheckPanel.tsx";
 import { FunnelView } from "./FunnelView.tsx";
+import { PanelView } from "./PanelView.tsx";
 import { ServicesView } from "./ServicesView.tsx";
 import { SettingsView } from "./SettingsView.tsx";
 
@@ -264,6 +266,8 @@ export function TailscalePage() {
           <ServicesView status={status} onAsk={setAsk} />
         ) : view === "funnel" && status ? (
           <FunnelView status={status} onAsk={setAsk} />
+        ) : view === "panel" ? (
+          <PanelView onAsk={setAsk} turn={turn} />
         ) : view === "settings" ? (
           <SettingsView onAsk={setAsk} turn={turn} />
         ) : view === "peers" ? (

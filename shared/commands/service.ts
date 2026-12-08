@@ -31,7 +31,8 @@
 import os from "node:os";
 import { existsSync } from "node:fs";
 import { manifest } from "../core/app/manifest.ts";
-import { currentEditionId, type EditionId } from "../core/app/edition.ts";
+import { currentEditionId, EDITION_CAPABILITIES, type EditionId } from "../core/app/edition.ts";
+import { panelUrl } from "../tailscale/panel.ts";
 import { AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import { confirm } from "../core/cli/input.ts";
@@ -82,6 +83,8 @@ export const serviceDeps = {
   unitDir: UNIT_DIR,
   systemdRoot: SYSTEMD_RUNTIME_DIR,
   interfaces: (): NodeJS.Dict<os.NetworkInterfaceInfo[]> => os.networkInterfaces(),
+  /** URL of the Panel in the tailnet when Tailscale Serve publishes the service (spec 0054). */
+  panelUrl: (): Promise<string | undefined> => panelUrl(),
   binary: defaultBinary,
   user: (): string => process.env.SUDO_USER || os.userInfo().username,
   startService,
@@ -120,6 +123,20 @@ export interface ServiceUrl {
   url: string;
   interface: string;
   tailscale: boolean;
+  /** The address of the Panel in the tailnet (Tailscale Serve, spec 0054). */
+  panel?: boolean;
+}
+
+/**
+ * The URLs with the Panel first when Tailscale Serve publishes the service
+ * by the machine name (spec 0054, DEC-005); only in the editions that manage
+ * Tailscale, and the list as before when the client is missing or the Panel
+ * is off.
+ */
+export async function withPanelUrl(urls: ServiceUrl[], edition: EditionId = currentEditionId()): Promise<ServiceUrl[]> {
+  if (!(EDITION_CAPABILITIES[edition] ?? []).includes("tailscale-serve")) return urls;
+  const url = await serviceDeps.panelUrl();
+  return url ? [{ url, interface: "tailscale serve", tailscale: true, panel: true }, ...urls] : urls;
 }
 
 /** Addresses to reach the service: one per useful IPv4 interface, or the configured host when it is not 0.0.0.0. */
@@ -143,7 +160,7 @@ export function serviceUrls(address: ServiceAddress, interfaces = serviceDeps.in
 
 function urlLines(urls: ServiceUrl[]): string {
   if (!urls.length) return color.dim("No network interface with an address; check ip addr.");
-  const lines = urls.map((u) => `${u.url}  ${color.dim(u.interface)}${u.tailscale ? `  ${color.ok("Tailscale")}` : ""}`);
+  const lines = urls.map((u) => `${u.url}  ${color.dim(u.interface)}${u.panel ? `  ${color.ok("Painel")}` : u.tailscale ? `  ${color.ok("Tailscale")}` : ""}`);
   const api = apiUrls(urls);
   if (api) lines.push("", `${color.dim("API      ")}${api.urls.page}`, `${color.dim("OpenAPI  ")}${api.urls.document}`);
   return lines.join("\n");
@@ -155,7 +172,7 @@ export const API_PATHS = { page: "/api-docs", document: "/api/v1/openapi.json" }
 /** The API screen and the OpenAPI document on the first address, or undefined without one (spec 0050, FR-007). */
 export function apiUrls(urls: ServiceUrl[]): { page: string; document: string; urls: { page: string; document: string } } | undefined {
   // The Tailscale address first: it is the one the docs recommend to reach the service.
-  const base = (urls.find((u) => u.tailscale) ?? urls[0])?.url;
+  const base = (urls.find((u) => u.panel) ?? urls.find((u) => u.tailscale) ?? urls[0])?.url;
   return base ? { ...API_PATHS, urls: { page: `${base}${API_PATHS.page}`, document: `${base}${API_PATHS.document}` } } : undefined;
 }
 
@@ -377,12 +394,12 @@ const statusCommand: Command = {
 
 const urlCommand: Command = {
   name: "url",
-  description: "List the addresses to open the service: one per useful interface, marking Tailscale, plus the API screen and the OpenAPI document.",
+  description: "List the addresses to open the service: the Panel in the tailnet when Tailscale Serve publishes it, one per useful interface, marking Tailscale, plus the API screen and the OpenAPI document.",
   exitCodes: [ExitCode.CONFIG],
   examples: [`${manifest.bin} server service url`, `${manifest.bin} server service url --json`],
-  run: () => {
+  run: async () => {
     const { address, source: addressSource } = effectiveServiceAddress();
-    const urls = serviceUrls(address);
+    const urls = await withPanelUrl(serviceUrls(address));
     const api = apiUrls(urls);
     return { data: { address, addressSource, urls, ...(api ? { api } : {}) }, text: () => (addressSource === "settings" ? blocks(urlLines(urls), color.dim(settingsNote())) : urlLines(urls)) };
   },

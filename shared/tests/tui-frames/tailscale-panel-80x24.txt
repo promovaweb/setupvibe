@@ -1,0 +1,20 @@
+
+  Esta máquina  Serviços  Funnel [Painel] Configurações  Máquinas  Diagnóstico
+ ● conectado  ·  0 serviços · 0 na internet · Funnel habilitado
+
+ ╭─   Painel na tailnet ────────────────────╮  ╭─   Sobre o Painel ─────────╮
+ │ Estado       ○ Desligado                  │  │ O Painel publica o          │
+ │ Endereço                                  │  │ SetupVibe pelo nome desta   │
+ │ https://vps-01.tail1234.ts.net            │  │ máquina na tailnet com o    │
+ │ Destino      http://127.0.0.1:7650        │  │ Tailscale Serve, só dentro  │
+ │ Porta local  7650                         │  │ da tailnet, nunca na        │
+ │                                           │  │ internet. Espaço liga ou    │
+ │                                           │  │ desliga, com plano e        │
+ │                                           │  │ confirmação.                │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ │                                           │  │                             │
+ ╰───────────────────────────────────────────╯  ╰─────────────────────────────╯

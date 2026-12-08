@@ -51,7 +51,7 @@ export interface NavView {
 const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string]>> = {
   tailscale: [["", "view.tailscale.self"], ["peers", "view.tailscale.peers"], ["check", "view.tailscale.check"]],
   // Spec 0049: the editions that manage Tailscale add Services, Funnel and Settings, in the order of the TUI.
-  "tailscale-manager": [["", "view.tailscale.self"], ["services", "view.tailscale.services"], ["funnel", "view.tailscale.funnel"], ["settings", "view.tailscale.settings"], ["peers", "view.tailscale.peers"], ["check", "view.tailscale.check"]],
+  "tailscale-manager": [["", "view.tailscale.self"], ["services", "view.tailscale.services"], ["funnel", "view.tailscale.funnel"], ["panel", "view.tailscale.panel"], ["settings", "view.tailscale.settings"], ["peers", "view.tailscale.peers"], ["check", "view.tailscale.check"]],
   machine: [["", "view.machine.summary"], ["cpu", "view.machine.cpu"], ["storage", "view.machine.storage"], ["network", "view.machine.network"], ["processes", "view.machine.processes"]],
   docker: [["", "dk.containers"], ["services", "dk.services"], ["networks", "dk.networks"], ["volumes", "dk.volumes"], ["images", "dk.images"]],
   settings: [["", "view.settings.access"], ["secrets", "view.settings.secrets"], ["edition", "view.settings.edition"]],

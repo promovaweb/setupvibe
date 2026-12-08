@@ -711,7 +711,7 @@ Resources are passive reads, with no argument beyond the URI. The `<bin>://` sch
 
 ### Tool `tailscale_manage`
 
-**Purpose.** Manages the Tailscale of the machine through the `tailscale` commands (spec 0049): services published with Serve, Funnel, node settings (`tailscale set`) and the session (`up`, `down`, `logout` and the login URL). It exists on Remote, Server, Linux and Omarchy.
+**Purpose.** Manages the Tailscale of the machine through the `tailscale` commands (spec 0049): services published with Serve, Funnel, node settings (`tailscale set`), the session (`up`, `down`, `logout` and the login URL) and the Panel (spec 0054), SetupVibe by the machine name in the tailnet. It exists on Remote, Server, Linux and Omarchy.
 
 **Input.** `operation.action` and the fields of each action; fields that do not apply to the action are ignored:
 
@@ -719,23 +719,25 @@ Resources are passive reads, with no argument beyond the URI. The `<bin>://` sch
 - `serve_add`: `port` (integer from 1 to 65535, local port on `127.0.0.1`), `path` (such as `/` or `/app`), `listen` (port in the tailnet; required with `tcp`), `http` (boolean, HTTP instead of HTTPS) and `tcp` (boolean, forwards the whole TCP port).
 - `serve_remove`: `path`, `listen`, `http` and `tcp`, as in the `serve_add` that created the address.
 - `funnel_on` and `funnel_off`: `listen` (443, 8443 or 10000; default 443).
+- Panel (spec 0054): `panel_status` reads whether SetupVibe is published by the machine name in the tailnet, with the address, target, port and impediments; `panel_on` publishes it at HTTPS 443 `/` (never with Funnel) and fixes the target when the service port changed, with `replace` (boolean) to replace another target already published at the address; `panel_off` removes only the panel entry.
 - `set`: `accept_routes`, `accept_dns`, `advertise_exit_node`, `exit_node` (name or IP; `off` to stop), `exit_node_allow_lan`, `ssh`, `shields_up`, `hostname`, `advertise_routes` (CIDRs separated by commas) and `auto_update`.
 - `up`, `down` and `logout`: `after` (1 to 60 seconds in the background, only on `down` and `logout`).
-- On writes: `dry_run` (boolean; default `true`), `confirm` (boolean; default `false`), `confirm_public` (Funnel), `confirm_sensitive` (exit node, shields up or SSH off) and `confirm_disconnect` (`down` and `logout`).
+- On writes: `dry_run` (boolean; default `true`), `confirm` (boolean; default `false`), `confirm_public` (Funnel), `confirm_sensitive` (exit node, shields up or SSH off) and `confirm_disconnect` (`down` and `logout`) and `confirm_replace` (`panel_on` with `replace`).
 
 Common field: `edition`, with `remote`, `server`, `linux` or `omarchy`; without it, the connection edition applies.
 
-**Output.** `ok`, `edition`, `exitCode`, `dryRun` on writes and the `data` of the command: `services` and `routes` on `serve_list`, `available`, `ports` and `listeners` on `funnel_list`, `settings`, `sudoRequired` and `exitNodes` on `prefs`, the plan (`steps`, `argv`, `sudoRequired`) on a preview and `changes` on `set`.
+**Output.** `ok`, `edition`, `exitCode`, `dryRun` on writes and the `data` of the command: `services` and `routes` on `serve_list`, `available`, `ports` and `listeners` on `funnel_list`, `settings`, `sudoRequired` and `exitNodes` on `prefs`, the plan (`steps`, `argv`, `sudoRequired`) on a preview and `changes` on `set`, and `enabled`, `url`, `target`, `port`, `aligned` and `impediments` on `panel_status`.
 
 **Effects and permissions.** The reads write nothing. Every write starts from `--dry-run`; applying needs `dry_run: false` and `confirm: true`, and a sensitive action also needs its named confirmation. A write tries without sudo and retries with sudo when `tailscaled` refuses; without sudo available, it returns 13 and suggests `tailscale set --operator=$USER`.
 
-**Refusals and limits.** Applying without `confirm`, `confirm_public`, `confirm_sensitive` or `confirm_disconnect` when the action needs it is refused before any call to Tailscale, with the reason to show the person. Another edition in `edition` or a field out of range returns 2. `down` and `logout` drop the tailnet access to this machine: use `after` so the answer arrives first. No key shows in the answer.
+**Refusals and limits.** Applying without `confirm`, `confirm_public`, `confirm_sensitive`, `confirm_disconnect` or `confirm_replace` when the action needs it is refused before any call to Tailscale, with the reason to show the person. Another edition in `edition` or a field out of range returns 2. `down` and `logout` drop the tailnet access to this machine: use `after` so the answer arrives first. No key shows in the answer.
 
 **Examples.**
 
 - **List the services:** `tailscale_manage { "operation": { "action": "serve_list" } }` returns `services` with the URL, target and Funnel of each address.
 - **Preview a publication:** `tailscale_manage { "operation": { "action": "serve_add", "port": 3000, "path": "/app" } }` returns the plan without publishing.
 - **Open to the internet:** `tailscale_manage { "operation": { "action": "funnel_on", "listen": 443, "dry_run": false, "confirm": true, "confirm_public": true } }` opens the address after the person saw the URL and the port.
+- **Publish the Panel:** `tailscale_manage { "operation": { "action": "panel_on", "dry_run": false, "confirm": true } }` publishes SetupVibe at `https://<machine>.<tailnet>.ts.net`; with another target at the address, the refusal names it and asks for `replace: true` with `confirm_replace: true`.
 - **Accept routes:** `tailscale_manage { "operation": { "action": "set", "accept_routes": true, "dry_run": false, "confirm": true } }` turns the option on and returns `changes`.
 - **Disconnect with a delay:** `tailscale_manage { "operation": { "action": "down", "after": 5, "dry_run": false, "confirm": true, "confirm_disconnect": true } }` schedules the disconnect and answers before the drop.
 

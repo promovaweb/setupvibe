@@ -116,13 +116,14 @@ Reference: [`bundle list`](../../../remote/docs/en/cli.md#bin-bundle-list),
 
 After the machine joins the tailnet, publish a local service with Serve, open
 it on the internet with Funnel (`--confirm-public`), change the node
-preferences and reconnect. The service gives the web interface, the API and
+preferences and reconnect. The Panel (`tailscale panel on`) publishes SetupVibe itself by the machine name in the tailnet, only inside it. The service gives the web interface, the API and
 the MCP over HTTP; the API screen (`/api-docs`) and `service openapi` show
 every route.
 
 ```bash
 setupvibe remote tailscale serve add --port 3000 --dry-run
 setupvibe remote tailscale funnel on --listen 443 --confirm-public --dry-run
+setupvibe remote tailscale panel on --dry-run
 setupvibe remote tailscale set --accept-routes on --dry-run
 setupvibe remote service install --dry-run
 setupvibe remote service openapi > openapi.json
@@ -130,6 +131,7 @@ setupvibe remote service openapi > openapi.json
 
 Reference: [`tailscale serve add`](../../../remote/docs/en/cli.md#bin-tailscale-serve-add),
 [`tailscale funnel on`](../../../remote/docs/en/cli.md#bin-tailscale-funnel-on),
+[`tailscale panel on`](../../../remote/docs/en/cli.md#bin-tailscale-panel-on),
 [`tailscale set`](../../../remote/docs/en/cli.md#bin-tailscale-set),
 [`service install`](../../../remote/docs/en/cli.md#bin-service-install),
 [`service openapi`](../../../remote/docs/en/cli.md#bin-service-openapi).

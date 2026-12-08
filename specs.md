@@ -58,6 +58,7 @@
 | 51 | 0051-inventory-bundles | Complete | — |
 | 52 | 0052-inventory-item-drawer | Complete | — |
 | 53 | 0053-inventory-bento-stats | Complete | — |
+| 54 | 0054-tailscale-panel | Complete | — |
 
 ## Marcos
 

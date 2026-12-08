@@ -12,8 +12,17 @@
  * e2e/captures/tailscale/), and the captures of the manual in
  * docs/images/web/tailscale-{servicos,funnel,configuracoes}.png (1366×768,
  * dark).
+ *
+ * Spec 0054: the Panel view (/tailscale/panel) in three states, each at 390
+ * and 1366 px in the dark and the light theme: with an impediment (the
+ * example tailnet already serves 127.0.0.1:7373 at HTTPS 443 /, another
+ * target than the service of the journey), on (after the replacement through
+ * the alert dialog) and off (after the Switch turns it off). The manual
+ * keeps docs/images/web/tailscale-painel.png (1366×768, dark, on). It runs
+ * before the Funnel check, because an open Funnel on 443 blocks the Panel.
  */
 // SPECSFY: SPEC-0049 AC-023 AC-024 AC-025 US-001 US-002 US-003 FR-012 NFR-002
+// SPECSFY: SPEC-0054 AC-016 US-001 FR-006 NFR-002
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -35,6 +44,26 @@ const VIEWS = [
   ["configuracoes", "/tailscale/settings", "Aceitar rotas"],
 ] as const;
 const HOST = "vps-01.tail1234.ts.net";
+const PANEL_SWITCH = "Publicar o painel na tailnet";
+
+/** Captures of the Panel in one state ("impedimento", "ligado" or "desligado") at 390 and 1366 px, dark and light. */
+async function panelShots(journey: Journey, state: string): Promise<void> {
+  mkdirSync(EVIDENCE, { recursive: true });
+  for (const theme of THEMES) {
+    for (const [width, height] of [SIZES[0], SIZES[1]]) {
+      const made = await context(journey, width, height, theme);
+      const page = await made.newPage();
+      await ready(page, "/tailscale/panel", PANEL_SWITCH);
+      await page.waitForTimeout(200);
+      await page.screenshot({ path: join(EVIDENCE, `web-tailscale-painel-${state}-${width}-${theme}.png`), fullPage: width === 390 });
+      if (state === "ligado" && width === 1366 && theme === "dark") {
+        const raster = await page.screenshot();
+        await sharp(raster).png({ palette: true, colours: 128, dither: 0, compressionLevel: 9 }).toFile(join(DOCS, "tailscale-painel.png"));
+      }
+      await made.close();
+    }
+  }
+}
 
 async function context(journey: Journey, width: number, height: number, theme: "dark" | "light"): Promise<BrowserContext> {
   const made = await journey.browser.newContext({ viewport: { width, height }, colorScheme: theme, locale: "pt-BR", reducedMotion: "reduce", ...(journey.state.storage ? { storageState: journey.state.storage } : {}) });
@@ -66,6 +95,7 @@ async function view(page: Page, path: string, text: string): Promise<void> {
   await page.getByRole("heading", { level: 1, name: "Tailscale" }).waitFor();
   if (text === "Aceitar rotas") await page.getByRole("switch", { name: text }).waitFor();
   else if (text === "Serviços") await page.getByRole("grid", { name: text }).waitFor();
+  else if (text === PANEL_SWITCH) await page.getByRole("switch", { name: text }).waitFor();
   else await page.getByRole("region", { name: `https://${HOST}`, exact: true }).waitFor();
 }
 
@@ -109,6 +139,43 @@ export default async function tailscaleJourney(journey: Journey): Promise<void> 
     await dialog.getByRole("button", { name: "Fechar" }).click();
     await page.getByRole("link", { name: `https://${HOST}/e2e` }).waitFor();
     await made.close();
+  });
+
+  await journey.check("Painel: impedimento, ligado pela substituição e desligado pelo Switch, em 390 e 1366 px, escuro e claro", async () => {
+    // With an impediment: HTTPS 443 / already serves another target (127.0.0.1:7373 of the example tailnet).
+    {
+      const made = await context(journey, 1366, 768, "dark");
+      const page = await made.newPage();
+      await ready(page, "/tailscale/panel", PANEL_SWITCH);
+      await page.getByText("O endereço já atende outro destino", { exact: false }).first().waitFor();
+      await made.close();
+    }
+    await panelShots(journey, "impedimento");
+
+    const made = await context(journey, 1366, 768, "dark");
+    const page = await made.newPage();
+    await ready(page, "/tailscale/panel", PANEL_SWITCH);
+    await page.getByRole("switch", { name: PANEL_SWITCH }).click();
+    const alert = page.getByRole("alertdialog", { name: /Substituir/ });
+    await alert.getByText("127.0.0.1:7373", { exact: false }).first().waitFor();
+    await alert.getByRole("button", { name: "Confirmar" }).click();
+    await alert.getByText("Painel publicado na tailnet.").waitFor({ timeout: 30_000 });
+    await alert.getByRole("button", { name: "Fechar" }).click();
+    await page.getByRole("switch", { name: PANEL_SWITCH, checked: true }).waitFor();
+    await made.close();
+    await panelShots(journey, "ligado");
+
+    const off = await context(journey, 1366, 768, "dark");
+    const offPage = await off.newPage();
+    await ready(offPage, "/tailscale/panel", PANEL_SWITCH);
+    await offPage.getByRole("switch", { name: PANEL_SWITCH }).click();
+    const dialog = offPage.getByRole("dialog", { name: /Remover o Painel/ });
+    await dialog.getByRole("button", { name: "Confirmar" }).click();
+    await dialog.getByText("O painel deixou de ser publicado.").waitFor({ timeout: 30_000 });
+    await dialog.getByRole("button", { name: "Fechar" }).click();
+    await offPage.getByRole("switch", { name: PANEL_SWITCH, checked: false }).waitFor();
+    await off.close();
+    await panelShots(journey, "desligado");
   });
 
   await journey.check("Funnel abre o endereço só pelo alerta que nomeia a URL e a porta", async () => {

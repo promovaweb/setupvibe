@@ -125,7 +125,9 @@ commands do registro. Regra do Luiz de 06/12/2026.
   marcados como `unsupported` rodam dentro do WSL.
 - A API do Tailscale: o binário lê e opera só o cliente local.
 - Telemetria: o binário não envia dados de uso.
-- O serviço não termina TLS: fica atrás do Tailscale ou de um proxy.
+- O serviço não termina TLS: fica atrás do Tailscale ou de um proxy. O
+  Painel (spec 0054) publica o serviço pelo nome da máquina na tailnet com o
+  Tailscale Serve, só dentro da tailnet e nunca com o Funnel.
 
 ## Integrações
 

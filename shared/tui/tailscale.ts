@@ -36,6 +36,7 @@ import { panel } from "../core/tui/components.ts";
 import type { Theme } from "../core/tui/theme.ts";
 import type { Screen, ScreenContext } from "../core/tui/screen.ts";
 import { managedRead, readPrefs, type FunnelListener, type NodeSettings, type ServeEntry } from "../tailscale/manage.ts";
+import { panelStatus, type PanelStatus } from "../tailscale/panel.ts";
 import { collect, daysUntil, formatBytes, runNetcheck, since, type NetcheckResult, type TailscalePeer, type TailscaleSnapshot } from "../tailscale/status.ts";
 import { formDialog } from "./form-dialog.ts";
 import { tr, type TextKey, tailscaleState } from "./i18n.ts";
@@ -52,11 +53,12 @@ async function runCli(args: string[]): Promise<{ code: number; out: string }> {
 type Managed = Awaited<ReturnType<typeof managedRead>>;
 type Prefs = Awaited<ReturnType<typeof readPrefs>>;
 
-/** Replaceable parts, for tests: the CLI and the reads of Serve, Funnel and the settings. */
+/** Replaceable parts, for tests: the CLI and the reads of Serve, Funnel, the settings and the Panel. */
 export const tailscaleTuiDeps = {
   run: runCli,
   managed: (): Promise<Managed> => managedRead(),
   prefs: (): Promise<Prefs> => readPrefs(),
+  panel: (): Promise<PanelStatus> => panelStatus(),
 };
 
 /** A text line in the theme text color (plain parts of styled text take it too). */
@@ -80,8 +82,9 @@ export function tailscaleSummary(s: TailscaleSnapshot): { state: string; ok: boo
   return { state: s.installed ? tailscaleState(s.state) : "", ok: s.state === "Running", online: s.peers.filter((p) => p.online).length, total: s.peers.length };
 }
 
-type ViewId = "self" | "services" | "funnel" | "settings" | "machines" | "diagnosis";
-const MANAGER_VIEWS: ViewId[] = ["self", "services", "funnel", "settings", "machines", "diagnosis"];
+type ViewId = "self" | "services" | "funnel" | "panel" | "settings" | "machines" | "diagnosis";
+// Spec 0054: the Panel view publishes the SetupVibe by the name of this machine in the tailnet.
+const MANAGER_VIEWS: ViewId[] = ["self", "services", "funnel", "panel", "settings", "machines", "diagnosis"];
 const READ_VIEWS: ViewId[] = ["self", "machines", "diagnosis"];
 
 /** Whether this edition manages Tailscale (the four editions with the service). */
@@ -138,13 +141,14 @@ export const tailscaleScreen: Screen = (() => {
   let managed: Managed | undefined;
   let prefs: Prefs | undefined;
   let prefsError = "";
+  let panelState: PanelStatus | undefined;
   let netcheck: NetcheckResult | undefined;
   let checking = false;
   let loading = false;
   let visible = false;
   let statusRequest = 0;
   let view = 0;
-  const rows: Record<ViewId, number> = { self: 0, services: 0, funnel: 0, settings: 0, machines: 0, diagnosis: 0 };
+  const rows: Record<ViewId, number> = { self: 0, services: 0, funnel: 0, panel: 0, settings: 0, machines: 0, diagnosis: 0 };
   let action: Action | undefined;
   let form: { close(): void } | undefined;
   let pairing = false;
@@ -291,6 +295,7 @@ export const tailscaleScreen: Screen = (() => {
       }
       if (v === "services") return [...tabKey, list, { key: "a", action: tr("ts.key.publish"), press: "a" }, { key: "x", action: tr("ts.key.remove"), press: "x" }, refreshKey];
       if (v === "funnel") return [...tabKey, list, { key: "f", action: tr("ts.key.funnel"), press: "f" }, refreshKey];
+      if (v === "panel") return [...tabKey, { key: "space", action: tr("ts.key.toggle"), press: "space" }, refreshKey];
       if (v === "settings") return [...tabKey, list, { key: "space", action: tr("ts.key.toggle"), press: "space" }, { key: "e", action: tr("ts.key.edit"), press: "e" }, refreshKey];
       if (v === "diagnosis") return [...tabKey, { key: "n", action: "netcheck", press: "n" }, refreshKey];
       return [...tabKey, list, refreshKey];
@@ -549,6 +554,36 @@ ${dim(tr("ts.svc.hint"))}`);
         body.add(row);
       };
 
+      /** The Panel: state, address, target, alignment and what blocks it (spec 0054). */
+      const panelView = () => {
+        const p = panelState;
+        const row = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, flexGrow: 1, minHeight: 0 });
+        const box = panel(renderer, theme, { title: `${icon("services")}  ${tr("ts.pn.title")}`, flexGrow: 3, flexBasis: 0, active: !action });
+        const area = scroll(renderer, theme);
+        box.add(area);
+        if (!p) text(area, t`${dim(tr("ts.loading"))}`);
+        else {
+          const kk = (key: TextKey) => k(key, 13);
+          // The address takes a line of its own: the name in the tailnet does not fit beside a label at 80 columns.
+          text(area, t`${kk("ts.pn.state")}${p.enabled ? fg(theme.ok)(`● ${tr("ts.pn.on")}`) : dim(`○ ${tr("ts.pn.off")}`)}
+${dim(tr("ts.pn.address"))}
+${p.url ? accent(p.url) : dim("-")}
+${kk("ts.pn.target")}${strong(p.target)}
+${kk("ts.pn.port")}${strong(String(p.port))}`, false);
+          if (p.misaligned) text(area, t`\n${fg(theme.warn)("!")} ${fg(theme.warn)(tr("ts.pn.misaligned", { current: p.misaligned.current, wanted: p.misaligned.wanted }))}`);
+          if (p.conflict) text(area, t`\n${fg(theme.warn)("!")} ${fg(theme.warn)(tr("ts.pn.conflict", { target: p.conflict.target }))}`);
+          const others = p.impediments.filter((i) => i.code !== "conflict");
+          if (others.length) {
+            text(area, t`\n${strong(tr("ts.pn.blocked"))}`, false);
+            for (const i of others) text(area, t`  ${fg(theme.warn)("!")} ${tr(`ts.pn.imp.${i.code}` as TextKey)}\n    ${dim(tr(`ts.pn.next.${i.code}` as TextKey))}`);
+          }
+        }
+        row.add(box);
+        if (action) actionPanel(row);
+        else row.add(detailBox(`${icon("details")}  ${tr("ts.pn.about")}`, (a) => text(a, t`${tr("ts.pn.hint")}`)));
+        body.add(row);
+      };
+
       const settingValue = (key: SettingKey): string => {
         const v = prefs?.settings[key];
         if (typeof v === "boolean") return v ? "■ on " : "□ off";
@@ -584,7 +619,10 @@ ${dim(tr("ts.svc.hint"))}`);
         for (const child of body.getChildren()) child.destroyRecursively();
         const list = views();
         const v = current();
-        tabs.content = list.length > 1 ? t`${list.map((id, i) => (i === view % list.length ? `[${tr(`ts.view.${id}` as TextKey)}]` : ` ${tr(`ts.view.${id}` as TextKey)} `)).join("  ")}` : "";
+        // Seven views since spec 0054: the separator shrinks when the line does not fit the width.
+        const labels = list.map((id, i) => (i === view % list.length ? `[${tr(`ts.view.${id}` as TextKey)}]` : ` ${tr(`ts.view.${id}` as TextKey)} `));
+        const wide = labels.join("  ");
+        tabs.content = list.length > 1 ? (wide.length <= renderer.width - 4 ? wide : labels.join("")) : "";
         tabs.fg = theme.accent;
         const s = snapshot;
         if (!s || loading) {
@@ -605,6 +643,7 @@ ${dim(tr("ts.svc.hint"))}`);
         if (v === "self") selfView();
         else if (v === "services") servicesView();
         else if (v === "funnel") funnelView();
+        else if (v === "panel") panelView();
         else if (v === "settings") settingsView();
         else if (v === "machines") peersRow(s, 6);
         else diagnosisView();
@@ -627,10 +666,12 @@ ${dim(tr("ts.svc.hint"))}`);
         if (!manager()) return;
         void Promise.all([
           tailscaleTuiDeps.managed().catch(() => undefined),
+          tailscaleTuiDeps.panel().catch(() => undefined),
           tailscaleTuiDeps.prefs().then((p) => ({ p, e: "" }), (e: unknown) => ({ p: undefined, e: e instanceof Error ? e.message : String(e) })),
-        ]).then(([m, pr]) => {
+        ]).then(([m, pn, pr]) => {
           if (request !== statusRequest) return;
           managed = m;
+          panelState = pn;
           prefs = pr.p;
           prefsError = pr.e;
           if (visible && snapshot) refresh();
@@ -718,6 +759,11 @@ ${dim(tr("ts.svc.hint"))}`);
         if (!l) return true;
         if (!l.enabled && !managed?.funnel.available) return true;
         ask("f", ["tailscale", "funnel", l.enabled ? "off" : "on", "--listen", String(l.port)], l.enabled ? [] : ["--confirm-public"], l.enabled ? "ts.done.funnelOff" : "ts.done.funnelOn", l.enabled ? tr("ts.fn.warnOff", { url: l.url }) : tr("ts.fn.warnOn", { url: l.url, port: l.port }));
+      } else if (v === "panel" && name === "space" && panelState) {
+        const p = panelState;
+        if (action?.phase === "confirm" && action.key === "space") execute();
+        else if (p.enabled && p.aligned) ask("space", ["tailscale", "panel", "off"], [], "ts.done.panelOff");
+        else ask("space", ["tailscale", "panel", "on", ...(p.conflict ? ["--replace"] : [])], [], "ts.done.panelOn", p.conflict ? tr("ts.warn.panelReplace", { target: p.conflict.target }) : undefined);
       } else if (v === "settings" && name === "space" && prefs) {
         const spec = SETTINGS[rows.settings]!;
         if (action?.phase === "confirm" && action.key === "space") execute();

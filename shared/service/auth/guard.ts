@@ -34,7 +34,7 @@ import type { Database } from "bun:sqlite";
 import type { AuthDecision, AuthGuard, AuthRule, RouteContext } from "../router.ts";
 import { HttpError, readBody } from "../router.ts";
 import type { ServiceLog } from "../log.ts";
-import { clientIp, isLoopback, LoginLocked, lockedResponse, viaHttps } from "./rate-limit.ts";
+import { clientIp, LoginLocked, ownHosts, lockedResponse, viaHttps } from "./rate-limit.ts";
 import { McpFailureLimiter as FailureLimiter } from "../mcp-http/limiter.ts";
 import type { PasswordParams } from "./passwords.ts";
 import { accountExists, createSession, deleteSession, SESSION_IDLE_SECONDS, findSessionByDigest, getCredentialDigest, getPermissions, recordAuthEvent, sessionExpired, touchCredential, touchSession } from "./store.ts";
@@ -100,9 +100,7 @@ export function checkMutation(ctx: RouteContext): void {
     } catch {
       originHost = "";
     }
-    const forwardedHost = isLoopback(ctx.ip) ? request.headers.get("x-forwarded-host") : null;
-    const ownHosts = [request.headers.get("host"), new URL(request.url).host, forwardedHost].filter(Boolean).map((h) => h!.toLowerCase());
-    if (!originHost || !ownHosts.includes(originHost)) throw new HttpError(403, "cross_origin", "Requests from another origin cannot change this service.");
+    if (!originHost || !ownHosts(request, ctx.ip).includes(originHost)) throw new HttpError(403, "cross_origin", "Requests from another origin cannot change this service.");
   }
   const type = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   const length = Number(request.headers.get("content-length") ?? "0");

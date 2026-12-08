@@ -1,9 +1,9 @@
 {
   "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type.",
   "files": {
-    "lib/api.ts": "fb6184abd630f20cbe9cd8f323cd8887d4ffa4443437daee38bf2bd062743548",
+    "lib/api.ts": "30003892d65f7d437c5140a3993be984f5057c2a7076b05aa524c3b37acfc637",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "431c64dedbd1e1ecf1b4b2abc3089f01ced5d28eddcdec3457d20a9f3df6b41c"
+    "lib/types.ts": "b4f9eba89649abbd18103a901a22a0ff1ad606e7c1d4c9849899a5a481b3da10"
   },
   "routes": [
     "DELETE /settings/api-key",
@@ -32,6 +32,7 @@
     "GET /system",
     "GET /tailscale",
     "GET /tailscale/netcheck",
+    "GET /tailscale/panel",
     "GET /tailscale/prefs",
     "GET /users",
     "GET /users/",

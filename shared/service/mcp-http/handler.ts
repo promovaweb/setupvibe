@@ -34,7 +34,7 @@ import type { ServiceLog } from "../log.ts";
 import { HTTP_METHODS, jsonError, MAX_BODY_BYTES, readBody, type RouteContext, type Router, type WebSocketData } from "../router.ts";
 import type { DockerClient } from "../sources/docker.ts";
 import type { Executor, LiveSource } from "../api/runtime.ts";
-import { clientIp } from "../auth/rate-limit.ts";
+import { clientIp, ownHosts } from "../auth/rate-limit.ts";
 import { McpFailureLimiter } from "./limiter.ts";
 import { callContext, operationRunner } from "./runner.ts";
 import { touchLastUsed, verifyMcpHash } from "./token.ts";
@@ -116,7 +116,8 @@ export async function handleMcp(ctx: RouteContext, state: State | undefined): Pr
   }
   if (request.method !== "POST") return jsonError(405, "method_not_allowed", "Method not allowed.", { Allow: "POST" });
   const origin = request.headers.get("origin");
-  if (origin !== null && originHost(origin) !== (request.headers.get("host") ?? ctx.url.host).toLowerCase()) {
+  // Behind Tailscale Serve the origin is the name in the tailnet (spec 0054).
+  if (origin !== null && !ownHosts(request, ctx.ip).includes(originHost(origin) ?? "")) {
     return jsonError(403, "cross_origin", "Cross-origin request refused.");
   }
   const bytes = await readBody(request, MAX_BODY_BYTES);

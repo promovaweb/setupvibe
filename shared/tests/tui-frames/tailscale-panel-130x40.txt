@@ -1,0 +1,36 @@
+
+  Esta máquina    Serviços    Funnel   [Painel]   Configurações    Máquinas    Diagnóstico
+ ● conectado  ·  0 serviços · 0 na internet · Funnel habilitado
+
+ ╭─   Painel na tailnet ──────────────────────────────────────────────────╮  ╭─   Sobre o Painel ─────────────────────────────╮
+ │ Estado       ○ Desligado                                                │  │ O Painel publica o SetupVibe pelo nome desta    │
+ │ Endereço                                                                │  │ máquina na tailnet com o Tailscale Serve, só    │
+ │ https://vps-01.tail1234.ts.net                                          │  │ dentro da tailnet, nunca na internet. Espaço    │
+ │ Destino      http://127.0.0.1:7650                                      │  │ liga ou desliga, com plano e confirmação.       │
+ │ Porta local  7650                                                       │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ ╰─────────────────────────────────────────────────────────────────────────╯  ╰─────────────────────────────────────────────────╯

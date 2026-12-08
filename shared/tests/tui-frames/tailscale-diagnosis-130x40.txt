@@ -1,5 +1,5 @@
 
-  This machine    Services    Funnel    Settings    Machines   [Diagnosis]
+  This machine    Services    Funnel    Panel    Settings    Machines   [Diagnosis]
  ● connected  ·  6 services · 1 on the internet · Funnel enabled
 
  ╭─   Health and network ──────────────────────────────────────────────────────────────────────────────────────────────────────╮

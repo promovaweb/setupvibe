@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-08T18:38:26Z |
 | Slug | painel-no-tailscale-publicar-o-setupvibe-pelo-nome-da-maquina-na-tailnet |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `8d3eb78a2282344a313faa2de4013f1f643ca364e611570606f01fb1e19fe7b7` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0054: specs/completed/0054-tailscale-panel/spec.md |
+| Processada em | 2026-12-08T19:03:28Z |
 
 ## Texto original
 
