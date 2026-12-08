@@ -5,7 +5,7 @@ import "../../linux/src/edition.ts";
  * view with figures in place of the bar; the key i called "install". The CLI
  * runner is replaced, so nothing is installed.
  */
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -45,6 +45,9 @@ beforeAll(() => {
   writeFileSync(join(dir, "selection.json"), JSON.stringify({ schemaVersion: 1, items: [{ id: "zsh", version: pinned, status: "ok" }] }));
 });
 afterAll(() => {
+  // Spies replace module exports for the whole process: restore them so the
+  // next test file reads the real functions.
+  mock.restore();
   bundleTuiDeps.run = original;
   rmSync(dir, { recursive: true, force: true });
   delete process.env[HOME_VARIABLE];

@@ -8,7 +8,11 @@ import "../../linux/src/edition.ts";
  * Same scenario as tui-states.test.ts: a fixed Debian for the Linux
  * inventory and a fake CLI in place of `Bun.spawn`, restored after the test.
  */
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+
+// Spies replace module exports for the whole process: restore them so the next
+// test file reads the real functions.
+afterAll(() => mock.restore());
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";

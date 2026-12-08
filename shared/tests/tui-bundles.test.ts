@@ -5,7 +5,7 @@ import "../../linux/src/edition.ts";
  * with items left out by space, and the install with plan, confirmation,
  * progress and result. The CLI runner is replaced, so nothing is installed.
  */
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -48,6 +48,9 @@ beforeAll(() => {
   };
 });
 afterAll(() => {
+  // The spies replace module exports for the whole process; without this the
+  // next test file would still read the mocked otherManagerPath.
+  mock.restore();
   bundleTuiDeps.run = original;
   rmSync(dir, { recursive: true, force: true });
   delete process.env[HOME_VARIABLE];

@@ -5,7 +5,7 @@ import "../../linux/src/edition.ts";
  * relations, the bundles and the terminal command of the item, with the
  * actions of before, in the reference sizes. The CLI runner is never called.
  */
-import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,6 +42,9 @@ beforeAll(() => {
   writeFileSync(join(dir, "selection.json"), JSON.stringify({ schemaVersion: 1, items: [{ id: "composer", version: "0", status: "ok", at: "2026-12-01T10:00:00.000Z" }] }));
 });
 afterAll(() => {
+  // Spies replace module exports for the whole process: restore them so the
+  // next test file reads the real functions.
+  mock.restore();
   itemInfoDeps.which = which;
   rmSync(dir, { recursive: true, force: true });
   delete process.env[HOME_VARIABLE];
