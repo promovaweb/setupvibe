@@ -1,0 +1,26 @@
+
+  This machine    Services    Funnel   [Settings]   Machines    Diagnosis
+ ● connected  ·  6 services · 1 on the internet · Funnel enabled
+
+ ╭─   Node settings ────────────────────────────────────╮  ╭─   Accept routes ──────────────────╮
+ │ ! Changes need sudo. To skip it once: sudo tailscale  │  │ □ off                               │
+ │ set --operator=$USER                                  │  │                                     │
+ │ ▌ Accept routes                 □ off                 │  │ Uses the subnet routes other        │
+ │   Use the tailnet DNS           ■ on                  │  │ machines offer.                     │
+ │   Offer exit node               □ off  !              │  │                                     │
+ │   Use exit node                 -  !                  │  │ space toggles · e edits the text    │
+ │   Local network with exit node  □ off                 │  │                                     │
+ │   Tailscale SSH                 □ off  !              │  │                                     │
+ │   Shields up                    □ off  !              │  │                                     │
+ │   Name in the tailnet           vps-01                │  │                                     │
+ │   Advertised routes             -                     │  │                                     │
+ │   Automatic update              □ off                 │  │                                     │
+ │                                                       │  │                                     │
+ │                                                       │  │                                     │
+ │                                                       │  │                                     │
+ │                                                       │  │                                     │
+ │                                                       │  │                                     │
+ │                                                       │  │                                     │
+ │                                                       │  │                                     │
+ │                                                       │  │                                     │
+ ╰───────────────────────────────────────────────────────╯  ╰─────────────────────────────────────╯

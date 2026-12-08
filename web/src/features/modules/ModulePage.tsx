@@ -18,7 +18,7 @@ export function ModulePage() {
   const { t } = useI18n();
   const { modules, session, system } = useApp();
   const [path] = useLocation();
-  const item = itemForPath(navItems(modules, session?.dockerEnabled ?? false), path);
+  const item = itemForPath(navItems(modules, session?.dockerEnabled ?? false, false, system?.edition), path);
 
   if (!system) {
     return (

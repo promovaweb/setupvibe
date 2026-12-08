@@ -59,6 +59,8 @@ import { collect } from "../tailscale/status.ts";
 import { machineInfo } from "../system/info.ts";
 import { LiveSampler } from "../system/live.ts";
 import { registerEditionOperations } from "./edition-operations.ts";
+import { registerTailscaleManage } from "./tailscale-manage.ts";
+import { managedRead } from "../tailscale/manage.ts";
 import { migrationStatus } from "../legacy/migration.ts";
 import { commandShape } from "../core/cli/lookup.ts";
 import { lastEnvelope as finalEnvelope } from "../core/cli/envelope.ts";
@@ -219,6 +221,7 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   };
 
   registerEditionOperations({ server, catalog, defaultEdition }, runCli, mcpEdition);
+  registerTailscaleManage({ server, catalog, defaultEdition }, runCli, mcpEdition);
 
   command({
     name: "system", path: ["system"], title: "Detected system",
@@ -381,11 +384,11 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     }),
   );
 
-  add("tailscale", "Local Tailscale client: this machine, tailnet, peers with connection type, serve and health.");
-  server.registerTool("tailscale", { title: "Tailscale", description: "Reads the local Tailscale client (tailscale status and serve), without the Tailscale API. Returns installed: false when the client is missing.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) =>
+  add("tailscale", "Local Tailscale client: this machine, tailnet, peers with connection type, published services, Funnel and health.");
+  server.registerTool("tailscale", { title: "Tailscale", description: "Reads the local Tailscale client (tailscale status and serve), without the Tailscale API: this machine, peers, the services published by Serve and whether Funnel is allowed and open. Returns installed: false when the client is missing. Changes go through tailscale_manage.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) =>
     read(edition, async () => {
-      const { authUrl: _interactiveUrl, ...snapshot } = await collect();
-      return json({ ok: true, ...snapshot });
+      const [{ authUrl: _interactiveUrl, ...snapshot }, managed] = await Promise.all([collect(), managedRead()]);
+      return json({ ok: true, ...snapshot, ...managed });
     }),
   );
 

@@ -31,6 +31,12 @@ export interface OperationAsk {
   warning?: string;
   /** True for a removal: red confirmation and the alert role. */
   destructive?: boolean;
+  /**
+   * An exposure or a loss of access that is not a removal (spec 0049): the
+   * alert role and a red confirmation that says only "Confirmar", such as
+   * opening an address to the internet or disconnecting from the tailnet.
+   */
+  alert?: boolean;
   /** Sentence of a successful result; the default says the command finished. */
   done?: string;
   /** Lines taken from the answer of a successful run, such as the new state of a container. */
@@ -224,8 +230,8 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
     op.phase === "plan" ? (
       <>
         <Button onClick={close}>{t("op.cancel")}</Button>
-        <Button variant={ask.destructive ? "danger" : "primary"} onClick={confirm} disabled={waiting}>
-          {ask.destructive ? <TriangleAlert size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+        <Button variant={ask.destructive || ask.alert ? "danger" : "primary"} onClick={confirm} disabled={waiting}>
+          {ask.destructive || ask.alert ? <TriangleAlert size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
           {t(ask.destructive ? "op.confirmRemoval" : "op.confirm")}
         </Button>
       </>
@@ -243,7 +249,7 @@ export function OperationDialog({ ask, onClose }: OperationDialogProps) {
     );
 
   return (
-    <Dialog variant="wide" role={ask.destructive ? "alertdialog" : "dialog"} title={ask.title} onClose={close} footer={footer}>
+    <Dialog variant="wide" role={ask.destructive || ask.alert ? "alertdialog" : "dialog"} title={ask.title} onClose={close} footer={footer}>
       <div className="flex flex-col gap-4">
         <PhaseRail current={rail} ratio={steps.length ? finished / steps.length : 0} outcome={op.phase === "done" ? (succeeded ? "ok" : "error") : op.phase === "refused" ? "error" : undefined} />
         {op.phase === "planning" ? (

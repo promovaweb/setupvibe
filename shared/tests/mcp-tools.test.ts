@@ -173,8 +173,9 @@ describe("tool handlers (task 16)", () => {
   // SPECSFY: SPEC-0008 AC-001 US-001 FR-001
   // SPECSFY: SPEC-0013 AC-008 US-003 FR-003
   test("every tool is registered and listed in the catalog", () => {
-    expect(Object.keys(handlers).sort()).toEqual(["check", "doctor", "health", "init", "install", "list", "logs", "machine", "migrate", "migration_status", "remove", "report", "system", "tailscale", "update"]);
-    expect(catalog.tools.length).toBe(15);
+    expect(Object.keys(handlers).sort()).toEqual(["check", "doctor", "health", "init", "install", "list", "logs", "machine", "migrate", "migration_status", "remove", "report", "system", "tailscale", "tailscale_manage", "update"]);
+    // Spec 0049: tailscale_manage joins the four editions with the service.
+    expect(catalog.tools.length).toBe(16);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

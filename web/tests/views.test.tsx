@@ -114,7 +114,8 @@ test("AC-003: the parent keeps the counter and the key", async () => {
   const keys = [...document.querySelectorAll("aside nav a[data-label] > kbd")].map((kbd) => kbd.textContent);
   expect(keys).toEqual(["Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
   const children = document.querySelector("aside [data-sub='tailscale']") as HTMLElement;
-  expect(children.querySelectorAll("a").length).toBe(3);
+  // SPEC-0049: an edition that manages Tailscale has six views (Services, Funnel and Settings added).
+  expect(children.querySelectorAll("a").length).toBe(6);
   expect(children.querySelectorAll("kbd").length).toBe(0);
 });
 
@@ -452,7 +453,7 @@ test("AC-027: internal links point at addresses that exist", async () => {
   const { navItems } = await import("../src/app/modules.ts");
   const { modulesOf } = await import("./harness.tsx");
   const routes = new Set<string>();
-  for (const entry of navItems(modulesOf("omarchy"), true) as Array<{ route: string; views?: Array<{ route: string }> }>) {
+  for (const entry of navItems(modulesOf("omarchy"), true, false, "omarchy") as Array<{ route: string; views?: Array<{ route: string }> }>) {
     routes.add(entry.route);
     for (const view of entry.views ?? []) routes.add(view.route);
   }

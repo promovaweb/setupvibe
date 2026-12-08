@@ -58,7 +58,7 @@ With the help open, only `?`, `esc` and `q` act. While a WSL action runs, only t
 | Module | Key | Action |
 | --- | --- | --- |
 | Logs | `j` `k` | changes the run shown |
-| Tailscale | `j` `k` | picks the tailnet machine |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | switch the view (This machine, Machines and Diagnosis), choose the machine, run `netcheck` and reload the state |
 | Tailscale | `n` | runs the network test (`netcheck`) |
 | Tailscale | `u` | reloads the local client state |
 | Machine | `u` | reloads the system reading |

@@ -1,9 +1,9 @@
 {
   "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page.",
   "files": {
-    "lib/api.ts": "abf9b1d621df93eca416e66f68fba66141f698468af1be8b4d0a6f063b92483c",
+    "lib/api.ts": "894501c9290a6dd9d9bb38391143ac51ace835574e7aa53fcc3f2a9ce0fabdd7",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "2b84b8cd54d6dfe0c07e5a5ab07f6aad9ffefc662a8782e30e39c1e481a9463f"
+    "lib/types.ts": "76a8158e5d68416b09d7f8937712cc23f6fdda443fe49c1b5c98e626d590f2d1"
   },
   "routes": [
     "DELETE /settings/api-key",
@@ -30,6 +30,7 @@
     "GET /system",
     "GET /tailscale",
     "GET /tailscale/netcheck",
+    "GET /tailscale/prefs",
     "GET /users",
     "GET /users/",
     "PATCH /settings",

@@ -313,7 +313,52 @@ export interface TailscaleData {
   peers: TailscalePeer[];
   exitNodeInUse?: string;
   serve: string[];
+  /** Services published by Serve (spec 0049). */
+  services?: TailscaleService[];
+  /** Public exposure by Funnel (spec 0049). */
+  funnel?: TailscaleFunnel;
   error?: string;
+}
+
+/** One service published by Serve (spec 0049). */
+export interface TailscaleService {
+  host: string;
+  port: number;
+  scheme: "https" | "http" | "tcp";
+  path: string;
+  target: string;
+  funnel: boolean;
+  url: string;
+  service?: string;
+}
+
+/** Whether the tailnet allows Funnel and which addresses are open (spec 0049). */
+export interface TailscaleFunnel {
+  available: boolean;
+  ports: number[];
+  listeners: Array<{ host: string; port: number; url: string; enabled: boolean; paths: string[] }>;
+}
+
+/** Node settings of tailscale set, without secrets (spec 0049). */
+export interface TailscaleSettings {
+  acceptRoutes: boolean;
+  acceptDns: boolean;
+  advertiseExitNode: boolean;
+  exitNode: string;
+  exitNodeAllowLan: boolean;
+  ssh: boolean;
+  shieldsUp: boolean;
+  hostname: string;
+  advertiseRoutes: string[];
+  autoUpdate: boolean;
+}
+
+/** Answer of GET /api/v1/tailscale/prefs (spec 0049). */
+export interface TailscalePrefs {
+  settings: TailscaleSettings;
+  sudoRequired: boolean;
+  exitNodes: Array<{ name: string; ip: string; online: boolean }>;
+  operator?: string;
 }
 
 export interface NetcheckResult {

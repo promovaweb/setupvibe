@@ -20,6 +20,8 @@ the two sides share.
 3. `registerSetupVibeTools`: `system`, `list`, `check`, `install`, `remove`,
    `update`, `health`, `doctor`, `report`, `init`, `migrate`, `logs`,
    `tailscale`, `machine`, plus the `inventory` and `selection` resources;
+   in Remote, Server, Linux and Omarchy also `tailscale_manage` (spec 0049,
+   `mcp/tailscale-manage.ts`);
 4. `registerResources`: `about`, `exit-codes`, `skill` and `skill/{topic}`;
 5. `registerPrompts`: `operate`.
 
@@ -78,7 +80,8 @@ directly and set `isError` only when the call itself failed.
 | `init` | `mcp/tools.ts` | `dry_run` | checks and plan, or results | writes only with `dry_run: false` |
 | `migrate` | `mcp/tools.ts` | `dry_run`, `confirm`, `remove_legacy` | plan or results | local refusal without `confirm` |
 | `logs` | `mcp/tools.ts` | `run?` | runs, events, failed | read only |
-| `tailscale` | `mcp/tools.ts` | none | snapshot of the local client | read only |
+| `tailscale` | `mcp/tools.ts` | none | snapshot of the local client, with `services` and `funnel` | read only |
+| `tailscale_manage` | `mcp/tailscale-manage.ts` | `edition?`, `operation` (`action` and its fields, `dry_run`, `confirm`, `confirm_public`, `confirm_sensitive`, `confirm_disconnect`) | CLI envelope of the `tailscale` command | Remote, Server, Linux and Omarchy; writes start from the dry run and a missing confirmation is refused before the CLI |
 | `machine` | `mcp/tools.ts` | `processes` | info and one live reading | read only; waits one second |
 
 Defaults live in the zod schema, so the client shows them: `dry_run` is `true`

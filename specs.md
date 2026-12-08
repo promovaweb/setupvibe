@@ -53,6 +53,7 @@
 | 46 | 0046-web-tabs-submenus | Complete | — |
 | 47 | 0047-web-palette-petroleo | Complete | — |
 | 48 | 0048-migration-screen | Complete | — |
+| 49 | 0049-tailscale-manager | Complete | — |
 
 ## Marcos
 

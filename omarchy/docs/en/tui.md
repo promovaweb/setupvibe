@@ -119,7 +119,7 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | Doctor | `f` | apply the safe fixes |
 | Doctor | `u` | run the check again |
 | Logs | `j` `k`, `↓` `↑` | change the run shown on the right |
-| Tailscale | `j` `k`, `↓` `↑` | select the tailnet machine |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `space`, `e` | switch the view (This machine, Services, Funnel, Settings, Machines and Diagnosis); choose the item; run `netcheck`; reload; `l` login with a QR, `c` connect, `d` disconnect, `o` sign out; `a` publish and `x` remove a service; `f` open or close the address to the internet; `space` toggle and `e` edit a setting |
 | Tailscale | `n` | run the network check (`netcheck`) |
 | Tailscale | `u` | reload the local client state |
 | Machine | `u` | reload the system reading |
@@ -145,6 +145,8 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | Service | `m` | creates a new MCP URL, with the same plan and confirmation; the URL appears once |
 | Service | `p` | changes the 6-digit PIN of the account: typed twice, sent to `{{bin}} service reset-pin --pin-stdin` by standard input, and every session ends |
 | Service | `u` | reads the state of the service again |
+
+In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve publishes and `a` opens the publish form (local port, path, protocol and port in the tailnet); `x` stops publishing the chosen address. **Funnel** says whether the tailnet allows Funnel and shows each HTTPS address; `f` opens or closes the address to the internet, with a warning that names the URL and the port. **Settings** shows the options of `tailscale set`; `space` toggles and `e` edits the name, the exit node and the routes. In **This machine**, `c` connects, `d` disconnects and `o` signs out, with the warning that the tailnet access drops. Every action goes through the plan of `--dry-run`: the same key confirms and any other key cancels. The auth key never shows on the screen.
 
 ![Omarchy Inventory help, with the screen keys](../../../docs/images/tui/en/omarchy-ajuda.png)
 

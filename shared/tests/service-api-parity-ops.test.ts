@@ -139,9 +139,11 @@ describe("catálogo de operações derivado da paridade", () => {
     await until(() => fx!.exec.realRuns().length === 1);
     expect(fx.exec.realRuns()[0]!.argv).toEqual(["remote", "doctor", "--fix", "--json"]);
     await fx.stop();
+    // Spec 0049 (DEC-001): the tailscale command, login included, exists in the four editions with the service.
     fx = await startApiFixture({ edition: "server" });
-    const elsewhere = await fx.call("POST", "/api/v1/operations", { body: { command: ["tailscale", "login"], dry_run: true } });
-    expect([elsewhere.status, elsewhere.json.error.code]).toEqual([403, "command_not_allowed"]);
+    const server = await fx.call("POST", "/api/v1/operations", { body: { command: ["tailscale", "login"], dry_run: true } });
+    expect(server.status).toBe(201);
+    expect(server.json.data.plan.argv).toEqual(["setupvibe", "server", "tailscale", "login", "--url-only", "--json"]);
   });
 });
 

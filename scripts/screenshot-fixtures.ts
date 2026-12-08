@@ -148,6 +148,11 @@ export async function prepareMachine(id: EditionId, dir: string) {
     Self: node(machine.hostname, "100.64.0.1"), Peer: { dev: node("oficina-dev", "100.64.0.2"), lab: node("oficina-lab", "100.64.0.3") } }));
   spyOn(tailscale, "collect").mockResolvedValue({ installed: true, serve: [], ...network });
   spyOn(tailscale, "runNetcheck").mockResolvedValue(undefined);
+  // Serve, Funnel and the node settings of the manager editions (spec 0049): fixed, the real CLI never runs here.
+  const { tailscaleTuiDeps } = await import("../shared/tui/tailscale.ts");
+  tailscaleTuiDeps.managed = async () => ({ services: [], funnel: { available: false, ports: [443, 8443, 10000], listeners: [] } });
+  tailscaleTuiDeps.prefs = async () => ({ settings: { acceptRoutes: false, acceptDns: true, advertiseExitNode: false, exitNode: "", exitNodeAllowLan: false,
+    ssh: false, shieldsUp: false, hostname: machine.hostname, advertiseRoutes: [], autoUpdate: false }, sudoRequired: false, exitNodes: [] }) as never;
   const accounts = await import("../shared/users/accounts.ts");
   spyOn(accounts, "listAccounts").mockResolvedValue(accounts.parseAccounts(
     "ana:x:1000:1000:Ana:/home/ana:/bin/zsh\ndeploy:x:1001:1001:Deploy:/home/deploy:/bin/bash\n"));

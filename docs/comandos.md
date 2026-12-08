@@ -46,14 +46,23 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`system`](#system) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [`init`](#init) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [`auto`](#auto) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
-| [`tailscale`](#tailscale) | ✓ | – | – | – | – | – | – |
-| [`tailscale status`](#tailscale-status) | ✓ | – | – | – | – | – | – |
-| [`tailscale netcheck`](#tailscale-netcheck) | ✓ | – | – | – | – | – | – |
-| [`tailscale login`](#tailscale-login) | ✓ | – | – | – | – | – | – |
-| [`tailscale serve`](#tailscale-serve) | ✓ | – | – | – | – | – | – |
-| [`tailscale serve list`](#tailscale-serve-list) | ✓ | – | – | – | – | – | – |
-| [`tailscale serve add`](#tailscale-serve-add) | ✓ | – | – | – | – | – | – |
-| [`tailscale serve remove`](#tailscale-serve-remove) | ✓ | – | – | – | – | – | – |
+| [`tailscale`](#tailscale) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale status`](#tailscale-status) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale netcheck`](#tailscale-netcheck) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale login`](#tailscale-login) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale serve`](#tailscale-serve) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale serve list`](#tailscale-serve-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale serve add`](#tailscale-serve-add) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale serve remove`](#tailscale-serve-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale funnel`](#tailscale-funnel) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale funnel list`](#tailscale-funnel-list) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale funnel on`](#tailscale-funnel-on) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale funnel off`](#tailscale-funnel-off) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale prefs`](#tailscale-prefs) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale set`](#tailscale-set) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale up`](#tailscale-up) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale down`](#tailscale-down) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`tailscale logout`](#tailscale-logout) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`list`](#list) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [`install`](#install) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | [`remove`](#remove) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
@@ -176,7 +185,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`swarm token`](#swarm-token) | – | – | – | – | – | – | ✓ |
 | [`skill vercel`](#skill-vercel) | ✓ | ✓ | ✓ | – | ✓ | – | – |
 
-A Remote tem seu próprio `init` e a árvore `tailscale`. O Server acrescenta `swarm`. Remote, Omarchy, Linux e Server têm o serviço (`service` e a option `--service`) e a árvore `docker`. Linux e Server oferecem `security`. macOS e Windows registram `ssh key` e `ssh test`. A WSL registra a árvore `distro`, e `init`, `list`, `check` e `doctor` têm sentido próprio nela. No Omarchy, `shell apply` usa Bash e mantém a configuração do tmux da distribuição. Com `--preset`, o Starship usa um arquivo do SetupVibe.
+A Remote tem seu próprio `init`. Remote, Omarchy, Linux e Server têm a árvore `tailscale`, que gerencia serviços, Funnel, configurações do nó e a sessão (spec 0049). O Server acrescenta `swarm`. Remote, Omarchy, Linux e Server têm o serviço (`service` e a option `--service`) e a árvore `docker`. Linux e Server oferecem `security`. macOS e Windows registram `ssh key` e `ssh test`. A WSL registra a árvore `distro`, e `init`, `list`, `check` e `doctor` têm sentido próprio nela. No Omarchy, `shell apply` usa Bash e mantém a configuração do tmux da distribuição. Com `--preset`, o Starship usa um arquivo do SetupVibe.
 
 ## Códigos de saída
 
@@ -3247,20 +3256,20 @@ setupvibe server swarm token worker --help
 
 ### `tailscale`
 
-Consulte a conexão e gerencie serviços privados na sua tailnet.
+Consulte a conexão e gerencie a máquina na sua tailnet: serviços, Funnel, configurações do nó e sessão.
 
 ```bash
-setupvibe remote tailscale <subcomando> [options]
+setupvibe server tailscale <subcommand> [options]
 ```
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `11`, `12`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
 
 #### Exemplo
 
 ```bash
-setupvibe remote tailscale --help
+setupvibe server tailscale --help
 ```
 
 ### `tailscale status`
@@ -3268,17 +3277,17 @@ setupvibe remote tailscale --help
 Confira o dispositivo, o cliente local e as rotas publicadas.
 
 ```bash
-setupvibe remote tailscale status [options]
+setupvibe server tailscale status [options]
 ```
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
 
 #### Exemplo
 
 ```bash
-setupvibe remote tailscale status --json
+setupvibe server tailscale status --json
 ```
 
 ### `tailscale netcheck`
@@ -3286,17 +3295,17 @@ setupvibe remote tailscale status --json
 Consulte o diagnóstico de conectividade do cliente Tailscale.
 
 ```bash
-setupvibe remote tailscale netcheck [options]
+setupvibe server tailscale netcheck [options]
 ```
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `5`, `11`, `12`.
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
 
 #### Exemplo
 
 ```bash
-setupvibe remote tailscale netcheck
+setupvibe server tailscale netcheck
 ```
 
 ### `tailscale login`
@@ -3304,100 +3313,312 @@ setupvibe remote tailscale netcheck
 Abra o pareamento com URL e QR no terminal.
 
 ```bash
-setupvibe remote tailscale login [options]
+setupvibe server tailscale login [options]
 ```
 
-Aceita somente as opções globais.
+#### Opções
 
-Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`.
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--url-only` | – | flag | `false` | não | R O L S | Abre o pareamento e devolve só a URL de login, sem QR e sem esperar a aprovação. É a forma que a web usa para desenhar o QR. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
 
 #### Exemplo
 
 ```bash
-setupvibe remote tailscale login
+setupvibe server tailscale login
 ```
 
 ### `tailscale serve`
 
-Gerencie rotas privadas para serviços locais.
+Gerencie os serviços que esta máquina publica na tailnet com o Serve.
 
 ```bash
-setupvibe remote tailscale serve <subcomando> [options]
+setupvibe server tailscale serve <subcommand> [options]
 ```
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `11`, `12`.
+Códigos de saída `0`, `1`, `2`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
 
 #### Exemplo
 
 ```bash
-setupvibe remote tailscale serve --help
+setupvibe server tailscale serve --help
 ```
 
 ### `tailscale serve list`
 
-Liste as rotas publicadas com Tailscale Serve.
+Liste os serviços publicados com o Serve.
 
 ```bash
-setupvibe remote tailscale serve list [options]
+setupvibe server tailscale serve list [options]
 ```
 
 Aceita somente as opções globais.
 
-Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`.
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
 
 #### Exemplo
 
 ```bash
-setupvibe remote tailscale serve list
+setupvibe server tailscale serve list
 ```
 
 ### `tailscale serve add`
 
-Encaminhe uma rota privada para uma porta HTTP local.
+Publique uma porta local na tailnet, por HTTPS, HTTP ou TCP.
 
 ```bash
-setupvibe remote tailscale serve add --port <porta> [options]
+setupvibe server tailscale serve add --port <port> [options]
 ```
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--path` `<rota>` | – | texto | `/` | não | R | Caminho privado do serviço na tailnet. |
-| `--http` | – | flag | `false` | não | R | Usa HTTP na porta 80 da tailnet. A conexão padrão usa HTTPS na porta 443. |
-| `--port` `<porta>` | – | texto | – | sim | R | Porta HTTP do serviço em `127.0.0.1`, de 1 a 65535. |
-| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+| `--port` `<porta>` | – | texto | – | sim | R O L S | Porta local do serviço em `127.0.0.1`, de 1 a 65535. |
+| `--path` `<rota>` | – | texto | `/` | não | R O L S | Caminho do serviço na tailnet, começando com `/`. Não vale com `--tcp`. |
+| `--http` | – | flag | `false` | não | R O L S | Usa HTTP (porta 80 da tailnet por padrão) em vez de HTTPS (443). |
+| `--tcp` | – | flag | `false` | não | R O L S | Repassa a conexão TCP sem HTTP. Exige `--listen`. |
+| `--listen` `<porta>` | – | texto | 443 / 80 | não | R O L S | Porta na tailnet. Vazio usa 443 em HTTPS e 80 em HTTP. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `7`, `11`, `12`.
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
 
 #### Exemplo
 
 ```bash
-setupvibe remote tailscale serve add --port 3000 --path /app --dry-run
+setupvibe server tailscale serve add --port 3000 --dry-run
 ```
 
 ### `tailscale serve remove`
 
-Remova a rota privada indicada.
+Deixe de publicar um endereço do Serve.
 
 ```bash
-setupvibe remote tailscale serve remove --path <rota> [options]
+setupvibe server tailscale serve remove [options]
 ```
 
 #### Opções
 
 | Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--path` `<rota>` | – | texto | – | sim | R | Caminho privado a remover. |
-| `--http` | – | flag | `false` | não | R | Seleciona a rota no listener HTTP da porta 80. |
-| `--dry-run` | – | flag | `false` | não | R | Mostra o plano antes da execução. |
+| `--path` `<rota>` | – | texto | `/` | não | R O L S | Caminho a deixar de publicar. Não vale com `--tcp`. |
+| `--http` | – | flag | `false` | não | R O L S | Usa HTTP (porta 80 da tailnet por padrão) em vez de HTTPS (443). |
+| `--tcp` | – | flag | `false` | não | R O L S | Repassa a conexão TCP sem HTTP. Exige `--listen`. |
+| `--listen` `<porta>` | – | texto | 443 / 80 | não | R O L S | Porta na tailnet. Vazio usa 443 em HTTPS e 80 em HTTP. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
 
-Códigos de saída `0`, `1`, `2`, `3`, `7`, `11`, `12`.
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
 
 #### Exemplo
 
 ```bash
-setupvibe remote tailscale serve remove --path /app --dry-run
+setupvibe server tailscale serve remove --path /app --dry-run
+```
+
+### `tailscale funnel`
+
+Abra ou feche na internet um endereço HTTPS que o Serve já publica.
+
+```bash
+setupvibe server tailscale funnel <subcommand> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale funnel --help
+```
+
+### `tailscale funnel list`
+
+Veja se a tailnet permite o Funnel e quais endereços estão abertos na internet.
+
+```bash
+setupvibe server tailscale funnel list [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale funnel list
+```
+
+### `tailscale funnel on`
+
+Abra na internet um endereço HTTPS desta máquina.
+
+```bash
+setupvibe server tailscale funnel on [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--listen` `<porta>` | – | texto | `443` | não | R O L S | Porta HTTPS a abrir ou fechar: 443, 8443 ou 10000, as que o Funnel aceita. |
+| `--confirm-public` | – | flag | `false` | sem `--dry-run` | R O L S | Confirma que o endereço fica aberto a qualquer pessoa na internet. Sem ela, a execução sai com `USAGE` (2). |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale funnel on --dry-run
+```
+
+### `tailscale funnel off`
+
+Feche para a internet um endereço aberto pelo Funnel.
+
+```bash
+setupvibe server tailscale funnel off [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--listen` `<porta>` | – | texto | `443` | não | R O L S | Porta HTTPS a abrir ou fechar: 443, 8443 ou 10000, as que o Funnel aceita. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale funnel off --dry-run
+```
+
+### `tailscale prefs`
+
+Leia as configurações do nó, sem segredos.
+
+```bash
+setupvibe server tailscale prefs [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `3`, `11`, `12`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale prefs
+```
+
+### `tailscale set`
+
+Mude as configurações do nó com `tailscale set`.
+
+```bash
+setupvibe server tailscale set [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--accept-routes` `<on\|off>` | – | on, off | – | não | R O L S | Aceita as rotas de sub-rede que outras máquinas oferecem. |
+| `--accept-dns` `<on\|off>` | – | on, off | – | não | R O L S | Usa o MagicDNS e os servidores DNS da tailnet. |
+| `--advertise-exit-node` `<on\|off>` | – | on, off | – | não | R O L S | Oferece esta máquina como exit node. Ligar é sensível. |
+| `--exit-node` `<nó>` | – | texto | – | não | R O L S | Nome ou IP do exit node a usar, ou `off`. Usar um nó é sensível. |
+| `--exit-node-allow-lan` `<on\|off>` | – | on, off | – | não | R O L S | Mantém a rede local acessível enquanto usa um exit node. |
+| `--ssh` `<on\|off>` | – | on, off | – | não | R O L S | Servidor Tailscale SSH. Desligar é sensível e derruba as sessões abertas por ele. |
+| `--shields-up` `<on\|off>` | – | on, off | – | não | R O L S | Recusa toda conexão de entrada pela tailnet. Ligar é sensível. |
+| `--hostname` `<nome>` | – | texto | – | não | R O L S | Nome desta máquina na tailnet. |
+| `--advertise-routes` `<cidrs>` | – | texto | – | não | R O L S | Rotas de sub-rede a anunciar, separadas por vírgula, ou `off`. |
+| `--auto-update` `<on\|off>` | – | on, off | – | não | R O L S | Atualização automática do cliente. |
+| `--confirm-sensitive` | – | flag | `false` | nas mudanças sensíveis | R O L S | Confirma uma mudança sensível: oferecer ou usar exit node, desligar o Tailscale SSH ou ligar shields up. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale set --accept-routes on --dry-run
+```
+
+### `tailscale up`
+
+Conecte esta máquina à tailnet de novo.
+
+```bash
+setupvibe server tailscale up [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale up --dry-run
+```
+
+### `tailscale down`
+
+Desconecte esta máquina da tailnet sem sair da conta.
+
+```bash
+setupvibe server tailscale down [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-disconnect` | – | flag | `false` | sem `--dry-run` | R O L S | Confirma que o acesso pela tailnet a esta máquina cai. Sem ela, a execução sai com `USAGE` (2). |
+| `--after` `<segundos>` | – | texto | – | não | R O L S | Espera de 1 a 60 segundos em segundo plano antes de rodar, para a resposta chegar antes da queda. A web usa 5. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale down --dry-run
+```
+
+### `tailscale logout`
+
+Saia da tailnet; a máquina precisa de um novo login para voltar.
+
+```bash
+setupvibe server tailscale logout [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-disconnect` | – | flag | `false` | sem `--dry-run` | R O L S | Confirma que o acesso pela tailnet a esta máquina cai. Sem ela, a execução sai com `USAGE` (2). |
+| `--after` `<segundos>` | – | texto | – | não | R O L S | Espera de 1 a 60 segundos em segundo plano antes de rodar, para a resposta chegar antes da queda. A web usa 5. |
+| `--dry-run` | – | flag | `false` | não | R O L S | Mostra o plano, com o comando `tailscale` que vai rodar, sem alterar nada. |
+
+Códigos de saída `0`, `2`, `3`, `6`, `11`, `12`, `13`. Edições: Remote, Omarchy, Linux e Server.
+
+#### Exemplo
+
+```bash
+setupvibe server tailscale logout --dry-run
 ```

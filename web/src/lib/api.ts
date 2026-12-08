@@ -25,6 +25,7 @@ import type {
   LogsData,
   MachineData,
   NetcheckResult,
+  TailscalePrefs,
   OperationRequest,
   OperationView,
   QemuData,
@@ -159,6 +160,8 @@ export const api = {
   logs: (run?: string) => request<LogsData>("GET", run ? `/logs?${query({ run })}` : "/logs"),
   tailscale: () => request<TailscaleData>("GET", "/tailscale"),
   netcheck: () => request<NetcheckResult>("GET", "/tailscale/netcheck"),
+  /** Node settings of `tailscale set` and the exit nodes of the tailnet (spec 0049). */
+  tailscalePrefs: () => request<TailscalePrefs>("GET", "/tailscale/prefs"),
   machine: () => request<MachineData>("GET", "/machine"),
   qemu: () => request<QemuData>("GET", "/qemu"),
   dockerContainers: () => request<DockerContainer[]>("GET", "/docker/containers"),

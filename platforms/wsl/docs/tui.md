@@ -58,7 +58,7 @@ Com a ajuda aberta, só `?`, `esc` e `q` agem. Enquanto uma ação do WSL roda, 
 | Módulo | Tecla | Ação |
 | --- | --- | --- |
 | Logs | `j` `k` | troca a execução mostrada |
-| Tailscale | `j` `k` | escolhe a máquina da tailnet |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | troca a visão (Esta máquina, Máquinas e Diagnóstico), escolhe a máquina, roda o `netcheck` e relê o estado |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
 | Máquina | `u` | recarrega a leitura do sistema |

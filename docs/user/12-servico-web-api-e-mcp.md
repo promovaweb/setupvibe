@@ -310,7 +310,7 @@ compartilhar:
 | --- | --- |
 | Máquina | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
 | Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Redes (`/docker/networks`), Volumes (`/docker/volumes`) e Imagens (`/docker/images`) |
-| Tailscale | Esta máquina (`/tailscale`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`) |
+| Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`), Funnel (`/tailscale/funnel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel e Configurações só na Remote, na Server, na Linux e na Omarchy |
 | Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`) e Edição (`/settings/edition`) |
 
 O submenu abre sozinho no módulo em que você está, e o módulo continua com o
@@ -323,6 +323,37 @@ geral e Histórico), Usuários (Conferência e Contas), Doctor (A corrigir e Em
 ordem), QEMU (Máquinas virtuais e Host) e o filtro de status do Inventário.
 A aba escolhida fica no endereço (`?tab=`). As setas, `Home` e `End` andam
 entre as abas, e `[` e `]` também.
+
+### Tailscale como gerenciador
+
+Na Remote, na Server, na Linux e na Omarchy, o Tailscale da web gerencia a
+máquina na tailnet, com os mesmos commands da TUI e do CLI (spec 0049):
+
+- **Serviços** lista o que o Serve publica, com o endereço, o destino local, o
+  protocolo e se o Funnel o abre na internet. **Publicar serviço** abre o
+  formulário (porta local, caminho, protocolo e porta na tailnet) e o detalhe
+  de um endereço tem **Remover**.
+- **Funnel** diz se a tailnet permite o Funnel e mostra cada endereço HTTPS.
+  **Abrir na internet** só roda depois de um alerta que nomeia a URL e a
+  porta. Sem o Funnel na tailnet, a tela diz o próximo passo.
+- **Configurações** mostra as opções de `tailscale set` em interruptores, com
+  o exit node, o nome na tailnet e as rotas anunciadas em campos. Exit node,
+  Tailscale SSH desligado e shields up pedem a confirmação de mudança
+  sensível. Quando a mudança pede sudo, a tela mostra
+  `sudo tailscale set --operator=$USER`.
+- Em **Esta máquina**, **Conectar**, **Desconectar** e **Sair da tailnet**
+  avisam que o acesso pela tailnet cai. A web agenda a desconexão para 5
+  segundos depois da confirmação e mostra que a conexão vai cair, sem ficar
+  esperando uma resposta.
+
+Toda ação abre o diálogo de operação com o plano do `--dry-run`. A chave de
+autenticação nunca aparece no plano, no log ou na tela.
+
+![Visão Serviços do Tailscale com a faixa de resumo, o botão Publicar serviço e a tabela dos endereços publicados](../images/web/tailscale-servicos.png)
+
+![Visão Funnel do Tailscale com o Funnel habilitado na tailnet e os endereços HTTPS, cada um com a sua exposição](../images/web/tailscale-funnel.png)
+
+![Visão Configurações do Tailscale com os interruptores do nó e o campo do exit node](../images/web/tailscale-configuracoes.png)
 
 As tabelas mostram até seis colunas. Clicar numa linha abre o detalhe ao
 lado, com todos os dados dela, inclusive os que não cabem na tabela, como o
@@ -517,8 +548,9 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/inventory` | sessão ou chave | categorias e itens com status e versões |
 | `GET /api/v1/doctor` | sessão ou chave | os achados do Doctor |
 | `GET /api/v1/migration` | sessão ou chave | o que o SetupVibe 1 deixou e se a migração é possível (`available`, `reason`), a leitura da página `/migrate` e da tool `migration_status` |
-| `GET /api/v1/tailscale` | sessão ou chave | cliente local do Tailscale: esta máquina, tailnet, pares e serve |
+| `GET /api/v1/tailscale` | sessão ou chave | cliente local do Tailscale: esta máquina, tailnet, pares, serve, `services` publicados e `funnel` |
 | `GET /api/v1/tailscale/netcheck` | sessão ou chave | teste de rede do Tailscale; `null` sem cliente rodando |
+| `GET /api/v1/tailscale/prefs` | sessão ou chave | configurações do nó de `tailscale set` (sem chaves), `sudoRequired` e as máquinas que oferecem exit node; Remote, Server, Linux e Omarchy |
 | `GET /api/v1/machine` | sessão ou chave | fatos da máquina e a última leitura ao vivo |
 | `GET /api/v1/users` | sessão ou chave | contas e checklist do módulo Usuários |
 | `GET /api/v1/users/:name` | sessão ou chave | ficha de uma conta: grupos, pasta, shell, regras de sudo e datas da senha |

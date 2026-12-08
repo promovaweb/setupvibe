@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-08T08:30:14Z |
 | Slug | tailscale-como-gerenciador-de-servicos-proxies-e-configuracoes |
 | Origem | Input do usuário |
@@ -10,8 +10,9 @@
 | Sessão de descoberta | Captura avulsa. |
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `5c2a86516cebfb7706d55679fe029215b0cecc1aa1a7da876eb1312b081b0ab0` |
-| Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Backlog derivado | BACKLOG-0002: specs/backlog/0002-tailscale-gerenciador.md |
+| Processada em | 2026-12-08T11:42:39Z |
+| Spec derivada | SPEC-0049: specs/completed/0049-tailscale-manager/spec.md |
 
 ## Texto original
 

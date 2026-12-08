@@ -696,6 +696,36 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 The server publishes the inventory, the selection, the identity, the exit code table and the embedded documentation as resources. The `operate` prompt guides an agent to start with the diagnosis and show the plan before installing. Resources are passive reads, with no argument besides the URI.
 
+### Tool `tailscale_manage`
+
+**Purpose.** Manages the Tailscale of the machine through the `tailscale` commands (spec 0049): services published with Serve, Funnel, node settings (`tailscale set`) and the session (`up`, `down`, `logout` and the login URL). It exists on Remote, Server, Linux and Omarchy.
+
+**Input.** `operation.action` and the fields of each action; fields that do not apply to the action are ignored:
+
+- Reads: `serve_list`, `funnel_list`, `prefs` and `login_url` (the login URL of `tailscale login --url-only`, never an auth key).
+- `serve_add`: `port` (integer from 1 to 65535, local port on `127.0.0.1`), `path` (such as `/` or `/app`), `listen` (port in the tailnet; required with `tcp`), `http` (boolean, HTTP instead of HTTPS) and `tcp` (boolean, forwards the whole TCP port).
+- `serve_remove`: `path`, `listen`, `http` and `tcp`, as in the `serve_add` that created the address.
+- `funnel_on` and `funnel_off`: `listen` (443, 8443 or 10000; default 443).
+- `set`: `accept_routes`, `accept_dns`, `advertise_exit_node`, `exit_node` (name or IP; `off` to stop), `exit_node_allow_lan`, `ssh`, `shields_up`, `hostname`, `advertise_routes` (CIDRs separated by commas) and `auto_update`.
+- `up`, `down` and `logout`: `after` (1 to 60 seconds in the background, only on `down` and `logout`).
+- On writes: `dry_run` (boolean; default `true`), `confirm` (boolean; default `false`), `confirm_public` (Funnel), `confirm_sensitive` (exit node, shields up or SSH off) and `confirm_disconnect` (`down` and `logout`).
+
+Common field: `edition`, with `remote`, `server`, `linux` or `omarchy`; without it, the connection edition applies.
+
+**Output.** `ok`, `edition`, `exitCode`, `dryRun` on writes and the `data` of the command: `services` and `routes` on `serve_list`, `available`, `ports` and `listeners` on `funnel_list`, `settings`, `sudoRequired` and `exitNodes` on `prefs`, the plan (`steps`, `argv`, `sudoRequired`) on a preview and `changes` on `set`.
+
+**Effects and permissions.** The reads write nothing. Every write starts from `--dry-run`; applying needs `dry_run: false` and `confirm: true`, and a sensitive action also needs its named confirmation. A write tries without sudo and retries with sudo when `tailscaled` refuses; without sudo available, it returns 13 and suggests `tailscale set --operator=$USER`.
+
+**Refusals and limits.** Applying without `confirm`, `confirm_public`, `confirm_sensitive` or `confirm_disconnect` when the action needs it is refused before any call to Tailscale, with the reason to show the person. Another edition in `edition` or a field out of range returns 2. `down` and `logout` drop the tailnet access to this machine: use `after` so the answer arrives first. No key shows in the answer.
+
+**Examples.**
+
+- **List the services:** `tailscale_manage { "operation": { "action": "serve_list" } }` returns `services` with the URL, target and Funnel of each address.
+- **Preview a publication:** `tailscale_manage { "operation": { "action": "serve_add", "port": 3000, "path": "/app" } }` returns the plan without publishing.
+- **Open to the internet:** `tailscale_manage { "operation": { "action": "funnel_on", "listen": 443, "dry_run": false, "confirm": true, "confirm_public": true } }` opens the address after the person saw the URL and the port.
+- **Accept routes:** `tailscale_manage { "operation": { "action": "set", "accept_routes": true, "dry_run": false, "confirm": true } }` turns the option on and returns `changes`.
+- **Disconnect with a delay:** `tailscale_manage { "operation": { "action": "down", "after": 5, "dry_run": false, "confirm": true, "confirm_disconnect": true } }` schedules the disconnect and answers before the drop.
+
 ### Resource `setupvibe://inventory`
 
 **Purpose.** Returns the edition inventory as JSON: the same record the binary uses to install, verify and list.

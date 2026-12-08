@@ -98,7 +98,7 @@ one. The values accepted by `--tab` are in the table above, plus `overview`.
 | Doctor | `f` | asks for confirmation; the second `f` runs `doctor --fix --allow-elevation` |
 | Doctor | `u` | runs the check again |
 | Logs | `j` `k` | changes the run shown |
-| Tailscale | `j` `k` | picks the tailnet machine |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | switch the view (This machine, Machines and Diagnosis), choose the machine, run `netcheck` and reload the state |
 | Tailscale | `n` | runs `netcheck` |
 | Tailscale | `u` | reloads the client state |
 | Machine | `u` | reloads the reading |

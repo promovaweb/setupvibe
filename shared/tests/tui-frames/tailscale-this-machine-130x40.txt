@@ -1,0 +1,36 @@
+
+ [This machine]   Services    Funnel    Settings    Machines    Diagnosis
+ ● connected  ·  6 services · 1 on the internet · Funnel enabled
+
+ ╭─   This machine ───────────────────────────────────────────────────────╮  ╭─   Services, health and network ───────────────╮
+ │ State        ● connected                                                │  │ Serve and Funnel (5)                          █ │
+ │ Name         vps-01  vps-01.tail1234.ts.net                             │  │   • https://vps-01.tail1234.ts.net            █ │
+ │ IPs          100.64.0.1  fd7a:115c:a1e0::1                              │  │     → http://127.0.0.1:7373                   █ │
+ │ Tailnet      example.com  MagicDNS on · tail1234.ts.net                 │  │   • https://vps-01.tail1234.ts.net/app        █ │
+ │ Version      1.104.6  linux                                             │  │     → http://127.0.0.1:3000                   █ │
+ │ Key expires  2027-06-01 (175 days)                                      │  │   • http://vps-01.tail1234.ts.net             █ │
+ │ Exit node    none  offers: no                                           │  │     → http://127.0.0.1:8080                   █ │
+ │ Tags         tag:server                                                 │  │   • https://vps-01.tail1234.ts.net:8443       █ │
+ │ Routes       0  domains with certificates: 1                            │  │     → http://127.0.0.1:4000 (Funnel)          █ │
+ │ Capabilities https, funnel, ssh                                         │  │   • service grafana                           █ │
+ │                                                                         │  │                                               █ │
+ │                                                                         │  │ Health (0)                                      │
+ │                                                                         │  │   ✓ no warnings                                 │
+ ╰─────────────────────────────────────────────────────────────────────────╯  ╰─────────────────────────────────────────────────╯
+
+ ╭─   Tailnet machines · 1/2 online ──────────────────────────────────────╮  ╭─   Details ────────────────────────────────────╮
+ │     MACHINE             SYSTEM   IP              CONNECTION  SEEN       │  │ relay-01  linux                                 │
+ │ ▶ ● relay-01            linux    100.64.0.2      direct      now        │  │ relay-01.tail1234.ts.net                        │
+ │   ○ notebook            macOS    100.64.0.3      offline     -          │  │                                                 │
+ │                                                                         │  │ IPs          100.64.0.2                         │
+ │                                                                         │  │ User         ana@example.com                    │
+ │                                                                         │  │ State        online                             │
+ │                                                                         │  │ Connection   direct  203.0.113.7:41641          │
+ │                                                                         │  │ Traffic      ↓ 0 B  ↑ 0 B                       │
+ │                                                                         │  │ Exit node    offered                            │
+ │                                                                         │  │ Key expires  -                                  │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ ╰─────────────────────────────────────────────────────────────────────────╯  ╰─────────────────────────────────────────────────╯

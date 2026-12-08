@@ -627,6 +627,36 @@ Os campos `user`, `ssh_key` e `nopasswd` existem só no `init` da Remote. Com o 
 
 Resources são leituras passivas, sem argumento além do URI. O esquema `<bin>://` evita colisão com outros servidores no mesmo cliente.
 
+### Tool `tailscale_manage`
+
+**Finalidade.** Gerencia o Tailscale da máquina pelos commands `tailscale` (spec 0049): serviços publicados com o Serve, Funnel, configurações do nó (`tailscale set`) e a sessão (`up`, `down`, `logout` e a URL de login). Existe na Remote, na Server, na Linux e na Omarchy.
+
+**Entrada.** `operation.action` e os campos de cada ação; campos que não se aplicam à ação são ignorados:
+
+- Leituras: `serve_list`, `funnel_list`, `prefs` e `login_url` (a URL de login de `tailscale login --url-only`, nunca uma chave de autenticação).
+- `serve_add`: `port` (inteiro de 1 a 65535, porta local em `127.0.0.1`), `path` (como `/` ou `/app`), `listen` (porta na tailnet; obrigatória com `tcp`), `http` (boolean, HTTP no lugar de HTTPS) e `tcp` (boolean, repassa a porta TCP inteira).
+- `serve_remove`: `path`, `listen`, `http` e `tcp`, como no `serve_add` que criou o endereço.
+- `funnel_on` e `funnel_off`: `listen` (443, 8443 ou 10000; padrão 443).
+- `set`: `accept_routes`, `accept_dns`, `advertise_exit_node`, `exit_node` (nome ou IP; `off` para parar), `exit_node_allow_lan`, `ssh`, `shields_up`, `hostname`, `advertise_routes` (CIDRs separados por vírgula) e `auto_update`.
+- `up`, `down` e `logout`: `after` (de 1 a 60 segundos em segundo plano, só em `down` e `logout`).
+- Nas escritas: `dry_run` (boolean; padrão `true`), `confirm` (boolean; padrão `false`), `confirm_public` (Funnel), `confirm_sensitive` (exit node, shields up ou SSH desligado) e `confirm_disconnect` (`down` e `logout`).
+
+Campo comum: `edition`, com `remote`, `server`, `linux` ou `omarchy`; sem ele, vale a edição da conexão.
+
+**Saída.** `ok`, `edition`, `exitCode`, `dryRun` nas escritas e `data` do command: `services` e `routes` no `serve_list`, `available`, `ports` e `listeners` no `funnel_list`, `settings`, `sudoRequired` e `exitNodes` no `prefs`, o plano (`steps`, `argv`, `sudoRequired`) numa prévia e `changes` no `set`.
+
+**Efeitos e permissões.** As leituras não gravam nada. Toda escrita parte do `--dry-run`; aplicar exige `dry_run: false` e `confirm: true`, e a ação sensível pede ainda a sua confirmação nomeada. A escrita tenta sem sudo e repete com sudo quando o `tailscaled` recusa; sem sudo disponível, sai com 13 e sugere `tailscale set --operator=$USER`.
+
+**Recusas e limites.** Aplicar sem `confirm`, `confirm_public`, `confirm_sensitive` ou `confirm_disconnect` quando a ação pede recusa antes de qualquer chamada ao Tailscale, com o motivo para mostrar à pessoa. Outra edição em `edition` ou campo fora da faixa sai com 2. `down` e `logout` derrubam o acesso pela tailnet a esta máquina: use `after` para a resposta chegar antes. Nenhuma chave aparece na resposta.
+
+**Exemplos.**
+
+- **Listar os serviços:** `tailscale_manage { "operation": { "action": "serve_list" } }` devolve `services` com URL, destino e Funnel de cada endereço.
+- **Prévia de publicação:** `tailscale_manage { "operation": { "action": "serve_add", "port": 3000, "path": "/app" } }` devolve o plano sem publicar.
+- **Abrir na internet:** `tailscale_manage { "operation": { "action": "funnel_on", "listen": 443, "dry_run": false, "confirm": true, "confirm_public": true } }` abre o endereço depois de a pessoa ver a URL e a porta.
+- **Aceitar rotas:** `tailscale_manage { "operation": { "action": "set", "accept_routes": true, "dry_run": false, "confirm": true } }` liga a opção e devolve `changes`.
+- **Desconectar com atraso:** `tailscale_manage { "operation": { "action": "down", "after": 5, "dry_run": false, "confirm": true, "confirm_disconnect": true } }` agenda a desconexão e responde antes da queda.
+
 ### Resource `setupvibe://inventory`
 
 **Finalidade.** Entrega o inventário da edição como JSON: o mesmo registro que o binário usa para instalar, verificar e listar.

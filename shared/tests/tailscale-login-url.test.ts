@@ -63,7 +63,9 @@ describe("tailscale login --url-only", () => {
   test("AC-015 na remote devolve auth_url sem QR e sem esperar; nas outras edições o login não existe", async () => {
     const login = find("remote", ["tailscale", "login"]);
     expect(login?.options?.some((o) => o.name === "--url-only")).toBe(true);
-    for (const id of ["server", "linux", "omarchy"] as const) expect(find(id, ["tailscale", "login"]), id).toBeUndefined();
+    // Spec 0049 (DEC-001): the login exists in the four editions with the service and in none of the others.
+    for (const id of ["server", "linux", "omarchy"] as const) expect(find(id, ["tailscale", "login"]), id).toBeDefined();
+    for (const id of ["macos", "windows", "wsl"] as const) expect(find(id, ["tailscale", "login"]), id).toBeUndefined();
 
     const ctx: Context = { args: [], options: { "url-only": true }, json: true, path: ["tailscale", "login"], stdout: () => {}, stderr: () => {}, interactive: false };
     const started = Date.now();

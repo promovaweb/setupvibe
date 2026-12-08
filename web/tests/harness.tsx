@@ -29,7 +29,7 @@ import type {
   MigrationStatus,
   RunEvent,
   SecretInfo,
-  TailscaleData,
+  TailscaleData, TailscalePrefs,
   UsersData,
 } from "../src/lib/types.ts";
 
@@ -105,6 +105,8 @@ export interface World {
   doctor?: DoctorData;
   logs?: { runs: string[]; events: Record<string, LogEvent[]> };
   tailscale?: TailscaleData;
+  /** Answer of GET /api/v1/tailscale/prefs (spec 0049). */
+  tailscalePrefs?: TailscalePrefs;
   netcheck?: NetcheckResult;
   machine?: MachineData;
   qemu?: QemuData;
@@ -307,6 +309,8 @@ function answer(w: World, call: Call): Response {
     }
     case "GET /api/v1/tailscale":
       return w.tailscale ? ok(w.tailscale) : fail(500, "generic_error");
+    case "GET /api/v1/tailscale/prefs":
+      return w.tailscalePrefs ? ok(w.tailscalePrefs) : fail(503, "generic_error");
     case "GET /api/v1/tailscale/netcheck":
       return w.netcheck ? ok(w.netcheck) : fail(503, "generic_error");
     case "GET /api/v1/machine":

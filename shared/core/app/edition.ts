@@ -44,9 +44,9 @@ export const EDITION_CAPABILITIES: Record<EditionId, readonly Capability[]> = {
   macos: ["inventory", "shell", "migrate"],
   windows: ["inventory", "migrate", "wsl"],
   wsl: ["wsl"],
-  omarchy: ["inventory", "shell", "user", "qemu"],
-  linux: ["inventory", "shell", "user", "migrate", "security"],
-  server: ["inventory", "shell", "user", "migrate", "security", "swarm"],
+  omarchy: ["inventory", "shell", "user", "qemu", "tailscale-serve"],
+  linux: ["inventory", "shell", "user", "migrate", "security", "tailscale-serve"],
+  server: ["inventory", "shell", "user", "migrate", "security", "swarm", "tailscale-serve"],
 };
 
 /** Identity, modules, documentation and inventory registered for an edition. */

@@ -81,8 +81,9 @@ test("AC-015: on the remote edition the login shows the URL and a QR code drawn 
   expect(login.getByRole("img", { name: "Código QR do endereço de login" }).querySelectorAll("rect, path").length).toBeGreaterThan(0);
 
   // The other editions leave the login to the terminal, as the TUI does.
+  // SPEC-0049 DEC-001: Server, Linux and Omarchy manage Tailscale too; macOS still leaves the login to the terminal.
   reset();
-  const other = mount("/tailscale", world({ edition: "server", tailscale: needsLogin }));
+  const other = mount("/tailscale", world({ edition: "macos", tailscale: needsLogin }));
   await other.findByRole("region", { name: "Esta máquina" });
   expect(other.queryByRole("button", { name: "Entrar na tailnet" })).toBeNull();
 });

@@ -98,7 +98,7 @@ valores aceitos por `--tab` estão na tabela acima, além de `overview`.
 | Doctor | `f` | pede confirmação; o segundo `f` roda `doctor --fix --allow-elevation` |
 | Doctor | `u` | refaz a checagem |
 | Logs | `j` `k` | troca a execução mostrada |
-| Tailscale | `j` `k` | escolhe a máquina da tailnet |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | troca a visão (Esta máquina, Máquinas e Diagnóstico), escolhe a máquina, roda o `netcheck` e relê o estado |
 | Tailscale | `n` | roda o `netcheck` |
 | Tailscale | `u` | recarrega o estado do cliente |
 | Máquina | `u` | recarrega a leitura |

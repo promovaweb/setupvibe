@@ -79,7 +79,7 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Doctor | `f` | pede confirmação; o segundo `f` roda `{{bin}} doctor --fix --allow-elevation --json` |
 | Doctor | `u` | refaz a checagem |
 | Logs | `j` `k`, `↓` `↑` | troca a execução mostrada à direita |
-| Tailscale | `j` `k`, `↓` `↑` | escolhe a máquina da tailnet |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | troca a visão (Esta máquina, Máquinas e Diagnóstico), escolhe a máquina, roda o `netcheck` e relê o estado |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
 | Máquina | `u` | recarrega a leitura do sistema |

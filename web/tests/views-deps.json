@@ -42,6 +42,7 @@
     "GET /system",
     "GET /tailscale",
     "GET /tailscale/netcheck",
+    "GET /tailscale/prefs",
     "GET /users",
     "GET /users/",
     "PATCH /settings",

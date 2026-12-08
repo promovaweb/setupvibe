@@ -1,0 +1,36 @@
+
+  This machine    Services    Funnel   [Settings]   Machines    Diagnosis
+ ● connected  ·  6 services · 1 on the internet · Funnel enabled
+
+ ╭─   Node settings ──────────────────────────────────────────────────────╮  ╭─   Accept routes ──────────────────────────────╮
+ │ ! Changes need sudo. To skip it once: sudo tailscale set --             │  │ □ off                                           │
+ │ operator=$USER                                                          │  │                                                 │
+ │ ▌ Accept routes                 □ off                                   │  │ Uses the subnet routes other machines offer.    │
+ │   Use the tailnet DNS           ■ on                                    │  │                                                 │
+ │   Offer exit node               □ off  !                                │  │ space toggles · e edits the text                │
+ │   Use exit node                 -  !                                    │  │                                                 │
+ │   Local network with exit node  □ off                                   │  │                                                 │
+ │   Tailscale SSH                 □ off  !                                │  │                                                 │
+ │   Shields up                    □ off  !                                │  │                                                 │
+ │   Name in the tailnet           vps-01                                  │  │                                                 │
+ │   Advertised routes             -                                       │  │                                                 │
+ │   Automatic update              □ off                                   │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ │                                                                         │  │                                                 │
+ ╰─────────────────────────────────────────────────────────────────────────╯  ╰─────────────────────────────────────────────────╯

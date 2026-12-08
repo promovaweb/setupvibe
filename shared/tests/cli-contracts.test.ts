@@ -19,7 +19,8 @@ import { suggestedEdition } from "../commands/edition.ts";
 test("Serve exige a opção no parser, na ajuda, na referência e no OpenCLI", () => withEdition("remote", () => {
   const tree = generateOpenCli(root).command.commands!.find(c => c.name === "tailscale")!;
   const serve = tree.commands!.find(c => c.name === "serve")!;
-  for (const [verb, option, arg, value] of [["add", "--port", "porta", "3000"], ["remove", "--path", "rota", "/app"]] as const) {
+  // Spec 0049: remove no longer requires --path, since --tcp removes a whole port; the arguments are named in English.
+  for (const [verb, option, arg, value] of [["add", "--port", "port", "3000"]] as const) {
     const path = ["tailscale", "serve", verb];
     expect(() => parse(root, path)).toThrow(expect.objectContaining({ code: 2, details: { option } }));
     expect(parse(root, [...path, option, value]).options[option.slice(2)]).toBe(value);
@@ -32,6 +33,9 @@ test("Serve exige a opção no parser, na ajuda, na referência e no OpenCLI", (
     expect(options.filter(o => o.required).map(o => o.name)).toEqual([option]);
   }
   expect(parse(root, ["tailscale", "serve", "add", "--port=3000"]).options.path).toBeUndefined();
+  const remove = serve.commands!.find(c => c.name === "remove")!.options!;
+  expect(remove.filter(o => o.required)).toEqual([]);
+  expect(remove.map(o => o.name)).toEqual(expect.arrayContaining(["--path", "--tcp", "--listen", "--http"]));
 }));
 
 // SPECSFY: SPEC-0019 AC-004 US-002 FR-002
@@ -40,7 +44,10 @@ test("cada subcomando Tailscale publica seus códigos de saída", () => withEdit
     // 11 and 12 come from the startup check of the Remote edition (spec 0027);
     // login --url-only adds 5 (no URL in time) and 13 (sudo asks for a password), spec 0034.
     [["status"], [3, 6, 11, 12]], [["netcheck"], [5, 11, 12]], [["login"], [3, 5, 6, 11, 12, 13]],
-    [["serve", "list"], [3, 11, 12]], [["serve", "add"], [3, 7, 11, 12]], [["serve", "remove"], [3, 7, 11, 12]],
+    // Spec 0049: the writes answer 2 (usage), 3 (refused or diverged), 6 (no client) and 13 (sudo asks for a password).
+    [["serve", "list"], [3, 11, 12]], [["serve", "add"], [2, 3, 6, 11, 12, 13]], [["serve", "remove"], [2, 3, 6, 11, 12, 13]],
+    [["funnel", "list"], [3, 11, 12]], [["funnel", "on"], [2, 3, 6, 11, 12, 13]], [["funnel", "off"], [2, 3, 6, 11, 12, 13]],
+    [["prefs"], [3, 11, 12]], [["set"], [2, 3, 6, 11, 12, 13]], [["up"], [2, 3, 6, 11, 12, 13]], [["down"], [2, 3, 6, 11, 12, 13]], [["logout"], [2, 3, 6, 11, 12, 13]],
   ] as const) {
     expect(parse(root, ["tailscale", ...path, "--help"]).command.exitCodes).toEqual(codes);
   }

@@ -1,0 +1,26 @@
+
+ [This machine]   Services    Funnel    Settings    Machines    Diagnosis
+ ● connected  ·  6 services · 1 on the internet · Funnel enabled
+
+ ╭─   This machine ─────────────────────────────────────╮  ╭─   Services, health and network ───╮
+ │ State        ● connected                              │  │ Serve and Funnel (5)              █ │
+ │ Name         vps-01  vps-01.tail1234.ts.net           │  │   • https://vps-01.tail1234.ts.net█ │
+ │ IPs          100.64.0.1  fd7a:115c:a1e0::1            │  │     → http://127.0.0.1:7373       █ │
+ │ Tailnet      example.com  MagicDNS on · tail1234.ts.n │  │   • https://vps-01.tail1234.ts.   █ │
+ │ Version      1.104.6  linux                           │  │ net/app                           █ │
+ │ Key expires  2027-06-01 (175 days)                    │  │     → http://127.0.0.1:3000       ▀ │
+ │ Exit node    none  offers: no                         │  │   • http://vps-01.tail1234.ts.net   │
+ │ Tags         tag:server                               │  │     → http://127.0.0.1:8080         │
+ │ Routes       0  domains with certificates: 1          │  │   • https://vps-01.tail1234.ts.     │
+ │ Capabilities https, funnel, ssh                       │  │ net:8443                            │
+ ╰───────────────────────────────────────────────────────╯  ╰─────────────────────────────────────╯
+
+ ╭─   Tailnet machines · 1/2 online ────────────────────╮  ╭─   Details ────────────────────────╮
+ │     MACHINE             SYSTEM   IP              CONN │  │ relay-01  linux                   █ │
+ │ ▶ ● relay-01            linux    100.64.0.2      dire │  │ relay-01.tail1234.ts.net          █ │
+ │   ○ notebook            macOS    100.64.0.3      offl │  │                                   █ │
+ │                                                       │  │ IPs          100.64.0.2           █ │
+ │                                                       │  │ User         ana@example.com        │
+ │                                                       │  │ State        online                 │
+ │                                                       │  │ Connection   direct  203.0.113.7:   │
+ ╰───────────────────────────────────────────────────────╯  ╰─────────────────────────────────────╯

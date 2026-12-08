@@ -67,6 +67,10 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "credentials_status",
     },
     {
+      "description": "Tailscale as a manager: published services (Serve), Funnel, node settings (tailscale set) and the session (up, down, logout, login URL). Writes start from a dry run; Funnel on, sensitive settings and disconnects also need their named confirmation.",
+      "name": "tailscale_manage",
+    },
+    {
       "description": "Detected system, version, architecture, WSL, headless and public IP flags, and the machine variant.",
       "name": "system",
     },
@@ -119,7 +123,7 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "logs",
     },
     {
-      "description": "Local Tailscale client: this machine, tailnet, peers with connection type, serve and health.",
+      "description": "Local Tailscale client: this machine, tailnet, peers with connection type, published services, Funnel and health.",
       "name": "tailscale",
     },
     {

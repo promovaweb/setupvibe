@@ -35,7 +35,7 @@ import { useResource } from "./useResource.ts";
 
 export function DashboardPage() {
   const { t } = useI18n();
-  const { modules, session } = useApp();
+  const { modules, session, system } = useApp();
   const url = useUrlState();
   const base = useTabsId();
   const liveId = useId();
@@ -47,7 +47,7 @@ export function DashboardPage() {
   useEffect(() => {
     if (pushed) set(pushed.data);
   }, [pushed, set]);
-  const items = navItems(modules, session?.dockerEnabled ?? false);
+  const items = navItems(modules, session?.dockerEnabled ?? false, false, system?.edition);
   const data = overview.data;
   const target = data ? items.find((item) => item.id === data.next.target) : undefined;
   // The big cells of the bento read what their module has to fix (spec 0046, DEC-011).

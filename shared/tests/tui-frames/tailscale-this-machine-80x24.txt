@@ -1,0 +1,20 @@
+
+ [This machine]   Services    Funnel    Settings    Machines    Diagnosis
+ ● connected  ·  6 services · 1 on the internet · Funnel enabled
+
+ ╭─   This machine ─────────────────────────╮  ╭─────────────────────────────╮
+ │ State        ● connected                █ │  │ Serve and Funnel (5)      █ │
+ │ Name         vps-01  vps-01.tail1234.ts.█ │  │   • https://vps-01.       ▀ │
+ │ IPs          100.64.0.1  fd7a:115c:a1e0:█ │  │ tail1234.ts.net             │
+ │ Tailnet      example.com  MagicDNS on · ▀ │  │     → http://127.0.0.1:     │
+ │ Version      1.104.6  linux               │  │ 7373                        │
+ │ Key expires  2027-06-01 (175 days)        │  │   • https://vps-01.         │
+ ╰───────────────────────────────────────────╯  ╰─────────────────────────────╯
+
+ ╭─   Tailnet machines · 1/2 online ────────╮  ╭─   Details ────────────────╮
+ │     MACHINE             SYSTEM   IP       │  │ relay-01  linux           █ │
+ │ ▶ ● relay-01            linux    100.64.0 │  │ relay-01.tail1234.ts.net  █ │
+ │   ○ notebook            macOS    100.64.0 │  │                             │
+ │                                           │  │ IPs          100.64.0.2     │
+ │                                           │  │ User         ana@example.   │
+ ╰───────────────────────────────────────────╯  ╰─────────────────────────────╯

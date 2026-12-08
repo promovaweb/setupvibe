@@ -79,7 +79,7 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Doctor | `f` | asks for confirmation; the second `f` runs `{{bin}} doctor --fix --allow-elevation --json` |
 | Doctor | `u` | runs the check again |
 | Logs | `j` `k`, `↓` `↑` | changes the run shown on the right |
-| Tailscale | `j` `k`, `↓` `↑` | chooses the tailnet machine |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | switch the view (This machine, Machines and Diagnosis), choose the machine, run `netcheck` and reload the state |
 | Tailscale | `n` | runs the network test (`netcheck`) |
 | Tailscale | `u` | reloads the local client state |
 | Machine | `u` | reloads the system reading |

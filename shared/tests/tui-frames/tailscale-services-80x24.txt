@@ -1,0 +1,20 @@
+
+  This machine   [Services]   Funnel    Settings    Machines    Diagnosis
+ ● connected  ·  6 services · 1 on the internet · Funnel enabled
+
+ ╭─   Published services · 6 ───────────────╮  ╭─   Details ────────────────╮
+ │ ▌ ○ HTTP  :80    /      → 127.0.0.1:8080  │  │ http://vps-01.tail1234.ts.  │
+ │   ○ HTTPS :443   /      → 127.0.0.1:7373  │  │ net                         │
+ │   ○ HTTPS :443   /app   → 127.0.0.1:3000  │  │                             │
+ │   ○ TCP   :5432  -      → 127.0.0.1:5432  │  │ Target     http://127.0.0.  │
+ │   ● HTTPS :8443  /      → 127.0.0.1:4000  │  │ 1:8080                      │
+ │   ○ HTTPS :443   svc:g… → 127.0.0.1:3001  │  │ Protocol   HTTP             │
+ │                                           │  │ Port       80               │
+ │                                           │  │ Path       /                │
+ │                                           │  │ Funnel     ○ tailnet only   │
+ │                                           │  │                             │
+ │                                           │  │ a publishes another port ·  │
+ │                                           │  │ x stops publishing this     │
+ │                                           │  │ address                     │
+ │                                           │  │                             │
+ ╰───────────────────────────────────────────╯  ╰─────────────────────────────╯

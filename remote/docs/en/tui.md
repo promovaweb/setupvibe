@@ -73,7 +73,7 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Users | `↑` `↓`, `/`, `n`, `s`, `u` | select, filter, create an account, grant sudo and reload |
 | Doctor | `f`, `u` | apply the safe fixes and run the check again |
 | Logs | `j` `k`, `↓` `↑` | switch the run shown |
-| Tailscale | `j` `k`, `n`, `u` | choose the machine, run `netcheck` and reload the state |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `space`, `e` | switch the view (This machine, Services, Funnel, Settings, Machines and Diagnosis); choose the item; run `netcheck`; reload; `l` login with a QR, `c` connect, `d` disconnect, `o` sign out; `a` publish and `x` remove a service; `f` open or close the address to the internet; `space` toggle and `e` edit a setting |
 | Machine | `u` | read the system again |
 | About | none | read-only module |
 | Docker | `Tab` | switches the collection: containers, services, networks, volumes and images |
@@ -87,6 +87,8 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Service | `m` | creates a new MCP URL, with the same plan and confirmation; the URL appears once |
 | Service | `p` | changes the 6-digit PIN of the account: typed twice, sent to `{{bin}} service reset-pin --pin-stdin` by standard input, and every session ends |
 | Service | `u` | reads the state of the service again |
+
+In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve publishes and `a` opens the publish form (local port, path, protocol and port in the tailnet); `x` stops publishing the chosen address. **Funnel** says whether the tailnet allows Funnel and shows each HTTPS address; `f` opens or closes the address to the internet, with a warning that names the URL and the port. **Settings** shows the options of `tailscale set`; `space` toggles and `e` edits the name, the exit node and the routes. In **This machine**, `c` connects, `d` disconnects and `o` signs out, with the warning that the tailnet access drops. Every action goes through the plan of `--dry-run`: the same key confirms and any other key cancels. The auth key never shows on the screen.
 
 ![Remote Inventory help, with the screen keys](../../../docs/images/tui/en/remote-ajuda.png)
 

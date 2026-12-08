@@ -10,11 +10,18 @@
  * the browser; the other editions leave the login to the terminal, as the
  * TUI does.
  *
+ * Spec 0049: the editions that manage Tailscale (Remote, Server, Linux and
+ * Omarchy) add three views, Services, Funnel and Settings, and the session
+ * actions of this machine: connect, disconnect and sign out. Disconnecting
+ * or signing out from the web is scheduled 5 seconds ahead (`--after 5`),
+ * so the answer arrives before the tailnet drops, and the page says that
+ * the connection is about to fall instead of waiting for a reply.
+ *
  * The reading is asked again every 15 seconds, the pace of the TUI. Keys:
  * `n` checks the network and `u` reads again.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Download, Globe, HeartPulse, Laptop, LogIn, Network, Radar, RefreshCw, TriangleAlert, Unplug } from "lucide-react";
+import { Download, Globe, HeartPulse, Laptop, LogIn, LogOut, Network, Plug, Power, Radar, RefreshCw, TriangleAlert, Unplug } from "lucide-react";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
@@ -35,9 +42,12 @@ import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { TailscalePeer } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
 import { useLocation } from "wouter";
-import { viewIdOf } from "../../app/modules.ts";
+import { TAILSCALE_MANAGERS, viewIdOf } from "../../app/modules.ts";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { NetcheckPanel } from "./NetcheckPanel.tsx";
+import { FunnelView } from "./FunnelView.tsx";
+import { ServicesView } from "./ServicesView.tsx";
+import { SettingsView } from "./SettingsView.tsx";
 
 /** Same pace as the Tailscale screen of the TUI. */
 export const REFRESH_MS = 15_000;
@@ -96,7 +106,11 @@ export function TailscalePage() {
   const peers = status?.peers ?? [];
   const open = peers.find((peer) => peer.name === url.get("peer"));
   const self = status?.self;
-  const remote = system?.edition === "remote";
+  const manager = TAILSCALE_MANAGERS.has(system?.edition ?? "");
+  /** Settings read again after each operation. */
+  const [turn, setTurn] = useState(0);
+  /** A disconnect or sign-out was started: the tailnet is about to drop. */
+  const [dropping, setDropping] = useState(false);
   const [path, navigate] = useLocation();
   const view = viewIdOf(path, "/tailscale");
   /** The network check lives in the Diagnosis view: asking for it from another view goes there. */
@@ -145,6 +159,19 @@ export function TailscalePage() {
   const install = () => setAsk({ title: t("inv.op.install", { ids: "tailscale" }), request: { command: ["install"], args: ["tailscale"] } });
   const login = () => setAsk({ title: t("ts.login"), request: { command: ["tailscale", "login"], options: { "url-only": true } } });
   const needsLogin = !!status?.installed && status.state === "NeedsLogin";
+  const stopped = !!status?.installed && status.state === "Stopped";
+  const running = !!status?.installed && status.state === "Running";
+  /** Whether this page was opened through the tailnet: its host is an address of this machine. */
+  const throughTailnet = typeof location !== "undefined" && [...(self?.ips ?? []), self?.dnsName?.replace(/\.$/, "")].includes(location.hostname);
+  const connect = () => setAsk({ title: t("tsw.act.connect"), request: { command: ["tailscale", "up"], args: [] }, done: t("tsw.act.connected") });
+  const session = (action: "down" | "logout") =>
+    setAsk({
+      title: t(action === "down" ? "tsw.act.disconnect" : "tsw.act.logout"),
+      alert: true,
+      warning: throughTailnet ? t("tsw.act.warnThrough") : t("tsw.act.warn"),
+      request: { command: ["tailscale", action], args: [], options: { "confirm-disconnect": true, after: "5" } },
+      done: t("tsw.act.scheduled"),
+    });
 
   return (
     <>
@@ -163,7 +190,25 @@ export function TailscalePage() {
                 {t("ts.netcheck")}
               </Button>
             ) : null}
-            {needsLogin && remote ? (
+            {manager && stopped ? (
+              <Button variant="primary" onClick={connect}>
+                <Plug size={16} aria-hidden="true" />
+                {t("tsw.act.connect")}
+              </Button>
+            ) : null}
+            {manager && running && view === "main" ? (
+              <Button onClick={() => session("down")}>
+                <Power size={16} aria-hidden="true" />
+                {t("tsw.act.disconnect")}
+              </Button>
+            ) : null}
+            {manager && (running || stopped) && view === "main" ? (
+              <Button onClick={() => session("logout")}>
+                <LogOut size={16} aria-hidden="true" />
+                <ActionText>{t("tsw.act.logout")}</ActionText>
+              </Button>
+            ) : null}
+            {needsLogin && manager ? (
               <Button variant="primary" onClick={login}>
                 <LogIn size={16} aria-hidden="true" />
                 {t("ts.login")}
@@ -194,6 +239,12 @@ export function TailscalePage() {
           />
         }
       >
+        {dropping ? (
+          <p role="status" className="flex items-start gap-2 rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-warn">
+            <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+            <span className="min-w-0">{t("tsw.act.dropping")}</span>
+          </p>
+        ) : null}
         {loginUrl ? (
           <Panel aria-labelledby="sv-ts-login">
             <PanelHeader id="sv-ts-login" title={t("ts.login")} icon={LogIn} />
@@ -209,7 +260,13 @@ export function TailscalePage() {
           </Panel>
         ) : null}
         {/* One view at a time (spec 0046, FR-007): this machine, the other machines or the diagnosis, each with its own address. */}
-        {view === "peers" ? (
+        {view === "services" && status ? (
+          <ServicesView status={status} onAsk={setAsk} />
+        ) : view === "funnel" && status ? (
+          <FunnelView status={status} onAsk={setAsk} />
+        ) : view === "settings" ? (
+          <SettingsView onAsk={setAsk} turn={turn} />
+        ) : view === "peers" ? (
           <>
             {peers.length ? (
               <SummaryStrip
@@ -328,7 +385,7 @@ export function TailscalePage() {
                       [t("ts.caps"), self?.capabilities.length ? few(self.capabilities, 4) : undefined],
                     ]}
                   />
-                  {needsLogin && !remote ? (
+                  {needsLogin && !manager ? (
                     <div className="flex flex-col gap-2 pt-4">
                       <p className="text-ink-2">{t("ts.startHint")}</p>
                       <CopyCommand command="sudo tailscale up" />
@@ -359,6 +416,9 @@ export function TailscalePage() {
           ask={ask}
           onClose={(changed, view) => {
             setAsk(undefined);
+            const command = ask.request.command.join(" ");
+            if (changed && (command === "tailscale down" || command === "tailscale logout") && view?.status === "succeeded") setDropping(true);
+            if (changed) setTurn((value) => value + 1);
             const address = view?.result?.data?.auth_url;
             if (typeof address === "string" && /^https:\/\//.test(address)) setLoginUrl(address);
             if (changed) reload();

@@ -4,6 +4,22 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.71] - 2026-12-08
+
+### Adicionado
+
+O módulo Tailscale passa a gerenciar a máquina na tailnet, na CLI, na TUI, na web e no MCP (spec 0049), nas edições Remote, Server, Linux e Omarchy.
+
+- **Serviços (Serve):** listar, publicar e remover o que a máquina publica na tailnet, em HTTP, HTTPS ou TCP, com `tailscale serve list|add|remove`.
+- **Funnel:** ver o que está aberto na internet, abrir e fechar, com `tailscale funnel list|on|off`. Abrir exige `--confirm-public`, e a confirmação nomeia a URL e a porta que ficam públicas. A tela avisa quando a tailnet não permite o Funnel.
+- **Configurações do nó:** dez preferências com `tailscale prefs` e `tailscale set`: aceitar rotas, DNS da tailnet, oferecer e usar exit node, rede local com exit node, Tailscale SSH, shields up, atualização automática, rotas anunciadas e nome da máquina. As sensíveis exigem `--confirm-sensitive`.
+- **Sessão:** `tailscale up`, `down` e `logout`, com `--confirm-disconnect` e o aviso de que o acesso pela tailnet cai. Na web, desconectar roda com atraso para a tela avisar antes.
+- **TUI:** seis visões trocadas por `Tab` (Esta máquina, Serviços, Funnel, Configurações, Máquinas e Diagnóstico), com plano, confirmação e resultado em cada ação.
+- **Web:** visões Serviços, Funnel e Configurações no submenu do Tailscale, com formulário de publicar, toggles nas preferências e diálogo de confirmação próprio nas ações sensíveis.
+- **API e MCP:** rota `GET /api/v1/tailscale/prefs` e tool `tailscale_manage`.
+
+Toda escrita aceita `--dry-run`. Quando o usuário não é operador do Tailscale, o command sai com o código 13 e a dica `sudo tailscale set --operator=$USER`. Chaves de autenticação não aparecem em plano, log ou tela.
+
 ## [v2.0.0-dev.70] - 2026-12-08
 
 ### Adicionado

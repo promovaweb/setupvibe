@@ -122,7 +122,7 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Doctor | `f` | aplica as correções seguras |
 | Doctor | `u` | refaz a checagem |
 | Logs | `j` `k`, `↓` `↑` | troca a execução mostrada à direita |
-| Tailscale | `j` `k`, `↓` `↑` | escolhe a máquina da tailnet |
+| Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `espaço`, `e` | troca a visão (Esta máquina, Serviços, Funnel, Configurações, Máquinas e Diagnóstico); escolhe o item; roda o `netcheck`; relê; `l` login com QR, `c` conecta, `d` desconecta, `o` sai da tailnet; `a` publica e `x` remove um serviço; `f` abre ou fecha o endereço na internet; `espaço` liga ou desliga e `e` edita uma configuração |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
 | Máquina | `u` | recarrega a leitura do sistema |
@@ -138,6 +138,8 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Serviço | `m` | gera uma URL nova do MCP, com o mesmo plano e confirmação; a URL aparece uma vez |
 | Serviço | `p` | troca o PIN de 6 dígitos da conta: digitado duas vezes, enviado a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, e todas as sessões são encerradas |
 | Serviço | `u` | relê o estado do serviço |
+
+No Tailscale, `Tab` troca a visão (spec 0049). **Serviços** lista o que o Serve publica e `a` abre o formulário de publicar (porta local, caminho, protocolo e porta na tailnet); `x` deixa de publicar o endereço escolhido. **Funnel** diz se a tailnet permite o Funnel e mostra cada endereço HTTPS; `f` abre ou fecha o endereço na internet, com um aviso que nomeia a URL e a porta. **Configurações** mostra as opções de `tailscale set`; `espaço` liga ou desliga e `e` edita nome, exit node e rotas. Em **Esta máquina**, `c` conecta, `d` desconecta e `o` sai da tailnet, com o aviso de que o acesso pela tailnet cai. Toda ação passa pelo plano do `--dry-run`: a mesma tecla confirma e qualquer outra cancela. A chave de autenticação nunca aparece na tela.
 
 ![Ajuda do Inventário da edição Linux, com as teclas da tela](../../docs/images/tui/linux-ajuda.png)
 

@@ -48,14 +48,14 @@ import { Preferences, TopBar } from "./TopBar.tsx";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { modules, session } = useApp();
+  const { modules, session, system } = useApp();
   const [path, navigate] = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
   // Spec 0048: the Migration item exists only while the migration from SetupVibe 1 is possible.
   const migration = useMigration().data?.available ?? false;
-  const items = useMemo(() => navItems(modules, session?.dockerEnabled ?? false, migration), [modules, session?.dockerEnabled, migration]);
+  const items = useMemo(() => navItems(modules, session?.dockerEnabled ?? false, migration, system?.edition), [modules, session?.dockerEnabled, migration, system?.edition]);
   const current = itemForPath(items, path);
   const overview = useResource<Overview>(api.overview, []);
   const pushed = useTopic<Overview>("overview");

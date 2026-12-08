@@ -1,5 +1,5 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 
 export const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq2n1Xb0pY3rT5uV7wX9zA1bC3dE5fG7hI9jK1lM3nO ana@notebook";
 
@@ -120,6 +120,17 @@ export function tailscale(): TailscaleData {
     health: ["Tailscale SSH is not enabled"],
     peers: [peer("notebook", "100.64.0.2", { os: "macOS" }), peer("phone", "100.64.0.3", { os: "iOS", curAddr: "" }), peer("nas", "100.64.0.4", { online: false, lastSeen: "2026-12-05T08:00:00Z" })],
     serve: ["https://vps-01.tail1234.ts.net/ → http://127.0.0.1:7373 (Funnel)"],
+    services: [{ host: "vps-01.tail1234.ts.net", port: 443, scheme: "https", path: "/", target: "http://127.0.0.1:7373", funnel: false, url: "https://vps-01.tail1234.ts.net" }],
+    funnel: { available: true, ports: [443, 8443, 10000], listeners: [{ host: "vps-01.tail1234.ts.net", port: 443, url: "https://vps-01.tail1234.ts.net", enabled: false, paths: ["/"] }] },
+  };
+}
+
+/** GET /api/v1/tailscale/prefs of spec 0049. */
+export function tailscalePrefs(): TailscalePrefs {
+  return {
+    settings: { acceptRoutes: false, acceptDns: true, advertiseExitNode: false, exitNode: "", exitNodeAllowLan: false, ssh: false, shieldsUp: false, hostname: "vps-01", advertiseRoutes: [], autoUpdate: false },
+    sudoRequired: false,
+    exitNodes: [{ name: "relay-01", ip: "100.64.0.9", online: true }],
   };
 }
 

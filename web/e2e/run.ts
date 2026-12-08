@@ -11,9 +11,11 @@ import { existsSync } from "node:fs";
 import { buildWeb, restoreManifest } from "../../scripts/build-web.ts";
 import { config } from "../playwright.config.ts";
 import { journey, openBrowser, startService, type Check, type Journey } from "./harness.ts";
+import { installE2eTailscale } from "./fake-tailscale.ts";
 
 // "migration" plants a SetupVibe 1 in the isolated HOME and migrates it, so it runs last (spec 0048).
-const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules", "layout", "migration"] as const;
+// "tailscale" (spec 0049) runs the writes of the Tailscale module against the fake client of fake-tailscale.ts.
+const ORDER = ["first-run", "dashboard", "settings", "modules", "a11y", "a11y-modules", "visual", "visual-modules", "layout", "tailscale", "migration"] as const;
 const REQUIRED = ["first-run", "settings"];
 
 const wanted = process.argv.slice(2);
@@ -36,6 +38,8 @@ const state: Journey["state"] = {};
 await buildWeb();
 let service: Awaited<ReturnType<typeof startService>> | undefined;
 let browser: Awaited<ReturnType<typeof openBrowser>> | undefined;
+// Spec 0049: with the tailscale journey, the service and its commands find the fake client first in PATH.
+const fakeTailscale = names.includes("tailscale") ? installE2eTailscale() : undefined;
 try {
   service = await startService();
   browser = await openBrowser();
@@ -48,6 +52,7 @@ try {
   await browser?.close();
   await service?.stop();
   await restoreManifest();
+  fakeTailscale?.restore();
 }
 
 const failed = checks.filter((check) => !check.ok);

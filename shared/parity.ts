@@ -114,13 +114,24 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "tailscale", kind: "module", web: "/tailscale", editions: ALL,
-    data: ["this machine", "serve and Funnel", "health warnings", "machines of the tailnet and details"],
+    // Spec 0049: Tailscale as a manager, with six views (This machine, Services, Funnel, Settings, Machines, Diagnosis).
+    data: ["this machine and session", "published services with address, protocol, port, path, target and Funnel", "Funnel availability and open addresses", "node settings without keys and sudoRequired", "health warnings", "machines of the tailnet and details", "network check"],
     actions: [
       read("reload", "u", "GET /api/v1/tailscale"),
       read("network check", "n", "GET /api/v1/tailscale/netcheck"),
-      op("login with URL and QR", "l", ["tailscale", "login"], { required: ["--url-only"], editions: ["remote"] }),
+      read("node settings", undefined, "GET /api/v1/tailscale/prefs"),
+      op("login with URL and QR", "l", ["tailscale", "login"], { required: ["--url-only"] }),
+      op("publish service", "a", ["tailscale", "serve", "add"]),
+      op("remove service", "x", ["tailscale", "serve", "remove"]),
+      op("open to the internet", "f", ["tailscale", "funnel", "on"]),
+      op("close to the internet", "f", ["tailscale", "funnel", "off"]),
+      op("change setting", "space", ["tailscale", "set"]),
+      op("connect", "c", ["tailscale", "up"]),
+      op("disconnect", "d", ["tailscale", "down"]),
+      op("sign out", "o", ["tailscale", "logout"]),
       op("install Tailscale", undefined, ["install"]),
     ],
+    owner: "SPEC-0049",
   },
   {
     tui: "machine", kind: "module", web: "/machine", editions: ALL,

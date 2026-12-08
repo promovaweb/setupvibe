@@ -50,14 +50,20 @@ export interface NavView {
  */
 const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string]>> = {
   tailscale: [["", "view.tailscale.self"], ["peers", "view.tailscale.peers"], ["check", "view.tailscale.check"]],
+  // Spec 0049: the editions that manage Tailscale add Services, Funnel and Settings, in the order of the TUI.
+  "tailscale-manager": [["", "view.tailscale.self"], ["services", "view.tailscale.services"], ["funnel", "view.tailscale.funnel"], ["settings", "view.tailscale.settings"], ["peers", "view.tailscale.peers"], ["check", "view.tailscale.check"]],
   machine: [["", "view.machine.summary"], ["cpu", "view.machine.cpu"], ["storage", "view.machine.storage"], ["network", "view.machine.network"], ["processes", "view.machine.processes"]],
   docker: [["", "dk.containers"], ["services", "dk.services"], ["networks", "dk.networks"], ["volumes", "dk.volumes"], ["images", "dk.images"]],
   settings: [["", "view.settings.access"], ["secrets", "view.settings.secrets"], ["edition", "view.settings.edition"]],
 };
 
-/** The views of a module at its route, or none. */
-export function viewsOf(id: string, route: string): NavView[] | undefined {
-  return VIEWS[id]?.map(([view, labelKey]) => ({ id: view || "main", route: view ? `${route}/${view}` : route, labelKey }));
+/** Editions that manage Tailscale (capability `tailscale-serve`, spec 0049): Remote, Server, Linux and Omarchy. */
+export const TAILSCALE_MANAGERS: ReadonlySet<string> = new Set(["remote", "server", "linux", "omarchy"]);
+
+/** The views of a module at its route, or none; `edition` picks the Tailscale views of a manager edition. */
+export function viewsOf(id: string, route: string, edition?: string): NavView[] | undefined {
+  const key = id === "tailscale" && edition && TAILSCALE_MANAGERS.has(edition) ? "tailscale-manager" : id;
+  return VIEWS[key]?.map(([view, labelKey]) => ({ id: view || "main", route: view ? `${route}/${view}` : route, labelKey }));
 }
 
 /** The view of a path inside an item: the exact route of a child, or the first view. */
@@ -131,7 +137,7 @@ export function pageOf(id: string): string {
 }
 
 /** Builds the sidebar from the modules of the edition and the Docker access. */
-export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean, migration = false): NavItem[] {
+export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean, migration = false, edition?: string): NavItem[] {
   const numbered: Array<Omit<NavItem, "key" | "group">> = modules
     .filter((module) => module.id !== "docker" && module.id !== "service")
     .map((module) => ({ id: module.id, route: pageOf(module.id), labelKey: `tab.${module.id}`, subKey: `sub.${module.id}`, icon: ICONS[module.id] ?? Box }));
@@ -143,7 +149,7 @@ export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean
     ...(migration ? [{ id: "migrate", route: "/migrate", labelKey: "mig.title", subKey: "migp.sub", icon: ArrowRightLeft, key: "M", group: "home" as const, pending: true }] : []),
     ...numbered.map((item, index) => {
       group = GROUPS[item.id] ?? group;
-      return { ...item, key: keyForIndex(index) ?? "", group, views: viewsOf(item.id, item.route) };
+      return { ...item, key: keyForIndex(index) ?? "", group, views: viewsOf(item.id, item.route, edition) };
     }),
   ];
 }

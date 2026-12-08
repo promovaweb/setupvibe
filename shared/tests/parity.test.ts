@@ -95,7 +95,9 @@ describe("parity between the TUI and the web", () => {
     expect(allowed("linux", ["user", "create", "ana", "--sudo", "--password-stdin"])).toBe(true);
     expect(allowed("linux", ["doctor", "--fix"])).toBe(true);
     expect(allowed("remote", ["tailscale", "login", "--url-only"])).toBe(true);
-    expect(allowed("server", ["tailscale", "login", "--url-only"])).toBe(false);
+    // Spec 0049 (DEC-001): the login exists in the four editions with the service.
+    expect(allowed("server", ["tailscale", "login", "--url-only"])).toBe(true);
+    expect(allowed("macos", ["tailscale", "login", "--url-only"])).toBe(false);
     expect(allowed("omarchy", ["qemu", "vm", "start", "vm1"])).toBe(true);
     expect(allowed("server", ["qemu", "vm", "start", "vm1"])).toBe(false);
     expect(allowed("macos", ["install", "node"])).toBe(false);

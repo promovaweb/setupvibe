@@ -603,7 +603,7 @@ Choose a profile or start with `--profile none` and add IDs with `--only`. The s
 
 ### `tailscale`
 
-Inspect the connection and manage private services on your tailnet.
+Check the connection and manage the machine in your tailnet: services, Funnel, node settings and the session.
 
 #### Syntax
 
@@ -613,19 +613,19 @@ Inspect the connection and manage private services on your tailnet.
 
 #### Arguments and options
 
-Only global options apply.
+Takes only the global options.
 
 #### Output
 
-Without a subcommand, prints help and exits with 2. `--help` exits with 0.
+Without a subcommand, prints the help and exits with 2. `--help` exits with 0.
 
 #### Persistent effects
 
-Displaying help only reads the command tree.
+The help only reads the command tree.
 
 #### Permissions
 
-You can display help as a regular user.
+You can read the help as a regular user.
 
 #### Refusals and exit codes
 
@@ -635,7 +635,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-Choose a subcommand (`status`, `netcheck`, `login`, `serve`).
+Pick a subcommand (`status`, `netcheck`, `login`, `serve`, `funnel`, `prefs`, `set`, `up`, `down`, `logout`).
 
 #### Examples
 
@@ -648,20 +648,20 @@ Choose a subcommand (`status`, `netcheck`, `login`, `serve`).
 ```
 
 ```bash
-{{bin}} tailscale netcheck
-```
-
-```bash
-{{bin}} tailscale login
-```
-
-```bash
 {{bin}} tailscale serve list
+```
+
+```bash
+{{bin}} tailscale funnel list
+```
+
+```bash
+{{bin}} tailscale prefs --json
 ```
 
 ### `tailscale status`
 
-Inspect the device, local client and published routes.
+Check the device, the local client and the published routes.
 
 #### Syntax
 
@@ -671,19 +671,19 @@ Inspect the device, local client and published routes.
 
 #### Arguments and options
 
-Only global options apply.
+Takes only the global options.
 
 #### Output
 
-Returns the device state, health information and Serve routes.
+Returns the state, the health information and the Serve routes.
 
 #### Persistent effects
 
-Queries the local client.
+Reads the local client.
 
 #### Permissions
 
-The account needs access to query the Tailscale client.
+The account must be able to read the Tailscale client.
 
 #### Refusals and exit codes
 
@@ -693,7 +693,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-If the client is missing, prepare the base with `init`.
+When the client is missing, install it with `install tailscale`.
 
 #### Examples
 
@@ -706,7 +706,7 @@ If the client is missing, prepare the base with `init`.
 ```
 
 ```bash
-{{bin}} tailscale status --json --json
+{{bin}} tailscale status
 ```
 
 ```bash
@@ -719,7 +719,7 @@ If the client is missing, prepare the base with `init`.
 
 ### `tailscale netcheck`
 
-Run the Tailscale client’s connectivity diagnostics.
+Read the connectivity diagnosis of the Tailscale client.
 
 #### Syntax
 
@@ -729,15 +729,15 @@ Run the Tailscale client’s connectivity diagnostics.
 
 #### Arguments and options
 
-Only global options apply.
+Takes only the global options.
 
 #### Output
 
-Returns the Tailscale connectivity diagnostic.
+Returns the connectivity diagnosis of Tailscale.
 
 #### Persistent effects
 
-Runs the client’s network check.
+Runs the network check of the client.
 
 #### Permissions
 
@@ -751,7 +751,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-Code 5 means the client did not return a diagnostic.
+Code 5 means the client gave no diagnosis.
 
 #### Examples
 
@@ -777,7 +777,7 @@ Code 5 means the client did not return a diagnostic.
 
 ### `tailscale login`
 
-Pair the device using a URL and QR code in the terminal.
+Open the pairing with a URL and a QR in the terminal.
 
 #### Syntax
 
@@ -795,29 +795,29 @@ None.
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--url-only` | – | flag | `false` | no | R | Starts the pairing and returns only the login URL, without a QR and without waiting for the approval. The web uses this form to draw the QR. |
+| `--url-only` | – | flag | `false` | no | R O L S | Opens the pairing and returns only the login URL, without a QR and without waiting for the approval. It is how the web draws the QR. |
 
 #### Output
 
-Shows a URL and QR code in an interactive session. JSON returns the state and next action. With `--url-only` it prints only the URL and `data` carries `auth_url`; with the device already connected, `data` carries `state` without a URL.
+In an interactive session, prints the URL and the QR. In JSON, returns the state and the next action. With `--url-only`, prints only the URL and `data` carries `auth_url`; with the machine already connected, `data` carries `state` without a URL.
 
 #### Persistent effects
 
-Starts pairing when the device still needs to join the tailnet.
+Starts the pairing when the machine still has to join the tailnet.
 
 #### Permissions
 
-Pairing needs an interactive terminal and may require sudo.
+The pairing uses an interactive terminal and may need sudo.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `13`. With `--url-only`: Tailscale did not print the URL in 20 s, `NETWORK_OR_API` (5); sudo asks for a password outside a terminal, `SUDO_PASSWORD` (13); Tailscale refused the login, `CONFIG` (3). See the [exit code table](exit-codes.md).
+Exit codes `0`, `1`, `2`, `3`, `5`, `6`, `13`. With `--url-only`: Tailscale printed no URL in 20 s, `NETWORK_OR_API` (5); sudo asks for a password outside a terminal, `SUDO_PASSWORD` (13); Tailscale refused the login, `CONFIG` (3); without the client, `NOT_FOUND` (6). See the [exit code table](exit-codes.md).
 
 Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
-Device approval depends on tailnet policy.
+The device approval depends on the tailnet policy. The auth key never shows in the log, the plan or the screen.
 
 #### Examples
 
@@ -843,7 +843,7 @@ Device approval depends on tailnet policy.
 
 ### `tailscale serve`
 
-Manage private routes to local services.
+Manage the services this machine publishes in the tailnet with Serve.
 
 #### Syntax
 
@@ -853,19 +853,19 @@ Manage private routes to local services.
 
 #### Arguments and options
 
-Only global options apply.
+Takes only the global options.
 
 #### Output
 
-Without a subcommand, prints help and exits with 2. `--help` exits with 0.
+Without a subcommand, prints the help and exits with 2. `--help` exits with 0.
 
 #### Persistent effects
 
-Displaying help only reads the command tree.
+The help only reads the command tree.
 
 #### Permissions
 
-You can display help as a regular user.
+You can read the help as a regular user.
 
 #### Refusals and exit codes
 
@@ -875,7 +875,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-Choose a subcommand (`list`, `add`, `remove`).
+Pick a subcommand (`list`, `add`, `remove`).
 
 #### Examples
 
@@ -901,7 +901,7 @@ Choose a subcommand (`list`, `add`, `remove`).
 
 ### `tailscale serve list`
 
-List routes published with Tailscale Serve.
+List the services published with Serve.
 
 #### Syntax
 
@@ -911,11 +911,11 @@ List routes published with Tailscale Serve.
 
 #### Arguments and options
 
-Only global options apply.
+Takes only the global options.
 
 #### Output
 
-Lists the local client’s published private routes in `data.routes`.
+`data.services` carries one item per address (URL, protocol, port, path, local target and whether Funnel opens it to the internet) and `data.routes` keeps the routes in the previous format.
 
 #### Persistent effects
 
@@ -923,7 +923,7 @@ Reads the Serve configuration.
 
 #### Permissions
 
-The account needs access to query the client.
+The account must be able to read the client.
 
 #### Refusals and exit codes
 
@@ -933,7 +933,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-An empty list means the client has no published routes.
+An empty list means the client published no service.
 
 #### Examples
 
@@ -959,46 +959,52 @@ An empty list means the client has no published routes.
 
 ### `tailscale serve add`
 
-Forward a private route to a local HTTP port.
+Publish a local port in the tailnet, over HTTPS, HTTP or TCP.
 
 #### Syntax
 
 ```bash
-{{bin}} tailscale serve add --port <porta> [options]
+{{bin}} tailscale serve add --port <port> [options]
 ```
 
 #### Arguments and options
+
+##### Positional arguments
+
+None.
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--path` `<rota>` | – | text | `/` | no | R | Private service path on the tailnet. |
-| `--http` | – | flag | `false` | no | R | Use HTTP on port 80 of the tailnet. The default listener uses HTTPS on port 443. |
-| `--port` `<porta>` | – | text | – | yes | R | Local HTTP service port on `127.0.0.1`, from 1 to 65535. |
-| `--dry-run` | – | flag | `false` | no | R | Show what would run without changing anything. |
+| `--port` `<port>` | – | text | – | yes | R O L S | Local port of the service on `127.0.0.1`, 1 to 65535. |
+| `--path` `<path>` | – | text | `/` | no | R O L S | Path of the service in the tailnet, starting with `/`. Not with `--tcp`. |
+| `--http` | – | flag | `false` | no | R O L S | Uses HTTP (tailnet port 80 by default) instead of HTTPS (443). |
+| `--tcp` | – | flag | `false` | no | R O L S | Forwards the TCP connection without HTTP. Needs `--listen`. |
+| `--listen` `<port>` | – | text | 443 / 80 | no | R O L S | Port in the tailnet. Empty uses 443 for HTTPS and 80 for HTTP. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
 
 #### Output
 
-Returns the private URL, path, local target and `enabled` state.
+Returns the published URL, the protocol, the port, the path and the local target. With `--dry-run`, `data.steps` carries the plan and `data.argv` the `tailscale serve --bg ...` command.
 
 #### Persistent effects
 
-Writes the Serve route and reads it back. A preview returns the proposed arguments.
+Writes the service to Serve with `--bg` and reads the configuration again to check it. Publishing on the address of an active Funnel closes that Funnel; the plan says so.
 
 #### Permissions
 
-Requires a connected device with a DNS name and permission to change Serve. The command may request sudo.
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator (`tailscale set --operator=$USER`) needs no sudo. The plan reports `sudoRequired`.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `3`, `7`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `USAGE` (2) for an invalid option or a missing confirmation, `CONFIG` (3) when Tailscale refuses the change or the state read afterwards diverges, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal; the message suggests `sudo tailscale set --operator=$USER`. See the [exit code table](exit-codes.md).
 
 Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
-Targets an HTTP service on loopback. An existing route to another service or an active Funnel on this listener prevents publication.
+The target stays on the loopback (`127.0.0.1`). `--tcp` needs `--listen` and takes no `--path`.
 
 #### Examples
 
@@ -1015,54 +1021,60 @@ Targets an HTTP service on loopback. An existing route to another service or an 
 ```
 
 ```bash
-{{bin}} tailscale serve add --port 3000 --path /app
+{{bin}} tailscale serve add --port 5432 --tcp --listen 5432 --dry-run
 ```
 
 ```bash
-{{bin}} tailscale serve list
+{{bin}} tailscale serve add --port 3000 --path /app --json
 ```
 
 ### `tailscale serve remove`
 
-Remove the specified private route.
+Stop publishing an address of Serve.
 
 #### Syntax
 
 ```bash
-{{bin}} tailscale serve remove --path <rota> [options]
+{{bin}} tailscale serve remove [options]
 ```
 
 #### Arguments and options
+
+##### Positional arguments
+
+None.
 
 ##### Options
 
 | Name | Alias | Type / values | Default | Required | Editions | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `--path` `<rota>` | – | text | – | yes | R | Private path to remove. |
-| `--http` | – | flag | `false` | no | R | Select the route on the HTTP listener on port 80. |
-| `--dry-run` | – | flag | `false` | no | R | Show what would run without changing anything. |
+| `--path` `<path>` | – | text | `/` | no | R O L S | Path to stop publishing. Not with `--tcp`. |
+| `--http` | – | flag | `false` | no | R O L S | Uses HTTP (tailnet port 80 by default) instead of HTTPS (443). |
+| `--tcp` | – | flag | `false` | no | R O L S | Forwards the TCP connection without HTTP. Needs `--listen`. |
+| `--listen` `<port>` | – | text | 443 / 80 | no | R O L S | Port in the tailnet. Empty uses 443 for HTTPS and 80 for HTTP. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
 
 #### Output
 
-Returns the private URL, path and `enabled: false`.
+Returns the URL that is no longer published and `enabled: false`.
 
 #### Persistent effects
 
-Removes the specified route from its listener and verifies the configuration.
+Takes the path off the chosen listener and checks the configuration. When the address was in Funnel, it stops answering on the internet.
 
 #### Permissions
 
-Requires access to the connected client and permission to change Serve. The command may request sudo.
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator (`tailscale set --operator=$USER`) needs no sudo. The plan reports `sudoRequired`.
 
 #### Refusals and exit codes
 
-Exit codes `0`, `1`, `2`, `3`, `7`. See the [exit code table](exit-codes.md).
+Exit codes `0`, `USAGE` (2) for an invalid option or a missing confirmation, `CONFIG` (3) when Tailscale refuses the change or the state read afterwards diverges, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal; the message suggests `sudo tailscale set --operator=$USER`. See the [exit code table](exit-codes.md).
 
 Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
 
 #### Limits
 
-Pass `--http` if the route was created on the port 80 listener.
+Pass `--http`, `--tcp` or `--listen` as in the `serve add` that created the address. `svc:` services are managed in the Tailscale console.
 
 #### Examples
 
@@ -1071,19 +1083,607 @@ Pass `--http` if the route was created on the port 80 listener.
 ```
 
 ```bash
-{{bin}} tailscale serve remove --path /app --http --dry-run
+{{bin}} tailscale serve remove --path / --http --dry-run
 ```
 
 ```bash
-{{bin}} tailscale serve remove --path /app --dry-run --json
+{{bin}} tailscale serve remove --tcp --listen 5432 --dry-run
 ```
 
 ```bash
-{{bin}} tailscale serve remove --path /app
+{{bin}} tailscale serve remove --path /app --json
 ```
 
 ```bash
 {{bin}} tailscale serve list
+```
+
+### `tailscale funnel`
+
+Open or close to the internet an HTTPS address Serve already publishes.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale funnel <subcommand> [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+Without a subcommand, prints the help and exits with 2. `--help` exits with 0.
+
+#### Persistent effects
+
+The help only reads the command tree.
+
+#### Permissions
+
+You can read the help as a regular user.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `1`, `2`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Pick a subcommand (`list`, `on`, `off`). Funnel must be enabled in the tailnet (the `funnel` attribute).
+
+#### Examples
+
+```bash
+{{bin}} tailscale funnel --help
+```
+
+```bash
+{{bin}} tailscale funnel list
+```
+
+```bash
+{{bin}} tailscale funnel on --listen 443 --dry-run
+```
+
+```bash
+{{bin}} tailscale funnel off --listen 443 --dry-run
+```
+
+```bash
+{{bin}} tailscale funnel list --json
+```
+
+### `tailscale funnel list`
+
+See whether the tailnet allows Funnel and which addresses are open to the internet.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale funnel list [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+`data.available` says whether the tailnet allows Funnel, `data.ports` lists the accepted ports (443, 8443 and 10000) and `data.listeners` carries each HTTPS address with `enabled` and the paths.
+
+#### Persistent effects
+
+Reads the state and the Serve configuration.
+
+#### Permissions
+
+The account must be able to read the client.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `1`, `2`, `3`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Without the `funnel` attribute in the tailnet, `available` is `false` and no address opens.
+
+#### Examples
+
+```bash
+{{bin}} tailscale funnel list
+```
+
+```bash
+{{bin}} tailscale funnel list --json
+```
+
+```bash
+{{bin}} tailscale funnel list --help
+```
+
+```bash
+{{bin}} tailscale funnel list --no-color
+```
+
+```bash
+{{bin}} tailscale funnel list --help --json
+```
+
+### `tailscale funnel on`
+
+Open an HTTPS address of this machine to the internet.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale funnel on [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--listen` `<port>` | – | text | `443` | no | R O L S | HTTPS port to open or close: 443, 8443 or 10000, the ones Funnel accepts. |
+| `--confirm-public` | – | flag | `false` | without `--dry-run` | R O L S | Confirms the address becomes open to anyone on the internet. Without it, the run exits with `USAGE` (2). |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
+
+#### Output
+
+Returns the public URL and `public: true`. The plan names the URL and the port that become open.
+
+#### Persistent effects
+
+Turns Funnel on at the address and checks the configuration. The address must be published in Serve.
+
+#### Permissions
+
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator (`tailscale set --operator=$USER`) needs no sudo. The plan reports `sudoRequired`.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `USAGE` (2) for an invalid option or a missing confirmation, `CONFIG` (3) when Tailscale refuses the change or the state read afterwards diverges, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal; the message suggests `sudo tailscale set --operator=$USER`. Without Funnel in the tailnet, the refusal is `CONFIG` (3) with the next step. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Anyone on the internet reaches the address, without a tailnet login. Ports 443, 8443 and 10000 only.
+
+#### Examples
+
+```bash
+{{bin}} tailscale funnel on --dry-run
+```
+
+```bash
+{{bin}} tailscale funnel on --listen 443 --dry-run
+```
+
+```bash
+{{bin}} tailscale funnel on --listen 8443 --confirm-public
+```
+
+```bash
+{{bin}} tailscale funnel on --listen 443 --confirm-public --json
+```
+
+```bash
+{{bin}} tailscale funnel list
+```
+
+### `tailscale funnel off`
+
+Close to the internet an address Funnel opened.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale funnel off [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--listen` `<port>` | – | text | `443` | no | R O L S | HTTPS port to open or close: 443, 8443 or 10000, the ones Funnel accepts. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
+
+#### Output
+
+Returns the URL and `public: false`.
+
+#### Persistent effects
+
+Turns Funnel off at the address. The service stays published in the tailnet.
+
+#### Permissions
+
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator (`tailscale set --operator=$USER`) needs no sudo. The plan reports `sudoRequired`.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `USAGE` (2) for an invalid option or a missing confirmation, `CONFIG` (3) when Tailscale refuses the change or the state read afterwards diverges, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal; the message suggests `sudo tailscale set --operator=$USER`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Does not remove the service; use `serve remove` for that.
+
+#### Examples
+
+```bash
+{{bin}} tailscale funnel off --dry-run
+```
+
+```bash
+{{bin}} tailscale funnel off --listen 443 --dry-run
+```
+
+```bash
+{{bin}} tailscale funnel off --listen 8443
+```
+
+```bash
+{{bin}} tailscale funnel off --listen 443 --json
+```
+
+```bash
+{{bin}} tailscale funnel list
+```
+
+### `tailscale prefs`
+
+Read the node settings, without secrets.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale prefs [options]
+```
+
+#### Arguments and options
+
+Takes only the global options.
+
+#### Output
+
+`data.settings` carries the settings `tailscale set` changes, `data.sudoRequired` says whether a change needs sudo and `data.exitNodes` lists the machines that offer an exit node.
+
+#### Persistent effects
+
+Reads `tailscale debug prefs` and the state. Private and network keys stay out of the answer.
+
+#### Permissions
+
+The account must be able to read the client.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `1`, `2`, `3`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Shows only the settings SetupVibe changes.
+
+#### Examples
+
+```bash
+{{bin}} tailscale prefs
+```
+
+```bash
+{{bin}} tailscale prefs --json
+```
+
+```bash
+{{bin}} tailscale prefs --help
+```
+
+```bash
+{{bin}} tailscale prefs --no-color
+```
+
+```bash
+{{bin}} tailscale prefs --help --json
+```
+
+### `tailscale set`
+
+Change the node settings with `tailscale set`.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale set [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--accept-routes` `<on\|off>` | – | on, off | – | no | R O L S | Accepts the subnet routes other machines offer. |
+| `--accept-dns` `<on\|off>` | – | on, off | – | no | R O L S | Uses MagicDNS and the DNS servers of the tailnet. |
+| `--advertise-exit-node` `<on\|off>` | – | on, off | – | no | R O L S | Offers this machine as an exit node. Turning it on is sensitive. |
+| `--exit-node` `<node>` | – | text | – | no | R O L S | Name or IP of the exit node to use, or `off`. Using a node is sensitive. |
+| `--exit-node-allow-lan` `<on\|off>` | – | on, off | – | no | R O L S | Keeps the local network reachable while using an exit node. |
+| `--ssh` `<on\|off>` | – | on, off | – | no | R O L S | Tailscale SSH server. Turning it off is sensitive and drops the sessions it opened. |
+| `--shields-up` `<on\|off>` | – | on, off | – | no | R O L S | Refuses every incoming connection through the tailnet. Turning it on is sensitive. |
+| `--hostname` `<name>` | – | text | – | no | R O L S | Name of this machine in the tailnet. |
+| `--advertise-routes` `<cidrs>` | – | text | – | no | R O L S | Subnet routes to advertise, separated by commas, or `off`. |
+| `--auto-update` `<on\|off>` | – | on, off | – | no | R O L S | Automatic update of the client. |
+| `--confirm-sensitive` | – | flag | `false` | on sensitive changes | R O L S | Confirms a sensitive change: offering or using an exit node, turning Tailscale SSH off or turning shields up on. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
+
+#### Output
+
+`data.changes` carries each setting with its value before and after and `data.settings` the state read after the change.
+
+#### Persistent effects
+
+Runs `tailscale set` with the given options and reads the settings again. Changing `--advertise-routes` keeps the offered exit node; turning `--ssh` off passes `--accept-risk=lose-ssh`.
+
+#### Permissions
+
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator (`tailscale set --operator=$USER`) needs no sudo. The plan reports `sudoRequired`.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `USAGE` (2) for an invalid option or a missing confirmation, `CONFIG` (3) when Tailscale refuses the change or the state read afterwards diverges, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal; the message suggests `sudo tailscale set --operator=$USER`. A sensitive change without `--confirm-sensitive` exits with `USAGE` (2). See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+At least one setting per call. Using an exit node sends all the internet traffic of this machine through it.
+
+#### Examples
+
+```bash
+{{bin}} tailscale set --accept-routes on --dry-run
+```
+
+```bash
+{{bin}} tailscale set --accept-dns off
+```
+
+```bash
+{{bin}} tailscale set --exit-node relay-01 --confirm-sensitive --dry-run
+```
+
+```bash
+{{bin}} tailscale set --hostname vps-01 --json
+```
+
+```bash
+{{bin}} tailscale set --advertise-routes 10.0.0.0/24 --dry-run
+```
+
+### `tailscale up`
+
+Connect this machine to the tailnet again.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale up [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
+
+#### Output
+
+Returns the state after connecting. When the machine needs a login, points at `tailscale login`.
+
+#### Persistent effects
+
+Runs `tailscale up` with the saved node settings.
+
+#### Permissions
+
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator (`tailscale set --operator=$USER`) needs no sudo. The plan reports `sudoRequired`.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `USAGE` (2) for an invalid option or a missing confirmation, `CONFIG` (3) when Tailscale refuses the change or the state read afterwards diverges, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal; the message suggests `sudo tailscale set --operator=$USER`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Does not change settings; use `tailscale set`.
+
+#### Examples
+
+```bash
+{{bin}} tailscale up --dry-run
+```
+
+```bash
+{{bin}} tailscale up
+```
+
+```bash
+{{bin}} tailscale up --json
+```
+
+```bash
+{{bin}} tailscale status
+```
+
+```bash
+{{bin}} tailscale up --help
+```
+
+### `tailscale down`
+
+Disconnect this machine from the tailnet without signing out.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale down [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-disconnect` | – | flag | `false` | without `--dry-run` | R O L S | Confirms the tailnet access to this machine drops. Without it, the run exits with `USAGE` (2). |
+| `--after` `<seconds>` | – | text | – | no | R O L S | Waits 1 to 60 seconds in the background before running, so the answer arrives before the drop. The web uses 5. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
+
+#### Output
+
+Returns the state after disconnecting. With `--after`, returns `scheduled: true` and the delay, before the connection drops.
+
+#### Persistent effects
+
+Runs `tailscale down`. With `--after`, schedules the command in the background.
+
+#### Permissions
+
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator (`tailscale set --operator=$USER`) needs no sudo. The plan reports `sudoRequired`.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `USAGE` (2) for an invalid option or a missing confirmation, `CONFIG` (3) when Tailscale refuses the change or the state read afterwards diverges, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal; the message suggests `sudo tailscale set --operator=$USER`. `--after` outside 1 to 60 exits with `USAGE` (2). See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The tailnet access to this machine drops: the web, SSH and the published services. Whoever is connected through the tailnet needs another network to come back.
+
+#### Examples
+
+```bash
+{{bin}} tailscale down --dry-run
+```
+
+```bash
+{{bin}} tailscale down --confirm-disconnect
+```
+
+```bash
+{{bin}} tailscale down --confirm-disconnect --after 5
+```
+
+```bash
+{{bin}} tailscale down --confirm-disconnect --json
+```
+
+```bash
+{{bin}} tailscale up
+```
+
+### `tailscale logout`
+
+Sign out of the tailnet; the machine needs a new login to come back.
+
+#### Syntax
+
+```bash
+{{bin}} tailscale logout [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--confirm-disconnect` | – | flag | `false` | without `--dry-run` | R O L S | Confirms the tailnet access to this machine drops. Without it, the run exits with `USAGE` (2). |
+| `--after` `<seconds>` | – | text | – | no | R O L S | Waits 1 to 60 seconds in the background before running, so the answer arrives before the drop. The web uses 5. |
+| `--dry-run` | – | flag | `false` | no | R O L S | Shows the plan, with the `tailscale` command it will run, without changing anything. |
+
+#### Output
+
+Returns the state after signing out. With `--after`, returns `scheduled: true` and the delay.
+
+#### Persistent effects
+
+Runs `tailscale logout`, which ends the session of the machine in the tailnet. With `--after`, schedules the command in the background.
+
+#### Permissions
+
+Tries without sudo first. When `tailscaled` refuses access, it retries with sudo; the account set as operator (`tailscale set --operator=$USER`) needs no sudo. The plan reports `sudoRequired`.
+
+#### Refusals and exit codes
+
+Exit codes `0`, `USAGE` (2) for an invalid option or a missing confirmation, `CONFIG` (3) when Tailscale refuses the change or the state read afterwards diverges, `NOT_FOUND` (6) without the `tailscale` client, `SUDO_PASSWORD` (13) when the change needs sudo and it cannot run without a terminal; the message suggests `sudo tailscale set --operator=$USER`. `--after` outside 1 to 60 exits with `USAGE` (2). See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The tailnet access drops as with `down`, and coming back needs `tailscale login`.
+
+#### Examples
+
+```bash
+{{bin}} tailscale logout --dry-run
+```
+
+```bash
+{{bin}} tailscale logout --confirm-disconnect
+```
+
+```bash
+{{bin}} tailscale logout --confirm-disconnect --after 5
+```
+
+```bash
+{{bin}} tailscale logout --confirm-disconnect --json
+```
+
+```bash
+{{bin}} tailscale login
 ```
 
 ### `list`

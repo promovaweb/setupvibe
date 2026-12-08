@@ -34,6 +34,7 @@ import { agentAliasesEnabled } from "../../../shell/config.ts";
 import { readState } from "../../../state/store.ts";
 import { machineInfo } from "../../../system/info.ts";
 import { collect, runNetcheck } from "../../../tailscale/status.ts";
+import { managedRead, readPrefs } from "../../../tailscale/manage.ts";
 import { currentGroups, inventoryModel, logEvents, logFiles, statusCounts, sudoWithoutPassword, userChecklist } from "../../../tui/model.ts";
 import { listAccounts, readAccountDetails } from "../../../users/accounts.ts";
 import { apiError } from "../errors.ts";
@@ -140,10 +141,19 @@ export async function doctorData(edition: EditionId) {
   return { ok: findings.every((f) => f.level === "ok"), findings };
 }
 
-/** Snapshot of the local Tailscale client, without the interactive login URL. */
+/** Snapshot of the local Tailscale client, without the interactive login URL, with the services and the Funnel (spec 0049). */
 export async function tailscaleData() {
-  const { authUrl: _interactive, ...snapshot } = await collect();
-  return snapshot;
+  const [{ authUrl: _interactive, ...snapshot }, managed] = await Promise.all([collect(), managedRead()]);
+  return { ...snapshot, ...managed };
+}
+
+/** Node settings without secrets, whether writes need sudo and the exit nodes offered (spec 0049). */
+export async function tailscalePrefsData() {
+  try {
+    return await readPrefs();
+  } catch (error) {
+    throw apiError("config", error instanceof Error ? error.message : String(error));
+  }
 }
 
 /** Machine facts and the last live reading of the service. */
@@ -229,7 +239,7 @@ export const moduleRoutes: ApiRoute[] = [
   {
     method: "GET",
     path: "/api/v1/tailscale",
-    summary: "Local Tailscale client: this machine, tailnet, peers and serve.",
+    summary: "Local Tailscale client: this machine, tailnet, peers, published services and Funnel.",
     tag: "modules",
     available: has("tailscale"),
     data: any,
@@ -243,6 +253,15 @@ export const moduleRoutes: ApiRoute[] = [
     available: has("tailscale"),
     data: any.nullable(),
     handler: async () => (await moduleDeps.netcheck()) ?? null,
+  },
+  {
+    method: "GET",
+    path: "/api/v1/tailscale/prefs",
+    summary: "Node settings of tailscale set (accept routes, DNS, exit node, SSH, shields up, name, routes, auto update), without keys, with sudoRequired and the exit nodes offered (spec 0049).",
+    tag: "modules",
+    available: has("tailscale"),
+    data: any,
+    handler: () => tailscalePrefsData(),
   },
   {
     method: "GET",
