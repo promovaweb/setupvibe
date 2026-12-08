@@ -1175,7 +1175,7 @@ installs the Omarchy packages.
 #### Examples
 
 ```bash
-{{bin}} bundle install laravel   # install what the Laravel bundle is missing
+{{bin}} bundle install laravel   # install the Laravel bundle (only what is not installed yet)
 ```
 
 ```bash

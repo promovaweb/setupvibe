@@ -705,7 +705,7 @@ Códigos de saída `0`, `1`, `6`, `11`, `12`.
 
 ### `bundle install`
 
-Instale o que falta de um pacote, pelo `install` do inventário, com plano e confirmação.
+Instale um pacote, só os itens ainda não instalados, pelo `install` do inventário, com plano e confirmação.
 
 ```bash
 setupvibe <edição> bundle install <id> [--exclude <items>] [options]

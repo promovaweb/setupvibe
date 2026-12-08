@@ -96,8 +96,10 @@ máquina e do Docker, e oferece a interface web, a API e o MCP por HTTP.
   A spec 0051 traz os pacotes de instalação: grupos nomeados de itens do
   inventário (`base`, `laravel`, `ai`, `devops` e outros), definidos em
   `shared/bundles.json` com schema próprio. O Inventário da TUI e da web abre
-  nos pacotes, com o progresso e o estado de cada um, e instala o que falta
-  com plano e confirmação; o CLI tem `bundle list`, `bundle show` e
+  nos pacotes, cada um com a descrição e as ferramentas que o compõem, e instala
+  o pacote (só os itens ainda não instalados) com plano e confirmação; desde a
+  spec 0053 o cartão não mede o progresso, o estado de cada item fica no
+  detalhe do pacote e o topo do Inventário é uma faixa de números; o CLI tem `bundle list`, `bundle show` e
   `bundle install --exclude`, a API tem `GET /api/v1/bundles` e o MCP as
   tools `bundles` e `bundle_install`. Windows e WSL não têm pacotes.
   A spec 0052 dá a cada item uma ficha completa: descrição longa em

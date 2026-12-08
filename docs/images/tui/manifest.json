@@ -137,7 +137,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d6e28e73a9c7a75c70e7319a0b6d0124b1de464e82e1beba5e31a88f6dac6583"
+    "hash": "23923ce49d85dc7ea5a9322072794e20f39ce367fc632a4a0e50080691e2ba93"
   },
   {
     "file": "en/linux-inventario.png",
@@ -367,7 +367,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "ec3bdb3f5767e80644cd21a5348577d17407cdc80898fd400a13abeb7a05e1ae"
+    "hash": "38b8fc535d3160dfe11d7f008dbaa514573efb64aa1e6826bedf27587e3b03db"
   },
   {
     "file": "en/macos-inventario.png",
@@ -617,7 +617,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "e14f9725a0153b1f7ae4d1a50229afdc70c6982871f753132d04da8fe0f5a063"
+    "hash": "144dcf71958eb28a39907fb271bdf0c256393dd99df765166199289d51a50ea9"
   },
   {
     "file": "en/omarchy-inventario.png",
@@ -957,7 +957,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d6f5ba78f178a038a2fb2bc77df161c5095a943e049e4caeef2a73c6360228cf"
+    "hash": "67cae703b18cf0883d491997b8df5fe6244a868a3d21666dde25624664ec11c6"
   },
   {
     "file": "en/remote-inventario.png",
@@ -1207,7 +1207,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "4bc46b7f2158cc4e9c89bcd018fed2b8af9e89fd29d8533dc13096082517c564"
+    "hash": "e995d0a2c502fd0bc92ea290f62329f6008dbe59c8fc15cad5bf4619b1b18a84"
   },
   {
     "file": "en/server-inventario.png",
@@ -1947,7 +1947,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "8c3515ee0eb53fb013c80c49d4fcba8652adf324b1c2e40b805a59e92956545a"
+    "hash": "2f4152cd71231e9407aed3a60635e80145b5a1fc843a1cac168f864f55dd6355"
   },
   {
     "file": "linux-inventario.png",
@@ -2177,7 +2177,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "13c572a18ef46c658101d4b9631e35679accb6a649ad561b47822d286fb6f339"
+    "hash": "564bb6570aa42b1fcd33c4b282411b6f88a134ac38440c32581b7446fb7440d8"
   },
   {
     "file": "macos-inventario.png",
@@ -2427,7 +2427,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "925e1df953beef154e030574583cf548351bcd01908217fd17610e517075bcf1"
+    "hash": "25a8e5b37ad7b629ec17076499eac9e118169157a99fe4b95dbf3aaed19f2d7b"
   },
   {
     "file": "omarchy-inventario.png",
@@ -2767,7 +2767,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "e1a6d90db9735aaa5d37aa6c7b914973ca166bce004d5acf80eca07744db0070"
+    "hash": "f77e15b9199aa5d5050e5972ecc38770a9145c6022fb08abc8eae10b8e606e77"
   },
   {
     "file": "remote-inventario.png",
@@ -3017,7 +3017,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f1cd0e971fbd2d85e3061a3c4a73f1e1297c42d18ca68d18dac6696cd716c9ea"
+    "hash": "1cebddd609ba25b480425d8be5b80f44ba00a96888221643a0b475c034e91519"
   },
   {
     "file": "server-inventario.png",

@@ -28,7 +28,7 @@ grade. No Windows, o oitavo módulo é o **WSL**.
 
 O cartão WSL fica na primeira linha da grade. Acima dos cartões, o **próximo
 passo** recomendado: migrar o SetupVibe 1, concluir o `init`, corrigir itens
-com falha ou instalar o que falta. Um clique abre o módulo onde o passo se
+com falha ou instalar itens. Um clique abre o módulo onde o passo se
 resolve.
 
 ![Início da TUI da edição Windows: cartões dos módulos com o resumo de cada um e o próximo passo](../../../docs/images/tui/windows-inicio.png)

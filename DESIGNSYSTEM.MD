@@ -450,17 +450,21 @@ desconhecido.
   topo, números na linha do cabeçalho, linhas da grade na altura do conteúdo.
   Não é a grade uniforme de cartões iguais: sem cabeçalho de cartão e com
   `grid-flow-dense`, em 2, 4, 6, 7 e 8 colunas pela largura da região.
-- O Inventário abre na aba Pacotes (`BundleBento`, spec 0051): um cartão
-  por pacote com ícone, nome inteiro, estado, descrição, medidor e a ação.
-  Toda célula tem uma linha de altura e largura par: 4 colunas para pacote
-  parcial ou com pendência, com a lista do que falta em duas colunas (até
-  seis e "mais N"), e 2 para os demais, em 1, 4, 6 e 8 colunas pelo
-  container. O modelo reproduz a colocação densa e alarga a última célula
+- O Inventário abre na aba Pacotes (`BundleBento`, spec 0051, redesenhado
+  na spec 0053): um cartão por pacote com ícone, nome inteiro, selo
+  (Completo, Não instalado ou Requer atenção; pacote parcial fica sem selo),
+  descrição, as ferramentas em mono pequeno com "mais N" e a ação Instalar ou
+  Atualizar; sem medidor, contagem nem lista do que falta. Toda célula tem
+  uma linha de altura e a largura pela quantidade de ferramentas: 2 colunas
+  até três, 3 até oito (2 numa grade de 4) e 4 acima, em 1, 4, 6 e 8 colunas
+  pelo container. O modelo reproduz a colocação densa e alarga a última célula
   de cada linha aberta, então não fica buraco em largura nenhuma; a célula
   2 × 2 foi descartada porque deixava buraco a partir de 1920 px.
 - A faixa de resumo distribui os números em colunas iguais (auto-fit com
   mínimo de 8,5rem); com distribuição ou medidores ao lado, cada parte fica
-  com metade da linha a partir de 80rem.
+  com metade da linha a partir de 80rem. O Inventário usa só números (spec
+  0053): seis figuras com link para a aba, e à direita o sistema e a
+  explicação dos status, que abre na largura toda abaixo.
 - A lista da barra lateral rola dentro da coluna, leva o item ativo à vista
   e mostra esmaecimento com seta enquanto há mais itens acima ou abaixo.
 - Link antigo redireciona com `replace` para o endereço novo

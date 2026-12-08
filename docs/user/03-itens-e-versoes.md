@@ -84,9 +84,10 @@ setupvibe remote install node --force
 
 Um pacote junta os itens de um assunto, como Laravel ou IA, para instalar tudo
 de uma vez. O Inventário da TUI e da web abre na visão Pacotes: cada pacote
-mostra quantos itens já estão na máquina, o estado (Completo, Parcial, Não
-instalado ou Requer atenção) e o que falta. Ao abrir um pacote, você tira os
-itens que não quer antes de instalar.
+mostra a descrição, as ferramentas que o compõem, o selo quando está Completo,
+Não instalado ou Requer atenção, e a ação Instalar. Ao abrir um pacote, você
+vê o estado de cada item e tira os que não quer antes de instalar; instalar um
+pacote instala só o que ainda não está na máquina.
 
 ![Aba Pacotes do Inventário na web, com um cartão por pacote](../images/web/inventario-pacotes.png)
 

@@ -66,7 +66,7 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 | Inventário (Pacotes) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move entre os cartões dos pacotes |
 | Inventário (Pacotes) | `Enter` | abre o pacote: os itens na ordem, com status e versão |
 | Inventário (Pacotes) | `espaço` | no pacote aberto, tira ou devolve um item faltante ou desatualizado |
-| Inventário (Pacotes) | `i` | instala o que falta do pacote (`bundle install <id> --exclude ...`): a primeira tecla monta o plano, a segunda confirma |
+| Inventário (Pacotes) | `i` | instala o pacote, só os itens ainda não instalados (`bundle install <id> --exclude ...`): a primeira tecla monta o plano, a segunda confirma |
 | Inventário (Pacotes) | `U` | atualiza os itens desatualizados do pacote, com plano e confirmação |
 | Inventário | `c`, `f`, `Tab` | foco nas categorias, nas ferramentas ou alternado |
 | Inventário | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move no painel, troca de categoria, primeiro e último item |
@@ -98,13 +98,18 @@ No Tailscale, `Tab` troca a visão (spec 0049). **Serviços** lista o que o Serv
 ![Ajuda do Inventário da edição Remote, com as teclas da tela](../../docs/images/tui/remote-ajuda.png)
 
 **Pacotes.** O Inventário abre na visão Pacotes (spec 0051): um cartão por
-pacote de instalação, como Base, Laravel, IA ou Docker e DevOps, com ícone,
-nome, contagem `instalados/total`, medidor e estado com símbolo, cor e palavra
-(Completo, Parcial, Não instalado, Requer atenção). `Enter` abre o pacote com
-os itens na ordem; `espaço` tira um item faltante antes de instalar. `i` e
-`U` mostram o plano (dry run), pedem a mesma tecla para confirmar, acompanham o
-progresso pelo log e terminam no resultado. A linha de status sugere o próximo
-passo. `v` troca para as categorias e ferramentas descritas abaixo.
+pacote de instalação, como Base, Laravel, IA ou Docker e DevOps, com ícone e
+nome na borda, a descrição, as ferramentas do pacote pelo id (com "mais N"
+quando não cabem) e o estado com símbolo, cor e palavra (Completo, Não
+instalado, Requer atenção). Desde a spec 0053 o cartão fica sem medidor, sem a
+contagem `instalados/total` e sem a palavra Parcial, e o cabeçalho da visão
+mostra números (pacotes, completos, que requerem atenção e não instalados) no
+lugar da barra. `Enter` abre o pacote com os itens na ordem e o estado de
+cada um; `espaço` tira um item antes de instalar. `i` (instalar) e `U`
+(atualizar) mostram o plano (dry run), pedem a mesma tecla para confirmar,
+acompanham o progresso pelo log e terminam no resultado; instalar um pacote
+instala só os itens ainda não instalados. `v` troca para as categorias e
+ferramentas descritas abaixo.
 
 No **Inventário**, a barra do módulo explica o que a SetupVibe instala nesta
 máquina, com versões fixadas, e `e` troca a lista pela legenda dos status com

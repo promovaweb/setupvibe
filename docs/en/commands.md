@@ -705,7 +705,7 @@ Exit codes `0`, `1`, `6`, `11`, `12`.
 
 ### `bundle install`
 
-Install what a bundle is missing, through the inventory `install`, with plan and confirmation.
+Install a bundle, only the items not installed yet, through the inventory `install`, with plan and confirmation.
 
 ```bash
 setupvibe <edition> bundle install <id> [--exclude <items>] [options]

@@ -281,7 +281,9 @@ test("AC-009: the inventory shows the counts once and the table rises", async ()
   const summaries = main().querySelectorAll("[data-inv-summary]");
   expect(summaries.length).toBe(1);
   const summary = summaries[0] as HTMLElement;
-  expect(summary.querySelector('[data-chart="distribution"]')).not.toBeNull();
+  // Spec 0053: figures in place of the distribution bar.
+  expect(summary.querySelectorAll("[data-strip-figure]").length).toBeGreaterThanOrEqual(5);
+  expect(summary.querySelector('[data-chart="distribution"]')).toBeNull();
   // Nothing else stands between the header of the page and the table but the summary and the filters.
   expect(summary.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const legend = summary.querySelector("[data-legend]") as HTMLElement;
@@ -290,7 +292,7 @@ test("AC-009: the inventory shows the counts once and the table rises", async ()
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
   expect(legend.hidden).toBe(true);
   expect(legend.querySelectorAll(".num").length).toBe(0);
-  expect(main().querySelectorAll('[data-chart="distribution"]').length).toBe(1);
+  expect(main().querySelectorAll('[data-chart="distribution"]').length).toBe(0);
 });
 
 /* -------------------------------- limpeza -------------------------------- */

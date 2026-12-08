@@ -7,6 +7,11 @@
  * fake executor in the browser (the request is recorded, nothing runs), so
  * nothing is installed. The old tabs keep their list.
  *
+ * Spec 0053 (AC-011): no cell carries a meter, an installed/total count or the
+ * "Parcial" badge, every cell names its tools, and the top of the Inventory
+ * is a strip of figures (data-strip-figure) with no bar, in every width and
+ * theme and in the old tabs.
+ *
  * Sample data: a selection.json and a finished init in the isolated HOME of
  * the service give the bundles mixed states (complete, partial, missing,
  * attention). The captures go to `SV_E2E_EVIDENCE` (or e2e/captures/bundles/)
@@ -14,6 +19,7 @@
  * inventario-pacote.png (1366×768, dark).
  */
 // SPECSFY: SPEC-0051 AC-022 US-001 US-002 FR-006 NFR-002
+// SPECSFY: SPEC-0053 AC-011 US-001 US-002 FR-002 FR-003 FR-004 FR-006 NFR-001
 import sharp from "sharp";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -95,9 +101,31 @@ async function holes(page: Page): Promise<number> {
   });
 }
 
-/** Names and descriptions whose text does not fit their box. */
+/** Names whose text does not fit their box. */
 async function cut(page: Page): Promise<string[]> {
-  return page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-bundle-name], [data-cell-fact]")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent ?? ""));
+  return page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-bundle-name]")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent ?? ""));
+}
+
+/** What spec 0053 takes out of the cells and the top: meters, counts, the Parcial badge and the bar; and the figures that stay. */
+async function noProgress(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const problems: string[] = [];
+    for (const cell of document.querySelectorAll<HTMLElement>("[data-bundle-cell]")) {
+      const id = cell.dataset.bundleCell;
+      if (cell.querySelector('[role="meter"]')) problems.push(`${id}: medidor`);
+      if (/\d+\s*\/\s*\d+/.test(cell.textContent ?? "")) problems.push(`${id}: contagem`);
+      if ((cell.textContent ?? "").includes("Parcial")) problems.push(`${id}: Parcial`);
+      if (!cell.querySelector("[data-bundle-tools] code")) problems.push(`${id}: sem ferramentas`);
+    }
+    const summary = document.querySelector("[data-inv-summary]");
+    if (!summary) problems.push("sem faixa no topo");
+    else {
+      if (summary.querySelector('[role="meter"], [data-chart="distribution"]')) problems.push("barra no topo");
+      const figures = summary.querySelectorAll("[data-strip-figure]").length;
+      if (figures < 5 || figures > 6) problems.push(`${figures} números no topo`);
+    }
+    return problems;
+  });
 }
 
 export default async function bundles(journey: Journey): Promise<void> {
@@ -118,7 +146,7 @@ export default async function bundles(journey: Journey): Promise<void> {
 
   for (const [width, height] of SIZES) {
     for (const theme of THEMES) {
-      await journey.check(`bento em ${width} px, ${theme}: sem buraco e sem rótulo cortado`, async () => {
+      await journey.check(`bento em ${width} px, ${theme}: sem buraco, sem rótulo cortado, sem progresso e com a faixa de números`, async () => {
         const made = await context(journey, width, height, theme);
         const page = await made.newPage();
         await open(page, "/inventory");
@@ -129,6 +157,8 @@ export default async function bundles(journey: Journey): Promise<void> {
         if (width === 1366 && theme === "dark") await sharp(await page.screenshot()).png({ palette: true, colours: 128, dither: 0, compressionLevel: 9 }).toFile(join(DOCS, "inventario-pacotes.png"));
         const missing = await holes(page);
         expect(missing === 0, `${missing} buraco(s) na grade`);
+        const left = await noProgress(page);
+        expect(left.length === 0, left.join(", "));
         if (width >= 1366) {
           const clipped = await cut(page);
           expect(clipped.length === 0, `cortados: ${clipped.join(", ")}`);
@@ -165,7 +195,7 @@ export default async function bundles(journey: Journey): Promise<void> {
     const toggle = detail.getByRole("switch", { name: `Instalar ${item}` });
     await toggle.waitFor();
     await toggle.click();
-    await detail.getByRole("button", { name: /Instalar o que falta/ }).click();
+    await detail.getByRole("button", { name: "Instalar", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
     await dialog.getByRole("button", { name: "Confirmar" }).waitFor({ timeout: 30_000 });
@@ -188,6 +218,11 @@ export default async function bundles(journey: Journey): Promise<void> {
       await open(page, `/inventory?status=${status}`);
       await page.getByRole("grid", { name: "Itens" }).waitFor();
       expect((await page.locator("[data-bundle-bento]").count()) === 0, "o bento apareceu numa aba antiga");
+      // The bundles are read apart from the list: the sixth figure (Pacotes) arrives with them.
+      await page.locator("[data-inv-summary] [data-strip-figure]").nth(5).waitFor();
+      const figures = await page.locator("[data-inv-summary] [data-strip-figure]").count();
+      expect(figures === 6, `${figures} números no topo da aba ${name}`);
+      expect((await page.locator('[data-inv-summary] [role="meter"], [data-inv-summary] [data-chart="distribution"]').count()) === 0, `barra no topo da aba ${name}`);
       await page.screenshot({ path: join(EVIDENCE, `aba-${name}-1366-dark.png`) });
       await made.close();
     }

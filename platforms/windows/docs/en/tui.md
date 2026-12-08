@@ -28,7 +28,7 @@ grid. On Windows, the eighth module is **WSL**.
 
 The WSL card sits on the first row of the grid. Above the cards, the
 recommended **next step**: migrate SetupVibe 1, complete `init`, fix failed
-items or install what is missing. A click opens the module where the step is
+items or install items. A click opens the module where the step is
 solved.
 
 ![Windows TUI Home: module cards with a live summary and the next step](../../../../docs/images/tui/en/windows-inicio.png)

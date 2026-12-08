@@ -1,26 +1,26 @@
     Back     Inventory   What SetupVibe installs on this machine, at pinned versions
 
  ╭─ v ·   Bundles · 12 ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
- │ ━━━━━━━━━━━━━━━━━━━━━━━━  0 of 12 bundles complete                                                                           │
+ │ 12 bundles  ● 0 complete  ▲ 0 need attention  ○ 12 not installed                                                             │
  │ ╭─   Base ─────────────────────────────╮ ╭─   Laravel ─────────────────────────╮ ╭─   Node and JavaScript ──────────────╮ │
- │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/17   │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/6  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/4   │ │
+ │ │ Terminal essentials: zsh with Oh My…  │ │ PHP built by mise with the Laravel … │ │ Node.js LTS, Bun, pnpm and PM2 to r…  │ │
+ │ │ build-deps, mise, zsh, 17 more        │ │ php-build-deps, php, 4 more          │ │ node, bun, pnpm, pm2                  │ │
  │ │ ○ Not installed                       │ │ ○ Not installed                      │ │ ○ Not installed                       │ │
- │ │ Missing: zsh, oh-my-zsh, zsh-autosu…  │ │ Missing: php-build-deps, php, compo… │ │ Missing: node, bun, pnpm, pm2         │ │
  │ ╰───────────────────────────────────────╯ ╰──────────────────────────────────────╯ ╰───────────────────────────────────────╯ │
  │ ╭─   Python ───────────────────────────╮ ╭─   Go ──────────────────────────────╮ ╭─   Rust ─────────────────────────────╮ │
- │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/2   │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/1  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/1   │ │
+ │ │ Python through mise and uv to creat…  │ │ Go through mise, with the build too… │ │ Rust through mise (rustc and cargo)…  │ │
+ │ │ python, uv                            │ │ go, build-deps                       │ │ rust, build-deps                      │ │
  │ │ ○ Not installed                       │ │ ○ Not installed                      │ │ ○ Not installed                       │ │
- │ │ Missing: python, uv                   │ │ Missing: go                          │ │ Missing: rust                         │ │
  │ ╰───────────────────────────────────────╯ ╰──────────────────────────────────────╯ ╰───────────────────────────────────────╯ │
  │ ╭─   Ruby and Rails ───────────────────╮ ╭─ 󰚩  AI ──────────────────────────────╮ ╭─   Docker and DevOps ────────────────╮ │
- │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/3   │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/11  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/6   │ │
+ │ │ Ruby through mise, Bundler and Rail…  │ │ Coding agents in the terminal (Clau… │ │ Docker with lazydocker, ctop and Po…  │ │
+ │ │ ruby, bundler, rails                  │ │ claude-code, codex, opencode, 8 more │ │ docker, lazydocker, ctop, 3 more      │ │
  │ │ ○ Not installed                       │ │ ○ Not installed                      │ │ ○ Not installed                       │ │
- │ │ Missing: ruby, bundler, rails         │ │ Missing: claude-code, codex, openco… │ │ Missing: docker, lazydocker, ctop, …  │ │
  │ ╰───────────────────────────────────────╯ ╰──────────────────────────────────────╯ ╰───────────────────────────────────────╯ │
  │ ╭─   Network ──────────────────────────╮ ╭─   Security ────────────────────────╮ ╭─   Documents ────────────────────────╮ │
- │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/8   │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/4  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/8   │ │
+ │ │ Tailscale, the SSH server, mosh and…  │ │ UFW firewall, fail2ban, automatic s… │ │ Document conversion and generation:…  │ │
+ │ │ tailscale, openssh-server, 6 more     │ │ ufw, fail2ban, 2 more                │ │ pandoc, weasyprint, poppler, 5 more   │ │
  │ │ ○ Not installed                       │ │ ○ Not installed                      │ │ ○ Not installed                       │ │
- │ │ Missing: tailscale, openssh-server,…  │ │ Missing: ufw, fail2ban, unattended-… │ │ Missing: pandoc, weasyprint, popple…  │ │
  │ ╰───────────────────────────────────────╯ ╰──────────────────────────────────────╯ ╰───────────────────────────────────────╯ │
  │                                                                                                                              │
  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -28,11 +28,11 @@
  ╭─   Base ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ Terminal essentials: zsh with Oh My Zsh and plugins, Starship, tmux, fast search and navigation, Neovim, lazygit, mise and   │
  │ the build tools.                                                                                                             │
- │ ○ Not installed · 0/17  Missing: zsh, oh-my-zsh, zsh-autosuggestions, zsh-syntax-highlighting, starship, tmux, tpm, bat,     │
- │ eza, zoxide, fzf, ripgrep, fd, jq, neovim, lazygit, unzip                                                                    │
+ │ ○ Not installed  Tools: build-deps, mise, zsh, oh-my-zsh, zsh-autosuggestions, zsh-syntax-highlighting, starship, tmux, tpm, │
+ │ bat, eza, zoxide, fzf, ripgrep, fd, jq, neovim, lazygit, unzip, nerd-fonts                                                   │
  │                                                                                                                              │
- │  i  install missing    Enter  open    v  tools                                                                               │
+ │  i  install    Enter  open    v  tools                                                                                       │
  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
-  ● 0 of 12 bundles complete
-  v  tools   ←→  move   enter  open   i  install missing   U  update  │   esc  home   1-9  go   ?  help   q  quit
+  → Enter opens the bundle with the state of each item; i installs, U updates.
+  v  tools   ←→  move   enter  open   i  install   U  update  │   esc  home   1-9  go   E  edition   ?  help   q  quit

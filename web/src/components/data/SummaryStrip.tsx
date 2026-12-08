@@ -10,6 +10,10 @@
  * part beside them, figures and part take half the row each from 80rem. On a
  * phone the figures wrap in two columns. A figure with `href`
  * names the view that details it: its label is a link there.
+ *
+ * Spec 0053: `aside` sits at the right of the figures (a badge, a toggle) and
+ * `after` takes the whole width below them (an explanation that opens), for
+ * a strip of figures with no visual part beside them.
  */
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "wouter";
@@ -34,13 +38,17 @@ interface SummaryStripProps {
   figures?: readonly StripFigure[];
   /** A visual part beside the figures, such as a Distribution. */
   children?: ReactNode;
+  /** Controls at the right of the figures, such as a badge and a toggle. */
+  aside?: ReactNode;
+  /** A block on the whole width under the figures, such as an explanation. */
+  after?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
 
-export function SummaryStrip({ label, figures = [], children, className, style }: SummaryStripProps) {
+export function SummaryStrip({ label, figures = [], children, aside, after, className, style }: SummaryStripProps) {
   return (
-    <section data-strip="" aria-label={label} style={style} className={cn("grid items-center gap-x-8 gap-y-3 rounded-lg border border-rule bg-raised px-4 py-3", children && figures.length ? "xl:grid-cols-2" : "", className)}>
+    <section data-strip="" aria-label={label} style={style} className={cn("grid items-center gap-x-8 gap-y-3 rounded-lg border border-rule bg-raised px-4 py-3", children && figures.length ? "xl:grid-cols-2" : aside && figures.length ? "lg:grid-cols-[minmax(0,1fr)_auto]" : "", className)}>
       {figures.length ? (
         <dl className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
           {figures.map((figure) => (
@@ -61,6 +69,9 @@ export function SummaryStrip({ label, figures = [], children, className, style }
         </dl>
       ) : null}
       {children ? <div className="min-w-0">{children}</div> : null}
+      {aside ? <div data-strip-aside="" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:justify-end">{aside}</div> : null}
+      {/* A closed explanation (hidden) takes no row of the grid. */}
+      {after ? <div className="min-w-0 has-[>[hidden]]:hidden lg:col-span-full">{after}</div> : null}
     </section>
   );
 }

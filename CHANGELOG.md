@@ -4,6 +4,19 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.76] - 2026-12-08
+
+### Alterado
+
+Inventário mais limpo (spec 0053): os pacotes mostram o que trazem, e o topo mostra números.
+
+- **Cartões dos pacotes:** saem o medidor, a contagem, o selo "Parcial" e a lista do que falta. Cada cartão mostra ícone, nome, descrição, as ferramentas que compõem o pacote e a ação. Os selos "Completo", "Não instalado" e "Requer atenção" continuam.
+- **Botão do pacote:** "Instalar" ou "Atualizar", no cartão e no detalhe. O comportamento não muda: instalar um pacote instala só o que ainda não está na máquina.
+- **Grade dos pacotes:** o tamanho de cada cartão vem da quantidade de ferramentas, sem buraco de 390 a 2560 px.
+- **Topo do Inventário:** a barra de progresso colorida saiu. No lugar ficam seis números, cada um com link para o filtro: Instalados, Desatualizados, Com falha, Disponíveis, Outro gerenciador e Pacotes. Vale em todas as abas.
+- **TUI:** os cartões da visão Pacotes e o cabeçalho do Inventário seguem a mesma regra.
+- **Detalhe do pacote:** continua com o estado de cada item, o toggle e a contagem.
+
 ## [v2.0.0-dev.75] - 2026-12-08
 
 ### Alterado

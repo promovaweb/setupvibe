@@ -56,3 +56,29 @@ export const methodOf = (method: string) => method.split(" ")[0] ?? method;
 
 /** Text key that says why a filter shows nothing (spec 0042, FR-007). */
 export const emptyKey = (filter: Filter) => `empty.${filter}`;
+
+/** A figure of the strip at the top of the Inventory (spec 0053, FR-004). */
+export interface StripEntry {
+  key: "installed" | "outdated" | "failed" | "available" | "other" | "bundles";
+  value: number;
+  /** The status filter the figure opens; null opens the Bundles tab. */
+  status: Filter | null;
+}
+
+/**
+ * The figures of the strip, in this order (spec 0053, DEC-003): installed,
+ * outdated, failed, available, other manager and, when the edition has
+ * bundles, how many bundles. The rare statuses (graphical, of the system, of
+ * the init, unavailable) stay in the explanation of the statuses.
+ */
+export function stripOf(items: readonly InventoryItem[], bundles?: number): StripEntry[] {
+  const count = (status: string) => items.filter((item) => item.status === status).length;
+  const entries: StripEntry[] = [
+    { key: "installed", value: count("installed"), status: "installed" },
+    { key: "outdated", value: count("outdated"), status: "problems" },
+    { key: "failed", value: count("failed"), status: "problems" },
+    { key: "available", value: count("available"), status: "actionable" },
+    { key: "other", value: count("other"), status: "actionable" },
+  ];
+  return bundles ? [...entries, { key: "bundles", value: bundles, status: null }] : entries;
+}

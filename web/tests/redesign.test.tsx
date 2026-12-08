@@ -304,11 +304,12 @@ test("AC-013: distribution bars add up to the rows the screen itself lists", asy
   expect(labelled(chart)).toBe(true);
   reset();
 
+  // Spec 0053: the Inventory shows figures instead of a distribution bar; the five figures of the items add up to its rows.
   ui = mount("/inventory", world({ inventory: inventory() }));
   await ui.findByRole("grid", { name: "Itens" });
-  chart = document.querySelector('main [data-chart="distribution"]')!;
-  expect(sum(chart)).toBe(inventory().categories.flatMap((category) => category.items).length);
-  expect(labelled(chart)).toBe(true);
+  expect(document.querySelector('main [data-chart="distribution"]')).toBeNull();
+  const figures = [...document.querySelectorAll("main [data-inv-summary] [data-strip-figure] dd")].map((dd) => Number(dd.textContent));
+  expect(figures.reduce((a, b) => a + b, 0)).toBe(inventory().categories.flatMap((category) => category.items).length);
 });
 
 // SPECSFY: SPEC-0044 AC-014 US-002 FR-005

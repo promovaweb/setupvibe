@@ -1,7 +1,7 @@
 /**
  * Inventory of the web (spec 0034, US-001): the screen of the TUI with the
  * same data and actions. Since spec 0046 (FR-005) one view: the strip of the
- * statuses, the status filter as tabs with their counts, the list in one card
+ * statuses (figures with links since spec 0053, no bar), the status filter as tabs with their counts, the list in one card
  * with the category select in its header, and the detail of the open item at
  * the right. Category, status
  * filter and open item live in the address. Install, update and remove run
@@ -41,7 +41,6 @@ import { Button } from "../../components/ui/button.tsx";
 import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
 import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
-import { Distribution } from "../../components/viz/Distribution.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -57,7 +56,7 @@ import { SelectionBar } from "./SelectionBar.tsx";
 import { BundleBento } from "./BundleBento.tsx";
 import { BundleDetail } from "./BundleDetail.tsx";
 import type { Bundle } from "../../lib/types.ts";
-import { allows, emptyKey, FILTERS, isFilter, legendOf, markable, passes, toneOf, type Filter, type Verb } from "./model.ts";
+import { allows, emptyKey, FILTERS, isFilter, markable, passes, stripOf, type Filter, type Verb } from "./model.ts";
 
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -138,21 +137,25 @@ export function InventoryPage() {
           <EmptyNote icon={PackageX} title={t("empty.unsupported")} body={t("inv.unsupportedWhy")} />
         ) : (
           <div data-layout="fluid" className="flex flex-col gap-gutter">
-            {/* One band: the counts of each status once, as parts of a whole, and their explanations one click away (spec 0045, FR-004; a strip since spec 0046, FR-005). */}
-            <SummaryStrip label={t("inv.dist")} style={enter(1)} className="enter-rise">
-              <div data-inv-summary="" className="flex flex-col gap-2">
-                <div className="flex flex-col gap-x-6 gap-y-2 xl:flex-row xl:items-center">
-                  <div className="min-w-0 flex-1">
-                    <Distribution label={t("inv.dist")} parts={legendOf(scope).map(({ status, count }) => ({ key: status, label: t(`status.${status}`), value: count, tone: toneOf(status) }))} />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {/* One band of figures, no bar (spec 0053, FR-004): each count once, its label a link to the tab or filter that shows it; the system and the explanations of the statuses at its side. */}
+            <div data-inv-summary="" style={enter(1)} className="enter-rise">
+              <SummaryStrip
+                label={t("inv.dist")}
+                figures={stripOf(scope, offersBundles ? bundleList.length : undefined).map((entry) => ({
+                  label: t(`inv.fig.${entry.key}`),
+                  value: entry.value,
+                  tone: (entry.key === "outdated" || entry.key === "failed") && entry.value > 0 ? (entry.key === "failed" ? "error" : "warn") : undefined,
+                  href: entry.status ? url.href({ status: entry.status, item: null, bundle: null }) : url.href({ status: null, category: null, item: null, bundle: null }),
+                }))}
+                aside={
+                  <>
                     <InventoryIntro system={data.data?.system ?? null} />
                     <LegendToggle open={legendOpen} controls={legendId} onToggle={toggleLegend} />
-                  </div>
-                </div>
-                <StatusLegend items={scope} id={legendId} open={legendOpen} className="px-0 pb-1" />
-              </div>
-            </SummaryStrip>
+                  </>
+                }
+                after={<StatusLegend items={scope} id={legendId} open={legendOpen} className="px-0 pb-1" />}
+              />
+            </div>
             {/* The status is the tab of the list, with how many items each holds; the category is a select in the header of the list (spec 0046, FR-005). */}
             <Tabs
               base={base}

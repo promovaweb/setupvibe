@@ -3,10 +3,13 @@
  *
  * Where the edition offers install bundles, the Inventory opens on them: a
  * grid of cards, one per bundle, each with its icon and name in the border,
- * a meter with installed/total, the state as symbol, colour and word, and
- * what is still missing. `v` switches to the tools (the categories and items
- * of before) and back. Enter opens a bundle as a screen with its items in
- * order; space leaves a missing item out; `i` installs what is missing and
+ * its description, the tools that make it ("N more" past what fits) and the
+ * state as symbol, colour and word. Spec 0053: no meter, no installed/total
+ * count, no "partial" and no list of what is missing on the cards; the
+ * header of the grid gives figures (bundles, complete, needing attention,
+ * not installed) instead of a bar. `v` switches to the tools (the categories
+ * and items of before) and back. Enter opens a bundle as a screen with its
+ * items in order and the state of each; space leaves an item out; `i` installs the bundle and
  * `U` updates the outdated items, each with a plan first (the dry run), the
  * same key again to confirm, live progress read from the run log and the
  * result. Both run the CLI (`bundle install`, `update`), the same commands
@@ -58,6 +61,25 @@ function statusColor(theme: Theme, status: string): Theme["text"] {
   if (status === "outdated" || status === "failed" || status === "other") return theme.warn;
   if (status === "available") return theme.accent;
   return theme.textDim;
+}
+
+/** The state a card shows: none for a partial bundle (spec 0053, DEC-004). */
+const showsState = (state: BundleState) => state !== "partial";
+
+/** The tools of a bundle by id, cut with "N more" when they do not fit the width. */
+export function toolsLine(ids: readonly string[], width: number): string {
+  let line = "";
+  for (let i = 0; i < ids.length; i++) {
+    const next = line ? `${line}, ${ids[i]}` : ids[i]!;
+    const rest = ids.length - i - 1;
+    const tail = rest ? `, ${tr("bundle.more", { n: rest })}` : "";
+    if (next.length + tail.length > width) {
+      const left = ids.length - i;
+      return line ? `${line}, ${tr("bundle.more", { n: left })}` : fit(ids[i]!, width).trimEnd();
+    }
+    line = next;
+  }
+  return line;
 }
 
 /** Bundle icon key of the TUI. */
@@ -283,8 +305,12 @@ export function createBundlesView(renderer: CliRenderer, theme: Theme, onSwitch:
     items.visible = Boolean(v);
     if (!v) {
       main.title = ` v · ${icon("bundles")}  ${tr("bundle.view")} · ${views.length} `;
-      const [on, off] = meter(theme, complete, Math.max(views.length, 1), Math.min(24, Math.max(8, innerWidth - 50)), theme.ok);
-      head.content = views.length ? t`${on}${off}  ${bold(fg(theme.textStrong)(tr("bundle.summary", { done: complete, total: views.length })))}` : t`${fg(theme.textDim)(tr("bundle.none"))}`;
+      // Figures in place of the bar (spec 0053, DEC-005).
+      const attention = views.filter((x) => x.state === "attention").length;
+      const notInstalled = views.filter((x) => x.state === "missing").length;
+      head.content = views.length
+        ? t`${bold(fg(theme.textStrong)(tr("bundle.headTotal", { n: views.length })))}  ${fg(theme.ok)(`● ${tr("bundle.headComplete", { n: complete })}`)}  ${fg(attention ? theme.warn : theme.textDim)(`▲ ${tr("bundle.headAttention", { n: attention })}`)}  ${fg(theme.textDim)(`○ ${tr("bundle.headMissing", { n: notInstalled })}`)}`
+        : t`${fg(theme.textDim)(tr("bundle.none"))}`;
       cards.forEach(({ box, text }, i) => {
         const b = views[i]!;
         const isSel = i === selected;
@@ -292,16 +318,16 @@ export function createBundlesView(renderer: CliRenderer, theme: Theme, onSwitch:
         box.borderColor = isSel ? theme.borderActive : theme.border;
         box.titleColor = isSel ? theme.accent : theme.textStrong;
         box.backgroundColor = isSel ? tint(theme.accent, theme.surface, 0.12) : theme.surface;
-        const count = `${b.done}/${b.total}`;
-        const [mOn, mOff] = meter(theme, b.done, Math.max(b.total, 1), Math.max(4, cardWidth - count.length - 2), b.state === "attention" ? theme.warn : theme.ok);
+        // Description, tools and state (none when partial): no meter, no count, no list of what is missing (spec 0053, FR-005).
         const color = stateColor(theme, b.state);
-        const missing = b.missing.length ? tr("bundle.missing", { ids: b.missing.join(", ") }) : b.outdated.length ? tr("bundle.outdated", { ids: b.outdated.join(", ") }) : fit(b.description, cardWidth);
+        const tools = toolsLine(b.items.map((item) => item.id), Math.max(6, cardWidth));
+        const state = showsState(b.state) ? `${STATE_GLYPH[b.state]} ${stateWord(b.state)}` : "";
         text.content = short
-          ? t`${mOn}${mOff} ${bold(fg(theme.textStrong)(count))}
-${fg(color)(`${STATE_GLYPH[b.state]} ${stateWord(b.state)}`)}  ${fg(theme.textDim)(fit(missing, Math.max(4, cardWidth - stateWord(b.state).length - 4)))}`
-          : t`${mOn}${mOff} ${bold(fg(theme.textStrong)(count))}
-${fg(color)(`${STATE_GLYPH[b.state]} ${stateWord(b.state)}`)}
-${fg(theme.textDim)(fit(missing, cardWidth))}`;
+          ? t`${fg(color)(state ? `${state}  ` : "")}${fg(theme.text)(fit(b.description, Math.max(4, cardWidth - (state ? state.length + 2 : 0))).trimEnd())}
+${fg(theme.textDim)(tools)}`
+          : t`${fg(theme.text)(fit(b.description, cardWidth).trimEnd())}
+${fg(theme.textDim)(tools)}
+${fg(color)(state)}`;
       });
       const card = cards[selected];
       if (card) grid.scrollChildIntoView(card.box.parent ?? card.box);
@@ -314,7 +340,8 @@ ${fg(theme.textDim)(fit(missing, cardWidth))}`;
         const canLeave = v.missing.includes(item.id) || v.outdated.includes(item.id);
         const mark = !canLeave ? "   " : excluded.has(item.id) ? "[ ]" : "[x]";
         const glyph = STATUS_GLYPH[item.status] ?? " ";
-        const width = Math.max(10, innerWidth - 50);
+        // Room for the mark, the glyph, the id (22), the version (12) and the longest status word, so the status is never cut.
+        const width = Math.max(10, innerWidth - 66);
         const line = new TextRenderable(renderer, {
           content: t`${fg(isSel ? theme.accent : theme.textDim)(isSel ? "▌" : " ")}${fg(theme.textStrong)(mark)} ${fg(statusColor(theme, item.status))(glyph)} ${bold(fg(theme.textStrong)(item.id.padEnd(22).slice(0, 22)))} ${fg(theme.text)(fit(item.name, width))} ${fg(theme.textDim)(item.version.slice(0, 12).padEnd(12))} ${fg(statusColor(theme, item.status))(tr(`status.${item.status}` as TextKey))}`,
           height: 1,
@@ -360,13 +387,15 @@ ${fg(theme.text)(planLines.slice(0, short ? 2 : 4).join("\n") + (planLines.lengt
       detail.title = ` ${iconOf(shownBundle)}  ${shownBundle.name} `;
       detail.borderColor = theme.border;
       const color = stateColor(theme, shownBundle.state);
-      const what = shownBundle.missing.length ? tr("bundle.missing", { ids: shownBundle.missing.join(", ") }) : shownBundle.outdated.length ? tr("bundle.outdated", { ids: shownBundle.outdated.join(", ") }) : tr("bundle.allDone");
+      // The selected bundle as the card says it, with every tool (spec 0053): the state per item waits in the bundle screen.
+      const tools = `${tr("bundle.toolsLabel")}: ${shownBundle.items.map((item) => item.id).join(", ")}`;
+      const state = showsState(shownBundle.state) ? `${STATE_GLYPH[shownBundle.state]} ${stateWord(shownBundle.state)}  ` : "";
       detailText.content = short
-        ? t`${fg(color)(`${STATE_GLYPH[shownBundle.state]} ${stateWord(shownBundle.state)}`)}  ${fg(theme.textDim)(what)}`
+        ? t`${fg(color)(state)}${fg(theme.textDim)(tools)}`
         : t`${fg(theme.text)(shownBundle.description)}
-${fg(color)(`${STATE_GLYPH[shownBundle.state]} ${stateWord(shownBundle.state)} · ${shownBundle.done}/${shownBundle.total}`)}  ${fg(theme.textDim)(what)}`;
+${fg(color)(state)}${fg(theme.textDim)(tools)}`;
       const list: Array<[string, string, () => void]> = [];
-      if (installTargets(shownBundle, v ? [...excluded] : []).length) list.push([`i  ${tr("bundle.installMissing")}`, "install", () => run("install")]);
+      if (installTargets(shownBundle, v ? [...excluded] : []).length) list.push([`i  ${tr("bundle.install")}`, "install", () => run("install")]);
       if (shownBundle.outdated.length) list.push([`U  ${tr("bundle.update")}`, "update", () => run("update")]);
       if (!v) list.push([`Enter  ${tr("bundle.open")}`, "open", () => openBundle()]);
       list.push([`v  ${tr("bundle.tools")}`, "tools", () => onSwitch()]);
@@ -381,10 +410,8 @@ ${fg(color)(`${STATE_GLYPH[shownBundle.state]} ${stateWord(shownBundle.state)} �
       const color = message.level === "ok" ? theme.ok : message.level === "error" ? theme.error : theme.textStrong;
       status.content = t`${fg(color)(` ${message.text}`)}`;
     } else {
-      const next = views.find((x) => x.state === "partial" || x.state === "attention");
-      status.content = next
-        ? t` ${fg(theme.accent)("→")} ${fg(theme.textStrong)(tr("bundle.next", { name: next.name, n: next.missing.length + next.outdated.length }))}`
-        : t` ${fg(theme.ok)(`● ${tr("bundle.summary", { done: complete, total: views.length })}`)}`;
+      // How to go on, without counting what is missing (spec 0053, DEC-005).
+      status.content = v ? t`` : t` ${fg(theme.accent)("→")} ${fg(theme.textDim)(tr("bundle.hint"))}`;
     }
   };
 
@@ -462,7 +489,7 @@ ${fg(color)(`${STATE_GLYPH[shownBundle.state]} ${stateWord(shownBundle.state)} �
           { key: "esc", action: tr("key.backToList"), press: "escape" },
           { key: "j/k", action: tr("key.item"), press: "j" },
           { key: "space", action: tr("bundle.leaveOut"), press: "space" },
-          { key: "i", action: tr("bundle.installMissing"), press: "i" },
+          { key: "i", action: tr("bundle.install"), press: "i" },
           { key: "U", action: tr("key.update"), press: "U" },
         ];
       }
@@ -470,7 +497,7 @@ ${fg(color)(`${STATE_GLYPH[shownBundle.state]} ${stateWord(shownBundle.state)} �
         { key: "v", action: tr("bundle.tools"), press: "v" },
         { key: "←→", action: tr("bundle.move"), press: "l" },
         { key: "enter", action: tr("bundle.open"), press: "return" },
-        { key: "i", action: tr("bundle.installMissing"), press: "i" },
+        { key: "i", action: tr("bundle.install"), press: "i" },
         { key: "U", action: tr("key.update"), press: "U" },
       ];
     },

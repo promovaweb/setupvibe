@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, expect, test } from "bun:test";
 import { callsTo, fireEvent, mount, reset, waitFor, within, world } from "./harness.tsx";
 import { bundles, inventory } from "./modules/fixtures.ts";
-import { bundleSizes, primaryOf, UNITS } from "../src/modules/inventory/bundles.ts";
+import { bundleSizes, primaryOf } from "../src/modules/inventory/bundles.ts";
 import { BUNDLE_ICON_COMPONENTS } from "../src/modules/inventory/bundles.ts";
 import { BUNDLE_ICONS } from "../../shared/bundles.ts";
 
@@ -45,29 +45,32 @@ test("AC-014: Bundles is the first tab of /inventory and the old tabs keep their
 });
 
 // SPECSFY: SPEC-0051 AC-015 US-001 FR-006 FR-002 NFR-002
-test("AC-015: each cell shows icon, name, description, meter, state and the main action", async () => {
+test("AC-015: each cell shows icon, name, description, tools, state and the main action (no meter since spec 0053)", async () => {
   const ui = mount("/inventory", world({ inventory: inventory(), bundles: bundles() }));
   await waitFor(() => expect(document.querySelector("[data-bundle-cell=laravel]")).not.toBeNull());
   const cell = (id: string) => document.querySelector<HTMLElement>(`[data-bundle-cell="${id}"]`)!;
   for (const id of ["base", "laravel", "go"]) {
     const c = within(cell(id));
     expect(cell(id).querySelector("[data-cell-icon] svg")).not.toBeNull();
-    c.getByRole("meter");
-    expect(cell(id).querySelector("[data-state]")).not.toBeNull();
+    expect(c.queryByRole("meter")).toBeNull();
+    expect(cell(id).querySelector("[data-bundle-tools] code")).not.toBeNull();
+    // Spec 0053: the partial bundle (laravel) has no badge.
+    expect(cell(id).querySelector("[data-state]") === null).toBe(id === "laravel");
     expect(cell(id).querySelector("[data-bundle-description]")?.textContent?.length).toBeGreaterThan(10);
   }
   expect(within(cell("base")).getByText("Base")).toBeDefined();
-  expect(cell("base").textContent).toContain("3/3");
-  expect(cell("javascript").getAttribute("data-size")).toBe("large");
-  expect(cell("laravel").getAttribute("data-size")).toBe("large");
-  expect(within(cell("laravel")).getByRole("list", { name: /Falta em Laravel/ }).textContent).toContain("composer");
+  expect(cell("base").textContent).not.toContain("3/3");
+  // Spec 0053: the size comes from the tools; four tools make a wide cell, three or fewer a small one.
+  expect(cell("laravel").getAttribute("data-size")).toBe("wide");
+  expect(cell("javascript").getAttribute("data-size")).toBe("small");
+  expect(within(cell("laravel")).getByRole("list", { name: "Ferramentas de Laravel" }).textContent).toContain("composer");
   expect(primaryOf(bundles().bundles[0]!)).toBe("view");
   expect(within(cell("base")).getByRole("link", { name: /Ver/ })).toBeDefined();
-  expect(within(cell("laravel")).getByRole("button", { name: /Instalar o que falta/ })).toBeDefined();
+  expect(within(cell("laravel")).getByRole("button", { name: "Instalar" })).toBeDefined();
   expect(within(cell("go")).getByRole("button", { name: /^Instalar/ })).toBeDefined();
   // The words of the state, not only the colour.
   expect(cell("base").textContent).toContain("Completo");
-  expect(cell("laravel").textContent).toContain("Parcial");
+  expect(cell("laravel").textContent).not.toContain("Parcial");
   expect(cell("go").textContent).toContain("Não instalado");
   void ui;
 });
@@ -79,7 +82,7 @@ test("AC-016: the bento closes its rows at every column count and keeps one colu
   const many = Array.from({ length: 13 }, (_, i) => ({ ...views[i % views.length]!, id: `b${i}` }));
   for (const columns of [1, 4, 6, 8]) {
     const sizes = bundleSizes(many, columns);
-    const area = sizes.reduce((sum, s) => sum + UNITS[s.size] + (s.extra ?? 0), 0);
+    const area = sizes.reduce((sum, s) => sum + s.span, 0);
     expect(area % columns, `columns ${columns}`).toBe(0);
     if (columns === 1) expect(sizes.every((s) => s.size === "small" || s.size === "wide" || s.size === "large")).toBe(true);
   }
@@ -106,7 +109,7 @@ test("AC-017: the detail leaves items out and installs through the operation dia
   expect(pnpm.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(pnpm);
   expect(pnpm.getAttribute("aria-checked")).toBe("false");
-  fireEvent.click(detail.getByRole("button", { name: /Instalar o que falta/ }));
+  fireEvent.click(detail.getByRole("button", { name: "Instalar" }));
   const dialog = within(await ui.findByRole("dialog", { name: /Laravel/ }));
   await dialog.findByText("Install composer");
   expect(operations(w)).toEqual([{ command: ["bundle", "install"], args: ["laravel"], options: { exclude: "pnpm" }, dry_run: true }]);
@@ -141,5 +144,5 @@ test("AC-022: the bundles journey runs in the e2e runner on the isolated service
   expect(read("run.ts")).toMatch(/const ORDER = \[[^\]]*"bundles"/);
   const journey = read("bundles.e2e.ts");
   for (const width of ["390", "1366", "1920", "2560"]) expect(journey).toContain(width);
-  for (const word of ["dark", "light", "buraco", "Instalar o que falta", "bundle", "install"]) expect(journey).toContain(word);
+  for (const word of ["dark", "light", "buraco", "Instalar", "bundle", "install"]) expect(journey).toContain(word);
 });

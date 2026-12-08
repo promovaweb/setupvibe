@@ -1,48 +1,61 @@
 /**
- * Model of the Bundles tab of the Inventory (spec 0051): the size of each
- * cell of the bento, how the rows close, the main action of a bundle and the
- * icon of each icon key of shared/bundles.json.
+ * Model of the Bundles tab of the Inventory (spec 0051, redrawn by spec 0053):
+ * the size of each cell of the bento, how the rows close, the main action of
+ * a bundle, the tools a cell names and the icon of each icon key of
+ * shared/bundles.json.
  *
- * Sizes: a bundle with something left (partial) or to fix (attention) takes a
- * large cell, four columns by one row, with the list of what is missing; the
- * others take a wide cell, two columns by one row, with the description, the
- * meter, the state and the action. The grid has an even number of columns
- * from 36rem (4, 6 or 8) and one on a phone. Every cell is one row high, so
- * the dense flow leaves no hole inside the grid; bundleSizes places the cells
- * as the grid will and, in every row that stays open, widens the last cell of
- * that row by the missing columns (AC-016).
+ * Sizes come from the content of the bundle, never from its state (spec
+ * 0053, DEC-002): up to three tools is a small cell (two columns), up to
+ * eight a wide one (three columns) and more a large one (four columns); in a
+ * grid of four columns the wide cell takes two. The grid has one column on a
+ * phone and 4, 6 or 8 from 36rem. Every cell is one row high, so the dense
+ * flow leaves no hole inside the grid; bundleSizes places the cells as the
+ * grid will and, in every row that stays open, widens the last cell of that
+ * row by the missing columns (AC-005).
  */
 import { Braces, Container, FileCode, FileText, Gem, Hexagon, Network, Rocket, Cog, ShieldCheck, Sparkles, Terminal, Gauge, type LucideIcon } from "lucide-react";
 import type { Bundle } from "../../lib/types.ts";
 
 export type BundleCellSize = "large" | "wide" | "small";
 
-/** Grid cells (columns × rows) of each size. */
-export const UNITS: Record<BundleCellSize, number> = { large: 4, wide: 2, small: 1 };
+/** Grid columns of each size. */
+export const UNITS: Record<BundleCellSize, number> = { large: 4, wide: 3, small: 2 };
 
 export interface BundleCell {
   id: string;
   size: BundleCellSize;
-  /** Columns added to a wide cell to close the last row. */
-  extra?: number;
+  /** Columns the cell spans in this grid, the columns that close its row included. */
+  span: number;
 }
+
+/** Size of a cell by the number of tools of the bundle. */
+export function sizeOf(bundle: Bundle): BundleCellSize {
+  const tools = bundle.items.length;
+  return tools <= 3 ? "small" : tools <= 8 ? "wide" : "large";
+}
+
+/** Columns of a size in a grid of this many columns: the wide cell takes two of four. */
+const widthOf = (size: BundleCellSize, columns: number) => Math.min(columns, size === "wide" && columns === 4 ? 2 : UNITS[size]);
 
 /** The cells of the bento for a number of columns. */
 export function bundleSizes(bundles: readonly Bundle[], columns: number): BundleCell[] {
-  const cells: BundleCell[] = bundles.map((bundle) => ({ id: bundle.id, size: bundle.state === "partial" || bundle.state === "attention" ? "large" : "wide" }));
-  if (columns < 2) return cells;
+  if (columns < 2) return bundles.map((bundle) => ({ id: bundle.id, size: sizeOf(bundle), span: 1 }));
+  const cells: BundleCell[] = bundles.map((bundle) => {
+    const size = sizeOf(bundle);
+    return { id: bundle.id, size, span: widthOf(size, columns) };
+  });
   // Place the cells as `grid-auto-flow: row dense` does: each one in the first row, from the top, with room for it.
   const rows: boolean[][] = [];
-  const placed: Array<{ row: number; col: number; width: number }> = [];
+  const placed: Array<{ row: number; col: number }> = [];
   for (const cell of cells) {
-    const width = Math.min(columns, UNITS[cell.size]);
+    const width = cell.span;
     for (let row = 0; ; row += 1) {
       rows[row] ??= Array.from({ length: columns }, () => false);
       const line = rows[row]!;
       const col = line.findIndex((_, at) => at + width <= columns && line.slice(at, at + width).every((used) => !used));
       if (col < 0) continue;
       for (let at = col; at < col + width; at += 1) line[at] = true;
-      placed.push({ row, col, width });
+      placed.push({ row, col });
       break;
     }
   }
@@ -52,12 +65,15 @@ export function bundleSizes(bundles: readonly Bundle[], columns: number): Bundle
     const free = line.length - 1 - line.lastIndexOf(true);
     if (!free) return;
     const end = placed.reduce((best, spot, index) => (spot.row === row && (best < 0 || spot.col > placed[best]!.col) ? index : best), -1);
-    if (end >= 0) cells[end] = { ...cells[end]!, extra: free };
+    if (end >= 0) cells[end] = { ...cells[end]!, span: cells[end]!.span + free };
   });
   return cells;
 }
 
-/** The main action of a cell: install what is missing, update what is outdated, or see the bundle. */
+/** How many tool names a cell shows before "mais N" (spec 0053, DEC-001): three per column it spans, four on a phone. */
+export const shownOf = (cell: BundleCell): number => (cell.span <= 1 ? 4 : cell.span * 3);
+
+/** The main action of a cell: install the bundle (what is not installed yet), update what is outdated, or see the bundle. */
 export function primaryOf(bundle: Bundle): "install" | "update" | "view" {
   if (bundle.missing.length) return "install";
   if (bundle.outdated.length) return "update";
@@ -81,8 +97,8 @@ export const BUNDLE_ICON_COMPONENTS: Record<string, LucideIcon> = {
   promovaweb: Rocket,
 };
 
-/** Classes of the span of a cell: one column on a phone, its columns from 36rem. */
+/** Classes of the span of a cell: one column on a phone, its columns from 36rem. Written whole, so Tailwind keeps them. */
+const SPANS: Record<number, string> = { 2: "@xl:col-span-2", 3: "@xl:col-span-3", 4: "@xl:col-span-4", 5: "@xl:col-span-5", 6: "@xl:col-span-6", 7: "@xl:col-span-7", 8: "@xl:col-span-8" };
 export function spanOf(cell: BundleCell): string {
-  const columns = UNITS[cell.size] + (cell.extra ?? 0);
-  return { 2: "@xl:col-span-2", 4: "@xl:col-span-4", 6: "@xl:col-span-6", 8: "@xl:col-span-8" }[columns] ?? "@xl:col-span-2";
+  return SPANS[cell.span] ?? "";
 }

@@ -30,7 +30,7 @@ sete nas edições de desenvolvimento e servidor, com um oitavo nas que
 administram máquinas virtuais. A edição `wsl` tem cinco: Logs, Tailscale,
 Máquina, Sobre e WSL. Acima dos cartões fica o próximo passo recomendado: migrar uma máquina
 do SetupVibe 1, concluir o `init`, corrigir item com falha, atualizar versões ou
-instalar o que falta. Um clique no passo abre o módulo onde ele se resolve.
+instalar itens. Um clique no passo abre o módulo onde ele se resolve.
 
 | Cartão | O que resume |
 | --- | --- |

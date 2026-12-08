@@ -1173,7 +1173,7 @@ pacotes da Omarchy.
 #### Exemplos
 
 ```bash
-{{bin}} bundle install laravel   # instala o que falta do pacote Laravel
+{{bin}} bundle install laravel   # instala o pacote Laravel (só o que ainda não está instalado)
 ```
 
 ```bash

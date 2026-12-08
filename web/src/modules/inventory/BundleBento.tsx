@@ -1,34 +1,36 @@
 /**
- * The bento of the Bundles tab of the Inventory (spec 0051, FR-006): one cell
- * per install bundle with its icon, name, description, meter of
- * installed/total, state as symbol, colour and word, and its main action. A
- * bundle with something missing or to fix takes a cell twice as wide (four
- * columns, one row) with the list of what is missing in two columns (up to
- * six items and "mais N"). The whole cell opens the
- * bundle (its name is the link, stretched over the cell); the action button
- * sits above that link.
+ * The bento of the Bundles tab of the Inventory (spec 0051, redrawn by spec
+ * 0053): one cell per install bundle with its icon, name, description, the
+ * tools that make it (their ids in a small mono line, "mais N" past what
+ * fits) and its main action. No meter, no installed/total count, no list of
+ * what is missing: the state of each item lives in the detail of the bundle.
+ * The badge says Completo, Não instalado or Requer atenção; a partial bundle
+ * has none (spec 0053, DEC-004). The whole cell opens the bundle (its name is
+ * the link, stretched over the cell); the action button sits above that link.
  *
  * The columns follow the width of the region (container queries): one on a
- * phone, four from 36rem, six from 56rem and eight from 96rem, so the grid is
- * fluid from 1366 to 2560 px. The bento reads how many columns the grid draws
- * and closes the last row (bundleSizes), so no hole stays. Names wrap instead
- * of being cut. The cells enter in sequence by the motion tokens and stand
- * still under reduced motion; hover and focus lift the cell.
+ * phone, four from 36rem, six from 56rem and eight from 96rem. The size of a
+ * cell comes from how many tools the bundle has (bundleSizes), never from its
+ * state, and the bento reads how many columns the grid draws to close the
+ * last row, so no hole stays. Names wrap instead of being cut. The cells
+ * enter in sequence by the motion tokens and stand still under reduced
+ * motion; hover and focus lift the cell.
  */
 import { ArrowUpRight, Download, Package, RefreshCw } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { enter } from "../../components/shell/PageHeader.tsx";
 import { Button } from "../../components/ui/button.tsx";
-import { Meter, StateBadge } from "../../components/ui/misc.tsx";
+import { StateBadge } from "../../components/ui/misc.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { Bundle, BundleState, CardState } from "../../lib/types.ts";
-import { BUNDLE_ICON_COMPONENTS, bundleSizes, primaryOf, spanOf } from "./bundles.ts";
+import { BUNDLE_ICON_COMPONENTS, bundleSizes, primaryOf, shownOf, spanOf } from "./bundles.ts";
 
 /** The pill of each state: symbol and colour of the design system, the word of the TUI. */
 export const BADGE: Record<BundleState, CardState> = { complete: "ok", partial: "warn", missing: "off", attention: "error", unavailable: "off" };
-const SHOWN = 6;
+/** The badge a cell shows: none for a partial bundle (spec 0053, DEC-004). */
+const CELL_BADGE: Partial<Record<BundleState, true>> = { complete: true, missing: true, attention: true, unavailable: true };
 
 /** The number of columns the grid draws now, read from its computed tracks and kept in step with its width. */
 function useColumns(fixed?: number) {
@@ -73,8 +75,8 @@ export function BundleBento({ bundles, href, onInstall, onUpdate, first = 0, col
         const Icon = BUNDLE_ICON_COMPONENTS[bundle.icon] ?? Package;
         const name = bundle.name[language];
         const primary = primaryOf(bundle);
-        const percent = bundle.total ? (bundle.done / bundle.total) * 100 : 0;
-        const left = [...bundle.missing, ...bundle.outdated];
+        const shown = shownOf(cell);
+        const tools = bundle.items.map((item) => item.id);
         return (
           <article
             key={bundle.id}
@@ -87,7 +89,7 @@ export function BundleBento({ bundles, href, onInstall, onUpdate, first = 0, col
             )}
           >
             <div className="flex min-w-0 items-start gap-3">
-              <span data-cell-icon="" aria-hidden="true" className={cn("flex shrink-0 items-center justify-center rounded-md motion-safe:transition-transform duration-(--dur-short) ease-out motion-safe:group-hover:scale-105", large ? "size-10 bg-accent text-accent-ink" : "size-9 bg-well text-ink-2")}>
+              <span data-cell-icon="" aria-hidden="true" className={cn("flex shrink-0 items-center justify-center rounded-md motion-safe:transition-transform duration-(--dur-short) ease-out motion-safe:group-hover:scale-105", large ? "size-10 bg-well text-ink" : "size-9 bg-well text-ink-2")}>
                 <Icon size={large ? 20 : 18} />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -97,39 +99,27 @@ export function BundleBento({ bundles, href, onInstall, onUpdate, first = 0, col
                     {name}
                   </Link>
                 </h3>
-                <StateBadge state={BADGE[bundle.state]}>{t(`bundle.state.${bundle.state}`)}</StateBadge>
+                {CELL_BADGE[bundle.state] ? <StateBadge state={BADGE[bundle.state]}>{t(`bundle.state.${bundle.state}`)}</StateBadge> : null}
               </div>
               <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 text-muted opacity-0 motion-safe:transition-opacity duration-(--dur-micro) group-focus-within:opacity-100 group-hover:opacity-100" />
             </div>
-            <p data-bundle-description="" className={cn("m-0 text-sm leading-snug text-ink-2", !large && "line-clamp-2")}>
+            <p data-bundle-description="" className="m-0 line-clamp-2 text-sm leading-snug text-ink-2">
               {bundle.description[language]}
             </p>
-            <div className="flex items-center gap-3">
-              <Meter value={percent} label={t("bun.meter", { name, done: bundle.done, total: bundle.total })} tone={bundle.state === "attention" ? "warn" : bundle.state === "complete" ? "ok" : "accent"} className="flex-1" />
-              <span data-cell-fact="" className="num shrink-0 text-sm font-semibold whitespace-nowrap">
-                {bundle.done}/{bundle.total}
-              </span>
-            </div>
-            {large && left.length ? (
-              <ul aria-label={t("bun.missingIn", { name })} className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-1 p-0 text-sm @md:grid-cols-2">
-                {left.slice(0, SHOWN).map((id) => {
-                  const item = bundle.items.find((entry) => entry.id === id);
-                  return (
-                    <li key={id} className="flex min-w-0 items-baseline gap-2">
-                      <span aria-hidden="true" className={cn("size-1.5 shrink-0 translate-y-[-1px] rounded-full", bundle.outdated.includes(id) ? "bg-warn" : "bg-accent")} />
-                      <code className="font-mono text-xs">{id}</code>
-                      <span className="min-w-0 truncate text-ink-2">{t(`status.${item?.status ?? "available"}`)}</span>
-                    </li>
-                  );
-                })}
-                {left.length > SHOWN ? <li className="text-ink-2">{t("bun.more", { n: left.length - SHOWN })}</li> : null}
-              </ul>
-            ) : null}
+            {/* What makes the bundle: the tools by id, without a state per item (spec 0053, FR-002). */}
+            <ul data-bundle-tools="" aria-label={t("bun.toolsOf", { name })} className="m-0 flex list-none flex-wrap gap-x-2 gap-y-0.5 p-0 font-mono text-xs leading-5 text-ink-2">
+              {tools.slice(0, shown).map((id) => (
+                <li key={id} className="min-w-0">
+                  <code className="font-mono">{id}</code>
+                </li>
+              ))}
+              {tools.length > shown ? <li data-more="" className="font-sans text-muted">{t("bun.more", { n: tools.length - shown })}</li> : null}
+            </ul>
             <div className="relative z-10 mt-auto flex flex-wrap items-center gap-2">
               {primary === "install" ? (
-                <Button variant={large ? "primary" : "outline"} onClick={() => onInstall(bundle)}>
+                <Button variant="outline" onClick={() => onInstall(bundle)}>
                   <Download size={15} aria-hidden="true" />
-                  {bundle.done ? t("bun.installMissing") : t("bun.install")}
+                  {t("bun.install")}
                 </Button>
               ) : primary === "update" ? (
                 <Button variant="primary" onClick={() => onUpdate(bundle)}>

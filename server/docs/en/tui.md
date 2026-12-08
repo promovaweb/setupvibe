@@ -30,7 +30,7 @@ module. The numbers follow the module order, not the grid position.
 | 9 Service | first row, right | state of the web service, its addresses, the API and Docker accesses, the API key and the MCP URL by prefix; a restart notice with the command when the binary on disk is newer than the service |
 
 Above the cards, the recommended **next step**: migrate SetupVibe 1, finish
-`init`, fix items with a failure, update versions or install what is missing. A
+`init`, fix items with a failure, update versions or install items. A
 click on it opens the module where the step is solved.
 
 ![Server TUI Home: module cards with a live summary and the next step](../../../docs/images/tui/en/server-inicio.png)
@@ -101,7 +101,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Inventory (Bundles) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move between the bundle cards |
 | Inventory (Bundles) | `Enter` | opens the bundle: its items in order, with status and version |
 | Inventory (Bundles) | `space` | in an open bundle, leaves out or brings back a missing or outdated item |
-| Inventory (Bundles) | `i` | installs what the bundle is missing (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
+| Inventory (Bundles) | `i` | installs the bundle, only the items not installed yet (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
 | Inventory (Bundles) | `U` | updates the outdated items of the bundle, with plan and confirmation |
 | Inventory | `c` | move the focus to the category panel |
 | Inventory | `f` | move the focus to the tool panel |
@@ -162,13 +162,18 @@ code path.
 ## Inside each module
 
 **Bundles.** The Inventory opens on the Bundles view (spec 0051): one card per
-install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon, name,
-`installed/total` count, meter and a state with symbol, colour and word
-(Complete, Partial, Not installed, Needs attention). `Enter` opens the bundle
-with its items in order; `space` leaves a missing item out before installing.
-`i` and `U` show the plan (dry run), ask for the same key to confirm, follow
-the progress through the log and end on the result. The status line suggests
-the next step. `v` switches to the categories and tools described below.
+install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon and
+name in the border, the description, the tools of the bundle by id ("N more"
+when they do not fit) and a state with symbol, colour and word (Complete, Not
+installed, Needs attention). Since spec 0053 the card is without a meter,
+without the `installed/total` count and without the word Partial, and the
+header of the view shows figures (bundles, complete, needing attention and not
+installed) instead of a bar. `Enter` opens the bundle with its items in order
+and the state of each; `space` leaves an item out before installing. `i`
+(install) and `U` (update) show the plan (dry run), ask for the same key to
+confirm, follow the progress through the log and end on the result;
+installing a bundle installs only the items not installed yet. `v` switches
+to the categories and tools described below.
 
 **Inventory.** Categories with a name, an `installed/total` count and a thin bar
 on the left; tools in two-line blocks on the right, with alternating bands: a

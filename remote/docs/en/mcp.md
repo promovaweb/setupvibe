@@ -59,7 +59,7 @@ visible:
 | `item` | sheet of one item: long description, versions, date, program, links and relations | no |
 | `check` | installed items against the pinned versions | no |
 | `bundles` | install bundles with installed/total and the state | no |
-| `bundle_install` | installs what a bundle is missing | only with `dry_run: false` |
+| `bundle_install` | installs a bundle (only the items not installed yet) | only with `dry_run: false` |
 | `install` | installs items and dependencies | only with `dry_run: false` |
 | `update` | updates items whose pinned version changed | only with `dry_run: false` |
 | `remove` | removes items from the user space | only with `dry_run: false` and `confirm: true` |

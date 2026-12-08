@@ -18,7 +18,7 @@ A TUI não tem abas. Ela abre no **Início** (`overview`), uma grade com um cart
 | 6 Máquina | `machine` | CPU, RAM, disco, carga e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | `about` | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
 
-Acima dos cartões fica o **próximo passo** recomendado: migrar o SetupVibe 1, concluir o `init`, corrigir itens com falha, atualizar versões ou instalar o que falta. Um clique nele abre o módulo onde o passo se resolve.
+Acima dos cartões fica o **próximo passo** recomendado: migrar o SetupVibe 1, concluir o `init`, corrigir itens com falha, atualizar versões ou instalar itens. Um clique nele abre o módulo onde o passo se resolve.
 
 ![Início da TUI da edição macOS: cartões dos módulos com o resumo de cada um e o próximo passo](../../../docs/images/tui/macos-inicio.png)
 
@@ -66,7 +66,7 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Inventário (Pacotes) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move entre os cartões dos pacotes |
 | Inventário (Pacotes) | `Enter` | abre o pacote: os itens na ordem, com status e versão |
 | Inventário (Pacotes) | `espaço` | no pacote aberto, tira ou devolve um item faltante ou desatualizado |
-| Inventário (Pacotes) | `i` | instala o que falta do pacote (`bundle install <id> --exclude ...`): a primeira tecla monta o plano, a segunda confirma |
+| Inventário (Pacotes) | `i` | instala o pacote, só os itens ainda não instalados (`bundle install <id> --exclude ...`): a primeira tecla monta o plano, a segunda confirma |
 | Inventário (Pacotes) | `U` | atualiza os itens desatualizados do pacote, com plano e confirmação |
 | Inventário | `c` | leva o foco ao painel de categorias |
 | Inventário | `f` | leva o foco ao painel de ferramentas |
@@ -104,13 +104,18 @@ No Inventário, a primeira tecla `i` ou `r` monta o plano com `--dry-run` e most
 ## Dentro de cada módulo
 
 **Pacotes.** O Inventário abre na visão Pacotes (spec 0051): um cartão por
-pacote de instalação, como Base, Laravel, IA ou Docker e DevOps, com ícone,
-nome, contagem `instalados/total`, medidor e estado com símbolo, cor e palavra
-(Completo, Parcial, Não instalado, Requer atenção). `Enter` abre o pacote com
-os itens na ordem; `espaço` tira um item faltante antes de instalar. `i` e
-`U` mostram o plano (dry run), pedem a mesma tecla para confirmar, acompanham o
-progresso pelo log e terminam no resultado. A linha de status sugere o próximo
-passo. `v` troca para as categorias e ferramentas descritas abaixo.
+pacote de instalação, como Base, Laravel, IA ou Docker e DevOps, com ícone e
+nome na borda, a descrição, as ferramentas do pacote pelo id (com "mais N"
+quando não cabem) e o estado com símbolo, cor e palavra (Completo, Não
+instalado, Requer atenção). Desde a spec 0053 o cartão fica sem medidor, sem a
+contagem `instalados/total` e sem a palavra Parcial, e o cabeçalho da visão
+mostra números (pacotes, completos, que requerem atenção e não instalados) no
+lugar da barra. `Enter` abre o pacote com os itens na ordem e o estado de
+cada um; `espaço` tira um item antes de instalar. `i` (instalar) e `U`
+(atualizar) mostram o plano (dry run), pedem a mesma tecla para confirmar,
+acompanham o progresso pelo log e terminam no resultado; instalar um pacote
+instala só os itens ainda não instalados. `v` troca para as categorias e
+ferramentas descritas abaixo.
 
 **Inventário.** Categorias à esquerda, com contagem `instalados/total`; ferramentas à direita, com marcador, nome, status, descrição e versão fixada. O painel de detalhes mostra nome, id, versão fixada e instalada, método (Homebrew, mise, instalador oficial, Git ou arquivo), status e site, ou o caminho da outra cópia quando a ferramenta veio de outro gerenciador. Durante `i` ou `r`, o painel vira o progresso, com `✓`, `✗` e `↷` por passo.
 

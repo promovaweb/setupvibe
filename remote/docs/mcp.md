@@ -58,7 +58,7 @@ edição da conexão é a Remote. Uma chamada explícita mantém o alvo visível
 | `item` | ficha de um item: descrição longa, versões, data, programa, links e relações | não |
 | `check` | itens instalados contra as versões fixadas | não |
 | `bundles` | pacotes de instalação com instalados/total e o estado | não |
-| `bundle_install` | instala o que falta de um pacote | só com `dry_run: false` |
+| `bundle_install` | instala um pacote (só os itens ainda não instalados) | só com `dry_run: false` |
 | `install` | instala itens e dependências | só com `dry_run: false` |
 | `update` | atualiza itens cuja versão fixada mudou | só com `dry_run: false` |
 | `remove` | remove itens do espaço do usuário | só com `dry_run: false` e `confirm: true` |

@@ -67,7 +67,7 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Inventory (Bundles) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move between the bundle cards |
 | Inventory (Bundles) | `Enter` | opens the bundle: its items in order, with status and version |
 | Inventory (Bundles) | `space` | in an open bundle, leaves out or brings back a missing or outdated item |
-| Inventory (Bundles) | `i` | installs what the bundle is missing (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
+| Inventory (Bundles) | `i` | installs the bundle, only the items not installed yet (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
 | Inventory (Bundles) | `U` | updates the outdated items of the bundle, with plan and confirmation |
 | Inventory | `c`, `f`, `Tab` | focus on categories, on tools or alternate |
 | Inventory | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move in the panel, switch category, first and last item |
@@ -99,13 +99,18 @@ In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve
 ![Remote Inventory help, with the screen keys](../../../docs/images/tui/en/remote-ajuda.png)
 
 **Bundles.** The Inventory opens on the Bundles view (spec 0051): one card per
-install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon, name,
-`installed/total` count, meter and a state with symbol, colour and word
-(Complete, Partial, Not installed, Needs attention). `Enter` opens the bundle
-with its items in order; `space` leaves a missing item out before installing.
-`i` and `U` show the plan (dry run), ask for the same key to confirm, follow
-the progress through the log and end on the result. The status line suggests
-the next step. `v` switches to the categories and tools described below.
+install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon and
+name in the border, the description, the tools of the bundle by id ("N more"
+when they do not fit) and a state with symbol, colour and word (Complete, Not
+installed, Needs attention). Since spec 0053 the card is without a meter,
+without the `installed/total` count and without the word Partial, and the
+header of the view shows figures (bundles, complete, needing attention and not
+installed) instead of a bar. `Enter` opens the bundle with its items in order
+and the state of each; `space` leaves an item out before installing. `i`
+(install) and `U` (update) show the plan (dry run), ask for the same key to
+confirm, follow the progress through the log and end on the result;
+installing a bundle installs only the items not installed yet. `v` switches
+to the categories and tools described below.
 
 In the **Inventory**, the module bar explains what SetupVibe installs on this
 machine, at pinned versions, and `e` swaps the tool list for the status legend

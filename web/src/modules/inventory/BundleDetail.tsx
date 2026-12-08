@@ -2,7 +2,8 @@
  * Detail of an install bundle (spec 0051, FR-006), at `/inventory?bundle=<id>`:
  * the description, the meter and the state, then every item in the order of
  * the bundle with its status and version. Each item still missing or outdated
- * has a Switch: off leaves it out of "Instalar o que falta" and "Atualizar".
+ * has a Switch: off leaves it out of "Instalar" and "Atualizar" (the label of
+ * spec 0053; install still reaches only what is not installed yet).
  * Both open the operation dialog: `bundle install <id> --exclude <items>` and
  * `update <outdated items>`, the commands the TUI and the MCP run. The name of each item opens its
  * drawer (spec 0052).
@@ -52,7 +53,7 @@ export function BundleDetail({ bundle, closeHref, onInstall, onUpdate, onOpenIte
           {targets.length ? (
             <Button variant="primary" onClick={() => onInstall(bundle, bundle.missing.filter((id) => excluded.has(id)))}>
               <Download size={16} aria-hidden="true" />
-              {t("bun.installMissing")}
+              {t("bun.install")}
             </Button>
           ) : null}
           {updates.length ? (

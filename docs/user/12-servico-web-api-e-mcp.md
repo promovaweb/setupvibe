@@ -401,24 +401,30 @@ entra na lista e os números seguintes mudam. Sem sessão, a web abre em
 ### Inventário e a ficha de um item
 
 O Inventário abre na aba **Pacotes** (`/inventory`), com os pacotes de
-instalação em blocos: cada um mostra o ícone, a descrição, o estado e quantos
-itens já estão instalados, e o pacote com itens faltando ganha o bloco maior
-com a lista do que falta. Clicar num pacote abre o detalhe, no qual você tira
-um item com a chave dele e instala o resto pelo diálogo de operação, o mesmo
-de `bundle install`. O [capítulo 3](03-itens-e-versoes.md#pacotes-de-instalação)
+instalação em blocos: cada um mostra o ícone, o nome, a descrição, as
+ferramentas que o compõem e o botão **Instalar** (ou **Atualizar**). O selo
+aparece quando o pacote está completo, não instalado ou requer atenção. O
+bloco não mede o progresso: o tamanho dele acompanha quantas ferramentas o
+pacote tem. Clicar num pacote abre o detalhe, com o estado de cada item e a
+contagem de instalados, no qual você tira um item com a chave dele e instala o
+resto pelo diálogo de operação, o mesmo de `bundle install`. Instalar um
+pacote instala só os itens ainda não instalados. O [capítulo 3](03-itens-e-versoes.md#pacotes-de-instalação)
 mostra os pacotes pelo terminal.
 
 As outras abas mostram a lista de ferramentas. **Todos** fica em
 `/inventory?status=all`, e as abas de situação usam o mesmo parâmetro. Os
-endereços com `?item=` e `?category=` também abrem a lista. A lista começa
-com uma faixa de resumo: quantos itens há em cada status.
-**O que cada status quer dizer** abre, na mesma faixa, a explicação de cada
-status com o que fazer. Abaixo, as abas filtram por situação e mostram
+endereços com `?item=` e `?category=` também abrem a lista. Todas as abas
+começam com uma faixa de números, sem barra: Instalados, Desatualizados, Com
+falha, Disponíveis, Outro gerenciador e, quando a edição tem pacotes, Pacotes.
+Cada rótulo leva à aba que mostra aqueles itens. Ao lado ficam o sistema
+detectado e **O que cada status quer dizer**, que abre, na mesma faixa, a
+explicação de cada status com o que fazer, inclusive os raros (gráfico, do
+sistema, do init e indisponível). Abaixo, as abas filtram por situação e mostram
 quantos itens há em cada uma, e o cabeçalho da lista escolhe a categoria. Cada
 linha tem uma chave para marcar o item e agir em lote. A chave do cabeçalho
 marca os itens visíveis que aceitam marcação, igual à tecla `a`.
 
-![Inventário da web com a faixa de resumo dos status, as abas de filtro com a contagem e a tabela com uma chave por linha](../images/web/inventario.png)
+![Inventário da web com a faixa de números dos status, as abas de filtro com a contagem e a tabela com uma chave por linha](../images/web/inventario.png)
 
 Cada linha tem um botão com a ação do status (**Instalar**, **Atualizar** ou
 **Remover**) e o ícone **Ver detalhes**. Clicar no nome da ferramenta, na

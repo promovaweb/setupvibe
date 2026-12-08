@@ -1,7 +1,7 @@
 import "../../linux/src/edition.ts";
 /**
  * The Bundles view of the Inventory module of the TUI (spec 0051): the
- * cards with their meter, the switch to the tools with v, the bundle screen
+ * cards (without a meter since spec 0053), the switch to the tools with v, the bundle screen
  * with items left out by space, and the install with plan, confirmation,
  * progress and result. The CLI runner is replaced, so nothing is installed.
  */
@@ -84,7 +84,8 @@ describe("Bundles view", () => {
     t = await open(130, 40);
     const bundles = frame();
     for (const name of ["Bundles", "Base", "Laravel", "AI", "Documents"]) expect(bundles).toContain(name);
-    expect(bundles).toMatch(/\d+\/\d+/);
+    // Spec 0053: figures in the header, no installed/total on the cards.
+    expect(bundles).toMatch(/\d+ bundles/);
     await press("v");
     const tools = frame();
     expect(tools).toContain("Categories");

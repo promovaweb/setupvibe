@@ -18,7 +18,7 @@ The TUI has no tabs. It opens on **Home** (`overview`), a grid with one card per
 | 6 Machine | `machine` | CPU, RAM, disk, load and CPU history, refreshed every 2 seconds |
 | 7 About | `about` | version, edition, update status, outdated items, system and language |
 
-Above the cards sits the recommended **next step**: migrate SetupVibe 1, finish `init`, fix failed items, update versions or install what is missing. A click on it opens the module where the step is solved.
+Above the cards sits the recommended **next step**: migrate SetupVibe 1, finish `init`, fix failed items, update versions or install items. A click on it opens the module where the step is solved.
 
 ![macOS TUI Home: module cards with a live summary and the next step](../../../../docs/images/tui/en/macos-inicio.png)
 
@@ -66,7 +66,7 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Inventory (Bundles) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move between the bundle cards |
 | Inventory (Bundles) | `Enter` | opens the bundle: its items in order, with status and version |
 | Inventory (Bundles) | `space` | in an open bundle, leaves out or brings back a missing or outdated item |
-| Inventory (Bundles) | `i` | installs what the bundle is missing (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
+| Inventory (Bundles) | `i` | installs the bundle, only the items not installed yet (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
 | Inventory (Bundles) | `U` | updates the outdated items of the bundle, with plan and confirmation |
 | Inventory | `c` | moves focus to the categories panel |
 | Inventory | `f` | moves focus to the tools panel |
@@ -104,13 +104,18 @@ In Inventory, the first `i` or `r` builds the plan with `--dry-run` and shows th
 ## Inside each module
 
 **Bundles.** The Inventory opens on the Bundles view (spec 0051): one card per
-install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon, name,
-`installed/total` count, meter and a state with symbol, colour and word
-(Complete, Partial, Not installed, Needs attention). `Enter` opens the bundle
-with its items in order; `space` leaves a missing item out before installing.
-`i` and `U` show the plan (dry run), ask for the same key to confirm, follow
-the progress through the log and end on the result. The status line suggests
-the next step. `v` switches to the categories and tools described below.
+install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon and
+name in the border, the description, the tools of the bundle by id ("N more"
+when they do not fit) and a state with symbol, colour and word (Complete, Not
+installed, Needs attention). Since spec 0053 the card is without a meter,
+without the `installed/total` count and without the word Partial, and the
+header of the view shows figures (bundles, complete, needing attention and not
+installed) instead of a bar. `Enter` opens the bundle with its items in order
+and the state of each; `space` leaves an item out before installing. `i`
+(install) and `U` (update) show the plan (dry run), ask for the same key to
+confirm, follow the progress through the log and end on the result;
+installing a bundle installs only the items not installed yet. `v` switches
+to the categories and tools described below.
 
 **Inventory.** Categories on the left, with an `installed/total` count; tools on the right, with marker, name, status, description and pinned version. The details panel shows name, id, pinned and installed version, method (Homebrew, mise, official installer, Git or archive), status and site, or the path of the other copy when the tool came from another manager. During `i` or `r`, the panel turns into the progress view, with `✓`, `✗` and `↷` per step.
 

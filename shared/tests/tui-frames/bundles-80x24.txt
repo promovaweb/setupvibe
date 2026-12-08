@@ -1,22 +1,22 @@
     Back     Inventory   What SetupVibe installs on this machine, at pinned v
  ╭─ v ·   Bundles · 12 ──────────────────────────────────────────────────────╮
- │ ━━━━━━━━━━━━━━━━━━━━━━━━  0 of 12 bundles complete                         │
+ │ 12 bundles  ● 0 complete  ▲ 0 need attention  ○ 12 not installed           │
  │ ╭─   Base ────────────────────────╮ ╭─   Laravel ─────────────────────╮█ │
- │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/17  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/6  │█ │
- │ │ ○ Not installed  Missing: zsh, … │ │ ○ Not installed  Missing: php-b… │█ │
+ │ │ ○ Not installed  Terminal essen… │ │ ○ Not installed  PHP built by m… │█ │
+ │ │ build-deps, mise, zsh, 17 more   │ │ php-build-deps, php, 4 more      │█ │
  │ ╰──────────────────────────────────╯ ╰──────────────────────────────────╯█ │
  │ ╭─   Node and JavaScript ─────────╮ ╭─   Python ──────────────────────╮█ │
- │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/4  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/2  │  │
- │ │ ○ Not installed  Missing: node,… │ │ ○ Not installed  Missing: pytho… │  │
+ │ │ ○ Not installed  Node.js LTS, B… │ │ ○ Not installed  Python through… │  │
+ │ │ node, bun, pnpm, pm2             │ │ python, uv                       │  │
  │ ╰──────────────────────────────────╯ ╰──────────────────────────────────╯  │
  │ ╭─   Go ──────────────────────────╮ ╭─   Rust ────────────────────────╮  │
- │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/1  │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0/1  │  │
- │ │ ○ Not installed  Missing: go     │ │ ○ Not installed  Missing: rust   │  │
+ │ │ ○ Not installed  Go through mis… │ │ ○ Not installed  Rust through m… │  │
+ │ │ go, build-deps                   │ │ rust, build-deps                 │  │
  ╰────────────────────────────────────────────────────────────────────────────╯
  ╭─   Base ──────────────────────────────────────────────────────────────────╮
- │ ○ Not installed  Missing: zsh, oh-my-zsh, zsh-autosuggestions, zsh-syntax- │
- │ highlighting, starship, tmux, tpm, bat, eza, zoxide, fzf, ripgrep, fd, jq, │
- │  i  install missing    Enter  open    v  tools                             │
+ │ ○ Not installed  Tools: build-deps, mise, zsh, oh-my-zsh, zsh-             │
+ │ autosuggestions, zsh-syntax-highlighting, starship, tmux, tpm, bat, eza,   │
+ │  i  install    Enter  open    v  tools                                     │
  ╰────────────────────────────────────────────────────────────────────────────╯
-  ● 0 of 12 bundles complete
-  v  tools   ←→  move   enter  open  │   esc  home   ?  help   q  quit
+  → Enter opens the bundle with the state of each item; i installs, U updates.
+  v  tools   ←→  move   enter  open   i  install  │   ?  help   q  quit

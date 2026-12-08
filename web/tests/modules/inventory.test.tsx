@@ -155,9 +155,11 @@ test("AC-002 (0042): the legend explains each status with the badge of the table
     const row = legend.querySelector(`[data-status="${status}"]`)!;
     const text = row.textContent ?? "";
     for (const part of [word, gen[`legend.${status}`]!]) expect(text, `${status}: ${part}`).toContain(part);
-    // The count is said once, by the distribution of the same card (spec 0045, FR-004).
-    const segment = document.querySelector(`[data-inv-summary] [data-chart="distribution"] [data-segment="${status}"]`) ?? document.querySelector(`[data-inv-summary] [data-legend-item="${status}"]`);
-    if (count > 0) expect(segment?.getAttribute("data-value") ?? segment?.textContent ?? "", `${status}: ${count}`).toContain(String(count));
+    // The count is said once, by the figures of the strip (spec 0053, FR-004); the rare statuses only in the explanation.
+    const label = ({ installed: "Instalados", outdated: "Desatualizados", failed: "Com falha", available: "Disponíveis", other: "Outro gerenciador" } as Record<string, string>)[status];
+    const figure = [...document.querySelectorAll("[data-inv-summary] [data-strip-figure]")].find((f) => f.querySelector("dt")?.textContent === label);
+    if (label) expect(figure?.querySelector("dd")?.textContent, `${status}: ${count}`).toBe(String(count));
+    else expect(figure, status).toBeUndefined();
     // The same badge as the table: an icon next to the word, not colour alone.
     expect(within(row as HTMLElement).getByText(word).querySelector("svg") ?? within(row as HTMLElement).getByText(word).parentElement?.querySelector("svg")).not.toBeNull();
   }
