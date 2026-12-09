@@ -131,6 +131,14 @@ Esta unidade não tem reparo automático.
 
 **O que fazer.** Para o kit do macOS, confie no CLI.
 
+## Pacote npm barrado pela política do mise (aube)
+
+**Sintoma.** A instalação de um item `npm:` falha com `refusing to add ...`, `trust downgrade for ...` ou `aube install failed: ...`, ou `mise ls` marca um item como `missing`.
+
+**Causa.** O instalador `aube` do mise exige `allow_low_downloads=true` e `trust_policy_excludes=<pacote>@<versão>` para pacotes com poucos downloads ou sem atestado de origem recente. Os itens `@promovaweb/*` já passam essas opções de forma idêntica no `install`, no `update`, no `check` e no `remove`, e o log e a TUI mostram a causa real e a orientação.
+
+**O que fazer.** Reinstale o item com `{{bin}} install specsfy --force` e confira com `{{bin}} check specsfy`.
+
 ## Limites
 
 Mensagens da Apple, janelas do `xcode-select` e aprovação de extensões mudam entre versões do macOS e só se confirmam num Mac real.

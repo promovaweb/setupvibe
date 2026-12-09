@@ -242,3 +242,11 @@ service user (sessions end, the entry unlocks, the rest stays):
 {{bin}} service status --json | jq -r .data.setupCode
 {{bin}} service reset-pin
 ```
+
+## npm package blocked by mise (aube)
+
+**Symptom.** `refusing to add ...`, `trust downgrade for ...`, `aube install failed: ...` or `missing` in `mise ls`. **Cause.** `aube` requires `allow_low_downloads=true` and `trust_policy_excludes=<package>@<version>`; `@promovaweb/*` items pass these options across `install`, `update`, `check` and `remove`, and the log, TUI and web panel show the cause and guidance. **Command.** Reinstall through SetupVibe:
+
+```bash
+{{bin}} install specsfy --force && {{bin}} check specsfy
+```

@@ -131,6 +131,14 @@ This unit has no automatic repair.
 
 **What to do.** For the macOS kit, trust the CLI.
 
+## npm package blocked by mise trust policy (aube)
+
+**Symptom.** Installing an `npm:` item fails with `refusing to add ...`, `trust downgrade for ...` or `aube install failed: ...`, or `mise ls` marks an item as `missing`.
+
+**Cause.** mise's `aube` installer requires `allow_low_downloads=true` and `trust_policy_excludes=<package>@<version>` for packages with few weekly downloads or without recent provenance attestation. The `@promovaweb/*` items already pass these backend options identically across `install`, `update`, `check` and `remove`, and the run log and TUI show the real cause and guidance.
+
+**What to do.** Reinstall the item with `{{bin}} install specsfy --force` and verify with `{{bin}} check specsfy`.
+
 ## Limits
 
 Apple messages, `xcode-select` windows and extension approval change between macOS versions and are only confirmed on a real Mac.

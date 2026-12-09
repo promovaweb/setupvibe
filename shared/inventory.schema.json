@@ -369,6 +369,23 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "miseOptions": {
+          "type": "object",
+          "description": "Backend options passed in brackets on mise tool specs (e.g. allow_low_downloads, trust_policy_excludes). String values support {version}.",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
         }
       }
     },

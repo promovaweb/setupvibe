@@ -434,3 +434,28 @@ journal) or ask for it again:
 
 **Exit code.** None: `service status` exits with 0. A wrong code on the screen
 counts in the limit of 5 attempts per address in 15 minutes.
+
+## npm package blocked by mise trust policy (aube)
+
+**Symptom.** Installing an `npm:` item fails with `refusing to add ...` (fewer
+than 1000 weekly downloads), `trust downgrade for ...`
+(`trustPolicy=no-downgrade`) or `aube install failed: ...`, or `mise ls` marks
+an item as `missing` after mixing runs with and without backend options.
+
+**Cause.** mise's `aube` installer requires `allow_low_downloads=true` for
+low-download packages and `trust_policy_excludes=<package>@<version>` when a
+recent release lacks the provenance attestation of earlier releases. The
+`@promovaweb/*` inventory items pass the same backend options across `install`,
+`update`, `check` and `remove`, and the run log, TUI and web panel show the
+actual cause and guidance reported by mise.
+
+**Command.** Reinstall the item through SetupVibe to align the mise folder with
+the inventory options:
+
+```bash
+{{bin}} install specsfy --force
+{{bin}} check specsfy
+```
+
+**Exit code.** 0 when the item passes its check; 10 (`PARTIAL`) when a step
+fails.

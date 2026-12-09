@@ -493,3 +493,24 @@ journal) or ask for it again:
 
 **Exit code.** None: `service status` exits with 0. A wrong code on the screen
 counts in the limit of 5 attempts per address in 15 minutes.
+
+## npm package blocked by mise trust policy (aube)
+
+**Symptom.** Installing an `npm:` item through mise fails with
+`refusing to add ...` (fewer than 1000 weekly downloads),
+`trust downgrade for ...` (`trustPolicy=no-downgrade`) or
+`aube install failed: ...`.
+
+**Cause.** mise's `aube` installer requires backend options
+(`allow_low_downloads=true` and `trust_policy_excludes=<package>@<version>`) for
+packages with few weekly downloads or without recent provenance attestation. The
+run log, TUI and web panel display the real cause and guidance reported by mise
+ahead of the generic footer.
+
+**Command.** Check the run log or preview the generated spec with `--dry-run`:
+
+```bash
+{{bin}} install codex --dry-run
+```
+
+**Exit code.** 0 in `--dry-run`; 10 (`PARTIAL`) when a step fails.

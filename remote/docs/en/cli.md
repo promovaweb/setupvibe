@@ -1986,7 +1986,7 @@ The `other` status means a copy outside the mise folders; the path
 appears next to it. `gui` marks a graphical item skipped on a headless
 machine. `--check` verifies only items already selected.
 
-The `promovaweb` category holds `clickupfy` 1.2.0, `designfy` 0.2.5, `discordfy` 0.1.5, `inboundfy` 1.0.0, `pagespeedfy` 1.0.3, `specsfy` 0.41.4, `astrofy` 0.14.8, `ebookfy` 0.6.0, `mvpfy` 0.7.6, `stacksfy` 0.2.5, each through mise as `npm:@promovaweb/<id>@<version>` with the `node` item as a dependency. `brandfy`, `companify`, `termfy` and `herdrfy` come through `skill install`.
+The `promovaweb` category holds `clickupfy` 1.2.0, `designfy` 0.2.5, `discordfy` 0.1.5, `inboundfy` 1.0.0, `pagespeedfy` 1.0.3, `specsfy` 0.41.4, `astrofy` 0.14.8, `ebookfy` 0.6.0, `mvpfy` 0.7.6, `stacksfy` 0.2.5, each through mise as `npm:@promovaweb/<id>[allow_low_downloads=true,trust_policy_excludes=@promovaweb/<id>@<version>]@<version>` (the same spec with backend options across `install`, `update`, `check` and `remove`, avoiding `missing` in `mise ls`) with the `node` item as a dependency. `brandfy`, `companify`, `termfy` and `herdrfy` come through `skill install`.
 
 #### Examples
 

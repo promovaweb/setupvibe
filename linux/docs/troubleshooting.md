@@ -489,3 +489,25 @@ peça de novo:
 
 **Exit code.** Nenhum: `service status` sai com 0. Um código errado na tela
 conta no limite de 5 tentativas por endereço em 15 minutos.
+
+## Pacote npm barrado pela política do mise (aube)
+
+**Sintoma.** A instalação de um item `npm:` pelo mise falha com
+`refusing to add ...` (menos de 1000 downloads semanais),
+`trust downgrade for ...` (`trustPolicy=no-downgrade`) ou
+`aube install failed: ...`.
+
+**Causa.** O instalador `aube` do mise exige opções de backend
+(`allow_low_downloads=true` e `trust_policy_excludes=<pacote>@<versão>`) para
+pacotes com poucos downloads ou sem atestado de origem recente. O log de
+execução, a TUI e o painel web exibem a causa real e a orientação informadas
+pelo mise antes do rodapé genérico.
+
+**Comando.** Leia o log ou rode o item com `--dry-run` para conferir a
+especificação gerada pelo inventário:
+
+```bash
+{{bin}} install codex --dry-run
+```
+
+**Exit code.** 0 em `--dry-run`; 10 (`PARTIAL`) quando algum passo falha.

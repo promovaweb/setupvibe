@@ -47,6 +47,12 @@ export interface InstallEntry {
    * mise method; names follow ENV_NAME.
    */
   env?: Record<string, string>;
+  /**
+   * Backend options passed inside `[...]` on mise tool specs, such as
+   * `allow_low_downloads` and `trust_policy_excludes` for npm packages
+   * installed via aube (spec 0069). String values support `{version}`.
+   */
+  miseOptions?: Record<string, string | boolean>;
   files?: { url: string; sha256: string }[];
   repo?: string;
   path?: string;
@@ -174,6 +180,22 @@ export function envProblems(entry: InstallEntry): string[] {
   for (const [name, value] of Object.entries(env)) {
     if (!ENV_NAME.test(name)) out.push(`env name ${name} does not match ${ENV_NAME.source}`);
     if (typeof value !== "string") out.push(`env ${name} must be a string`);
+  }
+  return out;
+}
+
+/** Shape of an option name accepted in an install entry's `miseOptions`, as in the JSON Schema. */
+export const MISE_OPTION_NAME = /^[a-z][a-z0-9_]*$/;
+
+/** Problems in an install entry's `miseOptions`: names outside MISE_OPTION_NAME and non-string/boolean values. */
+export function miseOptionsProblems(entry: InstallEntry): string[] {
+  const opts: unknown = entry.miseOptions;
+  if (opts === undefined) return [];
+  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) return ["miseOptions must be an object"];
+  const out: string[] = [];
+  for (const [name, value] of Object.entries(opts)) {
+    if (!MISE_OPTION_NAME.test(name)) out.push(`miseOptions name ${name} does not match ${MISE_OPTION_NAME.source}`);
+    if (typeof value !== "string" && typeof value !== "boolean") out.push(`miseOptions ${name} must be a string or boolean`);
   }
   return out;
 }

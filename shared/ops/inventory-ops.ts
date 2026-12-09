@@ -21,7 +21,7 @@ import { join } from "node:path";
 import type { Inventory, Item, System } from "../inventory.ts";
 import { resolveInstall, withVersion } from "../inventory.ts";
 import type { Cmd, Step } from "../exec/runner.ts";
-import { omarchyMiseEnv, expandHome, miseCmd, usesApt } from "../install/methods.ts";
+import { omarchyMiseEnv, expandHome, miseCmd, miseToolSpec, usesApt } from "../install/methods.ts";
 
 /** One entry of selection.json. */
 export interface SelectedItem {
@@ -129,11 +129,11 @@ export function removePlan(items: Item[], system: System, options: { includeNati
         break;
       case "mise": {
         if (system === "omarchy") {
-          const spec = withVersion(entry.tool ?? item.id, item);
+          const spec = miseToolSpec(entry, item);
           steps.push({ id: item.id, description: `Remove ${spec} from SetupVibe’s mise directory`, commands: [{ argv: ["mise", "uninstall", spec], env: omarchyMiseEnv(home) }] });
           break;
         }
-        const tool = withVersion(entry.tool ?? item.id, item).replace(/@[^@/]+$/, "");
+        const tool = miseToolSpec(entry, item, { includeVersion: false });
         steps.push({ id: item.id, description: `Remove ${tool} from mise`, commands: [{ argv: [miseCmd(home, system), "unuse", "--global", "--yes", tool] }] });
         break;
       }

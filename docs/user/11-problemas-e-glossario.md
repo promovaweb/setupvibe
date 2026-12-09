@@ -84,6 +84,17 @@ setupvibe linux install node
 Se a versão ativa continuar sendo a outra, ajuste o `PATH` ou remova a cópia
 antiga. O `doctor` mostra o caminho da cópia que ganhou a disputa.
 
+## Pacote npm barrado pelo mise (aube)
+
+Quando o instalador `aube` do mise recusa um pacote npm por poucos downloads
+semanais (`refusing to add ...`) ou por queda de evidência de origem
+(`trust downgrade for ...`), o log de execução, a TUI e o painel web mostram a
+causa real e a orientação informadas pelo mise, sem esconder o motivo atrás do
+rodapé genérico. Nos itens `@promovaweb/*` do catálogo, o SetupVibe já envia
+`allow_low_downloads=true` e `trust_policy_excludes` com a versão instalada em
+todas as operações (`install`, `update`, `check` e `remove`), evitando o estado
+`missing` no `mise ls`.
+
 ## Onde ler mais
 
 - `setupvibe linux --skill troubleshooting` imprime a mesma matéria com o detalhe de

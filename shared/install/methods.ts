@@ -266,6 +266,64 @@ export function phpRebuildSteps(item: Item, system: System, version: string, hom
 }
 
 /**
+ * Formats mise backend options as `[key=value,...]` in deterministic key order
+ * (spec 0069). String values interpolate `{version}` with the resolved version;
+ * when the version is unpinned (`latest` or empty, reserved for spec 0061),
+ * `@{version}` is stripped so package-level exclusions such as
+ * `trust_policy_excludes=@scope/pkg` remain valid for aube.
+ */
+export function formatMiseOptions(
+  options: Record<string, string | boolean> | undefined,
+  version?: string,
+): string {
+  if (!options) return "";
+  const keys = Object.keys(options).sort();
+  if (!keys.length) return "";
+  const cleanVersion = version ? version.replace(/^v/, "") : "";
+  const pinned = Boolean(cleanVersion) && cleanVersion !== "latest";
+  const pairs = keys.map((key) => {
+    const raw = options[key]!;
+    if (typeof raw === "boolean") return `${key}=${raw ? "true" : "false"}`;
+    const value = pinned
+      ? raw.replaceAll("{version}", cleanVersion)
+      : raw.replaceAll("@{version}", "").replaceAll("{version}", cleanVersion);
+    return `${key}=${value}`;
+  });
+  return `[${pairs.join(",")}]`;
+}
+
+/**
+ * Canonical mise tool specification for install (`use`/`install`), upgrade,
+ * check (`exec`/`where`) and uninstall (`unuse`/`uninstall`) (spec 0069).
+ *
+ * Extension point for spec 0061 (unpinned mise versions): pass `opts.version`
+ * (e.g. a resolved version or `"latest"`) so `{version}` inside `miseOptions`
+ * stays in sync with the installed version and never causes a suffix mismatch.
+ */
+export function miseToolSpec(
+  entry: Pick<InstallEntry, "tool" | "miseOptions">,
+  item: Pick<Item, "id" | "version">,
+  opts: { version?: string; includeVersion?: boolean } = {},
+): string {
+  const rawTool = entry.tool ?? item.id;
+  const scopeAt = rawTool.indexOf(":@") + 1;
+  const lastAt = rawTool.lastIndexOf("@");
+  const hasEmbeddedVersion = lastAt > 0 && lastAt !== scopeAt && !rawTool.slice(lastAt).includes("/");
+  const baseTool = hasEmbeddedVersion ? rawTool.slice(0, lastAt) : rawTool;
+  const embeddedVersion = hasEmbeddedVersion ? rawTool.slice(lastAt + 1) : undefined;
+  const itemVersion = item.version.replace(/^v/, "");
+  const resolvedVersion = opts.version !== undefined
+    ? opts.version
+    : embeddedVersion !== undefined
+      ? embeddedVersion.replaceAll("{version}", itemVersion)
+      : itemVersion;
+  const optionSuffix = baseTool.includes("[") ? "" : formatMiseOptions(entry.miseOptions, resolvedVersion);
+  const toolWithOptions = `${baseTool}${optionSuffix}`;
+  if (opts.includeVersion === false) return toolWithOptions;
+  return `${toolWithOptions}@${resolvedVersion}`;
+}
+
+/**
  * mise platform name of this machine, such as linux-x64 or macos-arm64. The
  * lockfile lists only this platform: with more, every later `mise use` resolves
  * each tool for all of them, and PHP, compiled from source, has no Windows build.
@@ -354,8 +412,7 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
         commands: [{ argv: ["winget", "install", "--exact", "--id", pkg, "--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"] }],
       }));
     case "mise": {
-      const tool = withVersion(entry.tool ?? id, item);
-      const spec = tool.includes("@v") || /@[\w.]+$/.test(tool.split(":").pop() ?? "") ? tool : `${tool}@${v}`;
+      const spec = miseToolSpec(entry, item);
       // Item-specific post-install steps: php.ini, ansible venv/links (#69),
       // rustscan nested .tar.gz (#70) and agentlytics better-sqlite3 (#71).
       const after: Step[] = [];

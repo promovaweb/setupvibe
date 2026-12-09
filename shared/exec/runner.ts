@@ -241,16 +241,26 @@ export async function execWithRetries(cmd: Cmd, runner: Runner, sleep: (ms: numb
  */
 /**
  * Short text of a failed command for the log and the summary: the last three
- * lines, preceded by the first line that names the real error when it comes
- * earlier. Build tools such as mise end with a generic footer ("Version:",
- * "Run with --verbose"), and the cause, a `configure: error` for example,
- * sits further up.
+ * lines, preceded by the first line that names the real error (and any
+ * accompanying guidance such as `help:` or `trust_policy_excludes`) when it
+ * comes earlier. Build tools such as mise/aube end with a generic footer
+ * ("Investigation guide...", "Version:", "Run with --verbose"), while the real
+ * cause (`refusing to add ...`, `trust downgrade for ...`, `aube install
+ * failed: ...`, `configure: error`) sits further up (spec 0069).
  */
 export function failureOutput(text: string): string {
   const lines = text.replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").map((l) => l.trim()).filter(Boolean);
   const tail = lines.slice(-3);
-  const cause = lines.find((l) => /(configure: error|fatal error|error:|not met|not found)/i.test(l) && !/(Version: |Run with --verbose)/.test(l));
-  return [...(cause && !tail.includes(cause) ? [cause, "…"] : []), ...tail].join(" ");
+  const notFooter = (l: string) => !/(Version: |Run with --verbose)/.test(l);
+  const cause =
+    lines.find((l) => /(refusing to add |trust downgrade for )/i.test(l) && notFooter(l)) ??
+    lines.find((l) => /aube install failed:/i.test(l) && notFooter(l)) ??
+    lines.find((l) => /(configure: error|fatal error|error:|not met|not found)/i.test(l) && notFooter(l));
+  const guidance =
+    lines.find((l) => /^help:\s/i.test(l) && l !== cause && notFooter(l)) ??
+    lines.find((l) => /(trust_policy_excludes|allow_low_downloads)/i.test(l) && l !== cause && notFooter(l));
+  const lead = [cause, guidance].filter((l): l is string => typeof l === "string" && !tail.includes(l));
+  return [...(lead.length ? [...lead, "…"] : []), ...tail].join(" ");
 }
 
 export async function runSteps(steps: Step[], runner: Runner, onStep?: (r: StepResult) => void): Promise<StepResult[]> {
@@ -265,7 +275,7 @@ export async function runSteps(steps: Step[], runner: Runner, onStep?: (r: StepR
       for (const cmd of step.commands) {
         const r = await execWithRetries(cmd, runner);
         if (r.code !== 0 && !cmd.optional) {
-          failure = `${describeCmd(cmd)} exited with ${r.code}: ${failureOutput(r.stderr || r.stdout)}`;
+          failure = `${describeCmd(cmd)} exited with ${r.code}: ${failureOutput([r.stderr, r.stdout].filter(Boolean).join("\n"))}`;
           break;
         }
       }

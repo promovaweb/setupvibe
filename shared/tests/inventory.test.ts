@@ -12,7 +12,7 @@ import schema from "../inventory.schema.json";
 import development from "../../linux/inventory.json";
 import omarchy from "../../omarchy/inventory.json";
 import server from "../../server/inventory.json";
-import { ENV_NAME, envProblems, flagsFor, installKeysFor, profileItems, resolveInstall, type InstallEntry, type Inventory, type Item } from "../inventory";
+import { ENV_NAME, envProblems, flagsFor, installKeysFor, MISE_OPTION_NAME, miseOptionsProblems, profileItems, resolveInstall, type InstallEntry, type Inventory, type Item } from "../inventory";
 
 const inventories: [string, Inventory][] = [
   ["linux", development as Inventory],
@@ -267,5 +267,24 @@ describe("install entry env", () => {
     expect(envProblems({ method: "mise", env: { "A B": "x" } })).toHaveLength(1);
     expect(envProblems({ method: "mise", env: { OK: 1 } } as unknown as InstallEntry)).toEqual(["env OK must be a string"]);
     expect(envProblems({ method: "mise", env: ["A=1"] } as unknown as InstallEntry)).toEqual(["env must be an object"]);
+  });
+});
+
+describe("install entry miseOptions", () => {
+  // SPECSFY: SPEC-0069 AC-003 US-001 FR-001 NFR-001
+  test("the schema and the code accept the same option names", () => {
+    expect(schema.$defs.install.properties.miseOptions.propertyNames.pattern).toBe(MISE_OPTION_NAME.source);
+    expect(schema.$defs.install.properties.miseOptions.additionalProperties).toEqual({
+      oneOf: [{ type: "string" }, { type: "boolean" }],
+    });
+  });
+
+  // SPECSFY: SPEC-0069 AC-003 US-001 FR-001 NFR-001
+  test("every inventory entry has well-formed miseOptions", () => {
+    for (const [name, inv] of inventories) {
+      for (const item of inv.items) {
+        for (const [key, entry] of Object.entries(item.install)) expect(miseOptionsProblems(entry!), `${name} ${item.id}.${key}`).toEqual([]);
+      }
+    }
   });
 });

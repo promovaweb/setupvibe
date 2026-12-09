@@ -29,7 +29,12 @@ export function bumpTool(item: Item): string | undefined {
   if (item.versionPolicy !== "exact") return undefined;
   const entry = item.install.all ?? item.install.unix ?? item.install.linux;
   if (!entry || entry.method !== "mise" || !entry.tool) return undefined;
-  const tool = entry.tool.replace(/@v?\{version\}$/, "");
+  const scopeAt = entry.tool.indexOf(":@") + 1;
+  const lastAt = entry.tool.lastIndexOf("@");
+  const withoutVersion = lastAt > 0 && lastAt !== scopeAt && !entry.tool.slice(lastAt).includes("/")
+    ? entry.tool.slice(0, lastAt)
+    : entry.tool;
+  const tool = withoutVersion.replace(/\[[^\]]*\]$/, "");
   if (tool.includes("git+")) return undefined;
   const series = SERIES[item.id];
   return series ? `${tool}@${series}` : tool;

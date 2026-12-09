@@ -1,4 +1,5 @@
-import type { Inventory, Item } from "../inventory.ts";
+import type { InstallEntry, Inventory, Item } from "../inventory.ts";
+import { miseToolSpec } from "../install/methods.ts";
 
 export interface CatalogSkill {
   id: string;
@@ -71,10 +72,17 @@ export function withEcosystemInventory(inventory: Inventory): Inventory {
   if (!["remote", "linux", "macos", "windows", "omarchy"].includes(inventory.edition)) return inventory;
   const target = inventory.edition;
   const items = toolCatalog.filter(t => !inventory.items.some(i => i.id === t.id)).map((tool): Item => {
-    const spec = `npm:${tool.package}@${tool.version}`;
-    const entry = { method: "mise", tool: spec } as const;
+    const entry: InstallEntry = {
+      method: "mise",
+      tool: `npm:${tool.package}@${tool.version}`,
+      miseOptions: {
+        allow_low_downloads: true,
+        trust_policy_excludes: `${tool.package}@{version}`,
+      },
+    };
+    const spec = miseToolSpec(entry, { id: tool.id, version: tool.version });
     const command = target === "omarchy"
-      ? `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" MISE_AUTO_INSTALL=false MISE_LOCKFILE=false mise exec ${spec} -- ${tool.id} --version`
+      ? `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" MISE_AUTO_INSTALL=false MISE_LOCKFILE=false mise exec '${spec}' -- ${tool.id} --version`
       : `${tool.id} --version`;
     return {
       id: tool.id, name: tool.id, category: "promovaweb", default: false,

@@ -70,8 +70,9 @@
 | 63 | 0064-service-path-selection-sync | Complete | — |
 | 64 | 0067-kit-detail-content | Complete | — |
 | 65 | 0068-semver-self-updater | Complete | — |
-| 66 | 0065-lmde-debian-detection | Draft | — |
-| 67 | 0066-optional-dotnet-sdk | Draft | — |
+| 66 | 0069-mise-npm-trust-options | Complete | — |
+| 67 | 0065-lmde-debian-detection | Draft | — |
+| 68 | 0066-optional-dotnet-sdk | Draft | — |
 
 ## Marcos
 

@@ -4,6 +4,17 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.82] - 2026-12-09
+
+### Corrigido
+
+Instalação do kit Promovaweb pelo `mise` com as opções de confiança do backend npm e a causa real das falhas do `mise`/`aube` no log, na web e na TUI ([#76](https://github.com/promovaweb/setupvibe/issues/76), spec 0069).
+
+- **Opções do backend npm do mise ([#76](https://github.com/promovaweb/setupvibe/issues/76), spec 0069):** `InstallEntry` ganhou `miseOptions` em `shared/inventory.ts` e `shared/inventory.schema.json`, com a validação `miseOptionsProblems`. Os 10 itens `@promovaweb/*` do catálogo (`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`, `astrofy`, `ebookfy`, `mvpfy` e `stacksfy`) declaram `allow_low_downloads: true` e `trust_policy_excludes: "@promovaweb/<id>@{version}"`, o que libera pacotes abaixo de 1000 downloads semanais e versões publicadas sem atestado de proveniência.
+- **Mesma especificação em install, check, upgrade e remoção:** `miseToolSpec` (`shared/install/methods.ts`) monta a especificação com opções para `mise use` e `mise install` no install e no upgrade, `mise exec` e `mise where` no check do Omarchy e `mise unuse` / `mise uninstall` na remoção, com o ponto de extensão para a versão resolvida da spec 0061. Antes, a operação sem as opções marcava o item como `missing` no `mise ls`. O `bumpTool` de `scripts/inventory-bump.ts` passou a devolver `npm:@promovaweb/<id>` sem o bloco de opções nem o sufixo de versão.
+- **Causa real das falhas do `mise`/`aube`:** `failureOutput` e `runSteps` (`shared/exec/runner.ts`) leem `stderr` e `stdout` juntos e priorizam `refusing to add ...`, `trust downgrade for ...` e `aube install failed: ...`, com a orientação de `help:` ou de `trust_policy_excludes`, antes do rodapé genérico. A mensagem chega igual ao CLI, ao log, à TUI e ao painel web, sem `MISE_VERBOSE=1`.
+- **Validação:** 9 testes TDD em `shared/tests/mise-npm-trust.test.ts` com as saídas reais da issue, `bun run validate` com 1655 testes passando, `bun run docs:coverage` em 100% nas sete edições e nos dois idiomas, e prova real com `mise 2026.11.6` em diretório isolado instalando, listando sem `missing`, consultando com `mise where` e removendo `specsfy@0.41.4` e `inboundfy@1.0.0`. Os manuais das edições Remote, macOS, Omarchy e Linux, em português e inglês, e `docs/user/` descrevem as opções e o diagnóstico.
+
 ## [v2.0.0-dev.81] - 2026-12-09
 
 ### Adicionado

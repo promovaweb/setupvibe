@@ -175,7 +175,7 @@ test("catalog resolves Node, mise pins, exact versions and update selection", ()
   const selected = selectItems({ inventory, system: "debian", ids: ["clickupfy"], headless: true });
   expect(selected.items.map(i => i.id)).toEqual(["node", "clickupfy"]);
   const steps = itemSteps(item, "debian", { arch: "arm64", inventory, home: "/home/dev" });
-  expect(steps[0]!.commands[0]!.argv).toContain("npm:@promovaweb/clickupfy@1.2.0");
+  expect(steps[0]!.commands[0]!.argv).toContain("npm:@promovaweb/clickupfy[allow_low_downloads=true,trust_policy_excludes=@promovaweb/clickupfy@1.2.0]@1.2.0");
   expect(verifyOutputMatches(item, "clickupfy v1.2.0")).toBe(true);
   expect(verifyOutputMatches(item, "clickupfy 1.2.01")).toBe(false);
   expect(verifyOutputMatches(item, "clickupfy 1.2.0-beta")).toBe(false);

@@ -304,10 +304,16 @@ setupvibe remote check clickupfy
 ```
 
 Na Remote, no macOS e no Omarchy, o CLI entra pelo mise com a versão fixada e
-depende do item `node`. No Windows, entram só os CLIs com versão para Windows
-(`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy` e
-`specsfy`), pelo npm da sessão. Os outros aparecem como `unsupported`, com a
-indicação de usar a Remote numa distro Debian.
+depende do item `node`. Para que o instalador `aube` do mise não bloqueie
+pacotes com poucos downloads semanais nem versões recentes sem atestado de
+origem, os itens `@promovaweb/*` declaram as opções do backend
+`allow_low_downloads=true` e `trust_policy_excludes=@promovaweb/<id>@<versão>`
+na mesma especificação usada no `install`, no `update`, no `check` e no
+`remove`, evitando que `mise ls` marque o item como `missing`. No Windows,
+entram só os CLIs com versão para Windows (`clickupfy`, `designfy`,
+`discordfy`, `inboundfy`, `pagespeedfy` e `specsfy`), pelo npm da sessão. Os
+outros aparecem como `unsupported`, com a indicação de usar a Remote numa distro
+Debian.
 
 ## Flags que mudam o comportamento por máquina
 

@@ -242,3 +242,11 @@ do serviço (as sessões terminam, a entrada destrava, o resto fica):
 {{bin}} service status --json | jq -r .data.setupCode
 {{bin}} service reset-pin
 ```
+
+## Pacote npm barrado pelo mise (aube)
+
+**Sintoma.** `refusing to add ...`, `trust downgrade for ...`, `aube install failed: ...` ou item `missing` no `mise ls`. **Causa.** O `aube` exige `allow_low_downloads=true` e `trust_policy_excludes=<pacote>@<versão>`; os itens `@promovaweb/*` já enviam essas opções em `install`, `update`, `check` e `remove`, e o log, a TUI e a web exibem causa e orientação. **Comando.** Reinstale pelo SetupVibe:
+
+```bash
+{{bin}} install specsfy --force && {{bin}} check specsfy
+```

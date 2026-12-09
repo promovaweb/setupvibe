@@ -628,7 +628,7 @@ O status `other` indica uma cópia fora das pastas do mise; o
 caminho aparece ao lado. `gui` marca item gráfico pulado em máquina sem
 interface. `--check` verifica só itens já selecionados.
 
-A categoria `promovaweb` traz `clickupfy` 1.2.0, `designfy` 0.2.5, `discordfy` 0.1.5, `inboundfy` 1.0.0, `pagespeedfy` 1.0.3, `specsfy` 0.41.4, `astrofy` 0.14.8, `ebookfy` 0.6.0, `mvpfy` 0.7.6, `stacksfy` 0.2.5, cada um pelo mise como `npm:@promovaweb/<id>@<versão>` e com o item `node` como dependência. `brandfy`, `companify`, `termfy` e `herdrfy` saem pelo `skill install`.
+A categoria `promovaweb` traz `clickupfy` 1.2.0, `designfy` 0.2.5, `discordfy` 0.1.5, `inboundfy` 1.0.0, `pagespeedfy` 1.0.3, `specsfy` 0.41.4, `astrofy` 0.14.8, `ebookfy` 0.6.0, `mvpfy` 0.7.6, `stacksfy` 0.2.5, cada um pelo mise como `npm:@promovaweb/<id>[allow_low_downloads=true,trust_policy_excludes=@promovaweb/<id>@<versão>]@<versão>` (mesma especificação com opções em `install`, `update`, `check` e `remove`, evitando o estado `missing` no `mise ls`) e com o item `node` como dependência. `brandfy`, `companify`, `termfy` e `herdrfy` saem pelo `skill install`.
 
 #### Exemplos
 

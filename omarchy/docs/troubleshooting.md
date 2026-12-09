@@ -429,3 +429,28 @@ peça de novo:
 
 **Exit code.** Nenhum: `service status` sai com 0. Um código errado na tela
 conta no limite de 5 tentativas por endereço em 15 minutos.
+
+## Pacote npm barrado pela política do mise (aube)
+
+**Sintoma.** A instalação de um item `npm:` falha com `refusing to add ...`
+(menos de 1000 downloads semanais), `trust downgrade for ...`
+(`trustPolicy=no-downgrade`) ou `aube install failed: ...`, ou `mise ls` marca
+um item como `missing` depois de misturar execuções com e sem opções.
+
+**Causa.** O instalador `aube` do mise exige `allow_low_downloads=true` para
+pacotes com poucos downloads e `trust_policy_excludes=<pacote>@<versão>` quando
+uma versão recente não traz o atestado de origem de versões antigas. Os itens
+`@promovaweb/*` do inventário já enviam essas opções de forma idêntica no
+`install`, no `update`, no `check` e no `remove`, e o log, a TUI e o painel web
+mostram a causa real e a orientação informadas pelo mise.
+
+**Comando.** Reinstale o item pelo SetupVibe para alinhar o diretório do mise
+com as opções do inventário:
+
+```bash
+{{bin}} install specsfy --force
+{{bin}} check specsfy
+```
+
+**Exit code.** 0 quando o item passa na conferência; 10 (`PARTIAL`) quando
+algum passo falha.
