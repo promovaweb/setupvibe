@@ -1,8 +1,8 @@
 # Common problems on Remote
 
-Each section brings the symptom, the likely cause and the command that fixes
-it. `doctor` shows the same diagnosis in text and in `--json`, and the last run
-log is in `~/.setupvibe/logs/`.
+Each section brings the symptom, the likely cause and the command that fixes it.
+`doctor` shows the same diagnosis in text and in `--json`, and the last run log
+is in `~/.setupvibe/logs/`.
 
 | Symptom | Section |
 | --- | --- |
@@ -12,6 +12,7 @@ log is in `~/.setupvibe/logs/`.
 | Tailscale pending, no QR or no network | [Tailscale](#tailscale) |
 | `doctor` reports a base tool | [Incomplete Remote base](#incomplete-remote-base) |
 | APT held by another run | [APT busy](#apt-busy) |
+| `conflicting APT sources (Signed-By)` | [Conflicting APT sources](#conflicting-apt-sources) |
 | Little disk space | [Disk](#disk) |
 | Network, clock or locale out of the expected range | [Network, clock and locale](#network-clock-and-locale) |
 | Tailscale pending inside the WSL or QEMU Debian | [Guest without systemd](#guest-without-systemd) |
@@ -20,15 +21,13 @@ log is in `~/.setupvibe/logs/`.
 | The TUI does not open | [No terminal](#no-terminal) |
 | Command without an edition | [Missing edition](#missing-edition) |
 | Shell changes do not appear | [PATH and shell block](#path-and-shell-block) |
+| Setup code or PIN refused on the service | [Service access](#service-access) |
 
 ## Root without a working account
 
-**Symptom.** `init` returns `ROOT` (12).
-
-**Cause.** You are root and did not name the account that will work.
-
-**Command.** Pass `--user` with a regular login. The account may exist or be
-created by the command.
+**Symptom.** `init` returns `ROOT` (12). **Cause.** You are root and did not
+name the account that will work. **Command.** Pass `--user` with a regular
+login. The account may exist or be created by the command.
 
 ```bash
 {{bin}} init --user dev --ssh-key ./dev.pub --dry-run
@@ -37,14 +36,11 @@ created by the command.
 ## Password and sudo
 
 **Symptom.** `init` asks for a password, or returns `SUDO_PASSWORD` (13) in a
-run without a terminal.
-
-**Cause.** A new account with authenticated sudo needs a password; `--nopasswd`
-only applies to a new key-only account. An existing account keeps the policy it
-already had.
-
-**Command.** On a terminal, the command asks for the password without echo. In
-automation, send one stdin line. Check sudo in a new session.
+run without a terminal. **Cause.** A new account with authenticated sudo needs a
+password; `--nopasswd` only applies to a new key-only account. An existing
+account keeps the policy it already had. **Command.** On a terminal, the
+password is asked without echo. In automation, send one stdin line and check
+sudo in a new session.
 
 ```bash
 {{bin}} init --user dev --ssh-key ./dev.pub --password-stdin
@@ -54,15 +50,11 @@ automation, send one stdin line. Check sudo in a new session.
 ## SSH access
 
 **Symptom.** The current session works and the second connection as the working
-user does not get in.
-
-**Cause.** The key was not installed, the login shell is not valid or the SSH
-service is not listening. `init` preserves `sshd_config` and only starts a
-server it installed itself.
-
-**Command.** Open the second session before closing the first, check the
-service and test the configuration file. To authorize the key on another
-server, use the shortcut.
+user does not get in. **Cause.** The key was not installed, the login shell is
+not valid or the SSH service is not listening. `init` preserves `sshd_config`
+and only starts a server it installed itself. **Command.** Open the second
+session before closing the first, check the service and test the configuration
+file. On another server, use the shortcut.
 
 ```bash
 {{bin}} ssh copy-id dev@203.0.113.10 --port 2222
@@ -72,13 +64,13 @@ sudo sshd -t
 ## Tailscale
 
 **Symptom.** `doctor` shows `daemon-pending`, `login-pending` or
-`approval-pending`.
-
-**Cause.** The daemon did not start, the device is not authorized yet or the
-tailnet requires administrative approval. These are different states.
-
-**Command.** Check the state, run the network check and open the login in a
-session with a terminal. The QR appears only on the connected terminal.
+`approval-pending`. **Cause.** The daemon did not start, the device is not
+authorized yet or the tailnet requires administrative approval. These are
+different states. **Command.** Check the state, run the network check and open
+the login in a session with a terminal; the QR appears only on the connected
+terminal. With systemd, the superuser starts the daemon with
+`sudo systemctl enable --now tailscaled`; on WSL or QEMU without systemd, start
+`tailscaled` through the environment supervisor and repeat `init`.
 
 ```bash
 {{bin}} tailscale status
@@ -86,22 +78,13 @@ session with a terminal. The QR appears only on the connected terminal.
 {{bin}} tailscale login
 ```
 
-If the service is stopped on a machine with systemd, the superuser starts the
-daemon: `sudo systemctl enable --now tailscaled`. On WSL or QEMU without
-systemd, start `tailscaled` through the environment supervisor and repeat
-`init`.
-
 ## Incomplete Remote base
 
 **Symptom.** `doctor` returns `remote-base` with `fail` and lists Git, Zsh,
-mise, Starship or Tailscale.
-
-**Cause.** The base was installed on another PATH or a tool was removed after
-`init`. `doctor` looks on the PATH of an SSH session without a login shell,
-including `~/.local/bin` and the mise shims.
-
-**Command.** Run `init` again as root or as the user. It preserves what is
-already installed.
+mise, Starship or Tailscale. **Cause.** The base was installed on another PATH
+or a tool was removed after `init`; `doctor` looks on the PATH of an SSH session
+without a login shell, including `~/.local/bin` and the mise shims. **Command.**
+Run `init` again as root or as the user; it preserves what is already installed.
 
 ```bash
 {{bin}} doctor --fix
@@ -110,25 +93,41 @@ already installed.
 
 ## APT busy
 
-**Symptom.** `init` or `install` fails to obtain the APT lock.
-
-**Cause.** An automatic update or another run is using APT.
-
-**Command.** Wait for the run to finish and repeat. `init` already waits for the
-APT lock for a limited time; do not remove the lock by force.
+**Symptom.** `init` or `install` fails to obtain the APT lock. **Cause.** An
+automatic update or another run is using APT. **Command.** Wait for the run to
+finish and repeat. `init` already waits for the APT lock for a limited time; do
+not remove the lock by force.
 
 ```bash
 sudo systemctl status unattended-upgrades
 {{bin}} init --user dev --ssh-key ./dev.pub
 ```
 
+## Conflicting APT sources
+
+**Symptom.** `doctor` fails with
+`conflicting APT sources (Signed-By): /etc/apt/sources.list.d/setupvibe-docker.list vs /etc/apt/sources.list.d/docker.list`.
+**Cause.** The same repository is active in two files with different keys: a
+`setupvibe-*.list` written by an earlier version and the file you keep. APT
+rejects the signature when both entries point at the same URL and the same
+suite. **Command.** `doctor --fix` removes only the SetupVibe file and runs
+`apt-get update`; your file stays in place. The current install reuses an active
+source that already covers the URL and the suite, without writing a new copy.
+
+```bash
+{{bin}} doctor --fix --dry-run
+{{bin}} doctor --fix
+apt-cache policy docker-ce   # check the source that stays active
+```
+
+**Exit code.** 3 (`CONFIG`) in `doctor` while the conflict exists; 0 after the
+repair, when there is no other `fail` finding.
+
 ## Disk
 
-**Symptom.** `DISK_SPACE` (14).
-
-**Cause.** Less free space than the plan needs for runtimes, caches and tools.
-
-**Command.** Free space, clean the old cache and run again.
+**Symptom.** `DISK_SPACE` (14). **Cause.** Less free space than the plan needs
+for runtimes, caches and tools. **Command.** Free space, clean the old cache and
+run again.
 
 ```bash
 df -h "$HOME"
@@ -139,11 +138,8 @@ du -sh ~/.cache ~/.setupvibe/tmp 2>/dev/null
 ## Network, clock and locale
 
 **Symptom.** `NETWORK_OR_API` (5) or a warning that the locale is not UTF-8.
-
 **Cause.** Proxy, CA, DNS, clock or locale out of the expected range.
-
-**Command.** Point the proxy and the CA, check the time and generate the
-locale.
+**Command.** Point the proxy and the CA, check the time and generate the locale.
 
 ```bash
 date -u
@@ -154,31 +150,24 @@ curl -I https://github.com
 
 ## Guest without systemd
 
-**Symptom.** `doctor` says the client did not obtain the daemon state in the
-WSL or QEMU Debian.
-
-**Cause.** The guest does not use systemd as PID 1, so the `tailscaled` service
-does not start by itself.
-
-**Command.** Start the daemon through the environment supervisor and repeat
-`init`. The `NeedsLogin` state means the client already talks to the daemon.
+**Symptom.** `doctor` says the client did not obtain the daemon state in the WSL
+or QEMU Debian. **Cause.** The guest does not use systemd as PID 1, so the
+`tailscaled` service does not start by itself. **Command.** Start the daemon
+through the environment supervisor and repeat `init`; the `NeedsLogin` state
+means the client already talks to the daemon. On WSL, confirm systemd inside the
+distribution and the WSL version on the host.
 
 ```bash
 {{bin}} tailscale status
 {{bin}} init --user dev --ssh-key ./dev.pub
 ```
 
-On WSL, confirm systemd inside the distribution and the WSL version on the host
-before blaming SetupVibe.
-
 ## Invalid preferences
 
-**Symptom.** `CONFIG` (3) when reading a preference or a state file.
-
-**Cause.** `settings.json` with an unknown key, an unreadable file or a schema
-version newer than the binary.
-
-**Command.** Read the given path, check the schema and fix it through the CLI.
+**Symptom.** `CONFIG` (3) when reading a preference or a state file. **Cause.**
+`settings.json` with an unknown key, an unreadable file or a schema version
+newer than the binary. **Command.** Read the given path, check the schema and
+fix it through the CLI.
 
 ```bash
 {{bin}} config path
@@ -188,12 +177,10 @@ version newer than the binary.
 
 ## Partial failure
 
-**Symptom.** `PARTIAL` (10) in `init`, `auto` or an `install`.
-
-**Cause.** One step failed and the previous ones stayed applied.
-
-**Command.** Read the run log, fix the cause and repeat. `init` is idempotent:
-what is already installed is skipped.
+**Symptom.** `PARTIAL` (10) in `init`, `auto` or an `install`. **Cause.** One
+step failed and the previous ones stayed applied. **Command.** Read the run log,
+fix the cause and repeat; `init` is idempotent and skips what is already
+installed.
 
 ```bash
 {{bin}} doctor --json
@@ -203,13 +190,9 @@ ls -t ~/.setupvibe/logs | head
 
 ## No terminal
 
-**Symptom.** `NO_TTY` (8) when opening the TUI.
-
-**Cause.** stdin or stdout is not a terminal, as in a pipe or a provisioning
-task.
-
-**Command.** Open an SSH session with an interactive terminal for the TUI, or
-use the CLI with `--json`.
+**Symptom.** `NO_TTY` (8) when opening the TUI. **Cause.** stdin or stdout is
+not a terminal, as in a pipe or a provisioning task. **Command.** Open an SSH
+session with an interactive terminal for the TUI, or use the CLI with `--json`.
 
 ```bash
 ssh -t dev@203.0.113.10 'setupvibe remote tui'
@@ -218,12 +201,9 @@ ssh -t dev@203.0.113.10 'setupvibe remote tui'
 
 ## Missing edition
 
-**Symptom.** `EDITION_REQUIRED` (15).
-
-**Cause.** The command did not carry the edition prefix and the user has no
-saved edition.
-
-**Command.** Pass `remote` in the command or save the choice.
+**Symptom.** `EDITION_REQUIRED` (15). **Cause.** The command did not carry the
+edition prefix and the user has no saved edition. **Command.** Pass `remote` in
+the command or save the choice.
 
 ```bash
 setupvibe edition set remote
@@ -233,25 +213,30 @@ setupvibe edition set remote
 ## PATH and shell block
 
 **Symptom.** A newly installed tool does not appear in an SSH session without a
-login shell.
-
-**Cause.** The shell block was not applied, or the PATH was written to a file
-the session does not read.
-
-**Command.** Reapply the block and open a new session.
+login shell; inside the systemd unit, the message is
+`! ~/.local/bin is not in the service unit's PATH`. **Cause.** The shell block
+was not applied, or the PATH was written to a file the session does not read.
+Inside the service, the PATH comes from the unit's `Environment=PATH=`, and a
+unit written by an earlier version has neither `~/.local/bin` nor the mise
+shims. **Command.** Reapply the block and open a new session; inside the
+service, rewrite the unit so the new PATH applies.
 
 ```bash
 {{bin}} shell apply
 exec $SHELL -l
 {{bin}} check
+{{bin}} service install --yes
+{{bin}} service status
 ```
 
 ## Service access
 
-**Symptom.** The service asks for a setup code (API: 409 `setup_required`) or the sign-in fails and reaches HTTP 429 (5 failures in 15 min).
-
-**Command.** Without an account, the code is on the terminal; with one, reset the PIN
-as the service user (sessions end, the entry unlocks, the rest stays):
+**Symptom.** The service asks for a setup code (API: 409 `setup_required`), or
+the sign-in fails and reaches HTTP 429 (5 failures in 15 min) and HTTP 423
+`login_locked` (20 wrong PINs in one hour). **Cause.** The service starts
+without an account, and the entry locks after repeated attempts. **Command.**
+Without an account, the code is on the terminal; with one, reset the PIN as the
+service user (sessions end, the entry unlocks, the rest stays):
 
 ```bash
 {{bin}} service status --json | jq -r .data.setupCode

@@ -367,11 +367,14 @@ escolha. Na TUI, use `E` para abrir o menu de edições. Omarchy exige Omarchy e
 
 **Sintoma.** `! ~/.local/bin is not in this shell's PATH yet`, ou
 `! the SetupVibe shell block is missing`. Um comando instalado não é
-encontrado.
+encontrado. Dentro da unit do systemd, a mensagem é
+`! ~/.local/bin is not in the service unit's PATH`.
 
 **Causa.** O bloco do shell é gravado entre `# >>> setupvibe >>>` e
 `# <<< setupvibe <<<` e só passa a valer num shell novo. O `doctor --fix`
-converte os arquivos do SetupVibe 1 e recria o bloco e a pasta.
+converte os arquivos do SetupVibe 1 e recria o bloco e a pasta. Dentro do
+serviço, o PATH vem do `Environment=PATH=` da unit, e uma unit gravada por
+versão anterior não tem `~/.local/bin` nem os shims do mise.
 
 **Comando.** Aplique o bloco e abra um shell novo:
 
@@ -379,6 +382,13 @@ converte os arquivos do SetupVibe 1 e recria o bloco e a pasta.
 {{bin}} doctor --fix
 {{bin}} shell apply
 exec $SHELL -l
+```
+
+Dentro do serviço, regrave a unit para o PATH novo valer:
+
+```bash
+{{bin}} service install --yes
+{{bin}} service status
 ```
 
 **Exit code.** 0 quando o bloco é reaplicado; 10 (`PARTIAL`) quando algum passo

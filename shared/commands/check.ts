@@ -14,9 +14,10 @@ import type { Inventory } from "../inventory.ts";
 import { profileItems } from "../inventory.ts";
 import { realRunner } from "../exec/runner.ts";
 import { detectSystem } from "../system/detect.ts";
-import { readState } from "../state/store.ts";
+import { readState, writeState } from "../state/store.ts";
 import { installable } from "../auto/selection.ts";
 import { checkItems } from "../auto/check.ts";
+import { reconcileSelectionStatus, type SelectedItem } from "../ops/inventory-ops.ts";
 
 export const checkCommand: Command = {
   name: "check",
@@ -29,12 +30,16 @@ export const checkCommand: Command = {
     const detected = detectSystem(inventory.systems);
     if (!detected.system || detected.unsupportedReason) return { code: ExitCode.UNSUPPORTED_SYSTEM, data: { system: detected }, text: `✗ ${detected.unsupportedReason}` };
     const system = detected.system;
-    const selection = readState<{ items?: { id: string }[] }>("selection.json", {});
+    const selection = readState<{ profile?: string | null; items?: SelectedItem[] }>("selection.json", {});
     const ids = ctx.args.length ? ctx.args : selection.items?.map((i) => i.id) ?? profileItems(inventory, "essencial");
     const unknown = ids.filter((id) => !inventory.items.some((i) => i.id === id));
     if (unknown.length) return { code: ExitCode.USAGE, data: { unknown }, text: `✗ Unknown items: ${unknown.join(", ")}` };
     const items = inventory.items.filter((i) => ids.includes(i.id) && installable(i, system) && !i.securityModule && !i.initOnly);
     const results = await checkItems(items, realRunner());
+    if (selection.items?.length) {
+      const reconciled = reconcileSelectionStatus(selection.items, results);
+      if (reconciled.changed) writeState("selection.json", { ...selection, items: reconciled.items });
+    }
     const failed = results.filter((r) => r.status === "fail");
     return {
       code: failed.length ? ExitCode.PARTIAL : ExitCode.SUCCESS,

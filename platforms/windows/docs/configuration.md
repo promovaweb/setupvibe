@@ -14,7 +14,7 @@ efetivos.
 | `master.key` | 32 bytes em hexadecimal, criados na primeira gravação do cofre | `credentials set` e `credentials rotate-key` |
 | `edition.json` | edição salva para o usuário atual | `edition set` e o menu de edições da TUI |
 | `config.json` | edição, sistema, usuário, registro do `init`, `nativeHost`, canal e `migratedFromV1` | `init`, `auto`, `install`, `doctor --fix`, `migrate` |
-| `selection.json` | itens escolhidos, com `adopted` para o que já existia | `init`, `auto`, `install`, `doctor --fix` |
+| `selection.json` | itens escolhidos, com `adopted` para o que já existia | `init`, `auto`, `install`, `check` e `doctor --fix` |
 | `run.lock` | PID da execução que está reparando o kit | `init`, `auto`, `install`, `doctor --fix` |
 | `logs/` | um arquivo por execução, com segredos mascarados | todo command que executa um plano |
 | `backups/` | cópias dos arquivos anteriores a uma mudança | `migrate` |

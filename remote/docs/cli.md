@@ -2351,7 +2351,9 @@ versão esperada. `data` traz `system` e `results`, e cada resultado traz `id`,
 
 #### Efeitos persistentes
 
-Nenhum. Só executa os comandos de verificação.
+Nenhum, além do status em `selection.json`: o item verificado que volta a
+passar muda de `fail` para `ok`, e o resto do arquivo fica como está. Fora
+isso, só executa os comandos de verificação.
 
 #### Permissões
 
@@ -4256,7 +4258,7 @@ Com `--dry-run`, o conteúdo de `/etc/systemd/system/setupvibe.service` e os pas
 
 #### Efeitos persistentes
 
-Grava `/etc/systemd/system/setupvibe.service` com modo 0644 (por arquivo temporário e `mv`, sem unit pela metade): `User=` é o usuário que rodou o comando, `ExecStart=` é o caminho absoluto do binário seguido de `<edição> service run`, `Restart=always`, `RestartSec=5` e `WantedBy=multi-user.target`. Roda `systemctl daemon-reload` e `systemctl enable --now setupvibe.service`. A unit não carrega segredo.
+Grava `/etc/systemd/system/setupvibe.service` com modo 0644 (por arquivo temporário e `mv`, sem unit pela metade): `User=` é o usuário que rodou o comando, `Environment=PATH=` traz, sem repetição, `~/.local/bin`, `~/.local/share/mise/shims` e os diretórios do sistema, de `/usr/local/sbin` a `/bin`, `ExecStart=` é o caminho absoluto do binário seguido de `<edição> service run`, `Restart=always`, `RestartSec=5` e `WantedBy=multi-user.target`. Roda `systemctl daemon-reload` e `systemctl enable --now setupvibe.service`. A unit não carrega segredo.
 
 #### Permissões
 
@@ -7575,7 +7577,11 @@ O resultado distingue runtime, estado dos itens, daemon parado, pareamento pende
 
 #### Efeitos persistentes
 
-A consulta lê o estado. Com `--fix`, o comando ajusta permissões e reaplica os componentes que consegue corrigir.
+A consulta recheca os itens marcados como `fail` e grava `ok` em
+`selection.json` quando o item volta a passar. Com `--fix`, o comando ajusta
+permissões e reaplica os componentes que consegue corrigir. Quando o mesmo
+repositório aparece num `setupvibe-*.list` e num arquivo seu com chaves
+diferentes, remove só o arquivo do SetupVibe e roda `apt-get update`.
 
 #### Permissões
 

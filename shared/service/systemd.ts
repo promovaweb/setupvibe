@@ -32,12 +32,30 @@ export function hasSystemd(runtimeDir = SYSTEMD_RUNTIME_DIR): boolean {
 export interface UnitOptions {
   /** Account that runs the service. */
   user: string;
+  /** Home directory of the service account; defaults to /root for root or /home/<user>. */
+  home?: string;
   /** Full command line: absolute binary followed by `<edition> service run`. */
   execStart: string;
 }
 
-/** Text of setupvibe.service. It never carries a secret or an environment value. */
+/** Deduplicated PATH for the systemd unit: ~/.local/bin, mise shims and system directories (spec 0064, #74). */
+export function servicePath(home: string): string {
+  const entries = [
+    join(home, ".local", "bin"),
+    join(home, ".local", "share", "mise", "shims"),
+    "/usr/local/sbin",
+    "/usr/local/bin",
+    "/usr/sbin",
+    "/usr/bin",
+    "/sbin",
+    "/bin",
+  ];
+  return [...new Set(entries.filter(Boolean))].join(":");
+}
+
+/** Text of setupvibe.service. It never carries a secret; it sets PATH for ~/.local/bin and mise shims. */
 export function renderUnit(options: UnitOptions): string {
+  const home = options.home ?? (options.user === "root" ? "/root" : join("/home", options.user));
   return [
     "# Written by setupvibe service install. Remove it with setupvibe service uninstall.",
     "[Unit]",
@@ -48,6 +66,7 @@ export function renderUnit(options: UnitOptions): string {
     "[Service]",
     "Type=simple",
     `User=${options.user}`,
+    `Environment=PATH=${servicePath(home)}`,
     `ExecStart=${options.execStart}`,
     "Restart=always",
     "RestartSec=5",
@@ -63,6 +82,7 @@ export function renderUnit(options: UnitOptions): string {
 export interface InstallPlanOptions {
   edition: EditionId;
   user: string;
+  home?: string;
   execStart: string;
   unitDir?: string;
 }
@@ -76,7 +96,7 @@ export function unitPath(unitDir = UNIT_DIR): string {
 export function planInstall(options: InstallPlanOptions): { unit: { path: string; content: string }; steps: Step[] } {
   const unitDir = options.unitDir ?? UNIT_DIR;
   const target = unitPath(unitDir);
-  const content = renderUnit({ user: options.user, execStart: options.execStart });
+  const content = renderUnit({ user: options.user, home: options.home, execStart: options.execStart });
   const sudo = options.edition !== "server";
   let staged: string | undefined;
   const stagedFile = () => (staged ??= join(mkdtempSync(join(tmpdir(), "setupvibe-unit-")), UNIT_NAME));

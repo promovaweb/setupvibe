@@ -12,7 +12,7 @@ with 0700, and the data files are written with 0600. All editions share the data
 | `master.key` | 32 bytes in hexadecimal, created on the first vault write | `credentials set` and `credentials rotate-key` |
 | `edition.json` | edition saved for this user | `setupvibe edition set`, TUI edition menu |
 | `config.json` | user, detected system, `init` record, Git identity, release channel, `network` and `migratedFromV1` | `init`, `auto`, `user create`, `user sudo`, `user nopasswd`, `migrate`; `self uninstall` deletes it |
-| `selection.json` | chosen items, installed version and the status of the last check | `install`, `remove`, `update`, `auto`, `init` |
+| `selection.json` | chosen items, installed version and the status of the last check | `install`, `remove`, `update`, `auto`, `init`, `check` and `doctor` |
 | `external.json` | External tools recorded by other editions | Omarchy uses its own inventory and leaves these entries to the edition that created them. |
 | `last-run.json` | full result of the last `auto`, step by step | `auto` |
 | `run.lock` | PID of the run that is changing the machine | `auto` |

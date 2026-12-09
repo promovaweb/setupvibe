@@ -369,11 +369,15 @@ open the edition menu. Omarchy requires Omarchy and Server requires Linux.
 ## PATH and the shell block
 
 **Symptom.** `! ~/.local/bin is not in this shell's PATH yet`, or `! the
-SetupVibe shell block is missing`. An installed command is not found.
+SetupVibe shell block is missing`. An installed command is not found. Inside
+the systemd unit, the message is
+`! ~/.local/bin is not in the service unit's PATH`.
 
 **Cause.** The shell block is written between `# >>> setupvibe >>>` and
 `# <<< setupvibe <<<` and only applies in a new shell. `doctor --fix` converts
-the SetupVibe 1 files and recreates the block and the folder.
+the SetupVibe 1 files and recreates the block and the folder. Inside the
+service, the PATH comes from the unit's `Environment=PATH=`, and a unit written
+by an earlier version has neither `~/.local/bin` nor the mise shims.
 
 **Command.** Apply the block and open a new shell:
 
@@ -381,6 +385,13 @@ the SetupVibe 1 files and recreates the block and the folder.
 {{bin}} doctor --fix
 {{bin}} shell apply
 exec $SHELL -l
+```
+
+Inside the service, rewrite the unit so the new PATH applies:
+
+```bash
+{{bin}} service install --yes
+{{bin}} service status
 ```
 
 **Exit code.** 0 when the block is reapplied; 10 (`PARTIAL`) when a plan step

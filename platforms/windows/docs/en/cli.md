@@ -930,7 +930,7 @@ In text, `ok` or `fail`, the ID and the probe output. In `--json`, `data.edition
 
 #### Persistent effects
 
-None. Runs only the probes.
+None, apart from the status in `selection.json`: a checked item that passes again changes from `fail` to `ok`, and the rest of the file stays as it is. Otherwise, it runs only the probes.
 
 #### Permissions
 
@@ -3617,7 +3617,7 @@ Without `--repair-windows`, the kit plan described in Text and JSON output, with
 
 #### Persistent effects
 
-Without `--fix`, none. With `--fix`, those of `init` without the `init` record: takes the lock, repairs and writes `selection.json` and `nativeHost`. With `--repair-windows`, DISM and `sfc` repair the Windows image.
+On every run, it re-checks the items marked as `fail` and writes `ok` in `selection.json` when an item passes again. Without `--fix`, nothing beyond that. With `--fix`, those of `init` without the `init` record: takes the lock, repairs and writes `selection.json` and `nativeHost`. With `--repair-windows`, DISM and `sfc` repair the Windows image.
 
 #### Permissions
 

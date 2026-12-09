@@ -13,7 +13,7 @@ and the `SETUPVIBE_` prefix with the core.
 | `master.key` | 32 bytes in hexadecimal | `credentials set`, `credentials rotate-key` |
 | `edition.json` | edition saved for the current user | `setupvibe edition set remote`, TUI menu |
 | `config.json` | user, system, `init` record, Git and `network` | `init`, `auto`, `user create`, `user sudo`, `user nopasswd`, `migrate` |
-| `selection.json` | chosen items, installed version and check status | `init`, `auto`, `install`, `remove`, `update` |
+| `selection.json` | chosen items, installed version and check status | `init`, `auto`, `install`, `remove`, `update`, `check` and `doctor` |
 | `external.json` | mise apps outside the inventory | `install --external` |
 | `last-run.json` | full result of the last `auto` | `auto` |
 | `run.lock` | PID of the run changing the machine | `auto` and the user phase of `init` |

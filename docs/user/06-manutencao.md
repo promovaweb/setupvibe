@@ -31,6 +31,12 @@ os arquivos do SetupVibe 1, igual ao `auto` e ao `shell apply`. O que exige
 uma escolha sua, como remover uma duplicidade ou trocar de edição, fica listado com o
 comando que resolve.
 
+Antes de listar os achados, o `doctor` recheca os itens marcados como `fail` e grava `ok` em `selection.json` quando o item volta a passar. O `check` e o `install` fazem o mesmo ao conferir um item, então um estado de falha antigo não fica preso no arquivo.
+
+Numa máquina que usa APT, como Debian, Ubuntu, Linux Mint ou Zorin, o `doctor` também aponta o mesmo repositório ativo em dois arquivos com chaves diferentes: o `setupvibe-*.list` que ele gravou e o arquivo que você mantém. O `--fix` remove só o arquivo do SetupVibe e roda `apt-get update`, sem tocar no seu.
+
+Dentro da unit do systemd, o aviso de PATH muda de texto: em vez de pedir um shell novo, ele orienta a regravar a unit com `setupvibe <edição> service install --yes`, porque o PATH do serviço vem do `Environment=PATH=` da unit.
+
 ![Doctor na edição Linux: problemas, avisos e o comando que corrige cada um](../images/tui/linux-doctor.png)
 
 Um achado de nível `fail` faz o comando sair com 3, `CONFIG`, mesmo que os

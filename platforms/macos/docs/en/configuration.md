@@ -11,7 +11,7 @@ Everything `{{bin}}` persists lives in `~/.setupvibe/`, in the macOS session acc
 | `master.key` | 32 bytes in hexadecimal, created on the first vault write | `credentials set` and `credentials rotate-key` |
 | `edition.json` | edition saved for the account | `setupvibe edition set macos` and the TUI edition menu |
 | `config.json` | edition, system, account, `init` record, `nativeHost` findings, Git identity, channel and `network` | `init`, `doctor --fix`, `auto` and `migrate` |
-| `selection.json` | chosen items, installed version, status and origin (installed or adopted) | `init`, `install`, `remove`, `update` and `auto` |
+| `selection.json` | chosen items, installed version, status and origin (installed or adopted) | `init`, `install`, `remove`, `update`, `auto`, `check` and `doctor` |
 | `external.json` | mise tools outside the inventory | `install --external` and `remove --external` |
 | `last-run.json` | result of the last `auto`, step by step | `auto` |
 | `run.lock` | PID of the run that is changing the machine | `init`, `doctor --fix`, `auto` and `skill` |

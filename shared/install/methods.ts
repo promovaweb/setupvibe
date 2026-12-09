@@ -19,6 +19,8 @@ import type { Cmd, Step } from "../exec/runner.ts";
 import { findInChecksumList, verify } from "../state/checksum.ts";
 import { downloadCacheDir } from "../exec/network.ts";
 import { phpIniStep } from "./php.ts";
+import { findExistingAptSource, readAptSources } from "./apt.ts";
+import { agentlyticsNativeStep, ansibleEnvStep, installFromManifest, rustscanExtractStep } from "./items.ts";
 
 const DEBIAN_FAMILY: System[] = ["ubuntu", "debian", "mint", "zorin", "wsl"];
 const ARCH_FAMILY: System[] = ["omarchy"];
@@ -69,12 +71,17 @@ function fillRepo(text: string, info: DistroInfo): string {
  * Steps that add an APT repository pinned to its key fingerprints.
  *
  * The key is downloaded, its fingerprints are compared with the inventory
- * and only then written to `/etc/apt/keyrings/<name>.gpg`.
+ * and only then written to `/etc/apt/keyrings/<name>.gpg`. When another active
+ * APT source file already configures the same URL and suite (spec 0063, #73),
+ * the existing source is reused instead of writing a conflicting copy.
  */
-export function aptRepositorySteps(name: string, repo: Repository, info: DistroInfo): Step {
+export function aptRepositorySteps(name: string, repo: Repository, info: DistroInfo, aptRoot = "/etc/apt"): Step {
   const keyring = `/etc/apt/keyrings/setupvibe-${name}.gpg`;
   const tmpKey = `/tmp/setupvibe-${name}.key`;
-  const source = `deb [signed-by=${keyring}] ${fillRepo(repo.url, info)} ${fillRepo(repo.suite, info)} ${repo.components.join(" ")}\n`;
+  const listPath = `/etc/apt/sources.list.d/setupvibe-${name}.list`;
+  const repoUrl = fillRepo(repo.url, info);
+  const suite = fillRepo(repo.suite, info);
+  const source = `deb [signed-by=${keyring}] ${repoUrl} ${suite} ${repo.components.join(" ")}\n`;
   return {
     id: `repository:${name}`,
     description: `Add the ${name} APT repository (key ${repo.fingerprints.join(", ")})`,
@@ -83,8 +90,18 @@ export function aptRepositorySteps(name: string, repo: Repository, info: DistroI
       { argv: ["curl", "--proto", "=https", "--tlsv1.2", "-fsSL", "-o", tmpKey, fillRepo(repo.key, info)] },
       { argv: ["install", "-d", "-m", "0755", "/etc/apt/keyrings"], sudo: true },
     ],
-    actionDescription: `verify ${tmpKey} against the pinned fingerprints, write ${keyring} and /etc/apt/sources.list.d/setupvibe-${name}.list`,
+    actionDescription: `verify ${tmpKey} against the pinned fingerprints, write ${keyring} and ${listPath}`,
     action: async (runner) => {
+      const existing = findExistingAptSource(readAptSources(aptRoot), repoUrl, suite, listPath);
+      if (existing) {
+        if (existsSync(join(aptRoot, "sources.list.d", `setupvibe-${name}.list`))) {
+          const rm = await runner.exec({ argv: ["rm", "-f", listPath], sudo: true });
+          if (rm.code !== 0) throw new Error(`rm -f ${listPath} failed: ${rm.stderr.trim()}`);
+          const upd = await runner.exec({ argv: ["apt-get", "update"], sudo: true });
+          if (upd.code !== 0) throw new Error(`apt-get update failed: ${upd.stderr.trim()}`);
+        }
+        return;
+      }
       const show = await runner.exec({ argv: ["gpg", "--show-keys", "--with-colons", tmpKey] });
       const found = show.stdout
         .split("\n")
@@ -97,7 +114,7 @@ export function aptRepositorySteps(name: string, repo: Repository, info: DistroI
       for (const cmd of [
         { argv: ["gpg", "--dearmor", "--yes", "-o", keyring, tmpKey], sudo: true },
         { argv: ["chmod", "0644", keyring], sudo: true },
-        { argv: ["tee", `/etc/apt/sources.list.d/setupvibe-${name}.list`], sudo: true, input: source },
+        { argv: ["tee", listPath], sudo: true, input: source },
         { argv: ["apt-get", "update"], sudo: true },
       ] satisfies Cmd[]) {
         const r = await runner.exec(cmd);
@@ -258,6 +275,13 @@ export function misePlatform(system: System, arch: string): string {
   return `${os}-${arch === "arm64" ? "arm64" : "x64"}`;
 }
 
+/** Resolves `{version}`, `{os}` and `{arch}` placeholders in an installer URL (spec 0062, #72). */
+export function resolveInstallerUrl(url: string, item: Item, system: System, arch: string): string {
+  const os = system === "macos" ? "darwin" : system === "windows" ? "windows" : "linux";
+  const normalizedArch = arch === "arm64" || arch === "aarch64" ? "arm64" : "amd64";
+  return withVersion(url, item).replaceAll("{os}", os).replaceAll("{arch}", normalizedArch);
+}
+
 /** Folder of the mise shims: ~/.local/share/mise/shims, or %LOCALAPPDATA%\mise\shims on Windows. */
 export function miseShims(home: string, windows = process.platform === "win32"): string {
   return windows ? join(process.env.LOCALAPPDATA ?? join(home, "AppData", "Local"), "mise", "shims") : join(home, ".local", "share", "mise", "shims");
@@ -332,8 +356,13 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
     case "mise": {
       const tool = withVersion(entry.tool ?? id, item);
       const spec = tool.includes("@v") || /@[\w.]+$/.test(tool.split(":").pop() ?? "") ? tool : `${tool}@${v}`;
-      // The PHP build gets the managed memory_limit line once mise is done.
-      const after: Step[] = id === "php" ? [phpIniStep(home, system, v)] : [];
+      // Item-specific post-install steps: php.ini, ansible venv/links (#69),
+      // rustscan nested .tar.gz (#70) and agentlytics better-sqlite3 (#71).
+      const after: Step[] = [];
+      if (id === "php") after.push(phpIniStep(home, system, v));
+      if (id === "ansible" && system !== "windows") after.push(ansibleEnvStep(home, system, v));
+      if (id === "rustscan" && system !== "windows") after.push(rustscanExtractStep(home, system, v));
+      if (id === "agentlytics") after.push(agentlyticsNativeStep(home, system, v));
       if (system === "omarchy") {
         return [{ id, description: `Install ${spec} with mise in SetupVibe's directory${envNote(entry)}`, commands: [{ argv: ["mise", "install", "--yes", spec], env: miseEnv(entry, system, home), retries: 3 }] }, ...after];
       }
@@ -393,7 +422,7 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
       });
     }
     case "installer": {
-      const url = withVersion(entry.url ?? "", item);
+      const url = resolveInstallerUrl(entry.url ?? "", item, system, ctx.arch);
       const args = (entry.args ?? []).map((a) => expandArg(withVersion(a, item), home));
       if (system === "windows") {
         // Inline `irm | iex` broke under process quoting, and Windows
@@ -411,6 +440,19 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
               await downloadVerified(url, script, {});
               const r = await runner.exec({ argv: [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, ...args], unsetEnv: ["PSModulePath"] });
               if (r.code !== 0) throw new Error(`Installer for ${id} exited with ${r.code}: ${(r.stderr || r.stdout).trim().split("\n").slice(-3).join(" ")}`);
+            },
+          },
+        ];
+      }
+      if (entry.checksum === "manifest-sha512") {
+        return [
+          {
+            id,
+            description: `Install ${item.name} from manifest ${url} (checksum: manifest-sha512)`,
+            commands: [],
+            actionDescription: `fetch ${url}, verify payload SHA-512, install ~/.local/bin/agy and run agy install ${args.join(" ")}`.trimEnd(),
+            action: async (runner) => {
+              await installFromManifest(runner, url, args, home, system);
             },
           },
         ];

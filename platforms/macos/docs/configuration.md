@@ -11,7 +11,7 @@ Tudo que o `{{bin}}` persiste fica em `~/.setupvibe/`, na conta da sessão do ma
 | `master.key` | 32 bytes em hexadecimal, criados na primeira gravação do cofre | `credentials set` e `credentials rotate-key` |
 | `edition.json` | edição salva para a conta | `setupvibe edition set macos` e o menu de edições da TUI |
 | `config.json` | edição, sistema, conta, registro do `init`, achados de `nativeHost`, identidade do Git, canal e `network` | `init`, `doctor --fix`, `auto` e `migrate` |
-| `selection.json` | itens escolhidos, versão instalada, status e origem (instalado ou adotado) | `init`, `install`, `remove`, `update` e `auto` |
+| `selection.json` | itens escolhidos, versão instalada, status e origem (instalado ou adotado) | `init`, `install`, `remove`, `update`, `auto`, `check` e `doctor` |
 | `external.json` | ferramentas do mise fora do inventário | `install --external` e `remove --external` |
 | `last-run.json` | resultado do último `auto`, passo a passo | `auto` |
 | `run.lock` | PID da execução que está alterando a máquina | `init`, `doctor --fix`, `auto` e `skill` |

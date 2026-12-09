@@ -30,7 +30,7 @@ máquina continua com o que foi combinado.
 
 As listas viajam dentro do binário. A máquina que executa não precisa de
 acesso ao repositório para saber o que instalar, e o binário e as listas têm a
-mesma versão. Um binário `2.0.0-dev.78` instala exatamente o que aquela versão
+mesma versão. Um binário `2.0.0-dev.79` instala exatamente o que aquela versão
 conhece.
 
 Confira a versão instalada:
@@ -40,7 +40,7 @@ setupvibe --version
 ```
 
 ```text
-setupvibe 2.0.0-dev.78
+setupvibe 2.0.0-dev.79
 ```
 
 A versão acompanha o release que você instalou. O número do exemplo é o desta

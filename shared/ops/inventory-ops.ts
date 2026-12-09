@@ -63,6 +63,26 @@ export function dropFromSelection(current: SelectedItem[], ids: string[]): Selec
   return current.filter((c) => !ids.includes(c.id));
 }
 
+/**
+ * Reconciles live check results back into `selection.json` (spec 0064, #75).
+ * Updates `status` for any selected item present in `checks` while preserving
+ * `version`, `adopted` and `at`.
+ */
+export function reconcileSelectionStatus(
+  current: SelectedItem[],
+  checks: ReadonlyArray<{ id: string; status: "ok" | "fail" }>,
+): { items: SelectedItem[]; changed: boolean } {
+  const byId = new Map(checks.map((c) => [c.id, c.status]));
+  let changed = false;
+  const items = current.map((item) => {
+    const next = byId.get(item.id);
+    if (!next || item.status === next) return item;
+    changed = true;
+    return { ...item, status: next };
+  });
+  return { items, changed };
+}
+
 /** Selected items that require `id`. */
 export function dependentsOf(id: string, selected: string[], inventory: Inventory): string[] {
   return inventory.items.filter((i) => selected.includes(i.id) && i.id !== id && (i.requires ?? []).includes(id)).map((i) => i.id);

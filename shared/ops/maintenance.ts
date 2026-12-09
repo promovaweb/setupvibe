@@ -15,6 +15,7 @@ import type { SelectedItem } from "./inventory-ops.ts";
 import type { Step } from "../exec/runner.ts";
 import { BLOCK_START, dropBlock } from "../shell/config.ts";
 import { maskSecrets } from "../state/log.ts";
+import type { AptConflict } from "../install/apt.ts";
 
 export type Level = "ok" | "warn" | "fail";
 
@@ -91,6 +92,10 @@ export function setupvibeFindings(input: {
   skippedAliases?: Array<{ name: string; path: string }>;
   /** Installed PHP with incomplete GD; only set when something is missing. */
   phpGd?: PhpGdState;
+  /** True when the diagnostic runs inside the systemd service process (spec 0064, #74). */
+  inService?: boolean;
+  /** Conflicting APT sources where a SetupVibe-managed file collides with an external source (spec 0063, #73). */
+  aptConflicts?: AptConflict[];
 }): Finding[] {
   const home = input.home ?? homedir();
   const exists = input.exists ?? existsSync;
@@ -108,6 +113,17 @@ export function setupvibeFindings(input: {
   out.push(missing.length ? { id: "init", level: "fail", text: `prerequisites pending: ${missing.join(", ")}`, params: { list: missing.join(", ") }, fix: "setupvibe init" } : { id: "init", level: "ok", text: "init completed" });
   const phpGd = input.phpGd?.missing.length ? input.phpGd : undefined;
   if (phpGd) out.push(phpGdFinding(phpGd));
+  if (input.aptConflicts?.length) {
+    const list = input.aptConflicts.map((c) => `${c.managedPath} vs ${c.externalPath}`).join("; ");
+    out.push({
+      id: "apt-conflicts",
+      level: "fail",
+      text: `conflicting APT sources (Signed-By): ${list}`,
+      params: { list },
+      fix: "setupvibe doctor --fix",
+      safe: true,
+    });
+  }
   // install --force keeps an installed PHP; the php-gd finding carries the rebuild instead.
   const failed = input.selection.filter((s) => s.status === "fail" && !(phpGd && s.id === "php")).map((s) => s.id);
   out.push(failed.length ? { id: "items", level: "warn", text: `items failing their check: ${failed.join(", ")}`, params: { list: failed.join(", ") }, fix: `setupvibe install ${failed.join(" ")} --force` } : { id: "items", level: "ok", text: "selected items pass their checks" });
@@ -118,7 +134,13 @@ export function setupvibeFindings(input: {
   const inPath = (input.path ?? process.env.PATH ?? "").split(":").includes(localBin);
   if (input.init?.done) {
     out.push(input.rcHasBlock ? { id: "shell", level: "ok", text: "shell block present" } : { id: "shell", level: "warn", text: "the SetupVibe shell block is missing", fix: "setupvibe shell apply", safe: true });
-    if (input.rcHasBlock && !inPath) out.push({ id: "path", level: "warn", text: "~/.local/bin is not in this shell's PATH yet", fix: "open a new terminal, or run: exec $SHELL -l" });
+    if (input.rcHasBlock && !inPath) {
+      out.push(
+        input.inService
+          ? { id: "path", level: "warn", text: "~/.local/bin is not in the service unit's PATH", fix: "setupvibe service install --yes" }
+          : { id: "path", level: "warn", text: "~/.local/bin is not in this shell's PATH yet", fix: "open a new terminal, or run: exec $SHELL -l" },
+      );
+    }
   }
   return [...out, ...legacyFindings(exists, home)];
 }

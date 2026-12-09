@@ -1,8 +1,8 @@
 # Problemas comuns na Remote
 
-Cada seção traz o sintoma, a causa provável e o comando que resolve. O
-`doctor` mostra o mesmo diagnóstico em texto e em `--json`, e o log da última
-execução fica em `~/.setupvibe/logs/`.
+Cada seção traz o sintoma, a causa provável e o comando que resolve. O `doctor`
+mostra o mesmo diagnóstico em texto e em `--json`, e o log da última execução
+fica em `~/.setupvibe/logs/`.
 
 | Sintoma | Seção |
 | --- | --- |
@@ -12,6 +12,7 @@ execução fica em `~/.setupvibe/logs/`.
 | Tailscale pendente, sem QR ou sem rede | [Tailscale](#tailscale) |
 | `doctor` acusa ferramenta da base | [Base Remote incompleta](#base-remote-incompleta) |
 | APT preso em outra execução | [APT ocupado](#apt-ocupado) |
+| `conflicting APT sources (Signed-By)` | [Fontes APT em conflito](#fontes-apt-em-conflito) |
 | Pouco espaço em disco | [Disco](#disco) |
 | Rede, relógio ou locale fora do esperado | [Rede, relógio e locale](#rede-relógio-e-locale) |
 | Tailscale pendente no Debian do WSL ou do QEMU | [Convidado sem systemd](#convidado-sem-systemd) |
@@ -20,15 +21,13 @@ execução fica em `~/.setupvibe/logs/`.
 | TUI não abre | [Sem terminal](#sem-terminal) |
 | Comando sem edição | [Edição ausente](#edição-ausente) |
 | Alterações do shell não aparecem | [PATH e bloco do shell](#path-e-bloco-do-shell) |
+| Código de configuração ou PIN recusado no serviço | [Acesso ao serviço](#acesso-ao-serviço) |
 
 ## Root sem conta de trabalho
 
-**Sintoma.** O `init` devolve `ROOT` (12).
-
-**Causa.** Você está como root e não indicou a conta que vai trabalhar.
-
-**Comando.** Passe `--user` com um login comum. A conta pode existir ou ser
-criada pelo comando.
+**Sintoma.** O `init` devolve `ROOT` (12). **Causa.** Você está como root e não
+indicou a conta que vai trabalhar. **Comando.** Passe `--user` com um login
+comum. A conta pode existir ou ser criada pelo comando.
 
 ```bash
 {{bin}} init --user dev --ssh-key ./dev.pub --dry-run
@@ -36,15 +35,11 @@ criada pelo comando.
 
 ## Senha e sudo
 
-**Sintoma.** O `init` pede uma senha, ou devolve `SUDO_PASSWORD` (13) em uma
-execução sem terminal.
-
-**Causa.** Conta nova com sudo autenticado precisa de uma senha; `--nopasswd`
-só vale para conta nova com chave. Uma conta existente mantém a política que
-já tinha.
-
-**Comando.** Em terminal, o comando pergunta a senha sem eco. Em automação,
-envie uma linha pelo stdin. Confira o sudo em uma sessão nova.
+**Sintoma.** O `init` pede uma senha, ou devolve `SUDO_PASSWORD` (13) sem
+terminal. **Causa.** Conta nova com sudo autenticado precisa de senha;
+`--nopasswd` só vale para conta nova com chave. Conta existente mantém a
+política que já tinha. **Comando.** No terminal, a senha é pedida sem eco. Em
+automação, envie uma linha pelo stdin e confira o sudo em uma sessão nova.
 
 ```bash
 {{bin}} init --user dev --ssh-key ./dev.pub --password-stdin
@@ -54,15 +49,11 @@ envie uma linha pelo stdin. Confira o sudo em uma sessão nova.
 ## Acesso SSH
 
 **Sintoma.** A sessão atual funciona e a segunda conexão como o usuário de
-trabalho não entra.
-
-**Causa.** A chave não foi instalada, o shell de login não é válido ou o
-serviço SSH não está escutando. O `init` preserva o `sshd_config` e só inicia
-um servidor que ele mesmo instalou.
-
-**Comando.** Abra a segunda sessão antes de encerrar a primeira, confira o
-serviço e teste o arquivo de configuração. Para autorizar a chave em outro
-servidor, use o atalho.
+trabalho não entra. **Causa.** A chave não foi instalada, o shell de login não é
+válido ou o serviço SSH não está escutando. O `init` preserva o `sshd_config` e
+só inicia um servidor que ele mesmo instalou. **Comando.** Abra a segunda sessão
+antes de encerrar a primeira, confira o serviço e teste o arquivo de
+configuração. Em outro servidor, use o atalho.
 
 ```bash
 {{bin}} ssh copy-id dev@203.0.113.10 --port 2222
@@ -72,13 +63,13 @@ sudo sshd -t
 ## Tailscale
 
 **Sintoma.** O `doctor` mostra `daemon-pending`, `login-pending` ou
-`approval-pending`.
-
-**Causa.** O daemon não subiu, o dispositivo ainda não foi autorizado ou a
-tailnet exige aprovação administrativa. São estados diferentes.
-
-**Comando.** Confira o estado, rode o teste de rede e abra o login em uma
-sessão com terminal. O QR aparece só no terminal conectado.
+`approval-pending`. **Causa.** O daemon não subiu, o dispositivo ainda não foi
+autorizado ou a tailnet exige aprovação administrativa. São estados diferentes.
+**Comando.** Confira o estado, rode o teste de rede e abra o login em uma sessão
+com terminal; o QR aparece só no terminal conectado. Com systemd, o superusuário
+sobe o daemon com `sudo systemctl enable --now tailscaled`; no WSL ou no QEMU
+sem systemd, inicie o `tailscaled` pelo supervisor do ambiente e repita o
+`init`.
 
 ```bash
 {{bin}} tailscale status
@@ -86,20 +77,13 @@ sessão com terminal. O QR aparece só no terminal conectado.
 {{bin}} tailscale login
 ```
 
-Se o serviço estiver parado em uma máquina com systemd, o superusuário inicia o
-daemon: `sudo systemctl enable --now tailscaled`. No WSL ou no QEMU sem
-systemd, inicie o `tailscaled` pelo supervisor do ambiente e repita o `init`.
-
 ## Base Remote incompleta
 
-**Sintoma.** O `doctor` devolve `remote-base` com `fail` e lista Git, Zsh,
-mise, Starship ou Tailscale.
-
-**Causa.** A base foi instalada em outro PATH ou uma ferramenta foi removida
-depois do `init`. O `doctor` procura no PATH de uma sessão SSH sem shell de
-login, incluindo `~/.local/bin` e os shims do mise.
-
-**Comando.** Rode o `init` de novo como root ou como o próprio usuário. Ele
+**Sintoma.** O `doctor` devolve `remote-base` com `fail` e lista Git, Zsh, mise,
+Starship ou Tailscale. **Causa.** A base foi instalada em outro PATH ou uma
+ferramenta foi removida depois do `init`; o `doctor` procura no PATH de uma
+sessão SSH sem shell de login, incluindo `~/.local/bin` e os shims do mise.
+**Comando.** Rode o `init` de novo como root ou como o próprio usuário; ele
 preserva o que já está instalado.
 
 ```bash
@@ -109,26 +93,42 @@ preserva o que já está instalado.
 
 ## APT ocupado
 
-**Sintoma.** O `init` ou o `install` falha ao obter o lock do APT.
-
-**Causa.** Uma atualização automática ou outra execução está usando o APT.
-
-**Comando.** Espere a execução terminar e repita. O `init` já espera o lock do
-APT por um tempo limitado; não remova o lock à força.
+**Sintoma.** O `init` ou o `install` falha ao obter o lock do APT. **Causa.**
+Uma atualização automática ou outra execução está usando o APT. **Comando.**
+Espere a execução terminar e repita. O `init` já espera o lock por um tempo
+limitado; não remova o lock à força.
 
 ```bash
 sudo systemctl status unattended-upgrades
 {{bin}} init --user dev --ssh-key ./dev.pub
 ```
 
+## Fontes APT em conflito
+
+**Sintoma.** O `doctor` falha com
+`conflicting APT sources (Signed-By): /etc/apt/sources.list.d/setupvibe-docker.list vs /etc/apt/sources.list.d/docker.list`.
+**Causa.** O mesmo repositório está ativo em dois arquivos com chaves
+diferentes: um `setupvibe-*.list` de uma versão anterior e o arquivo que você
+mantém. O APT recusa a assinatura quando as duas entradas apontam para a mesma
+URL e a mesma suíte. **Comando.** O `doctor --fix` remove só o arquivo do
+SetupVibe e roda `apt-get update`; o seu arquivo continua no lugar. A instalação
+atual reaproveita uma fonte ativa que já cubra a URL e a suíte, sem gravar cópia
+nova.
+
+```bash
+{{bin}} doctor --fix --dry-run
+{{bin}} doctor --fix
+apt-cache policy docker-ce   # confere a fonte que ficou ativa
+```
+
+**Exit code.** 3 (`CONFIG`) no `doctor` enquanto o conflito existir; 0 depois do
+reparo, quando não houver outro achado `fail`.
+
 ## Disco
 
-**Sintoma.** `DISK_SPACE` (14).
-
-**Causa.** Menos espaço livre do que o plano precisa para runtimes, caches e
-ferramentas.
-
-**Comando.** Libere espaço, limpe o cache antigo e rode de novo.
+**Sintoma.** `DISK_SPACE` (14). **Causa.** Menos espaço livre do que o plano
+precisa para runtimes, caches e ferramentas. **Comando.** Libere espaço, limpe o
+cache antigo e rode de novo.
 
 ```bash
 df -h "$HOME"
@@ -138,11 +138,9 @@ du -sh ~/.cache ~/.setupvibe/tmp 2>/dev/null
 
 ## Rede, relógio e locale
 
-**Sintoma.** `NETWORK_OR_API` (5) ou aviso de locale que não é UTF-8.
-
-**Causa.** Proxy, CA, DNS, relógio ou locale fora do esperado.
-
-**Comando.** Aponte o proxy e a CA, confira o horário e gere o locale.
+**Sintoma.** `NETWORK_OR_API` (5) ou aviso de locale que não é UTF-8. **Causa.**
+Proxy, CA, DNS, relógio ou locale fora do esperado. **Comando.** Aponte o proxy
+e a CA, confira o horário e gere o locale.
 
 ```bash
 date -u
@@ -154,31 +152,23 @@ curl -I https://github.com
 ## Convidado sem systemd
 
 **Sintoma.** O `doctor` indica que o cliente não obteve o estado do daemon no
-Debian do WSL ou do QEMU.
-
-**Causa.** O convidado não usa systemd como PID 1, então o serviço
-`tailscaled` não sobe sozinho.
-
-**Comando.** Inicie o daemon pelo supervisor do ambiente e repita o `init`. O
-estado `NeedsLogin` indica que o cliente já conversa com o daemon.
+Debian do WSL ou do QEMU. **Causa.** O convidado não usa systemd como PID 1,
+então o serviço `tailscaled` não sobe sozinho. **Comando.** Inicie o daemon pelo
+supervisor do ambiente e repita o `init`; o estado `NeedsLogin` indica que o
+cliente já conversa com o daemon. No WSL, confirme o systemd dentro da distro e
+a versão do WSL no host.
 
 ```bash
 {{bin}} tailscale status
 {{bin}} init --user dev --ssh-key ./dev.pub
 ```
 
-No WSL, confirme o systemd dentro da distro e a versão do WSL no host antes de
-culpar o SetupVibe.
-
 ## Preferências inválidas
 
 **Sintoma.** `CONFIG` (3) ao ler uma preferência ou um arquivo de estado.
-
 **Causa.** `settings.json` com key desconhecida, arquivo ilegível ou versão de
-schema mais nova que o binário.
-
-**Comando.** Leia o caminho indicado, confira o schema e corrija pelo próprio
-CLI.
+schema mais nova que o binário. **Comando.** Leia o caminho indicado, confira o
+schema e corrija pelo CLI.
 
 ```bash
 {{bin}} config path
@@ -188,12 +178,9 @@ CLI.
 
 ## Falha parcial
 
-**Sintoma.** `PARTIAL` (10) no `init`, no `auto` ou em um `install`.
-
-**Causa.** Um passo falhou e os anteriores ficaram aplicados.
-
-**Comando.** Leia o log da execução, corrija a causa e repita. O `init` é
-idempotente: o que já está instalado é pulado.
+**Sintoma.** `PARTIAL` (10) no `init`, no `auto` ou em um `install`. **Causa.**
+Um passo falhou e os anteriores ficaram aplicados. **Comando.** Leia o log,
+corrija a causa e repita; o `init` é idempotente e pula o que já está instalado.
 
 ```bash
 {{bin}} doctor --json
@@ -203,13 +190,9 @@ ls -t ~/.setupvibe/logs | head
 
 ## Sem terminal
 
-**Sintoma.** `NO_TTY` (8) ao abrir a TUI.
-
-**Causa.** stdin ou stdout não são um terminal, como em um pipe ou em uma
-tarefa de provisionamento.
-
-**Comando.** Abra uma sessão SSH com terminal interativo para a TUI ou use o
-CLI com `--json`.
+**Sintoma.** `NO_TTY` (8) ao abrir a TUI. **Causa.** stdin ou stdout não são um
+terminal, como em um pipe ou em uma tarefa de provisionamento. **Comando.** Abra
+uma sessão SSH com terminal interativo para a TUI ou use o CLI com `--json`.
 
 ```bash
 ssh -t dev@203.0.113.10 'setupvibe remote tui'
@@ -218,12 +201,9 @@ ssh -t dev@203.0.113.10 'setupvibe remote tui'
 
 ## Edição ausente
 
-**Sintoma.** `EDITION_REQUIRED` (15).
-
-**Causa.** O comando não trouxe o prefixo da edição e o usuário não tem uma
-edição salva.
-
-**Comando.** Passe `remote` no comando ou grave a escolha.
+**Sintoma.** `EDITION_REQUIRED` (15). **Causa.** O comando não trouxe o prefixo
+da edição e o usuário não tem uma edição salva. **Comando.** Passe `remote` no
+comando ou grave a escolha.
 
 ```bash
 setupvibe edition set remote
@@ -233,25 +213,30 @@ setupvibe edition set remote
 ## PATH e bloco do shell
 
 **Sintoma.** Uma ferramenta recém-instalada não aparece em uma sessão SSH sem
-shell de login.
-
-**Causa.** O bloco do shell não foi aplicado, ou o PATH foi montado em um
-arquivo que a sessão não lê.
-
-**Comando.** Reaplique o bloco e abra uma sessão nova.
+shell de login; dentro da unit do systemd, a mensagem é
+`! ~/.local/bin is not in the service unit's PATH`. **Causa.** O bloco do shell
+não foi aplicado, ou o PATH foi montado em um arquivo que a sessão não lê.
+Dentro do serviço, o PATH vem do `Environment=PATH=` da unit, e uma unit de
+versão anterior não tem `~/.local/bin` nem os shims do mise. **Comando.**
+Reaplique o bloco e abra uma sessão nova; dentro do serviço, regrave a unit para
+o PATH novo valer.
 
 ```bash
 {{bin}} shell apply
 exec $SHELL -l
 {{bin}} check
+{{bin}} service install --yes
+{{bin}} service status
 ```
 
 ## Acesso ao serviço
 
-**Sintoma.** O serviço pede um código de configuração (API: 409 `setup_required`) ou a entrada falha e chega a HTTP 429 (5 falhas em 15 min) ou HTTP 423 `login_locked` (20 PINs errados em uma hora).
-
-**Comando.** Sem conta, o código está no terminal; com conta, redefina o PIN
-como o usuário do serviço (as sessões terminam, a entrada destrava, o resto fica):
+**Sintoma.** O serviço pede um código de configuração (API: 409
+`setup_required`), ou a entrada falha e chega a HTTP 429 (5 falhas em 15 min) e
+a HTTP 423 `login_locked` (20 PINs errados em uma hora). **Causa.** O serviço
+começa sem conta, e a entrada trava depois de tentativas repetidas. **Comando.**
+Sem conta, o código está no terminal; com conta, redefina o PIN como o usuário
+do serviço (as sessões terminam, a entrada destrava, o resto fica):
 
 ```bash
 {{bin}} service status --json | jq -r .data.setupCode

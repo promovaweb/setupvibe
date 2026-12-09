@@ -18,6 +18,7 @@ code envolvido.
 | `SetupVibe 1 found` | [SetupVibe 1 na máquina](#setupvibe-1-na-máquina) |
 | `! Restart needed` no fim do `auto` | [Reinício pendente](#reinício-pendente) |
 | `containers publish ports on every interface` | [Container publicado em todas as interfaces](#container-publicado-em-todas-as-interfaces) |
+| `conflicting APT sources (Signed-By)` | [Fontes APT em conflito](#fontes-apt-em-conflito) |
 | `aliases not defined because a command has the same name` | [Aliases que não foram criados](#aliases-que-não-foram-criados) |
 | `settings.json does not contain valid JSON` | [settings.json inválido](#settingsjson-inválido) |
 | `Run: <bin> upgrade` ao ler um arquivo de estado | [Estado de versão mais nova](#estado-de-versão-mais-nova) |
@@ -248,6 +249,30 @@ docker run -d --name app -p 127.0.0.1:8080:8080 my/image
 **Exit code.** 0 no `doctor` quando é o único achado, porque é aviso; 3
 (`CONFIG`) quando há um achado de nível fail junto.
 
+## Fontes APT em conflito
+
+**Sintoma.** O `doctor` falha com
+`conflicting APT sources (Signed-By): /etc/apt/sources.list.d/setupvibe-docker.list vs /etc/apt/sources.list.d/docker.list`.
+
+**Causa.** O mesmo repositório está ativo em dois arquivos com chaves
+diferentes: um `setupvibe-*.list` gravado por uma versão anterior e o arquivo
+que você mantém. O APT recusa a assinatura quando as duas entradas apontam para
+a mesma URL e a mesma suíte.
+
+**Comando.** O `doctor --fix` remove só o arquivo do SetupVibe e roda
+`apt-get update`; o seu arquivo continua no lugar. A instalação atual
+reaproveita uma fonte ativa que já cubra a URL e a suíte, sem gravar uma cópia
+nova.
+
+```bash
+{{bin}} doctor --fix --dry-run
+{{bin}} doctor --fix
+apt-cache policy docker-ce   # confere a fonte que ficou ativa
+```
+
+**Exit code.** 3 (`CONFIG`) no `doctor` enquanto o conflito existir; 0 depois
+do reparo, quando não houver outro achado `fail`.
+
 ## Aliases que não foram criados
 
 **Sintoma.** O `doctor` avisa
@@ -360,11 +385,14 @@ escolha. Na TUI, use `E` para abrir o menu de edições. Omarchy exige Omarchy e
 
 **Sintoma.** `! ~/.local/bin is not in this shell's PATH yet`, ou
 `! the SetupVibe shell block is missing`. Um comando instalado não é
-encontrado.
+encontrado. Dentro da unit do systemd, a mensagem é
+`! ~/.local/bin is not in the service unit's PATH`.
 
 **Causa.** O bloco do shell é gravado entre `# >>> setupvibe >>>` e
 `# <<< setupvibe <<<` e só passa a valer num shell novo. O `doctor --fix`
-converte os arquivos do SetupVibe 1 e recria o bloco e a pasta.
+converte os arquivos do SetupVibe 1 e recria o bloco e a pasta. Dentro do
+serviço, o PATH vem do `Environment=PATH=` da unit, e uma unit gravada por
+versão anterior não tem `~/.local/bin` nem os shims do mise.
 
 **Comando.** Aplique o bloco e abra um shell novo:
 
@@ -372,6 +400,13 @@ converte os arquivos do SetupVibe 1 e recria o bloco e a pasta.
 {{bin}} doctor --fix
 {{bin}} shell apply
 exec $SHELL -l
+```
+
+Dentro do serviço, regrave a unit para o PATH novo valer:
+
+```bash
+{{bin}} service install --yes
+{{bin}} service status
 ```
 
 **Exit code.** 0 quando o bloco é reaplicado; 10 (`PARTIAL`) quando algum passo

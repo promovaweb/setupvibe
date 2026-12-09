@@ -1028,7 +1028,9 @@ versão esperada. `data` traz `system` e `results`, e cada resultado traz `id`,
 
 #### Efeitos persistentes
 
-Nenhum. Só executa os comandos de verificação.
+Nenhum, além do status em `selection.json`: o item verificado que volta a
+passar muda de `fail` para `ok`, e o resto do arquivo fica como está. Fora
+isso, só executa os comandos de verificação.
 
 #### Permissões
 
@@ -4428,7 +4430,7 @@ Com `--dry-run`, o conteúdo de `/etc/systemd/system/setupvibe.service` e os pas
 
 #### Efeitos persistentes
 
-Grava `/etc/systemd/system/setupvibe.service` com modo 0644 (por arquivo temporário e `mv`, sem unit pela metade): `User=` é root (a Server roda como root), `ExecStart=` é o caminho absoluto do binário seguido de `<edição> service run`, `Restart=always`, `RestartSec=5` e `WantedBy=multi-user.target`. Roda `systemctl daemon-reload` e `systemctl enable --now setupvibe.service`. A unit não carrega segredo.
+Grava `/etc/systemd/system/setupvibe.service` com modo 0644 (por arquivo temporário e `mv`, sem unit pela metade): `User=` é root (a Server roda como root), `Environment=PATH=` traz, sem repetição, `/root/.local/bin`, `/root/.local/share/mise/shims` e os diretórios do sistema, de `/usr/local/sbin` a `/bin`, `ExecStart=` é o caminho absoluto do binário seguido de `<edição> service run`, `Restart=always`, `RestartSec=5` e `WantedBy=multi-user.target`. Roda `systemctl daemon-reload` e `systemctl enable --now setupvibe.service`. A unit não carrega segredo.
 
 #### Permissões
 
@@ -7894,10 +7896,14 @@ linha usa ✓, ! ou ✗. `data` traz `ok`, `runtime`, `findings` e, com `--fix`,
 
 #### Efeitos persistentes
 
-Sem `--fix`, nenhum. Com `--fix`, cria
-`~/.local/bin`, ajusta `~/.setupvibe/` para 0700 e escreve o bloco do shell.
-Antes de escrever o bloco, converte os arquivos do SetupVibe 1, como `auto` e
-`shell apply`. No Windows, com `--repair-windows`, executa DISM e `sfc`.
+Em toda execução, recheca os itens marcados como `fail` e grava `ok` em
+`selection.json` quando o item volta a passar. Sem `--fix`, nada além disso.
+Com `--fix`, cria `~/.local/bin`, ajusta `~/.setupvibe/` para 0700 e escreve o
+bloco do shell. Antes de escrever o bloco, converte os arquivos do SetupVibe 1,
+como `auto` e `shell apply`. Quando o mesmo repositório aparece num
+`setupvibe-*.list` e num arquivo seu com chaves diferentes, remove só o arquivo
+do SetupVibe e roda `apt-get update`. No Windows, com `--repair-windows`,
+executa DISM e `sfc`.
 
 #### Permissões
 

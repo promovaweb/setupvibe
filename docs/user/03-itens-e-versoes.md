@@ -211,6 +211,19 @@ dois, a ficha diz que ela não foi registrada.
 
 ![Drawer do item jq no Inventário da web, com a descrição longa, as versões, a data de instalação, o programa e os links](../images/web/inventario-drawer.png)
 
+## Itens com passo extra depois da instalação
+
+Quatro itens ganham um passo próprio depois que o método principal termina, para o comando responder no terminal e a verificação conferir o que foi instalado:
+
+| Item | O que o passo faz |
+| --- | --- |
+| `ansible` | Instala `docker[ssh]` e `requests` no ambiente do Ansible e cria os links de `ansible*` em `~/.local/bin`. |
+| `rustscan` | Extrai o `.tar.gz` que fica dentro do arquivo da release e cria o link `~/.local/bin/rustscan`. |
+| `agentlytics` | Garante o módulo nativo `better_sqlite3.node` do `better-sqlite3`, que o painel usa para ler o histórico local. |
+| `antigravity` | Resolve `{os}` e `{arch}` no endereço do manifesto, confere o SHA-512 do pacote e instala `~/.local/bin/agy`. |
+
+O `check` confere o `agentlytics` pelo `package.json` instalado, sem abrir o painel; `ansible`, `rustscan` e `antigravity` continuam conferidos pelo comando do próprio item.
+
 ## Ferramenta fora da lista
 
 Uma ferramenta que não está na lista entra pelo mise, com a versão resolvida na

@@ -4,6 +4,21 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.79] - 2026-12-09
+
+### Corrigido
+
+Sete correções relatadas nas issues #69 a #75, com as specs 0062 a 0064.
+
+- **`ansible` fora do PATH ([#69](https://github.com/promovaweb/setupvibe/issues/69), spec 0062):** depois da instalação pelo mise, o passo novo `ansible:env` instala `docker[ssh]` e `requests` no ambiente do Ansible e cria os links de `ansible*` em `~/.local/bin`. Antes, os comandos ficavam só na pasta da instalação e o `check` não encontrava o `ansible`.
+- **`rustscan` instalado sem extrair ([#70](https://github.com/promovaweb/setupvibe/issues/70), spec 0062):** o passo `rustscan:extract` reconhece o `.tar.gz` que fica dentro do arquivo da release, extrai o binário com permissão de execução e cria `~/.local/bin/rustscan`. Antes, o `check` falhava porque o arquivo baixado continuava compactado.
+- **`agentlytics` sem o módulo nativo e check interativo ([#71](https://github.com/promovaweb/setupvibe/issues/71), spec 0062):** o passo `agentlytics:native` garante o `better_sqlite3.node` do `better-sqlite3` com `prebuild-install` quando o arquivo falta, e a verificação passa a ler o `package.json` instalado em vez de abrir o painel com `--version`.
+- **`antigravity` com HTTP 404 no manifesto ([#72](https://github.com/promovaweb/setupvibe/issues/72), spec 0062):** `resolveInstallerUrl` substitui `{os}` e `{arch}` no endereço do manifesto, o método `installer` implementa o fluxo `manifest-sha512`, que baixa o manifesto, confere o SHA-512 do pacote e instala `~/.local/bin/agy`, e um teste da lista de itens falha se sobrar `{` em qualquer URL de instalador.
+- **Fontes APT duplicadas com `Signed-By` em conflito ([#73](https://github.com/promovaweb/setupvibe/issues/73), spec 0063):** o `install` inspeciona `/etc/apt/sources.list` e `/etc/apt/sources.list.d/*.{list,sources}` antes de gravar `setupvibe-*.list` e reaproveita uma fonte ativa que já cubra a URL e a suíte. O `doctor` detecta o conflito com o achado `apt-conflicts`, e o `doctor --fix` remove só o arquivo do SetupVibe, preserva o seu e roda `apt-get update`.
+- **Serviço sem `~/.local/bin` no PATH ([#74](https://github.com/promovaweb/setupvibe/issues/74), spec 0064):** `service install` grava `Environment=PATH=` na unit, sem repetição, com `~/.local/bin`, os shims do mise e os diretórios do sistema. Quando o `doctor` roda dentro da unit, o achado `path` orienta `service install --yes` em vez de pedir um shell novo.
+- **Estado `"fail"` preso no `selection.json` ([#75](https://github.com/promovaweb/setupvibe/issues/75), spec 0064):** `check`, `install` e `doctor` reconciliam o status quando o item volta a passar, de `"fail"` para `"ok"`, sem sugerir `--force`. O `doctor` recheca ao vivo os itens em `fail` antes de listar os achados.
+- **Documentação:** os manuais das edições Remote, macOS, Windows, Omarchy, Linux e Server, em português e inglês, e o guia do usuário registram a unit com `Environment=PATH=`, os achados `apt-conflicts` e `path`, a sincronização do `selection.json` e o passo extra de `ansible`, `rustscan`, `agentlytics` e `antigravity`.
+
 ## [v2.0.0-dev.78] - 2026-12-09
 
 ### Adicionado

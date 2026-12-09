@@ -858,7 +858,9 @@ Texto: uma linha por item, com `✓` ou `✗`, a saída da verificação e a ver
 
 #### Efeitos persistentes
 
-Nenhum. Só roda os comandos de verificação.
+Nenhum, além do status em `selection.json`: o item verificado que volta a
+passar muda de `fail` para `ok`, e o resto do arquivo fica como está. Fora
+isso, só roda os comandos de verificação.
 
 #### Permissões
 
@@ -4047,7 +4049,7 @@ O mesmo formato do `init`, com `action: "doctor"`: uma linha por unidade com `�
 
 #### Efeitos persistentes
 
-Sem `--fix`, nenhum. Com `--fix`, os mesmos reparos do `init` sob a trava `run.lock`, e grava `nativeHost` em `config.json`.
+Em toda execução, recheca os itens marcados como `fail` e grava `ok` em `selection.json` quando o item volta a passar. Sem `--fix`, nada além disso. Com `--fix`, os mesmos reparos do `init` sob a trava `run.lock`, e grava `nativeHost` em `config.json`.
 
 #### Permissões
 

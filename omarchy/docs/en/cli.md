@@ -1016,7 +1016,9 @@ carries `id`, `status`, `output` and `expected`.
 
 #### Persistent effects
 
-None. It only runs the verify commands.
+None, apart from the status in `selection.json`: a checked item that passes
+again changes from `fail` to `ok`, and the rest of the file stays as it is.
+Otherwise, it only runs the verify commands.
 
 #### Permissions
 
@@ -5628,7 +5630,7 @@ With `--dry-run`, the content of `/etc/systemd/system/setupvibe.service` and the
 
 #### Persistent effects
 
-Writes `/etc/systemd/system/setupvibe.service` with mode 0644 (through a temporary file and `mv`, never half a unit): `User=` is the user who ran the command, `ExecStart=` is the absolute path of the binary followed by `<edition> service run`, `Restart=always`, `RestartSec=5` and `WantedBy=multi-user.target`. Runs `systemctl daemon-reload` and `systemctl enable --now setupvibe.service`. The unit carries no secret.
+Writes `/etc/systemd/system/setupvibe.service` with mode 0644 (through a temporary file and `mv`, never half a unit): `User=` is the user who ran the command, `Environment=PATH=` carries, without duplicates, `~/.local/bin`, `~/.local/share/mise/shims` and the system directories, from `/usr/local/sbin` to `/bin`, `ExecStart=` is the absolute path of the binary followed by `<edition> service run`, `Restart=always`, `RestartSec=5` and `WantedBy=multi-user.target`. Runs `systemctl daemon-reload` and `systemctl enable --now setupvibe.service`. The unit carries no secret.
 
 #### Permissions
 
@@ -9034,10 +9036,12 @@ each finding has `id`, `level`, `text` and `fix` when present.
 
 #### Persistent effects
 
-Without `--fix`, none. With `--fix`, it creates
-`~/.local/bin`, sets `~/.setupvibe/` to 0700 and writes the shell block. Before
-writing the block, it converts SetupVibe 1 files, as `auto` and `shell apply`
-do. With `--repair-windows`, it runs DISM and `sfc`.
+On every run, it re-checks the items marked as `fail` and writes `ok` in
+`selection.json` when an item passes again. Without `--fix`, nothing beyond
+that. With `--fix`, it creates `~/.local/bin`, sets `~/.setupvibe/` to 0700 and
+writes the shell block. Before writing the block, it converts SetupVibe 1
+files, as `auto` and `shell apply` do. With `--repair-windows`, it runs DISM
+and `sfc`.
 
 #### Permissions
 

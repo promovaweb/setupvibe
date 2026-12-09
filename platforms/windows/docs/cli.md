@@ -926,7 +926,7 @@ Em texto, `ok` ou `fail`, o ID e a saída da sondagem. Em `--json`, `data.editio
 
 #### Efeitos persistentes
 
-Nenhum. Roda só as sondagens.
+Nenhum, além do status em `selection.json`: o item verificado que volta a passar muda de `fail` para `ok`, e o resto do arquivo fica como está. Fora isso, roda só as sondagens.
 
 #### Permissões
 
@@ -3613,7 +3613,7 @@ Sem `--repair-windows`, o plano do kit descrito em Saída em texto e em JSON, co
 
 #### Efeitos persistentes
 
-Sem `--fix`, nenhum. Com `--fix`, os do `init` sem o registro `init`: toma a trava, repara e grava `selection.json` e `nativeHost`. Com `--repair-windows`, o DISM e o `sfc` reparam a imagem do Windows.
+Em toda execução, recheca os itens marcados como `fail` e grava `ok` em `selection.json` quando o item volta a passar. Sem `--fix`, nada além disso. Com `--fix`, os do `init` sem o registro `init`: toma a trava, repara e grava `selection.json` e `nativeHost`. Com `--repair-windows`, o DISM e o `sfc` reparam a imagem do Windows.
 
 #### Permissões
 

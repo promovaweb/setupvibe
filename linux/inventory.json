@@ -2804,7 +2804,7 @@
         }
       },
       "verify": {
-        "command": "agentlytics --version",
+        "command": "node -e \"const fs=require('fs'),p=require('path'),cp=require('child_process');const d=cp.execFileSync('mise',['where','npm:agentlytics@{version}'],{encoding:'utf8'}).trim();const f=[p.join(d,'node_modules/agentlytics/package.json'),p.join(d,'lib/node_modules/agentlytics/package.json')].find(fs.existsSync);if(!f)process.exit(1);console.log(JSON.parse(fs.readFileSync(f,'utf8')).version)\"",
         "expect": "0.2.13"
       }
     },

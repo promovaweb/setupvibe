@@ -36,6 +36,7 @@ import {
   dropFromSelection,
   externalInstallStep,
   externalRemoveStep,
+  reconcileSelectionStatus,
   recordInstalled,
   MISE_TOOL,
   outdatedItems,
@@ -198,6 +199,16 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
     const already = await checkItems(selection.items.filter((i) => !i.securityModule), realRunner());
     const done = already.filter((c) => c.status === "ok").map((c) => c.id);
     if (done.length) {
+      // Reconcile previously failed items that now pass their check (spec 0064, #75).
+      const reconciled = reconcileSelectionStatus(
+        m.selection,
+        done.map((id) => ({ id, status: "ok" as const })),
+      );
+      if (reconciled.changed) {
+        m.selection = reconciled.items;
+        const stored = readState<Record<string, unknown>>("selection.json", {});
+        writeState("selection.json", { ...stored, items: reconciled.items });
+      }
       selection = { items: selection.items.filter((i) => !done.includes(i.id)), skipped: [...selection.skipped, ...done.map((id) => ({ id, reason: "already installed with the pinned version (use --force to reinstall)" }))] };
     }
   }

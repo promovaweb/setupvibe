@@ -77,6 +77,7 @@ After=network-online.target
 [Service]
 Type=simple
 User=ana
+Environment=PATH=/home/ana/.local/bin:/home/ana/.local/share/mise/shims:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=~/hub/setupvibe/dist/setupvibe linux service run
 Restart=always
 RestartSec=5
@@ -100,6 +101,8 @@ Steps
 
 `User=` é a conta que rodou o comando, e root na edição Server. Para aplicar,
 tire o `--dry-run`; `--yes` pula a confirmação. A unit não carrega segredo.
+
+O `Environment=PATH=` leva `~/.local/bin` e os shims do mise antes dos diretórios do sistema, então os comandos instalados no espaço do usuário respondem dentro do serviço. Quando o `doctor` avisar que `~/.local/bin` falta no PATH do serviço, regrave a unit com `setupvibe <edição> service install --yes` em vez de abrir um shell novo.
 
 ### Conferir o estado e os endereços
 

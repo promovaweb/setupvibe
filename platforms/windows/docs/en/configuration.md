@@ -14,7 +14,7 @@ effective paths.
 | `master.key` | 32 bytes in hexadecimal, created on the first vault write | `credentials set` and `credentials rotate-key` |
 | `edition.json` | edition saved for the current user | `edition set` and the TUI edition menu |
 | `config.json` | edition, system, user, `init` record, `nativeHost`, channel and `migratedFromV1` | `init`, `auto`, `install`, `doctor --fix`, `migrate` |
-| `selection.json` | chosen items, with `adopted` for what already existed | `init`, `auto`, `install`, `doctor --fix` |
+| `selection.json` | chosen items, with `adopted` for what already existed | `init`, `auto`, `install`, `check` and `doctor --fix` |
 | `run.lock` | PID of the run repairing the kit | `init`, `auto`, `install`, `doctor --fix` |
 | `logs/` | one file per run, with secrets masked | every command that runs a plan |
 | `backups/` | copies of the files taken before a change | `migrate` |

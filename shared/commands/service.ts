@@ -30,6 +30,7 @@
  */
 import os from "node:os";
 import { existsSync } from "node:fs";
+import { homedir } from "../system/home.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { currentEditionId, EDITION_CAPABILITIES, type EditionId } from "../core/app/edition.ts";
 import { panelUrl } from "../tailscale/panel.ts";
@@ -247,7 +248,8 @@ const installCommand: Command = {
     const dryRun = Boolean(ctx.options["dry-run"]);
     if (!dryRun) requireSystemd(id);
     const user = id === "server" ? "root" : serviceDeps.user();
-    const plan = planInstall({ edition: id, user, execStart: `${serviceDeps.binary()} ${id} service run`, unitDir: serviceDeps.unitDir });
+    const home = id === "server" ? "/root" : homedir();
+    const plan = planInstall({ edition: id, user, home, execStart: `${serviceDeps.binary()} ${id} service run`, unitDir: serviceDeps.unitDir });
     const address = serviceAddress();
     const urls = serviceUrls(address);
     const extra = { unit: plan.unit, user, address, urls };

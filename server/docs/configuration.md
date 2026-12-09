@@ -13,7 +13,7 @@ As edições compartilham a pasta de dados e o prefixo `SETUPVIBE_`.
 | `master.key` | 32 bytes em hexadecimal, criados na primeira gravação do cofre | `credentials set` e `credentials rotate-key` |
 | `edition.json` | edição salva para o usuário atual | `setupvibe edition set`, menu de edições da TUI |
 | `config.json` | usuário, sistema detectado, registro do `init`, identidade do Git, canal de release, `network` e `migratedFromV1` | `init`, `auto`, `user create`, `user sudo`, `user nopasswd`, `migrate`; o `self uninstall` apaga |
-| `selection.json` | itens escolhidos, versão instalada e status do último check | `install`, `remove`, `update`, `auto`, `init` |
+| `selection.json` | itens escolhidos, versão instalada e status do último check | `install`, `remove`, `update`, `auto`, `init`, `check` e `doctor` |
 | `external.json` | apps instalados pelo mise fora do inventário | `install --external`, `remove --external` |
 | `last-run.json` | resultado completo do último `auto`, passo por passo | `auto` |
 | `run.lock` | PID da execução que está alterando a máquina | `auto` |

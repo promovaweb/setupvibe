@@ -2352,7 +2352,9 @@ carries `id`, `status`, `output` and `expected`.
 
 #### Persistent effects
 
-None. It only runs the verify commands.
+None, apart from the status in `selection.json`: a checked item that passes
+again changes from `fail` to `ok`, and the rest of the file stays as it is.
+Otherwise, it only runs the verify commands.
 
 #### Permissions
 
@@ -4259,7 +4261,7 @@ With `--dry-run`, the content of `/etc/systemd/system/setupvibe.service` and the
 
 #### Persistent effects
 
-Writes `/etc/systemd/system/setupvibe.service` with mode 0644 (through a temporary file and `mv`, never half a unit): `User=` is the user who ran the command, `ExecStart=` is the absolute path of the binary followed by `<edition> service run`, `Restart=always`, `RestartSec=5` and `WantedBy=multi-user.target`. Runs `systemctl daemon-reload` and `systemctl enable --now setupvibe.service`. The unit carries no secret.
+Writes `/etc/systemd/system/setupvibe.service` with mode 0644 (through a temporary file and `mv`, never half a unit): `User=` is the user who ran the command, `Environment=PATH=` carries, without duplicates, `~/.local/bin`, `~/.local/share/mise/shims` and the system directories, from `/usr/local/sbin` to `/bin`, `ExecStart=` is the absolute path of the binary followed by `<edition> service run`, `Restart=always`, `RestartSec=5` and `WantedBy=multi-user.target`. Runs `systemctl daemon-reload` and `systemctl enable --now setupvibe.service`. The unit carries no secret.
 
 #### Permissions
 
@@ -7579,7 +7581,11 @@ The result reports runtime and item checks, a stopped daemon, pending pairing an
 
 #### Persistent effects
 
-The default operation reads state. With `--fix`, it adjusts permissions and reapplies components it can repair.
+The default operation re-checks the items marked as `fail` and writes `ok` in
+`selection.json` when an item passes again. With `--fix`, it adjusts permissions
+and reapplies components it can repair. When the same repository appears in a
+`setupvibe-*.list` and in a file of yours with different keys, it removes only
+the SetupVibe file and runs `apt-get update`.
 
 #### Permissions
 

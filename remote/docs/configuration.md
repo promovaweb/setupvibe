@@ -13,7 +13,7 @@ prefixo `SETUPVIBE_` com o núcleo.
 | `master.key` | 32 bytes em hexadecimal | `credentials set`, `credentials rotate-key` |
 | `edition.json` | edição salva para o usuário atual | `setupvibe edition set remote`, menu da TUI |
 | `config.json` | usuário, sistema, registro do `init`, Git e `network` | `init`, `auto`, `user create`, `user sudo`, `user nopasswd`, `migrate` |
-| `selection.json` | itens escolhidos, versão instalada e status do check | `init`, `auto`, `install`, `remove`, `update` |
+| `selection.json` | itens escolhidos, versão instalada e status do check | `init`, `auto`, `install`, `remove`, `update`, `check` e `doctor` |
 | `external.json` | apps do mise fora do inventário | `install --external` |
 | `last-run.json` | resultado completo do último `auto` | `auto` |
 | `run.lock` | PID da execução que altera a máquina | `auto` e a fase de usuário do `init` |

@@ -168,7 +168,7 @@ describe("plans per edition", () => {
 
 describe("APT repository signature", () => {
   const repo = development.repositories.docker!;
-  const step = aptRepositorySteps("docker", repo, { distro: "debian", codename: "trixie" });
+  const step = aptRepositorySteps("docker", repo, { distro: "debian", codename: "trixie" }, "/nonexistent-apt-root");
   const fpr = (value: string) => `fpr:::::::::${value}:`;
   const key = "/etc/apt/keyrings/setupvibe-docker.gpg";
   const list = "/etc/apt/sources.list.d/setupvibe-docker.list";

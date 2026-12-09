@@ -1,0 +1,311 @@
+/**
+ * Item-specific post-install steps and manifest installer (spec 0062).
+ *
+ * - `ansibleEnvStep` (#69): exposes ansible-core executables in `~/.local/bin`
+ *   and injects `docker[ssh]` and `requests` into the pipx venv.
+ * - `rustscanExtractStep` (#70): extracts the nested `.tar.gz` left behind by
+ *   mise's `.tar.gz.zip` unpacking and links `~/.local/bin/rustscan`.
+ * - `agentlyticsNativeStep` (#71): runs `prebuild-install` for `better-sqlite3`
+ *   when mise's npm backend skipped lifecycle scripts.
+ * - `installFromManifest` (#72): resolves the Antigravity JSON manifest,
+ *   verifies SHA-512, extracts/installs `~/.local/bin/agy` and runs `agy install`.
+ */
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+  closeSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import type { System } from "../inventory.ts";
+import type { Runner, Step } from "../exec/runner.ts";
+import { verify } from "../state/checksum.ts";
+import { fetchWithRetries, miseCmd, miseShims, omarchyMiseEnv } from "./methods.ts";
+
+function localBinPath(home: string): string {
+  return join(home, ".local", "bin");
+}
+
+function miseDataDir(home: string, system: System): string {
+  if (system === "omarchy") return join(home, ".setupvibe", "omarchy", "mise");
+  return process.env.MISE_DATA_DIR || join(home, ".local", "share", "mise");
+}
+
+function toolPathEnv(home: string): Record<string, string> {
+  const path = [localBinPath(home), miseShims(home, false), process.env.PATH ?? ""].filter(Boolean).join(":");
+  return { PATH: path };
+}
+
+function forceSymlink(target: string, linkPath: string): void {
+  mkdirSync(dirname(linkPath), { recursive: true });
+  try {
+    unlinkSync(linkPath);
+  } catch {
+    // Link did not exist yet.
+  }
+  symlinkSync(target, linkPath);
+}
+
+async function resolveMiseInstallDir(
+  runner: Runner,
+  home: string,
+  system: System,
+  spec: string,
+  fallbackSlug: string,
+  version: string,
+): Promise<string> {
+  const mise = system === "omarchy" ? "mise" : miseCmd(home, system);
+  const env = system === "omarchy" ? omarchyMiseEnv(home) : { MISE_LOCKFILE: "false" };
+  const where = await runner.exec({ argv: [mise, "where", spec], env });
+  const dir = where.code === 0 ? where.stdout.trim() : "";
+  if (dir && existsSync(dir)) return dir;
+  return join(miseDataDir(home, system), "installs", fallbackSlug, version);
+}
+
+/**
+ * Post-install step for `ansible` (#69):
+ * 1. Injects `docker[ssh]` and `requests` into the pipx venv via `uv pip install`.
+ * 2. Links `ansible*` executables from the venv into `~/.local/bin`.
+ */
+export function ansibleEnvStep(home: string, system: System, version: string): Step {
+  const v = version.replace(/^v/, "");
+  return {
+    id: "ansible:env",
+    description: "Expose ansible executables in ~/.local/bin and install docker[ssh] and requests",
+    commands: [],
+    actionDescription: "inject docker[ssh] and requests into the ansible venv and symlink ansible* commands into ~/.local/bin",
+    action: async (runner) => {
+      const installDir = await resolveMiseInstallDir(runner, home, system, `pipx:ansible@${v}`, "pipx-ansible", v);
+      const venvDir = existsSync(join(installDir, "ansible", "bin")) ? join(installDir, "ansible") : installDir;
+      const venvBin = join(venvDir, "bin");
+      if (!existsSync(venvBin)) {
+        throw new Error(`Ansible venv bin directory not found at ${venvBin}.`);
+      }
+
+      const python = join(venvBin, "python");
+      if (existsSync(python)) {
+        const mise = system === "omarchy" ? "mise" : miseCmd(home, system);
+        const uvRes = await runner.exec({
+          argv: [mise, "exec", "--", "uv", "pip", "install", "--python", python, "docker[ssh]", "requests"],
+          env: toolPathEnv(home),
+        });
+        if (uvRes.code !== 0) {
+          throw new Error(`Failed to install ansible extras (docker[ssh], requests): ${(uvRes.stderr || uvRes.stdout).trim()}`);
+        }
+      }
+
+      const binDir = localBinPath(home);
+      mkdirSync(binDir, { recursive: true });
+      for (const name of readdirSync(venvBin)) {
+        if (!name.startsWith("ansible")) continue;
+        forceSymlink(join(venvBin, name), join(binDir, name));
+      }
+    },
+  };
+}
+
+function isGzipFile(path: string): boolean {
+  try {
+    const fd = openSync(path, "r");
+    try {
+      const header = Buffer.alloc(2);
+      const n = readSync(fd, header, 0, 2, 0);
+      return n === 2 && header[0] === 0x1f && header[1] === 0x8b;
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Post-install step for `rustscan` (#70):
+ * Extracts the nested `.tar.gz` archive when mise unpacked only the outer `.zip`,
+ * places the real `rustscan` binary in the install folder and symlinks it into `~/.local/bin/rustscan`.
+ */
+export function rustscanExtractStep(home: string, system: System, version: string): Step {
+  const v = version.replace(/^v/, "");
+  return {
+    id: "rustscan:extract",
+    description: "Extract the nested rustscan archive and link ~/.local/bin/rustscan",
+    commands: [],
+    actionDescription: "extract rustscan from the nested .tar.gz if needed and link ~/.local/bin/rustscan",
+    action: async (runner) => {
+      const installDir = await resolveMiseInstallDir(
+        runner,
+        home,
+        system,
+        `github:bee-san/RustScan@${v}`,
+        "github-bee-san-rust-scan",
+        v,
+      );
+      if (!existsSync(installDir)) {
+        throw new Error(`RustScan install directory not found at ${installDir}.`);
+      }
+
+      const targetBin = join(installDir, "rustscan");
+      if (!existsSync(targetBin) || isGzipFile(targetBin)) {
+        const entries = readdirSync(installDir);
+        const gzName = entries.find((name) => isGzipFile(join(installDir, name)));
+        if (!gzName) {
+          if (!existsSync(targetBin)) {
+            throw new Error(`RustScan binary or gzip archive not found in ${installDir}.`);
+          }
+        } else {
+          const tmpBase = join(home, ".setupvibe", "tmp");
+          mkdirSync(tmpBase, { recursive: true });
+          const extractDir = mkdtempSync(join(tmpBase, "rustscan-"));
+          try {
+            const tarRes = await runner.exec({ argv: ["tar", "-xzf", join(installDir, gzName), "-C", extractDir] });
+            if (tarRes.code !== 0) {
+              throw new Error(`Failed to extract ${gzName}: ${(tarRes.stderr || tarRes.stdout).trim()}`);
+            }
+            const extracted = join(extractDir, "rustscan");
+            if (!existsSync(extracted)) {
+              throw new Error(`Archive ${gzName} did not contain a rustscan executable.`);
+            }
+            copyFileSync(extracted, targetBin);
+            chmodSync(targetBin, 0o755);
+          } finally {
+            rmSync(extractDir, { recursive: true, force: true });
+          }
+        }
+      }
+
+      forceSymlink(targetBin, join(localBinPath(home), "rustscan"));
+    },
+  };
+}
+
+function findDirByPrefix(baseDir: string, prefix: string, suffix: string): string | undefined {
+  if (!existsSync(baseDir)) return undefined;
+  for (const name of readdirSync(baseDir)) {
+    if (name.startsWith(prefix)) {
+      const candidate = join(baseDir, name, suffix);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Post-install step for `agentlytics` (#71):
+ * Ensures `better-sqlite3` has its native `better_sqlite3.node` binding by
+ * running `prebuild-install` when missing.
+ */
+export function agentlyticsNativeStep(home: string, system: System, version: string): Step {
+  const v = version.replace(/^v/, "");
+  return {
+    id: "agentlytics:native",
+    description: "Ensure better-sqlite3 native binding for Agentlytics",
+    commands: [],
+    actionDescription: "download or build better_sqlite3.node for agentlytics when missing",
+    action: async (runner) => {
+      const installDir = await resolveMiseInstallDir(runner, home, system, `npm:agentlytics@${v}`, "npm-agentlytics", v);
+      const miseNm = join(installDir, "node_modules", ".mise");
+      const sqliteDir =
+        findDirByPrefix(miseNm, "better-sqlite3@", join("node_modules", "better-sqlite3")) ??
+        (existsSync(join(installDir, "node_modules", "better-sqlite3")) ? join(installDir, "node_modules", "better-sqlite3") : undefined) ??
+        (existsSync(join(installDir, "lib", "node_modules", "agentlytics", "node_modules", "better-sqlite3"))
+          ? join(installDir, "lib", "node_modules", "agentlytics", "node_modules", "better-sqlite3")
+          : undefined);
+
+      if (!sqliteDir) return;
+      if (existsSync(join(sqliteDir, "build", "Release", "better_sqlite3.node"))) return;
+
+      const prebuildBin =
+        findDirByPrefix(miseNm, "prebuild-install@", join("node_modules", "prebuild-install", "bin.js")) ??
+        (existsSync(join(installDir, "node_modules", "prebuild-install", "bin.js"))
+          ? join(installDir, "node_modules", "prebuild-install", "bin.js")
+          : undefined);
+
+      const env = toolPathEnv(home);
+      const res = prebuildBin
+        ? await runner.exec({ argv: ["sh", "-c", 'cd "$1" && shift && exec "$@"', "_", sqliteDir, "node", prebuildBin], env })
+        : await runner.exec({ argv: ["sh", "-c", 'cd "$1" && shift && exec "$@"', "_", sqliteDir, "npm", "rebuild", "better-sqlite3"], env });
+      if (res.code !== 0) {
+        throw new Error(`Failed to prepare better-sqlite3 native binding: ${(res.stderr || res.stdout).trim()}`);
+      }
+    },
+  };
+}
+
+interface ManifestPayload {
+  version?: string;
+  url?: string;
+  sha512?: string;
+}
+
+function isAllowedManifestPayloadUrl(url: string): boolean {
+  return url.startsWith("https://") || url.startsWith("http://127.0.0.1:") || url.startsWith("http://localhost:");
+}
+
+/**
+ * Installs a CLI (such as Antigravity `agy`) from a JSON manifest with a
+ * SHA-512 verified payload (#72).
+ */
+export async function installFromManifest(
+  runner: Runner,
+  manifestUrl: string,
+  args: string[],
+  home: string,
+  system: System,
+): Promise<void> {
+  const manifestRes = await fetchWithRetries(manifestUrl, 30_000);
+  const manifest = (await manifestRes.json()) as ManifestPayload;
+  if (!manifest.url || !isAllowedManifestPayloadUrl(manifest.url)) {
+    throw new Error(`Manifest ${manifestUrl} has an invalid payload URL: ${manifest.url ?? "missing"}`);
+  }
+  if (!manifest.sha512 || !/^[0-9a-fA-F]{128}$/.test(manifest.sha512)) {
+    throw new Error(`Manifest ${manifestUrl} is missing a valid sha512 checksum.`);
+  }
+
+  const payloadRes = await fetchWithRetries(manifest.url, 120_000);
+  const payload = new Uint8Array(await payloadRes.arrayBuffer());
+  verify(payload, manifest.sha512, "sha512", manifest.url);
+
+  const tmpBase = join(home, ".setupvibe", "tmp");
+  mkdirSync(tmpBase, { recursive: true });
+  const workDir = mkdtempSync(join(tmpBase, "antigravity-"));
+  const targetBin = join(localBinPath(home), "agy");
+
+  try {
+    mkdirSync(localBinPath(home), { recursive: true });
+    if (manifest.url.includes(".tar.gz")) {
+      const tarFile = join(workDir, "agy.tar.gz");
+      writeFileSync(tarFile, payload);
+      const tarRes = await runner.exec({ argv: ["tar", "-xzf", tarFile, "-C", workDir, "antigravity"] });
+      if (tarRes.code !== 0) {
+        throw new Error(`Failed to extract Antigravity archive: ${(tarRes.stderr || tarRes.stdout).trim()}`);
+      }
+      copyFileSync(join(workDir, "antigravity"), targetBin);
+    } else {
+      writeFileSync(targetBin, payload);
+    }
+    chmodSync(targetBin, 0o755);
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+
+  if (system === "macos") {
+    await runner.exec({ argv: ["xattr", "-d", "com.apple.quarantine", targetBin], optional: true });
+  }
+
+  const installRes = await runner.exec({
+    argv: [targetBin, "install", ...args],
+    env: toolPathEnv(home),
+  });
+  if (installRes.code !== 0) {
+    throw new Error(`Antigravity install exited with ${installRes.code}: ${(installRes.stderr || installRes.stdout).trim()}`);
+  }
+}

@@ -17,6 +17,7 @@ cause, the command and the exit code involved.
 | `SetupVibe 1 found` | [SetupVibe 1 on the machine](#setupvibe-1-on-the-machine) |
 | `! Restart needed` at the end of `auto` | [Pending restart](#pending-restart) |
 | `containers publish ports on every interface` | [Container published on every interface](#container-published-on-every-interface) |
+| `conflicting APT sources (Signed-By)` | [Conflicting APT sources](#conflicting-apt-sources) |
 | `aliases not defined because a command has the same name` | [Aliases that were not created](#aliases-that-were-not-created) |
 | `The Linux edition runs on Linux with a graphical session` or another refusal 11 | [Missing or incompatible edition](#missing-or-incompatible-edition) |
 | `settings.json does not contain valid JSON` | [Invalid settings.json](#invalid-settingsjson) |
@@ -248,6 +249,30 @@ docker run -d --name app -p 127.0.0.1:8080:8080 my/image
 **Exit code.** 0 in `doctor` when it is the only finding, because it is a
 warning; 3 (`CONFIG`) when a fail finding comes with it.
 
+## Conflicting APT sources
+
+**Symptom.** `doctor` fails with
+`conflicting APT sources (Signed-By): /etc/apt/sources.list.d/setupvibe-docker.list vs /etc/apt/sources.list.d/docker.list`.
+
+**Cause.** The same repository is active in two files with different keys: a
+`setupvibe-*.list` written by an earlier version and the file you keep. APT
+rejects the signature when both entries point at the same URL and the same
+suite.
+
+**Command.** `doctor --fix` removes only the SetupVibe file and runs
+`apt-get update`; your file stays in place. The current install reuses an
+active source that already covers the URL and the suite, without writing a new
+copy.
+
+```bash
+{{bin}} doctor --fix --dry-run
+{{bin}} doctor --fix
+apt-cache policy docker-ce   # check the source that stays active
+```
+
+**Exit code.** 3 (`CONFIG`) in `doctor` while the conflict exists; 0 after the
+repair, when there is no other `fail` finding.
+
 ## Aliases that were not created
 
 **Symptom.** `doctor` warns
@@ -403,11 +428,15 @@ A version below the minimum or an unsupported architecture also exits with
 ## PATH and the shell block
 
 **Symptom.** `! ~/.local/bin is not in this shell's PATH yet`, or `! the
-SetupVibe shell block is missing`. An installed command is not found.
+SetupVibe shell block is missing`. An installed command is not found. Inside
+the systemd unit, the message is
+`! ~/.local/bin is not in the service unit's PATH`.
 
 **Cause.** The shell block is written between `# >>> setupvibe >>>` and
 `# <<< setupvibe <<<` and only applies in a new shell. `doctor --fix` converts
-the SetupVibe 1 files and recreates the block and the folder.
+the SetupVibe 1 files and recreates the block and the folder. Inside the
+service, the PATH comes from the unit's `Environment=PATH=`, and a unit written
+by an earlier version has neither `~/.local/bin` nor the mise shims.
 
 **Command.** Apply the block and open a new shell:
 
@@ -415,6 +444,13 @@ the SetupVibe 1 files and recreates the block and the folder.
 {{bin}} doctor --fix
 {{bin}} shell apply
 exec $SHELL -l
+```
+
+Inside the service, rewrite the unit so the new PATH applies:
+
+```bash
+{{bin}} service install --yes
+{{bin}} service status
 ```
 
 **Exit code.** 0 when the block is reapplied; 10 (`PARTIAL`) when a plan step

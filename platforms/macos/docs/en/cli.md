@@ -858,7 +858,7 @@ Text: one line per item, with `✓` or `✗`, the check output and the expected 
 
 #### Persistent effects
 
-None. It only runs the check commands.
+None, apart from the status in `selection.json`: a checked item that passes again changes from `fail` to `ok`, and the rest of the file stays as it is. Otherwise, it only runs the check commands.
 
 #### Permissions
 
@@ -4049,7 +4049,7 @@ The same format as `init`, with `action: "doctor"`: one line per unit with `✓`
 
 #### Persistent effects
 
-Without `--fix`, none. With `--fix`, the same repairs as `init` under the `run.lock` lock, and writes `nativeHost` in `config.json`.
+On every run, it re-checks the items marked as `fail` and writes `ok` in `selection.json` when an item passes again. Without `--fix`, nothing beyond that. With `--fix`, the same repairs as `init` under the `run.lock` lock, and writes `nativeHost` in `config.json`.
 
 #### Permissions
 

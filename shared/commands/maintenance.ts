@@ -27,12 +27,14 @@ import { resolveInstall, type Inventory, type System } from "../inventory.ts";
 import { realRunner, runSteps, type Step } from "../exec/runner.ts";
 import { openRunLog } from "../state/log.ts";
 import { detectSystem } from "../system/detect.ts";
-import { ensureStateDirs, readState, statePath, writeJsonAtomic } from "../state/store.ts";
+import { ensureStateDirs, readState, statePath, writeJsonAtomic, writeState } from "../state/store.ts";
 import type { InitRecord } from "../init/plan.ts";
 import { readAnswersFile } from "../auto/answers.ts";
+import { checkItems } from "../auto/check.ts";
 import { checkForUpdate, compareSemver, type Channel } from "../state/update.ts";
 import { cosignVerifyArgv, RELEASES_BASE } from "../repo.ts";
-import { fetchWithRetries, phpRebuildSteps } from "../install/methods.ts";
+import { fetchWithRetries, phpRebuildSteps, usesApt } from "../install/methods.ts";
+import { findAptConflicts, readAptSources } from "../install/apt.ts";
 import { phpInstallDir, probePhpGd } from "../install/php.ts";
 import { findInChecksumList, verify } from "../state/checksum.ts";
 import { shellRemoveSteps, shellSteps, agentAliasesEnabled, skippedAliases } from "../shell/config.ts";
@@ -44,7 +46,7 @@ import { windowsHealth, windowsHealthFinding, windowsRepairSteps } from "../ops/
 import { CONFIRM_SECURITY_OPTION } from "./security.ts";
 import { DRY_RUN_OPTION, executePlan } from "./execute.ts";
 import { installItemsFor, installExitCodes } from "./inventory.ts";
-import { removePlan, type ExternalApp, type SelectedItem } from "../ops/inventory-ops.ts";
+import { reconcileSelectionStatus, removePlan, type ExternalApp, type SelectedItem } from "../ops/inventory-ops.ts";
 import {
   copyIdArgv,
   defaultPublicKey,
@@ -110,6 +112,8 @@ export function machineFindings(): Finding[] {
     ...(process.platform === "win32" ? { windowsHealth: windowsHealthFinding(windowsHealth()) } : {}),
     wslOnWindows: c.detected.system === "windows" && c.selection.some((s) => s.id === "wsl"),
     phpGd: phpGdState(c.inventory, c.detected.system, c.selection),
+    inService: Boolean(process.env.INVOCATION_ID),
+    ...(c.detected.system && usesApt(c.detected.system) ? { aptConflicts: findAptConflicts(readAptSources()) } : {}),
     elsewhere: c.selection
       .map((s) => c.inventory.items.find((i) => i.id === s.id))
       .filter((i): i is NonNullable<typeof i> => Boolean(i))
@@ -123,6 +127,23 @@ export function machineFindings(): Finding[] {
 }
 
 export async function doctorFindings(): Promise<Finding[]> {
+  // Re-check any item currently marked as "fail" in selection.json so stale
+  // failures clear automatically without suggesting --force (spec 0064, #75).
+  const c = context();
+  const staleFailed = c.selection.filter((s) => s.status === "fail");
+  if (staleFailed.length && c.detected.system) {
+    const items = staleFailed
+      .map((s) => c.inventory.items.find((i) => i.id === s.id))
+      .filter((i): i is NonNullable<typeof i> => Boolean(i && !i.securityModule && !i.initOnly));
+    if (items.length) {
+      const live = await checkItems(items, realRunner());
+      const reconciled = reconcileSelectionStatus(c.selection, live);
+      if (reconciled.changed) {
+        const stored = readState<Record<string, unknown>>("selection.json", {});
+        writeState("selection.json", { ...stored, items: reconciled.items });
+      }
+    }
+  }
   const findings = machineFindings();
   if (manifest.edition === "remote") {
     const base = findings.findIndex(finding => finding.id === "remote-base");
@@ -171,6 +192,21 @@ function doctorRepairPlan(readOnly: boolean): Step[] {
   if (!existsSync(bin)) steps.push({ id: "local-bin", description: "Create ~/.local/bin", commands: [{ argv: ["mkdir", "-p", bin] }] });
   const inventory = edition().inventory as Inventory;
   const { system } = detectSystem(inventory.systems);
+  // Conflicting SetupVibe-managed APT sources: remove only setupvibe-*.list and refresh APT (spec 0063, #73).
+  if (system && usesApt(system)) {
+    const conflicts = findAptConflicts(readAptSources());
+    if (conflicts.length) {
+      const managedFiles = [...new Set(conflicts.map((c) => c.managedPath))];
+      steps.push({
+        id: "apt-conflicts",
+        description: `Remove conflicting SetupVibe APT source(s): ${managedFiles.join(", ")}`,
+        commands: [
+          { argv: ["rm", "-f", ...managedFiles], sudo: true },
+          { argv: ["apt-get", "-o", "DPkg::Lock::Timeout=600", "update"], sudo: true, retries: 3 },
+        ],
+      });
+    }
+  }
   // PHP built without JPEG, WebP or FreeType in GD: rebuild it (spec 0022).
   const selection = readState<{ items?: SelectedItem[] }>("selection.json", {}, { readOnly }).items ?? [];
   const php = inventory.items.find((i) => i.id === "php");
