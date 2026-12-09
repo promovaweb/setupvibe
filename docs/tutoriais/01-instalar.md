@@ -69,9 +69,9 @@ SETUPVIBE_INSTALL_DRY_RUN=1 sh install.sh --edition linux
 A saída nomeia a versão, o binário, o arquivo de checksums e o destino:
 
 ```text
-version=2.0.0-dev.80
-binary=https://github.com/promovaweb/setupvibe/releases/download/v2.0.0-dev.80/setupvibe-linux-x64
-checksums=https://github.com/promovaweb/setupvibe/releases/download/v2.0.0-dev.80/SHA256SUMS
+version=2.0.0-dev.81
+binary=https://github.com/promovaweb/setupvibe/releases/download/v2.0.0-dev.81/setupvibe-linux-x64
+checksums=https://github.com/promovaweb/setupvibe/releases/download/v2.0.0-dev.81/SHA256SUMS
 install=/home/ana/.local/bin/setupvibe
 ```
 
@@ -82,9 +82,9 @@ sh install.sh --edition linux
 ```
 
 ```text
-Downloading setupvibe 2.0.0-dev.80 for linux-x64...
-Signature of SHA256SUMS verified with cosign for v2.0.0-dev.80.
-Installed /home/ana/.local/bin/setupvibe (2.0.0-dev.80).
+Downloading setupvibe 2.0.0-dev.81 for linux-x64...
+Signature of SHA256SUMS verified with cosign for v2.0.0-dev.81.
+Installed /home/ana/.local/bin/setupvibe (2.0.0-dev.81).
 ```
 
 A linha da assinatura aparece só quando o `cosign` existe. Sem ele, a
@@ -99,7 +99,7 @@ setupvibe --version
 ```
 
 ```text
-setupvibe 2.0.0-dev.80
+setupvibe 2.0.0-dev.81
 ```
 
 O canal `beta` serve para testar uma versão antes da estável e usa a mesma

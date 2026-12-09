@@ -22,7 +22,7 @@ export const SYSTEM_REFRESH_MS = 120_000;
 export type UpdateNotice =
   | { kind: "reload"; version: string }
   | { kind: "restart"; version: string; command: string; mode: "systemd" | "manual" }
-  | { kind: "available"; version: string; changelog: string | null; command: string };
+  | { kind: "available"; current: string; version: string; changelog: string | null; command: string };
 
 export interface Dismissed {
   available?: string;
@@ -39,7 +39,7 @@ export function noticeFor(system: SystemInfo | undefined, loadedVersion: string 
   if (installed?.restartRequired && installed.version !== dismissed.restart) return { kind: "restart", version: installed.version, command: installed.restartCommand, mode: installed.restartMode };
   const fresh = update.source === "network" || update.source === "cache";
   if (fresh && update.updateAvailable && update.latest && update.latest !== dismissed.available && update.installCommand) {
-    return { kind: "available", version: update.latest, changelog: update.changelog ?? null, command: update.installCommand };
+    return { kind: "available", current: update.current || system.version, version: update.latest, changelog: update.changelog ?? null, command: update.installCommand };
   }
   return undefined;
 }

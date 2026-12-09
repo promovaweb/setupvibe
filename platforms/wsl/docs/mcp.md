@@ -314,6 +314,34 @@ Campos de `operation`:
 - `check {}` e `data.reboot`: reinício pendente.
 - `check {}` e `data.installed`: `wsl.exe` presente.
 
+### Tool `upgrade`
+
+**Finalidade.** Consulta o arquivo `SEMVER` na raiz da branch `v2` no GitHub (com `version.json` como reserva para `minimum` e `changelog`), mostra o plano de atualização em `dry_run` e substitui o binário compilado pela release `v<SEMVER>` conferida pelo `SHA256SUMS`.
+
+**Entrada.**
+
+| Campo | Tipo | Obrigatório | Padrão | Efeito |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. |
+| `dry_run` | boolean | não | `true` | `true` devolve o plano (`--dry-run`) sem baixar nem alterar o binário; `false` executa a atualização mediante `confirm: true`. |
+| `confirm` | boolean | não | `false` | Confirma a substituição do binário quando `dry_run` é `false`. |
+| `check` | boolean | não | `false` | Repassa `--check` ao CLI e apenas informa se há versão mais nova no `SEMVER`. |
+| `channel` | enum | não | nenhum | Canal de reserva em `version.json` (`stable` ou `beta`). |
+
+**Saída.** Envelope com `data.current`, `data.latest`, `data.updateAvailable`, `data.source` e `data.steps` no plano ou `data.upgraded`, `data.path` e `data.signature` após substituir o binário.
+
+**Efeitos e permissões.** Com `dry_run: true` ou `check: true`, apenas consulta a rede e grava o cache de atualização. Com `dry_run: false` e `confirm: true`, baixa o binário da release `v<SEMVER>`, valida `SHA256SUMS` (e Sigstore se `cosign` estiver instalado) e substitui o executável atomicamente; exige escrita no diretório do binário.
+
+**Recusas e limites.** Sem `confirm: true` para `dry_run: false` devolve 2 (`USAGE`). Rodando a partir do código-fonte devolve 2 (`USAGE`). Falha de rede, checksum divergente ou assinatura inválida devolvem 5 (`NETWORK_OR_API`). Sem permissão de escrita devolve 7 (`PERMISSION`). Plataforma sem asset devolve 11 (`UNSUPPORTED_SYSTEM`).
+
+**Exemplos.**
+
+- **Conferir se há versão nova:** `upgrade { "check": true }` consulta `SEMVER` e devolve `current`, `latest` e `updateAvailable`.
+- **Ver o plano sem alterar o binário:** `upgrade {}` roda com `dry_run: true` e devolve os passos de download, verificação e troca.
+- **Aplicar a atualização confirmada:** `upgrade { "dry_run": false, "confirm": true }` baixa a release `v<SEMVER>`, valida `SHA256SUMS` e substitui o executável.
+- **Testar recusa sem confirmação:** `upgrade { "dry_run": false }` devolve erro de uso pedindo `confirm: true`.
+- **Usar canal beta como reserva:** `upgrade { "check": true, "channel": "beta" }` informa `--channel beta` para `version.json`.
+
 ### Tool `health`
 
 **Finalidade.** Na WSL, roda `doctor` da edição, porque o host não tem stack próprio do SetupVibe.

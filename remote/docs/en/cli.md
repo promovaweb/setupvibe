@@ -2976,6 +2976,7 @@ Check the release channel or replace the binary with a verified release.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--check` | – | flag | `false` | no | R, M, W, WS, O, L, S | Only report whether an upgrade exists. |
 | `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | no | R, M, W, WS, O, L, S | Release channel; stable by default. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Shows the upgrade plan (`SEMVER` version, asset and `SHA256SUMS` check) without downloading or replacing the binary. |
 
 #### Output
 

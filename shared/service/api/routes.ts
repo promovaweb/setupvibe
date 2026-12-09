@@ -42,6 +42,9 @@ export type { ApiRoute, ApiRuntime } from "./runtime.ts";
 /** Period of the background update check of the running service (the cache of checkForUpdate lasts 6 hours). */
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
 
+/** Shorter retry interval when a background update check failed offline (spec 0068). */
+export const OFFLINE_RETRY_MS = 5 * 60 * 1000;
+
 /** Period of the probe of the executable on disk (spec 0038); it creates a process only when the file changed. */
 export const INSTALLED_CHECK_MS = 60_000;
 
@@ -191,10 +194,21 @@ export function installApi(options: InstallApiOptions): ApiHandle {
     start() {
       hub.start();
       if (options.checkUpdates) {
-        void refreshUpdate();
-        const timer = setInterval(() => void refreshUpdate(), UPDATE_CHECK_MS);
-        timer.unref?.();
-        stops.push(() => clearInterval(timer));
+        let updateTimer: ReturnType<typeof setTimeout> | undefined;
+        let stopped = false;
+        const runUpdateCheck = (force: boolean) => {
+          void refreshUpdate({ force }).then((status) => {
+            if (stopped) return;
+            const delay = !status || status.source === "offline" ? OFFLINE_RETRY_MS : UPDATE_CHECK_MS;
+            updateTimer = setTimeout(() => runUpdateCheck(true), delay);
+            updateTimer.unref?.();
+          });
+        };
+        runUpdateCheck(false);
+        stops.push(() => {
+          stopped = true;
+          if (updateTimer) clearTimeout(updateTimer);
+        });
         // Spec 0038: the registry the TUI reads and the probe of the executable on disk.
         writeServiceRuntime({ pid: process.pid, version: manifest.version, executable: process.execPath, edition, startedAt: new Date().toISOString() });
         void refreshInstalled(edition);

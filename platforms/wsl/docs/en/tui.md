@@ -91,7 +91,8 @@ With the help open, only `?`, `esc` and `q` act. While a WSL action runs, only t
 | Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
 | Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) |
 | Machine | `u` | reloads the system reading |
-| About | none | read-only module |
+| About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
+| About | `u` | refreshes the version check from the `SEMVER` file |
 | WSL | `Tab` | switches focus between the distributions and the actions |
 | WSL | `Enter` | opens the distribution actions or the chosen action |
 | WSL | `u` | rereads the distributions |

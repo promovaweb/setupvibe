@@ -135,7 +135,8 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
 | Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast |
 | Machine | `u` | reload the system reading |
-| About | none | read-only module |
+| About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
+| About | `u` | refreshes the version check from the `SEMVER` file |
 | Docker | `Tab` | switches the collection: containers, services, networks, volumes and images |
 | Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
 | Docker | `s` | stops the selected container; the first press builds the plan and the second runs it |

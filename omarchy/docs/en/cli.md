@@ -1558,7 +1558,7 @@ Replaces the binary with the newest release of the channel, verified against
 #### Syntax
 
 ```bash
-{{bin}} upgrade [--check] [--channel <channel>]
+{{bin}} upgrade [--check] [--channel <channel>] [--dry-run]
 ```
 
 #### Arguments and options
@@ -1569,6 +1569,7 @@ Replaces the binary with the newest release of the channel, verified against
 | --- | --- | --- | --- | --- | --- | --- |
 | `--check` | – | flag | `false` | no | R, M, W, WS, O, L, S | Only report whether an upgrade exists. |
 | `--channel` `<channel>` | – | `stable`, `beta` | `config.json` / `stable` | no | R, M, W, WS, O, L, S | Release channel; stable by default. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Shows the upgrade plan (`SEMVER` version, asset and `SHA256SUMS` check) without downloading or replacing the binary. |
 
 #### Output
 

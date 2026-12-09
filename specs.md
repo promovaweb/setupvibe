@@ -69,8 +69,9 @@
 | 62 | 0063-apt-sources-conflict | Complete | — |
 | 63 | 0064-service-path-selection-sync | Complete | — |
 | 64 | 0067-kit-detail-content | Complete | — |
-| 65 | 0065-lmde-debian-detection | Draft | — |
-| 66 | 0066-optional-dotnet-sdk | Draft | — |
+| 65 | 0068-semver-self-updater | Complete | — |
+| 66 | 0065-lmde-debian-detection | Draft | — |
+| 67 | 0066-optional-dotnet-sdk | Draft | — |
 
 ## Marcos
 

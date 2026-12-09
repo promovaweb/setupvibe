@@ -323,7 +323,7 @@ Troca o `setupvibe.exe` pela release mais nova do canal, conferida pelo `SHA256S
 #### Sintaxe
 
 ```text
-{{bin}} upgrade [--check] [--channel <channel>]
+{{bin}} upgrade [--check] [--channel <channel>] [--dry-run]
 ```
 
 #### Argumentos e options
@@ -338,6 +338,7 @@ Nenhum.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--check` | – | flag | `false` | não | R, M, W, WS, O, L, S | Informa se há versão nova e encerra sem trocar o binário. |
 | `--channel` `<channel>` | – | `stable`, `beta` | `channel` de `config.json`, ou `stable` | não | R, M, W, WS, O, L, S | Canal de releases consultado. |
+| `--dry-run` | – | flag | `false` | não | R, M, W, WS, O, L, S | Mostra o plano de atualização (versão do `SEMVER`, asset e verificação `SHA256SUMS`) sem baixar nem alterar o binário. |
 
 #### Saída
 

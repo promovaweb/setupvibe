@@ -339,6 +339,27 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     args: ({ dry_run, confirm_security }) => ["update", ...(dry_run !== false ? ["--dry-run"] : []), ...(confirm_security ? ["--confirm-security"] : [])],
   });
 
+  command({
+    name: "upgrade", path: ["upgrade"], title: "Upgrade SetupVibe",
+    summary: "Checks the root SEMVER file on v2 and upgrades the SetupVibe binary; a dry run unless dry_run is false and confirm is true.",
+    description: "Compares the running binary against the root SEMVER file on branch v2 (with version.json as fallback), previews the upgrade plan when dry_run is true (default), or downloads the v<SEMVER> release asset, verifies SHA256SUMS and replaces the binary atomically when dry_run is false and confirm is true.",
+    input: {
+      dry_run: z.boolean().default(true).describe("Preview the upgrade plan without downloading or replacing the binary."),
+      confirm: z.boolean().default(false).describe("The user confirmed replacing the SetupVibe binary."),
+      check: z.boolean().default(false).describe("Only report whether a newer version exists."),
+      channel: z.enum(["stable", "beta"]).optional().describe("Fallback channel in version.json."),
+    },
+    needs: { check: { option: "--check" }, channel: { option: "--channel" }, dry_run: { option: "--dry-run" } },
+    guard: ({ dry_run, confirm, check }) => (!check && dry_run === false && !confirm
+      ? json({ exitCode: 2, ok: false, error: "Upgrade needs confirm: true. Show the dry-run plan to the user and ask first." }, true)
+      : undefined),
+    args: ({ dry_run, check, channel }) => [
+      "upgrade",
+      ...(check ? ["--check"] : dry_run !== false ? ["--dry-run"] : []),
+      ...(channel ? ["--channel", String(channel)] : []),
+    ],
+  });
+
   add("health", "Only the SetupVibe findings of doctor (prerequisites, items, shell, leftovers), without the runtime checks.");
   server.registerTool("health", { title: "SetupVibe health", description: "Doctor findings for the SetupVibe installation.", inputSchema: { edition: editionInput }, annotations: { readOnlyHint: true } }, async ({ edition }) => read(edition, async (id) => {
     // The WSL host has no SetupVibe stack of its own: its health is the WSL doctor.

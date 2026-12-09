@@ -105,7 +105,8 @@ valores aceitos por `--tab` estão na tabela acima, além de `overview`.
 | Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
 | Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
 | Máquina | `u` | recarrega a leitura |
-| Sobre | nenhuma | módulo de leitura |
+| Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
+| Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
 | WSL | `Tab` | alterna o foco entre a lista de distros e as ações |
 | WSL | `Enter` | abre as ações da distro ou a ação escolhida |
 | WSL | `u` | relê a lista de distros |

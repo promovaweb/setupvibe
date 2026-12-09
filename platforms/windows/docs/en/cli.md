@@ -1063,6 +1063,7 @@ None.
 | --- | --- | --- | --- | --- | --- | --- |
 | `--check` | – | flag | `false` | no | R, M, W, WS, O, L, S | Only reports whether a new version exists. |
 | `--channel` `<channel>` | – | `stable`, `beta` | `channel` in `config.json`, then `stable` | no | R, M, W, WS, O, L, S | Release channel to query. |
+| `--dry-run` | – | flag | `false` | no | R, M, W, WS, O, L, S | Shows the upgrade plan (`SEMVER` version, asset and `SHA256SUMS` check) without downloading or replacing the binary. |
 
 #### Output
 

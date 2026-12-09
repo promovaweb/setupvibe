@@ -16,13 +16,15 @@ import { ArrowUpCircle, RefreshCw, RotateCw, X } from "lucide-react";
 import { useApp } from "../../app/state.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
 import { noticeFor, pageReload, readDismissed, saveDismissed, type Dismissed } from "../../lib/update.ts";
+import { OperationDialog, type OperationAsk } from "../operation/OperationDialog.tsx";
 import { Button } from "../ui/button.tsx";
 import { CopyCommand } from "../ui/copy.tsx";
 
 export function UpdateBanner() {
   const { t } = useI18n();
-  const { system, loadedVersion } = useApp();
+  const { system, loadedVersion, refresh } = useApp();
   const [dismissed, setDismissed] = useState<Dismissed>(() => readDismissed());
+  const [ask, setAsk] = useState<OperationAsk>();
   const notice = useMemo(() => noticeFor(system, loadedVersion, dismissed), [system, loadedVersion, dismissed]);
   if (!notice) return null;
 
@@ -45,7 +47,27 @@ export function UpdateBanner() {
         <p className="flex min-w-0 flex-1 basis-64 items-start gap-2 text-sm font-medium text-ink">
           <Icon size={18} aria-hidden="true" className={notice.kind === "restart" ? "mt-px shrink-0 text-warn" : "mt-px shrink-0 text-accent"} />
           <span className="min-w-0">{title}</span>
+          {notice.kind === "available" ? (
+            <span className="num shrink-0 rounded-sm border border-rule bg-well px-1.5 py-0.5 text-xs font-normal text-ink-2">
+              {`v${notice.current} → v${notice.version}`}
+            </span>
+          ) : null}
         </p>
+        {notice.kind === "available" ? (
+          <Button
+            variant="primary"
+            onClick={() =>
+              setAsk({
+                title: t("upd.upgradeTitle", { version: notice.version }),
+                request: { command: ["upgrade"], args: [] },
+                done: t("upd.upgradeDone", { version: notice.version }),
+              })
+            }
+          >
+            <ArrowUpCircle size={16} aria-hidden="true" />
+            {t("upd.upgradeNow")}
+          </Button>
+        ) : null}
         {notice.kind === "available" && notice.changelog ? (
           <a href={notice.changelog} target="_blank" rel="noreferrer" className="text-sm font-medium text-accent underline underline-offset-2 hover:text-ink">
             {t("upd.changelog")}
@@ -70,6 +92,15 @@ export function UpdateBanner() {
           </div>
         ) : null}
       </div>
+      {ask ? (
+        <OperationDialog
+          ask={ask}
+          onClose={(changed) => {
+            setAsk(undefined);
+            if (changed) void refresh();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

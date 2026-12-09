@@ -123,20 +123,32 @@ async function cachedUpdate(): Promise<UpdateStatus> {
   return checkForUpdate(manifest.version, updateChannel(manifest.version), { fetcher: (() => Promise.reject(new Error("cache only"))) as unknown as typeof fetch });
 }
 
-/** Refreshes the update state through the network (2 s), as the TUI Home does; the running service calls it in the background. */
-export async function refreshUpdate(): Promise<void> {
+/** Refreshes the update state through the network, as the TUI Home does; the running service calls it in the background. */
+export async function refreshUpdate(options: { force?: boolean; timeoutMs?: number } = {}): Promise<UpdateStatus | undefined> {
   try {
-    update = await checkForUpdate(manifest.version, updateChannel(manifest.version));
+    const next = await checkForUpdate(manifest.version, updateChannel(manifest.version), {
+      ...(options.force ? { force: true } : {}),
+      timeoutMs: options.timeoutMs ?? 5000,
+    });
+    // Keep a previous valid state if a background refresh transiently fails.
+    if (!update || update.source === "offline" || next.source !== "offline") update = next;
+    return update;
   } catch {
-    // The state stays as it was.
+    return update;
   }
 }
 
-/** Loads the cached update state once, before the first answer. */
+/**
+ * Loads the cached update state before answering `GET /api/v1/system` without
+ * touching the network. Re-checks the cache file when the in-memory state is
+ * still missing or `offline`, so a cache written by another process or by the
+ * background refresh clears "Versão não conferida" right away (spec 0068).
+ */
 export async function loadUpdate(): Promise<void> {
-  if (update) return;
+  if (update && update.source !== "offline") return;
   try {
-    update = await cachedUpdate();
+    const cached = await cachedUpdate();
+    if (!update || cached.source !== "offline") update = cached;
   } catch {
     // Unknown until the next refresh.
   }

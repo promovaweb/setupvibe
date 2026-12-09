@@ -27,7 +27,7 @@ import { parseExposed, phpGdState, upgradeCommand, verifySignature } from "../co
 import { withEdition } from "../core/app/edition";
 import { manifest } from "../core/app/manifest";
 import type { Command, Context } from "../core/cli/registry";
-import { RELEASES_BASE, VERSION_MANIFEST_URL } from "../repo";
+import { RELEASES_BASE, SEMVER_URL, VERSION_MANIFEST_URL } from "../repo";
 import { digest } from "../state/checksum";
 
 const development = developmentJson as Inventory;
@@ -420,7 +420,7 @@ describe("upgrade with a temporary profile", () => {
     const result = await run(upgradeCommand);
     expect(result.code).toBe(ExitCode.NETWORK_OR_API);
     expect(result.data).toMatchObject({ source: "offline" });
-    expect(requests).toEqual([VERSION_MANIFEST_URL]);
+    expect(requests).toEqual([SEMVER_URL, VERSION_MANIFEST_URL]);
     expect(readFileSync(cache, "utf8")).toBe("previous cache");
     expect(readFileSync(target, "utf8")).toBe("installed version");
   });
@@ -433,7 +433,7 @@ describe("upgrade with a temporary profile", () => {
     expect((await run(upgradeCommand, { channel: "stable" })).data).toMatchObject({ latest: manifest.version, updateAvailable: false });
     process.argv = ["bun", "main.ts"];
     expect((await run(upgradeCommand)).code).toBe(ExitCode.USAGE);
-    expect(requests).toEqual(Array(3).fill(VERSION_MANIFEST_URL));
+    expect(requests).toEqual([SEMVER_URL, VERSION_MANIFEST_URL, SEMVER_URL, VERSION_MANIFEST_URL, SEMVER_URL, VERSION_MANIFEST_URL]);
     expect(readFileSync(target, "utf8")).toBe("installed version");
   });
 

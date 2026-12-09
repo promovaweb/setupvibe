@@ -170,7 +170,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   {
     tui: "about", kind: "module", web: "/about", editions: ALL,
     data: ["binary, version, edition", "update and outdated items", "system, language, project, license, credits and standards"],
-    actions: [read("read", undefined, "GET /api/v1/system")],
+    actions: [read("read", undefined, "GET /api/v1/system"), op("upgrade now", "U", ["upgrade"])],
   },
   {
     tui: "qemu", kind: "module", web: "/qemu", editions: ["omarchy"],

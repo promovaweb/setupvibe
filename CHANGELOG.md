@@ -4,6 +4,25 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.81] - 2026-12-09
+
+### Adicionado
+
+Atualização do próprio binário pelo arquivo `SEMVER` da raiz, com plano em `upgrade --dry-run`, aviso na web, na TUI e no MCP (spec 0068).
+
+- **Arquivo `SEMVER`:** a raiz do repositório ganhou `SEMVER` com uma única linha e a versão mais recente publicada, sem o prefixo `v`. O teste `AC-001` falha na hora se `SEMVER`, a versão de `package.json` e o canal `beta` de `version.json` divergirem.
+- **Verificação:** `shared/repo.ts` exporta `SEMVER_URL` (`https://raw.githubusercontent.com/promovaweb/setupvibe/v2/SEMVER`) e `CHANGELOG_URL`. O `checkForUpdate` lê `SEMVER` e `version.json` em paralelo, usa o `SEMVER` para `latest` e valida o conteúdo com rigidez (texto vazio, com mais de uma linha ou fora do SemVer nunca vira atualização disponível). O `version.json` continua com `minimum`, `changelog` e a reserva quando o `SEMVER` falha. O cache de seis horas em `~/.setupvibe/state/update-check.json` aceita o formato anterior e o novo com `semver`, e sem rede a verificação segue adiante.
+- **`upgrade --dry-run`:** a opção devolve o plano com `steps`, `asset`, `target`, `releaseTag`, `current` e `latest`, sem baixar nem trocar o binário. A execução emite eventos NDJSON para o diálogo de operação e a API, baixa o asset da release `v<SEMVER>`, confere o `SHA256SUMS` e a assinatura Sigstore quando o `cosign` está instalado e substitui o binário de forma atômica. Checksum divergente é recusado, e a execução a partir do código-fonte continua recusada. O `--check` só informa.
+- **Aviso na web:** o banner mostra `v<atual> → v<SEMVER>` e o botão **Atualizar agora** abre o `OperationDialog` para `["upgrade"]`.
+- **Na TUI:** o cartão Sobre na Home mostra `v<atual> → v<nova> · atualizar agora`, e a tela Sobre mostra o estado da atualização, com `U` para o plano `upgrade --dry-run --json`, confirmação por `s` e execução de `upgrade --json`, além de `u` para refazer a verificação.
+- **MCP:** a tool `upgrade` roda como prévia por padrão (`dry_run: true`), exige `confirm: true` para trocar o binário e aceita `check` e `channel`.
+- **Operação registrada:** `shared/parity.ts` e o catálogo de operações incluem `upgrade` em `MACHINE_COMMANDS`, liberando `POST /api/v1/operations` com plano, confirmação, progresso e resultado. Ao concluir, a operação aciona `refreshInstalled` e reconhece o binário novo em disco.
+
+### Alterado
+
+- **Aviso de versão no serviço:** `GET /api/v1/system` deixa de prender o estado em `offline`. O `loadUpdate()` relê o cache em disco sem rede quando o estado falta ou está `offline`, o `refreshUpdate()` usa timeout de 5 s e preserva um estado válido em falha transitória, e o serviço tenta de novo a cada 5 minutos enquanto estiver `offline`, mantendo a renovação de 6 horas com `force: true`. Some o "Versão não conferida" no serviço em `http://100.118.167.113:7373`.
+- **Manuais:** `cli.md` (`--dry-run` e `SEMVER`), `mcp.md` (tool `upgrade` com exemplos e campos) e `tui.md` (teclas `U` e `u` na tela Sobre) nas sete edições, em português e inglês, além de `docs/user/06-manutencao.md` com o fluxo do `SEMVER` e a paridade entre web, TUI e MCP. Os quadros de `docs/images/` foram atualizados e o `bun run docs:coverage` fica em 100%.
+
 ## [v2.0.0-dev.80] - 2026-12-09
 
 ### Adicionado

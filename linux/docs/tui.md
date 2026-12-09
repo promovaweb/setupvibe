@@ -136,7 +136,8 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
 | Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h |
 | Máquina | `u` | recarrega a leitura do sistema |
-| Sobre | nenhuma | módulo de leitura |
+| Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
+| Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
 | Docker | `Tab` | troca a coleção: contêineres, serviços, redes, volumes e imagens |
 | Docker | `j` `k`, `↓` `↑` | escolhe o item da coleção |
 | Docker | `s` | para o contêiner selecionado; a primeira tecla monta o plano e a segunda executa |

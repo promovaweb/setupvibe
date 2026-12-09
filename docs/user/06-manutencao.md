@@ -58,20 +58,30 @@ kit nativo e o do WSL.
 
 ## Atualizar o binário
 
-O `upgrade` troca o executável pela release mais nova do canal. A verificação é
-a mesma do installer: confere o `SHA256SUMS` e, quando o `cosign` está no
-`PATH`, a assinatura Sigstore desse arquivo. Uma assinatura divergente interrompe a
-troca.
+O `upgrade` consulta primeiro o arquivo `SEMVER` na raiz da branch `v2` no
+GitHub (`https://raw.githubusercontent.com/promovaweb/setupvibe/v2/SEMVER`),
+usando `version.json` para `minimum`, `changelog` e como reserva. Quando há uma
+versão mais nova, baixa o asset da GitHub Release `v<SEMVER>`, confere o
+`SHA256SUMS` e, quando o `cosign` está no `PATH`, a assinatura Sigstore desse
+arquivo antes de substituir o executável de forma atômica. Uma assinatura ou
+checksum divergente interrompe a troca sem alterar o binário atual.
 
 ```bash
 setupvibe linux upgrade --check
+setupvibe linux upgrade --dry-run
 setupvibe linux upgrade
 ```
 
-Use `--check` para consultar a disponibilidade de uma versão sem instalá-la.
-O canal vem de `config.json` ou de `--channel beta` para acompanhar os testes.
-Quando o binário está em
-`/usr/local/bin`, a troca precisa de permissão de escrita nesse diretório.
+Use `--check` para consultar a disponibilidade de uma versão sem baixá-la e
+`--dry-run` para ver o plano de atualização (asset, checksum e caminho do
+executável). O canal de reserva vem de `config.json` ou de `--channel beta`.
+Quando o binário está em `/usr/local/bin`, a troca precisa de permissão de
+escrita nesse diretório. Rodando a partir do código-fonte, o comando recusa a
+troca com código `USAGE` (2).
+
+Na interface web (faixa superior e página Sobre), na TUI (tecla `U` na tela
+Sobre) e no MCP (tool `upgrade`), a ação **Atualizar agora** executa o mesmo
+comando registrado `upgrade` com plano, confirmação, progresso e resultado.
 
 ![Sobre na edição Linux: versão, executável e créditos](../images/tui/linux-sobre.png)
 

@@ -356,42 +356,76 @@ export async function verifySignature(base: string, sumsText: string, version: s
 
 export const upgradeCommand: Command = {
   name: "upgrade",
-  description: "Replace this binary with the newest release of its channel, verified against SHA256SUMS and, when cosign is installed, its Sigstore signature.",
+  description: "Replace this binary with the newest release from the root SEMVER file on v2 (falling back to version.json), verified against SHA256SUMS and, when cosign is installed, its Sigstore signature.",
   options: [
     { name: "--check", description: "Only report whether an upgrade exists." },
-    { name: "--channel", argument: { name: "channel", values: ["stable", "beta"] }, description: "Release channel; stable by default." },
+    { name: "--channel", argument: { name: "channel", values: ["stable", "beta"] }, description: "Release channel for version.json fallback and minimum; stable by default." },
+    DRY_RUN_OPTION,
   ],
   exitCodes: [ExitCode.NETWORK_OR_API, ExitCode.PERMISSION, ExitCode.UNSUPPORTED_SYSTEM],
-  examples: [`${manifest.bin} upgrade --check`, `${manifest.bin} upgrade`],
+  examples: [`${manifest.bin} upgrade --check`, `${manifest.bin} upgrade --dry-run`, `${manifest.bin} upgrade`],
   run: async (ctx) => {
     const configured = readState<Record<string, unknown>>("config.json", {}).channel as string | undefined;
     const channel = ((ctx.options.channel as string) ?? configured ?? "stable") as Channel;
     const status = await checkForUpdate(manifest.version, channel, { force: true });
-    if (status.source === "offline" || !status.latest) return { code: ExitCode.NETWORK_OR_API, data: status, text: "✗ Could not read version.json." };
-    if (compareSemver(status.latest, manifest.version) <= 0) return { data: status, text: `${color.ok("✓")} ${manifest.bin} ${manifest.version} is the latest ${channel} release.` };
+    if (status.source === "offline" || !status.latest) return { code: ExitCode.NETWORK_OR_API, data: status, text: "✗ Could not read SEMVER or version.json." };
+    if (compareSemver(status.latest, manifest.version) <= 0) {
+      const upToDate = `${color.ok("✓")} ${manifest.bin} ${manifest.version} is the latest release.`;
+      if (ctx.options["dry-run"]) return { data: { ...status, dryRun: true, steps: [] }, text: upToDate };
+      return { data: status, text: upToDate };
+    }
     if (ctx.options.check) return { data: status, text: `↑ ${manifest.version} → ${status.latest}. Run: ${manifest.bin} upgrade` };
     const self = selfArgv();
-    if (self.length !== 1) return { code: ExitCode.USAGE, data: status, text: "✗ Running from source; upgrade replaces compiled binaries only." };
     const asset = upgradeAsset(manifest.bin, process.platform, process.arch);
-    if (!asset) return { code: ExitCode.UNSUPPORTED_SYSTEM, data: status, text: "✗ No release binary for this platform." };
     const base = `${RELEASES_BASE}/v${status.latest}`;
+    if (ctx.options["dry-run"]) {
+      const target = self.length === 1 ? self[0]! : null;
+      const steps = [
+        { id: "download", description: `Download ${asset ?? "release binary"} from v${status.latest} (${base}/${asset ?? "?"})` },
+        { id: "verify", description: `Verify SHA-256 against ${base}/SHA256SUMS (and Sigstore signature when cosign is installed)` },
+        { id: "replace", description: target ? `Atomically replace ${target} (${manifest.version} → ${status.latest})` : `Refuse replacement when running from source (${manifest.version} → ${status.latest})` },
+      ];
+      return {
+        data: { ...status, dryRun: true, asset: asset ?? null, target, releaseTag: `v${status.latest}`, steps },
+        text: [
+          `↑ ${manifest.bin} ${manifest.version} → ${status.latest} (dry-run)`,
+          ...steps.map((s) => `  - ${s.description}`),
+        ].join("\n"),
+      };
+    }
+    if (self.length !== 1) return { code: ExitCode.USAGE, data: status, text: "✗ Running from source; upgrade replaces compiled binaries only." };
+    if (!asset) return { code: ExitCode.UNSUPPORTED_SYSTEM, data: status, text: "✗ No release binary for this platform." };
+    const log = openRunLog("upgrade", { json: ctx.json });
+    const started = Date.now();
     const [bin, sums] = await Promise.all([fetchWithRetries(`${base}/${asset}`, 300_000), fetchWithRetries(`${base}/SHA256SUMS`, 30_000)]);
     const data = new Uint8Array(await bin.arrayBuffer());
     const sumsText = await sums.text();
+    log.event({ item: asset, action: "download", status: "ok", durationMs: Date.now() - started });
+    const verifyStart = Date.now();
     const signature = await verifySignature(base, sumsText, status.latest);
-    if (signature === "invalid") return { code: ExitCode.NETWORK_OR_API, data: { ...status, signature }, text: `✗ The Sigstore signature of SHA256SUMS does not match the tag v${status.latest} and the SetupVibe release workflow.` };
+    if (signature === "invalid") {
+      log.event({ item: "SHA256SUMS", action: "verify", status: "fail", durationMs: Date.now() - verifyStart, message: "Sigstore signature invalid" });
+      return { code: ExitCode.NETWORK_OR_API, data: { ...status, signature }, text: `✗ The Sigstore signature of SHA256SUMS does not match the tag v${status.latest} and the SetupVibe release workflow.` };
+    }
     const expected = findInChecksumList(sumsText, asset);
-    if (!expected) return { code: ExitCode.NETWORK_OR_API, data: status, text: `✗ ${asset} is not listed in SHA256SUMS.` };
+    if (!expected) {
+      log.event({ item: "SHA256SUMS", action: "verify", status: "fail", durationMs: Date.now() - verifyStart, message: `${asset} not listed` });
+      return { code: ExitCode.NETWORK_OR_API, data: status, text: `✗ ${asset} is not listed in SHA256SUMS.` };
+    }
     verify(data, expected, "sha256", asset);
+    log.event({ item: "SHA256SUMS", action: "verify", status: "ok", durationMs: Date.now() - verifyStart });
     const target = self[0]!;
     const tmp = join(dirname(target), `.${manifest.bin}.upgrade-${process.pid}`);
+    const replaceStart = Date.now();
     try {
       writeFileSync(tmp, data, { mode: 0o755 });
       renameSync(tmp, target);
     } catch (e) {
       if (existsSync(tmp)) unlinkSync(tmp);
+      log.event({ item: target, action: "replace", status: "fail", durationMs: Date.now() - replaceStart, message: (e as Error).message });
       return { code: ExitCode.PERMISSION, data: { error: String(e) }, text: `✗ Could not replace ${target}: ${(e as Error).message}. Run with permission to write there.` };
     }
+    log.event({ item: target, action: "replace", status: "ok", durationMs: Date.now() - replaceStart });
     const note = signature === "verified" ? "signature verified with cosign" : "SHA-256 verified; install cosign to also check the signature";
     return { data: { ...status, upgraded: true, path: target, signature }, text: `${color.ok("✓")} ${manifest.bin} ${manifest.version} → ${status.latest} (${target}); ${note}.` };
   },

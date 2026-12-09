@@ -133,7 +133,8 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
 | Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast |
 | Machine | `u` | reload the system reading |
-| About | none | read-only module |
+| About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
+| About | `u` | refreshes the version check from the `SEMVER` file |
 | QEMU | `↑` `↓`, `j` `k` | choose the VM or the action |
 | QEMU | `Tab` | switch the focus between the VM list and the actions |
 | QEMU | `Enter` | open the actions of the VM or the chosen action |

@@ -107,6 +107,10 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "update",
     },
     {
+      "description": "Checks the root SEMVER file on v2 and upgrades the SetupVibe binary; a dry run unless dry_run is false and confirm is true.",
+      "name": "upgrade",
+    },
+    {
       "description": "Only the SetupVibe findings of doctor (prerequisites, items, shell, leftovers), without the runtime checks.",
       "name": "health",
     },

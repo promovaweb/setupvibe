@@ -85,7 +85,8 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
 | Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast |
 | Machine | `u` | read the system again |
-| About | none | read-only module |
+| About | `U` | upgrades the binary from the root `SEMVER` file (`--dry-run` plan, `s` confirmation, progress and result) |
+| About | `u` | refreshes the version check from the `SEMVER` file |
 | Docker | `Tab` | switches the collection: containers, services, networks, volumes and images |
 | Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
 | Docker | `s` | stops the selected container; the first press builds the plan and the second runs it |

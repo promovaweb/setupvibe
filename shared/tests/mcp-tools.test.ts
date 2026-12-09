@@ -173,11 +173,12 @@ describe("tool handlers (task 16)", () => {
   // SPECSFY: SPEC-0008 AC-001 US-001 FR-001
   // SPECSFY: SPEC-0013 AC-008 US-003 FR-003
   test("every tool is registered and listed in the catalog", () => {
-    expect(Object.keys(handlers).sort()).toEqual(["bundle_install", "bundles", "check", "doctor", "health", "init", "install", "item", "list", "logs", "machine", "migrate", "migration_status", "remove", "report", "system", "tailscale", "tailscale_manage", "update"]);
+    expect(Object.keys(handlers).sort()).toEqual(["bundle_install", "bundles", "check", "doctor", "health", "init", "install", "item", "list", "logs", "machine", "migrate", "migration_status", "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade"]);
     // Spec 0049: tailscale_manage joins the four editions with the service.
     // Spec 0051: bundles and bundle_install.
     // Spec 0052: item, the sheet of one inventory item.
-    expect(catalog.tools.length).toBe(19);
+    // Spec 0068: upgrade, self-updater from root SEMVER.
+    expect(catalog.tools.length).toBe(20);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

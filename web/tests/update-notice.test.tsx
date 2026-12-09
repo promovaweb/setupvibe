@@ -35,7 +35,7 @@ test("AC-003: a versão publicada aparece no topo com o changelog e o command do
   expect(link.textContent).toContain("Ver o changelog");
   expect(link.getAttribute("href")).toBe(CHANGELOG);
   expect(region.querySelector("code")!.textContent).toBe(INSTALL);
-  expect([...region.querySelectorAll("button")].map((b) => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Dispensar aviso", "Copiar"]);
+  expect([...region.querySelectorAll("button")].map((b) => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Atualizar agora", "Dispensar aviso", "Copiar"]);
 });
 
 // SPECSFY: SPEC-0038 AC-004 US-001 FR-002

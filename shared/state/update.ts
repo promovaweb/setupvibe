@@ -7,7 +7,7 @@
  * binary carries on. Spec sections 10 and 11.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { INSTALL_SH_URL, VERSION_MANIFEST_URL } from "../repo.ts";
+import { CHANGELOG_URL, INSTALL_SH_URL, SEMVER_URL, VERSION_MANIFEST_URL } from "../repo.ts";
 import { readState, statePath, writeJsonAtomic } from "./store.ts";
 
 export type Channel = "stable" | "beta";
@@ -68,6 +68,21 @@ export function compareSemver(a: string, b: string): number {
   return 0;
 }
 
+/** Strict SemVer pattern for the root SEMVER file (spec 0068). */
+const SEMVER_LINE = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?(?:\+[0-9A-Za-z.-]+)?)$/;
+
+/**
+ * Parses and validates the content of the root `SEMVER` file (spec 0068).
+ * Returns the normalized SemVer string (without a leading `v`), or undefined
+ * when the text is empty, multi-line or not a valid SemVer.
+ */
+export function parseSemverFile(text: string): string | undefined {
+  const trimmed = text.trim();
+  if (!trimmed || /[\r\n]/.test(trimmed)) return undefined;
+  const match = SEMVER_LINE.exec(trimmed);
+  return match?.[1];
+}
+
 /** Status for `current` against a manifest channel. */
 export function evaluate(current: string, manifest: VersionManifest, channel: Channel, source: UpdateStatus["source"], now: Date): UpdateStatus {
   const entry = manifest.channels[channel];
@@ -85,11 +100,49 @@ export function evaluate(current: string, manifest: VersionManifest, channel: Ch
 
 interface CacheFile {
   fetchedAt: string;
-  manifest: VersionManifest;
+  semver?: string;
+  manifest?: VersionManifest;
+}
+
+function isValidManifest(value: unknown): value is VersionManifest {
+  if (!value || typeof value !== "object") return false;
+  const channels = (value as { channels?: unknown }).channels;
+  return Boolean(channels && typeof channels === "object");
+}
+
+function evaluateCached(
+  current: string,
+  data: { semver?: string; manifest?: VersionManifest },
+  channel: Channel,
+  source: UpdateStatus["source"],
+  now: Date,
+): UpdateStatus | undefined {
+  const entry = data.manifest?.channels?.[channel];
+  const semver = data.semver ? parseSemverFile(data.semver) : undefined;
+  if (semver) {
+    const minimum = entry?.minimum;
+    const changelog = entry?.changelog ?? CHANGELOG_URL;
+    return {
+      current,
+      latest: semver,
+      ...(minimum ? { minimum } : {}),
+      changelog,
+      updateAvailable: compareSemver(semver, current) > 0,
+      updateRequired: minimum ? compareSemver(current, minimum) < 0 : false,
+      checkedAt: now.toISOString(),
+      source,
+    };
+  }
+  if (entry && typeof entry.version === "string" && parseSemverFile(entry.version)) {
+    return evaluate(current, data.manifest!, channel, source, now);
+  }
+  return undefined;
 }
 
 /**
- * Checks for updates, using the cache when it is fresh.
+ * Checks for updates, reading the root `SEMVER` file first and using
+ * `version.json` for `minimum`, `changelog` and as fallback (spec 0068).
+ * Uses the 6-hour cache when it is fresh.
  *
  * @param options.fetcher replaceable in tests; defaults to `fetch`
  * @param options.timeoutMs network timeout, two seconds by default
@@ -105,21 +158,44 @@ export async function checkForUpdate(
     try {
       const cache = JSON.parse(readFileSync(cachePath, "utf8")) as CacheFile;
       if (now.getTime() - new Date(cache.fetchedAt).getTime() < CACHE_TTL_MS) {
-        return evaluate(current, cache.manifest, channel, "cache", now);
+        const cached = evaluateCached(current, cache, channel, "cache", now);
+        if (cached) return cached;
       }
     } catch {
       // A broken cache is ignored and replaced.
     }
   }
-  try {
-    const response = await (options.fetcher ?? fetch)(VERSION_MANIFEST_URL, { signal: AbortSignal.timeout(options.timeoutMs ?? 2000) });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const manifest = (await response.json()) as VersionManifest;
-    writeJsonAtomic(cachePath, { fetchedAt: now.toISOString(), manifest } satisfies CacheFile);
-    return evaluate(current, manifest, channel, "network", now);
-  } catch {
-    return { current, updateAvailable: false, updateRequired: false, checkedAt: now.toISOString(), source: "offline" };
+  const fetcher = options.fetcher ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 2000;
+  const [semverResult, manifestResult] = await Promise.allSettled([
+    (async () => {
+      const response = await fetcher(SEMVER_URL, { signal: AbortSignal.timeout(timeoutMs) });
+      if (!response.ok) return undefined;
+      return parseSemverFile(await response.text());
+    })(),
+    (async () => {
+      const response = await fetcher(VERSION_MANIFEST_URL, { signal: AbortSignal.timeout(timeoutMs) });
+      if (!response.ok) return undefined;
+      const parsed = (await response.json()) as unknown;
+      return isValidManifest(parsed) ? parsed : undefined;
+    })(),
+  ]);
+  const semver = semverResult.status === "fulfilled" ? semverResult.value : undefined;
+  const manifest = manifestResult.status === "fulfilled" ? manifestResult.value : undefined;
+  const evaluated = evaluateCached(current, { semver, manifest }, channel, "network", now);
+  if (evaluated) {
+    try {
+      writeJsonAtomic(cachePath, {
+        fetchedAt: now.toISOString(),
+        ...(semver ? { semver } : {}),
+        ...(manifest ? { manifest } : {}),
+      } satisfies CacheFile);
+    } catch {
+      // Cache write failure does not discard a valid network check.
+    }
+    return evaluated;
   }
+  return { current, updateAvailable: false, updateRequired: false, checkedAt: now.toISOString(), source: "offline" };
 }
 
 /**

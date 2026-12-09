@@ -93,7 +93,8 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
 | Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) |
 | Machine | `u` | reloads the system reading |
-| About | none | read-only module |
+| About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
+| About | `u` | refreshes the version check from the `SEMVER` file |
 
 ![macOS Inventory help, with the screen keys](../../../../docs/images/tui/en/macos-ajuda.png)
 

@@ -6,11 +6,14 @@
  * about.gen.json, written by scripts/build-web.ts from the manifest; the
  * texts follow the language chosen in the top bar.
  */
-import { BookOpenCheck, Box, FolderGit2, HeartHandshake } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpCircle, BookOpenCheck, Box, FolderGit2, HeartHandshake } from "lucide-react";
 import { useApp } from "../../app/state.tsx";
 import { Facts } from "../../components/data/DetailPanel.tsx";
+import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
+import { Button } from "../../components/ui/button.tsx";
 import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import about from "../../i18n/about.gen.json";
@@ -30,11 +33,12 @@ const External = ({ href }: { href: string }) => (
 
 export function AboutPage() {
   const { t, language } = useI18n();
-  const { system } = useApp();
+  const { system, refresh } = useApp();
+  const [ask, setAsk] = useState<OperationAsk>();
   // The count of outdated items is the one the Dashboard shows; without it the row says nothing.
   const overview = useResource(api.overview, []);
   const state = system?.update;
-  const update = !state ? undefined : state.updateAvailable && state.latest ? t("home.updateAvailable", { version: state.latest }) : state.source === "offline" || state.source === "unknown" ? t("home.updateOffline") : t("home.updateCurrent");
+  const update = !state ? undefined : state.updateAvailable && state.latest ? `${t("home.updateAvailable", { version: state.latest })} (v${state.current} → v${state.latest})` : state.source === "offline" || state.source === "unknown" ? t("home.updateOffline") : t("home.updateCurrent");
   const outdated = Number(overview.data?.cards.flatMap((card) => card.summary).find((fact) => fact.label === "summary.outdated")?.value ?? 0);
   return (
     <>
@@ -43,7 +47,25 @@ export function AboutPage() {
       <div data-layout="fluid" className="grid gap-gutter xl:grid-cols-12">
         <Panel aria-labelledby="sv-about-binary" style={enter(1)} className="enter-rise xl:col-span-7">
           <PanelHeader id="sv-about-binary" title={t("about.binary")} icon={Box}>
-            {state ? <StatusBadge tone={state.updateAvailable ? "warn" : state.source === "offline" || state.source === "unknown" ? "off" : "ok"}>{t(state.updateAvailable ? "side.update" : state.source === "offline" || state.source === "unknown" ? "side.unchecked" : "side.current")}</StatusBadge> : null}
+            <div className="flex items-center gap-2">
+              {state?.updateAvailable && state.latest ? (
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={() =>
+                    setAsk({
+                      title: t("upd.upgradeTitle", { version: state.latest! }),
+                      request: { command: ["upgrade"], args: [] },
+                      done: t("upd.upgradeDone", { version: state.latest! }),
+                    })
+                  }
+                >
+                  <ArrowUpCircle size={15} aria-hidden="true" />
+                  {t("upd.upgradeNow")}
+                </Button>
+              ) : null}
+              {state ? <StatusBadge tone={state.updateAvailable ? "warn" : state.source === "offline" || state.source === "unknown" ? "off" : "ok"}>{t(state.updateAvailable ? "side.update" : state.source === "offline" || state.source === "unknown" ? "side.unchecked" : "side.current")}</StatusBadge> : null}
+            </div>
           </PanelHeader>
           <div className="p-4">
             <Facts
@@ -105,6 +127,15 @@ export function AboutPage() {
           </div>
         </Panel>
       </div>
+      {ask ? (
+        <OperationDialog
+          ask={ask}
+          onClose={(changed) => {
+            setAsk(undefined);
+            if (changed) void refresh();
+          }}
+        />
+      ) : null}
     </>
   );
 }

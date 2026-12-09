@@ -31,8 +31,14 @@ export function rawUrl(path: string): string {
   return `${RAW_BASE}/${path.replace(/^\/+/, "")}`;
 }
 
-/** Version manifest read by the update check (spec section 11). */
+/** Latest published version file at the root of the v2 branch (spec 0068). */
+export const SEMVER_URL = rawUrl("SEMVER");
+
+/** Version manifest read by the update check for minimum, changelog and fallback (spec section 11). */
 export const VERSION_MANIFEST_URL = rawUrl("version.json");
+
+/** Changelog URL on the v2 branch, used when version.json is unavailable (spec 0068). */
+export const CHANGELOG_URL = `https://github.com/${REPOSITORY}/blob/${BRANCH}/CHANGELOG.md`;
 
 /** One-line installer for macOS and Linux (spec section 9). */
 export const INSTALL_SH_URL = rawUrl("install.sh");

@@ -481,6 +481,34 @@ Only `POST` is accepted (other methods get 405). A wrong, revoked or missing has
 - **After an upgrade:** `update { "dry_run": true }` shows what the new binary now pins.
 - **See a partial failure:** `update { "dry_run": false }` returns exit 10 with the steps that failed.
 
+### Tool `upgrade`
+
+**Purpose.** Reads the root `SEMVER` file on the `v2` branch on GitHub (with `version.json` as fallback for `minimum` and `changelog`), previews the upgrade plan in `dry_run`, and replaces the compiled binary with the `v<SEMVER>` release verified against `SHA256SUMS`.
+
+**Input.**
+
+| Field | Type | Required | Default | Effect |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. |
+| `dry_run` | boolean | no | `true` | `true` returns the plan (`--dry-run`) without downloading or modifying the binary; `false` performs the upgrade when `confirm: true`. |
+| `confirm` | boolean | no | `false` | Confirms replacing the binary when `dry_run` is `false`. |
+| `check` | boolean | no | `false` | Forwards `--check` to the CLI and only reports whether `SEMVER` has a newer version. |
+| `channel` | enum | no | none | Fallback channel in `version.json` (`stable` or `beta`). |
+
+**Output.** Envelope with `data.current`, `data.latest`, `data.updateAvailable`, `data.source` and `data.steps` in the plan, or `data.upgraded`, `data.path` and `data.signature` after replacing the binary.
+
+**Effects and permissions.** With `dry_run: true` or `check: true`, only queries the network and updates the check cache. With `dry_run: false` and `confirm: true`, downloads the `v<SEMVER>` release binary, verifies `SHA256SUMS` (and Sigstore when `cosign` is installed) and atomically replaces the executable; needs write permission on the binary directory.
+
+**Refusals and limits.** Without `confirm: true` for `dry_run: false` returns 2 (`USAGE`). Running from source returns 2 (`USAGE`). Network failure, checksum mismatch or invalid signature returns 5 (`NETWORK_OR_API`). Missing write permission returns 7 (`PERMISSION`). Platform without an asset returns 11 (`UNSUPPORTED_SYSTEM`).
+
+**Examples.**
+
+- **Check for a newer version:** `upgrade { "check": true }` reads `SEMVER` and returns `current`, `latest` and `updateAvailable`.
+- **Preview the plan without changing the binary:** `upgrade {}` runs with `dry_run: true` and returns the download, verify and replace steps.
+- **Apply a confirmed upgrade:** `upgrade { "dry_run": false, "confirm": true }` downloads the `v<SEMVER>` release, verifies `SHA256SUMS` and replaces the executable.
+- **Observe refusal without confirmation:** `upgrade { "dry_run": false }` returns a usage error asking for `confirm: true`.
+- **Use beta as fallback channel:** `upgrade { "check": true, "channel": "beta" }` passes `--channel beta` for `version.json`.
+
 ### Tool `health`
 
 **Purpose.** Returns only the SetupVibe findings that `doctor` shows: prerequisites, items, shell, SetupVibe 1 leftovers and exposed containers.

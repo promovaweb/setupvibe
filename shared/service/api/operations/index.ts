@@ -54,6 +54,7 @@ import { validateOperation, type ValidOperation } from "./catalog.ts";
 import { isEnvelope, lastEnvelope, parseLine, RunSlot } from "./runner.ts";
 import { planSudo, SUDO_SECRET_MAX, SudoLimiter, sudoDeps } from "./sudo.ts";
 import { appendEvent, closePlan, createPlan, finishRun, getOperation, listOperations, startRun, type Operation } from "./store.ts";
+import { refreshInstalled } from "../routes/system.ts";
 
 /** Body limit of the operation requests. */
 export const OPERATION_BODY_LIMIT = 64 * 1024;
@@ -226,6 +227,7 @@ function runOperation(runtime: ApiRuntime, op: ValidOperation, who: SubmitContex
       // The database closed under a stopping service.
     }
     auditOperation(runtime.log, "operation_finished", { id: record.id, command: op.command, status, actor: who.actor, ip: who.ip, code: end.exitCode });
+    if (op.command[0] === "upgrade" && status === "succeeded") void refreshInstalled(runtime.edition);
     runtime.hub.publish("operations", { id: record.id, seq: seq + 1, status, exit_code: end.exitCode, result: envelope });
   });
   slot.take(record.id, op.command.join(" "), { done: handle.done, kill: (signal) => ((cancelled = true), handle.kill(signal)) }, done);

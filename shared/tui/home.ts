@@ -327,7 +327,7 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
             update === undefined
               ? t`${dim(tr("home.updateChecking"))}`
               : update.updateAvailable
-                ? t`${fg(theme.warn)(`↑ ${tr("home.updateAvailable", { version: update.latest ?? "?" })}`)}`
+                ? t`${fg(theme.warn)(`↑ v${manifest.version} → v${update.latest ?? "?"} · ${tr("upd.upgradeNow")}`)}`
                 : update.source === "offline"
                   ? t`${dim(tr("home.updateOffline"))}`
                   : t`${fg(theme.ok)(`✓ ${tr("home.updateCurrent")}`)}`,
