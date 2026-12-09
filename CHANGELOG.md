@@ -4,6 +4,24 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.80] - 2026-12-09
+
+### Adicionado
+
+Texto completo dos kits no Inventário, com o guia de seis seções na web, na TUI, na API e no MCP (spec 0067).
+
+- **Texto dos 13 kits:** cada kit de `shared/bundles.json` (`base`, `laravel`, `javascript`, `python`, `go`, `rust`, `ruby`, `ai`, `devops`, `network`, `security`, `documents` e `promovaweb`) ganhou o campo `details` em português e inglês com seis seções: para que serve (`purpose`), o que faz na máquina (`whatItDoes`), para quem é (`audience`), o que vem incluído por papel (`included`), o que o SetupVibe configura (`configures`) e primeiros passos (`firstSteps`). O texto sai dos itens reais de `linux/inventory.json`, `server/inventory.json`, `omarchy/inventory.json` e `shared/ecosystem/catalog.ts`, sem versão ou recurso inventado.
+- **Validação:** `details` é obrigatório em `shared/bundles.schema.json` e a `bundleProblems()` acusa o kit que ficar sem as seis seções em `pt-BR` ou `en`.
+- **Painel Sobre este kit:** `/inventory/kit-<id>` mostra as seis seções acima da tabela de ferramentas, em duas colunas a partir de `xl`, com comandos em monoespaçada e uma coluna no celular. Kit sem `details` esconde o painel e mantém a tabela.
+- **Ficha na TUI:** `Enter` abre o kit e a tecla `d` alterna entre a tabela de ferramentas e o guia completo, com rolagem por `j` e `k`. As teclas `i` e `U` continuam instalando e atualizando.
+- **API, CLI e MCP:** `GET /api/v1/bundles/:id` devolve `details` nos dois idiomas, o OpenAPI documenta os seis campos em `GET /api/v1/bundles/{id}`, `bundle show` traz `details` no JSON e no texto, e a tool MCP `bundles` devolve e documenta o mesmo conteúdo.
+
+### Alterado
+
+- **Cartão de kit clicável:** o cartão inteiro de `/inventory` abre `/inventory/kit-<id>` por mouse e teclado, com link principal de área estendida e sem link dentro de link. **Detalhes** vai ao mesmo endereço. **Instalar** e **Atualizar** ficam numa camada acima (`z-10`), com `stopPropagation`, e abrem o `OperationDialog` sem navegar.
+- **Foco e hover:** o link do cartão e o próprio cartão mostram foco visível imediato, e o hover muda a borda e desloca o cartão em 2 px quando o sistema permite movimento.
+- **Manuais:** `INTERFACE.md`, os manuais `tui.md` e `mcp.md` e as versões em inglês das cinco edições com kits (`linux`, `server`, `remote`, `omarchy` e `platforms/macos`) descrevem o cartão clicável, o guia do kit na ficha da TUI e os campos `details` na API e no MCP. O `bun run docs:coverage` fica em 100%.
+
 ## [v2.0.0-dev.79] - 2026-12-09
 
 ### Corrigido

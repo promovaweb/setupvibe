@@ -65,7 +65,8 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 | --- | --- | --- |
 | Inventário | `v` | alterna entre a visão de pacotes, que abre primeiro, e a de categorias e ferramentas |
 | Inventário (Pacotes) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move entre os cartões dos pacotes |
-| Inventário (Pacotes) | `Enter` | abre o pacote: os itens na ordem, com status e versão |
+| Inventário (Pacotes) | `Enter` | abre a ficha do kit: tabela de itens na ordem, com status, versão instalada e método |
+| Inventário (Pacotes) | `d` | na ficha aberta do kit, alterna entre a tabela de ferramentas e o guia completo (para que serve, o que faz na máquina, para quem é, o que vem incluído, o que o SetupVibe configura e primeiros passos) |
 | Inventário (Pacotes) | `espaço` | no pacote aberto, tira ou devolve um item faltante ou desatualizado |
 | Inventário (Pacotes) | `i` | instala o pacote, só os itens ainda não instalados (`bundle install <id> --exclude ...`): a primeira tecla monta o plano, a segunda confirma |
 | Inventário (Pacotes) | `U` | atualiza os itens desatualizados do pacote, com plano e confirmação |

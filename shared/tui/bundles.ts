@@ -26,7 +26,7 @@ import { readState } from "../state/store.ts";
 import type { SelectedItem } from "../ops/inventory-ops.ts";
 import { selfArgv } from "../commands/auto.ts";
 import { bundleViews } from "../commands/bundle.ts";
-import { hasBundles, installTargets, type BundleState, type BundleView } from "../bundles.ts";
+import { BUNDLE_DETAIL_KEYS, hasBundles, installTargets, type BundleState, type BundleView } from "../bundles.ts";
 import { tr, tuiLanguage, type TextKey } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import { meter, tint } from "./style.ts";
@@ -117,6 +117,7 @@ export function createBundlesView(renderer: CliRenderer, theme: Theme, onSwitch:
   let views: BundleView[] = [];
   let selected = 0;
   let opened: string | undefined;
+  let showGuide = false;
   let row = 0;
   /** Items left out of the open bundle (space). */
   const excluded = new Set<string>();
@@ -215,6 +216,7 @@ export function createBundlesView(renderer: CliRenderer, theme: Theme, onSwitch:
     const v = views[selected];
     if (!v) return;
     opened = v.id;
+    showGuide = false;
     row = 0;
     excluded.clear();
     resetPlan();
@@ -225,9 +227,18 @@ export function createBundlesView(renderer: CliRenderer, theme: Theme, onSwitch:
   };
   const closeBundle = () => {
     opened = undefined;
+    showGuide = false;
     excluded.clear();
     resetPlan();
     if (!busy) message = undefined;
+    refresh();
+    keysChanged();
+  };
+  const toggleGuide = () => {
+    const v = current();
+    if (!v?.details) return;
+    showGuide = !showGuide;
+    items.scrollTo(0);
     refresh();
     keysChanged();
   };
@@ -336,45 +347,67 @@ ${fg(color)(state)}`;
       main.title = ` esc ← · ${iconOf(v)}  ${v.name} · ${v.done}/${v.total} `;
       head.content = t`${fg(theme.textDim)(v.description)}`;
       for (const child of items.getChildren()) items.remove(child);
-      // Responsive table columns: Tool (id/name), Installed version (no pinned version, DEC-005), Status, Method.
-      const showMethod = innerWidth >= 68;
-      const instW = innerWidth >= 90 ? 12 : 10;
-      const statusW = innerWidth >= 90 ? 16 : 14;
-      const methodW = showMethod ? (innerWidth >= 90 ? 14 : 10) : 0;
-      const fixedW = 7 + instW + 1 + statusW + (showMethod ? 1 + methodW : 0);
-      const toolW = Math.max(14, innerWidth - fixedW);
-      const colHeader = new TextRenderable(renderer, {
-        content: t`      ${bold(fg(theme.textDim)(fit(tr("bundle.colTool"), toolW)))} ${bold(fg(theme.textDim)(fit(tr("bundle.colInstalled"), instW)))} ${bold(fg(theme.textDim)(fit(tr("bundle.colStatus"), statusW)))}${showMethod ? bold(fg(theme.textDim)(` ${fit(tr("bundle.colMethod"), methodW)}`)) : ""}`,
-        height: 1,
-        flexShrink: 0,
-        wrapMode: "none",
-      });
-      items.add(colHeader);
-      v.items.forEach((item, i) => {
-        const isSel = i === row;
-        const canLeave = v.missing.includes(item.id) || v.outdated.includes(item.id);
-        const mark = !canLeave ? "   " : excluded.has(item.id) ? "[ ]" : "[x]";
-        const glyph = STATUS_GLYPH[item.status] ?? " ";
-        const label = item.name && item.name.toLowerCase() !== item.id.toLowerCase() ? `${item.id} · ${item.name}` : item.id;
-        const installed = item.installed || "—";
-        const statusText = tr(`status.${item.status}` as TextKey);
-        const methodText = item.method || "—";
-        const line = new TextRenderable(renderer, {
-          content: t`${fg(isSel ? theme.accent : theme.textDim)(isSel ? "▌" : " ")}${fg(theme.textStrong)(mark)} ${fg(statusColor(theme, item.status))(glyph)} ${bold(fg(theme.textStrong)(fit(label, toolW)))} ${fg(theme.textDim)(fit(installed, instW))} ${fg(statusColor(theme, item.status))(fit(statusText, statusW))}${showMethod ? fg(theme.textDim)(` ${fit(methodText, methodW)}`) : ""}`,
+      if (showGuide && v.details) {
+        for (const key of BUNDLE_DETAIL_KEYS) {
+          const text = v.details[key];
+          if (!text) continue;
+          const heading = new TextRenderable(renderer, {
+            content: t`${bold(fg(theme.accent)(tr(`bundle.detail.${key}` as TextKey)))}`,
+            height: 1,
+            flexShrink: 0,
+            wrapMode: "none",
+          });
+          const body = new TextRenderable(renderer, {
+            content: t`${fg(theme.text)(text)}`,
+            flexShrink: 0,
+            wrapMode: "word",
+          });
+          const spacer = new TextRenderable(renderer, { content: "", height: 1, flexShrink: 0 });
+          items.add(heading);
+          items.add(body);
+          items.add(spacer);
+        }
+      } else {
+        // Responsive table columns: Tool (id/name), Installed version (no pinned version, DEC-005), Status, Method.
+        const showMethod = innerWidth >= 68;
+        const instW = innerWidth >= 90 ? 12 : 10;
+        const statusW = innerWidth >= 90 ? 16 : 14;
+        const methodW = showMethod ? (innerWidth >= 90 ? 14 : 10) : 0;
+        const fixedW = 7 + instW + 1 + statusW + (showMethod ? 1 + methodW : 0);
+        const toolW = Math.max(14, innerWidth - fixedW);
+        const colHeader = new TextRenderable(renderer, {
+          content: t`      ${bold(fg(theme.textDim)(fit(tr("bundle.colTool"), toolW)))} ${bold(fg(theme.textDim)(fit(tr("bundle.colInstalled"), instW)))} ${bold(fg(theme.textDim)(fit(tr("bundle.colStatus"), statusW)))}${showMethod ? bold(fg(theme.textDim)(` ${fit(tr("bundle.colMethod"), methodW)}`)) : ""}`,
           height: 1,
           flexShrink: 0,
           wrapMode: "none",
-          bg: isSel ? tint(theme.accent, theme.surface, 0.18) : theme.surface,
         });
-        line.onMouseDown = (e) => {
-          row = i;
-          if (e.x - line.x <= 4) toggle();
-          refresh();
-        };
-        items.add(line);
-      });
-      const children = items.getChildren();
-      if (children[row + 1]) items.scrollChildIntoView(children[row + 1]!);
+        items.add(colHeader);
+        v.items.forEach((item, i) => {
+          const isSel = i === row;
+          const canLeave = v.missing.includes(item.id) || v.outdated.includes(item.id);
+          const mark = !canLeave ? "   " : excluded.has(item.id) ? "[ ]" : "[x]";
+          const glyph = STATUS_GLYPH[item.status] ?? " ";
+          const label = item.name && item.name.toLowerCase() !== item.id.toLowerCase() ? `${item.id} · ${item.name}` : item.id;
+          const installed = item.installed || "—";
+          const statusText = tr(`status.${item.status}` as TextKey);
+          const methodText = item.method || "—";
+          const line = new TextRenderable(renderer, {
+            content: t`${fg(isSel ? theme.accent : theme.textDim)(isSel ? "▌" : " ")}${fg(theme.textStrong)(mark)} ${fg(statusColor(theme, item.status))(glyph)} ${bold(fg(theme.textStrong)(fit(label, toolW)))} ${fg(theme.textDim)(fit(installed, instW))} ${fg(statusColor(theme, item.status))(fit(statusText, statusW))}${showMethod ? fg(theme.textDim)(` ${fit(methodText, methodW)}`) : ""}`,
+            height: 1,
+            flexShrink: 0,
+            wrapMode: "none",
+            bg: isSel ? tint(theme.accent, theme.surface, 0.18) : theme.surface,
+          });
+          line.onMouseDown = (e) => {
+            row = i;
+            if (e.x - line.x <= 4) toggle();
+            refresh();
+          };
+          items.add(line);
+        });
+        const children = items.getChildren();
+        if (children[row + 1]) items.scrollChildIntoView(children[row + 1]!);
+      }
     }
 
     // Panel below: the run, the plan, or the selected bundle with its actions.
@@ -415,6 +448,7 @@ ${fg(color)(state)}${fg(theme.textDim)(tools)}`;
       if (installTargets(shownBundle, v ? [...excluded] : []).length) list.push([`i  ${tr("bundle.install")}`, "install", () => run("install")]);
       if (shownBundle.outdated.length) list.push([`U  ${tr("bundle.update")}`, "update", () => run("update")]);
       if (!v) list.push([`Enter  ${tr("bundle.open")}`, "open", () => openBundle()]);
+      else if (v.details) list.push([`d  ${tr(showGuide ? "bundle.showTools" : "bundle.showGuide")}`, "guide", () => toggleGuide()]);
       list.push([`v  ${tr("bundle.tools")}`, "tools", () => onSwitch()]);
       setActions(list);
     } else {
@@ -461,14 +495,29 @@ ${fg(color)(state)}${fg(theme.textDim)(tools)}`;
         closeBundle();
         return true;
       }
-      if (name === "j" || name === "down") row = Math.min(row + 1, Math.max(v.items.length - 1, 0));
-      else if (name === "k" || name === "up") row = Math.max(row - 1, 0);
-      else if (name === "g" || name === "home") row = 0;
-      else if (name === "end") row = Math.max(v.items.length - 1, 0);
-      else if (name === "space" || name === " ") toggle();
-      else {
-        if (cancelled) say(tr("inv.cancelled"));
-        return false;
+      if (name === "d" && v.details) {
+        toggleGuide();
+        return true;
+      }
+      if (showGuide) {
+        if (name === "j" || name === "down") items.scrollBy(2);
+        else if (name === "k" || name === "up") items.scrollBy(-2);
+        else if (name === "g" || name === "home") items.scrollTo(0);
+        else if (name === "end") items.scrollBy(100);
+        else {
+          if (cancelled) say(tr("inv.cancelled"));
+          return false;
+        }
+      } else {
+        if (name === "j" || name === "down") row = Math.min(row + 1, Math.max(v.items.length - 1, 0));
+        else if (name === "k" || name === "up") row = Math.max(row - 1, 0);
+        else if (name === "g" || name === "home") row = 0;
+        else if (name === "end") row = Math.max(v.items.length - 1, 0);
+        else if (name === "space" || name === " ") toggle();
+        else {
+          if (cancelled) say(tr("inv.cancelled"));
+          return false;
+        }
       }
     } else {
       const last = Math.max(views.length - 1, 0);
@@ -504,6 +553,7 @@ ${fg(color)(state)}${fg(theme.textDim)(tools)}`;
       if (opened) {
         return [
           { key: "esc", action: tr("key.backToList"), press: "escape" },
+          { key: "d", action: tr(showGuide ? "bundle.showTools" : "bundle.showGuide"), press: "d" },
           { key: "j/k", action: tr("key.item"), press: "j" },
           { key: "space", action: tr("bundle.leaveOut"), press: "space" },
           { key: "i", action: tr("bundle.install"), press: "i" },

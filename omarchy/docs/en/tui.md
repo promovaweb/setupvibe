@@ -103,7 +103,8 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | Home | `u` | read the local state again and refresh the cards |
 | Inventory | `v` | switches between the bundles view, which opens first, and the categories and tools view |
 | Inventory (Bundles) | `h` `l` `j` `k`, `←` `→` `↑` `↓` | move between the bundle cards |
-| Inventory (Bundles) | `Enter` | opens the bundle: its items in order, with status and version |
+| Inventory (Bundles) | `Enter` | opens the kit sheet: table of items in order, with status, installed version and method |
+| Inventory (Bundles) | `d` | inside an open kit sheet, switches between the tools table and the full kit guide (purpose, what it does on the machine, audience, what is included, what SetupVibe configures and first steps) |
 | Inventory (Bundles) | `space` | in an open bundle, leaves out or brings back a missing or outdated item |
 | Inventory (Bundles) | `i` | installs the bundle, only the items not installed yet (`bundle install <id> --exclude ...`): the first press builds the plan, the second confirms |
 | Inventory (Bundles) | `U` | updates the outdated items of the bundle, with plan and confirmation |

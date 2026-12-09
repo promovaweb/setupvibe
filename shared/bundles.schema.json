@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://setupvibe.dev/schema/bundles-1.json",
   "title": "SetupVibe install bundles",
-  "description": "Install bundles of the Inventory (spec 0051): named, ordered groups of existing inventory items, such as Base, Laravel or AI. A bundle installs nothing by itself: installing it installs its missing items through the inventory installer. In each edition a bundle shows only the items that edition has, and a bundle with no item in an edition is left out there.",
+  "description": "Install bundles of the Inventory (spec 0051, extended in spec 0067): named, ordered groups of existing inventory items, such as Base, Laravel or AI. A bundle installs nothing by itself: installing it installs its missing items through the inventory installer. In each edition a bundle shows only the items that edition has, and a bundle with no item in an edition is left out there.",
   "type": "object",
   "required": ["schemaVersion", "bundles"],
   "additionalProperties": false,
@@ -25,14 +25,28 @@
         "en": { "type": "string", "minLength": 1 }
       }
     },
+    "details": {
+      "type": "object",
+      "required": ["purpose", "whatItDoes", "audience", "included", "configures", "firstSteps"],
+      "additionalProperties": false,
+      "properties": {
+        "purpose": { "$ref": "#/$defs/localized", "description": "What the kit is for." },
+        "whatItDoes": { "$ref": "#/$defs/localized", "description": "What the kit installs and changes on the machine." },
+        "audience": { "$ref": "#/$defs/localized", "description": "Who benefits from this kit." },
+        "included": { "$ref": "#/$defs/localized", "description": "What is included grouped by role (language, manager, tools)." },
+        "configures": { "$ref": "#/$defs/localized", "description": "What SetupVibe configures when installing this kit." },
+        "firstSteps": { "$ref": "#/$defs/localized", "description": "First steps to verify and start using the kit after installation." }
+      }
+    },
     "bundle": {
       "type": "object",
-      "required": ["id", "name", "description", "icon", "editions", "items"],
+      "required": ["id", "name", "description", "details", "icon", "editions", "items"],
       "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$", "description": "Unique id, used by bundle show and bundle install." },
         "name": { "$ref": "#/$defs/localized" },
         "description": { "$ref": "#/$defs/localized", "description": "One or two sentences on what the bundle prepares." },
+        "details": { "$ref": "#/$defs/details", "description": "Structured long-form guide for the kit detail page, TUI sheet, API and MCP." },
         "icon": {
           "enum": ["terminal", "php", "node", "python", "go", "rust", "ruby", "ai", "docker", "network", "security", "documents", "promovaweb"],
           "description": "Icon key, drawn by the TUI (Nerd Font or plain symbol) and the web (lucide)."

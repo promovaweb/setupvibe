@@ -44,7 +44,12 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
             key={bundle.id}
             data-bundle-cell={bundle.id}
             style={enter(first + index)}
-            className="enter-rise flex h-full min-w-0 flex-col gap-3 rounded-lg border border-rule bg-raised p-4 text-ink motion-safe:transition-[border-color,translate] duration-(--dur-short) ease-out hover:border-rule-strong motion-safe:hover:-translate-y-0.5"
+            onClick={(event) => {
+              const targetEl = event.target as HTMLElement | null;
+              if (targetEl?.closest("a, button")) return;
+              event.currentTarget.querySelector<HTMLAnchorElement>("[data-bundle-card-link]")?.click();
+            }}
+            className="group relative enter-rise flex h-full min-w-0 cursor-pointer flex-col gap-3 rounded-lg border border-rule bg-raised p-4 text-ink motion-safe:transition-[border-color,translate] duration-(--dur-short) ease-out hover:border-rule-strong motion-safe:hover:-translate-y-0.5 has-[a[data-bundle-card-link]:focus-visible]:outline-2 has-[a[data-bundle-card-link]:focus-visible]:outline-offset-2 has-[a[data-bundle-card-link]:focus-visible]:outline-focus"
           >
             <div className="flex min-w-0 items-start gap-3">
               <span data-cell-icon="" aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-md border border-rule bg-well text-ink">
@@ -52,7 +57,12 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <h3 className="m-0 font-display text-base leading-tight font-bold">
-                  <Link href={target} data-bundle-name="" className="break-words text-ink no-underline outline-2 outline-offset-2 outline-transparent hover:text-accent focus-visible:outline-focus">
+                  <Link
+                    href={target}
+                    data-bundle-name=""
+                    data-bundle-card-link=""
+                    className="break-words text-ink no-underline outline-2 outline-offset-2 outline-transparent group-hover:text-accent hover:text-accent focus-visible:outline-focus after:absolute after:inset-0 after:z-0 after:rounded-lg after:content-['']"
+                  >
                     {name}
                   </Link>
                 </h3>
@@ -89,15 +99,27 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
               ) : null}
             </ul>
 
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
+            <div className="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
               <div className="flex flex-wrap items-center gap-2">
                 {primary === "install" ? (
-                  <Button variant="primary" onClick={() => onInstall(bundle)}>
+                  <Button
+                    variant="primary"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onInstall(bundle);
+                    }}
+                  >
                     <Download size={15} aria-hidden="true" />
                     {t("bun.install")}
                   </Button>
                 ) : primary === "update" ? (
-                  <Button variant="primary" onClick={() => onUpdate(bundle)}>
+                  <Button
+                    variant="primary"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onUpdate(bundle);
+                    }}
+                  >
                     <RefreshCw size={15} aria-hidden="true" />
                     {t("bun.update")}
                   </Button>

@@ -19,7 +19,7 @@ function fullOverview() {
       { module: "logs", number: 4, title_key: "tab.logs", state: "error" as const, summary: [{ label: "logs.runs", value: "20" }, { label: "status.failed", value: "1", tone: "error" as const }] },
       { module: "tailscale", number: 5, title_key: "tab.tailscale", state: "ok" as const, summary: [] },
       { module: "machine", number: 6, title_key: "tab.machine", state: "ok" as const, summary: [{ label: "mc.host", value: "agenciasyncadev" }, { label: "about.system", value: "linux x64" }, { label: "mc.uptime", value: "2 d 8 h" }] },
-      { module: "about", number: 7, title_key: "tab.about", state: "ok" as const, summary: [{ label: "ts.version", value: "2.0.0-dev.79" }, { label: "user.edition", value: "linux" }] },
+      { module: "about", number: 7, title_key: "tab.about", state: "ok" as const, summary: [{ label: "ts.version", value: "2.0.0-dev.80" }, { label: "user.edition", value: "linux" }] },
       { module: "docker", number: 8, title_key: "nav.docker", state: "ok" as const, summary: [] },
       { module: "service", number: 9, title_key: "nav.settings", state: "ok" as const, summary: [] },
     ],
@@ -42,11 +42,11 @@ function richWorld(overrides: Parameters<typeof world>[0] = {}) {
     apiKey: { exists: true, prefix: "svk_3f9a1c7e", createdAt: "2026-12-01T10:00:00.000Z" },
     connection: { secure: true, reason: "tailnet" },
     system: {
-      version: "2.0.0-dev.79",
+      version: "2.0.0-dev.80",
       os: "Ubuntu",
       os_version: "24.04",
       arch: "x64",
-      update: { current: "2.0.0-dev.79", latest: "2.0.0-dev.79", updateAvailable: true, source: "cache" },
+      update: { current: "2.0.0-dev.80", latest: "2.0.0-dev.80", updateAvailable: true, source: "cache" },
     },
     ...overrides,
   });
@@ -234,8 +234,8 @@ test("AC-005: Service and About cards show real config and version, and empty or
 
   const aboutCard = await waitFor(() => {
     const el = document.querySelector('[data-home-card="about"]') as HTMLElement | null;
-    expect(el?.textContent).toContain("2.0.0-dev.79");
-    expect(el?.textContent).toContain("2.0.0-dev.79");
+    expect(el?.textContent).toContain("2.0.0-dev.80");
+    expect(el?.textContent).toContain("2.0.0-dev.80");
     return el!;
   });
   expect(aboutCard.getAttribute("href") ?? aboutCard.querySelector("a")?.getAttribute("href")).toBe("/about");

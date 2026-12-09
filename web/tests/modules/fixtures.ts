@@ -1,5 +1,9 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
-import type { ItemInfo, BundleItem, BundlesData, AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
+import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
+
+const bundleDetailsOf = (id: string): BundleDetails | undefined =>
+  (bundleCatalog.bundles as Array<{ id: string; details?: BundleDetails }>).find((b) => b.id === id)?.details;
 
 export const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq2n1Xb0pY3rT5uV7wX9zA1bC3dE5fG7hI9jK1lM3nO ana@notebook";
 
@@ -60,6 +64,7 @@ export function bundles(): BundlesData {
         id: "base",
         name: { en: "Base", "pt-BR": "Base" },
         description: { en: "Productive terminal with zsh, tmux and fast search.", "pt-BR": "Terminal produtivo com zsh, tmux e busca rápida." },
+        details: bundleDetailsOf("base"),
         icon: "terminal",
         items: [
           bundleItem("zsh", "zsh", { en: "Interactive shell with completions and plugins.", "pt-BR": "Shell interativo com autocompletar e plugins." }, "installed", "5.9", "5.9", "native"),
@@ -77,6 +82,7 @@ export function bundles(): BundlesData {
         id: "laravel",
         name: { en: "Laravel", "pt-BR": "Laravel" },
         description: { en: "PHP and Laravel stack with Composer, official installer and pnpm.", "pt-BR": "Stack PHP e Laravel com Composer, instalador oficial e pnpm." },
+        details: bundleDetailsOf("laravel"),
         icon: "php",
         items: [
           bundleItem("php", "PHP", { en: "PHP runtime managed by mise with Laravel extensions.", "pt-BR": "Runtime PHP gerenciado pelo mise com extensões do Laravel." }, "installed", "8.4.1", "8.4.1", "mise php"),
@@ -95,6 +101,7 @@ export function bundles(): BundlesData {
         id: "go",
         name: { en: "Go", "pt-BR": "Go" },
         description: { en: "Go toolchain managed by mise with build dependencies for cgo.", "pt-BR": "Toolchain Go gerenciado pelo mise com dependências de compilação para cgo." },
+        details: bundleDetailsOf("go"),
         icon: "go",
         items: [
           bundleItem("go", "Go", { en: "Go compiler and standard toolchain via mise.", "pt-BR": "Compilador Go e toolchain padrão via mise." }, "available", "1.24.0", undefined, "mise go"),
@@ -110,6 +117,7 @@ export function bundles(): BundlesData {
         id: "javascript",
         name: { en: "Node and JavaScript", "pt-BR": "Node e JavaScript" },
         description: { en: "JavaScript and TypeScript runtimes: Node.js LTS and Bun.", "pt-BR": "Runtimes JavaScript e TypeScript: Node.js LTS e Bun." },
+        details: bundleDetailsOf("javascript"),
         icon: "node",
         items: [
           bundleItem("node", "Node.js", { en: "JavaScript runtime on the LTS release line.", "pt-BR": "Runtime JavaScript na linha LTS." }, "outdated", "24.1.0", "22.9.0", "mise node"),

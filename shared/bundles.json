@@ -9,6 +9,32 @@
         "pt-BR": "Terminal produtivo com zsh, Starship, tmux, Neovim, lazygit, mise e busca rápida.",
         "en": "Productive terminal with zsh, Starship, tmux, Neovim, lazygit, mise and fast search."
       },
+      "details": {
+        "purpose": {
+          "pt-BR": "Prepara a fundação diária do terminal para navegar, buscar arquivos, editar código, controlar sessões persistentes e instalar linguagens de forma previsível.",
+          "en": "Prepares the daily terminal foundation for navigating, searching files, editing code, keeping persistent sessions and installing language runtimes predictably."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala as dependências de compilação do sistema, o gerenciador mise, o shell Zsh com Oh My Zsh e plugins, o prompt Starship, o tmux com TPM, os utilitários modernos de linha de comando, o Neovim, o lazygit, o UnZip e as Nerd Fonts quando a edição suporta sessão gráfica.",
+          "en": "Installs system build dependencies, the mise runtime manager, Zsh with Oh My Zsh and plugins, the Starship prompt, tmux with TPM, modern CLI utilities, Neovim, lazygit, UnZip and Nerd Fonts on editions with a graphical session."
+        },
+        "audience": {
+          "pt-BR": "Indicado para qualquer pessoa desenvolvedora ou administradora que quer padronizar o terminal em estações Linux, macOS, Omarchy, ambientes remotos ou servidores.",
+          "en": "Built for any developer or system administrator who wants a consistent terminal setup across Linux, macOS, Omarchy, remote hosts or servers."
+        },
+        "included": {
+          "pt-BR": "Sistema e gerenciador: build-deps e mise. Shell e sessões: zsh, oh-my-zsh, zsh-autosuggestions, zsh-syntax-highlighting, starship, tmux, tpm e nerd-fonts. Ferramentas de terminal: bat, eza, zoxide, fzf, ripgrep, fd, jq, neovim, lazygit e unzip.",
+          "en": "System and manager: build-deps and mise. Shell and sessions: zsh, oh-my-zsh, zsh-autosuggestions, zsh-syntax-highlighting, starship, tmux, tpm and nerd-fonts. Terminal tools: bat, eza, zoxide, fzf, ripgrep, fd, jq, neovim, lazygit and unzip."
+        },
+        "configures": {
+          "pt-BR": "Registra os itens instalados na seleção do SetupVibe, prepara o mise no PATH, aplica os blocos gerenciados de shell com Starship e plugins do Oh My Zsh e do TPM sem sobrescrever arquivos .local, e preserva os padrões do Omarchy quando roda nessa edição.",
+          "en": "Records installed items in SetupVibe selection, wires mise into PATH, applies managed shell blocks for Starship, Oh My Zsh plugins and TPM without overwriting .local files, and preserves Omarchy defaults on that edition."
+        },
+        "firstSteps": {
+          "pt-BR": "Abra uma nova sessão de terminal ou rode `exec zsh`, confira o ambiente com `mise --version` e `tmux -V`, e teste a busca rápida com `rg --version` ou `fzf --version`.",
+          "en": "Open a new terminal session or run `exec zsh`, verify the setup with `mise --version` and `tmux -V`, and test fast search with `rg --version` or `fzf --version`."
+        }
+      },
       "icon": "terminal",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
       "items": [
@@ -23,6 +49,32 @@
         "pt-BR": "Stack PHP e Laravel com Composer, instalador oficial, Node.js e pnpm para Vite.",
         "en": "PHP and Laravel stack with Composer, official installer, Node.js and pnpm for Vite."
       },
+      "details": {
+        "purpose": {
+          "pt-BR": "Entrega o ambiente completo para criar, rodar e compilar aplicações PHP e Laravel com front-end em Vite sem precisar montar cada dependência separadamente.",
+          "en": "Delivers the complete environment to create, run and bundle PHP and Laravel applications with Vite assets without assembling each dependency by hand."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala as bibliotecas de compilação do PHP, compila o PHP pelo mise com as extensões usadas pelo Laravel, instala o Composer pelo instalador oficial, adiciona o Laravel Installer e disponibiliza Node.js LTS com pnpm.",
+          "en": "Installs PHP build libraries, builds PHP via mise with the extensions required by Laravel, installs Composer from the official installer, adds the Laravel Installer and provides Node.js LTS with pnpm."
+        },
+        "audience": {
+          "pt-BR": "Feito para equipes e pessoas desenvolvedoras que trabalham com aplicações web, APIs ou painéis em PHP e Laravel em Linux, Remote, macOS ou Omarchy.",
+          "en": "Made for teams and developers building web apps, APIs or admin panels with PHP and Laravel on Linux, Remote, macOS or Omarchy."
+        },
+        "included": {
+          "pt-BR": "Dependências nativas: php-build-deps. Linguagens: php (compilado pelo mise) e node (linha LTS). Gerenciadores e ferramentas: composer, laravel-installer (comando `laravel new`) e pnpm.",
+          "en": "Native dependencies: php-build-deps. Languages: php (built by mise) and node (LTS line). Managers and tools: composer, laravel-installer (`laravel new` CLI) and pnpm."
+        },
+        "configures": {
+          "pt-BR": "Gerencia PHP, Node.js e pnpm pelo mise de forma isolada do sistema, mantém o binário do Composer e o diretório global do Laravel Installer acessíveis no PATH do usuário e grava o estado no inventário do SetupVibe.",
+          "en": "Manages PHP, Node.js and pnpm through mise isolated from system packages, keeps Composer and the global Laravel Installer binary on the user PATH, and records the state in the SetupVibe inventory."
+        },
+        "firstSteps": {
+          "pt-BR": "Verifique as versões com `php -v`, `composer --version`, `laravel --version` e `pnpm -v`, e crie um projeto de teste com `laravel new meu-app`.",
+          "en": "Verify installed tools with `php -v`, `composer --version`, `laravel --version` and `pnpm -v`, then scaffold a starter project with `laravel new my-app`."
+        }
+      },
       "icon": "php",
       "editions": ["linux", "remote", "macos", "omarchy"],
       "items": ["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]
@@ -33,6 +85,32 @@
       "description": {
         "pt-BR": "Runtimes e gerenciadores JavaScript/TypeScript: Node.js LTS, Bun, pnpm e PM2.",
         "en": "JavaScript and TypeScript runtimes and managers: Node.js LTS, Bun, pnpm and PM2."
+      },
+      "details": {
+        "purpose": {
+          "pt-BR": "Reúne os runtimes e gerenciadores modernos de JavaScript e TypeScript para desenvolver front-ends, APIs, scripts e serviços persistentes.",
+          "en": "Brings together modern JavaScript and TypeScript runtimes and managers for building front-ends, APIs, scripts and long-running services."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala o Node.js na linha LTS, o runtime Bun, o gerenciador de pacotes pnpm e o gerenciador de processos PM2 na máquina sem conflitar com pacotes nativos do sistema operacional.",
+          "en": "Installs Node.js on the LTS line, the Bun runtime, the pnpm package manager and the PM2 process manager without conflicting with OS-level packages."
+        },
+        "audience": {
+          "pt-BR": "Ideal para quem desenvolve aplicações React, Astro, Next.js, APIs em Node.js ou Bun, ou mantém processos Node em produção com PM2.",
+          "en": "Ideal for developers building React, Astro, Next.js, Node.js or Bun APIs, or running persistent Node processes with PM2."
+        },
+        "included": {
+          "pt-BR": "Linguagens e runtimes: node (LTS) e bun. Gerenciador de pacotes: pnpm. Ferramenta de operação: pm2 para manter processos ativos em segundo plano.",
+          "en": "Languages and runtimes: node (LTS) and bun. Package manager: pnpm. Operations tool: pm2 to keep background processes running."
+        },
+        "configures": {
+          "pt-BR": "Instala e expõe os binários no espaço do usuário por meio do mise e dos instaladores declarados no inventário, com inicialização automática do PM2 mantida como passo opcional.",
+          "en": "Installs and exposes the binaries in user space through mise and the inventory installers, keeping PM2 startup hooks optional."
+        },
+        "firstSteps": {
+          "pt-BR": "Confirme os binários com `node -v`, `bun --version`, `pnpm -v` e `pm2 --version`, e execute `pnpm install` ou `bun test` no seu projeto.",
+          "en": "Confirm the binaries with `node -v`, `bun --version`, `pnpm -v` and `pm2 --version`, then run `pnpm install` or `bun test` in your project."
+        }
       },
       "icon": "node",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
@@ -45,6 +123,32 @@
         "pt-BR": "Ambiente Python moderno com mise e uv para pacotes e ambientes virtuais rápidos.",
         "en": "Modern Python environment with mise and uv for fast packages and virtualenvs."
       },
+      "details": {
+        "purpose": {
+          "pt-BR": "Oferece um ambiente Python isolado do Python do sistema operacional, com resolução rápida de pacotes e ambientes virtuais reproduzíveis.",
+          "en": "Provides a Python environment isolated from the operating system Python, with fast package resolution and reproducible virtual environments."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala o Python com binários pré-compilados pelo mise e adiciona o gerenciador uv, capaz de criar virtualenvs, instalar pacotes e baixar versões adicionais de Python quando necessário.",
+          "en": "Installs prebuilt Python binaries via mise and adds the uv manager, which creates virtualenvs, installs packages and downloads additional Python versions when needed."
+        },
+        "audience": {
+          "pt-BR": "Indicado para quem cria scripts de automação, APIs, ciência de dados ou ferramentas de linha de comando em Python sem alterar o interpretador do sistema.",
+          "en": "Suited for anyone writing automation scripts, APIs, data workflows or CLI tools in Python without touching the system interpreter."
+        },
+        "included": {
+          "pt-BR": "Linguagem: python (binários pré-compilados independentes do sistema). Gerenciador de pacotes e ambientes: uv.",
+          "en": "Language: python (prebuilt binaries independent of the system Python). Package and environment manager: uv."
+        },
+        "configures": {
+          "pt-BR": "Mantém o Python gerenciado pelo mise separado do `/usr/bin/python3` do sistema operacional e deixa `python` e `uv` prontos no PATH do usuário.",
+          "en": "Keeps mise-managed Python separate from the OS `/usr/bin/python3` and puts both `python` and `uv` on the user PATH."
+        },
+        "firstSteps": {
+          "pt-BR": "Verifique com `python --version` e `uv --version`, e crie um ambiente isolado em qualquer pasta com `uv venv` ou `uv init`.",
+          "en": "Check with `python --version` and `uv --version`, and create an isolated environment in any folder with `uv venv` or `uv init`."
+        }
+      },
       "icon": "python",
       "editions": ["linux", "remote", "macos", "server"],
       "items": ["python", "uv"]
@@ -55,6 +159,32 @@
       "description": {
         "pt-BR": "Toolchain Go gerenciado pelo mise com dependências de compilação para cgo.",
         "en": "Go toolchain managed by mise with build dependencies for cgo."
+      },
+      "details": {
+        "purpose": {
+          "pt-BR": "Prepara a máquina para compilar, testar e distribuir serviços, CLIs e bibliotecas em Go, inclusive projetos que usam cgo.",
+          "en": "Prepares the machine to build, test and ship Go services, CLIs and libraries, including projects that rely on cgo."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala a toolchain oficial do Go gerenciada pelo mise junto com os compiladores e bibliotecas nativas de `build-deps` exigidos para ligação com código C.",
+          "en": "Installs the official Go toolchain managed by mise alongside the native compilers and libraries from `build-deps` required for C interop."
+        },
+        "audience": {
+          "pt-BR": "Voltado para desenvolvedores back-end, engenheiros de infraestrutura e criadores de ferramentas CLI escritas em Go.",
+          "en": "Aimed at back-end developers, infrastructure engineers and authors of CLI tools written in Go."
+        },
+        "included": {
+          "pt-BR": "Linguagem e toolchain: go (`go build`, `go test`, `go mod`). Dependências nativas: build-deps com compiladores e cabeçalhos de sistema.",
+          "en": "Language and toolchain: go (`go build`, `go test`, `go mod`). Native dependencies: build-deps with system compilers and headers."
+        },
+        "configures": {
+          "pt-BR": "Configura o Go pelo mise no PATH do usuário sem precisar descompactar tarballs manualmente em `/usr/local/go` e registra a escolha no estado do SetupVibe.",
+          "en": "Exposes Go through mise on the user PATH without manual `/usr/local/go` extraction and records the selection in SetupVibe state."
+        },
+        "firstSteps": {
+          "pt-BR": "Execute `go version` e `go env` para confirmar a toolchain, depois rode `go mod init exemplo` ou `go test ./...` no seu repositório.",
+          "en": "Run `go version` and `go env` to confirm the toolchain, then run `go mod init example` or `go test ./...` in your repository."
+        }
       },
       "icon": "go",
       "editions": ["linux", "remote", "macos"],
@@ -67,6 +197,32 @@
         "pt-BR": "Toolchain Rust pelo mise (rustc e cargo) com compiladores para ligação nativa.",
         "en": "Rust toolchain via mise (rustc and cargo) with native linker build tools."
       },
+      "details": {
+        "purpose": {
+          "pt-BR": "Monta o ambiente de compilação Rust com `rustc` e `cargo` pronto para gerar binários nativos e crates com dependências C.",
+          "en": "Sets up the Rust compilation environment with `rustc` and `cargo` ready to build native binaries and crates with C dependencies."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala a toolchain do Rust pelo rustup gerenciada via mise e garante os compiladores e bibliotecas de sistema (`build-deps`) necessários para o linker nativo.",
+          "en": "Installs the Rust toolchain through rustup managed by mise and ensures system compilers and libraries (`build-deps`) are present for the native linker."
+        },
+        "audience": {
+          "pt-BR": "Indicado para quem desenvolve sistemas de alto desempenho, CLIs, WebAssembly ou serviços em Rust no Linux, Remote ou macOS.",
+          "en": "Suited for developers building high-performance systems, CLIs, WebAssembly or services in Rust on Linux, Remote or macOS."
+        },
+        "included": {
+          "pt-BR": "Linguagem e gerenciador: rust (toolchain com `rustc` e `cargo` via rustup/mise). Dependências nativas: build-deps para ligação nativa.",
+          "en": "Language and manager: rust (toolchain with `rustc` and `cargo` via rustup/mise). Native dependencies: build-deps for native linking."
+        },
+        "configures": {
+          "pt-BR": "Mantém `rustc` e `cargo` acessíveis pelo mise no PATH do usuário e valida a presença dos compiladores nativos antes de compilar crates.",
+          "en": "Keeps `rustc` and `cargo` reachable via mise on the user PATH and ensures native compilers are ready before compiling crates."
+        },
+        "firstSteps": {
+          "pt-BR": "Confirme a instalação com `rustc --version` e `cargo --version`, e crie ou valide um projeto com `cargo new meu-projeto` ou `cargo check`.",
+          "en": "Confirm the installation with `rustc --version` and `cargo --version`, then start or check a crate with `cargo new my-project` or `cargo check`."
+        }
+      },
       "icon": "rust",
       "editions": ["linux", "remote", "macos"],
       "items": ["rust", "build-deps"]
@@ -77,6 +233,32 @@
       "description": {
         "pt-BR": "Ambiente Ruby pelo mise pronto para web com Bundler e Ruby on Rails.",
         "en": "Ruby environment via mise ready for web apps with Bundler and Ruby on Rails."
+      },
+      "details": {
+        "purpose": {
+          "pt-BR": "Prepara o interpretador Ruby compilado pelo mise junto com o gerenciamento de gems e o framework Ruby on Rails para aplicações web.",
+          "en": "Prepares a mise-compiled Ruby interpreter along with gem management and the Ruby on Rails framework for web applications."
+        },
+        "whatItDoes": {
+          "pt-BR": "Compila e instala o Ruby via mise no espaço do usuário, instala o Bundler para resolver dependências de projeto e instala o framework Ruby on Rails com o comando `rails`.",
+          "en": "Builds and installs Ruby via mise in user space, installs Bundler for project dependency resolution, and installs the Ruby on Rails framework with the `rails` CLI."
+        },
+        "audience": {
+          "pt-BR": "Feito para pessoas desenvolvedoras que criam ou mantêm aplicações Ruby e Ruby on Rails sem depender do Ruby do sistema.",
+          "en": "Made for developers creating or maintaining Ruby and Ruby on Rails applications without relying on the system Ruby."
+        },
+        "included": {
+          "pt-BR": "Linguagem: ruby (compilado pelo mise). Gerenciador de gems: bundler. Framework e CLI: rails (`rails new`, `rails server`).",
+          "en": "Language: ruby (compiled by mise). Gem manager: bundler. Framework and CLI: rails (`rails new`, `rails server`)."
+        },
+        "configures": {
+          "pt-BR": "Isola o Ruby e suas gems dentro do mise sem exigir sudo para instalar gems, deixando `ruby`, `bundle` e `rails` disponíveis no PATH do usuário.",
+          "en": "Isolates Ruby and its gems inside mise so no sudo is required for gems, keeping `ruby`, `bundle` and `rails` available on the user PATH."
+        },
+        "firstSteps": {
+          "pt-BR": "Confira com `ruby -v`, `bundle -v` e `rails -v`, e inicie uma aplicação ou instale dependências com `bundle install`.",
+          "en": "Verify with `ruby -v`, `bundle -v` and `rails -v`, then start an app or install project gems with `bundle install`."
+        }
       },
       "icon": "ruby",
       "editions": ["linux", "remote", "macos", "omarchy"],
@@ -89,6 +271,32 @@
         "pt-BR": "Agentes de código no terminal (Claude Code, Codex, OpenCode, Antigravity), skills e Herdr.",
         "en": "Terminal coding agents (Claude Code, Codex, OpenCode, Antigravity), skills and Herdr."
       },
+      "details": {
+        "purpose": {
+          "pt-BR": "Centraliza os principais agentes de código no terminal, o orquestrador de abas e sessões para agentes, o instalador de skills e ferramentas de apoio ao desenvolvimento assistido por IA.",
+          "en": "Centralizes major terminal coding agents, the terminal multiplexer for coding agents, the skills installer and supporting tools for AI-assisted development."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala os CLIs de agentes de código pelos seus canais oficiais, o Skills CLI usado pelo `setupvibe skill`, o multiplexador Herdr, o painel Agentlytics (rodando pelo PM2), o Hermes Agent e o Spec Kit do GitHub (`specify`).",
+          "en": "Installs coding agent CLIs from their official channels, the Skills CLI used by `setupvibe skill`, the Herdr multiplexer, the Agentlytics dashboard (run through PM2), Hermes Agent and GitHub Spec Kit (`specify`)."
+        },
+        "audience": {
+          "pt-BR": "Ideal para quem trabalha com múltiplos agentes de IA no terminal em paralelo e quer manter CLIs, skills e monitoramento prontos na mesma máquina.",
+          "en": "Ideal for developers working with multiple terminal AI agents in parallel who want CLIs, skills and usage tracking ready on the same machine."
+        },
+        "included": {
+          "pt-BR": "Agentes: claude-code, codex, opencode, copilot, kimi, antigravity (`agy`) e hermes. Orquestração e ecossistema: herdr, skills, agentlytics e spec-kit (`specify`).",
+          "en": "Agents: claude-code, codex, opencode, copilot, kimi, antigravity (`agy`) and hermes. Orchestration and ecosystem: herdr, skills, agentlytics and spec-kit (`specify`)."
+        },
+        "configures": {
+          "pt-BR": "Verifica integridade onde o canal oferece manifesto (como o SHA-512 do Antigravity), mantém os binários no PATH do usuário e permite excluir qualquer agente indesejado antes da instalação.",
+          "en": "Checks integrity where the upstream channel provides a manifest (such as Antigravity SHA-512), keeps binaries on the user PATH, and lets you exclude any agent before installing."
+        },
+        "firstSteps": {
+          "pt-BR": "Autentique apenas os agentes que você usa (por exemplo `claude`, `codex` ou `agy --version`), confira as skills com `setupvibe skill` e abra sessões organizadas com `herdr`.",
+          "en": "Sign in only to the agents you use (for example `claude`, `codex` or `agy --version`), inspect skills with `setupvibe skill` and organize sessions with `herdr`."
+        }
+      },
       "icon": "ai",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
       "items": ["claude-code", "codex", "opencode", "copilot", "kimi", "antigravity", "skills", "herdr", "agentlytics", "hermes", "spec-kit"]
@@ -99,6 +307,32 @@
       "description": {
         "pt-BR": "Contêineres e automação: Docker, lazydocker, ctop, Portainer, Ansible e GitHub CLI.",
         "en": "Containers and automation: Docker, lazydocker, ctop, Portainer, Ansible and GitHub CLI."
+      },
+      "details": {
+        "purpose": {
+          "pt-BR": "Equipa a máquina para construir e operar contêineres Docker, monitorar recursos em tempo real, automatizar servidores e interagir com o GitHub pelo terminal.",
+          "en": "Equips the machine to build and run Docker containers, monitor container metrics in real time, automate servers and work with GitHub from the terminal."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala o Docker Engine com Buildx e Compose (ou Docker Desktop no macOS), as interfaces de terminal lazydocker e ctop, o painel web Portainer, o Ansible e o GitHub CLI (`gh`).",
+          "en": "Installs Docker Engine with Buildx and Compose (or Docker Desktop on macOS), the lazydocker and ctop terminal UIs, the Portainer web UI, Ansible and the GitHub CLI (`gh`)."
+        },
+        "audience": {
+          "pt-BR": "Indicado para desenvolvedores full-stack, engenheiros DevOps e administradores de VPS que precisam rodar stacks em contêineres e automatizar deploys.",
+          "en": "Built for full-stack developers, DevOps engineers and VPS administrators who run containerized stacks and automate deployments."
+        },
+        "included": {
+          "pt-BR": "Runtime de contêineres: docker (com Buildx e Compose). Monitoramento e interface: lazydocker, ctop e portainer (porta 9443). Automação e Git: ansible e gh (GitHub CLI).",
+          "en": "Container runtime: docker (with Buildx and Compose). Monitoring and UI: lazydocker, ctop and portainer (port 9443). Automation and Git: ansible and gh (GitHub CLI)."
+        },
+        "configures": {
+          "pt-BR": "Configura o repositório oficial e o serviço do Docker, mantém o Portainer restrito a `127.0.0.1` na porta 9443 em máquinas expostas e habilita o módulo Docker do SetupVibe quando o acesso ao socket estiver autorizado.",
+          "en": "Configures the official Docker repository and service, binds Portainer to `127.0.0.1` on port 9443 on exposed machines, and enables the SetupVibe Docker module once socket access is granted."
+        },
+        "firstSteps": {
+          "pt-BR": "Valide o daemon com `docker ps` e `docker compose version`, autentique o GitHub CLI com `gh auth login` e abra `lazydocker` ou `ctop` para inspecionar contêineres.",
+          "en": "Verify the daemon with `docker ps` and `docker compose version`, authenticate GitHub CLI with `gh auth login` and open `lazydocker` or `ctop` to inspect containers."
+        }
       },
       "icon": "docker",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
@@ -111,6 +345,32 @@
         "pt-BR": "Acesso remoto e diagnóstico de rede: Tailscale, OpenSSH, mosh, gping e trippy.",
         "en": "Remote access and network diagnostics: Tailscale, OpenSSH, mosh, gping and trippy."
       },
+      "details": {
+        "purpose": {
+          "pt-BR": "Fornece acesso remoto confiável por rede privada e SSH junto com um conjunto completo de ferramentas de inspeção de tráfego, latência, rotas e portas.",
+          "en": "Provides reliable remote access over a private mesh network and SSH alongside a complete toolkit for inspecting traffic, latency, routes and open ports."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala o cliente Tailscale, o servidor OpenSSH, o mosh para conexões instáveis, o pacote `network-tools` (htop, btop, glances, nmap, mtr, tcpdump, iftop, nload, iotop, sysstat e DNS) e os utilitários gping, bandwhich, trippy e rustscan.",
+          "en": "Installs the Tailscale client, OpenSSH server, mosh for unstable connections, the `network-tools` suite (htop, btop, glances, nmap, mtr, tcpdump, iftop, nload, iotop, sysstat and DNS utilities) plus gping, bandwhich, trippy and rustscan."
+        },
+        "audience": {
+          "pt-BR": "Indicado para quem administra servidores remotos, conecta máquinas em tailnet privada ou diagnostica gargalos de rede, DNS e banda.",
+          "en": "Suited for anyone administering remote servers, connecting hosts in a private tailnet or troubleshooting network, DNS and bandwidth bottlenecks."
+        },
+        "included": {
+          "pt-BR": "Acesso remoto: tailscale, openssh-server e mosh. Diagnóstico e monitoramento: network-tools, gping, bandwhich, trippy (`trip`) e rustscan.",
+          "en": "Remote access: tailscale, openssh-server and mosh. Diagnostics and monitoring: network-tools, gping, bandwhich, trippy (`trip`) and rustscan."
+        },
+        "configures": {
+          "pt-BR": "Instala o OpenSSH sem ligar autenticação por senha, permite ingresso automático no Tailscale quando `TAILSCALE_AUTHKEY` é informada e alimenta o módulo Tailscale da TUI e da web.",
+          "en": "Installs OpenSSH without enabling password authentication, supports unattended Tailscale join when `TAILSCALE_AUTHKEY` is provided, and powers the Tailscale module in the TUI and web UI."
+        },
+        "firstSteps": {
+          "pt-BR": "Conecte a máquina à tailnet com `tailscale status` ou `sudo tailscale up`, teste latência com `gping 1.1.1.1` e inspecione rotas com `trip`.",
+          "en": "Check your tailnet with `tailscale status` or `sudo tailscale up`, test latency with `gping 1.1.1.1` and trace routes with `trip`."
+        }
+      },
       "icon": "network",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
       "items": ["tailscale", "openssh-server", "mosh", "network-tools", "gping", "bandwhich", "trippy", "rustscan"]
@@ -121,6 +381,32 @@
       "description": {
         "pt-BR": "Proteção básica do servidor: firewall UFW, fail2ban, atualizações automáticas e NTP.",
         "en": "Baseline server hardening: UFW firewall, fail2ban, unattended upgrades and clock sync."
+      },
+      "details": {
+        "purpose": {
+          "pt-BR": "Aplica a camada essencial de proteção em servidores e máquinas Linux: firewall restritivo, bloqueio de força bruta no SSH, correções automáticas de segurança e relógio sincronizado.",
+          "en": "Applies the essential hardening layer on Linux servers and hosts: restrictive firewall, SSH brute-force blocking, automatic security updates and synchronized clock."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala e ativa o firewall UFW, o serviço fail2ban, o pacote `unattended-upgrades` e a sincronização de fuso horário e relógio via `systemd-timesyncd`.",
+          "en": "Installs and enables the UFW firewall, the fail2ban service, `unattended-upgrades` and timezone plus clock synchronization via `systemd-timesyncd`."
+        },
+        "audience": {
+          "pt-BR": "Indicado para VPS, servidores em nuvem e estações Linux que precisam de endurecimento inicial seguro sem bloquear o acesso SSH.",
+          "en": "Made for VPS instances, cloud servers and Linux hosts that need safe baseline hardening without locking out SSH access."
+        },
+        "included": {
+          "pt-BR": "Firewall e intrusão: ufw e fail2ban. Manutenção e tempo: unattended-upgrades e time-sync (`systemd-timesyncd`).",
+          "en": "Firewall and intrusion: ufw and fail2ban. Maintenance and time: unattended-upgrades and time-sync (`systemd-timesyncd`)."
+        },
+        "configures": {
+          "pt-BR": "Configura o UFW liberando apenas o SSH (e as portas do Swarm na edição Server), ativa a proteção do fail2ban contra tentativas repetidas no SSH, liga atualizações de segurança automáticas e exige confirmação explícita em máquinas com sessão gráfica.",
+          "en": "Configures UFW to allow only SSH (plus Swarm ports on the Server edition), enables fail2ban protection against repeated SSH login failures, turns on automatic security updates and asks for explicit confirmation on graphical hosts."
+        },
+        "firstSteps": {
+          "pt-BR": "Confira as regras e serviços com `sudo ufw status`, `sudo fail2ban-client status sshd` e `timedatectl status`.",
+          "en": "Verify rules and services with `sudo ufw status`, `sudo fail2ban-client status sshd` and `timedatectl status`."
+        }
       },
       "icon": "security",
       "editions": ["linux", "server"],
@@ -133,6 +419,32 @@
         "pt-BR": "Conversão de documentos e mídia: Pandoc, WeasyPrint, Poppler, Calibre e ImageMagick.",
         "en": "Document and media conversion: Pandoc, WeasyPrint, Poppler, Calibre and ImageMagick."
       },
+      "details": {
+        "purpose": {
+          "pt-BR": "Monta a cadeia completa de produção, validação e conversão de documentos, relatórios, PDFs, ebooks (EPUB e MOBI) e imagens pela linha de comando.",
+          "en": "Assembles the complete CLI pipeline for producing, validating and converting documents, reports, PDFs, ebooks (EPUB and MOBI) and images."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala Pandoc, WeasyPrint, utilitários Poppler, `xmllint`, Fontconfig, Calibre (`ebook-convert`), ImageMagick e o navegador headless Playwright Chromium.",
+          "en": "Installs Pandoc, WeasyPrint, Poppler utilities, `xmllint`, Fontconfig, Calibre (`ebook-convert`), ImageMagick and the headless Playwright Chromium browser."
+        },
+        "audience": {
+          "pt-BR": "Indicado para quem gera ebooks, documentação editorial, PDFs estilizados em HTML/CSS, capas automatizadas ou pipelines de mídia.",
+          "en": "Built for authors, technical writers and pipelines generating ebooks, HTML/CSS-styled PDFs, automated covers or batch media conversions."
+        },
+        "included": {
+          "pt-BR": "Conversão de texto e ebooks: pandoc, weasyprint, calibre e xmllint. Inspeção, fontes e mídia: poppler, fontconfig, imagemagick e playwright-chromium.",
+          "en": "Text and ebook conversion: pandoc, weasyprint, calibre and xmllint. Inspection, fonts and media: poppler, fontconfig, imagemagick and playwright-chromium."
+        },
+        "configures": {
+          "pt-BR": "Disponibiliza todos os binários no PATH, prepara o cache de fontes do Fontconfig para renderização de capas e instala o Chromium do Playwright pronto para uso headless.",
+          "en": "Exposes every binary on PATH, prepares Fontconfig font discovery for cover rendering and installs Playwright Chromium ready for headless runs."
+        },
+        "firstSteps": {
+          "pt-BR": "Valide a cadeia com `pandoc --version`, `weasyprint --version`, `ebook-convert --version` e `magick --version` (ou `convert --version`).",
+          "en": "Validate the pipeline with `pandoc --version`, `weasyprint --version`, `ebook-convert --version` and `magick --version` (or `convert --version`)."
+        }
+      },
       "icon": "documents",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
       "items": ["pandoc", "weasyprint", "poppler", "xmllint", "fontconfig", "calibre", "imagemagick", "playwright-chromium"]
@@ -143,6 +455,32 @@
       "description": {
         "pt-BR": "CLIs internos da Promovaweb: Specsfy, ClickUpfy, Designfy, Inboundfy, Astrofy e mais.",
         "en": "Promovaweb internal CLIs: Specsfy, ClickUpfy, Designfy, Inboundfy, Astrofy and more."
+      },
+      "details": {
+        "purpose": {
+          "pt-BR": "Instala em um único passo os CLIs oficiais da Promovaweb publicados no npm para especificação, gestão de tarefas, design, sites, conteúdo, ebooks e performance.",
+          "en": "Installs in one step the official Promovaweb CLIs published on npm for specification, task management, design systems, websites, content, ebooks and performance."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala os pacotes `@promovaweb/*` pelo mise com versões fixadas em `shared/ecosystem/catalog.ts`, garantindo que cada CLI e seu servidor MCP fiquem acessíveis no terminal.",
+          "en": "Installs the `@promovaweb/*` packages through mise at the exact versions pinned in `shared/ecosystem/catalog.ts`, making every CLI and its MCP server available in the terminal."
+        },
+        "audience": {
+          "pt-BR": "Destinado à equipe da Promovaweb e a quem utiliza os frameworks Specsfy, ClickUpfy, Designfy, Astrofy, Inboundfy e demais CLIs do ecossistema em Remote, macOS ou Omarchy.",
+          "en": "Intended for the Promovaweb team and anyone using Specsfy, ClickUpfy, Designfy, Astrofy, Inboundfy and the other ecosystem CLIs on Remote, macOS or Omarchy."
+        },
+        "included": {
+          "pt-BR": "Especificação e gestão: specsfy, clickupfy, mvpfy e stacksfy. Interface, sites e desempenho: designfy, astrofy e pagespeedfy. Conteúdo e comunicação: inboundfy, ebookfy e discordfy.",
+          "en": "Specification and management: specsfy, clickupfy, mvpfy and stacksfy. Interface, sites and performance: designfy, astrofy and pagespeedfy. Content and messaging: inboundfy, ebookfy and discordfy."
+        },
+        "configures": {
+          "pt-BR": "Instala cada pacote via `mise` sobre o runtime Node.js com política de versão exata e verifica cada comando com `<cli> --version` após a instalação.",
+          "en": "Installs each package through `mise` on top of the Node.js runtime using exact version pinning and verifies every command with `<cli> --version` after installation."
+        },
+        "firstSteps": {
+          "pt-BR": "Confira os CLIs instalados com `specsfy --version`, `clickupfy --version` e `designfy --version`, e execute `clickupfy doctor` ou `specsfy doctor` para validar o ambiente.",
+          "en": "Verify installed CLIs with `specsfy --version`, `clickupfy --version` and `designfy --version`, then run `clickupfy doctor` or `specsfy doctor` to check the environment."
+        }
       },
       "icon": "promovaweb",
       "editions": ["remote", "macos", "omarchy"],

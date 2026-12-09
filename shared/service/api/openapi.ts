@@ -95,7 +95,7 @@ const SUMMARIES: Record<string, string> = {
   "GET /api/v1/inventory": "Read the inventory with status and versions",
   "GET /api/v1/inventory/{id}": "Read the sheet of one inventory item",
   "GET /api/v1/bundles": "List the install bundles with their state",
-  "GET /api/v1/bundles/{id}": "Read one install bundle with its items",
+  "GET /api/v1/bundles/{id}": "Read one install bundle with its full details and items",
   "GET /api/v1/doctor": "Read the findings of the Doctor",
   "GET /api/v1/tailscale": "Read the local Tailscale client",
   "GET /api/v1/tailscale/netcheck": "Run the Tailscale network check",
@@ -127,6 +127,8 @@ const SUMMARIES: Record<string, string> = {
 
 /** Text added after the summary of the route in the description, by `METHOD /path`. */
 const MORE: Record<string, string> = {
+  "GET /api/v1/bundles/{id}":
+    "Returns the bundle with its bilingual `details` object (`purpose`, `whatItDoes`, `audience`, `included`, `configures`, `firstSteps`) and its ordered `items`.",
   "POST /api/v1/operations":
     "Two steps, always. 1) Plan: send `command`, `args` and `options` with `dry_run: true` (or without `confirm`); the answer is 201 with the plan id, valid for 10 minutes, and `plan.sudo` says whether sudo asks for a password. 2) Run: send the same command with `confirm: true` and the `plan_id`; the answer is 202 and the progress comes in the `operations` topic. `stdin_secret` (password of `user create`) and `sudo_secret` (sudo password) go only on the confirmed run and only with a browser session; they are never stored, logged or returned. The command must be in the catalog (403 `command_not_allowed`) and only one run holds the machine at a time (409 `locked`).",
   "DELETE /api/v1/operations/{id}": "Sends SIGINT to the command of the running operation and waits up to 5 seconds for it to end.",

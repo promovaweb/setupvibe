@@ -349,7 +349,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 | `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server` |
 | `id` | string | não | nenhum | Id do pacote, como `laravel`; sem ele, todos os pacotes |
 
-**Saída.** Sem `id`, envelope com `data.bundles`: `id`, `name`, `description`, `icon`, `total`, `done`, `missing`, `outdated`, `failed` e `state` (`complete`, `partial`, `missing`, `attention` ou `unavailable`). Com `id`, `data.bundle` traz os mesmos campos e `items`.
+**Saída.** Sem `id`, envelope com `data.bundles`: `id`, `name`, `description`, `icon`, `total`, `done`, `missing`, `outdated`, `failed` e `state` (`complete`, `partial`, `missing`, `attention` ou `unavailable`). Com `id`, `data.bundle` traz os mesmos campos, `details` (`purpose`, `whatItDoes`, `audience`, `included`, `configures` e `firstSteps`) e `items`.
 
 **Efeitos e permissões.** Só leitura. Lê o inventário e a seleção; não exige sudo.
 

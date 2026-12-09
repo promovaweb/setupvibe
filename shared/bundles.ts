@@ -34,10 +34,17 @@ export type BundleEdition = (typeof BUNDLE_EDITIONS)[number];
 export const BUNDLE_ICONS = ["terminal", "php", "node", "python", "go", "rust", "ruby", "ai", "docker", "network", "security", "documents", "promovaweb"] as const;
 export type BundleIcon = (typeof BUNDLE_ICONS)[number];
 
+export const BUNDLE_DETAIL_KEYS = ["purpose", "whatItDoes", "audience", "included", "configures", "firstSteps"] as const;
+export type BundleDetailKey = (typeof BUNDLE_DETAIL_KEYS)[number];
+
+export type BundleDetails = Record<BundleDetailKey, Localized>;
+export type BundleDetailsText = Record<BundleDetailKey, string>;
+
 export interface Bundle {
   id: string;
   name: Localized;
   description: Localized;
+  details?: BundleDetails;
   icon: BundleIcon;
   editions: BundleEdition[];
   items: string[];
@@ -78,6 +85,15 @@ export function bundleProblems(source: BundleCatalog, inventories: Partial<Recor
     seen.add(bundle.id);
     for (const field of ["name", "description"] as const) {
       if (!bundle[field]?.["pt-BR"]?.trim() || !bundle[field]?.en?.trim()) out.push(`${where}: ${field} needs pt-BR and en`);
+    }
+    if (!bundle.details) {
+      out.push(`${where}: details is required`);
+    } else {
+      for (const key of BUNDLE_DETAIL_KEYS) {
+        if (!bundle.details[key]?.["pt-BR"]?.trim() || !bundle.details[key]?.en?.trim()) {
+          out.push(`${where}: details.${key} needs pt-BR and en`);
+        }
+      }
     }
     if (!(BUNDLE_ICONS as readonly string[]).includes(bundle.icon)) out.push(`${where}: unknown icon ${bundle.icon}`);
     if (!bundle.editions?.length) out.push(`${where}: no edition`);
@@ -136,6 +152,7 @@ export interface BundleView {
   id: string;
   name: string;
   description: string;
+  details?: BundleDetailsText;
   icon: BundleIcon;
   items: BundleItemView[];
   /** Items that count: the ones SetupVibe can install or keeps here. */
@@ -175,7 +192,23 @@ export function bundleView(bundle: Bundle, rows: readonly BundleRow[], language:
     : failed.length || outdated.length ? "attention"
       : done === counted.length ? "complete"
         : done === 0 ? "missing" : "partial";
-  return { id: bundle.id, name: bundle.name[language], description: bundle.description[language], icon: bundle.icon, items, total: counted.length, done, missing, outdated, failed, state };
+  const details = bundle.details
+    ? (Object.fromEntries(BUNDLE_DETAIL_KEYS.map((key) => [key, bundle.details![key][language]])) as BundleDetailsText)
+    : undefined;
+  return {
+    id: bundle.id,
+    name: bundle.name[language],
+    description: bundle.description[language],
+    ...(details ? { details } : {}),
+    icon: bundle.icon,
+    items,
+    total: counted.length,
+    done,
+    missing,
+    outdated,
+    failed,
+    state,
+  };
 }
 
 /** Items `bundle install` installs: the missing ones, in bundle order, minus the excluded ids. */

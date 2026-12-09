@@ -10,7 +10,7 @@
  * Missing and outdated items carry a Switch to exclude them before running
  * `bundle install <id> --exclude ...` or `update <ids>` via OperationDialog.
  */
-import { ArrowLeft, Download, FilterX, Package, PackageX, RefreshCw } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, FilterX, Package, PackageX, RefreshCw } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
@@ -19,11 +19,12 @@ import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
+import { InlineCode } from "../../components/ui/inline-code.tsx";
 import { Panel, PanelHeader, Segmented, StateBadge } from "../../components/ui/misc.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { ApiError, api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
-import type { Bundle, BundleItem, InventoryItem } from "../../lib/types.ts";
+import type { Bundle, BundleDetails, BundleItem, InventoryItem } from "../../lib/types.ts";
 import { BADGE } from "./BundleBento.tsx";
 import { BUNDLE_ICON_COMPONENTS, bundleItemPasses } from "./bundles.ts";
 import { FILTERS, toneOf, type Filter } from "./model.ts";
@@ -31,6 +32,8 @@ import { FILTERS, toneOf, type Filter } from "./model.ts";
 interface ToolRow extends BundleItem {
   description: string;
 }
+
+const DETAIL_SECTIONS: ReadonlyArray<keyof BundleDetails> = ["purpose", "whatItDoes", "audience", "included", "configures", "firstSteps"];
 
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -63,6 +66,7 @@ export function BundlePage({ kitId }: { kitId: string }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [ask, setAsk] = useState<OperationAsk>();
+  const aboutId = useId();
   const tableId = useId();
 
   const bundle = bundleRes.data?.bundle;
@@ -277,6 +281,26 @@ export function BundlePage({ kitId }: { kitId: string }) {
       >
         {bundle ? (
           <div data-layout="fluid" data-kit-page={bundle.id} className="flex flex-col gap-gutter">
+            {bundle.details ? (
+              <Panel data-kit-details="" aria-labelledby={aboutId} style={enter(0)} className="enter-rise flex h-auto min-w-0 flex-col">
+                <PanelHeader id={aboutId} icon={BookOpen} title={t("bun.about")} />
+                <div className="grid grid-cols-1 gap-x-8 gap-y-5 p-4 xl:grid-cols-2">
+                  {DETAIL_SECTIONS.map((key) => {
+                    const entry = bundle.details?.[key];
+                    const text = entry?.[language] || entry?.en;
+                    if (!text) return null;
+                    return (
+                      <section key={key} data-kit-detail={key} className="flex min-w-0 flex-col gap-1.5">
+                        <h3 className="m-0 font-display text-sm font-semibold text-ink">{t(`bun.detail.${key}`)}</h3>
+                        <p className="m-0 measure break-words text-sm leading-relaxed text-ink-2">
+                          <InlineCode text={text} />
+                        </p>
+                      </section>
+                    );
+                  })}
+                </div>
+              </Panel>
+            ) : null}
             <Panel aria-labelledby={tableId} style={enter(1)} className="enter-rise @container flex h-auto min-w-0 flex-col">
               <PanelHeader id={tableId} title={t("bun.items")}>
                 <div className="flex min-w-0 flex-wrap items-center gap-3">

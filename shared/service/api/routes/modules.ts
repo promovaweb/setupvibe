@@ -182,7 +182,13 @@ export function bundlesData(edition: EditionId, id?: string) {
           ...(meta?.description ? { description: meta.description } : {}),
         };
       });
-      return { ...view, name: source.name, description: source.description, items };
+      return {
+        ...view,
+        name: source.name,
+        description: source.description,
+        ...(source.details ? { details: source.details } : {}),
+        items,
+      };
     });
     if (id === undefined) return { system: detected.system ?? null, bundles: localized };
     const found = localized.find((b) => b.id === id);
@@ -305,7 +311,7 @@ export const moduleRoutes: ApiRoute[] = [
   {
     method: "GET",
     path: "/api/v1/bundles/:id",
-    summary: "One install bundle with its items in order, the status and version of each one (the bundle screen of the Inventory).",
+    summary: "One install bundle with its full bilingual details (purpose, whatItDoes, audience, included, configures, firstSteps) and its items in order, with status and version of each one (the bundle screen of the Inventory).",
     tag: "modules",
     available: (edition: EditionId) => has("inventory")(edition) && hasBundles(edition),
     data: any,

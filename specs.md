@@ -68,9 +68,9 @@
 | 61 | 0062-inventory-item-fixes | Complete | — |
 | 62 | 0063-apt-sources-conflict | Complete | — |
 | 63 | 0064-service-path-selection-sync | Complete | — |
-| 64 | 0065-lmde-debian-detection | Draft | — |
-| 65 | 0066-optional-dotnet-sdk | Draft | — |
-| 66 | 0067-kit-detail-content | Implementing | — |
+| 64 | 0067-kit-detail-content | Complete | — |
+| 65 | 0065-lmde-debian-detection | Draft | — |
+| 66 | 0066-optional-dotnet-sdk | Draft | — |
 
 ## Marcos
 

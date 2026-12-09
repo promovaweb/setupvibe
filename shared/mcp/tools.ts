@@ -279,8 +279,8 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   // Spec 0051: install bundles, named groups of inventory items.
   command({
     name: "bundles", path: ["bundle", "list"], title: "Install bundles",
-    summary: "Install bundles of this edition with installed/total and state; with id, one bundle with its items.",
-    description: "Lists the install bundles (base, laravel, ai and others) with the progress and state of each one: complete, partial, missing, attention or unavailable. With id, returns that bundle with its items in order and the status of each item.",
+    summary: "Install bundles of this edition with installed/total and state; with id, one bundle with its full details and items.",
+    description: "Lists the install bundles (base, laravel, ai and others) with the progress and state of each one: complete, partial, missing, attention or unavailable. With id, returns that bundle with its full details (purpose, what it does, audience, included tools, what SetupVibe configures and first steps) and its items in order with the status of each item.",
     input: { id: z.string().optional().describe("Bundle id, such as laravel; every bundle when left out.") },
     annotations: { readOnlyHint: true },
     args: ({ id }) => (id ? ["bundle", "show", String(id)] : ["bundle", "list"]),

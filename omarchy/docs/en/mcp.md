@@ -349,7 +349,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 | `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server` |
 | `id` | string | no | none | Bundle id, such as `laravel`; every bundle when left out |
 
-**Output.** Without `id`, an envelope with `data.bundles`: `id`, `name`, `description`, `icon`, `total`, `done`, `missing`, `outdated`, `failed` and `state` (`complete`, `partial`, `missing`, `attention` or `unavailable`). With `id`, `data.bundle` has the same fields and `items`.
+**Output.** Without `id`, an envelope with `data.bundles`: `id`, `name`, `description`, `icon`, `total`, `done`, `missing`, `outdated`, `failed` and `state` (`complete`, `partial`, `missing`, `attention` or `unavailable`). With `id`, `data.bundle` has the same fields, `details` (`purpose`, `whatItDoes`, `audience`, `included`, `configures` and `firstSteps`), and `items`.
 
 **Effects and permissions.** Read-only. Reads the inventory and the selection; no sudo.
 

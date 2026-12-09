@@ -120,6 +120,17 @@ const showCommand: Command = {
         [
           `${found.name} · ${found.done}/${found.total} · ${STATE_WORDS[found.state]}`,
           color.dim(found.description),
+          ...(found.details
+            ? [
+                "",
+                `  Purpose: ${found.details.purpose}`,
+                `  What it does: ${found.details.whatItDoes}`,
+                `  Audience: ${found.details.audience}`,
+                `  Included: ${found.details.included}`,
+                `  Configures: ${found.details.configures}`,
+                `  First steps: ${found.details.firstSteps}`,
+              ]
+            : []),
           "",
           ...found.items.map((i) => `  ${i.status === "installed" || i.status === "system" ? color.ok("●") : i.status === "outdated" || i.status === "failed" ? color.warn("●") : color.dim("○")} ${i.id.padEnd(24)} ${i.version.slice(0, 12).padEnd(13)} ${color.dim(i.status)}`),
         ].join("\n"),

@@ -45,7 +45,7 @@ describe("catalog", () => {
     expect(schema.$defs.bundle.properties.editions.items.enum).toEqual([...BUNDLE_EDITIONS]);
     expect(schema.$defs.bundle.properties.icon.enum).toEqual([...BUNDLE_ICONS]);
     expect(schema.$defs.bundle.properties.id.pattern).toBe("^[a-z][a-z0-9-]{1,31}$");
-    expect(Object.keys(schema.$defs.bundle.properties).sort()).toEqual(["description", "editions", "icon", "id", "items", "name"]);
+    expect(Object.keys(schema.$defs.bundle.properties).sort()).toEqual(["description", "details", "editions", "icon", "id", "items", "name"]);
     expect(BUNDLES.$schema).toBe("./bundles.schema.json");
     const before = process.env.SETUPVIBE_ICONS;
     for (const value of ["1", "0"]) {

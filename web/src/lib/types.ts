@@ -337,11 +337,22 @@ export interface BundleItem {
   counted: boolean;
 }
 
+/** Bilingual long-form guide for a bundle (spec 0067). */
+export interface BundleDetails {
+  purpose: { en: string; "pt-BR": string };
+  whatItDoes: { en: string; "pt-BR": string };
+  audience: { en: string; "pt-BR": string };
+  included: { en: string; "pt-BR": string };
+  configures: { en: string; "pt-BR": string };
+  firstSteps: { en: string; "pt-BR": string };
+}
+
 /** One bundle of `GET /api/v1/bundles`. */
 export interface Bundle {
   id: string;
   name: { en: string; "pt-BR": string };
   description: { en: string; "pt-BR": string };
+  details?: BundleDetails;
   icon: string;
   items: BundleItem[];
   total: number;

@@ -91,7 +91,7 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "install",
     },
     {
-      "description": "Install bundles of this edition with installed/total and state; with id, one bundle with its items.",
+      "description": "Install bundles of this edition with installed/total and state; with id, one bundle with its full details and items.",
       "name": "bundles",
     },
     {
