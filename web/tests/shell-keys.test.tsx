@@ -8,7 +8,7 @@
  * how fast the machine is.
  */
 import { afterEach, expect, test } from "bun:test";
-import { mount, reset, world } from "./harness.tsx";
+import { mount, reset, within, world } from "./harness.tsx";
 
 afterEach(reset);
 
@@ -41,7 +41,7 @@ test("AC-022: a module key pressed the moment the sidebar shows the module opens
 // SPECSFY: SPEC-0043 AC-023 US-003 FR-008 NFR-002
 test("AC-023: Esc pressed the moment a module screen shows goes back to the dashboard", async () => {
   const ui = mount("/", world());
-  await ui.findByRole("link", { name: /Doctor/ });
+  await within(await ui.findByRole("navigation", { name: "Módulos" })).findByRole("link", { name: /Doctor/ });
   // Watch first, then press 3 (the sidebar has settled): Esc goes in the callback that sees the Doctor screen.
   const shown = onDom(() => location.pathname === "/doctor" && heading("Doctor"), () => key("Escape"));
   key("3");

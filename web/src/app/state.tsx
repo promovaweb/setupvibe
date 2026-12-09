@@ -17,7 +17,7 @@ import { api, onUnauthorized } from "../lib/api.ts";
 import { useI18n } from "../lib/i18n.tsx";
 import { live } from "../lib/live.ts";
 import { transition } from "../lib/motion.ts";
-import { applyTheme, initialTheme, THEME_KEY, writeStored, type Theme } from "../lib/theme.ts";
+import { applyPalette, applyTheme, DEFAULT_PALETTE, initialPalette, initialTheme, isPaletteId, PALETTE_KEY, readStored, THEME_KEY, writeStored, type PaletteId, type Theme } from "../lib/theme.ts";
 import { SYSTEM_REFRESH_MS } from "../lib/update.ts";
 import type { ModuleEntry, SessionState, SystemInfo } from "../lib/types.ts";
 
@@ -42,6 +42,9 @@ interface AppState {
   setNotice(key: string | undefined): void;
   theme: Theme;
   setTheme(theme: Theme): void;
+  /** Active machine color theme (`data-palette`, independent of `theme`, spec 0055). */
+  palette: PaletteId;
+  setPalette(palette: PaletteId): void;
   /** Reads the session again: after the first run, a sign-in or a retry. */
   refresh(): Promise<void>;
   /** Ends the session on the service and in the page. */
@@ -63,6 +66,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lostAt, setLostAt] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [theme, setThemeState] = useState<Theme>(() => initialTheme());
+  const [palette, setPaletteState] = useState<PaletteId>(() => initialPalette());
   const authenticated = useRef(false);
 
   const forget = useCallback(() => {
@@ -105,6 +109,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     applyTheme(theme);
   }, [theme]);
 
+  useEffect(() => {
+    applyPalette(palette);
+  }, [palette]);
+
+  const syncPalette = useCallback((next: PaletteId) => {
+    applyPalette(next);
+    if (next !== DEFAULT_PALETTE || readStored(PALETTE_KEY) !== undefined) {
+      writeStored(PALETTE_KEY, next);
+    }
+    setPaletteState(next);
+  }, []);
+
+  const setPalette = useCallback((next: PaletteId) => {
+    applyPalette(next);
+    writeStored(PALETTE_KEY, next);
+    setPaletteState(next);
+  }, []);
+
   // The machine and its modules, once per session.
   useEffect(() => {
     if (!session?.authenticated || authenticated.current) return;
@@ -119,12 +141,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setModules(list);
         setMachineDefault(info.tui?.language);
         setThemeState(initialTheme(info.tui?.theme));
+        if (isPaletteId(info.tui?.palette)) {
+          syncPalette(info.tui.palette);
+        }
       })
       .catch(() => undefined);
     return () => {
       stale = true;
     };
-  }, [session?.authenticated, setMachineDefault]);
+  }, [session?.authenticated, setMachineDefault, syncPalette]);
 
   // Spec 0038: read the machine again after a reconnection and every 120 s.
   useEffect(() => {
@@ -134,7 +159,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       void api
         .system()
         .then((info) => {
-          if (!stale) setSystem(info);
+          if (stale) return;
+          setSystem(info);
+          if (isPaletteId(info.tui?.palette)) {
+            syncPalette(info.tui.palette);
+          }
         })
         .catch(() => undefined);
     };
@@ -155,7 +184,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       unsubscribe();
       clearInterval(timer);
     };
-  }, [session?.authenticated]);
+  }, [session?.authenticated, syncPalette]);
 
   useEffect(
     () =>
@@ -185,6 +214,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         writeStored(THEME_KEY, next);
         setThemeState(next);
       },
+      palette,
+      setPalette,
       refresh,
       signOut: async () => {
         await api.logout().catch(() => undefined);
@@ -195,7 +226,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       setAccess: (access) => setSession((current) => (current ? { ...current, ...access } : current)),
     }),
-    [boot, session, system, loadedVersion, modules, expired, lostAt, notice, theme, refresh, forget],
+    [boot, session, system, loadedVersion, modules, expired, lostAt, notice, theme, palette, setPalette, refresh, forget],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

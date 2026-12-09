@@ -11,18 +11,22 @@ surface: webapp
 framework: react
 route: /
 createdAt: 2026-12-06T17:30:00-03:00
-updatedAt: 2026-12-07T22:30:00-03:00
+updatedAt: 2026-12-09T15:00:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, Panel, LiveGauges, Meter, HistoryChart, Segmented, NextStepBanner, ModuleCards, StateBadge, Skeleton, ErrorNote, Ring, Sparkline, Distribution, EmptyState, HeaderIcon]
+components: [PageHeader, Panel, LiveGauges, Meter, HistoryChart, Segmented, NextStepBanner, HomeSections, HomeCard, SectionCards, StateBadge, Skeleton, ErrorNote, Ring, Sparkline, Distribution, EmptyState, HeaderIcon]
 relatedFiles:
   - web/src/features/dashboard/DashboardPage.tsx
+  - web/src/features/dashboard/HomeSections.tsx
+  - web/src/features/dashboard/HomeCard.tsx
+  - web/src/features/dashboard/SectionCards.tsx
+  - web/src/features/dashboard/homeSections.ts
   - web/src/features/dashboard/LiveGauges.tsx
   - web/src/features/dashboard/HistoryChart.tsx
-  - web/src/features/dashboard/ModuleCards.tsx
   - web/src/features/dashboard/NextStepBanner.tsx
   - web/src/features/dashboard/useResource.ts
   - shared/overview.ts
   - web/tests/dashboard.test.tsx
+  - web/tests/home-sections.test.tsx
 guideRules: [v002, c002, c003, y002, k004, t001, t002, d001]
 priority: high
 trackedBy:
@@ -37,7 +41,10 @@ trackedBy:
     path: specs/in-progress/0045-web-refine-hallmark/spec.md
   - system: specsfy
     id: "0046"
-    path: specs/in-progress/0046-web-tabs-submenus/spec.md
+    path: specs/completed/0046-web-tabs-submenus/spec.md
+  - system: specsfy
+    id: "0057"
+    path: specs/review/0057-home-sections-dashboard/spec.md
 source: spec 0033 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -108,3 +115,5 @@ Quem entra quer saber em segundos se a máquina está bem e o que fazer em segui
 - Mudança tardia de 2026-12-08 (spec 0046, DEC-010, pedido do Luiz: "bento grid ha home com icones para os mobulos"): os módulos da Visão geral formam um bento assimétrico (`ModuleBento`). Módulo com problema ou aviso ocupa 2 × 2 (com lista, ver a revisão abaixo), com o ícone sobre a cor de destaque; Inventário, Doctor, Docker e Tailscale em ordem ocupam 2 × 1; os demais, 1 × 1, com os fatos numa linha cada. As colunas seguem a largura da região (container query): duas em 390 px, quatro a partir de 36rem, seis a partir de 56rem, sete a partir de 64rem e oito a partir de 96rem, com `grid-flow-dense`. Toda célula é um link com o ícone, a tecla e o estado com palavra; hover e foco levantam a célula e a entrada em sequência para com movimento reduzido. Todos os fatos do resumo continuam em todas as células.
 - Revisão das capturas de 2026-12-08 (spec 0046, DEC-011): a célula 2 × 2 só existe com lista, lida das rotas que o módulo já usa (`useBentoLists`): problemas e avisos do Doctor, conferência pendente de Usuários, itens com problema do Inventário e contêineres fora de execução do Docker, até quatro linhas e "mais N". Sem lista, o módulo com pendência fica em 2 × 1. O cabeçalho da célula traz o ícone ao lado do nome; na grande, os números na mesma linha. Nas células 1 × 1 o estado fica ao lado do ícone e o nome na linha de baixo. Sete colunas a partir de 64rem: em 1366 × 768 os dez módulos cabem em duas linhas e o Painel mede 816 px (1,06 tela).
 - Paleta e bento de 2026-12-08 (spec 0047, direção C, Petróleo, escolhida pelo Luiz): a tela abre no escuro por padrão, com os números em JetBrains Mono e as séries em `chart-*`. O bento lê quantas colunas a grade tem e, quando a última linha fica aberta, alarga as últimas células 1 × 1 com fatos para 2 × 1 até fechar a linha (`fillCells`), o que tira o buraco ao lado do Doctor 2 × 2 em 1920 px. Numa célula pequena cada rótulo fica inteiro sobre o seu valor, em vez de cortar "Sistema", "Ligada há" e "Versão" em 1366 px; o estado aparece como símbolo e cor (a palavra fica para o leitor de tela e no título) e a frase de um módulo sem fatos aparece inteira. O espaço entre as células é o mesmo dos outros cartões (`gap-gutter`, 20 px). Nenhum fato, módulo ou ordem mudou.
+- Seções e cards proporcionais de 2026-12-09 (spec 0057, pedido do Luiz: "Diagramar melhor os painéis da home, tem card muito pequeno. Distribuir melhor de acordo com a quantidade de informação dentro. Criar seções na home com os cards de cada seção, pode criar mais cards úteis pra seção."): a aba Visão geral organiza os painéis em seis seções nomeadas com `h2` (`Máquina e recursos`, `Ferramentas e itens instalados`, `Saúde e manutenção`, `Contêineres e virtualização`, `Rede e acesso`, `Serviço e sistema`), com novos cards operacionais usando apenas rotas já existentes da API (`/disks`, `/inventory`, `/doctor`, `/logs`, `/docker/containers`, `/qemu`, `/tailscale`, `/users`, `/settings`, `/system`), quatro estados (carregando, vazio, erro com retry, cheio) e números em JetBrains Mono.
+- Grade de no máximo 3 colunas e cards compactos de 2026-12-09 (spec 0057, DEC-005, pedido do Luiz: "Máximo 3 colunas, tem muito espaço vazio." e complemento "2 em telas médias como 1366, 3 nas largas"): cada seção usa grade fluida (`grid-cols-1 gap-gutter lg:grid-cols-2 2xl:grid-cols-3`: 1 coluna no celular, 2 colunas em telas médias como 1366 px, e 3 colunas em telas largas como 1920 px) com cards de `1`, `2` ou `3` colunas fechando toda linha sem buracos via `balanceRow`. Seção com 1 único card (ex.: Contêineres desligado sem QEMU) ocupa a linha inteira como faixa horizontal compacta (`data-card-strip`) sem deixar 2/3 da linha vazios. Cards de 2 colunas mostram dados reais extras já devolvidos pela API (kernel, CPU e memória total em Máquina; instalados em dia em Atualizações e pendências; comandos de correção e contagem em ordem no Doctor; versão e SO dos pares no Tailscale; tema/runtime em Serviço e segurança). Primeira seção inteira visível em 1366 × 768.

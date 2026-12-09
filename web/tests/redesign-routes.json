@@ -1,15 +1,16 @@
 {
-  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type.",
+  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type. Spec 0058 added GET /bundles/:id for the Kits detail drawer. Spec 0059 added GET /stats/forecast, GET /stats/items and telemetry history reads for the Machine module.",
   "files": {
-    "lib/api.ts": "30003892d65f7d437c5140a3993be984f5057c2a7076b05aa524c3b37acfc637",
+    "lib/api.ts": "8d11e06c0fe0904b53d5a35aa15256c1cfb9da6d3b33fc1bdfb37c28f9743549",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "b4f9eba89649abbd18103a901a22a0ff1ad606e7c1d4c9849899a5a481b3da10"
+    "lib/types.ts": "2de4f0a3bee7f2c039c80e21ea204797d5f917470784da99b4b47bcb8b3c4872"
   },
   "routes": [
     "DELETE /settings/api-key",
     "DELETE /settings/mcp-url",
     "GET /auth/session",
     "GET /bundles",
+    "GET /bundles/",
     "GET /disks",
     "GET /docker/containers",
     "GET /docker/images",
@@ -27,7 +28,10 @@
     "GET /overview",
     "GET /qemu",
     "GET /settings",
+    "GET /stats/forecast",
     "GET /stats/history",
+    "GET /stats/history",
+    "GET /stats/items",
     "GET /stats/live",
     "GET /system",
     "GET /tailscale",

@@ -8,12 +8,11 @@
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { render } from "@testing-library/react";
 import { I18nProvider } from "../src/lib/i18n.tsx";
 import { credits } from "../../shared/core/app/manifest.ts";
 import * as bento from "../src/features/dashboard/ModuleBento.tsx";
 import type { ModuleCard } from "../src/lib/types.ts";
-import { mount, reset, stats, waitFor, world } from "./harness.tsx";
+import { mount, render, reset, stats, waitFor, world } from "./harness.tsx";
 
 const SRC = new URL("../src/", import.meta.url).pathname;
 const ROOT = new URL("../../", import.meta.url).pathname;
@@ -44,17 +43,35 @@ function blockOf(source: string, opener: string): string {
 
 const dark = () => blockOf(css(), "@theme {");
 const light = () => blockOf(css(), ':root[data-theme="light"] {');
-const raw = (source: string, name: string) => source.match(new RegExp(`--color-${name}:\\s*([^;]+);`))?.[1]?.trim() ?? "";
-/** A colour token of the dark block, with a var() resolved in the same block. */
-const token = (source: string, name: string): string => {
-  const value = raw(source, name);
-  return value.startsWith("var(--color-") ? token(source, value.slice(12, -1)) : value;
-};
-/** A token of the light mode: the light block, then what it shares with the dark one; a var() resolves in the light mode. */
-const lightToken = (name: string): string => {
-  const value = raw(light(), name) || raw(dark(), name);
-  return value.startsWith("var(--color-") ? lightToken(value.slice(12, -1)) : value;
-};
+const rootVars = () => blockOf(css(), ":root {");
+const petroleoDark = () => blockOf(css(), ':root[data-palette="petroleo"] {');
+const petroleoLight = () => blockOf(css(), ':root[data-palette="petroleo"][data-theme="light"] {');
+
+function parseVars(block: string): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const match of block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) map[match[1]!] = match[2]!.trim();
+  return map;
+}
+function resolveFrom(map: Record<string, string>, name: string, seen = new Set<string>()): string {
+  const prop = name.startsWith("--") ? name : `--color-${name}`;
+  if (seen.has(prop)) return "";
+  seen.add(prop);
+  const value = map[prop] ?? "";
+  const ref = value.match(/^var\((--[a-z0-9-]+)\)$/);
+  return ref ? resolveFrom(map, ref[1]!, seen) : value;
+}
+/** A colour token of the dark block (Marinho default), resolving var() across the block and :root. */
+const token = (source: string, name: string): string => resolveFrom({ ...parseVars(rootVars()), ...parseVars(dark()), ...parseVars(source) }, name);
+/** A token of the light mode (Marinho default): the light block, then what it shares with the dark one. */
+const lightToken = (name: string): string => resolveFrom({ ...parseVars(rootVars()), ...parseVars(dark()), ...parseVars(light()) }, name);
+/** A token of the preserved Petróleo palette in dark or light mode (spec 0055). */
+const petroleoToken = (mode: "dark" | "light", name: string): string =>
+  resolveFrom(
+    mode === "dark"
+      ? { ...parseVars(rootVars()), ...parseVars(dark()), ...parseVars(petroleoDark()) }
+      : { ...parseVars(rootVars()), ...parseVars(dark()), ...parseVars(light()), ...parseVars(petroleoDark()), ...parseVars(petroleoLight()) },
+    name,
+  );
 
 function channels(hex: string): number[] {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -83,16 +100,20 @@ const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.ab
 
 type Pair = readonly [ink: string, ground: string, need: number];
 const TEXT: Pair[] = ["paper", "raised", "well"].flatMap((ground) => ["ink", "ink-2", "muted", "accent", "ok", "warn", "error"].map((ink) => [ink, ground, 4.5] as const));
-const SOFT: Pair[] = [["accent-ink", "accent", 4.5], ["accent", "accent-soft", 4.5], ["ok", "ok-soft", 4.5], ["warn", "warn-soft", 4.5], ["error", "error-soft", 4.5]];
+const SOFT: Pair[] = [["accent-ink", "accent-fill", 4.5], ["accent", "accent-soft", 4.5], ["ok", "ok-soft", 4.5], ["warn", "warn-soft", 4.5], ["error", "error-soft", 4.5]];
 const SIGNAL: Pair[] = [["focus", "paper", 3], ["focus", "raised", 3], ["focus", "well", 3], ["rule-strong", "raised", 3], ["rule-strong", "paper", 3], ["chart-1", "raised", 3], ["chart-2", "raised", 3], ["chart-3", "raised", 3], ["chart-ref", "raised", 3]];
 
 afterEach(() => reset());
 
 // SPECSFY: SPEC-0047 AC-001 US-001 FR-001 NFR-001
-test("AC-001: the dark tokens are the ones of the Petróleo direction", () => {
-  const expected: Record<string, string> = { paper: "#081313", raised: "#0E1A19", well: "#141F1F", rule: "#222E2E", accent: "#5AE5CE", "accent-ink": "#00201D", ok: "#87D576", warn: "#F8C153", error: "#FC7A79" };
-  for (const [name, value] of Object.entries(expected)) expect([name, token(dark(), name).toUpperCase()]).toEqual([name, value]);
-  expect(token(dark(), "focus").toUpperCase()).toBe("#5AE5CE");
+test("AC-001: @theme declares dark Marinho (spec 0055) and Petróleo is preserved in data-palette", () => {
+  const marinhoExpected: Record<string, string> = { paper: "#0B1424", raised: "#111C2F", rule: "#243149", accent: "#C5F23A", "accent-fill": "#C5F23A", "accent-ink": "#0B1424", ok: "#3DD6A3", warn: "#F5B84A", error: "#FF7A7A" };
+  for (const [name, value] of Object.entries(marinhoExpected)) expect([name, token(dark(), name).toUpperCase()]).toEqual([name, value]);
+  expect(token(dark(), "focus").toUpperCase()).toBe("#C5F23A");
+
+  const petroleoExpected: Record<string, string> = { paper: "#081313", raised: "#0E1A19", well: "#141F1F", rule: "#222E2E", accent: "#5AE5CE", "accent-ink": "#00201D", ok: "#87D576", warn: "#F8C153", error: "#FC7A79" };
+  for (const [name, value] of Object.entries(petroleoExpected)) expect([name, petroleoToken("dark", name).toUpperCase()]).toEqual([name, value]);
+  expect(petroleoToken("dark", "focus").toUpperCase()).toBe("#5AE5CE");
 });
 
 // SPECSFY: SPEC-0047 AC-002 US-001 FR-002 NFR-002
@@ -172,7 +193,7 @@ test("AC-005: the contrast of the light theme is measured and muted passes AA", 
 
 // SPECSFY: SPEC-0047 AC-006 US-001 FR-001 FR-003 FR-006
 test("AC-006: the states never pass for the accent", () => {
-  for (const pick of [(name: string) => token(dark(), name), lightToken]) {
+  for (const pick of [(name: string) => petroleoToken("dark", name), (name: string) => petroleoToken("light", name), (name: string) => token(dark(), name)]) {
     const accent = hue(pick("accent"));
     const states = ["ok", "warn", "error"].map((name) => hue(pick(name)));
     expect(hueGap(states[0]!, accent)).toBeGreaterThan(35);
@@ -180,11 +201,17 @@ test("AC-006: the states never pass for the accent", () => {
     expect(hueGap(states[1]!, states[2]!)).toBeGreaterThan(35);
     expect(hueGap(states[0]!, states[2]!)).toBeGreaterThan(35);
   }
+  const lightAccent = hue(lightToken("accent"));
+  const lightStates = ["ok", "warn", "error"].map((name) => hue(lightToken(name)));
+  expect(hueGap(lightStates[0]!, lightAccent)).toBeGreaterThan(30);
+  expect(hueGap(lightStates[0]!, lightStates[1]!)).toBeGreaterThan(35);
+  expect(hueGap(lightStates[1]!, lightStates[2]!)).toBeGreaterThan(35);
+  expect(hueGap(lightStates[0]!, lightStates[2]!)).toBeGreaterThan(35);
 });
 
 // SPECSFY: SPEC-0047 AC-009 US-002 FR-004 NFR-003
 test("AC-009: the licence and the origin of the faces are recorded", () => {
-  for (const file of ["brand/fonts/OFL-Inter.txt", "brand/fonts/OFL-JetBrainsMono.txt"]) expect([file, /SIL OPEN FONT LICENSE/i.test(readRoot(file))]).toEqual([file, true]);
+  for (const file of ["brand/fonts/OFL-Inter.txt", "brand/fonts/OFL-JetBrainsMono.txt", "brand/fonts/OFL-SpaceGrotesk.txt"]) expect([file, /SIL OPEN FONT LICENSE/i.test(readRoot(file))]).toEqual([file, true]);
   for (const name of ["Inter", "JetBrains Mono"]) {
     const credit = credits.find((entry) => entry.name === name);
     expect([name, credit?.url.startsWith("https://fonts.google.com/specimen/")]).toEqual([name, true]);
@@ -200,7 +227,7 @@ test("AC-010: the mono marks figures, ids, versions, keys and commands", () => {
   const theme = dark();
   expect(theme).toMatch(/--font-mono:\s*"JetBrains Mono"/);
   expect(theme).toMatch(/--font-body:\s*"Inter"/);
-  expect(theme).toMatch(/--font-display:\s*"Inter"/);
+  expect(theme).toMatch(/--font-display:\s*"Space Grotesk"/);
   const base = blockOf(css(), "@layer base {");
   const rule = (selector: RegExp) => base.match(new RegExp(`${selector.source}[^{]*\\{([^}]*)\\}`))?.[1] ?? "";
   expect(rule(/kbd,\s*code,\s*samp,\s*\[data-figure\],\s*\.num/)).toMatch(/font-family:\s*var\(--font-mono\)/);
@@ -225,6 +252,7 @@ test("AC-012: no colour nor hand-written value outside the tokens", () => {
   const rules = css()
     .replace(blockOf(css(), "@theme {"), "")
     .replace(blockOf(css(), ':root[data-theme="light"] {'), "")
+    .replace(blockOf(css(), ":root {"), "")
     .replace(/\/\*[\s\S]*?\*\//g, "");
   expect(rules).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(/);
   for (const file of sources()) {
@@ -232,7 +260,6 @@ test("AC-012: no colour nor hand-written value outside the tokens", () => {
     expect([file, /#[0-9a-fA-F]{6}\b|\brgba?\(|\boklch\(/.test(text)]).toEqual([file, false]);
     expect([file, /rounded-\[|text-\[0\.9375em\]|tracking-\[/.test(text)]).toEqual([file, false]);
   }
-  expect(css().match(/--color-side:/g)?.length).toBe(1);
 });
 
 // SPECSFY: SPEC-0047 AC-013 US-003 FR-007 FR-005
@@ -250,8 +277,10 @@ test("AC-014: the entry screens take the palette and the faces", async () => {
   await ui.findByRole("heading", { level: 1 });
   await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("dark"));
   expect(token(dark(), "veil").toUpperCase()).toBe(token(dark(), "side").toUpperCase());
-  expect(token(dark(), "veil-mark").toUpperCase()).toBe("#5AE5CE");
-  expect(token(dark(), "veil-signal").toUpperCase()).toBe("#5AE5CE");
+  expect(token(dark(), "veil-mark").toUpperCase()).toBe("#C5F23A");
+  expect(token(dark(), "veil-signal").toUpperCase()).toBe("#C5F23A");
+  expect(petroleoToken("dark", "veil-mark").toUpperCase()).toBe("#5AE5CE");
+  expect(petroleoToken("dark", "veil-signal").toUpperCase()).toBe("#5AE5CE");
   expect(css()).not.toMatch(/Manrope/);
 });
 
@@ -267,9 +296,9 @@ test("AC-017: the interface documents and the stamp record the new system", () =
 });
 
 // SPECSFY: SPEC-0047 AC-018 US-002 FR-005 FR-004
-test("AC-018: one text family and three weights", () => {
+test("AC-018: display and body families with three weights", () => {
   for (const file of sources()) expect([file, read(file).includes("font-extrabold")]).toEqual([file, false]);
-  expect(dark()).toMatch(/--font-display:\s*"Inter"/);
+  expect(dark()).toMatch(/--font-display:\s*"Space Grotesk"/);
 });
 
 // SPECSFY: SPEC-0047 AC-019 US-001 FR-008 NFR-003

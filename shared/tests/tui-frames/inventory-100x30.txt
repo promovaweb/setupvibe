@@ -1,4 +1,4 @@
-    Back     Inventory   What SetupVibe installs on this machine, at pinned versions
+    Back     Inventory   What SetupVibe installs on this machine
  ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 13 ───────────────────────────────────────────╮
  │ ▌   System        0/2 █ │  │  ↑ 1  ○ 12                          a  Mark visible   s  Filter  │
  │ ▌ ───────────────────  █ │  │ ▌ 󰄱  Node.js                                       ↑ outdated  █ │
@@ -25,4 +25,4 @@
  │  U  Update    r  Remove    Enter  Details        Site        https://nodejs.org/               │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   ● 0 installed    ↑ 1 outdated    ○ 78 available    ◐ 0 from another manager
-  v  bundles   c  categories   f  tools   j/k  item   e  explain  │   ?  help   q  quit
+  v  kits   c  categories   f  tools   j/k  item   e  explain  │   ?  help   q  quit

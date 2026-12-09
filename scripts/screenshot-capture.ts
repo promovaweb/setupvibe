@@ -159,9 +159,9 @@ async function open(ui: Driver, screenId: string) {
 /** Inventory: the bundles (spec 0051), categories, the status filter, marking, the help and the install flow with a fake subprocess. */
 async function inventoryFlow(ui: Driver) {
   await open(ui, "inventory");
-  // Where the edition has install bundles the Inventory opens on them; `v` goes to the categories and tools.
+  // Where the edition has install kits (renamed from Bundles/Pacotes in spec 0058) the Inventory opens on them; `v` goes to the categories and tools.
   if (editionHasBundles()) {
-    ui.save("inventario-pacotes", "inventory", "bundles", lang === "en" ? "Bundles" : "Pacotes");
+    ui.save("inventario-pacotes", "inventory", "bundles", "Kits");
     await ui.key("v");
   }
   const categories = inventory.categories.filter(c => inventory.items.some(item => item.category === c.id));

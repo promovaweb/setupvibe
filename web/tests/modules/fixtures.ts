@@ -41,17 +41,87 @@ export function inventory(): InventoryData {
   };
 }
 
-const bundleItem = (id: string, status: string, version: string, installed?: string): BundleItem => ({ id, name: id[0]!.toUpperCase() + id.slice(1), status, version, method: "mise", counted: true, ...(installed ? { installed } : {}) });
+const bundleItem = (
+  id: string,
+  name: string,
+  description: { en: string; "pt-BR": string },
+  status: string,
+  version: string,
+  installed?: string,
+  method = "mise",
+): BundleItem => ({ id, name, description, status, version, method, counted: true, ...(installed ? { installed } : {}) });
 
-/** Four bundles in the four states the bento draws (spec 0051): complete, partial, missing and attention. */
+/** Four kits in the four states (spec 0051 / spec 0058): complete, partial, missing and attention. */
 export function bundles(): BundlesData {
   return {
     system: "debian",
     bundles: [
-      { id: "base", name: { en: "Base", "pt-BR": "Base" }, description: { en: "Terminal essentials for every machine.", "pt-BR": "O essencial do terminal para toda máquina." }, icon: "terminal", items: [bundleItem("zsh", "installed", "5.9", "5.9"), bundleItem("tmux", "installed", "3.5", "3.5"), bundleItem("jq", "installed", "1.7.1", "1.7.1")], total: 3, done: 3, missing: [], outdated: [], failed: [], state: "complete" },
-      { id: "laravel", name: { en: "Laravel", "pt-BR": "Laravel" }, description: { en: "PHP, Composer and the Laravel installer.", "pt-BR": "PHP, Composer e o instalador do Laravel." }, icon: "php", items: [bundleItem("php", "installed", "8.4.1", "8.4.1"), bundleItem("composer", "available", "2.8.4"), bundleItem("laravel-installer", "available", "5.11.0"), bundleItem("pnpm", "available", "10.0.0")], total: 4, done: 1, missing: ["composer", "laravel-installer", "pnpm"], outdated: [], failed: [], state: "partial" },
-      { id: "go", name: { en: "Go", "pt-BR": "Go" }, description: { en: "The Go toolchain, pinned by mise.", "pt-BR": "O toolchain do Go, fixado pelo mise." }, icon: "go", items: [bundleItem("go", "available", "1.24.0")], total: 1, done: 0, missing: ["go"], outdated: [], failed: [], state: "missing" },
-      { id: "javascript", name: { en: "Node and JavaScript", "pt-BR": "Node e JavaScript" }, description: { en: "Node.js, Bun and the package managers.", "pt-BR": "Node.js, Bun e os gerenciadores de pacotes." }, icon: "node", items: [bundleItem("node", "outdated", "24.1.0", "22.9.0"), bundleItem("bun", "installed", "1.4.5", "1.4.5")], total: 2, done: 1, missing: [], outdated: ["node"], failed: [], state: "attention" },
+      {
+        id: "base",
+        name: { en: "Base", "pt-BR": "Base" },
+        description: { en: "Productive terminal with zsh, tmux and fast search.", "pt-BR": "Terminal produtivo com zsh, tmux e busca rápida." },
+        icon: "terminal",
+        items: [
+          bundleItem("zsh", "zsh", { en: "Interactive shell with completions and plugins.", "pt-BR": "Shell interativo com autocompletar e plugins." }, "installed", "5.9", "5.9", "native"),
+          bundleItem("tmux", "tmux", { en: "Terminal multiplexer for persistent sessions.", "pt-BR": "Multiplexador de terminal para sessões persistentes." }, "installed", "3.5", "3.5", "native"),
+          bundleItem("jq", "jq", { en: "Command-line JSON processor.", "pt-BR": "Processador de JSON na linha de comando." }, "installed", "1.7.1", "1.7.1", "native"),
+        ],
+        total: 3,
+        done: 3,
+        missing: [],
+        outdated: [],
+        failed: [],
+        state: "complete",
+      },
+      {
+        id: "laravel",
+        name: { en: "Laravel", "pt-BR": "Laravel" },
+        description: { en: "PHP and Laravel stack with Composer, official installer and pnpm.", "pt-BR": "Stack PHP e Laravel com Composer, instalador oficial e pnpm." },
+        icon: "php",
+        items: [
+          bundleItem("php", "PHP", { en: "PHP runtime managed by mise with Laravel extensions.", "pt-BR": "Runtime PHP gerenciado pelo mise com extensões do Laravel." }, "installed", "8.4.1", "8.4.1", "mise php"),
+          bundleItem("composer", "Composer", { en: "Dependency manager for PHP projects.", "pt-BR": "Gerenciador de dependências para projetos PHP." }, "available", "2.8.4", undefined, "installer"),
+          bundleItem("laravel-installer", "Laravel Installer", { en: "Official CLI to scaffold new Laravel apps.", "pt-BR": "CLI oficial para criar novos projetos Laravel." }, "available", "5.11.0", undefined, "composer"),
+          bundleItem("pnpm", "pnpm", { en: "Fast, disk-space efficient package manager.", "pt-BR": "Gerenciador de pacotes rápido e econômico em disco." }, "available", "10.0.0", undefined, "mise pnpm"),
+        ],
+        total: 4,
+        done: 1,
+        missing: ["composer", "laravel-installer", "pnpm"],
+        outdated: [],
+        failed: [],
+        state: "partial",
+      },
+      {
+        id: "go",
+        name: { en: "Go", "pt-BR": "Go" },
+        description: { en: "Go toolchain managed by mise with build dependencies for cgo.", "pt-BR": "Toolchain Go gerenciado pelo mise com dependências de compilação para cgo." },
+        icon: "go",
+        items: [
+          bundleItem("go", "Go", { en: "Go compiler and standard toolchain via mise.", "pt-BR": "Compilador Go e toolchain padrão via mise." }, "available", "1.24.0", undefined, "mise go"),
+        ],
+        total: 1,
+        done: 0,
+        missing: ["go"],
+        outdated: [],
+        failed: [],
+        state: "missing",
+      },
+      {
+        id: "javascript",
+        name: { en: "Node and JavaScript", "pt-BR": "Node e JavaScript" },
+        description: { en: "JavaScript and TypeScript runtimes: Node.js LTS and Bun.", "pt-BR": "Runtimes JavaScript e TypeScript: Node.js LTS e Bun." },
+        icon: "node",
+        items: [
+          bundleItem("node", "Node.js", { en: "JavaScript runtime on the LTS release line.", "pt-BR": "Runtime JavaScript na linha LTS." }, "outdated", "24.1.0", "22.9.0", "mise node"),
+          bundleItem("bun", "Bun", { en: "All-in-one JavaScript runtime, bundler and test runner.", "pt-BR": "Runtime JavaScript, bundler e executor de testes integrado." }, "installed", "1.4.5", "1.4.5", "installer"),
+        ],
+        total: 2,
+        done: 1,
+        missing: [],
+        outdated: ["node"],
+        failed: [],
+        state: "attention",
+      },
     ],
   };
 }

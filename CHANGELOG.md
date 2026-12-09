@@ -4,6 +4,45 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.78] - 2026-12-09
+
+### Adicionado
+
+Temas de cor, Home em seções, kits, histórico da máquina com projeção, Usuários e tutoriais (specs 0055 a 0060), na web e na TUI.
+
+- **Vinte e um temas de cor (spec 0055):** Marinho passa a ser o padrão, Petróleo continua como segunda opção e o tema de ID `marca` aparece como **SetupVibe**. Os dez temas novos são Promovaweb, Tokyo Night, Índigo, Ametista, Carmim, Brasa, Farol, Fúcsia, Jade e Linho, somados a Marinho, Petróleo, SetupVibe, Monocromo, Âmbar, Fósforo, Floresta, Oceano, Ameixa, Vinho e Cobre.
+- **Tema na web:** a visão **Aparência** de Configurações (`/settings/appearance`) mostra os 21 temas em grade, com amostra, nome e descrição. O modo de brilho (escuro, claro ou do sistema) continua separado do tema.
+- **Tema na TUI:** `P` abre o seletor em qualquer tela e `c` abre na tela Serviço. Nos terminais menores, como 80×24, a lista rola com indicador de posição, setas e roda do mouse.
+- **Tema na máquina:** a escolha fica em `tui.palette` no `~/.setupvibe/settings.json`, sem alterar `tui.theme`, e vale para a TUI e para a web. O CLI grava com `setupvibe <edição> config set tui.palette <id>`, e a API lê e grava pela rota `/api/v1/settings` (`GET` e `PATCH`) e por `GET /api/v1/system`.
+- **Contraste:** os 42 pares de tema e modo atendem à WCAG 2.2 AA, com teste automatizado.
+- **Home em seções (spec 0057):** o Painel troca o bento por seis seções: Máquina e recursos, Ferramentas e itens instalados, Saúde e manutenção, Contêineres e virtualização, Rede e acesso, e Serviço e sistema.
+- **Cards novos:** disco por ponto de montagem, atualizações e pendências com a versão de cada item, achados do Doctor com o comando de correção, últimas execuções, contêineres por estado, máquinas virtuais, Tailscale com os pares online, e serviço e segurança com API, socket do Docker, chave e MCP.
+- **Grade da Home:** uma coluna no celular, duas em telas médias como 1366 px e três nas largas, nunca mais que três. Seção com um único card vira uma faixa compacta, sem espaço vazio.
+- **Estados da Home:** cada card tem carregando, vazio, erro e completo, e a falha de um card não derruba os outros. As seções sem módulos na edição ativa não aparecem.
+- **Kits do Inventário (spec 0058):** a aba **Kits** mostra os 13 kits numa grade uniforme de uma, duas ou três colunas, cada cartão com ícone próprio, nome, descrição curta, até cinco ferramentas e a ação Instalar ou Atualizar.
+- **Página do kit:** `/inventory/kit-<id>`, como `/inventory/kit-laravel`, traz o estado, o filtro, a tabela com Ferramenta, Instalada, Estado e Método, a chave para deixar itens de fora e o diálogo de operação. O endereço antigo `/inventory?bundle=<id>` redireciona.
+- **Descrições e ícones:** os 13 kits ganharam descrição curta em português e inglês e 13 ícones distintos. A tela não cita versão fixada: mostra a versão instalada de cada ferramenta.
+- **Histórico da máquina (spec 0059):** o serviço coleta as métricas a cada minuto e guarda 7 dias, com índices novos para disco, rede e contêineres (migration 0005). Com 10 contêineres ativos, o banco fica em torno de 5 MB por dia.
+- **Projeção de 48 h:** `GET /api/v1/stats/forecast` projeta de 1 a 72 h com regressão robusta e sazonalidade diária, faixa de incerteza e a data estimada para o disco encher. Com menos de 6 h de histórico, responde `insufficient_data` com as horas disponíveis, sem inventar números.
+- **Rotas e MCP:** `GET /api/v1/stats/history` aceita `period=24h|48h|72h|7d`, `GET /api/v1/stats/items` lista montagens, interfaces e contêineres, e o MCP ganhou `stats_forecast` e `stats_items`, além de `period` em `stats_history`.
+- **Máquina na web e na TUI:** sete visões (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres e Processos) em submenus próprios. O gráfico tem seletor de 24 h, 48 h, 72 h e Semana, divisor "Agora", projeção tracejada sobre a faixa de incerteza e atualização ao vivo. Na TUI, `[` e `]` andam entre as visões e `p` troca o período.
+- **Usuários (spec 0060):** `/users` abre com uma faixa de resumo (contas, administradores, grupo Docker ou shells interativos, pendências) e a grade de cartões com iniciais, nome, `@login`, UID, selos, grupos e diretório pessoal.
+- **Página do usuário:** `/users/<login>` mostra identidade e acesso, permissões de sudo e senha, e as ações da conta (`user sudo`, `user nopasswd` e a remoção), com plano, confirmação e resultado. A remoção avisa o arquivo afetado, `/etc/sudoers.d/90-setupvibe-<login>`, e a conta `root` fica protegida.
+- **Novo usuário:** `/users/new` põe o formulário à esquerda e as perguntas frequentes à direita, valida os campos, leva o foco ao primeiro erro e envia a senha só por `stdin_secret`. Ao concluir, abre a página da conta nova. `/users?new=1` e `/users?item=<login>` redirecionam.
+- **Na TUI:** a tela de Usuários ganha a faixa Resumo, a ficha da conta tem `s` para atribuir sudo e `r` para remover a senha do sudo, e o diálogo de criar conta mostra a ajuda ao lado em terminais largos e abaixo em 80×24.
+- **Tutoriais:** quatro roteiros novos em `docs/tutoriais/` e `docs/en/tutorials/`: conhecer o sistema, instalar, atualizar e iniciar. Cada um traz o comando de cada passo, a saída esperada e o que fazer quando algo sai diferente.
+
+### Alterado
+
+- **Barra lateral e tipografia (spec 0056):** o item ativo deixa a barra de 2 px e passa a marcar o ícone numa cápsula preenchida, com o rótulo realçado e losango no subitem ativo. A barra lateral vai para 248 px.
+- **Fontes:** Space Grotesk nos títulos e na marca, Inter no texto e JetBrains Mono em números, IDs, versões, teclas e comandos. As três ficam embutidas no binário, com a licença registrada no repositório.
+- **Escala de leitura:** o texto base sobe de 16 para 17 px e a escala inteira sobe um degrau, sem alterar as cores dos temas.
+- **Vocabulário:** os pacotes passam a se chamar **kits** na web e na TUI. O CLI continua com `bundle list`, `bundle show` e `bundle install`.
+
+### Corrigido
+
+- **Card do Inventário na Home:** ele mostrava os números de `/api/v1/overview` enquanto a barra de distribuição e o card de pendências liam `/api/v1/inventory`. Quando os dois endpoints divergiam, o card dizia "em ordem" acima de uma barra com itens desatualizados e com falha. Agora contagens, barra e estado saem todos de `/api/v1/inventory`.
+
 ## [v2.0.0-dev.77] - 2026-12-08
 
 ### Adicionado

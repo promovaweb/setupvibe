@@ -37,7 +37,7 @@ describe("web build", () => {
     const fonts = result.files.filter((file) => /^assets\/[\w.-]+-[a-z0-9]{8,}\.woff2$/.test(file));
     expect(scripts.length).toBeGreaterThan(0);
     expect(styles.length).toBe(1);
-    expect(fonts.length).toBe(4); // Inter and JetBrains Mono, latin and latin-ext (spec 0047).
+    expect(fonts.length).toBe(6); // Space Grotesk, Inter and JetBrains Mono, latin and latin-ext (specs 0047 and 0056).
     for (const file of result.files) expect(existsSync(join(dir, "dist", file))).toBe(true);
 
     const html = readFileSync(join(dir, "dist", "index.html"), "utf8");

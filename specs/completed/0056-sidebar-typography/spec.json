@@ -1,0 +1,39 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0056",
+  "tasks": {},
+  "stages": {},
+  "reviews": [],
+  "history": [
+    {
+      "at": "2026-12-09T18:50:55Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-09T18:50:55Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-09T18:52:13Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-09T19:12:48Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-09T20:41:54Z",
+      "from": "review",
+      "to": "completed",
+      "by": "antigravity-cli"
+    }
+  ]
+}

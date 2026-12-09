@@ -6,7 +6,7 @@ A edição WSL guarda o que persiste em `~/.setupvibe/`, que no Windows é `%USE
 
 | Caminho | O que guarda | Quem escreve |
 | --- | --- | --- |
-| `settings.json` | preferências em texto claro, com chaves em notação de ponto | `config set`, `config unset` e a TUI quando você troca idioma, tema, mouse ou ícones |
+| `settings.json` | preferências em texto claro, com chaves em notação de ponto | `config set`, `config unset` e a TUI quando você troca idioma, modo, tema de cores, mouse ou ícones |
 | `credentials.json` | envelope AES-256-GCM com os segredos | `credentials set`, `credentials remove`, `credentials clear` e `credentials rotate-key` |
 | `master.key` | 32 bytes em hexadecimal, criados na primeira gravação do cofre | `credentials set` e `credentials rotate-key` |
 | `edition.json` | edição salva para o usuário atual | `setupvibe edition set` e o menu de edições da TUI |
@@ -28,7 +28,8 @@ O `<GUID>` do recibo é o identificador do registro da distro em `HKCU:\Software
 | `tui.icons` | `boolean` | `true` | `true`, `false` | ícones Nerd Font na TUI |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | clique e rolagem do mouse na TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | sem efeito no host: a edição WSL não escreve configuração de shell; vale para a Remote dentro da distro |
-| `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | paleta da TUI |
+| `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | modo de brilho da TUI, independente de `tui.palette` |
+| `tui.palette` | `enum` | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | tema de cores da máquina em truecolor na TUI, independente de `tui.theme`; `marinho` é o padrão e `petroleo` preserva o tema anterior |
 | `service.host` | `string` | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. Só as edições Remote, Omarchy, Linux e Server usam. |
 | `service.port` | `number` | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
 | `service.directories` | `string` | `""` (vazio) | caminhos absolutos separados por vírgula | pastas cujo tamanho o serviço mede a cada 10 minutos; caminho relativo sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
@@ -42,6 +43,7 @@ Para boolean, `config set` aceita `true`/`false`, `yes`/`no`, `1`/`0` e `on`/`of
 {{bin}} config set tui.initialTab wsl   # a TUI abre nas distros
 {{bin}} config set output.format json   # JSON como saída padrão
 {{bin}} config set tui.theme terminal   # cores do Windows Terminal
+{{bin}} config set tui.palette petroleo   # escolhe um dos 21 temas de cor
 {{bin}} config set tui.language en   # TUI em inglês
 {{bin}} config set tui.icons off   # símbolos simples no lugar dos ícones
 ```

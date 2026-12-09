@@ -31,12 +31,12 @@ test("AC-016: the module follows the live readings and stops when the person lea
   now.getByText("54 °C");
   // Each reading leads to the view that details it, so the keyboard reaches the content of the Summary.
   expect(now.getByRole("link", { name: "CPU" }).getAttribute("href")).toBe("/machine/cpu");
-  expect(now.getByRole("link", { name: "Memória" }).getAttribute("href")).toBe("/machine/cpu");
+  expect(now.getByRole("link", { name: "Memória" }).getAttribute("href")).toBe("/machine/memory");
   const go = async (label: string) => {
     fireEvent.click(within(document.querySelector("aside [data-sub='machine']") as HTMLElement).getByRole("link", { name: label }));
     await waitFor(() => expect(location.pathname).not.toBe(""));
   };
-  await go("CPU e memória");
+  await go("CPU e load");
   const cores = within(await ui.findByRole("region", { name: "Núcleos" }));
   expect(cores.getAllByRole("meter").length).toBe(4);
   expect(cores.getByRole("meter", { name: "Núcleo 3" }).getAttribute("aria-valuenow")).toBe("80");
@@ -44,7 +44,7 @@ test("AC-016: the module follows the live readings and stops when the person lea
   const net = within(await ui.findByRole("grid", { name: "Rede" }));
   net.getByText("eth0");
   net.getByText("2,0 KB/s");
-  await go("Armazenamento");
+  await go("Disco");
   const disks = within(await ui.findByRole("grid", { name: "Discos" }));
   disks.getByText("nvme0n1");
   disks.getByText("4,0 KB/s");
@@ -56,7 +56,7 @@ test("AC-016: the module follows the live readings and stops when the person lea
   // The views share one subscription: the readings went on arriving.
   expect(FakeSocket.instances.length).toBe(1);
 
-  await go("Resumo");
+  await go("Visão geral");
   act(() => socket.emit("stats", machineLive(64)));
   const after = within(await ui.findByRole("region", { name: "Resumo de Máquina" }));
   await after.findByText("64%");

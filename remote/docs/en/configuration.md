@@ -8,7 +8,7 @@ and the `SETUPVIBE_` prefix with the core.
 
 | Path | What it stores | Who writes it |
 | --- | --- | --- |
-| `settings.json` | preferences in plain text | `config set`, `config unset` and the TUI |
+| `settings.json` | preferences in plain text | `config set`, `config unset`, the TUI and `PATCH /api/v1/settings` (`tui.palette`) |
 | `credentials.json` | AES-256-GCM envelope with the secrets | `credentials set` and the other subcommands |
 | `master.key` | 32 bytes in hexadecimal | `credentials set`, `credentials rotate-key` |
 | `edition.json` | edition saved for the current user | `setupvibe edition set remote`, TUI menu |
@@ -62,7 +62,8 @@ The `network` block avoids repeating the option in every run. Write it to
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI and documentation language |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons |
 | `tui.mouse` | boolean | `true` | `true`, `false` | click and wheel in the TUI |
-| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI palette |
+| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI brightness mode, independent from `tui.palette`; `T` and the header icon write here |
+| `tui.palette` | enum | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | machine color theme shared by the TUI and the web (`GET`/`PATCH /api/v1/settings`, `GET /api/v1/system`), independent from `tui.theme`; `marinho` is the default and `petroleo` preserves the previous theme |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | `cco`, `cxo`, `oco`, `cx` and `oc` aliases; run `shell apply` afterwards |
 | `service.host` | string | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. |
 | `service.port` | number | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). |
@@ -79,6 +80,7 @@ and the output says so.
 ```bash
 {{bin}} config set output.format json                 # scripts that already read --json
 {{bin}} config set tui.theme day                      # terminal with a light background
+{{bin}} config set tui.palette petroleo               # picks one of the 21 machine color themes
 {{bin}} config set tui.initialTab inventory           # opens directly on Inventory
 {{bin}} config set shell.agentAliases false           # no aliases that skip confirmation
 {{bin}} config set output.colors off                  # no ANSI in a pipe

@@ -6,7 +6,7 @@ The WSL edition keeps what it persists in `~/.setupvibe/`, which on Windows is `
 
 | Path | What it holds | Who writes it |
 | --- | --- | --- |
-| `settings.json` | plain-text preferences, with dot-notation keys | `config set`, `config unset` and the TUI when you change language, theme, mouse or icons |
+| `settings.json` | plain-text preferences, with dot-notation keys | `config set`, `config unset` and the TUI when you change language, mode, color theme, mouse or icons |
 | `credentials.json` | AES-256-GCM envelope with the secrets | `credentials set`, `credentials remove`, `credentials clear` and `credentials rotate-key` |
 | `master.key` | 32 bytes in hex, created on the first vault write | `credentials set` and `credentials rotate-key` |
 | `edition.json` | edition saved for the current user | `setupvibe edition set` and the TUI edition menu |
@@ -28,7 +28,8 @@ The receipt `<GUID>` is the identifier of the distribution registration in `HKCU
 | `tui.icons` | `boolean` | `true` | `true`, `false` | Nerd Font icons in the TUI |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | mouse clicks and scrolling in the TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | no effect on the host: the WSL edition writes no shell configuration; it applies to Remote inside the distribution |
-| `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | TUI palette |
+| `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | TUI brightness mode, independent from `tui.palette` |
+| `tui.palette` | `enum` | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | machine truecolor theme in the TUI, independent from `tui.theme`; `marinho` is the default and `petroleo` preserves the previous theme |
 | `service.host` | `string` | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. Used only by the Remote, Omarchy, Linux and Server editions. |
 | `service.port` | `number` | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
 | `service.directories` | `string` | `""` (empty) | absolute paths separated by commas | folders whose size the service measures every 10 minutes; a relative path exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
@@ -42,6 +43,7 @@ For booleans, `config set` accepts `true`/`false`, `yes`/`no`, `1`/`0` and `on`/
 {{bin}} config set tui.initialTab wsl   # the TUI opens on the distributions
 {{bin}} config set output.format json   # JSON as the default output
 {{bin}} config set tui.theme terminal   # Windows Terminal colors
+{{bin}} config set tui.palette petroleo   # picks one of the 21 color themes
 {{bin}} config set tui.language en   # TUI in English
 {{bin}} config set tui.icons off   # plain symbols instead of icons
 ```

@@ -30,7 +30,33 @@ Sem distro registrada, o cartão do WSL mostra `○ Nenhuma distro. Abra para in
 
 **Rodapé.** A barra inferior mostra as teclas do módulo e, depois de um `│`, as globais. Quando a largura não comporta todas, `?` e `q` ficam sempre. Cada tecla da barra também é um botão.
 
-**Ícones, idioma e mouse.** Os ícones usam a Nerd Font; num terminal sem ela, use `{{bin}} config set tui.icons false` ou `SETUPVIBE_ICONS=0`. A tecla `L` troca o idioma e grava `tui.language`; `SETUPVIBE_LANG` fixa o idioma. Com `tui.mouse` ligado, um clique num cartão abre o módulo e a roda rola as listas.
+**Ícones, idioma, temas e mouse.** Os ícones usam a Nerd Font; num terminal sem ela, use `{{bin}} config set tui.icons false` ou `SETUPVIBE_ICONS=0`. A tecla `L` troca o idioma e grava `tui.language`; `SETUPVIBE_LANG` fixa o idioma. `T` alterna o modo de brilho (`night` padrão, `day` ou `terminal` em ANSI) e grava `tui.theme`; `P` abre o seletor dos 21 temas de cor em truecolor e grava `tui.palette`, de forma independente. Com `tui.mouse` ligado, um clique num cartão abre o módulo e a roda rola as listas.
+
+Os 21 temas, na ordem do seletor:
+
+| Id | Nome | Ideia |
+| --- | --- | --- |
+| `marinho` | Marinho | Padrão. Marinho profundo, chumbo e limão. |
+| `petroleo` | Petróleo | O tema atual, mantido para quem já usa. |
+| `marca` | SetupVibe | As cores oficiais da pasta brand/. |
+| `monocromo` | Monocromo | Alto contraste, sem cor de destaque. |
+| `ambar` | Âmbar | Monitor de fósforo âmbar, quente. |
+| `fosforo` | Fósforo | Terminal clássico de fósforo verde. |
+| `floresta` | Floresta | Verde-mata com areia. |
+| `oceano` | Oceano | Azul-petróleo profundo com coral. |
+| `ameixa` | Ameixa | Ameixa escura com rosa. |
+| `vinho` | Vinho | Bordô com dourado. |
+| `cobre` | Cobre | Carvão quente com cobre. |
+| `promovaweb` | Promovaweb | Cores oficiais da marca Promovaweb, petróleo profundo e turquesa. |
+| `tokyonight` | Tokyo Night | A paleta clássica da TUI do SetupVibe, em modo escuro e Tokyo Day. |
+| `indigo` | Índigo | Ardósia anil com índigo elétrico. |
+| `ametista` | Ametista | Pedra escura com violeta mineral. |
+| `carmim` | Carmim | Obsidiana escura com vermelho carmim. |
+| `brasa` | Brasa | Carvão de forja com laranja vivo. |
+| `farol` | Farol | Basalto escuro com amarelo sinalização. |
+| `fucsia` | Fúcsia | Noite fria com magenta vibrante. |
+| `jade` | Jade | Ardósia verde com pedra jade. |
+| `linho` | Linho | Papel creme quente com oliva e barra lateral clara, feito para o claro. |
 
 ## Teclas globais
 
@@ -43,7 +69,8 @@ Sem distro registrada, o cartão do WSL mostra `○ Nenhuma distro. Abra para in
 | `esc` | volta ao Início; não age no Início |
 | `E` | abre o menu de edições |
 | `L` | troca o idioma (PT · EN) |
-| `T` | troca entre as paletas `night`, `day` e `terminal` |
+| `T` | alterna o modo de brilho (`night`, `day` e `terminal`) sem alterar `tui.palette` |
+| `P` | abre o seletor dos 21 temas de cor em truecolor e grava em `tui.palette` (independente de `T`) |
 | `?` | mostra ou esconde a ajuda de teclas |
 | `q` | sai |
 
@@ -61,6 +88,8 @@ Com a ajuda aberta, só `?`, `esc` e `q` agem. Enquanto uma ação do WSL roda, 
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | troca a visão (Esta máquina, Máquinas e Diagnóstico), escolhe a máquina, roda o `netcheck` e relê o estado |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
+| Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
 | Máquina | `u` | recarrega a leitura do sistema |
 | Sobre | nenhuma | módulo de leitura |
 | WSL | `Tab` | alterna o foco entre as distros e as ações |

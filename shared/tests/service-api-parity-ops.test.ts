@@ -36,7 +36,7 @@ describe("leituras para a web", () => {
     fx = await startApiFixture({ edition: "server" });
     const plain = await fx.call("GET", "/api/v1/system");
     expect(plain.status).toBe(200);
-    expect(plain.json.data.tui).toEqual({ language: "pt-BR", theme: "night" });
+    expect(plain.json.data.tui).toEqual({ language: "pt-BR", theme: "night", palette: "marinho" });
     expect(plain.json.data.default_edition).toBeNull();
     // Same data as the About screen: the binary and the update state (cache only in tests, never the network).
     expect(Object.keys(plain.json.data.binary).sort()).toEqual(["data_dir", "executable", "platform", "runtime"]);
@@ -48,7 +48,7 @@ describe("leituras para a web", () => {
     writeFileSync(join(home, "settings.json"), JSON.stringify({ tui: { language: "en", theme: "day" } }));
     writeFileSync(join(home, "edition.json"), JSON.stringify({ schemaVersion: 1, edition: "linux" }));
     const saved = await fx.call("GET", "/api/v1/system");
-    expect(saved.json.data.tui).toEqual({ language: "en", theme: "day" });
+    expect(saved.json.data.tui).toEqual({ language: "en", theme: "day", palette: "marinho" });
     expect(saved.json.data.default_edition).toBe("linux");
     const doc = await fx.call("GET", "/api/v1/openapi.json");
     const schema = JSON.stringify(doc.json.paths["/api/v1/system"]);

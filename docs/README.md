@@ -93,7 +93,7 @@ Para comparar as edições e saber o que cada uma recusa, leia
 
 ## Onde está cada informação
 
-A documentação tem quatro camadas. Cada fato mora em uma delas, e as outras
+A documentação tem cinco camadas. Cada fato mora em uma delas, e as outras
 apontam para lá.
 
 | Camada | Onde fica | Responde a | Quando ler |
@@ -102,6 +102,7 @@ apontam para lá.
 | Mapa entre edições | [comandos.md](comandos.md) | a gramática, as options globais e em quais edições cada command existe | quando você compara edições ou procura um command |
 | Guias por edição | [guias/](guias/remote.md) | como chegar à máquina pronta, por tarefas | quando você está instalando |
 | Guia do usuário | [user/](user/README.md) | o caminho completo, da instalação à manutenção, em capítulos | quando você está aprendendo o SetupVibe |
+| Tutoriais | [tutoriais/](tutoriais/README.md) | roteiros passo a passo, do zero ao resultado, com a saída esperada de cada comando | quando você quer seguir com o terminal aberto |
 
 As pastas da referência:
 

@@ -71,47 +71,69 @@ exports[`quadro de referência do painel de contas em 130×40 1`] = `
 `;
 
 exports[`modal de criação em 80×24 1`] = `
-"           ╭─ Criar usuário ────────────────────────────────────────╮
-           │                                                        │
-           │  Nome da conta                                         │
-           │  ana                                                   │
-           │  Escolha a permissão                                   │
-           │  ◉  0  Sem sudo                                        │
-           │  ○  1  Sudo com senha                                  │
-           │  ○  2  Sudo sem senha                                  │
-           │  Senha do usuário                                      │
-           │                                                        │
-           │  Confirmar senha                                       │
-           │                                                        │
-           │  Chave pública SSH (opcional)                          │
-           │                                                        │
-           │                                                        │
-           │   Criar usuário    Cancelar                            │
-           │  Tab campos · ↑↓ permissão · Enter avança · Esc sai    │
-           │                                                        │
-           ╰────────────────────────────────────────────────────────╯"
+"  ╭─ Criar usuário ──────────────────────────────────────────────────────────╮
+  │  Nome da conta                                                           │
+  │  ana                                                                     │
+  │  Escolha a permissão                                                     │
+  │  ◉  0  Sem sudo                                                          │
+  │  ○  1  Sudo com senha                                                    │
+  │  ○  2  Sudo sem senha                                                    │
+  │  Senha do usuário                                                        │
+  │                                                                          │
+  │  Confirmar senha                                                         │
+  │                                                                          │
+  │  Chave pública SSH (opcional)                                            │
+  │                                                                          │
+  │                                                                          │
+  │   Criar usuário    Cancelar                                              │
+  │  Tab campos · ↑↓ permissão · Enter avança · Esc sai                      │
+  │  ╭─ Perguntas frequentes ─────────────────────────────────────────────╮  │
+  │  │ • Sudo: grupo sudo/wheel; sem senha grava /etc/sudoers.d/90-       │  │
+  │  │ setupvibe-<nome> (visudo).                                         │  │
+  │  │ • Docker: a conta não entra no grupo docker automaticamente.       │  │
+  │  ╰────────────────────────────────────────────────────────────────────╯  │
+  ╰──────────────────────────────────────────────────────────────────────────╯"
 `;
 
 exports[`modal de criação em 130×40 1`] = `
-"                                    ╭─ Criar usuário ────────────────────────────────────────╮
-                                    │                                                        │
-                                    │  Nome da conta                                         │
-                                    │  ana                                                   │
-                                    │  Escolha a permissão                                   │
-                                    │  ◉  0  Sem sudo                                        │
-                                    │  ○  1  Sudo com senha                                  │
-                                    │  ○  2  Sudo sem senha                                  │
-                                    │  Senha do usuário                                      │
-                                    │                                                        │
-                                    │  Confirmar senha                                       │
-                                    │                                                        │
-                                    │  Chave pública SSH (opcional)                          │
-                                    │                                                        │
-                                    │                                                        │
-                                    │   Criar usuário    Cancelar                            │
-                                    │  Tab campos · ↑↓ permissão · Enter avança · Esc sai    │
-                                    │                                                        │
-                                    ╰────────────────────────────────────────────────────────╯"
+"         ╭─ Criar usuário ──────────────────────────────────────────────────────────────────────────────────────────────╮
+         │                                                                                                              │
+         │  Nome da conta                                                ╭─ Perguntas frequentes ────────────────────╮  │
+         │  ana                                                          │ • Sudo: grupo sudo/wheel; sem senha grava │  │
+         │  Escolha a permissão                                          │ /etc/sudoers.d/90-setupvibe-<nome> (      │  │
+         │  ◉  0  Sem sudo                                               │ visudo).                                  │  │
+         │  ○  1  Sudo com senha                                         │ • Senha: enviada via --password-stdin     │  │
+         │  ○  2  Sudo sem senha                                         │ direto ao chpasswd, nunca em logs.        │  │
+         │  Senha do usuário                                             │ • SSH: ssh-ed25519/rsa/ecdsa validada por │  │
+         │                                                               │ ssh-keygen em authorized_keys.            │  │
+         │  Confirmar senha                                              │ • Docker: a conta não entra no grupo      │  │
+         │                                                               │ docker automaticamente.                   │  │
+         │  Chave pública SSH (opcional)                                 │ • Desfazer: remova NOPASSWD na ficha ou   │  │
+         │                                                               │ use sudo userdel -r <nome>.               │  │
+         │                                                               │                                           │  │
+         │   Criar usuário    Cancelar                                   │                                           │  │
+         │  Tab campos · ↑↓ permissão · Enter avança · Esc sai           │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               │                                           │  │
+         │                                                               ╰───────────────────────────────────────────╯  │
+         │                                                                                                              │
+         ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────╯"
 `;
 
 exports[`duplo clique abre a conta apontada e Esc preserva filtro e seleção em 80×24 1`] = `
@@ -136,7 +158,7 @@ exports[`duplo clique abre a conta apontada e Esc preserva filtro e seleção em
 │ │  Aviso de expiração (dias)  7                                            │
 │ │                                                                          │
 │ │                                                                          │
-│ │  ↑↓ Rolar   Esc Fechar                                                   │
+│ │  s  Atribuir sudo  r  Remover sudo sem senha  ↑↓ Rolar  Esc Fechar       │
 │ ╰──────────────────────────────────────────────────────────────────────────╯
 ╰──────────────────────────────╯"
 `;

@@ -6,8 +6,8 @@
       "id": "base",
       "name": { "pt-BR": "Base", "en": "Base" },
       "description": {
-        "pt-BR": "O essencial do terminal: zsh com Oh My Zsh e plugins, Starship, tmux, busca e navegação rápidas, Neovim, lazygit, mise e as ferramentas de compilação.",
-        "en": "Terminal essentials: zsh with Oh My Zsh and plugins, Starship, tmux, fast search and navigation, Neovim, lazygit, mise and the build tools."
+        "pt-BR": "Terminal produtivo com zsh, Starship, tmux, Neovim, lazygit, mise e busca rápida.",
+        "en": "Productive terminal with zsh, Starship, tmux, Neovim, lazygit, mise and fast search."
       },
       "icon": "terminal",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
@@ -20,8 +20,8 @@
       "id": "laravel",
       "name": { "pt-BR": "Laravel", "en": "Laravel" },
       "description": {
-        "pt-BR": "PHP compilado pelo mise com as extensões do Laravel, Composer, o instalador do Laravel, Node.js e pnpm para o front com Vite.",
-        "en": "PHP built by mise with the Laravel extensions, Composer, the Laravel installer, Node.js and pnpm for the Vite front end."
+        "pt-BR": "Stack PHP e Laravel com Composer, instalador oficial, Node.js e pnpm para Vite.",
+        "en": "PHP and Laravel stack with Composer, official installer, Node.js and pnpm for Vite."
       },
       "icon": "php",
       "editions": ["linux", "remote", "macos", "omarchy"],
@@ -31,8 +31,8 @@
       "id": "javascript",
       "name": { "pt-BR": "Node e JavaScript", "en": "Node and JavaScript" },
       "description": {
-        "pt-BR": "Node.js LTS, Bun, pnpm e PM2 para rodar e manter aplicações JavaScript e TypeScript.",
-        "en": "Node.js LTS, Bun, pnpm and PM2 to run and keep JavaScript and TypeScript apps."
+        "pt-BR": "Runtimes e gerenciadores JavaScript/TypeScript: Node.js LTS, Bun, pnpm e PM2.",
+        "en": "JavaScript and TypeScript runtimes and managers: Node.js LTS, Bun, pnpm and PM2."
       },
       "icon": "node",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
@@ -42,8 +42,8 @@
       "id": "python",
       "name": { "pt-BR": "Python", "en": "Python" },
       "description": {
-        "pt-BR": "Python pelo mise e uv para criar ambientes, instalar pacotes e rodar ferramentas.",
-        "en": "Python through mise and uv to create environments, install packages and run tools."
+        "pt-BR": "Ambiente Python moderno com mise e uv para pacotes e ambientes virtuais rápidos.",
+        "en": "Modern Python environment with mise and uv for fast packages and virtualenvs."
       },
       "icon": "python",
       "editions": ["linux", "remote", "macos", "server"],
@@ -53,8 +53,8 @@
       "id": "go",
       "name": { "pt-BR": "Go", "en": "Go" },
       "description": {
-        "pt-BR": "Go pelo mise, com as ferramentas de compilação para o cgo.",
-        "en": "Go through mise, with the build tools cgo needs."
+        "pt-BR": "Toolchain Go gerenciado pelo mise com dependências de compilação para cgo.",
+        "en": "Go toolchain managed by mise with build dependencies for cgo."
       },
       "icon": "go",
       "editions": ["linux", "remote", "macos"],
@@ -64,8 +64,8 @@
       "id": "rust",
       "name": { "pt-BR": "Rust", "en": "Rust" },
       "description": {
-        "pt-BR": "Rust pelo mise (rustc e cargo), com as ferramentas de compilação que o cargo usa para ligar binários.",
-        "en": "Rust through mise (rustc and cargo), with the build tools cargo uses to link binaries."
+        "pt-BR": "Toolchain Rust pelo mise (rustc e cargo) com compiladores para ligação nativa.",
+        "en": "Rust toolchain via mise (rustc and cargo) with native linker build tools."
       },
       "icon": "rust",
       "editions": ["linux", "remote", "macos"],
@@ -75,8 +75,8 @@
       "id": "ruby",
       "name": { "pt-BR": "Ruby e Rails", "en": "Ruby and Rails" },
       "description": {
-        "pt-BR": "Ruby pelo mise, Bundler e Rails.",
-        "en": "Ruby through mise, Bundler and Rails."
+        "pt-BR": "Ambiente Ruby pelo mise pronto para web com Bundler e Ruby on Rails.",
+        "en": "Ruby environment via mise ready for web apps with Bundler and Ruby on Rails."
       },
       "icon": "ruby",
       "editions": ["linux", "remote", "macos", "omarchy"],
@@ -86,8 +86,8 @@
       "id": "ai",
       "name": { "pt-BR": "IA", "en": "AI" },
       "description": {
-        "pt-BR": "Agentes de código no terminal (Claude Code, Codex, OpenCode, Copilot, Kimi, Antigravity, Hermes), skills, Herdr, Agentlytics e o Spec Kit.",
-        "en": "Coding agents in the terminal (Claude Code, Codex, OpenCode, Copilot, Kimi, Antigravity, Hermes), skills, Herdr, Agentlytics and Spec Kit."
+        "pt-BR": "Agentes de código no terminal (Claude Code, Codex, OpenCode, Antigravity), skills e Herdr.",
+        "en": "Terminal coding agents (Claude Code, Codex, OpenCode, Antigravity), skills and Herdr."
       },
       "icon": "ai",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
@@ -97,8 +97,8 @@
       "id": "devops",
       "name": { "pt-BR": "Docker e DevOps", "en": "Docker and DevOps" },
       "description": {
-        "pt-BR": "Docker com lazydocker, ctop e Portainer, Ansible e o GitHub CLI.",
-        "en": "Docker with lazydocker, ctop and Portainer, Ansible and the GitHub CLI."
+        "pt-BR": "Contêineres e automação: Docker, lazydocker, ctop, Portainer, Ansible e GitHub CLI.",
+        "en": "Containers and automation: Docker, lazydocker, ctop, Portainer, Ansible and GitHub CLI."
       },
       "icon": "docker",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
@@ -108,8 +108,8 @@
       "id": "network",
       "name": { "pt-BR": "Rede", "en": "Network" },
       "description": {
-        "pt-BR": "Tailscale, servidor SSH, mosh e as ferramentas de diagnóstico de rede (gping, bandwhich, trippy, rustscan).",
-        "en": "Tailscale, the SSH server, mosh and the network diagnosis tools (gping, bandwhich, trippy, rustscan)."
+        "pt-BR": "Acesso remoto e diagnóstico de rede: Tailscale, OpenSSH, mosh, gping e trippy.",
+        "en": "Remote access and network diagnostics: Tailscale, OpenSSH, mosh, gping and trippy."
       },
       "icon": "network",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
@@ -119,8 +119,8 @@
       "id": "security",
       "name": { "pt-BR": "Segurança", "en": "Security" },
       "description": {
-        "pt-BR": "Firewall UFW, fail2ban, atualizações automáticas de segurança e sincronia do relógio.",
-        "en": "UFW firewall, fail2ban, automatic security updates and clock sync."
+        "pt-BR": "Proteção básica do servidor: firewall UFW, fail2ban, atualizações automáticas e NTP.",
+        "en": "Baseline server hardening: UFW firewall, fail2ban, unattended upgrades and clock sync."
       },
       "icon": "security",
       "editions": ["linux", "server"],
@@ -130,8 +130,8 @@
       "id": "documents",
       "name": { "pt-BR": "Documentos", "en": "Documents" },
       "description": {
-        "pt-BR": "Conversão e geração de documentos: Pandoc, WeasyPrint, Poppler, xmllint, fontconfig, Calibre, ImageMagick e o Chromium do Playwright.",
-        "en": "Document conversion and generation: Pandoc, WeasyPrint, Poppler, xmllint, fontconfig, Calibre, ImageMagick and Playwright's Chromium."
+        "pt-BR": "Conversão de documentos e mídia: Pandoc, WeasyPrint, Poppler, Calibre e ImageMagick.",
+        "en": "Document and media conversion: Pandoc, WeasyPrint, Poppler, Calibre and ImageMagick."
       },
       "icon": "documents",
       "editions": ["linux", "remote", "macos", "omarchy", "server"],
@@ -141,8 +141,8 @@
       "id": "promovaweb",
       "name": { "pt-BR": "Ecossistema Promovaweb", "en": "Promovaweb ecosystem" },
       "description": {
-        "pt-BR": "Os CLIs da Promovaweb: Specsfy, ClickUpfy, Designfy, Discordfy, Inboundfy, PageSpeedfy, Astrofy, Ebookfy, MVPfy e Stacksfy.",
-        "en": "The Promovaweb CLIs: Specsfy, ClickUpfy, Designfy, Discordfy, Inboundfy, PageSpeedfy, Astrofy, Ebookfy, MVPfy and Stacksfy."
+        "pt-BR": "CLIs internos da Promovaweb: Specsfy, ClickUpfy, Designfy, Inboundfy, Astrofy e mais.",
+        "en": "Promovaweb internal CLIs: Specsfy, ClickUpfy, Designfy, Inboundfy, Astrofy and more."
       },
       "icon": "promovaweb",
       "editions": ["remote", "macos", "omarchy"],

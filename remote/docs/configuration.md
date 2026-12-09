@@ -8,7 +8,7 @@ prefixo `SETUPVIBE_` com o núcleo.
 
 | Caminho | O que guarda | Quem escreve |
 | --- | --- | --- |
-| `settings.json` | preferências em texto claro | `config set`, `config unset` e a TUI |
+| `settings.json` | preferências em texto claro | `config set`, `config unset`, a TUI e `PATCH /api/v1/settings` (`tui.palette`) |
 | `credentials.json` | envelope AES-256-GCM com os segredos | `credentials set` e os demais subcommands |
 | `master.key` | 32 bytes em hexadecimal | `credentials set`, `credentials rotate-key` |
 | `edition.json` | edição salva para o usuário atual | `setupvibe edition set remote`, menu da TUI |
@@ -62,7 +62,8 @@ O bloco `network` evita repetir opção em toda execução. Grave-o no
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI e da documentação |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique e roda na TUI |
-| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | paleta da TUI |
+| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | modo de brilho da TUI, independente de `tui.palette`; `T` e o ícone do cabeçalho gravam aqui |
+| `tui.palette` | enum | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | tema de cores da máquina compartilhado entre a TUI e a web (`GET`/`PATCH /api/v1/settings`, `GET /api/v1/system`), independente de `tui.theme`; `marinho` é o padrão e `petroleo` preserva o tema anterior |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | aliases `cco`, `cxo`, `oco`, `cx` e `oc`; rode `shell apply` depois |
 | `service.host` | string | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. |
 | `service.port` | number | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). |
@@ -79,6 +80,7 @@ texto e a saída avisa.
 ```bash
 {{bin}} config set output.format json                 # scripts que já leem --json
 {{bin}} config set tui.theme day                      # terminal com fundo claro
+{{bin}} config set tui.palette petroleo               # escolhe um dos 21 temas de cor da máquina
 {{bin}} config set tui.initialTab inventory           # abre direto no Inventário
 {{bin}} config set shell.agentAliases false           # sem aliases que pulam confirmação
 {{bin}} config set output.colors off                  # saída sem ANSI em um pipe

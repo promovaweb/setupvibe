@@ -21,7 +21,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "border-accent bg-accent text-accent-ink hover:border-ink hover:bg-ink hover:text-paper disabled:hover:border-accent disabled:hover:bg-accent disabled:hover:text-accent-ink",
+        primary: "border-accent-fill bg-accent-fill text-accent-ink hover:border-ink hover:bg-ink hover:text-paper disabled:hover:border-accent-fill disabled:hover:bg-accent-fill disabled:hover:text-accent-ink",
         outline: "border-rule-strong bg-raised text-ink hover:border-ink-2 hover:bg-well",
         ghost: "border-transparent bg-transparent text-ink-2 hover:bg-well hover:text-ink",
         danger: "border-error bg-raised text-error hover:bg-well",

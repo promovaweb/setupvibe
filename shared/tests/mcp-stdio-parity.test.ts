@@ -19,7 +19,7 @@ import { buildServer, type Registrar } from "../core/mcp/server";
 import { registerServiceTools, type ServiceToolDeps } from "../service/mcp-http/tools";
 
 const repo = join(import.meta.dir, "..", "..");
-const STATS = ["stats_live", "stats_history", "disks", "directories"];
+const STATS = ["stats_live", "stats_history", "stats_forecast", "stats_items", "disks", "directories"];
 const DOCKER = ["docker_info", "docker_containers", "docker_services", "docker_networks", "docker_volumes", "docker_images"];
 
 /** Deps that are never called: the catalog only registers the tools. */

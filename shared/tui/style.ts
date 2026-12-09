@@ -5,9 +5,11 @@
  * (`━`), the done part in the state color and the rest in the border color.
  * It returns two text chunks to place side by side inside a `t` template.
  * `usageColor` maps a percentage to green, amber (75%) and red (90%).
+ * `paletteSwatch` renders a four-band truecolor preview for a color theme.
  */
 import { fg, type TextChunk } from "@opentui/core";
-import type { Theme } from "../core/tui/theme.ts";
+import type { Theme, ThemeMode } from "../core/tui/theme.ts";
+import { PALETTES, resolvePaletteId, type PaletteId } from "../palettes.ts";
 import { fit } from "./model.ts";
 
 /** Color of a usage percentage: green, amber from 75%, red from 90%. */
@@ -57,4 +59,20 @@ export function codeChunks(text: string, base: Theme["text"], code: Theme["text"
   const consumed = chunks.reduce((sum, chunk) => sum + chunk.text.length, 0);
   if (visible.length > consumed) chunks.push(fg(base)(visible.slice(consumed)));
   return chunks;
+}
+
+/**
+ * Truecolor swatch of a color theme as four solid block chunks (`paper`,
+ * `raised`, `accentFill`, `ok`), matching the four-band preview of the web
+ * `PalettePicker` (SPEC-0055, FR-008). In `terminal` mode, previews the dark
+ * truecolor palette so every theme remains distinguishable.
+ */
+export function paletteSwatch(paletteId: PaletteId, mode: ThemeMode = "night"): TextChunk[] {
+  const colors = PALETTES[resolvePaletteId(paletteId)][mode === "day" ? "light" : "dark"];
+  return [
+    fg(colors.paper)("██"),
+    fg(colors.raised)("██"),
+    fg(colors.accentFill)("██"),
+    fg(colors.ok)("██"),
+  ];
 }

@@ -337,16 +337,17 @@ test("AC-014: modules, section headers and states carry an icon beside their tex
 
 // SPECSFY: SPEC-0044 AC-015 US-002 FR-005 NFR-001
 test("AC-015: every action has an icon and a name", async () => {
-  const pages: Array<[string, () => ReturnType<typeof world>, string]> = [
-    ["/inventory", () => world({ inventory: inventory() }), "Ler de novo"],
-    ["/doctor", () => world({ doctor: doctor() }), "Refazer checagem"],
-    ["/users", () => world({ users: users() }), "Criar usuário"],
+  // Spec 0060 made "Criar usuário" on /users a navigation link styled as a primary Button (`<Button asChild><Link>`).
+  const pages: Array<[string, () => ReturnType<typeof world>, string, "button" | "link"]> = [
+    ["/inventory", () => world({ inventory: inventory() }), "Ler de novo", "button"],
+    ["/doctor", () => world({ doctor: doctor() }), "Refazer checagem", "button"],
+    ["/users", () => world({ users: users() }), "Criar usuário", "link"],
   ];
-  for (const [path, make, action] of pages) {
+  for (const [path, make, action, role] of pages) {
     const ui = mount(path, make());
-    const button = await ui.findByRole("button", { name: action });
-    expect([action, button.querySelector("svg[aria-hidden]") !== null]).toEqual([action, true]);
-    expect(button.textContent).toContain(action);
+    const control = await ui.findByRole(role, { name: action });
+    expect([action, control.querySelector("svg[aria-hidden]") !== null]).toEqual([action, true]);
+    expect(control.textContent).toContain(action);
     for (const item of document.querySelectorAll("main button, header button")) {
       const named = (item.textContent ?? "").trim().length > 0 || (item.getAttribute("aria-label") ?? "").length > 0 || item.getAttribute("aria-labelledby");
       expect([path, item.outerHTML.slice(0, 80), Boolean(named)]).toEqual([path, item.outerHTML.slice(0, 80), true]);

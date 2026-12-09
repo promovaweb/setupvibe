@@ -171,9 +171,18 @@ export function bundlesData(edition: EditionId, id?: string) {
     const detected = detectedSystem(edition);
     const selection = readState<{ items?: Parameters<typeof inventoryModel>[3] }>("selection.json", {}, { readOnly: true }).items ?? [];
     const views = detected.system ? bundleViews(edition, inventory, detected.system, detected.headless, selection, "en") : [];
+    const itemById = new Map(inventory.items.map((item) => [item.id, item]));
     const localized = views.map((view) => {
       const source = BUNDLES.bundles.find((b) => b.id === view.id)!;
-      return { ...view, name: source.name, description: source.description };
+      const items = view.items.map((item) => {
+        const meta = itemById.get(item.id);
+        return {
+          ...item,
+          ...(meta?.name ? { name: meta.name } : {}),
+          ...(meta?.description ? { description: meta.description } : {}),
+        };
+      });
+      return { ...view, name: source.name, description: source.description, items };
     });
     if (id === undefined) return { system: detected.system ?? null, bundles: localized };
     const found = localized.find((b) => b.id === id);

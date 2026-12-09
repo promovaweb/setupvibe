@@ -23,7 +23,7 @@ export function ConnectionBadge() {
   if (status === "connected") {
     return (
       <span role="status" aria-live="polite" data-connection={status} className="inline-flex items-center gap-2 text-sm font-medium text-ink-2">
-        <span aria-hidden="true" className="live-dot size-2 shrink-0 rounded-full bg-ok text-ok" />
+        <span aria-hidden="true" className="live-dot size-2 shrink-0 rounded-full bg-accent text-accent" />
         <span className="max-sm:sr-only">{t("conn.connected")}</span>
       </span>
     );

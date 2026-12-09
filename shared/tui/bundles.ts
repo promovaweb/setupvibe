@@ -63,8 +63,8 @@ function statusColor(theme: Theme, status: string): Theme["text"] {
   return theme.textDim;
 }
 
-/** The state a card shows: none for a partial bundle (spec 0053, DEC-004). */
-const showsState = (state: BundleState) => state !== "partial";
+/** The state a card shows: symbol, colour, word and done/total count (spec 0058). */
+const showsState = (_state: BundleState) => true;
 
 /** The tools of a bundle by id, cut with "N more" when they do not fit the width. */
 export function toolsLine(ids: readonly string[], width: number): string {
@@ -318,12 +318,13 @@ export function createBundlesView(renderer: CliRenderer, theme: Theme, onSwitch:
         box.borderColor = isSel ? theme.borderActive : theme.border;
         box.titleColor = isSel ? theme.accent : theme.textStrong;
         box.backgroundColor = isSel ? tint(theme.accent, theme.surface, 0.12) : theme.surface;
-        // Description, tools and state (none when partial): no meter, no count, no list of what is missing (spec 0053, FR-005).
+        // Description, tools and summarized state with done/total (spec 0058).
         const color = stateColor(theme, b.state);
         const tools = toolsLine(b.items.map((item) => item.id), Math.max(6, cardWidth));
-        const state = showsState(b.state) ? `${STATE_GLYPH[b.state]} ${stateWord(b.state)}` : "";
+        const count = `${b.done}/${b.total}`;
+        const state = showsState(b.state) ? `${STATE_GLYPH[b.state]} ${stateWord(b.state)}  ${count}` : count;
         text.content = short
-          ? t`${fg(color)(state ? `${state}  ` : "")}${fg(theme.text)(fit(b.description, Math.max(4, cardWidth - (state ? state.length + 2 : 0))).trimEnd())}
+          ? t`${fg(color)(`${STATE_GLYPH[b.state]} ${count}  `)}${fg(theme.text)(fit(b.description, Math.max(4, cardWidth - count.length - 4)).trimEnd())}
 ${fg(theme.textDim)(tools)}`
           : t`${fg(theme.text)(fit(b.description, cardWidth).trimEnd())}
 ${fg(theme.textDim)(tools)}
@@ -335,15 +336,31 @@ ${fg(color)(state)}`;
       main.title = ` esc ← · ${iconOf(v)}  ${v.name} · ${v.done}/${v.total} `;
       head.content = t`${fg(theme.textDim)(v.description)}`;
       for (const child of items.getChildren()) items.remove(child);
+      // Responsive table columns: Tool (id/name), Installed version (no pinned version, DEC-005), Status, Method.
+      const showMethod = innerWidth >= 68;
+      const instW = innerWidth >= 90 ? 12 : 10;
+      const statusW = innerWidth >= 90 ? 16 : 14;
+      const methodW = showMethod ? (innerWidth >= 90 ? 14 : 10) : 0;
+      const fixedW = 7 + instW + 1 + statusW + (showMethod ? 1 + methodW : 0);
+      const toolW = Math.max(14, innerWidth - fixedW);
+      const colHeader = new TextRenderable(renderer, {
+        content: t`      ${bold(fg(theme.textDim)(fit(tr("bundle.colTool"), toolW)))} ${bold(fg(theme.textDim)(fit(tr("bundle.colInstalled"), instW)))} ${bold(fg(theme.textDim)(fit(tr("bundle.colStatus"), statusW)))}${showMethod ? bold(fg(theme.textDim)(` ${fit(tr("bundle.colMethod"), methodW)}`)) : ""}`,
+        height: 1,
+        flexShrink: 0,
+        wrapMode: "none",
+      });
+      items.add(colHeader);
       v.items.forEach((item, i) => {
         const isSel = i === row;
         const canLeave = v.missing.includes(item.id) || v.outdated.includes(item.id);
         const mark = !canLeave ? "   " : excluded.has(item.id) ? "[ ]" : "[x]";
         const glyph = STATUS_GLYPH[item.status] ?? " ";
-        // Room for the mark, the glyph, the id (22), the version (12) and the longest status word, so the status is never cut.
-        const width = Math.max(10, innerWidth - 66);
+        const label = item.name && item.name.toLowerCase() !== item.id.toLowerCase() ? `${item.id} · ${item.name}` : item.id;
+        const installed = item.installed || "—";
+        const statusText = tr(`status.${item.status}` as TextKey);
+        const methodText = item.method || "—";
         const line = new TextRenderable(renderer, {
-          content: t`${fg(isSel ? theme.accent : theme.textDim)(isSel ? "▌" : " ")}${fg(theme.textStrong)(mark)} ${fg(statusColor(theme, item.status))(glyph)} ${bold(fg(theme.textStrong)(item.id.padEnd(22).slice(0, 22)))} ${fg(theme.text)(fit(item.name, width))} ${fg(theme.textDim)(item.version.slice(0, 12).padEnd(12))} ${fg(statusColor(theme, item.status))(tr(`status.${item.status}` as TextKey))}`,
+          content: t`${fg(isSel ? theme.accent : theme.textDim)(isSel ? "▌" : " ")}${fg(theme.textStrong)(mark)} ${fg(statusColor(theme, item.status))(glyph)} ${bold(fg(theme.textStrong)(fit(label, toolW)))} ${fg(theme.textDim)(fit(installed, instW))} ${fg(statusColor(theme, item.status))(fit(statusText, statusW))}${showMethod ? fg(theme.textDim)(` ${fit(methodText, methodW)}`) : ""}`,
           height: 1,
           flexShrink: 0,
           wrapMode: "none",
@@ -357,7 +374,7 @@ ${fg(color)(state)}`;
         items.add(line);
       });
       const children = items.getChildren();
-      if (children[row]) items.scrollChildIntoView(children[row]!);
+      if (children[row + 1]) items.scrollChildIntoView(children[row + 1]!);
     }
 
     // Panel below: the run, the plan, or the selected bundle with its actions.

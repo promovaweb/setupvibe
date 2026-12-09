@@ -9,3 +9,5 @@ node_modules/
 
 # Browser journey captures: taken against the real machine, never versioned
 web/e2e/captures/
+# specsfy serve runtime state
+.specsfy/run/

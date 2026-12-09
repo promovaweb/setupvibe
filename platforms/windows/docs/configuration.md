@@ -9,7 +9,7 @@ efetivos.
 
 | Arquivo | Conteúdo | Quem grava |
 | --- | --- | --- |
-| `settings.json` | preferências em texto claro, chaves em notação de ponto | `config set`, `config unset` e a TUI quando você troca idioma, tema, mouse ou ícones |
+| `settings.json` | preferências em texto claro, chaves em notação de ponto | `config set`, `config unset` e a TUI quando você troca idioma, modo, tema de cores, mouse ou ícones |
 | `credentials.json` | envelope AES-256-GCM com os segredos | `credentials set`, `credentials remove`, `credentials clear`, `credentials rotate-key` |
 | `master.key` | 32 bytes em hexadecimal, criados na primeira gravação do cofre | `credentials set` e `credentials rotate-key` |
 | `edition.json` | edição salva para o usuário atual | `edition set` e o menu de edições da TUI |
@@ -47,7 +47,8 @@ servem noutra edição; a coluna Efeito diz o que vale no Windows.
 | `tui.icons` | `boolean` | `true` | `true`, `false` | ícones da Nerd Font; desligue sem uma Nerd Font no terminal |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | clique e roda do mouse na TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | aliases de agentes das edições Unix; sem efeito no Windows, que não tem `shell apply` |
-| `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | paleta da TUI; a tecla `T` grava aqui |
+| `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | modo de brilho da TUI, independente de `tui.palette`; a tecla `T` grava aqui |
+| `tui.palette` | `enum` | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | tema de cores da máquina em truecolor na TUI, independente de `tui.theme`; `marinho` é o padrão e `petroleo` preserva o tema anterior |
 | `service.host` | `string` | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. Só as edições Remote, Omarchy, Linux e Server usam. |
 | `service.port` | `number` | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
 | `service.directories` | `string` | `""` (vazio) | caminhos absolutos separados por vírgula | pastas cujo tamanho o serviço mede a cada 10 minutos; caminho relativo sai com `CONFIG` (3). Só as edições Remote, Omarchy, Linux e Server usam. |
@@ -61,6 +62,7 @@ servem noutra edição; a coluna Efeito diz o que vale no Windows.
 {{bin}} config set output.format json
 {{bin}} config set tui.icons false
 {{bin}} config set tui.theme terminal
+{{bin}} config set tui.palette petroleo
 ```
 
 ### Exemplos de `config get`

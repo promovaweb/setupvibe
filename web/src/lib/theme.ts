@@ -1,14 +1,68 @@
 /**
- * Theme of the web: dark, light or the system choice, the web names of the
- * TUI palettes `night`, `day` and `terminal`. The choice lives in this
- * browser (`sv.theme`); without it the TUI setting of the machine decides.
- * The tokens of each mode are in styles/app.css: the dark mode is the
- * default block and the light mode is selected by `data-theme="light"`
- * (spec 0047, DEC-002). Without a saved choice the web opens dark.
+ * Theme mode and color palette of the web (specs 0047 and 0055).
+ *
+ * The brightness mode (`dark`, `light`, `system`, mapped from TUI `night`,
+ * `day`, `terminal`) lives in this browser (`sv.theme`) and controls
+ * `data-theme`. The color theme (`PALETTE_IDS`, default `marinho`) belongs to
+ * the machine (`tui.palette` in `settings.json`, cached in `sv.palette` only
+ * to avoid a flash before `/api/v1/system` responds) and controls
+ * `data-palette`. Changing one never overwrites the other (spec 0055, DEC-002).
  */
 export const THEMES = ["dark", "light", "system"] as const;
 export type Theme = (typeof THEMES)[number];
 export const THEME_KEY = "sv.theme";
+
+/** Closed list of the twenty-one official color themes (spec 0055, DEC-001, DEC-007). */
+export const PALETTE_IDS = [
+  "marinho",
+  "petroleo",
+  "marca",
+  "monocromo",
+  "ambar",
+  "fosforo",
+  "floresta",
+  "oceano",
+  "ameixa",
+  "vinho",
+  "cobre",
+  "promovaweb",
+  "tokyonight",
+  "indigo",
+  "ametista",
+  "carmim",
+  "brasa",
+  "farol",
+  "fucsia",
+  "jade",
+  "linho",
+] as const;
+
+export type PaletteId = (typeof PALETTE_IDS)[number];
+export const DEFAULT_PALETTE: PaletteId = "marinho";
+export const PALETTE_KEY = "sv.palette";
+
+/** True when `value` is one of the twenty-one official palette IDs. */
+export function isPaletteId(value: unknown): value is PaletteId {
+  return typeof value === "string" && (PALETTE_IDS as readonly string[]).includes(value);
+}
+
+/**
+ * Initial color palette: the machine value when provided and valid, otherwise
+ * the last valid local cache, falling back to `marinho`.
+ */
+export function initialPalette(machinePalette?: unknown): PaletteId {
+  if (isPaletteId(machinePalette)) return machinePalette;
+  const stored = readStored(PALETTE_KEY);
+  return isPaletteId(stored) ? stored : DEFAULT_PALETTE;
+}
+
+/**
+ * Applies the color palette to the document via `data-palette` without
+ * touching `data-theme` (spec 0055, PR-005).
+ */
+export function applyPalette(palette: PaletteId): void {
+  document.documentElement.setAttribute("data-palette", palette);
+}
 
 /** localStorage that never throws (private mode, blocked storage). */
 export function readStored(key: string): string | undefined {

@@ -61,10 +61,12 @@ visíveis quando o terminal fica estreito e as últimas teclas deixam de caber.
 
 ![Escolha de edição aberta com a tecla E, com a edição Linux sugerida](../images/tui/linux-edicao.png)
 
-`L` alterna o idioma e grava em `tui.language`. `T` alterna entre as paletas
-`night`, `day` e `terminal`, grava em `tui.theme` e pode ser acionado pelo ícone
-de tema no cabeçalho. Com `SETUPVIBE_LANG` definida, o idioma fica fixo nas
-próximas execuções.
+`L` alterna o idioma e grava em `tui.language`. `T` alterna o modo de brilho
+(`night`, `day` e `terminal`), grava em `tui.theme` e pode ser acionado pelo
+ícone de modo no cabeçalho. `P` (ou `c` no módulo Serviço, nas edições com
+serviço) abre o seletor dos 21 temas de cor em truecolor e grava em
+`tui.palette`, sem alterar `tui.theme`. Com `SETUPVIBE_LANG` definida, o idioma
+fica fixo nas próximas execuções.
 
 ## Teclas
 
@@ -77,7 +79,8 @@ próximas execuções.
 | `M` | abre a tela Migração, só enquanto há um SetupVibe 1 a migrar |
 | `Esc` ou `Backspace` | volta ao Início; no Início, sai |
 | `L` | troca o idioma |
-| `T` | troca o tema |
+| `T` | alterna o modo de brilho (`night`, `day` e `terminal`) sem alterar `tui.palette` |
+| `P` | abre o seletor dos 21 temas de cor em truecolor e grava em `tui.palette` |
 | `u` | relê o estado |
 | `?` | mostra ou esconde a ajuda |
 | `q` ou `Ctrl+C` | sai |
@@ -164,15 +167,18 @@ pressionar qualquer tecla para voltar aos detalhes.
 
 ![Contas Linux ana e deploy com os UIDs e o checklist de permissões](../images/tui/linux-usuarios.png)
 
-Em **Usuários**, dê um duplo clique no nome ou selecione a conta e pressione
+Em **Usuários**, o topo traz o resumo de contas, shells ativos e pendências da
+conferência. Dê um duplo clique no nome ou selecione a conta e pressione
 Enter. O modal mostra os identificadores, os grupos, o diretório pessoal,
-o shell, as regras sudo e a situação da senha e da conta. Dados protegidos
-aparecem como indisponíveis quando o Linux restringe a consulta. Esc fecha
-os detalhes e mantém a seleção e o filtro.
+o shell, as regras sudo e a situação da senha e da conta, além das ações
+`s` (atribuir sudo) e `r` (remover sudo sem senha, com confirmação antes de
+apagar a regra). Dados protegidos aparecem como indisponíveis quando o Linux
+restringe a consulta. Esc fecha os detalhes e mantém a seleção e o filtro.
 
 ![Ficha de ana com UID, diretório pessoal, grupos e regras sudo](../images/tui/linux-ficha.png)
 
-Em **Usuários**, tecle `n` para abrir **Criar usuário**. Preencha o nome,
+Em **Usuários**, tecle `n` para abrir **Criar usuário**, acompanhado do painel
+de perguntas frequentes ao lado (ou abaixo em terminais estreitos). Preencha o nome,
 a permissão, a senha local e a confirmação. A senha também é obrigatória para
 quem recebe sudo sem senha. Para autorizar o login por SSH, cole a chave pública no campo opcional. Use Tab para navegar e Enter no botão de criação.
 Esc fecha o modal.
@@ -279,10 +285,48 @@ dados dela, e a tela avisa para exportar antes.
 
 ## Tema, ícones e mouse
 
-A paleta `terminal` usa as cores ANSI do seu terminal. O SetupVibe também oferece
-`night` (padrão) e `day`. As
-cores têm nome de papel (`accent`, `textDim`, `border`), então a troca de paleta
-não muda as telas. A escolha fica em `tui.theme`.
+A TUI separa **modo de brilho** (`tui.theme`) de **tema de cores** (`tui.palette`),
+de forma independente: trocar um nunca altera o outro.
+
+- **Modo de brilho (`tui.theme`)**: `night` (escuro, padrão), `day` (claro) ou
+  `terminal` (usa as cores ANSI do seu terminal). A tecla `T` ou o botão do
+  cabeçalho alternam o modo e gravam em `tui.theme`.
+- **Tema de cores (`tui.palette`)**: 21 temas oficiais em truecolor,
+  compartilhados com a interface web da máquina (`settings.json`). Pressione
+  `P` de qualquer tela (ou `c` no módulo Serviço) para abrir o seletor com
+  amostras truecolor, ou defina pela CLI com
+  `setupvibe <edição> config set tui.palette <id>`.
+
+No modo `terminal` (ANSI), escolher um tema no seletor continua gravando
+`tui.palette` sem alterar `tui.theme`, e o painel lembra que `T` alterna para
+os modos escuro ou claro em truecolor. As cores têm nome de papel (`accent`,
+`textDim`, `border`), então trocar de tema não muda a estrutura das telas.
+
+### Os 21 temas
+
+| Id | Nome | Ideia |
+| --- | --- | --- |
+| `marinho` | Marinho | Padrão. Marinho profundo, chumbo e limão. |
+| `petroleo` | Petróleo | O tema atual, mantido para quem já usa. |
+| `marca` | SetupVibe | As cores oficiais da pasta brand/. |
+| `monocromo` | Monocromo | Alto contraste, sem cor de destaque. |
+| `ambar` | Âmbar | Monitor de fósforo âmbar, quente. |
+| `fosforo` | Fósforo | Terminal clássico de fósforo verde. |
+| `floresta` | Floresta | Verde-mata com areia. |
+| `oceano` | Oceano | Azul-petróleo profundo com coral. |
+| `ameixa` | Ameixa | Ameixa escura com rosa. |
+| `vinho` | Vinho | Bordô com dourado. |
+| `cobre` | Cobre | Carvão quente com cobre. |
+| `promovaweb` | Promovaweb | Cores oficiais da marca Promovaweb, petróleo profundo e turquesa. |
+| `tokyonight` | Tokyo Night | A paleta clássica da TUI do SetupVibe, em modo escuro e Tokyo Day. |
+| `indigo` | Índigo | Ardósia anil com índigo elétrico. |
+| `ametista` | Ametista | Pedra escura com violeta mineral. |
+| `carmim` | Carmim | Obsidiana escura com vermelho carmim. |
+| `brasa` | Brasa | Carvão de forja com laranja vivo. |
+| `farol` | Farol | Basalto escuro com amarelo sinalização. |
+| `fucsia` | Fúcsia | Noite fria com magenta vibrante. |
+| `jade` | Jade | Ardósia verde com pedra jade. |
+| `linho` | Linho | Papel creme quente com oliva e barra lateral clara, feito para o claro. |
 
 Os ícones vêm da Nerd Font, instalada pelo SetupVibe. Num terminal sem a fonte,
 desligue com `setupvibe remote config set tui.icons false` ou `SETUPVIBE_ICONS=0`: a

@@ -59,7 +59,7 @@ The list shows the name and description of each tool, the URI of each resource a
 
 With the service running (`{{bin}} service run` or the unit of `{{bin}} service install`), the same MCP server also answers over HTTP on `POST /mcp/<hash>`, on the service port. `{{bin}} service mcp-url --rotate` generates the URL and prints it once; `{{bin}} service mcp-url` shows the state without the hash and `--revoke` turns the access off. The hash has 32 random bytes and is the only credential: the service keeps only its SHA-256 digest.
 
-The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, `docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes` and `docker_images` come in too. `{{bin}} mcp --list --http` shows the list of that connection without starting anything.
+The HTTP connection registers the tools of this list and adds `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` and `directories`. With the Docker access on in `{{bin}} service settings --docker on`, `docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes` and `docker_images` come in too. `{{bin}} mcp --list --http` shows the list of that connection without starting anything.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }

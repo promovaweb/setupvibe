@@ -17,6 +17,7 @@ import type { Database } from "bun:sqlite";
 import { z } from "zod";
 import { machineInfo } from "../../../system/info.ts";
 import { latestMeasurements } from "../../db.ts";
+import { computeForecast, DEFAULT_HORIZON_HOURS, MAX_HORIZON_HOURS, type ForecastResult } from "../../forecast.ts";
 import { apiError } from "../errors.ts";
 import type { ApiRoute, ApiRuntime, MeasuredReading } from "../runtime.ts";
 
@@ -98,8 +99,19 @@ function seconds(value: unknown, field: string, fallback: number): number {
   return Math.floor(ms / 1000);
 }
 
+export type HistoryPeriodKey = "24h" | "48h" | "72h" | "7d";
+
+/** Shorthand periods for `/api/v1/stats/history` (spec 0059). */
+export const HISTORY_PERIODS: Readonly<Record<HistoryPeriodKey, { spanSeconds: number; defaultStep: number }>> = Object.freeze({
+  "24h": { spanSeconds: 24 * 3600, defaultStep: 300 },
+  "48h": { spanSeconds: 48 * 3600, defaultStep: 600 },
+  "72h": { spanSeconds: 72 * 3600, defaultStep: 900 },
+  "7d": { spanSeconds: 7 * 86_400, defaultStep: 3600 },
+});
+
 export interface HistoryQuery {
   metric?: unknown;
+  period?: unknown;
   from?: unknown;
   to?: unknown;
   step?: unknown;
@@ -110,11 +122,20 @@ export function historyRange(query: HistoryQuery, nowMs: number) {
   const { source, item } = resolveMetric(query.metric);
   const now = Math.floor(nowMs / 1000);
   const to = seconds(query.to, "to", now);
-  const from = seconds(query.from, "from", to - 3600);
+  let defaultFrom = to - 3600;
+  let defaultStep = MIN_STEP_SECONDS;
+  if (query.period !== undefined && query.period !== "") {
+    const p = String(query.period) as HistoryPeriodKey;
+    const spec = HISTORY_PERIODS[p];
+    if (!spec) throw apiError("usage", "period takes 24h, 48h, 72h or 7d.", { field: "period", accepted: Object.keys(HISTORY_PERIODS) });
+    defaultFrom = to - spec.spanSeconds;
+    defaultStep = spec.defaultStep;
+  }
+  const from = seconds(query.from, "from", defaultFrom);
   if (to > now + SLACK_SECONDS) throw apiError("usage", "to cannot be in the future.", { field: "to" });
   if (from >= to) throw apiError("usage", "from must come before to.", { field: "from" });
   if (from < now - WEEK_SECONDS - SLACK_SECONDS || to - from > WEEK_SECONDS + SLACK_SECONDS) throw apiError("usage", "The history keeps 7 days: from cannot be older than that.", { field: "from" });
-  const stepText = query.step === undefined || query.step === "" ? String(MIN_STEP_SECONDS) : String(query.step);
+  const stepText = query.step === undefined || query.step === "" ? String(defaultStep) : String(query.step);
   const step = /^\d+$/.test(stepText) ? Number(stepText) : Number.NaN;
   if (!Number.isInteger(step) || step < MIN_STEP_SECONDS) throw apiError("usage", `step takes whole seconds, at least ${MIN_STEP_SECONDS}.`, { field: "step" });
   if (Math.ceil((to - from) / step) > MAX_POINTS) throw apiError("usage", `The range and step give more than ${MAX_POINTS} points.`, { field: "step" });
@@ -166,6 +187,124 @@ export function directoriesData(db: Database) {
     .map((m) => ({ path: m.path ?? m.name, size_bytes: m.size_bytes, measured_at: new Date(m.measured_at * 1000).toISOString() }));
 }
 
+export interface ForecastQuery {
+  metric?: unknown;
+  horizon?: unknown;
+}
+
+/** 48-hour forecast of one metric over the up-to-7-day SQLite history (spec 0059). */
+export function statsForecast(db: Database, query: ForecastQuery, nowMs = Date.now()): ForecastResult & { metric: string } {
+  const { source, item } = resolveMetric(query.metric);
+  const horizonRaw = query.horizon === undefined || query.horizon === "" ? String(DEFAULT_HORIZON_HOURS) : String(query.horizon);
+  const horizonHours = /^\d+$/.test(horizonRaw) ? Number(horizonRaw) : Number.NaN;
+  if (!Number.isInteger(horizonHours) || horizonHours < 1 || horizonHours > MAX_HORIZON_HOURS) {
+    throw apiError("usage", `horizon takes whole hours between 1 and ${MAX_HORIZON_HOURS}.`, { field: "horizon" });
+  }
+  const nowSec = Math.floor(nowMs / 1000);
+  const fromSec = nowSec - WEEK_SECONDS;
+  const filter = source.key ? ` AND ${source.key} = ?` : "";
+  const sql = `SELECT (ts / 3600) * 3600 AS bucket, AVG(${source.column}) AS value
+    FROM ${source.table}
+    WHERE ts >= ? AND ts <= ?${filter}
+    GROUP BY bucket
+    ORDER BY bucket`;
+  const params: Array<string | number> = [fromSec, nowSec, ...(item !== undefined ? [item] : [])];
+  const rows = db.query(sql).all(...params) as Array<{ bucket: number; value: number }>;
+
+  let capacity: number | undefined;
+  let maxBound: number | undefined;
+  const metricName = String(query.metric);
+  if (metricName === "cpu") {
+    maxBound = 100;
+  } else if (metricName === "mem_used") {
+    const latest = db.query("SELECT mem_total FROM samples ORDER BY ts DESC LIMIT 1").get() as { mem_total: number } | null;
+    if (latest?.mem_total) maxBound = latest.mem_total;
+  } else if (metricName === "swap_used") {
+    const latest = db.query("SELECT swap_total FROM samples ORDER BY ts DESC LIMIT 1").get() as { swap_total: number } | null;
+    if (latest?.swap_total) maxBound = latest.swap_total;
+  } else if (metricName.startsWith("disk_used:") && item) {
+    const latest = db.query("SELECT size_bytes FROM disk_samples WHERE mount = ? ORDER BY ts DESC LIMIT 1").get(item) as { size_bytes: number } | null;
+    if (latest?.size_bytes) {
+      capacity = latest.size_bytes;
+      maxBound = latest.size_bytes;
+    }
+  } else if (metricName.startsWith("container_mem:") && item) {
+    const latest = db.query("SELECT mem_limit FROM container_samples WHERE name = ? ORDER BY ts DESC LIMIT 1").get(item) as { mem_limit: number } | null;
+    if (latest?.mem_limit) maxBound = latest.mem_limit;
+  }
+
+  const result = computeForecast(
+    rows.map((r) => ({ ts: r.bucket, value: r.value })),
+    { nowSec, horizonHours, min: 0, max: maxBound, capacity },
+  );
+  return { metric: metricName, ...result };
+}
+
+/** Distinct mounts, network interfaces and Docker containers observed in the 7-day history (spec 0059). */
+export function statsItems(db: Database, dockerEnabled: boolean, nowMs = Date.now()) {
+  const cutoff = Math.floor(nowMs / 1000) - WEEK_SECONDS;
+  const mounts = (
+    db
+      .query(
+        `SELECT d.mount, d.device, d.fs_type, d.size_bytes, d.used_bytes, d.avail_bytes, d.ts
+         FROM disk_samples d
+         JOIN (SELECT mount, MAX(ts) AS max_ts FROM disk_samples WHERE ts >= ? GROUP BY mount) latest
+           ON d.mount = latest.mount AND d.ts = latest.max_ts
+         ORDER BY d.mount`,
+      )
+      .all(cutoff) as Array<{ mount: string; device: string; fs_type: string; size_bytes: number; used_bytes: number; avail_bytes: number; ts: number }>
+  ).map((r) => ({
+    mount: r.mount,
+    device: r.device,
+    fs_type: r.fs_type,
+    size: r.size_bytes,
+    used: r.used_bytes,
+    available: r.avail_bytes,
+    percent: r.size_bytes ? Math.round((r.used_bytes / r.size_bytes) * 1000) / 10 : 0,
+    last_seen: new Date(r.ts * 1000).toISOString(),
+  }));
+
+  const interfaces = (
+    db
+      .query(
+        `SELECT n.iface, n.rx_bps, n.tx_bps, n.ts
+         FROM net_samples n
+         JOIN (SELECT iface, MAX(ts) AS max_ts FROM net_samples WHERE ts >= ? GROUP BY iface) latest
+           ON n.iface = latest.iface AND n.ts = latest.max_ts
+         ORDER BY n.iface`,
+      )
+      .all(cutoff) as Array<{ iface: string; rx_bps: number; tx_bps: number; ts: number }>
+  ).map((r) => ({
+    iface: r.iface,
+    rx_bps: r.rx_bps,
+    tx_bps: r.tx_bps,
+    last_seen: new Date(r.ts * 1000).toISOString(),
+  }));
+
+  const containers = (
+    db
+      .query(
+        `SELECT c.name, c.image, c.state, c.cpu_pct, c.mem_used, c.mem_limit, c.ts
+         FROM container_samples c
+         JOIN (SELECT name, MAX(ts) AS max_ts FROM container_samples WHERE ts >= ? GROUP BY name) latest
+           ON c.name = latest.name AND c.ts = latest.max_ts
+         GROUP BY c.name
+         ORDER BY c.name`,
+      )
+      .all(cutoff) as Array<{ name: string; image: string; state: string; cpu_pct: number; mem_used: number; mem_limit: number; ts: number }>
+  ).map((r) => ({
+    name: r.name,
+    image: r.image,
+    state: r.state,
+    cpu_pct: Math.round(r.cpu_pct * 10) / 10,
+    mem_used: r.mem_used,
+    mem_limit: r.mem_limit,
+    last_seen: new Date(r.ts * 1000).toISOString(),
+  }));
+
+  return { docker_enabled: dockerEnabled, mounts, interfaces, containers };
+}
+
 const any = z.record(z.string(), z.unknown());
 
 export const statsRoutes: ApiRoute[] = [
@@ -185,6 +324,7 @@ export const statsRoutes: ApiRoute[] = [
     tag: "stats",
     query: z.object({
       metric: z.string().describe(`Metric: ${METRICS.join(", ")}.`),
+      period: z.string().optional().describe("Shorthand window: 24h, 48h, 72h or 7d."),
       from: z.string().optional().describe("Start, ISO 8601 or ms; one hour before to by default."),
       to: z.string().optional().describe("End (exclusive), ISO 8601 or ms; now by default."),
       step: z.string().optional().describe("Seconds per point, at least 60; 60 by default."),
@@ -192,6 +332,40 @@ export const statsRoutes: ApiRoute[] = [
     data: z.object({ metric: z.string(), step: z.number(), from: z.string(), to: z.string(), points: z.array(z.object({ at: z.string(), avg: z.number(), min: z.number(), max: z.number() })) }),
     errors: [400],
     handler: ({ runtime, query }) => statsHistory(runtime.db(), query, runtime.now()),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/stats/forecast",
+    summary: "48-hour forecast of one metric with uncertainty band and disk full ETA when applicable.",
+    tag: "stats",
+    query: z.object({
+      metric: z.string().describe(`Metric: ${METRICS.join(", ")}.`),
+      horizon: z.string().optional().describe("Forecast horizon in whole hours (1 to 72; 48 by default)."),
+    }),
+    data: z.object({
+      metric: z.string(),
+      status: z.enum(["ok", "insufficient_data"]),
+      method: z.enum(["theil_sen_seasonal", "theil_sen_linear", "none"]),
+      horizon_hours: z.number(),
+      available_hours: z.number(),
+      min_hours: z.number(),
+      slope_per_day: z.number(),
+      capacity: z.number().optional(),
+      full_at: z.string().nullable().optional(),
+      days_to_full: z.number().nullable().optional(),
+      growth_per_day: z.number().nullable().optional(),
+      points: z.array(z.object({ at: z.string(), value: z.number(), low: z.number(), high: z.number() })),
+    }),
+    errors: [400],
+    handler: ({ runtime, query }) => statsForecast(runtime.db(), query, runtime.now()),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/stats/items",
+    summary: "Distinct mounts, network interfaces and Docker containers observed in the 7-day history.",
+    tag: "stats",
+    data: any,
+    handler: ({ runtime }) => statsItems(runtime.db(), runtime.dockerEnabled(), runtime.now()),
   },
   {
     method: "GET",

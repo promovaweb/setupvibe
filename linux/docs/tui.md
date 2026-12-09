@@ -27,7 +27,7 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 | 6 Máquina | primeira linha, à direita | CPU, RAM, disco raiz, carga, rede por segundo e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | segunda linha, à direita | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
 | 8 Docker | segunda linha, à direita | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
-| 9 Serviço | primeira linha, à direita | estado do serviço da web, endereços, acessos da API e do Docker, chave da API e URL do MCP pelo prefixo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
+| 9 Serviço | primeira linha, à direita | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
 
 Acima dos cartões, o **próximo passo** recomendado: migrar o SetupVibe 1,
 concluir o `init`, corrigir itens com falha, atualizar versões ou instalar o
@@ -85,7 +85,8 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | `E` | abre o menu de edições para trocar a edição salva |
 | `M` | abre a tela Migração enquanto a migração do SetupVibe 1 é possível; fora disso, não faz nada |
 | `L` | troca o idioma (PT · EN) |
-| `T` | troca entre as paletas `night`, `day` e `terminal` |
+| `T` | alterna o modo de brilho (`night`, `day` e `terminal`) sem alterar `tui.palette` |
+| `P` | abre o seletor dos 21 temas de cor em truecolor e grava em `tui.palette` (independente de `T`) |
 | `?` | mostra ou esconde a ajuda de teclas |
 | `q`, `Ctrl+C` | sai |
 
@@ -131,6 +132,8 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `espaço`, `e` | troca a visão (Esta máquina, Serviços, Funnel, Painel, Configurações, Máquinas e Diagnóstico); escolhe o item; roda o `netcheck`; relê; `l` login com QR, `c` conecta, `d` desconecta, `o` sai da tailnet; `a` publica e `x` remove um serviço; `f` abre ou fecha o endereço na internet; `espaço` liga ou desliga e `e` edita uma configuração |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
+| Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h |
 | Máquina | `u` | recarrega a leitura do sistema |
 | Sobre | nenhuma | módulo de leitura |
 | Docker | `Tab` | troca a coleção: contêineres, serviços, redes, volumes e imagens |
@@ -143,6 +146,7 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Serviço | `k` | gera uma chave nova da API: a primeira tecla mostra o plano, `s` executa e a chave aparece uma vez |
 | Serviço | `m` | gera uma URL nova do MCP, com o mesmo plano e confirmação; a URL aparece uma vez |
 | Serviço | `p` | troca o PIN de 6 dígitos da conta: digitado duas vezes, enviado a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, e todas as sessões são encerradas |
+| Serviço | `c` | abre o seletor dos 21 temas de cor da máquina e grava em `tui.palette` |
 | Serviço | `u` | relê o estado do serviço |
 
 No Tailscale, `Tab` troca a visão (spec 0049). **Serviços** lista o que o Serve publica e `a` abre o formulário de publicar (porta local, caminho, protocolo e porta na tailnet); `x` deixa de publicar o endereço escolhido. **Funnel** diz se a tailnet permite o Funnel e mostra cada endereço HTTPS; `f` abre ou fecha o endereço na internet, com um aviso que nomeia a URL e a porta. **Painel** (spec 0054) publica o SetupVibe pelo nome desta máquina na tailnet com o Tailscale Serve, só dentro da tailnet: mostra o estado, o endereço, o destino e a porta local e cada impedimento com o próximo passo; `espaço` liga ou desliga, e com outro destino no endereço planeja a substituição com `--replace`. **Configurações** mostra as opções de `tailscale set`; `espaço` liga ou desliga e `e` edita nome, exit node e rotas. Em **Esta máquina**, `c` conecta, `d` desconecta e `o` sai da tailnet, com o aviso de que o acesso pela tailnet cai. Toda ação passa pelo plano do `--dry-run`: a mesma tecla confirma e qualquer outra cancela. A chave de autenticação nunca aparece na tela.
@@ -162,17 +166,16 @@ caminho de código.
 
 ## Dentro de cada módulo
 
-**Pacotes.** O Inventário abre na visão Pacotes (spec 0051): um cartão por
-pacote de instalação, como Base, Laravel, IA ou Docker e DevOps, com ícone e
-nome na borda, a descrição, as ferramentas do pacote pelo id (com "mais N"
-quando não cabem) e o estado com símbolo, cor e palavra (Completo, Não
-instalado, Requer atenção). Desde a spec 0053 o cartão fica sem medidor, sem a
-contagem `instalados/total` e sem a palavra Parcial, e o cabeçalho da visão
-mostra números (pacotes, completos, que requerem atenção e não instalados) no
-lugar da barra. `Enter` abre o pacote com os itens na ordem e o estado de
-cada um; `espaço` tira um item antes de instalar. `i` (instalar) e `U`
+**Kits.** O Inventário abre na visão Kits (spec 0051, atualizada na spec
+0058): um cartão por kit de instalação, como Base, Laravel, IA ou Docker e
+DevOps, com ícone distinto e nome na borda, a descrição curta, as ferramentas do kit pelo id (com "mais N" quando não cabem) e o estado resumido com
+símbolo, cor, palavra e contagem `instalados/total`, sem medidor. O cabeçalho
+da visão mostra números (kits, completos, que requerem atenção e não
+instalados) no lugar da barra. `Enter` abre a tela do kit com a tabela das
+ferramentas (nome, versão instalada, estado com símbolo e palavra e método de
+instalação); `espaço` tira um item antes de instalar. `i` (instalar) e `U`
 (atualizar) mostram o plano (dry run), pedem a mesma tecla para confirmar,
-acompanham o progresso pelo log e terminam no resultado; instalar um pacote
+acompanham o progresso pelo log e terminam no resultado; instalar um kit
 instala só os itens ainda não instalados. `v` troca para as categorias e
 ferramentas descritas abaixo.
 
@@ -217,14 +220,17 @@ vazia diz por que está vazia e que `s` troca o filtro.
 
 ![Categoria Segurança do Inventário da edição Linux](../../docs/images/tui/linux-seguranca.png)
 
-**Usuários.** No Linux, use `/` para filtrar por nome ou UID. A tecla `n` abre
-o modal **Criar usuário**. Informe o nome, escolha entre **Sem sudo**,
+**Usuários.** O topo exibe o resumo de contas, shells ativos e pendências da
+conferência. No Linux, use `/` para filtrar por nome ou UID. A tecla `n` abre
+o modal **Criar usuário** com o painel de perguntas frequentes ao lado (ou
+abaixo em terminais estreitos). Informe o nome, escolha entre **Sem sudo**,
 **Sudo com senha** e **Sudo sem senha**, digite a senha local e repita-a. Para autorizar o login por SSH, cole a chave pública no campo opcional.
 Use Tab para mudar de campo, as setas para escolher a permissão e Enter em
 **Criar usuário** para aplicar. Esc cancela. Para conceder sudo a um usuário
 existente, selecione o nome e tecle `s`.
 Dê um duplo clique no nome ou pressione Enter para ver os dados da conta,
-os grupos e as regras sudo. Esc fecha os detalhes e volta à seleção.
+os grupos, as regras sudo e acionar `s` (atribuir sudo) ou `r` (remover sudo
+sem senha após confirmação). Esc fecha os detalhes e volta à seleção.
 
 ![Usuários na edição Linux: contas Linux e checklist do usuário de trabalho](../../docs/images/tui/linux-usuarios.png)
 
@@ -281,7 +287,7 @@ da TUI.
 
 ### Docker
 
-Abra o cartão 9 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços (os do serviço em execução; com ele parado, os das chaves `service.host` e `service.port`, com a nota `das configurações: o serviço não está rodando`), se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, e a chave da API e a URL do MCP só pelo prefixo. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede o PIN novo de 6 dígitos duas vezes, recusa na tela o que não tem 6 dígitos e o entrega a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, nunca na linha de comando; um PIN fraco volta com a mensagem do command. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`).
+Abra o cartão 9 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços (os do serviço em execução; com ele parado, os das chaves `service.host` e `service.port`, com a nota `das configurações: o serviço não está rodando`), se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, a chave da API e a URL do MCP só pelo prefixo e o tema de cores ativo da máquina com amostra truecolor. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede o PIN novo de 6 dígitos duas vezes, recusa na tela o que não tem 6 dígitos e o entrega a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, nunca na linha de comando; um PIN fraco volta com a mensagem do command. `c` abre o seletor dos 21 temas de cor e grava em `tui.palette`. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`, incluindo **Aparência** em `/settings/appearance`).
 
 Abra o cartão 8 ou execute `{{bin}} tui --tab docker`. O módulo mostra o Docker local em cinco coleções, trocadas com `Tab`: **Contêineres** (ID curto, nome, imagem, estado com símbolo, situação, portas, CPU, memória e criação), **Serviços** do Swarm (modo, réplicas e imagem), **Redes** (driver, escopo e contêineres), **Volumes** (driver, montagem e o tamanho medido pelo serviço, ou `medindo`) e **Imagens** (tags, tamanho, criação e uso). O painel de baixo mostra os campos do item selecionado.
 
@@ -322,10 +328,33 @@ A execução é o command registrado, em outro processo. A linha de estado mostr
 
 ## Tema
 
-A paleta `terminal` usa as cores ANSI do terminal. As paletas do SetupVibe são `night` (padrão) e `day`. A tecla
-`T` ou o botão do cabeçalho trocam e gravam a escolha em `tui.theme`. As cores
-têm nomes de papel (`accent`, `textDim`, `border`),
-não de matiz, para que uma troca de paleta não exija editar as screens.
+A TUI separa **modo de brilho** (`tui.theme`: `night` padrão, `day` ou `terminal` em ANSI) de **tema de cores** (`tui.palette`, padrão `marinho`). A tecla `T` ou o botão do cabeçalho alternam o modo e gravam em `tui.theme`; `P` (ou `c` no módulo Serviço) abre o seletor dos 21 temas de cor em truecolor e grava em `tui.palette`, compartilhado com a interface web. No modo `terminal`, a paleta continua sendo salva e `T` alterna para escuro ou claro truecolor. As cores têm nomes de papel (`accent`, `textDim`, `border`), não de matiz, para que uma troca de tema não exija editar as screens.
+
+Os 21 temas, na ordem do seletor:
+
+| Id | Nome | Ideia |
+| --- | --- | --- |
+| `marinho` | Marinho | Padrão. Marinho profundo, chumbo e limão. |
+| `petroleo` | Petróleo | O tema atual, mantido para quem já usa. |
+| `marca` | SetupVibe | As cores oficiais da pasta brand/. |
+| `monocromo` | Monocromo | Alto contraste, sem cor de destaque. |
+| `ambar` | Âmbar | Monitor de fósforo âmbar, quente. |
+| `fosforo` | Fósforo | Terminal clássico de fósforo verde. |
+| `floresta` | Floresta | Verde-mata com areia. |
+| `oceano` | Oceano | Azul-petróleo profundo com coral. |
+| `ameixa` | Ameixa | Ameixa escura com rosa. |
+| `vinho` | Vinho | Bordô com dourado. |
+| `cobre` | Cobre | Carvão quente com cobre. |
+| `promovaweb` | Promovaweb | Cores oficiais da marca Promovaweb, petróleo profundo e turquesa. |
+| `tokyonight` | Tokyo Night | A paleta clássica da TUI do SetupVibe, em modo escuro e Tokyo Day. |
+| `indigo` | Índigo | Ardósia anil com índigo elétrico. |
+| `ametista` | Ametista | Pedra escura com violeta mineral. |
+| `carmim` | Carmim | Obsidiana escura com vermelho carmim. |
+| `brasa` | Brasa | Carvão de forja com laranja vivo. |
+| `farol` | Farol | Basalto escuro com amarelo sinalização. |
+| `fucsia` | Fúcsia | Noite fria com magenta vibrante. |
+| `jade` | Jade | Ardósia verde com pedra jade. |
+| `linho` | Linho | Papel creme quente com oliva e barra lateral clara, feito para o claro. |
 
 Princípios do visual, no estilo modern unix:
 

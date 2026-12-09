@@ -29,6 +29,8 @@ import { ApiPage } from "../features/api/ApiPage.tsx";
 import { MachinePage } from "../modules/machine/MachinePage.tsx";
 import { QemuPage } from "../modules/qemu/QemuPage.tsx";
 import { TailscalePage } from "../modules/tailscale/TailscalePage.tsx";
+import { NewUserPage } from "../modules/users/NewUserPage.tsx";
+import { UserDetailPage } from "../modules/users/UserDetailPage.tsx";
 import { UsersPage } from "../modules/users/UsersPage.tsx";
 import { I18nProvider, useI18n } from "../lib/i18n.tsx";
 import { useBrowserPath, useBrowserSearch } from "../lib/location.ts";
@@ -41,6 +43,9 @@ const MODULE_ROUTES = [
   // Screen of one item (spec 0042, FR-005).
   ["/inventory/:id", ofEdition("inventory", ItemPage)],
   ["/users", ofEdition("user", UsersPage)],
+  // Dedicated new-user page and user detail page (spec 0060); /users/new must precede /users/:login.
+  ["/users/new", ofEdition("user", NewUserPage)],
+  ["/users/:login", ofEdition("user", UserDetailPage)],
   ["/doctor", ofEdition("doctor", DoctorPage)],
   ["/logs", ofEdition("logs", LogsPage)],
   // A module with children in the sidebar answers each view at its own address, in one route so the page stays mounted between views (spec 0046, FR-001).

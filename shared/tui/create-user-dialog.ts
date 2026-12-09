@@ -1,5 +1,5 @@
-/** Modal de criação de usuário. Somente a máscara chega aos elementos de texto do terminal. */
-import { BoxRenderable, InputRenderable, TextRenderable, type CliRenderer, type KeyEvent, type PasteEvent } from "@opentui/core";
+/** Modal de criação de usuário com ajuda/FAQ ao lado (ou abaixo em terminais estreitos). Somente a máscara chega aos elementos de texto do terminal. */
+import { BoxRenderable, InputRenderable, ScrollBoxRenderable, TextRenderable, type CliRenderer, type KeyEvent, type PasteEvent } from "@opentui/core";
 import type { Theme } from "../core/tui/theme.ts";
 import { parsePublicKey } from "../users/ssh-key.ts";
 import { USER_NAME } from "../users/create.ts";
@@ -17,17 +17,36 @@ export function createUserDialog(renderer: CliRenderer, theme: Theme, exists: (n
   let field: Field = "name";
   let mode: AccountAccess = "none";
   const secrets = { password: "", repeat: "" };
+  const wide = renderer.width >= 96;
+
   const overlay = new BoxRenderable(renderer, {
     position: "absolute", top: 0, left: 0, width: "100%", height: "100%", zIndex: 20,
     alignItems: "center", justifyContent: "center",
   });
   overlay.onMouseDown = event => event.stopPropagation();
-  const form = new BoxRenderable(renderer, {
-    width: "94%", maxWidth: 58, flexDirection: "column", paddingX: 2, paddingY: 1,
+
+  const modal = new BoxRenderable(renderer, {
+    width: "96%", maxWidth: wide ? 112 : 76, maxHeight: wide ? "94%" : "100%", flexDirection: "column", paddingX: 2, paddingY: wide ? 1 : 0,
     borderStyle: "rounded", borderColor: theme.borderActive, title: ` ${tr("accounts.new")} `,
     titleColor: theme.accent, backgroundColor: theme.surface,
   });
-  overlay.add(form);
+  overlay.add(modal);
+
+  const columns = new BoxRenderable(renderer, {
+    flexDirection: wide ? "row" : "column",
+    gap: wide ? 2 : 0,
+    flexGrow: 1,
+    minHeight: 0,
+  });
+  modal.add(columns);
+
+  const form = new BoxRenderable(renderer, {
+    flexDirection: "column",
+    width: wide ? "56%" : "100%",
+    flexShrink: 0,
+  });
+  columns.add(form);
+
   function line(text: string, parent = form) {
     const node = new TextRenderable(renderer, { content: text, fg: theme.text, height: 1, selectable: false, wrapMode: "none" });
     parent.add(node);
@@ -64,6 +83,29 @@ export function createUserDialog(renderer: CliRenderer, theme: Theme, exists: (n
   create.onMouseDown = () => submit();
   cancel.onMouseDown = () => close();
   line(tr("accounts.dialogKeys")).fg = theme.textDim;
+
+  const faqBox = new BoxRenderable(renderer, {
+    flexDirection: "column",
+    flexGrow: 1,
+    minHeight: wide ? 0 : 4,
+    paddingX: 1,
+    borderStyle: "rounded",
+    borderColor: theme.border,
+    title: ` ${tr("accounts.faqTitle")} `,
+    titleColor: theme.textDim,
+    backgroundColor: theme.surface,
+  });
+  if (wide) {
+    const faqScroll = new ScrollBoxRenderable(renderer, { flexGrow: 1, minHeight: 0, scrollX: false, scrollY: true });
+    faqBox.add(faqScroll);
+    for (const key of ["accounts.faqSudo", "accounts.faqPass", "accounts.faqSsh", "accounts.faqDocker", "accounts.faqUndo"] as const) {
+      faqScroll.add(new TextRenderable(renderer, { content: tr(key), fg: theme.textDim, wrapMode: "word", flexShrink: 0 }));
+    }
+  } else {
+    faqBox.add(new TextRenderable(renderer, { content: tr("accounts.faqSudo"), fg: theme.textDim, wrapMode: "word", flexShrink: 0 }));
+    faqBox.add(new TextRenderable(renderer, { content: tr("accounts.faqDocker"), fg: theme.textDim, wrapMode: "word", flexShrink: 0 }));
+  }
+  columns.add(faqBox);
 
   function paint() {
     choices.forEach((node, i) => {

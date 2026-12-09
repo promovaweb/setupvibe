@@ -27,6 +27,7 @@
 import { z } from "zod";
 import { manifest } from "../../core/app/manifest.ts";
 import type { EditionId } from "../../core/app/edition.ts";
+import { PALETTE_IDS } from "../../palettes.ts";
 import type { AuthRule, Router } from "../router.ts";
 import { API_ERROR_STATUS } from "./errors.ts";
 import { editionRoutes } from "./routes.ts";
@@ -198,12 +199,19 @@ const emptyBody = { required: false, content: { "application/json": { schema: { 
 const answer = (status: number, description: string, data: Record<string, unknown>) => ({ [String(status)]: { description, content: { "application/json": { schema: okData(data) } } } });
 const noContent = { "204": { description: "Done; no body." } };
 
+const PALETTE_SCHEMA = {
+  type: "string",
+  enum: [...PALETTE_IDS],
+  description: "Machine color theme shared by the TUI and the web (tui.palette in settings.json).",
+};
+
 const SETTINGS_VIEW = {
   type: "object",
-  required: ["apiEnabled", "dockerEnabled", "docker", "apiKey", "mcpUrl"],
+  required: ["apiEnabled", "dockerEnabled", "palette", "docker", "apiKey", "mcpUrl"],
   properties: {
     apiEnabled: { type: "boolean" },
     dockerEnabled: { type: "boolean" },
+    palette: PALETTE_SCHEMA,
     docker: { type: "object", properties: { socketAccessible: { type: "boolean" }, hint: { type: "string" } } },
     apiKey: { type: "object", description: "Metadata only: the key itself is shown once, at creation.", properties: { exists: { type: "boolean" }, prefix: { type: "string" }, createdAt: { type: "string", format: "date-time" }, lastUsedAt: { type: ["string", "null"] } } },
     mcpUrl: { type: "object", description: "Only the first characters of the hash.", properties: { enabled: { type: "boolean" }, prefix: { type: ["string", "null"] }, createdAt: { type: ["string", "null"] }, lastUsedAt: { type: ["string", "null"] } } },
@@ -261,14 +269,14 @@ export const SERVICE_ROUTES: readonly ServiceOperation[] = [
   {
     method: "GET", path: "/api/v1/settings", rule: "session", tag: "settings",
     summary: "Read the settings of the service",
-    text: "The two switches, the Docker socket access and the metadata of the API key and of the MCP URL, never a secret.",
+    text: "The two switches, the machine color theme (`palette`), the Docker socket access and the metadata of the API key and of the MCP URL, never a secret.",
     responses: { ...answer(200, "Settings", SETTINGS_VIEW), ...errors(401, 403) },
   },
   {
     method: "PATCH", path: "/api/v1/settings", rule: "session", tag: "settings",
-    summary: "Turn the API and the Docker access on or off",
-    text: "Changes `apiEnabled` and `dockerEnabled`; each change goes to the audit. Turning the API off makes every API key call answer 403 api_disabled.",
-    requestBody: body({ apiEnabled: { type: "boolean" }, dockerEnabled: { type: "boolean" } }, []),
+    summary: "Change service settings and the color theme",
+    text: "Changes `apiEnabled`, `dockerEnabled` and `palette` (saved to `tui.palette` in settings.json); each change goes to the audit. Turning the API off makes every API key call answer 403 api_disabled.",
+    requestBody: body({ apiEnabled: { type: "boolean" }, dockerEnabled: { type: "boolean" }, palette: PALETTE_SCHEMA }, []),
     responses: { ...answer(200, "Settings after the change", SETTINGS_VIEW), ...errors(400, 401, 403, 415) },
   },
   {

@@ -13,9 +13,9 @@ as permissões e as telas relacionadas.
 | --- | --- |
 | Escopo | Produto inteiro |
 | Status | Ativo |
-| Versão | 1.0.0 |
-| Atualizado em | A preencher |
-| Responsável | A preencher |
+| Versão | 3.2.0 |
+| Atualizado em | 2026-12-09 |
+| Responsável | Luiz / Equipe SetupVibe |
 
 ## Política de direção
 
@@ -468,7 +468,8 @@ desconhecido.
 - A lista da barra lateral rola dentro da coluna, leva o item ativo à vista
   e mostra esmaecimento com seta enquanto há mais itens acima ou abaixo.
 - Link antigo redireciona com `replace` para o endereço novo
-  (`/docker?tab=images`, `/settings#segredos`, `/settings#edicao`).
+  (`/docker?tab=images`, `/settings#segredos`, `/settings#edicao` e
+  `/settings#aparencia` para `/settings/appearance`).
 
 ### Movimento
 
@@ -545,76 +546,96 @@ o ViewSpec em `viewspec/0017-web-auth-screens/VIEWSPEC.md`:
 
 ## Tokens e componentes
 
-### Paleta Petróleo (spec 0047)
+### Vinte e um temas de cor e Marinho padrão (spec 0055)
 
-O Luiz escolheu a direção C, Petróleo: um preto esverdeado (matiz 195 no
-OKLCH), um único acento menta `#5AE5CE` e os estados afastados dele (ok no
-matiz 140). O tema escuro é o padrão e o principal: quem nunca escolheu um
-tema abre no escuro, e o seletor (escuro, claro, sistema) continua guardando a
-escolha. O claro é secundário e derivado do mesmo matiz, com AA em todos os
-pares de texto.
+A partir da spec 0055, o SetupVibe 2 oferece **vinte e um temas de cor oficiais**
+selecionáveis para a máquina, compartilhados entre a web e a TUI pela chave
+`tui.palette` em `settings.json` (`GET`/`PATCH /api/v1/settings` e
+`GET /api/v1/system`): `marinho` (padrão), `petroleo` (preservado da spec 0047),
+`marca` (exibido como **SetupVibe**), `monocromo`, `ambar`, `fosforo`, `floresta`,
+`oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`,
+`ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade` e `linho`. O modo escuro
+continua sendo o padrão na primeira abertura, e
+o modo (`dark`, `light` ou `system` via `data-theme`) é estritamente
+independente do tema de cores (`data-palette`). A escolha na web vive em
+**Configurações › Aparência** (`/settings/appearance`) com o componente
+`PalettePicker`, desenhado apenas por tokens sob `data-palette="<id>"` (zero
+cores literais fora dos blocos de token).
 
-| Papel | Escuro (padrão) | Claro | Uso |
-| --- | --- | --- | --- |
-| `paper` | `#081313` | `#F3F8F8` | Fundo da página |
-| `raised` | `#0E1A19` | `#FCFEFE` | Cartão |
-| `well` | `#141F1F` | `#EBF1F1` | Cabeçalho de tabela, trilho, hover |
-| `rule` | `#222E2E` | `#D3DBDB` | Separação quieta |
-| `rule-strong` | `#5F6C6C` | `#768383` | Contorno de controle, 3:1 |
-| `ink` | `#ECF1F1` | `#0D1818` | Texto |
-| `ink-2` | `#B5C0C0` | `#394545` | Texto secundário |
-| `muted` | `#8E9C9B` | `#566363` | Rótulo, legenda, eixo |
-| `accent` | `#5AE5CE` | `#00736A` | Ação principal, seleção, foco, série 1 |
-| `ok` | `#87D576` | `#3A732C` | Estado em ordem |
-| `warn` | `#F8C153` | `#955900` | Estado de atenção |
-| `error` | `#FC7A79` | `#BA2B2E` | Estado de erro |
-| `chart-1` a `chart-3` | `#5AE5CE`, `#24B6A1`, `#018E7D` | `#00736A`, `#209385`, `#409B8B` | Séries de gráfico |
-| `chart-ref` e `chart-grid` | `#8E9C9B` e `#222E2E` | `#566363` e `#D3DBDB` | Linha de referência e grade |
+O novo padrão é **Marinho**: marinho profundo pouco saturado, chumbo nos
+detalhes, limão `#C5F23A` contido a cinco pontos (botão principal, foco, item
+ativo da barra lateral, indicador ao vivo em `ConnectionBadge` e primeira série
+dos gráficos) e estado de sucesso separado em verde-água (`#3DD6A3` no escuro,
+`#0B7A57` calibrado para AA no claro). Para manter o botão principal limão com
+texto marinho no modo claro enquanto textos e links usam oliva (`#4D7C0F`), o
+token `--color-accent-fill` (`bg-accent-fill` com `text-accent-ink`) é separado
+de `--color-accent` (textos, links, foco e `chart-1`).
 
-Cada estado tem o fundo suave (`*-soft`) e a linha (`*-line`) do mesmo
-matiz, e o anel de foco é o acento (`focus: var(--color-accent)`). A barra
-lateral (`side-*`) e o painel das telas de entrada (`veil-*`) são escuros nos
-dois temas. Contraste medido:
+| Papel | Marinho escuro (padrão) | Marinho claro | Petróleo escuro (preservado) | Uso |
+| --- | --- | --- | --- | --- |
+| `paper` | `#0B1424` | `#F4F6FA` | `#081313` | Fundo da página |
+| `raised` | `#111C2F` | `#FFFFFF` | `#0E1A19` | Cartão |
+| `well` | `#162136` | `#E7ECF4` | `#141F1F` | Cabeçalho de tabela, trilho, hover |
+| `rule` | `#243149` | `#D7DDE6` | `#222E2E` | Separação quieta |
+| `rule-strong` | `#5F6976` | `#5B6573` | `#5F6C6C` | Contorno de controle, ≥ 3:1 |
+| `ink` | `#EAF0F7` | `#0B1424` | `#ECF1F1` | Texto principal |
+| `ink-2` | `#BDC5D0` | `#364050` | `#B5C0C0` | Texto secundário |
+| `muted` | `#8D97A6` | `#5A6474` | `#8E9C9B` | Rótulo, legenda, eixo |
+| `accent` | `#C5F23A` | `#4D7C0F` | `#5AE5CE` | Texto de destaque, links, foco, indicador ao vivo, `chart-1` |
+| `accent-fill` | `#C5F23A` | `#C5F23A` | `#5AE5CE` | Preenchimento do botão principal (limão no claro do Marinho) |
+| `accent-ink` | `#0B1424` | `#0B1424` | `#00201D` | Texto sobre `accent-fill` |
+| `ok` | `#3DD6A3` | `#0B7A57` | `#87D576` | Estado em ordem (separado do limão) |
+| `warn` | `#F5B84A` | `#A2620B` | `#F8C153` | Estado de atenção |
+| `error` | `#FF7A7A` | `#C2312F` | `#FC7A79` | Estado de erro |
+| `side` | `#070E1A` | `#0B1424` | `#030B0B` | Barra lateral (escura nos dois modos) |
+| `chart-1` a `chart-3` | `#C5F23A`, `#8FB32A`, `#5F6976` | `#4D7C0F`, `#759700`, `#848D9A` | `#5AE5CE`, `#24B6A1`, `#018E7D` | Séries de gráfico (≥ 3:1 sobre `raised`) |
 
-| Par | Escuro | Claro |
-| --- | --- | --- |
-| `ink` sobre `raised` | 15,60:1 | 17,87:1 |
-| `ink-2` sobre `raised` | 9,54:1 | 9,83:1 |
-| `muted` sobre `paper` | 6,63:1 | 5,83:1 |
-| `muted` sobre `well` | 5,92:1 | 5,47:1 |
-| `accent` sobre `raised` | 11,46:1 | 5,67:1 |
-| `accent-ink` sobre `accent` | 11,05:1 | 5,50:1 |
-| `error` sobre `error-soft` | 5,99:1 | 5,13:1 |
-| `warn` sobre `warn-soft` | 8,92:1 | 4,96:1 |
-| `rule-strong` sobre `raised` | 3,26:1 | 3,88:1 |
-| `chart-3` sobre `raised` | 4,38:1 | 3,30:1 |
+Cada estado mantém fundo suave (`*-soft`) e linha (`*-line`) na mesma matiz, e
+o anel de foco acompanha o acento (`focus: var(--color-accent)`). O contraste
+WCAG 2.2 AA é verificado por teste automatizado em todos os **42 conjuntos**
+(21 temas × escuro e claro), na web (`web/tests/color-themes.test.tsx`) e na
+TUI (`shared/tests/tui-palettes.test.ts`): texto normal ≥ 4,5:1 (`ink`,
+`ink-2`, `muted`, `accent`, `ok`, `warn`, `error` sobre `paper`, `raised` e
+`well`; `accent-ink` sobre `accent-fill`; estados sobre `*-soft`; `side-ink` e
+`side-muted` sobre `side`) e controles/gráficos ≥ 3:1 (`focus`, `rule-strong`,
+`chart-1` a `chart-3`, `chart-ref` sobre `raised`). **Petróleo** (`#5AE5CE` no
+escuro, `#00796B` em texto e `#5AE5CE` em `accent-fill` no claro, spec 0047)
+segue disponível em `:root[data-palette="petroleo"]` sem alteração de identidade.
 
 ### Tipografia, raio e ritmo
 
-Inter no texto e nos títulos; JetBrains Mono em números, IDs, versões, chaves
+Space Grotesk nos títulos (`h1`, `h2`), na marca e no item ativo da barra lateral;
+Inter no texto corrido e controles; JetBrains Mono em números, IDs, versões, chaves
 e comandos (`kbd`, `code`, `samp`, `[data-figure]` e a classe `num`), com
-algarismos tabulares em tabela e figura. As duas vêm do Google Fonts (licença
+algarismos tabulares em tabela e figura. As três vêm do Google Fonts (licença
 SIL Open Font License 1.1, texto em `brand/fonts/OFL-*.txt`) e são servidas
 pelo próprio binário em woff2 latin e latin-ext, sem CDN e com a CSP intacta.
-Três pesos: 400 no texto, 600 em figura e rótulo forte, 700 em título. Raio
-por nível: `sm` 6 px (pílula, chave), `md` 8 px (controle), `lg` 12 px
-(cartão). Espaço entre cartões de 20 px (`--spacing-gutter`).
+Escala elevada um degrau a partir de corpo 17 px (`--text-base: 1.0625rem`,
+`--text-sm: 0.9375rem`, `--text-2xl: 1.625rem`, `--text-figure: 1.3125rem`,
+spec 0056). Três pesos: 400 no texto, 600 em figura e rótulo forte, 700 em título.
+Raio por nível: `sm` 6 px (pílula, chave), `md` 8 px (controle), `lg` 12 px
+(cartão). Espaço entre cartões de 20 px (`--spacing-gutter`). Largura da barra
+lateral expandida em `--sidebar: 15.5rem` (248 px).
 
 ### Tokens
 
-Na web do serviço os tokens ficam em `web/src/styles/app.css`: o `@theme`
-guarda o escuro e o bloco `:root[data-theme="light"]` guarda o claro. O modo
-sistema é resolvido por `web/src/lib/theme.ts`, que grava o atributo e segue
-a mudança do navegador. Cores `paper`, `paper-2`, `paper-3`, `raised`,
-`well`, `rule`, `rule-strong`, `ink`, `ink-2`, `muted`, `accent`,
-`accent-ink`, `accent-soft`, `focus`, `ok`, `warn`, `error`, os fundos
-`*-soft`, as linhas `*-line`, `chart-1` a `chart-3`, `chart-ref`,
-`chart-grid`, `scrim`, a família `side-*` da barra lateral; nas telas de
-entrada também `grid` e `glow` e a família `veil-*` do painel (specs 0037,
-0041 e 0047); escala de razão 1.125 com `--text-figure` e `--text-code`;
-durações `--dur-micro` (120 ms), `--dur-short` (220 ms) e `--dur-long`
-(360 ms); raios `sm`, `md` e `lg`; `--shadow-overlay`; quebras `2xl`
-(96 rem) e `3xl` (120 rem); largura da barra lateral em `--sidebar`.
+Na web do serviço os tokens ficam em `web/src/styles/app.css`: `@theme` guarda
+o tema **Marinho** escuro (padrão), `:root[data-theme="light"]` guarda o
+Marinho claro, `:root` registra as variáveis base `--pal-<id>-<mode>-<role>`
+dos vinte e um temas e os seletores `[data-palette="<id>"]` /
+`:root[data-palette="<id>"][data-theme="light"]` aplicam cada tema sem nenhum
+hex fora dos blocos de token (Hallmark Floor 1). `web/src/lib/theme.ts` resolve
+o modo (`data-theme`, `sv.theme`) e a paleta (`data-palette`, sincronizada com
+`tui.palette` via `GET /api/v1/system`) de forma independente. Cores `paper`,
+`paper-2`, `paper-3`, `raised`, `well`, `rule`, `rule-strong`, `ink`, `ink-2`,
+`muted`, `accent`, `accent-fill`, `accent-ink`, `accent-soft`, `focus`, `ok`,
+`warn`, `error`, os fundos `*-soft`, as linhas `*-line`, `chart-1` a `chart-3`,
+`chart-ref`, `chart-grid`, `scrim`, a família `side-*` da barra lateral; nas
+telas de entrada também `grid` e `glow` e a família `veil-*` do painel (specs
+0037, 0041, 0047 e 0055); escala de razão 1.125 com `--text-figure` e
+`--text-code`; durações `--dur-micro` (120 ms), `--dur-short` (220 ms) e
+`--dur-long` (360 ms); raios `sm`, `md` e `lg`; `--shadow-overlay`; quebras
+`2xl` (96 rem) e `3xl` (120 rem); largura da barra lateral em `--sidebar`.
 
 Tokens de cor, tipografia, espaçamento, raio, foco e movimento devem ser
 reaproveitados antes de criar valores locais. Componentes acessíveis e
@@ -633,6 +654,7 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 2026-12-07 | Toda a web autenticada | Regras da Hallmark para tela de aplicação: contêiner centrado com largura máxima, sem gráfico em anel, sem revelação na carga | Layout fluido até a borda, anel de progresso nos indicadores ao vivo com o número em texto, entrada orquestrada das seções uma vez por tela e ponto "Ao vivo" na conexão. A seção "Web autenticada" guarda as regras | Produto | Pedido do Luiz no redesenho e referência do painel do Specsfy (spec 0044, DEC-003, DEC-004, DEC-010 e DEC-011) | Luiz |
 | 2026-12-07 | Toda a web autenticada | Superfícies planas separadas por linha e checkbox com `role="switch"` (linhas de 2026-12-06) | Cartões `raised` com borda fina e raio sobre o fundo `paper`, sem cartão dentro de cartão; `Switch` em toda escolha de ligado ou desligado, inclusive na seleção de linhas | Produto | Pedido do Luiz: tela com mais vida e toggle no lugar dos checkboxes (spec 0044) | Luiz |
 | 2026-12-08 | Toda a web do serviço | Tema claro como padrão, paleta azul da marca e uma face própria nos títulos | Paleta Petróleo com o escuro como padrão e principal, Inter e JetBrains Mono embutidas, raio 6/8/12 e espaço de 20 px entre cartões | Produto | Escolha do Luiz pela direção C, Petróleo, "um design tech, terminal moderno, limpo, escuro" (spec 0047, DEC-001 e DEC-002) | Luiz |
+| 2026-12-09 | Toda a web e TUI | Paleta única Petróleo fixa em `@theme` | Vinte e um temas de cor selecionáveis por `data-palette` e `tui.palette` (independentes de `data-theme` / `tui.theme`), com Marinho (`#0B1424` / `#C5F23A`) como novo padrão, Petróleo (`#5AE5CE`) preservado, `marca` exibido como SetupVibe, `--color-accent-fill` separado para manter o botão principal limão com texto marinho no modo claro e `live-dot` em `accent` | Produto | Decisão do Luiz por vinte e um temas com Marinho padrão e paridade truecolor na TUI (spec 0055, DEC-001 a DEC-007) | Luiz |
 | 2026-12-06 | Painel | Filtros e tabela de investigação do dashboard canônico | Painel com pulso (agora e histórico), próximo passo e um cartão por módulo, igual ao Início da TUI; o período e a métrica do gráfico ficam na URL | Tela | Paridade entre TUI e web | Agente de interface |
 
 ## Histórico
@@ -647,5 +669,7 @@ tokens antes do item `EVIDENCE` da tarefa.
 | 2.1.0 | 2026-12-07 | Refino da web autenticada: grade de 12 colunas com um só espaço, tela limpa e movimento por tokens com transição de visão (spec 0045) | Produto |
 | 2.2.0 | 2026-12-08 | Arquitetura de informação: submenu na barra lateral, abas na página, faixa de resumo, até seis colunas com o detalhe da linha e o Painel em linhas (spec 0046) | Produto |
 | 3.0.0 | 2026-12-08 | Paleta Petróleo com escuro padrão, Inter e JetBrains Mono do Google Fonts embutidas, raio 6/8/12, papéis `rule-strong`, `*-line` e `chart-*` e bento sem buraco (spec 0047) | Produto |
+| 3.1.0 | 2026-12-09 | Vinte e um temas de cor selecionáveis (`data-palette` / `tui.palette`) com Marinho padrão (`#0B1424` / `#C5F23A`), Petróleo (`#5AE5CE`) preservado, `marca` exibido como SetupVibe, `--color-accent-fill` no botão principal, `live-dot` em `accent` e `PalettePicker` em `/settings/appearance` (spec 0055) | Produto |
+| 3.2.0 | 2026-12-09 | Redesenho Hallmark da sidebar (novo marcador padrão `icon-badge` no lugar da barra esquerda fina, com alternativas `cutout-tab` e `typo-prompt`), Space Grotesk OFL em `--font-display` e escala tipográfica elevada para corpo 17 px (spec 0056) | Produto |
 
 <!-- markdownlint-enable MD013 -->

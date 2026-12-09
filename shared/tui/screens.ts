@@ -916,9 +916,38 @@ export const userScreen: Screen = (() => {
       ] : [];
     },
     mount: ({ renderer, theme }) => {
-      const root = new BoxRenderable(renderer, { flexDirection: "row", flexGrow: 1, gap: 2, paddingTop: 1 });
+      const root = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, gap: 1, paddingTop: 1 });
+      const summaryPanel = panel(renderer, theme, { title: `${icon("user")}  ${tr("accounts.summaryTitle")}`, height: 3 });
+      summaryPanel.flexShrink = 0;
+      const summaryLine = new TextRenderable(renderer, { content: "", fg: theme.text, wrapMode: "none", height: 1, flexShrink: 0 });
+      summaryPanel.add(summaryLine);
+      const body = new BoxRenderable(renderer, { flexDirection: "row", flexGrow: 1, minHeight: 0, gap: 2 });
       const whoText = line(renderer, theme);
-      accounts = process.platform === "linux" ? accountPanel(renderer, theme) : undefined;
+      let accountCount = 0;
+      let activeShellCount = 0;
+      let checklistDone = 0;
+      let checklistTotal = 0;
+      let checklistPending = 0;
+
+      const paintSummary = () => {
+        const dim = fg(theme.textDim);
+        const strong = fg(theme.textStrong);
+        const stateColor = checklistPending ? fg(theme.warn) : fg(theme.ok);
+        const checkState = checklistPending
+          ? `${checklistDone}/${checklistTotal} (${tr("user.pending", { n: checklistPending })})`
+          : `${checklistDone}/${checklistTotal} ✓`;
+        summaryLine.content = accounts
+          ? t`${dim(tr("accounts.summaryAccounts"))} ${strong(String(accountCount))}   ${dim(tr("accounts.summaryShells"))} ${strong(String(activeShellCount))}   ${dim(tr("accounts.summaryCheck"))} ${stateColor(checkState)}`
+          : t`${dim(tr("accounts.summaryCheck"))} ${stateColor(checkState)}`;
+      };
+
+      accounts = process.platform === "linux"
+        ? accountPanel(renderer, theme, undefined, undefined, (list) => {
+            accountCount = list.length;
+            activeShellCount = list.filter((u) => !/(nologin|false|sync|halt|shutdown)$/i.test(u.shell)).length;
+            paintSummary();
+          })
+        : undefined;
       const identity = accounts?.box ?? panel(renderer, theme, { title: `${icon("user")}  ${tr("user.who")}`, width: 48, active: true });
       if (accounts) identity.flexShrink = 0;
       if (!accounts) {
@@ -929,8 +958,10 @@ export const userScreen: Screen = (() => {
       const checks = panel(renderer, theme, { title: "Checklist", flexGrow: 1 });
       const checksBody = scrollBox(renderer, theme);
       checks.add(checksBody);
-      root.add(identity);
-      root.add(checks);
+      root.add(summaryPanel);
+      body.add(identity);
+      body.add(checks);
+      root.add(body);
 
       refresh = () => {
         const { config, init } = state();
@@ -944,7 +975,11 @@ export const userScreen: Screen = (() => {
         if (accounts) checksBody.add(whoText);
         const agentAliases = agentAliasesEnabled(config);
         const entries = userChecklist({ groups: currentGroups(), sudoNoPassword: sudoWithoutPassword(), initDone: Boolean(init?.done), agentAliases });
-        const pendingCount = entries.filter((e) => !e.ok).length;
+        checklistTotal = entries.length;
+        checklistPending = entries.filter((e) => !e.ok).length;
+        checklistDone = checklistTotal - checklistPending;
+        paintSummary();
+        const pendingCount = checklistPending;
         checks.title = ` ${icon("checklist")} Checklist · ${pendingCount ? tr("user.pending", { n: pendingCount }) : `✓ ${tr("user.allGood")}`} `;
         checksBody.add(gap(renderer));
         const groups: Array<["permissions" | "folders" | "setupvibe", TextKey, string]> = [["permissions", "user.permissions", "security"], ["folders", "user.folders", "project"], ["setupvibe", "user.setupvibe", "inventory"]];

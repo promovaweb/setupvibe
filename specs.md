@@ -59,6 +59,17 @@
 | 52 | 0052-inventory-item-drawer | Complete | — |
 | 53 | 0053-inventory-bento-stats | Complete | — |
 | 54 | 0054-tailscale-panel | Complete | — |
+| 55 | 0055-color-themes | Complete | — |
+| 56 | 0056-sidebar-typography | Complete | — |
+| 57 | 0057-home-sections-dashboard | Complete | — |
+| 58 | 0058-inventory-kit-grid | Complete | — |
+| 59 | 0059-machine-history-forecast | Complete | — |
+| 60 | 0060-users-dashboard-pages | Complete | — |
+| 61 | 0062-inventory-item-fixes | Draft | — |
+| 62 | 0063-apt-sources-conflict | Draft | — |
+| 63 | 0064-service-path-selection-sync | Draft | — |
+| 64 | 0065-lmde-debian-detection | Draft | — |
+| 65 | 0066-optional-dotnet-sdk | Draft | — |
 
 ## Marcos
 

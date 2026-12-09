@@ -45,7 +45,7 @@ export const SWAGGER_CONTRAST_PAIRS: ReadonlyArray<readonly [string, string]> = 
   ["ok", "ok-soft"],
   ["warn", "warn-soft"],
   ["error", "error-soft"],
-  ["accent-ink", "accent"],
+  ["accent-ink", "accent-fill"],
 ];
 
 /** Request paths of the Swagger UI files in this build. */

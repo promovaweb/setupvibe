@@ -86,9 +86,9 @@ describe("Bundles view", () => {
   test("AC-018: the Inventory opens on the bundles and v switches to the tools and back", async () => {
     t = await open(130, 40);
     const bundles = frame();
-    for (const name of ["Bundles", "Base", "Laravel", "AI", "Documents"]) expect(bundles).toContain(name);
-    // Spec 0053: figures in the header, no installed/total on the cards.
-    expect(bundles).toMatch(/\d+ bundles/);
+    for (const name of ["Kits", "Base", "Laravel", "AI", "Documents"]) expect(bundles).toContain(name);
+    // Spec 0053 / 0058: figures in the header.
+    expect(bundles).toMatch(/\d+ kits/);
     await press("v");
     const tools = frame();
     expect(tools).toContain("Categories");
@@ -143,5 +143,32 @@ describe("Bundles view", () => {
       await close(t);
       t = undefined as never;
     }
+  });
+
+  // SPECSFY: SPEC-0058 AC-007 US-003 FR-005 FR-006 NFR-003
+  test("AC-007: bundle cards show icon, title, description, tools and summarized done/total state", async () => {
+    t = await open(130, 40);
+    const screen = frame();
+    expect(screen).toContain("Base");
+    expect(screen).toContain("build-deps");
+    expect(screen).toMatch(/\d+\/\d+/);
+  });
+
+  // SPECSFY: SPEC-0058 AC-008 US-003 FR-005 FR-006
+  test("AC-008: bundle screen renders tools table with column headers, installed version, status and method", async () => {
+    t = await open(130, 40);
+    await press("l");
+    t.setup.mockInput.pressEnter();
+    await t.setup.renderOnce();
+    const lines = frame().split("\n");
+    const panelStart = lines.findIndex((l) => l.includes("Laravel ·"));
+    const panel = lines.slice(panelStart).join("\n");
+    expect(panel).toMatch(/Tool|Item/i);
+    expect(panel).not.toMatch(/Pinned/i);
+    expect(panel).toMatch(/Installed/i);
+    expect(panel).toMatch(/Status/i);
+    expect(panel).toMatch(/Method/i);
+    expect(panel).toContain("composer");
+    expect(panel).toMatch(/mise|apt|script|composer/);
   });
 });

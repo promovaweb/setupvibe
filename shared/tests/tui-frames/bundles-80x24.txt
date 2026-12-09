@@ -1,16 +1,16 @@
-    Back     Inventory   What SetupVibe installs on this machine, at pinned v
- ╭─ v ·   Bundles · 12 ──────────────────────────────────────────────────────╮
- │ 12 bundles  ● 0 complete  ▲ 0 need attention  ○ 12 not installed           │
+    Back     Inventory   What SetupVibe installs on this machine
+ ╭─ v ·   Kits · 12 ─────────────────────────────────────────────────────────╮
+ │ 12 kits  ● 0 complete  ▲ 0 need attention  ○ 12 not installed              │
  │ ╭─   Base ────────────────────────╮ ╭─   Laravel ─────────────────────╮█ │
- │ │ ○ Not installed  Terminal essen… │ │ ○ Not installed  PHP built by m… │█ │
+ │ │ ○ 0/17  Productive terminal wit… │ │ ○ 0/6  PHP and Laravel stack wi… │█ │
  │ │ build-deps, mise, zsh, 17 more   │ │ php-build-deps, php, 4 more      │█ │
  │ ╰──────────────────────────────────╯ ╰──────────────────────────────────╯█ │
  │ ╭─   Node and JavaScript ─────────╮ ╭─   Python ──────────────────────╮█ │
- │ │ ○ Not installed  Node.js LTS, B… │ │ ○ Not installed  Python through… │  │
+ │ │ ○ 0/4  JavaScript and TypeScrip… │ │ ○ 0/2  Modern Python environmen… │  │
  │ │ node, bun, pnpm, pm2             │ │ python, uv                       │  │
  │ ╰──────────────────────────────────╯ ╰──────────────────────────────────╯  │
  │ ╭─   Go ──────────────────────────╮ ╭─   Rust ────────────────────────╮  │
- │ │ ○ Not installed  Go through mis… │ │ ○ Not installed  Rust through m… │  │
+ │ │ ○ 0/1  Go toolchain managed by … │ │ ○ 0/1  Rust toolchain via mise … │  │
  │ │ go, build-deps                   │ │ rust, build-deps                 │  │
  ╰────────────────────────────────────────────────────────────────────────────╯
  ╭─   Base ──────────────────────────────────────────────────────────────────╮
@@ -18,5 +18,5 @@
  │ autosuggestions, zsh-syntax-highlighting, starship, tmux, tpm, bat, eza,   │
  │  i  install    Enter  open    v  tools                                     │
  ╰────────────────────────────────────────────────────────────────────────────╯
-  → Enter opens the bundle with the state of each item; i installs, U updates.
+  → Enter opens the kit with the state of each item; i installs, U updates.
   v  tools   ←→  move   enter  open   i  install  │   ?  help   q  quit

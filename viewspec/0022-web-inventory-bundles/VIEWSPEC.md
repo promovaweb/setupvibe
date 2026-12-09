@@ -3,27 +3,30 @@ schemaVersion: "1.0.0"
 scope: view
 id: "0022"
 slug: web-inventory-bundles
-title: Pacotes do Inventário
-summary: O Inventário abre na aba Pacotes, um bento com um cartão por pacote de instalação (ícone, nome, descrição, ferramentas, selo e ação, sem progresso desde a spec 0053) e o detalhe do pacote com o estado e um Switch por item, para instalar ou atualizar pelo diálogo de operação; o topo é uma faixa de números.
-status: in_progress
+title: Pacotes do Inventário e página do pacote
+summary: O Inventário abre na aba Pacotes em grade uniforme de até 3 colunas (ícone distinto, título em Space Grotesk, descrição curta, até 5 tags de ferramentas com +N, estado resumido, botão Detalhes e ação principal) e cada pacote abre uma página dedicada em /inventory/kit-<id> com tabela completa de ferramentas (nome, descrição curta, versão instalada, estado, método e link para o item).
+status: done
 kind: dashboard
 surface: webapp
 framework: react
 route: /inventory
 createdAt: 2026-12-08T10:00:00-03:00
-updatedAt: 2026-12-08T16:30:00-03:00
+updatedAt: 2026-12-09T15:20:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-motion, designfy-review]
-components: [PageHeader, SummaryStrip, Tabs, TabPanel, BundleBento, BundleDetail, DetailPanel, StateBadge, StatusBadge, Meter, Switch, Button, OperationDialog, RegionState]
+components: [PageHeader, SummaryStrip, Tabs, TabPanel, BundleGrid, BundlePage, DataGrid, Panel, PanelHeader, Segmented, StateBadge, StatusBadge, Switch, Button, OperationDialog, RegionState, EmptyNote]
 relatedFiles:
+  - shared/bundles.json
   - web/src/modules/inventory/InventoryPage.tsx
   - web/src/modules/inventory/BundleBento.tsx
-  - web/src/modules/inventory/BundleDetail.tsx
+  - web/src/modules/inventory/BundlePage.tsx
+  - web/src/modules/inventory/ItemPage.tsx
   - web/src/modules/inventory/bundles.ts
   - web/src/lib/api.ts
   - web/src/lib/types.ts
+  - web/tests/kit-grid.test.tsx
   - web/tests/bundles.test.tsx
-  - web/e2e/bundles.e2e.ts
-guideRules: [l004, l005, v005, m001, m004, c002, a001]
+  - web/tests/bento-stats.test.tsx
+guideRules: [l004, l005, v005, m001, m004, c002, a001, y001]
 priority: high
 trackedBy:
   - system: specsfy
@@ -31,93 +34,90 @@ trackedBy:
     path: specs/completed/0051-inventory-bundles/spec.md
   - system: specsfy
     id: "0053"
-    path: specs/in-progress/0053-inventory-bento-stats/spec.md
-source: spec 0051 do Specsfy, pacotes de instalação no Inventário, com design pela skill Hallmark
+    path: specs/completed/0053-inventory-bento-stats/spec.md
+  - system: specsfy
+    id: "0058"
+    path: specs/in-progress/0058-inventory-kit-grid/spec.md
+source: spec 0058 do Specsfy, grade uniforme de pacotes e página dedicada /inventory/kit-<id> com design Hallmark
 ---
 
 <!-- markdownlint-disable MD013 MD041 -->
 
 ## Objetivo
 
-A pessoa vê de relance quais grupos de ferramentas a máquina já tem e quais
-faltam, abre um pacote, tira o que não quer e instala o resto com plano e
-confirmação, sem montar a lista item por item.
+A pessoa compara os pacotes de ferramentas em uma grade uniforme de até 3
+colunas, vê até 5 tags de ferramentas e o estado resumido em cada cartão e abre
+a página dedicada do pacote (`/inventory/kit-<id>`) para inspecionar a tabela
+completa das ferramentas antes de instalar ou atualizar.
 
 ## Conteúdo
 
-- Leitura: `GET /api/v1/bundles`, com nome e descrição nas duas línguas, itens,
-  `total`, `done`, `missing`, `outdated` e `state`; 404 em Windows e WSL deixa
-  o Inventário como era.
+- Leitura: `GET /api/v1/bundles`, `GET /api/v1/bundles/:id` e
+  `GET /api/v1/inventory` (para enriquecer a descrição curta de cada ferramenta
+  na tabela do pacote). Sem rota nova no servidor.
 - Ações: `bundle install <id>` com `--exclude` e `update <itens>`, ambos pelo
-  `OperationDialog` (plano, confirmação, progresso e resultado), os mesmos
-  commands da TUI e do MCP.
-- Textos: `bundle.*` da TUI (estados) e `bun.*` de `web-messages.ts`.
+  `OperationDialog` (plano, confirmação, progresso e resultado).
+- Textos: `bundle.*` de `shared/tui/i18n.ts` e `bun.*` de
+  `web/src/i18n/web-messages.ts`.
 
 ## Estrutura
 
-1. `PageHeader` e a faixa de números do Inventário (spec 0053): Instalados,
-   Desatualizados, Com falha, Disponíveis, Outro gerenciador e Pacotes, cada
-   rótulo um link para a aba; à direita o sistema e "O que cada status quer
-   dizer". Sem barra nem medidor, em todas as abas.
-2. Abas: **Pacotes** primeiro, padrão de `/inventory`; Todos passa a
-   `?status=all`; Para instalar, Instalados e Com problema mantêm os endereços.
-3. Frase curta do que é um pacote e o bento: cada cartão com ícone, nome (o
-   link do cartão inteiro, sem corte), selo de estado (Completo, Não instalado
-   ou Requer atenção; parcial sem selo), descrição, as ferramentas do pacote
-   em mono pequeno ("mais N" quando não cabem) e a ação (Instalar, Atualizar
-   ou Ver o pacote). Sem medidor, contagem ou lista do que falta (spec 0053).
-   O tamanho vem da quantidade de ferramentas: 2 colunas até três, 3 até oito
-   (2 numa grade de 4) e 4 acima.
-4. `?bundle=<id>` abre o `BundleDetail` à direita (folha no celular): descrição,
-   estado, medidor, a lista dos itens na ordem com status e versão, um `Switch`
-   por item faltante ou desatualizado e os botões Instalar e Atualizar no
-   rodapé.
+1. `PageHeader` e a faixa de números do Inventário (`SummaryStrip`):
+   Instalados, Desatualizados, Com falha, Disponíveis, Outro gerenciador e
+   Pacotes.
+2. Abas: **Pacotes** primeiro, padrão de `/inventory`; Todos em `?status=all`;
+   demais abas preservadas.
+3. Grade uniforme `BundleGrid`: `grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3`,
+   cartões `h-full` com ícone distinto, título em Space Grotesk, selo de estado
+   + `done de total instaladas`, descrição curta de 1 a 2 linhas, até 5 tags de
+   ferramentas (`bg-well border-rule font-mono text-xs`) + `+N`, botão
+   **Detalhes** para `/inventory/kit-<id>` e ação principal (**Instalar** ou
+   **Atualizar**).
+4. Página do pacote (`/inventory/kit-<id>`): `PageHeader` com botão **Voltar**
+   para `/inventory`, ícone, título, descrição, estado resumido e ações do
+   pacote; `Panel` com `Segmented` para filtro por estado e `<DataGrid flush>`
+   com nome, descrição curta, versão instalada (e versão estável do mise quando
+   a API expuser), estado (`StatusBadge`), método, link para `/inventory/<id>` e
+   `Switch` para excluir itens faltantes ou desatualizados.
 
 ## Estados
 
-- Carregando: esqueleto da região até a primeira leitura.
-- Pronto: bento; detalhe aberto pelo endereço.
-- Pacote completo: ação "Ver o pacote" e nenhum botão de instalar.
-- Erro na leitura dos pacotes ou edição sem pacotes: a lista de antes.
-- Diálogo: plano em dry run, confirmação, progresso e resultado; ao fechar, as
-  duas leituras (inventário e pacotes) são refeitas.
+- Carregando: `GridSkeleton`.
+- Pacote inexistente (404): `EmptyNote` com botão **Voltar** para `/inventory`.
+- Filtro sem resultado: `EmptyNote` com botão **Mostrar todas**.
+- Erro: `ErrorNote` com **Tentar de novo**.
+- Links antigos `/inventory?bundle=<id>` redirecionam com `replace` para
+  `/inventory/kit-<id>`.
 
 ## Composição visual
 
-- Tema Petróleo por tokens: cartão `raised` com borda `rule`, ícone em `well`,
-  selo por `StateBadge` com símbolo, cor e palavra, ferramentas em
-  `font-mono text-xs` na cor `ink-2`; nenhum medidor no cartão (spec 0053).
-- Grade com `grid-flow-dense`: uma coluna no celular, 4 a partir de 36rem, 6 a
-  partir de 56rem e 8 a partir de 96rem, medidas pelo container. Toda célula tem
-  uma linha de altura; `bundleSizes` reproduz a colocação densa e alarga a
-  última célula de cada linha aberta, então a grade não deixa buraco.
+- Tokens dos 21 temas (Marinho padrão): cartões `raised` com borda `rule`,
+  ícone e tags em `well`, Space Grotesk nos títulos, Inter no texto, JetBrains
+  Mono em números, versões e tags; zero cores literais.
 
 ## Responsivo
 
-- 390 px: uma coluna, nomes inteiros, botões de 44 px com ponteiro grosso.
-- 1366 px: quatro colunas sem rótulo cortado.
-- 1920 e 2560 px: seis ou oito colunas, fluido, sem largura máxima.
+- 390 px: 1 coluna na grade de cartões; tabela do pacote sem rolagem lateral.
+- 1366 px e 1920 px: 3 colunas uniformes na grade (máximo 3 colunas); tabela em
+  largura total.
 
 ## Acessibilidade
 
-- O nome do pacote é o link do cartão (estendido sobre ele); o botão de ação
-  fica acima, com nome próprio.
-- A lista das ferramentas tem `aria-label` "Ferramentas de {nome}"; cada `Switch` se
-  chama "Instalar {id}"; o detalhe é `complementary` com o nome do pacote.
-- Estado nunca só por cor: símbolo e palavra no selo.
+- Botões **Detalhes**, **Instalar**, **Atualizar** e **Voltar** independentes,
+  com `:focus-visible` imediato e rótulos claros.
+- `StateBadge` e `StatusBadge` combinam símbolo, cor e palavra.
+- Um único `h1` por tela no `PageHeader`.
 
 ## Movimento
 
-- Cartões entram em sequência por `enter-rise` e `--enter`; hover e foco
-  levantam o cartão e destacam a borda; ícone cresce 5%. Toda transição usa
-  `motion-safe:` e os tokens `--dur-micro` e `--dur-short`, parada em
-  movimento reduzido.
+- Cartões entram com `enter-rise` e `--enter`; hover eleva sutilmente em
+  `motion-safe:hover:-translate-y-0.5`; tudo parado em `prefers-reduced-motion`.
 
 ## Checklist
 
-- [x] designfy-systems: só tokens do tema, nenhum hex novo.
-- [x] designfy-components: `DetailPanel`, `StateBadge`, `Meter`, `Switch`, `Tabs` e `OperationDialog` reaproveitados; `BundleBento` e `BundleDetail` registrados em `INTERFACE.md`.
-- [x] designfy-responsive: capturas em 390, 1366, 1920 e 2560 px, escuro e claro, sem buraco nem rótulo cortado (e2e).
-- [x] designfy-accessibility: link do cartão, nomes dos switches e do detalhe, estado com palavra.
-- [x] designfy-motion: entrada, hover e foco por tokens, versão parada.
-- [ ] designfy-review: revisão da pessoa responsável.
+- [x] designfy-systems: só tokens dos 21 temas, sem cores literais.
+- [x] designfy-components: `BundleGrid`, `BundlePage`, `DataGrid`, `PageHeader`, `Panel`, `Segmented`, `StateBadge`, `StatusBadge`, `Switch`, `OperationDialog`.
+- [x] designfy-responsive: capturas em 390, 1366 e 1920 px (Marinho escuro e claro).
+- [x] designfy-accessibility: foco visível, `aria-current`, títulos sem salto, estado com palavra.
+- [x] designfy-motion: tokens de movimento com versão parada.
+- [x] designfy-review: capturas inspecionadas e `sloplint` sem FAIL.

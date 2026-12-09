@@ -9,7 +9,7 @@ effective paths.
 
 | File | Content | Who writes it |
 | --- | --- | --- |
-| `settings.json` | plain-text preferences, keys in dot notation | `config set`, `config unset` and the TUI when you change language, theme, mouse or icons |
+| `settings.json` | plain-text preferences, keys in dot notation | `config set`, `config unset` and the TUI when you change language, mode, color theme, mouse or icons |
 | `credentials.json` | AES-256-GCM envelope with the secrets | `credentials set`, `credentials remove`, `credentials clear`, `credentials rotate-key` |
 | `master.key` | 32 bytes in hexadecimal, created on the first vault write | `credentials set` and `credentials rotate-key` |
 | `edition.json` | edition saved for the current user | `edition set` and the TUI edition menu |
@@ -47,7 +47,8 @@ serve another edition; the Effect column says what applies on Windows.
 | `tui.icons` | `boolean` | `true` | `true`, `false` | Nerd Font icons; turn them off without a Nerd Font in the terminal |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | mouse click and wheel in the TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | agent aliases of the Unix editions; no effect on Windows, which has no `shell apply` |
-| `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | TUI palette; the `T` key writes here |
+| `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | TUI brightness mode, independent from `tui.palette`; the `T` key writes here |
+| `tui.palette` | `enum` | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | machine truecolor theme in the TUI, independent from `tui.theme`; `marinho` is the default and `petroleo` preserves the previous theme |
 | `service.host` | `string` | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. Used only by the Remote, Omarchy, Linux and Server editions. |
 | `service.port` | `number` | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
 | `service.directories` | `string` | `""` (empty) | absolute paths separated by commas | folders whose size the service measures every 10 minutes; a relative path exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
@@ -61,6 +62,7 @@ serve another edition; the Effect column says what applies on Windows.
 {{bin}} config set output.format json
 {{bin}} config set tui.icons false
 {{bin}} config set tui.theme terminal
+{{bin}} config set tui.palette petroleo
 ```
 
 ### `config get` examples

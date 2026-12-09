@@ -68,8 +68,8 @@ describe("mouse and language", () => {
     await setup.mockMouse.click(card.x + 2, card.y + 2);
     await setup.renderOnce();
     expect(setup.captureCharFrame()).toMatch(/›\s.*Inventário/);
-    // Spec 0051: the module opens on the bundles; the button v shows the tools, as the key does.
-    expect(setup.captureCharFrame()).toContain("Pacotes");
+    // Spec 0051 / Spec 0058: the module opens on Kits (renamed from Pacotes in SPEC-0058); the button v shows the tools, as the key does.
+    expect(setup.captureCharFrame()).toContain("Kits");
     const tools = find(" v  ferramentas ");
     await setup.mockMouse.click(tools.x + 2, tools.y);
     await setup.renderOnce();

@@ -24,7 +24,8 @@ test("NFR-001: a visit that creates the account and both secrets leaves none of 
   fireEvent.click(ui.getByRole("button", { name: "Criar conta" }));
   await ui.findByRole("heading", { name: "Painel" });
 
-  fireEvent.click(await ui.findByRole("link", { name: /Configurações/ }));
+  const nav = within(ui.getByRole("navigation", { name: "Módulos" }));
+  fireEvent.click(await nav.findByRole("link", { name: /Configurações/ }));
   // The secrets have their view in the submenu of Settings since spec 0046.
   fireEvent.click(await within(await waitFor(() => document.querySelector("aside [data-sub='settings']") as HTMLElement)).findByRole("link", { name: "Segredos" }));
   const secrets = within(await ui.findByRole("region", { name: "Segredos" }));

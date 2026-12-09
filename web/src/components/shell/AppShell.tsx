@@ -41,7 +41,7 @@ import { shortcutFor } from "../../lib/shortcuts.ts";
 import type { Overview } from "../../lib/types.ts";
 import { Dialog, closeTopDialog } from "../ui/dialog.tsx";
 import { UpdateBanner } from "../update/UpdateBanner.tsx";
-import { AppSidebar, navCounts } from "./AppSidebar.tsx";
+import { AppSidebar, navCounts, resolveSidebarMarker } from "./AppSidebar.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
 import { ShellViewContext } from "./ViewTabs.tsx";
 import { Preferences, TopBar } from "./TopBar.tsx";
@@ -50,6 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { modules, session, system } = useApp();
   const [path, navigate] = useLocation();
+  const marker = resolveSidebarMarker(typeof location === "undefined" ? null : new URLSearchParams(location.search).get("marker"));
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
@@ -112,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Fixed to the left edge: the top bar is the only sticky element of the page, and the column beside it keeps the room. */}
       {/* Named for the view transition, as the top bar is: the shell stays still while the page changes (spec 0045, FR-007). */}
       <aside className={`vt-side fixed inset-y-0 left-0 z-200 hidden bg-side lg:block ${collapsed ? "w-(--sidebar-collapsed)" : "w-(--sidebar)"}`}>
-        <AppSidebar items={items} counts={counts} collapsed={collapsed}>
+        <AppSidebar items={items} counts={counts} collapsed={collapsed} marker={marker}>
           <button
             type="button"
             aria-label={t(collapsed ? "nav.expand" : "nav.collapse")}
@@ -137,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Dialog bare variant="sheet" title={t("nav.modules")} onClose={() => setMenu(false)}>
           <div id="sv-menu" className="flex h-dvh flex-col">
             <div className="min-h-0 flex-1">
-              <AppSidebar items={items} counts={counts} onNavigate={() => setMenu(false)} onClose={() => setMenu(false)} closeLabel={t("nav.closeMenu")} />
+              <AppSidebar items={items} counts={counts} marker={marker} onNavigate={() => setMenu(false)} onClose={() => setMenu(false)} closeLabel={t("nav.closeMenu")} />
             </div>
             <Preferences className="flex shrink-0 border-t border-rule bg-raised p-3 sm:hidden" />
           </div>

@@ -1,26 +1,29 @@
 /**
- * Settings: three views, children of Settings in the sidebar (spec 0046,
- * FR-001). `/settings` is Access, the 6-digit PIN (spec 0039) and the two
+ * Settings: four views, children of Settings in the sidebar (specs 0046 and
+ * 0055). `/settings` is Access, the 6-digit PIN (spec 0039) and the two
  * access switches, with the anchors `#pin` and `#acessos`; `/settings/secrets`
  * holds the API key and the MCP address; `/settings/edition` the default
- * edition. The anchors of before (`#segredos`, `#edicao`) are replaced by
- * the address of their view. The page reads `GET /settings` once and every
+ * edition; `/settings/appearance` the machine color theme among eleven
+ * palettes. Legacy anchors (`#segredos`, `#edicao`, `#aparencia`) redirect
+ * with replace to their view. The page reads `GET /settings` once and every
  * section updates it in place.
  */
 import { useEffect, useId, useLayoutEffect, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { viewIdOf } from "../../app/modules.ts";
-import { KeyRound, KeySquare, Layers, ShieldCheck, type LucideIcon } from "lucide-react";
+import { KeyRound, KeySquare, Layers, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useApp } from "../../app/state.tsx";
 import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { ErrorNote, HeaderIcon, Panel, PANEL_TITLE, Skeleton } from "../../components/ui/misc.tsx";
 import { cn } from "../../lib/cn.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { isPaletteId } from "../../lib/theme.ts";
 import type { SettingsView } from "../../lib/types.ts";
 import { useResource } from "../dashboard/useResource.ts";
 import { AccessToggles } from "./AccessToggles.tsx";
 import { EditionCard } from "./EditionCard.tsx";
+import { PalettePicker } from "./PalettePicker.tsx";
 import { PinForm } from "./PinForm.tsx";
 import { pinText } from "./pin-messages.ts";
 import { SecretCard } from "./SecretCard.tsx";
@@ -53,21 +56,25 @@ function Section({ anchor, title, about, icon, step, className, children }: { an
 
 export function SettingsPage() {
   const { t, language } = useI18n();
-  const { system, setAccess } = useApp();
+  const { system, setAccess, setPalette } = useApp();
   const settings = useResource<SettingsView>(api.settings, []);
   const data = settings.data;
 
   const update = (next: SettingsView) => {
     settings.set(next);
     setAccess({ apiEnabled: next.apiEnabled, dockerEnabled: next.dockerEnabled });
+    if (isPaletteId(next.palette)) setPalette(next.palette);
   };
 
   const [path, navigate] = useLocation();
   const view = viewIdOf(path, "/settings");
-  // The anchors of before spec 0046 are views now: the entry is replaced by the new address.
+  // Legacy anchors are dedicated views: replace the history entry with the view address.
   useLayoutEffect(() => {
     const anchor = location.hash.slice(1);
-    if (path === "/settings" && (anchor === "segredos" || anchor === "edicao")) navigate(anchor === "segredos" ? "/settings/secrets" : "/settings/edition", { replace: true });
+    if (path !== "/settings") return;
+    if (anchor === "segredos") navigate("/settings/secrets", { replace: true });
+    else if (anchor === "edicao") navigate("/settings/edition", { replace: true });
+    else if (anchor === "aparencia") navigate("/settings/appearance", { replace: true });
   }, [path, navigate]);
   // Scroll to the section of the anchor once the sections exist.
   const ready = Boolean(data);
@@ -127,6 +134,10 @@ export function SettingsPage() {
           ) : view === "edition" ? (
             <Section anchor="edicao" title={t("edition.title")} about={t("settings.about.edition")} icon={Layers} step={1}>
               {system ? <EditionCard serviceEdition={system.edition} defaultEdition={system.default_edition} /> : <Skeleton className="h-24" />}
+            </Section>
+          ) : view === "appearance" ? (
+            <Section anchor="aparencia" title={t("settings.appearance")} about={t("settings.about.appearance")} icon={Palette} step={1} className="lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+              <PalettePicker settings={data} onChange={update} />
             </Section>
           ) : (
             <>

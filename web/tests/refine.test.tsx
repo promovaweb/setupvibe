@@ -197,9 +197,9 @@ test("AC-005: doctor, users and tailscale are composed for the width", async () 
   expect(within(list).queryAllByText("Em ordem").length).toBe(0);
   reset();
 
-  // Users splits the check and the accounts in tabs since spec 0046.
+  // Users splits the accounts and the check in tabs since spec 0046; spec 0060 (FR-002) replaced the table with a uniform card grid.
   ui = mount("/users?tab=accounts", world({ users: users() }));
-  await ui.findByRole("grid", { name: "Contas" });
+  await waitFor(() => expect(main().querySelector("[data-users-grid]")).not.toBeNull());
   expect(main().querySelector("[data-page-tabs]")).not.toBeNull();
   reset();
 
@@ -262,15 +262,16 @@ test("AC-007: the table columns have a thought-out width at 1366 px", async () =
 test("AC-008: a module card holds the state on the title line and at most three lines", async () => {
   const ui = mount("/", world({ stats: stats(), overview: overviewWithFailures(2) }));
   await ui.findByRole("heading", { name: "Painel" });
-  // Since spec 0046 a module is one cell of the bento (DEC-010): name, facts and state in it, one link.
-  const lines = await waitFor(() => {
-    const found = [...main().querySelectorAll("[data-bento-cell]")] as HTMLElement[];
+  // Since spec 0057 (superseding spec 0046 DEC-010) modules live in proportional section cards: icon, title, state and link.
+  const cards = await waitFor(() => {
+    const found = [...main().querySelectorAll("[data-home-card]")] as HTMLElement[];
     expect(found.length).toBeGreaterThanOrEqual(2);
     return found;
   });
-  for (const line of lines.filter((entry) => entry.querySelector("[data-cell-fact]"))) {
-    const name = line.getAttribute("data-bento-cell");
-    expect([name, line.tagName, line.querySelector("[data-state]") !== null]).toEqual([name, "A", true]);
+  for (const card of cards.filter((entry) => entry.querySelector("[data-state]"))) {
+    const name = card.getAttribute("data-home-card");
+    const isLink = card.tagName === "A" || card.querySelector("a") !== null;
+    expect([name, isLink, card.querySelector("[data-state]") !== null]).toEqual([name, true, true]);
   }
 });
 
@@ -477,9 +478,9 @@ test("AC-018: the shell stays still and the mark of the menu slides", async () =
 test("AC-019: a screen enters in sequence: cards, rows and chart", async () => {
   let ui = mount("/", world({ stats: stats(), overview: overviewWithFailures(0), history: [{ at: "2026-12-06T10:00:00Z", avg: 20, min: 10, max: 30 }, { at: "2026-12-06T10:01:00Z", avg: 40, min: 30, max: 50 }, { at: "2026-12-06T10:02:00Z", avg: 30, min: 20, max: 40 }] } as Partial<World>));
   await ui.findByRole("heading", { name: "Painel" });
-  // The cells of the bento since spec 0046, each in its turn; the chart lives in the History tab.
+  // The section cards of spec 0057 enter in sequence; the chart lives in the History tab.
   const cards = await waitFor(() => {
-    const found = ([...main().querySelectorAll("[data-bento-cell]")] as HTMLElement[]);
+    const found = [...main().querySelectorAll("[data-home-card]")] as HTMLElement[];
     expect(found.length).toBeGreaterThanOrEqual(2);
     return found;
   });
@@ -780,13 +781,20 @@ test("AC-029: with reduced motion everything stands still", async () => {
 test("AC-030: on a phone the dashboard and the machine are compact", async () => {
   let ui = mount("/", world({ stats: stats(), overview: overviewWithFailures(2) }));
   await ui.findByRole("heading", { name: "Painel" });
-  // Since spec 0046 a module is one cell of the bento whose facts stay visible on a phone instead of hiding.
-  const lines = await waitFor(() => {
-    const found = [...main().querySelectorAll("[data-bento-cell]")] as HTMLElement[];
+  // Since spec 0057 (DEC-005) the Home uses at most 3 columns (1 phone, 2 medium, 3 xl) without hiding card facts.
+  const cards = await waitFor(() => {
+    const found = [...main().querySelectorAll("[data-home-card]")] as HTMLElement[];
     expect(found.length).toBeGreaterThanOrEqual(2);
     return found;
   });
-  for (const line of lines) for (const fact of line.querySelectorAll("[data-cell-fact]")) expect((fact as HTMLElement).className).not.toMatch(/max-sm:hidden/);
+  const grids = [...main().querySelectorAll("[data-home-section] [data-layout='fluid']")] as HTMLElement[];
+  expect(grids.length).toBeGreaterThanOrEqual(1);
+  for (const grid of grids) {
+    expect(grid.className).toMatch(/(^|\s)grid-cols-1(\s|$)/);
+    expect(grid.className).toMatch(/lg:grid-cols-2/);
+    expect(grid.className).toMatch(/2xl:grid-cols-3/);
+  }
+  for (const card of cards) for (const fact of card.querySelectorAll("dl > div")) expect((fact as HTMLElement).className).not.toMatch(/max-sm:hidden/);
   reset();
   ui = mount("/machine", world({ machine: machine() }));
   await ui.findByRole("region", { name: "Sistema" });
@@ -857,8 +865,9 @@ test("AC-034: the stylesheet carries the Hallmark stamp of the refinement", () =
 
 // SPECSFY: SPEC-0045 AC-035 US-004 NFR-003
 test("AC-035: on a phone the filters and the actions stay on one line", async () => {
+  // Spec 0060 (FR-002) renders accounts as a card grid (`[data-users-grid]`) instead of a `role="grid"` table.
   let ui = mount("/users?tab=accounts", world({ users: users() }));
-  await ui.findByRole("grid", { name: "Contas" });
+  await waitFor(() => expect(main().querySelector("[data-users-grid]")).not.toBeNull());
   const actions = document.querySelector("main [data-page-actions]") as HTMLElement;
   expect(actions).not.toBeNull();
   expect(actions.className).not.toMatch(/\bflex-wrap\b/);

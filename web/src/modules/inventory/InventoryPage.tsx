@@ -32,6 +32,7 @@
  */
 import { useEffect, useId, useMemo, useState } from "react";
 import { FilterX, PackageX, RefreshCw } from "lucide-react";
+import { useLocation } from "wouter";
 import { GridSkeleton } from "../../components/data/DataGrid.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
 import { removal } from "../../components/operation/RemoveAction.tsx";
@@ -53,8 +54,8 @@ import { ItemDrawer } from "./ItemDrawer.tsx";
 import { InventoryIntro } from "./InventoryIntro.tsx";
 import { LegendToggle, StatusLegend, useLegend } from "./StatusLegend.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
-import { BundleBento } from "./BundleBento.tsx";
-import { BundleDetail } from "./BundleDetail.tsx";
+import { BundleGrid } from "./BundleBento.tsx";
+import { kitHref } from "./bundles.ts";
 import type { Bundle } from "../../lib/types.ts";
 import { allows, emptyKey, FILTERS, isFilter, markable, passes, stripOf, type Filter, type Verb } from "./model.ts";
 
@@ -63,6 +64,7 @@ const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export function InventoryPage() {
   const { t, language } = useI18n();
   const url = useUrlState();
+  const [, navigate] = useLocation();
   const data = useResource(api.inventory, []);
   // Spec 0051: the bundles of the edition; a 404 (Windows, WSL) leaves the list as the only view.
   const bundles = useResource(api.bundles, []);
@@ -82,10 +84,9 @@ export function InventoryPage() {
   const unsupported = !!data.data && !data.data.system && !categories.length;
   const bundleList = bundles.data?.bundles ?? [];
   const offersBundles = bundleList.length > 0;
-  // An item over a bundle (?bundle=&item=) keeps the bento behind the drawer; an item alone opens the list, as before.
-  const listAddress = Boolean(url.get("status") || url.get("category") || (url.get("item") && !url.get("bundle")));
+  const legacyBundle = url.get("bundle");
+  const listAddress = Boolean(url.get("status") || url.get("category") || (url.get("item") && !legacyBundle));
   const view: "bundles" | "list" = offersBundles && !listAddress ? "bundles" : "list";
-  const openBundle = view === "bundles" ? bundleList.find((entry) => entry.id === url.get("bundle")) : undefined;
   const openId = url.get("item");
   const markedItems = useMemo(() => all.filter((item) => marked.has(item.id)), [all, marked]);
   /** The marked items an action reaches: the keys and the batch bar run it only over them. */
@@ -122,6 +123,12 @@ export function InventoryPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  useEffect(() => {
+    if (legacyBundle) navigate(kitHref(legacyBundle), { replace: true });
+  }, [legacyBundle, navigate]);
+
+  if (legacyBundle) return null;
 
   return (
     <>
@@ -169,13 +176,11 @@ export function InventoryPage() {
               ]}
             />
             {view === "bundles" ? (
-              <TabPanel base={base} value="bundles" className="lg:flex-row lg:items-start">
-                {/* A container: the columns of the bento follow the width of this column, the detail of a bundle at its right (spec 0051). */}
+              <TabPanel base={base} value="bundles">
                 <div className="@container flex min-w-0 flex-1 flex-col gap-3">
                   <p className="m-0 text-sm text-ink-2">{t("bun.intro")}</p>
-                  <BundleBento bundles={bundleList} href={(bundle) => url.href({ bundle: bundle.id })} onInstall={(bundle) => installBundle(bundle)} onUpdate={(bundle) => updateItems(bundle, bundle.outdated)} first={2} />
+                  <BundleGrid bundles={bundleList} href={(bundle) => kitHref(bundle.id)} onInstall={(bundle) => installBundle(bundle)} onUpdate={(bundle) => updateItems(bundle, bundle.outdated)} first={2} />
                 </div>
-                {openBundle ? <BundleDetail key={openBundle.id} bundle={openBundle} closeHref={url.href({ bundle: null, item: null })} onInstall={installBundle} onUpdate={updateItems} onOpenItem={(id) => url.set({ item: id })} /> : null}
               </TabPanel>
             ) : (
             <TabPanel base={base} value={filter} className="lg:flex-row lg:items-start">

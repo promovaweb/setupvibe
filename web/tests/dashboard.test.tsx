@@ -75,15 +75,15 @@ test("AC-012: the cards and the next step come from the overview and follow its 
   const ui = mount("/", w);
   const next = await ui.findByRole("link", { name: /Abra o Doctor \(3\) e resolva os problemas\./ });
   expect(next.getAttribute("href")).toBe("/doctor");
-  const cards = within(await ui.findByRole("region", { name: "Módulos" }));
-  const inventory = within(cards.getByRole("link", { name: /Inventário/ }));
+  const tools = within(await ui.findByRole("region", { name: "Ferramentas e itens instalados" }));
+  const inventory = within(tools.getByRole("link", { name: /Inventário/ }));
   inventory.getByText("12");
   inventory.getByText("2");
 
   await waitFor(() => expect(FakeSocket.instances.length).toBe(1));
   act(() => FakeSocket.last().emit("overview", overviewWithFailures(0)));
   await ui.findByRole("link", { name: /Nada pendente/ });
-  expect(within(cards.getByRole("link", { name: /Inventário/ })).getByText("0")).toBeDefined();
+  expect(within(tools.getByRole("link", { name: /Inventário/ })).getByText("0")).toBeDefined();
 
   fireEvent.click(ui.getByRole("link", { name: /Nada pendente/ }));
   await ui.findByRole("heading", { name: "Inventário" });

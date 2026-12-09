@@ -1,6 +1,6 @@
 /** Painel de contas da edição ativa. As mutações usam os mesmos comandos e planos do CLI. */
 import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, TextRenderable, type CliRenderer } from "@opentui/core";
-import { createLinuxAccount, sudoCommand } from "../commands/user.ts";
+import { createLinuxAccount, sudoCommand, userCommand } from "../commands/user.ts";
 import { ensureSudo, type PlanContext } from "../commands/execute.ts";
 import { panel } from "../core/tui/components.ts";
 import type { Theme } from "../core/tui/theme.ts";
@@ -13,7 +13,13 @@ import { tr } from "./i18n.ts";
 type Stage = "list" | "filter" | "mode" | "confirm" | "busy";
 type Access = "none" | "sudo" | "nopasswd";
 
-export function accountPanel(renderer: CliRenderer, theme: Theme, readAccounts = listAccounts, readDetails = readAccountDetails) {
+export function accountPanel(
+  renderer: CliRenderer,
+  theme: Theme,
+  readAccounts = listAccounts,
+  readDetails = readAccountDetails,
+  onAccountsChange?: (accounts: LinuxAccount[]) => void,
+) {
   const box = panel(renderer, theme, { title: tr("accounts.accounts"), width: "40%", active: true });
   box.minWidth = 28;
   const list = new ScrollBoxRenderable(renderer, { flexGrow: 1, minHeight: 0, scrollY: true, scrollX: false });
@@ -66,7 +72,21 @@ export function accountPanel(renderer: CliRenderer, theme: Theme, readAccounts =
     const account = visible[selected];
     if (!account || dialog || stage !== "list") return;
     previousClick = undefined;
-    dialog = accountDetailsDialog(renderer, theme, account, () => { dialog = undefined; }, readDetails);
+    dialog = accountDetailsDialog(
+      renderer,
+      theme,
+      account,
+      () => { dialog = undefined; },
+      readDetails,
+      {
+        onGrantSudo: () => begin("sudo"),
+        onRemoveNopasswd: (name) => {
+          target = name;
+          stage = "confirm";
+          void applyRemoveNopasswd(name);
+        },
+      },
+    );
   }
 
   function showAccounts(previous = visible[selected]?.name) {
@@ -102,11 +122,13 @@ export function accountPanel(renderer: CliRenderer, theme: Theme, readAccounts =
       const users = await readAccounts();
       if (!active || token !== generation) return;
       accounts = users;
+      onAccountsChange?.(accounts);
       showAccounts();
       if (stage === "list") note.content = message || (visible.length ? filter : `○ ${tr("accounts.empty")}`);
     } catch {
       if (active && token === generation) {
         accounts = [];
+        onAccountsChange?.(accounts);
         showAccounts();
         note.fg = theme.error;
         note.content = [message, `✗ ${tr("accounts.readError")}`].filter(Boolean).join("\n");
@@ -186,6 +208,46 @@ export function accountPanel(renderer: CliRenderer, theme: Theme, readAccounts =
         throw new Error(data.results?.find(step => step.status === "fail")?.message ?? (typeof result.text === "function" ? result.text() : result.text));
       }
       message = "✓ " + (account ? tr("accounts.created", { name: account.name }) : tr("accounts.done"));
+    } catch (err) {
+      color = theme.error;
+      message = `✗ ${err instanceof Error ? err.message : String(err)}`;
+    }
+    stage = "list";
+    if (active) { draw(); await reload(message, color); }
+  }
+
+  async function applyRemoveNopasswd(name: string) {
+    if (stage !== "confirm") return;
+    stage = "busy";
+    draw();
+    let message: string;
+    let color = theme.ok;
+    try {
+      if (ensureSudo(false)) {
+        await renderer.suspend();
+        try {
+          const error = ensureSudo(true);
+          if (error) throw new Error(error);
+        } finally { await renderer.resume(); }
+      }
+      const nopasswdCmd = userCommand.subcommands?.find((cmd) => cmd.name === "nopasswd");
+      if (!nopasswdCmd?.run) throw new Error("user nopasswd command unavailable.");
+      const ctx: PlanContext = {
+        args: [name],
+        options: { remove: true },
+        onStep: (done, total) => { if (active) note.content = `… ${tr("accounts.applying")} ${done}/${total}`; },
+        path: ["user", "nopasswd"],
+        json: true,
+        interactive: false,
+        stdout: () => {},
+        stderr: () => {},
+      };
+      const result = await nopasswdCmd.run(ctx);
+      if (result.code) {
+        const data = result.data as { results?: { status: string; message?: string }[] };
+        throw new Error(data.results?.find(step => step.status === "fail")?.message ?? (typeof result.text === "function" ? result.text() : result.text));
+      }
+      message = `✓ ${tr("accounts.done")}`;
     } catch (err) {
       color = theme.error;
       message = `✗ ${err instanceof Error ? err.message : String(err)}`;

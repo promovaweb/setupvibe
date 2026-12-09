@@ -108,6 +108,24 @@ máquina e do Docker, e oferece a interface web, a API e o MCP por HTTP.
   drawer ao clicar no nome da ferramenta no Inventário (`?item=<id>`), a
   TUI na tela do item, o CLI em `show <item>`, a API em
   `GET /api/v1/inventory/:id` e o MCP na tool `item`.
+  A spec 0055 separa o tema de cores do modo de brilho: 21 paletas oficiais em
+  `shared/palettes.ts`, Marinho como padrão, Petróleo preservado e o tema
+  `marca` exibido como SetupVibe, escolhidas em Configurações › Aparência
+  (`/settings/appearance`) e na TUI (`P` e `c`), guardadas em `tui.palette`,
+  lidas e gravadas pela API e com contraste WCAG 2.2 AA verificado nos 42
+  pares de tema e modo.
+  A spec 0056 refaz a barra lateral e a tipografia da web, com o item ativo em
+  cápsula, Space Grotesk nos títulos e Inter no texto sobre uma escala que tem
+  17 px no texto base. A spec 0057 organiza o Painel em seções de até três
+  colunas, com um card por assunto e os estados de carregando, vazio, erro e
+  completo.
+  A spec 0058 transforma os pacotes em kits, com grade uniforme e página
+  `/inventory/kit-<id>`.
+  A spec 0059 passa a coletar as métricas minuto a minuto, com 7 dias de
+  retenção, projeção de 48 h com faixa de incerteza e data estimada de disco
+  cheio, nas rotas `stats/history`, `stats/forecast` e `stats/items` e nas
+  sete visões da página Máquina. A spec 0060 entrega o módulo Usuários com
+  painel, grade, página da conta e página de criação com perguntas frequentes.
 
 ## Regra de paridade entre TUI e web
 
@@ -161,7 +179,9 @@ e sai do próprio binário por `setupvibe <edição> --skill cli` e
 
 Binário único compilado com Bun, em TypeScript, com OpenTUI na TUI e o SDK
 oficial do MCP. O estado fica em `~/.setupvibe/`, em arquivos JSON; o modo
-serviço acrescenta um banco SQLite na mesma pasta. Detalhes verificáveis
+serviço acrescenta um banco SQLite na mesma pasta, com as métricas a cada
+minuto e 7 dias de retenção, em torno de 1,5 MB por dia sem Docker e 5 MB por
+dia com 10 contêineres ativos. Detalhes verificáveis
 ficam em `.specsfy/STACK.md`, `.specsfy/DATABASE.md` e em [V2.md](V2.md). A
 referência de cada command, option, tool e tela está nos manuais por edição
 (`docs/README.md`), com cobertura medida por `bun run docs:coverage`.

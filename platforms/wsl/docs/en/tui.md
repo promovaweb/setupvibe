@@ -30,7 +30,33 @@ With no registered distribution, the WSL card shows `○ No distribution. Open t
 
 **Footer.** The bottom bar shows the module keys and, after a `│`, the global ones. When the width does not fit them all, `?` and `q` always stay. Each key in the bar is also a button.
 
-**Icons, language and mouse.** Icons use the Nerd Font; on a terminal without it, use `{{bin}} config set tui.icons false` or `SETUPVIBE_ICONS=0`. The `L` key switches the language and writes `tui.language`; `SETUPVIBE_LANG` pins the language. With `tui.mouse` on, a click on a card opens the module and the wheel scrolls lists.
+**Icons, language, themes and mouse.** Icons use the Nerd Font; on a terminal without it, use `{{bin}} config set tui.icons false` or `SETUPVIBE_ICONS=0`. The `L` key switches the language and writes `tui.language`; `SETUPVIBE_LANG` pins the language. `T` switches the brightness mode (`night` default, `day` or `terminal` in ANSI) and writes `tui.theme`; `P` opens the selector for the 21 truecolor themes and writes `tui.palette`, independently. With `tui.mouse` on, a click on a card opens the module and the wheel scrolls lists.
+
+The 21 themes, in selector order:
+
+| Id | Name | Idea |
+| --- | --- | --- |
+| `marinho` | Navy | Default. Deep navy, slate and lime. |
+| `petroleo` | Petrol | The previous theme, kept for existing users. |
+| `marca` | SetupVibe | The official colors from the brand/ folder. |
+| `monocromo` | Monochrome | High contrast, without an accent hue. |
+| `ambar` | Amber | Warm amber phosphor monitor. |
+| `fosforo` | Phosphor | Classic green phosphor terminal. |
+| `floresta` | Forest | Deep forest green with sand. |
+| `oceano` | Ocean | Deep ocean teal with coral. |
+| `ameixa` | Plum | Dark plum with rose. |
+| `vinho` | Wine | Burgundy with gold. |
+| `cobre` | Copper | Warm charcoal with copper. |
+| `promovaweb` | Promovaweb | Official Promovaweb brand colors, deep petrol and turquoise. |
+| `tokyonight` | Tokyo Night | The classic SetupVibe TUI palette, in night and Tokyo Day modes. |
+| `indigo` | Indigo | Deep slate with electric indigo. |
+| `ametista` | Amethyst | Dark stone with mineral violet. |
+| `carmim` | Crimson | Dark obsidian with crimson red. |
+| `brasa` | Ember | Forge charcoal with vivid orange. |
+| `farol` | Beacon | Dark basalt with signal yellow. |
+| `fucsia` | Fuchsia | Cool night with vivid magenta. |
+| `jade` | Jade | Green slate with mineral jade. |
+| `linho` | Linen | Warm cream paper with olive and a light sidebar, crafted for light mode. |
 
 ## Global keys
 
@@ -43,7 +69,8 @@ With no registered distribution, the WSL card shows `○ No distribution. Open t
 | `esc` | back to the Home; does nothing on the Home |
 | `E` | opens the edition menu |
 | `L` | switches the language (PT · EN) |
-| `T` | switches between the `night`, `day` and `terminal` palettes |
+| `T` | switches the brightness mode (`night`, `day` and `terminal`) without changing `tui.palette` |
+| `P` | opens the selector for the 21 truecolor themes and saves to `tui.palette` (independent from `T`) |
 | `?` | shows or hides the key help |
 | `q` | quits |
 
@@ -61,6 +88,8 @@ With the help open, only `?`, `esc` and `q` act. While a WSL action runs, only t
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | switch the view (This machine, Machines and Diagnosis), choose the machine, run `netcheck` and reload the state |
 | Tailscale | `n` | runs the network test (`netcheck`) |
 | Tailscale | `u` | reloads the local client state |
+| Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
+| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) |
 | Machine | `u` | reloads the system reading |
 | About | none | read-only module |
 | WSL | `Tab` | switches focus between the distributions and the actions |

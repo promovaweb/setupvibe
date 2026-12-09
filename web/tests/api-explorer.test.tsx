@@ -109,11 +109,15 @@ test("AC-006 o tema do Swagger UI usa só tokens Petróleo, esconde a barra e pa
   for (const token of ["var(--font-body)", "var(--font-mono)", "var(--radius-md)", "var(--color-paper)", "var(--color-ink)"]) expect(rules).toContain(token);
   expect(rules).toMatch(/\.topbar[^{]*\{[^}]*display:\s*none/);
   expect(rules).toMatch(/\.sv-swagger\s+\.swagger-ui/);
-  const dark = tokens(APP_CSS.slice(APP_CSS.indexOf("@theme"), APP_CSS.indexOf(':root[data-theme="light"]')));
-  const light = { ...dark, ...tokens(APP_CSS.slice(APP_CSS.indexOf(':root[data-theme="light"]'))) };
+  const themeStart = APP_CSS.indexOf("@theme {");
+  const lightStart = APP_CSS.indexOf(':root[data-theme="light"] {');
+  const dark = tokens(APP_CSS.slice(themeStart, APP_CSS.indexOf("}", themeStart)));
+  const light = { ...dark, ...tokens(APP_CSS.slice(lightStart, APP_CSS.indexOf("}", lightStart))) };
   expect(SWAGGER_CONTRAST_PAIRS.length).toBeGreaterThanOrEqual(6);
+  expect(SWAGGER_CONTRAST_PAIRS).toContainEqual(["accent-ink", "accent-fill"]);
   for (const [ink, ground] of SWAGGER_CONTRAST_PAIRS) {
     expect(rules, `${ink} on ${ground} is used`).toContain(`var(--color-${ink})`);
+    expect(rules, `${ink} on ${ground} is used`).toContain(`var(--color-${ground})`);
     for (const [name, table] of [["dark", dark], ["light", light]] as const) {
       expect(contrast(table[ink]!, table[ground]!), `${name}: ${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }

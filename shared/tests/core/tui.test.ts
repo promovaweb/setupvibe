@@ -41,8 +41,8 @@ describe("tui", () => {
     setup.mockInput.pressEnter();
     await setup.renderOnce();
     frame = setup.captureCharFrame();
-    // Spec 0051: the Inventory opens on the bundles where the edition has them; v shows the categories.
-    if (frame.includes("Bundles")) {
+    // Spec 0051 / Spec 0058: the Inventory opens on Kits (renamed from Bundles in SPEC-0058) where the edition has them; v shows the categories.
+    if (frame.includes("Kits")) {
       setup.mockInput.pressKey("v");
       await setup.renderOnce();
       frame = setup.captureCharFrame();

@@ -27,20 +27,22 @@
  * reads service.lock); without one they come from the settings and a dim
  * line says so.
  */
-import { BoxRenderable, TextRenderable, bold, fg, t, type KeyEvent, type StyledText } from "@opentui/core";
+import { BoxRenderable, StyledText, TextRenderable, bold, fg, t, type KeyEvent } from "@opentui/core";
 import { existsSync } from "node:fs";
 import { currentEditionId } from "../core/app/edition.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { panel } from "../core/tui/components.ts";
 import type { Screen } from "../core/tui/screen.ts";
+import { paletteName } from "../palettes.ts";
 import { serviceCommand } from "../commands/service.ts";
 import { getCredential, getPermissions, hasAuthTables } from "../service/auth/store.ts";
 import { PIN_PATTERN } from "../service/auth/pins.ts";
 import { openServiceDb, serviceDbPath } from "../service/db.ts";
 import { serviceRestartNotice, type RestartNotice } from "../service/installed.ts";
-import { tr, type TextKey } from "./i18n.ts";
+import { tr, tuiLanguage, type TextKey } from "./i18n.ts";
 import { fit } from "./model.ts";
 import { icon } from "./icons.ts";
+import { paletteSwatch } from "./style.ts";
 
 /** Runs `setupvibe <edition> <args>` and answers the `data` of its JSON output. */
 export type ServiceRunner = (args: string[], stdin?: string) => Promise<unknown>;
@@ -269,6 +271,7 @@ export const serviceScreen: Screen = (() => {
         ...(available("api-key") ? [{ key: "k", action: tr("key.svcKey"), press: "k" }] : []),
         ...(available("mcp-url") ? [{ key: "m", action: tr("key.svcMcp"), press: "m" }] : []),
         { key: "p", action: tr("key.svcPin"), press: "p" },
+        { key: "c", action: tr("key.svcPalette"), press: "c" },
         { key: "u", action: tr("key.refresh"), press: "u" },
       ];
     },
@@ -304,13 +307,20 @@ export const serviceScreen: Screen = (() => {
       const masked = (value: string, active: boolean) => `${"•".repeat(Math.min([...value].length, 48))}${active ? "▏" : ""}`;
       const commandLine = (action: Action) => `${manifest.bin} ${currentEditionId()} ${ACTIONS[action].args.join(" ")}`;
 
+      const paletteLine = () => {
+        const lead = t`${k("svc.palette")}`;
+        const swatch = paletteSwatch(theme.palette, theme.name);
+        const tail = t`  ${strong(paletteName(theme.palette, tuiLanguage()))}`;
+        return new StyledText([...lead.chunks, ...swatch, ...tail.chunks]);
+      };
+
       refresh = () => {
         if (failure && !status) {
           stateBody([t`${fg(theme.error)(`✗ ${tr("svc.failed")}`)}`, t`${dim(failure)}`]);
-          accessBody([]);
+          accessBody([paletteLine()]);
         } else if (!status) {
           stateBody([t`${dim(tr("svc.loading"))}`]);
-          accessBody([]);
+          accessBody([paletteLine()]);
         } else {
           const s = status;
           const up = Boolean(s.running) || Boolean(s.unit?.active);
@@ -342,6 +352,7 @@ export const serviceScreen: Screen = (() => {
             t`${dim(fit("Docker", 15))}${onOff(s.dockerEnabled ?? access.dockerEnabled)}`,
             t`${k("svc.apiKey")}${prefix === undefined ? dim("-") : prefix ? strong(`${prefix}…`) : dim(tr("svc.none"))}`,
             t`${k("svc.mcpUrl")}${mcp === undefined ? dim("-") : mcp.enabled ? strong(`${mcp.prefix ?? ""}…`) : dim(tr("svc.none"))}`,
+            paletteLine(),
           ]);
         }
 
@@ -394,7 +405,7 @@ export const serviceScreen: Screen = (() => {
       mode = { kind: "view" };
       first = second = "";
     },
-    onKey: (name) => {
+    onKey: (name, ctx) => {
       switch (mode.kind) {
         // The key event listener reads the text; here the keys only stop being global shortcuts.
         case "typing":
@@ -412,6 +423,7 @@ export const serviceScreen: Screen = (() => {
           if (name === "k" && available("api-key")) start("key");
           else if (name === "m" && available("mcp-url")) start("mcp");
           else if (name === "p") start("password");
+          else if (name === "c") ctx.openPalettePicker?.();
           else if (name === "u") load();
           else return false;
           return true;

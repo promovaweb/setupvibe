@@ -105,16 +105,29 @@ detalha os requisitos de cada sistema.
 
 A lista completa por sistema sai de `setupvibe <edição> list`, como `setupvibe linux list`.
 
-## Pacotes e ficha do item
+## Kits e ficha do item
 
-Os pacotes juntam os itens de um assunto, como `laravel`, `python` ou
-`docker`, e instalam só o que falta. `show <item>` mostra a ficha de uma
-ferramenta: o que ela faz, versões, onde está o binário, links e dependências.
+Os kits juntam os itens de um assunto, como `laravel`, `python` ou `docker`, e
+instalam só o que falta. No Inventário da web e da TUI, cada kit tem cartão
+próprio e uma página em `/inventory/kit-<id>` com a tabela das ferramentas.
+`show <item>` mostra a ficha de uma ferramenta: o que ela faz, versões, onde
+está o binário, links e dependências.
 
 ```bash
 setupvibe linux bundle list
 setupvibe linux bundle install laravel --dry-run
 setupvibe linux show docker
+```
+
+## Temas de cor
+
+Vinte e um temas de cor valem para a TUI e para a web, com Marinho como padrão.
+Na web, a escolha fica em Configurações › Aparência; na TUI, `P` abre o seletor
+em qualquer tela. Ela fica em `tui.palette` no `~/.setupvibe/settings.json` e
+vale para a máquina inteira:
+
+```bash
+setupvibe linux config set tui.palette oceano
 ```
 
 ## Tailscale
@@ -144,8 +157,11 @@ terminal e escolhe um PIN de 6 dígitos. A web tem os mesmos módulos e as mesma
 teclas da TUI. O serviço não tem TLS próprio: abra-o pelo Painel do Tailscale ou atrás
 de um proxy com HTTPS.
 
-A web abre no tema escuro, com submenus na barra lateral e abas nas telas.
-A tela **API** (`/api-docs`) traz o Swagger UI com todas as rotas, e
+A web abre no tema Marinho escuro, com submenus na barra lateral e abas nas
+telas. O Painel organiza a máquina em seis seções, de uma a três colunas, e a
+página Máquina traz sete visões com histórico minuto a minuto e projeção de
+48 h. O módulo Usuários tem painel, grade e páginas de conta e de criação. A
+tela **API** (`/api-docs`) traz o Swagger UI com todas as rotas, e
 `setupvibe <edição> service openapi` imprime o mesmo documento OpenAPI.
 
 ![Painel da interface web com CPU, memória, disco e rede ao vivo, o próximo passo e os módulos em blocos com ícones](docs/images/web/dashboard.png)
@@ -162,6 +178,7 @@ HTTP.
 - Edition guides: [Remote](docs/en/guides/remote.md), [macOS](docs/en/guides/macos.md), [Windows](docs/en/guides/windows.md), [WSL](docs/en/guides/wsl.md), [Omarchy](docs/en/guides/omarchy.md), [Linux](docs/en/guides/linux.md), [Server](docs/en/guides/server.md)
 
 - [Guia do usuário](docs/user/README.md) e [edições do guia em PDF e EPUB](ebook/)
+- [Tutoriais](docs/tutoriais/README.md) e [tutorials](docs/en/tutorials/README.md): conhecer o sistema, instalar, atualizar e iniciar
 - [Serviço, interface web, API e MCP por HTTP](docs/user/12-servico-web-api-e-mcp.md)
 - [Shell, presets do Starship e plugins](docs/user/05-shell-e-terminal.md)
 - Referência por edição: [Remote](remote/docs/README.md), [macOS](platforms/macos/docs/README.md), [Windows](platforms/windows/docs/README.md), [WSL](platforms/wsl/docs/README.md), [Omarchy](omarchy/docs/README.md), [Linux](linux/docs/README.md) e [Server](server/docs/README.md)

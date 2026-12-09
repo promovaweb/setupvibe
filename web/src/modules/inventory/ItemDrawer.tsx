@@ -33,6 +33,7 @@ import { api, ApiError } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { InventoryItem, ItemInfo } from "../../lib/types.ts";
 import { categoryIcon } from "./categoryIcon.tsx";
+import { kitHref } from "./bundles.ts";
 import { ItemPlan } from "./ItemPlan.tsx";
 import { MethodNote } from "./MethodNote.tsx";
 import { toneOf, VERBS, type Verb } from "./model.ts";
@@ -220,7 +221,7 @@ export function ItemDrawer({ id, name, onClose, onOpen, onAction }: ItemDrawerPr
                   item.bundles.length ? (
                     <span className="flex flex-wrap gap-x-3 gap-y-1">
                       {item.bundles.map((bundle) => (
-                        <Link key={bundle.id} href={`/inventory?bundle=${encodeURIComponent(bundle.id)}`} className="text-accent">
+                        <Link key={bundle.id} href={kitHref(bundle.id)} className="text-accent">
                           {bundle.name[language]}
                         </Link>
                       ))}

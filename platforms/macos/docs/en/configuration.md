@@ -6,7 +6,7 @@ Everything `{{bin}}` persists lives in `~/.setupvibe/`, in the macOS session acc
 
 | Path | What it holds | Who writes it |
 | --- | --- | --- |
-| `settings.json` | plain-text preferences, with keys in dot notation | `config set`, `config unset` and the TUI when you switch language or theme |
+| `settings.json` | plain-text preferences, with keys in dot notation | `config set`, `config unset` and the TUI when you switch language, mode or color theme |
 | `credentials.json` | AES-256-GCM envelope with the secrets | `credentials set`, `remove`, `clear` and `rotate-key` |
 | `master.key` | 32 bytes in hexadecimal, created on the first vault write | `credentials set` and `credentials rotate-key` |
 | `edition.json` | edition saved for the account | `setupvibe edition set macos` and the TUI edition menu |
@@ -52,7 +52,8 @@ A key outside the schema is accepted as text.
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI language; `L` and the `PT · EN` selector write here |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons; `false` switches to common symbols |
 | `tui.mouse` | boolean | `true` | `true`, `false` | mouse clicks and wheel in the TUI |
-| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI palette; `T` writes here |
+| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI brightness mode, independent from `tui.palette`; `T` writes here |
+| `tui.palette` | enum | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | machine truecolor theme in the TUI, independent from `tui.theme`; `marinho` is the default and `petroleo` preserves the previous theme |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | writes `cco`, `cxo`, `oco`, `cx` and `oc`, which open the agents without confirmation; run `{{bin}} shell apply` afterwards |
 | `service.host` | string | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. Used only by the Remote, Omarchy, Linux and Server editions. |
 | `service.port` | number | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). Used only by the Remote, Omarchy, Linux and Server editions. |
@@ -66,6 +67,7 @@ For booleans, `config set` accepts `true`/`false`, `yes`/`no`, `1`/`0` and `on`/
 ```bash
 {{bin}} config set output.format json        # scripts that already read JSON
 {{bin}} config set tui.theme day             # terminal with a light background
+{{bin}} config set tui.palette petroleo      # picks one of the 21 machine color themes
 {{bin}} config set tui.mouse false           # keyboard only
 {{bin}} config set shell.agentAliases false  # no aliases that skip confirmation
 {{bin}} config set output.colors off         # output without ANSI in a pipe

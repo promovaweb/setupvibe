@@ -46,7 +46,8 @@ A TUI abre no Início, no módulo de `tui.initialTab` ou no de `--tab`: `overvie
 | `1` a `7` | abre o módulo de mesmo número, de qualquer lugar |
 | `esc`, `Backspace` | volta ao Início; no Início, `esc` sai |
 | `L` | troca o idioma (PT · EN) |
-| `T` | troca entre as paletas `night`, `day` e `terminal` |
+| `T` | alterna o modo de brilho (`night`, `day` e `terminal`) sem alterar `tui.palette` |
+| `P` | abre o seletor dos 21 temas de cor em truecolor e grava em `tui.palette` (independente de `T`) |
 | `E` | abre o menu de edições: `↑` `↓` escolhem, `Enter` salva e `esc` fecha |
 | `M` | abre a tela Migração enquanto a migração do SetupVibe 1 é possível; fora disso, não faz nada |
 | `?` | mostra ou esconde a ajuda de teclas |
@@ -88,6 +89,8 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | troca a visão (Esta máquina, Máquinas e Diagnóstico), escolhe a máquina, roda o `netcheck` e relê o estado |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
+| Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
 | Máquina | `u` | recarrega a leitura do sistema |
 | Sobre | nenhuma | módulo de leitura |
 
@@ -103,17 +106,16 @@ No Inventário, a primeira tecla `i` ou `r` monta o plano com `--dry-run` e most
 
 ## Dentro de cada módulo
 
-**Pacotes.** O Inventário abre na visão Pacotes (spec 0051): um cartão por
-pacote de instalação, como Base, Laravel, IA ou Docker e DevOps, com ícone e
-nome na borda, a descrição, as ferramentas do pacote pelo id (com "mais N"
-quando não cabem) e o estado com símbolo, cor e palavra (Completo, Não
-instalado, Requer atenção). Desde a spec 0053 o cartão fica sem medidor, sem a
-contagem `instalados/total` e sem a palavra Parcial, e o cabeçalho da visão
-mostra números (pacotes, completos, que requerem atenção e não instalados) no
-lugar da barra. `Enter` abre o pacote com os itens na ordem e o estado de
-cada um; `espaço` tira um item antes de instalar. `i` (instalar) e `U`
+**Kits.** O Inventário abre na visão Kits (spec 0051, atualizada na spec
+0058): um cartão por kit de instalação, como Base, Laravel, IA ou Docker e
+DevOps, com ícone distinto e nome na borda, a descrição curta, as ferramentas do kit pelo id (com "mais N" quando não cabem) e o estado resumido com
+símbolo, cor, palavra e contagem `instalados/total`, sem medidor. O cabeçalho
+da visão mostra números (kits, completos, que requerem atenção e não
+instalados) no lugar da barra. `Enter` abre a tela do kit com a tabela das
+ferramentas (nome, versão instalada, estado com símbolo e palavra e método de
+instalação); `espaço` tira um item antes de instalar. `i` (instalar) e `U`
 (atualizar) mostram o plano (dry run), pedem a mesma tecla para confirmar,
-acompanham o progresso pelo log e terminam no resultado; instalar um pacote
+acompanham o progresso pelo log e terminam no resultado; instalar um kit
 instala só os itens ainda não instalados. `v` troca para as categorias e
 ferramentas descritas abaixo.
 
@@ -196,7 +198,33 @@ A execução é o command registrado, em outro processo. A linha de estado mostr
 
 ## Tema
 
-As paletas são `night` (padrão), `day` e `terminal`, que usa as cores ANSI do terminal. `T` ou o botão do cabeçalho trocam e gravam `tui.theme`.
+A TUI separa **modo de brilho** (`tui.theme`: `night` padrão, `day` ou `terminal`, que usa as cores ANSI do terminal) de **tema de cores** (`tui.palette`, padrão `marinho`). `T` ou o botão do cabeçalho alternam o modo e gravam em `tui.theme`; `P` abre o seletor dos 21 temas em truecolor e grava em `tui.palette`. No modo `terminal`, a escolha continua sendo salva e `T` alterna para escuro ou claro truecolor.
+
+Os 21 temas, na ordem do seletor:
+
+| Id | Nome | Ideia |
+| --- | --- | --- |
+| `marinho` | Marinho | Padrão. Marinho profundo, chumbo e limão. |
+| `petroleo` | Petróleo | O tema atual, mantido para quem já usa. |
+| `marca` | SetupVibe | As cores oficiais da pasta brand/. |
+| `monocromo` | Monocromo | Alto contraste, sem cor de destaque. |
+| `ambar` | Âmbar | Monitor de fósforo âmbar, quente. |
+| `fosforo` | Fósforo | Terminal clássico de fósforo verde. |
+| `floresta` | Floresta | Verde-mata com areia. |
+| `oceano` | Oceano | Azul-petróleo profundo com coral. |
+| `ameixa` | Ameixa | Ameixa escura com rosa. |
+| `vinho` | Vinho | Bordô com dourado. |
+| `cobre` | Cobre | Carvão quente com cobre. |
+| `promovaweb` | Promovaweb | Cores oficiais da marca Promovaweb, petróleo profundo e turquesa. |
+| `tokyonight` | Tokyo Night | A paleta clássica da TUI do SetupVibe, em modo escuro e Tokyo Day. |
+| `indigo` | Índigo | Ardósia anil com índigo elétrico. |
+| `ametista` | Ametista | Pedra escura com violeta mineral. |
+| `carmim` | Carmim | Obsidiana escura com vermelho carmim. |
+| `brasa` | Brasa | Carvão de forja com laranja vivo. |
+| `farol` | Farol | Basalto escuro com amarelo sinalização. |
+| `fucsia` | Fúcsia | Noite fria com magenta vibrante. |
+| `jade` | Jade | Ardósia verde com pedra jade. |
+| `linho` | Linho | Papel creme quente com oliva e barra lateral clara, feito para o claro. |
 
 ## Limites
 

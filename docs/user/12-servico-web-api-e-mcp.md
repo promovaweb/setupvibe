@@ -284,17 +284,47 @@ A barra lateral mostra a edição sob a marca, reúne os módulos em grupos e
 numera cada um de `1` a `9` e `0`. Ao lado do nome aparece o número de
 pendências do módulo. O rodapé da barra traz a versão e o estado da
 atualização. `Esc` volta ao Painel. No topo ficam o nome da máquina, o estado
-da conexão (**Ao vivo**), o idioma (PT ou EN), o tema (escuro, claro ou do
-sistema) e o menu da conta, com a saída.
+da conexão (**Ao vivo**), o idioma (PT ou EN), o modo de brilho (escuro, claro
+ou do sistema) e o menu da conta, com a saída.
 
-A web abre no tema escuro: um preto esverdeado com um acento menta, no estilo
-de um terminal. A escolha que você fizer no topo fica guardada no navegador.
-Com **sistema**, a web segue o modo claro ou escuro do seu computador e troca
-junto quando ele muda. O texto usa a fonte Inter e os números, IDs, versões,
-teclas e comandos usam a JetBrains Mono. As duas vêm do Google Fonts, sob a
-licença SIL Open Font License 1.1, e o próprio serviço as entrega: a página
-não busca nada fora da sua máquina. A tela **Sobre** lista as duas nos
-créditos.
+A web abre no tema **Marinho** escuro por padrão (marinho profundo com destaque
+limão e sucesso em verde-água) e preserva **Petróleo** junto dos outros 19
+temas: 21 temas de cor ao todo. Você escolhe o tema de cores da máquina em
+**Configurações › Aparência** (`/settings/appearance`); a escolha fica salva
+em `tui.palette` no `settings.json` e vale tanto para a web quanto para a TUI.
+O modo de brilho no topo (**Escuro**, **Claro** ou **Do sistema**) é
+independente do tema de cores e fica guardado no navegador: com **sistema**, a
+web segue o modo claro ou escuro do seu computador e troca junto quando ele
+muda. O texto usa a fonte Inter e os números, IDs, versões, teclas e comandos
+usam a JetBrains Mono. As duas vêm do Google Fonts, sob a licença SIL Open Font
+License 1.1, e o próprio serviço as entrega: a página não busca nada fora da
+sua máquina. A tela **Sobre** lista as duas nos créditos.
+
+Os 21 temas, na ordem do seletor:
+
+| Id | Nome | Ideia |
+| --- | --- | --- |
+| `marinho` | Marinho | Padrão. Marinho profundo, chumbo e limão. |
+| `petroleo` | Petróleo | O tema atual, mantido para quem já usa. |
+| `marca` | SetupVibe | As cores oficiais da pasta brand/. |
+| `monocromo` | Monocromo | Alto contraste, sem cor de destaque. |
+| `ambar` | Âmbar | Monitor de fósforo âmbar, quente. |
+| `fosforo` | Fósforo | Terminal clássico de fósforo verde. |
+| `floresta` | Floresta | Verde-mata com areia. |
+| `oceano` | Oceano | Azul-petróleo profundo com coral. |
+| `ameixa` | Ameixa | Ameixa escura com rosa. |
+| `vinho` | Vinho | Bordô com dourado. |
+| `cobre` | Cobre | Carvão quente com cobre. |
+| `promovaweb` | Promovaweb | Cores oficiais da marca Promovaweb, petróleo profundo e turquesa. |
+| `tokyonight` | Tokyo Night | A paleta clássica da TUI do SetupVibe, em modo escuro e Tokyo Day. |
+| `indigo` | Índigo | Ardósia anil com índigo elétrico. |
+| `ametista` | Ametista | Pedra escura com violeta mineral. |
+| `carmim` | Carmim | Obsidiana escura com vermelho carmim. |
+| `brasa` | Brasa | Carvão de forja com laranja vivo. |
+| `farol` | Farol | Basalto escuro com amarelo sinalização. |
+| `fucsia` | Fúcsia | Noite fria com magenta vibrante. |
+| `jade` | Jade | Ardósia verde com pedra jade. |
+| `linho` | Linho | Papel creme quente com oliva e barra lateral clara, feito para o claro. |
 
 O conteúdo ocupa toda a largura da janela. Cada tela mostra um assunto por
 vez: no máximo uma faixa de resumo no topo e o conteúdo principal abaixo.
@@ -311,7 +341,7 @@ compartilhar:
 | Máquina | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
 | Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Redes (`/docker/networks`), Volumes (`/docker/volumes`) e Imagens (`/docker/images`) |
 | Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
-| Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`) e Edição (`/settings/edition`) |
+| Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`), Edição (`/settings/edition`) e Aparência (`/settings/appearance`) |
 
 O submenu abre sozinho no módulo em que você está, e o módulo continua com o
 número de pendências e a tecla da TUI. `[` e `]` passam para a visão
@@ -319,7 +349,7 @@ anterior ou para a seguinte. Com a barra recolhida e no celular, as visões
 aparecem como abas logo abaixo do título da tela.
 
 Nas outras telas, os assuntos ficam em abas na própria página: Painel (Visão
-geral e Histórico), Usuários (Conferência e Contas), Doctor (A corrigir e Em
+geral e Histórico), Usuários (Contas e Conferência), Doctor (A corrigir e Em
 ordem), QEMU (Máquinas virtuais e Host) e o filtro de status do Inventário.
 A aba escolhida fica no endereço (`?tab=`). As setas, `Home` e `End` andam
 entre as abas, e `[` e `]` também.
@@ -367,8 +397,9 @@ ID e a criação de um contêiner do Docker.
 
 Um link salvo antes desta organização continua valendo e a web o leva ao
 endereço novo: `/docker?tab=images` redireciona para `/docker/images`,
-`/settings#segredos` vai para `/settings/secrets` e `/settings#edicao` vai
-para `/settings/edition`.
+`/settings#segredos` vai para `/settings/secrets`, `/settings#edicao` vai
+para `/settings/edition` e `/settings#aparencia` vai para
+`/settings/appearance`.
 
 Ao trocar de módulo, a barra lateral e o topo ficam parados e só o conteúdo
 muda. Números, anéis e gráficos acompanham cada leitura. Com a opção de
@@ -389,14 +420,14 @@ resolve.
 | --- | --- | --- | --- | --- |
 | Painel | `/` | `Esc` | Início | vê CPU, memória, disco e rede ao vivo, o próximo passo e um bloco por módulo; a aba Histórico traz 6 horas ou 7 dias |
 | Inventário | `/inventory` | `1` | Inventário | consulta os itens por categoria e status, instala, remove ou atualiza um item ou um lote |
-| Usuários | `/users` | `2` | Usuários | confere o usuário de trabalho, abre a ficha de uma conta e cria um usuário |
+| Usuários | `/users` | `2` | Usuários | vê o Dashboard dos Usuários e a grade de cartões, abre a página do usuário (`/users/<login>`) com ações de sudo e cria contas em `/users/new` com formulário e FAQ |
 | Doctor | `/doctor` | `3` | Doctor | lê problemas e avisos com o comando que resolve e aplica as correções seguras |
 | Logs | `/logs` | `4` | Logs | relê as execuções do SetupVibe e os eventos de cada uma |
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Máquina | `/machine` | `6` | Máquina | acompanha sistema, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
 | Docker | `/docker` | `8` | Docker | lista contêineres, serviços, redes, volumes e imagens; aparece desabilitado com o acesso ao Docker desligado |
-| Configurações | `/settings` | `9` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP e escolhe a edição padrão |
+| Configurações | `/settings` | `9` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
 | Migração | `/migrate` | `M` | Migração | aparece só enquanto há um SetupVibe 1 a migrar; mostra o que foi encontrado e roda o `migrate` |
 
@@ -406,16 +437,22 @@ entra na lista e os números seguintes mudam. Sem sessão, a web abre em
 
 ### Inventário e a ficha de um item
 
-O Inventário abre na aba **Pacotes** (`/inventory`), com os pacotes de
-instalação em blocos: cada um mostra o ícone, o nome, a descrição, as
-ferramentas que o compõem e o botão **Instalar** (ou **Atualizar**). O selo
-aparece quando o pacote está completo, não instalado ou requer atenção. O
-bloco não mede o progresso: o tamanho dele acompanha quantas ferramentas o
-pacote tem. Clicar num pacote abre o detalhe, com o estado de cada item e a
-contagem de instalados, no qual você tira um item com a chave dele e instala o
-resto pelo diálogo de operação, o mesmo de `bundle install`. Instalar um
-pacote instala só os itens ainda não instalados. O [capítulo 3](03-itens-e-versoes.md#pacotes-de-instalação)
-mostra os pacotes pelo terminal.
+O Inventário abre na aba **Kits** (`/inventory`), com os kits de
+instalação em uma grade uniforme de até três colunas: cada cartão mostra o
+ícone distinto do kit, o nome, a descrição curta, até cinco tags com os
+nomes das ferramentas (e `+N` quando houver mais), o estado resumido com a
+contagem de instaladas, o botão **Detalhes** e a ação principal (**Instalar**
+ou **Atualizar**). Clicar em **Detalhes** abre a página própria do kit em
+`/inventory/kit-<id>` (por exemplo `/inventory/kit-python` ou
+`/inventory/kit-laravel`), com botão **Voltar** para a grade, cabeçalho com o
+estado e a ação do kit, filtro por estado e a tabela completa das
+ferramentas com nome, descrição curta, versão instalada, estado com símbolo e
+palavra, método de instalação, link para o item em `/inventory/<id>` e chave
+para deixar itens de fora antes de executar pelo diálogo de operação, o mesmo
+de `bundle install`. Links antigos `/inventory?bundle=<id>` redirecionam para
+`/inventory/kit-<id>`. Instalar um kit instala só os itens ainda não
+instalados. O [capítulo 3](03-itens-e-versoes.md#pacotes-de-instalação)
+mostra os kits pelo terminal.
 
 As outras abas mostram a lista de ferramentas. **Todos** fica em
 `/inventory?status=all`, e as abas de situação usam o mesmo parâmetro. Os
@@ -482,11 +519,21 @@ completo está no [capítulo 10](10-vindo-do-setupvibe-1.md#pela-tela-migração
 
 ### Configurações
 
-**Configurações** reúne o que a TUI mostra no módulo Serviço, em três visões
-do submenu: **Acesso** (PIN e acessos da API e do Docker), **Segredos** (chave
-da API e URL do MCP) e **Edição** (a edição padrão do CLI e da TUI).
+**Configurações** reúne o que a TUI mostra no módulo Serviço, em quatro visões
+do submenu: **Acesso** (`/settings`, PIN e acessos da API e do Docker),
+**Segredos** (`/settings/secrets`, chave da API e URL do MCP), **Edição**
+(`/settings/edition`, a edição padrão do CLI e da TUI) e **Aparência**
+(`/settings/appearance`, escolha entre os 21 temas de cor da máquina).
 
 ![Configurações da web na visão Acesso, com a troca de PIN e os acessos da API e do Docker, e o submenu aberto na barra lateral](../images/web/configuracoes.png)
+
+Na visão **Aparência**, você alterna imediatamente entre os 21 temas, com
+**Marinho** como padrão e a lista completa na tabela do capítulo
+[Interface](04-a-tui.md#os-21-temas). A escolha grava o
+campo `palette` por `PATCH /api/v1/settings` em `tui.palette` no
+`settings.json`, sincroniza com a TUI (tecla `c` no módulo Serviço ou `P` de
+qualquer tela) e mantém intacto o modo escuro, claro ou do sistema escolhido no
+topo.
 
 A chave e a URL aparecem por inteiro só na hora em que você as gera. Depois,
 a tela mostra só o prefixo, a criação e o último uso.
@@ -592,15 +639,15 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `POST /api/v1/auth/login` | livre | abre a sessão com `{ "pin": "<pin>" }` e devolve `expiresAt` |
 | `POST /api/v1/auth/logout` | sessão | encerra a sessão e apaga o cookie (204) |
 | `GET /api/v1/auth/session` | livre | `authenticated`, `setupRequired`, `apiEnabled` e `dockerEnabled`, sem mudar nada |
-| `GET /api/v1/settings` | sessão | permissões, acesso ao socket do Docker, metadados da chave e da URL do MCP, sem segredo |
-| `PATCH /api/v1/settings` | sessão | liga ou desliga `apiEnabled` e `dockerEnabled` |
+| `GET /api/v1/settings` | sessão | permissões, tema de cores ativo (`palette`), acesso ao socket do Docker, metadados da chave e da URL do MCP, sem segredo |
+| `PATCH /api/v1/settings` | sessão | liga ou desliga `apiEnabled` e `dockerEnabled` e grava o tema de cores `palette` em `tui.palette` (com auditoria `settings_changed`) |
 | `POST /api/v1/settings/pin` | sessão | troca o PIN com `currentPin` e `newPin` e encerra as outras sessões |
 | `POST /api/v1/settings/api-key` | sessão | gera a chave e a devolve só nesta resposta (201) |
 | `DELETE /api/v1/settings/api-key` | sessão | revoga a chave (204) |
 | `GET /api/v1/settings/mcp-url` | sessão | estado da URL do MCP, sem o hash |
 | `POST /api/v1/settings/mcp-url` | sessão | gera a URL do MCP e a devolve só nesta resposta (201) |
 | `DELETE /api/v1/settings/mcp-url` | sessão | revoga a URL do MCP (204) |
-| `GET /api/v1/system` | sessão ou chave | versão, edição, sistema, kernel, arquitetura, uptime e aviso de versão |
+| `GET /api/v1/system` | sessão ou chave | versão, edição, sistema, kernel, arquitetura, uptime, preferências `tui` (`language`, `theme`, `palette`) e aviso de versão |
 | `GET /api/v1/modules` | sessão ou chave | os módulos da TUI da edição, em ordem, cada um com a rota de leitura e `access`: `session-or-key` quando a chave lê a rota, `session` quando só a sessão da web lê (o módulo Serviço) |
 | `GET /api/v1/overview` | sessão ou chave | o resumo de cada módulo e o próximo passo, como no Início da TUI |
 | `GET /api/v1/inventory` | sessão ou chave | categorias e itens com status e versões |
@@ -619,7 +666,9 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/logs` | sessão ou chave | execuções, da mais nova para a mais antiga, e os eventos de uma delas |
 | `GET /api/v1/qemu` | sessão ou chave | VMs do QEMU, mídias e conferência do host; só na Omarchy |
 | `GET /api/v1/stats/live` | sessão ou chave | última leitura: CPU, núcleos, memória, swap, carga, rede, discos, temperaturas e processos |
-| `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `from`, `to` e `step`, em pontos com média, mínimo e máximo |
+| `GET /api/v1/stats/history` | sessão ou chave | histórico de uma métrica com `metric`, `period` (`24h`, `48h`, `72h` ou `7d`), `from`, `to` e `step`, em pontos com média, mínimo e máximo |
+| `GET /api/v1/stats/forecast` | sessão ou chave | projeção para as próximas 48 h (ou `horizon` de 1 a 72 h) com faixa de incerteza e data estimada de disco cheio quando houver tendência |
+| `GET /api/v1/stats/items` | sessão ou chave | montagens de disco, interfaces de rede e contêineres Docker pelo nome registrados nos últimos 7 dias |
 | `GET /api/v1/disks` | sessão ou chave | pontos de montagem com tamanho, uso e taxas de leitura e escrita |
 | `GET /api/v1/directories` | sessão ou chave | último tamanho medido de cada pasta de `service.directories` |
 | `GET /api/v1/docker/info` | sessão ou chave | versão do Docker Engine, contagens e uso de disco |
@@ -684,6 +733,7 @@ curl -s -c sv.cookies -H "Content-Type: application/json" -d '{"pin":"<pin>"}' "
 curl -s -b sv.cookies "$SV/api/v1/auth/session"
 curl -s -b sv.cookies "$SV/api/v1/settings"
 curl -s -b sv.cookies -X PATCH -H "Content-Type: application/json" -d '{"dockerEnabled":false}' "$SV/api/v1/settings"
+curl -s -b sv.cookies -X PATCH -H "Content-Type: application/json" -d '{"palette":"petroleo"}' "$SV/api/v1/settings"
 curl -s -b sv.cookies -H "Content-Type: application/json" -d '{"currentPin":"<pin>","newPin":"<novo-pin>"}' "$SV/api/v1/settings/pin"
 curl -s -b sv.cookies -X POST -H "Content-Type: application/json" -d '{}' "$SV/api/v1/settings/api-key"
 curl -s -b sv.cookies -X DELETE "$SV/api/v1/settings/api-key"
@@ -773,8 +823,19 @@ que passa de 7 dias é apagado sozinho.
 `GET /api/v1/stats/history` lê uma métrica: `cpu`, `load1`, `load5`, `load15`,
 `mem_used`, `swap_used`, ou uma por item com `:<item>`, como `disk_used:/`,
 `net_rx:ens18`, `net_tx:ens18`, `container_cpu:<nome>` e
-`container_mem:<nome>`. `from` e `to` aceitam ISO 8601 ou milissegundos, e
-`step` agrupa os pontos em segundos, no mínimo 60.
+`container_mem:<nome>`. Aceita `period` (`24h`, `48h`, `72h` ou `7d`) ou
+`from` e `to` (ISO 8601 ou milissegundos), e `step` agrupa os pontos em
+segundos, no mínimo 60. `GET /api/v1/stats/forecast` calcula a projeção das
+próximas 48 h sobre o histórico do SQLite usando regressão linear robusta com
+sazonalidade diária, faixa de incerteza e, em discos com crescimento, a data
+estimada em que o volume enche; abaixo de 6 h de dados devolve
+`insufficient_data` sem inventar números. `GET /api/v1/stats/items` lista as
+montagens, interfaces e contêineres Docker pelo nome já registrados. Na web, a
+página Máquina organiza essas visões em submenus na barra lateral (`/machine`,
+`/machine/cpu`, `/machine/memory`, `/machine/storage`, `/machine/network`,
+`/machine/containers` e `/machine/processes`), com seletor de período (24 h,
+48 h, 72 h e Semana), projeção tracejada após "Agora" e atualização ao vivo pelo
+WebSocket `stats`.
 
 ```bash
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/history?metric=cpu&step=60"
@@ -858,8 +919,9 @@ por HTTP:
 setupvibe linux mcp --list --http
 ```
 
-No ensaio, com o acesso ao Docker desligado, a conexão registrou 24 tools: as
-20 da edição Linux e `stats_live`, `stats_history`, `disks` e `directories`.
+No ensaio, com o acesso ao Docker desligado, a conexão registrou 26 tools: as
+20 da edição Linux e `stats_live`, `stats_history`, `stats_forecast`,
+`stats_items`, `disks` e `directories`.
 Com o acesso ao Docker ligado, entram `docker_info`, `docker_containers`,
 `docker_services`, `docker_networks`, `docker_volumes` e `docker_images`.
 

@@ -30,7 +30,7 @@ import type { Registrar } from "../../core/mcp/server.ts";
 import { ApiError } from "../api/errors.ts";
 import type { ApiRuntime, LiveSource } from "../api/runtime.ts";
 import { dockerContainers, dockerImages, dockerInfo, dockerNetworks, dockerServices, dockerVolumes } from "../api/routes/docker.ts";
-import { directoriesData, disksData, liveData, METRICS, statsHistory } from "../api/routes/stats.ts";
+import { directoriesData, disksData, liveData, METRICS, statsForecast, statsHistory, statsItems } from "../api/routes/stats.ts";
 import type { DockerClient } from "../sources/docker.ts";
 
 /** What the tools read; the same pieces as the API runtime. */
@@ -107,15 +107,35 @@ export function registerServiceTools({ server, catalog }: Registrar, deps: Servi
   add("stats_history", "History of one metric (7 days kept), grouped by step into avg, min and max.");
   server.registerTool("stats_history", {
     title: "Statistics history",
-    description: "Points of one metric between from and to (ISO 8601 or ms, at most 7 days back), one per step seconds (at least 60), with avg, min and max.",
+    description: "Points of one metric between from and to (ISO 8601 or ms, at most 7 days back), or by period (24h, 48h, 72h, 7d), one per step seconds (at least 60), with avg, min and max.",
     inputSchema: {
       metric: z.string().describe(`Metric: ${METRICS.join(", ")}.`),
+      period: z.string().optional().describe("Shorthand window: 24h, 48h, 72h or 7d."),
       from: z.string().optional().describe("Start, ISO 8601 or ms; one hour before to by default."),
       to: z.string().optional().describe("End (exclusive), ISO 8601 or ms; now by default."),
       step: z.number().int().optional().describe("Seconds per point, at least 60; 60 by default."),
     },
     annotations: read,
-  }, async ({ metric, from, to, step }) => answer(() => statsHistory(deps.db(), { metric, from, to, step: step === undefined ? undefined : String(step) }, deps.now())));
+  }, async ({ metric, period, from, to, step }) => answer(() => statsHistory(deps.db(), { metric, period, from, to, step: step === undefined ? undefined : String(step) }, deps.now())));
+
+  add("stats_forecast", "48-hour forecast of one metric with uncertainty band and disk full ETA when applicable.");
+  server.registerTool("stats_forecast", {
+    title: "Statistics forecast",
+    description: "Forecast of one metric over the next horizon hours (1 to 72, default 48) from the 7-day SQLite history, with low/high uncertainty band and estimated disk full date.",
+    inputSchema: {
+      metric: z.string().describe(`Metric: ${METRICS.join(", ")}.`),
+      horizon: z.number().int().optional().describe("Forecast horizon in whole hours (1 to 72; 48 by default)."),
+    },
+    annotations: read,
+  }, async ({ metric, horizon }) => answer(() => statsForecast(deps.db(), { metric, horizon: horizon === undefined ? undefined : String(horizon) }, deps.now())));
+
+  add("stats_items", "Distinct mounts, network interfaces and Docker containers observed in the 7-day history.");
+  server.registerTool("stats_items", {
+    title: "Tracked statistics items",
+    description: "Lists the mount points, network interfaces and Docker containers by name present in the 7-day SQLite history.",
+    inputSchema: {},
+    annotations: read,
+  }, async () => answer(() => statsItems(deps.db(), options.docker, deps.now())));
 
   add("disks", "Mount points with size, use and read and write rates of the last collector cycle.");
   server.registerTool("disks", { title: "Disks", description: "Mount points of the last collector cycle, with size, use and rates.", inputSchema: {}, annotations: read }, async () => answer(() => disksData(deps.db())));

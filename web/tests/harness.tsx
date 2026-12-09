@@ -6,6 +6,7 @@
 import "./dom.ts";
 import { App } from "../src/app/App.tsx";
 import { live } from "../src/lib/live.ts";
+import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "../src/lib/theme.ts";
 import type {
   ItemInfo,
   BundlesData,
@@ -70,7 +71,7 @@ export interface OpsWorld {
  * test files take `fireEvent`, `waitFor` and `within` from this module.
  */
 const { act, cleanup, fireEvent, render, waitFor, within } = await import("@testing-library/react");
-export { act, fireEvent, waitFor, within };
+export { act, fireEvent, render, waitFor, within };
 
 export const PASSWORD = "senhaforte1234";
 /** PIN of the account of every world (spec 0039); not weak. */
@@ -92,12 +93,14 @@ export interface World {
   session: boolean;
   apiEnabled: boolean;
   dockerEnabled: boolean;
+  /** Active machine color theme (`tui.palette`, spec 0055). */
+  palette: PaletteId;
   apiKey: SecretInfo;
   mcpUrl: SecretInfo;
   edition: string;
   defaultEdition: string;
   hostname: string;
-  tui?: { language?: string; theme?: string };
+  tui?: { language?: string; theme?: string; palette?: PaletteId };
   stats?: LiveStats;
   history: HistoryPoint[];
   overview?: Overview;
@@ -172,11 +175,17 @@ export function overviewWithFailures(failed = 2): Overview {
 }
 
 export function world(overrides: Partial<World> = {}): World {
+  const palette: PaletteId = isPaletteId(overrides.palette)
+    ? overrides.palette
+    : isPaletteId(overrides.tui?.palette)
+      ? overrides.tui.palette
+      : DEFAULT_PALETTE;
   return {
     account: { username: "luiz", password: PASSWORD, pin: PIN },
     session: true,
     apiEnabled: true,
     dockerEnabled: false,
+    palette,
     apiKey: { exists: false },
     mcpUrl: { exists: false },
     edition: "server",
@@ -232,7 +241,7 @@ function docker(w: World, collection: string): Response {
 }
 
 function settingsView(w: World) {
-  return { username: w.account?.username ?? "", apiEnabled: w.apiEnabled, dockerEnabled: w.dockerEnabled, docker: { socketAccessible: true }, apiKey: w.apiKey, mcpUrl: w.mcpUrl, ...(w.connection ? { connection: w.connection } : {}) };
+  return { username: w.account?.username ?? "", apiEnabled: w.apiEnabled, dockerEnabled: w.dockerEnabled, palette: w.palette, docker: { socketAccessible: true }, apiKey: w.apiKey, mcpUrl: w.mcpUrl, ...(w.connection ? { connection: w.connection } : {}) };
 }
 
 /** Sheet of one item (spec 0052): the one the test gave, or one derived from the row of the inventory; 404 otherwise. */
@@ -289,7 +298,7 @@ function answer(w: World, call: Call): Response {
   if (!w.session) return fail(401, "session_required");
   switch (route) {
     case "GET /api/v1/system":
-      return ok({ version: "2.0.0-dev.50", edition: w.edition, hostname: w.hostname, default_edition: w.defaultEdition, tui: w.tui, ...w.system });
+      return ok({ version: "2.0.0-dev.50", edition: w.edition, hostname: w.hostname, default_edition: w.defaultEdition, tui: { ...w.tui, palette: w.palette }, ...w.system });
     case "GET /api/v1/modules":
       return ok(modulesOf(w.edition));
     case "GET /api/v1/settings":
@@ -297,6 +306,12 @@ function answer(w: World, call: Call): Response {
     case "PATCH /api/v1/settings":
       if (typeof call.body.apiEnabled === "boolean") w.apiEnabled = call.body.apiEnabled;
       if (typeof call.body.dockerEnabled === "boolean") w.dockerEnabled = call.body.dockerEnabled;
+      if (call.body.palette !== undefined) {
+        if (typeof call.body.palette !== "string") return json(400, { ok: false, error: { code: "validation", message: "validation", fields: { palette: "invalid_type" } } });
+        if (!isPaletteId(call.body.palette)) return json(400, { ok: false, error: { code: "validation", message: "validation", fields: { palette: "invalid_value" } } });
+        w.palette = call.body.palette;
+        if (w.tui) w.tui.palette = call.body.palette;
+      }
       return ok(settingsView(w));
     case "POST /api/v1/settings/password":
       if (call.body.currentPassword !== w.account!.password) return fail(403, "invalid_current_password");
@@ -319,7 +334,23 @@ function answer(w: World, call: Call): Response {
     case "GET /api/v1/disks":
       return ok({ measured_at: "2026-12-06T12:00:00.000Z", disks: [{ mount: "/", device: "/dev/nvme0n1p2", size: 100 * 1024 ** 3, used: 41 * 1024 ** 3, available: 59 * 1024 ** 3, percent: 41 }] });
     case "GET /api/v1/stats/history":
-      return ok({ metric: call.query.get("metric"), step: Number(call.query.get("step")), points: w.history });
+      return ok({ metric: call.query.get("metric"), step: Number(call.query.get("step") ?? 3600), points: w.history });
+    case "GET /api/v1/stats/forecast": {
+      const metric = call.query.get("metric") ?? "cpu";
+      const custom = (w as { forecast?: unknown }).forecast;
+      if (custom !== undefined) return ok(typeof custom === "function" ? (custom as (m: string) => unknown)(metric) : custom);
+      return ok({ metric, status: "insufficient_data", method: "none", horizon_hours: 48, available_hours: 2, min_hours: 6, slope_per_day: 0, points: [] });
+    }
+    case "GET /api/v1/stats/items": {
+      const custom = (w as { statsItems?: unknown }).statsItems;
+      if (custom !== undefined) return ok(custom);
+      return ok({
+        docker_enabled: w.dockerEnabled,
+        mounts: [{ mount: "/", device: "/dev/nvme0n1p2", fs_type: "ext4", size: 100 * 1024 ** 3, used: 41 * 1024 ** 3, available: 59 * 1024 ** 3, percent: 41, last_seen: "2026-12-06T12:00:00.000Z" }],
+        interfaces: [{ iface: "eth0", rx_bps: 2048, tx_bps: 1024, last_seen: "2026-12-06T12:00:00.000Z" }],
+        containers: [],
+      });
+    }
     case "GET /api/v1/overview":
       return w.overview ? ok(w.overview) : fail(503, "no_reading");
     case "GET /api/v1/inventory":
@@ -362,6 +393,11 @@ function answer(w: World, call: Call): Response {
   if (call.method === "GET" && call.path.startsWith("/api/v1/operations/")) return operation(w, decodeURIComponent(call.path.slice("/api/v1/operations/".length)));
   if (call.method === "GET" && call.path.startsWith("/api/v1/docker/")) return docker(w, call.path.slice("/api/v1/docker/".length));
   if (call.method === "GET" && call.path.startsWith("/api/v1/inventory/")) return itemSheet(w, decodeURIComponent(call.path.slice("/api/v1/inventory/".length)));
+  if (call.method === "GET" && call.path.startsWith("/api/v1/bundles/")) {
+    const id = decodeURIComponent(call.path.slice("/api/v1/bundles/".length));
+    const found = w.bundles?.bundles.find((b) => b.id === id);
+    return found ? ok({ system: w.bundles?.system ?? "debian", bundle: found }) : fail(404, "not_found");
+  }
   if (call.method === "GET" && call.path.startsWith("/api/v1/users/")) {
     const details = w.accountDetails?.[decodeURIComponent(call.path.slice("/api/v1/users/".length))];
     return details ? ok(details) : fail(404, "not_found");
@@ -441,6 +477,7 @@ export function reset(): void {
     // storage unavailable
   }
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-palette");
 }
 
 /** Calls of one route recorded by the fake service. */

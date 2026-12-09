@@ -66,7 +66,8 @@ one. The values accepted by `--tab` are in the table above, plus `overview`.
 | `1` to `8` | opens the module with the same number, from anywhere |
 | `esc`, `Backspace` | back to the Home; on the Home, `esc` quits |
 | `L` | switches the language (PT · EN) |
-| `T` | switches between the `night`, `day` and `terminal` palettes |
+| `T` | switches the brightness mode (`night`, `day` and `terminal`) without changing `tui.palette` |
+| `P` | opens the selector for the 21 truecolor themes and saves to `tui.palette` (independent from `T`) |
 | `E` | opens the edition menu: `↑` `↓` choose, `enter` saves and `esc` closes |
 | `M` | opens the Migration screen while the migration from SetupVibe 1 is possible; otherwise it does nothing |
 | `?` | shows or hides the key help |
@@ -101,6 +102,8 @@ one. The values accepted by `--tab` are in the table above, plus `overview`.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | switch the view (This machine, Machines and Diagnosis), choose the machine, run `netcheck` and reload the state |
 | Tailscale | `n` | runs `netcheck` |
 | Tailscale | `u` | reloads the client state |
+| Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
+| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) |
 | Machine | `u` | reloads the reading |
 | About | none | read-only module |
 | WSL | `Tab` | switches the focus between the distribution list and the actions |
@@ -274,9 +277,38 @@ The run is the registered command, in another process. The status line shows the
 
 ## Theme
 
-The `terminal` palette uses the terminal ANSI colors. The SetupVibe palettes
-are `night` (default) and `day`. The `T` key or the header button switch them
-and save the choice in `tui.theme`.
+The TUI separates **brightness mode** (`tui.theme`: `night` default, `day` or
+`terminal`, which uses the terminal ANSI colors) from **color theme**
+(`tui.palette`, default `marinho`). The `T` key or the header button switch the
+mode and save in `tui.theme`; `P` opens the selector for the 21 truecolor
+themes and saves in `tui.palette`. In `terminal` mode, the choice is still
+saved and `T` switches to dark or light truecolor.
+
+The 21 themes, in selector order:
+
+| Id | Name | Idea |
+| --- | --- | --- |
+| `marinho` | Navy | Default. Deep navy, slate and lime. |
+| `petroleo` | Petrol | The previous theme, kept for existing users. |
+| `marca` | SetupVibe | The official colors from the brand/ folder. |
+| `monocromo` | Monochrome | High contrast, without an accent hue. |
+| `ambar` | Amber | Warm amber phosphor monitor. |
+| `fosforo` | Phosphor | Classic green phosphor terminal. |
+| `floresta` | Forest | Deep forest green with sand. |
+| `oceano` | Ocean | Deep ocean teal with coral. |
+| `ameixa` | Plum | Dark plum with rose. |
+| `vinho` | Wine | Burgundy with gold. |
+| `cobre` | Copper | Warm charcoal with copper. |
+| `promovaweb` | Promovaweb | Official Promovaweb brand colors, deep petrol and turquoise. |
+| `tokyonight` | Tokyo Night | The classic SetupVibe TUI palette, in night and Tokyo Day modes. |
+| `indigo` | Indigo | Deep slate with electric indigo. |
+| `ametista` | Amethyst | Dark stone with mineral violet. |
+| `carmim` | Crimson | Dark obsidian with crimson red. |
+| `brasa` | Ember | Forge charcoal with vivid orange. |
+| `farol` | Beacon | Dark basalt with signal yellow. |
+| `fucsia` | Fuchsia | Cool night with vivid magenta. |
+| `jade` | Jade | Green slate with mineral jade. |
+| `linho` | Linen | Warm cream paper with olive and a light sidebar, crafted for light mode. |
 
 ## Test without a terminal
 

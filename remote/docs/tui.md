@@ -32,7 +32,7 @@ binário roda.
 | 6 Máquina | CPU, memória, disco, rede, carga e processos |
 | 7 Sobre | versão, edição, atualização, sistema e idioma |
 | 8 Docker | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
-| 9 Serviço | estado do serviço da web, endereços, acessos da API e do Docker, chave da API e URL do MCP pelo prefixo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
+| 9 Serviço | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
 
 O cartão do Início resume o estado e o próximo passo recomendado. Um clique ou
 `Enter` abre o módulo correspondente.
@@ -48,7 +48,8 @@ O cartão do Início resume o estado e o próximo passo recomendado. Um clique o
 | `1` a `9` | abre o módulo de mesmo número |
 | `Esc`, `Backspace` | volta ao Início; no Início, `Esc` sai |
 | `L` | troca o idioma entre português e inglês |
-| `T` | troca as paletas `night`, `day` e `terminal` |
+| `T` | alterna o modo de brilho (`night`, `day` e `terminal`) sem alterar `tui.palette` |
+| `P` | abre o seletor dos 21 temas de cor em truecolor e grava em `tui.palette` (independente de `T`) |
 | `E` | abre o menu de edições: `↑` `↓` escolhem, `Enter` salva, `Esc` fecha |
 | `M` | abre a tela Migração enquanto a migração do SetupVibe 1 é possível; fora disso, não faz nada |
 | `?` | mostra ou esconde a ajuda |
@@ -79,6 +80,8 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 | Doctor | `f`, `u` | aplica as correções seguras e refaz a checagem |
 | Logs | `j` `k`, `↓` `↑` | troca a execução mostrada |
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `espaço`, `e` | troca a visão (Esta máquina, Serviços, Funnel, Painel, Configurações, Máquinas e Diagnóstico); escolhe o item; roda o `netcheck`; relê; `l` login com QR, `c` conecta, `d` desconecta, `o` sai da tailnet; `a` publica e `x` remove um serviço; `f` abre ou fecha o endereço na internet; `espaço` liga ou desliga e `e` edita uma configuração |
+| Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h |
 | Máquina | `u` | relê o sistema |
 | Sobre | nenhuma | módulo de leitura |
 | Docker | `Tab` | troca a coleção: contêineres, serviços, redes, volumes e imagens |
@@ -91,23 +94,23 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 | Serviço | `k` | gera uma chave nova da API: a primeira tecla mostra o plano, `s` executa e a chave aparece uma vez |
 | Serviço | `m` | gera uma URL nova do MCP, com o mesmo plano e confirmação; a URL aparece uma vez |
 | Serviço | `p` | troca o PIN de 6 dígitos da conta: digitado duas vezes, enviado a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, e todas as sessões são encerradas |
+| Serviço | `c` | abre o seletor dos 21 temas de cor da máquina e grava em `tui.palette` |
 | Serviço | `u` | relê o estado do serviço |
 
 No Tailscale, `Tab` troca a visão (spec 0049). **Serviços** lista o que o Serve publica e `a` abre o formulário de publicar (porta local, caminho, protocolo e porta na tailnet); `x` deixa de publicar o endereço escolhido. **Funnel** diz se a tailnet permite o Funnel e mostra cada endereço HTTPS; `f` abre ou fecha o endereço na internet, com um aviso que nomeia a URL e a porta. **Painel** (spec 0054) publica o SetupVibe pelo nome desta máquina na tailnet com o Tailscale Serve, só dentro da tailnet: mostra o estado, o endereço, o destino e a porta local e cada impedimento com o próximo passo; `espaço` liga ou desliga, e com outro destino no endereço planeja a substituição com `--replace`. **Configurações** mostra as opções de `tailscale set`; `espaço` liga ou desliga e `e` edita nome, exit node e rotas. Em **Esta máquina**, `c` conecta, `d` desconecta e `o` sai da tailnet, com o aviso de que o acesso pela tailnet cai. Toda ação passa pelo plano do `--dry-run`: a mesma tecla confirma e qualquer outra cancela. A chave de autenticação nunca aparece na tela.
 
 ![Ajuda do Inventário da edição Remote, com as teclas da tela](../../docs/images/tui/remote-ajuda.png)
 
-**Pacotes.** O Inventário abre na visão Pacotes (spec 0051): um cartão por
-pacote de instalação, como Base, Laravel, IA ou Docker e DevOps, com ícone e
-nome na borda, a descrição, as ferramentas do pacote pelo id (com "mais N"
-quando não cabem) e o estado com símbolo, cor e palavra (Completo, Não
-instalado, Requer atenção). Desde a spec 0053 o cartão fica sem medidor, sem a
-contagem `instalados/total` e sem a palavra Parcial, e o cabeçalho da visão
-mostra números (pacotes, completos, que requerem atenção e não instalados) no
-lugar da barra. `Enter` abre o pacote com os itens na ordem e o estado de
-cada um; `espaço` tira um item antes de instalar. `i` (instalar) e `U`
+**Kits.** O Inventário abre na visão Kits (spec 0051, atualizada na spec
+0058): um cartão por kit de instalação, como Base, Laravel, IA ou Docker e
+DevOps, com ícone distinto e nome na borda, a descrição curta, as ferramentas do kit pelo id (com "mais N" quando não cabem) e o estado resumido com
+símbolo, cor, palavra e contagem `instalados/total`, sem medidor. O cabeçalho
+da visão mostra números (kits, completos, que requerem atenção e não
+instalados) no lugar da barra. `Enter` abre a tela do kit com a tabela das
+ferramentas (nome, versão instalada, estado com símbolo e palavra e método de
+instalação); `espaço` tira um item antes de instalar. `i` (instalar) e `U`
 (atualizar) mostram o plano (dry run), pedem a mesma tecla para confirmar,
-acompanham o progresso pelo log e terminam no resultado; instalar um pacote
+acompanham o progresso pelo log e terminam no resultado; instalar um kit
 instala só os itens ainda não instalados. `v` troca para as categorias e
 ferramentas descritas abaixo.
 
@@ -149,7 +152,7 @@ da administração.
 
 ![Tailscale na edição Remote: estado da tailnet e máquinas online](../../docs/images/tui/remote-tailscale.png)
 
-Abra o cartão 9 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços (os do serviço em execução; com ele parado, os das chaves `service.host` e `service.port`, com a nota `das configurações: o serviço não está rodando`), se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, e a chave da API e a URL do MCP só pelo prefixo. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede o PIN novo de 6 dígitos duas vezes, recusa na tela o que não tem 6 dígitos e o entrega a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, nunca na linha de comando; um PIN fraco volta com a mensagem do command. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`).
+Abra o cartão 9 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** (`service`) mostra o que `{{bin}} service status` e `{{bin}} service url` respondem: se o serviço está instalado e rodando, os endereços (os do serviço em execução; com ele parado, os das chaves `service.host` e `service.port`, com a nota `das configurações: o serviço não está rodando`), se a conta existe (com o código de configuração enquanto ela não existe), os acessos da API e do Docker, a chave da API e a URL do MCP só pelo prefixo e o tema de cores ativo da máquina com amostra truecolor. `k` roda `{{bin}} service api-key create` e `m` roda `{{bin}} service mcp-url --rotate`: a primeira tecla mostra o plano, `s` confirma e qualquer outra tecla cancela. A chave ou a URL nova fica na tela até o `Enter` e é apagada dela em seguida. `p` pede o PIN novo de 6 dígitos duas vezes, recusa na tela o que não tem 6 dígitos e o entrega a `{{bin}} service reset-pin --pin-stdin` pela entrada padrão, nunca na linha de comando; um PIN fraco volta com a mensagem do command. `c` abre o seletor dos 21 temas de cor e grava em `tui.palette`. Em uma versão sem um desses commands, a tecla correspondente não aparece. A web tem os mesmos dados e ações em **Configurações** (`/settings`, incluindo **Aparência** em `/settings/appearance`).
 
 Abra o cartão 8 ou execute `{{bin}} tui --tab docker`. O módulo mostra o Docker local em cinco coleções, trocadas com `Tab`: **Contêineres** (ID curto, nome, imagem, estado com símbolo, situação, portas, CPU, memória e criação), **Serviços** do Swarm (modo, réplicas e imagem), **Redes** (driver, escopo e contêineres), **Volumes** (driver, montagem e o tamanho medido pelo serviço, ou `medindo`) e **Imagens** (tags, tamanho, criação e uso). O painel de baixo mostra os campos do item selecionado.
 
@@ -203,10 +206,19 @@ A execução é o command registrado, em outro processo. A linha de estado mostr
 ## Idioma, tema e ícones
 
 O seletor `PT · EN` no cabeçalho e a tecla `L` trocam o idioma; a escolha fica
-em `tui.language`. `T` troca o tema e grava em `tui.theme`. Os ícones usam a
+em `tui.language`. `T` alterna o modo de brilho (`night`, `day` ou `terminal`) e
+grava em `tui.theme`. `P` (ou `c` no módulo Serviço) abre o seletor dos 21
+temas de cor em truecolor e grava em `tui.palette`, compartilhado com a
+interface web. Tema de cores e modo são independentes: no modo `terminal`
+(ANSI), a paleta continua sendo salva em `tui.palette` e `T` alterna para
+escuro ou claro em truecolor. Os ícones usam a
 Nerd Font, que é um item do inventário e não entra pelo `init`. Num terminal sem
 essa fonte, rode `{{bin}} config set tui.icons false` ou exporte
 `SETUPVIBE_ICONS=0`.
+
+São 21 temas no seletor, de `marinho`, o padrão, a `linho`, passando por
+`marca`, `promovaweb` e `tokyonight`. A tabela completa, na ordem do seletor,
+está em [Os 21 temas](../../docs/user/04-a-tui.md#os-21-temas).
 
 Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 
@@ -218,6 +230,7 @@ uma VPS:
 ```bash
 {{bin}} config set tui.initialTab inventory
 {{bin}} config set tui.theme day
+{{bin}} config set tui.palette marinho
 {{bin}} config set tui.mouse false
 ```
 

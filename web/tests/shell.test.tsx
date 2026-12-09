@@ -54,7 +54,8 @@ test("AC-007: under 60rem the sidebar is a panel opened by the Menu button", asy
 test("AC-008: number keys open modules, ? opens the help and Esc closes it and returns to the dashboard", async () => {
   const ui = mount("/", world());
   await ui.findByRole("heading", { name: "Painel" });
-  await ui.findByRole("link", { name: /Doctor/ });
+  const nav = within(ui.getByRole("navigation", { name: "Módulos" }));
+  await nav.findByRole("link", { name: /Doctor/ });
 
   fireEvent.keyDown(document.body, { key: "3" });
   await ui.findByRole("heading", { name: "Doctor" });

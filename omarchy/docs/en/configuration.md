@@ -7,7 +7,7 @@ with 0700, and the data files are written with 0600. All editions share the data
 
 | Path | What it holds | Who writes it |
 | --- | --- | --- |
-| `settings.json` | preferences in plain text, keys in dot notation | `config set`, `config unset`, the TUI when you change language, theme, mouse or icons |
+| `settings.json` | preferences in plain text, keys in dot notation | `config set`, `config unset`, the TUI (language, mode, color theme, mouse or icons) and `PATCH /api/v1/settings` (`tui.palette`) |
 | `credentials.json` | AES-256-GCM envelope with the secrets | `credentials set`, `credentials remove`, `credentials clear`, `credentials rotate-key` |
 | `master.key` | 32 bytes in hexadecimal, created on the first vault write | `credentials set` and `credentials rotate-key` |
 | `edition.json` | edition saved for this user | `setupvibe edition set`, TUI edition menu |
@@ -68,7 +68,8 @@ key outside the schema is accepted as text, for derived projects.
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | TUI language; the `L` key and the `PT · EN` switch write it |
 | `tui.icons` | boolean | `true` | `true`, `false` | Nerd Font icons; `false` switches to symbols every font has |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clicks on cards, items, buttons and keys, and the wheel to scroll |
-| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI palette; the `T` key and the header icon switch it and write here |
+| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | TUI brightness mode, independent from `tui.palette`; the `T` key and the header icon switch it and write here |
+| `tui.palette` | enum | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | machine color theme shared by the TUI and the web (`GET`/`PATCH /api/v1/settings`, `GET /api/v1/system`), independent from `tui.theme`; `marinho` is the default and `petroleo` preserves the previous theme |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | writes `cco`, `cxo`, `oco`, `cx` and `oc`, which start the agents without prompts; run `{{bin}} shell apply` afterwards |
 | `service.host` | string | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. |
 | `service.port` | number | `7373` | 1 to 65535 | TCP port of `service run`; a value outside the range exits with `CONFIG` (3). |
@@ -84,6 +85,7 @@ finite number. Any other text returns exit code 3 (`CONFIG`).
 ```bash
 {{bin}} config set output.format json                 # scripts that already read --json
 {{bin}} config set tui.theme day                      # a terminal with a light background
+{{bin}} config set tui.palette petroleo               # picks one of the 21 machine color themes
 {{bin}} config set tui.mouse false                    # keyboard only, no mouse
 {{bin}} config set shell.agentAliases false           # no aliases that skip prompts
 {{bin}} config set output.colors off                  # no ANSI in a pipe

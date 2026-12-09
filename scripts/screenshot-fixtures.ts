@@ -75,7 +75,7 @@ export async function prepareMachine(id: EditionId, dir: string) {
   process.env.NO_COLOR = "1";
   setSystemTime(new Date(SAMPLE_TIME));
   const data = join(dir, ".setupvibe");
-  mkdirSync(data, { mode: 0o700 });
+  mkdirSync(data, { recursive: true, mode: 0o700 });
   mkdirSync(join(data, "logs"), { recursive: true });
   mkdirSync(join(dir, ".local", "bin"), { recursive: true });
   process.env.SETUPVIBE_HOME = data;

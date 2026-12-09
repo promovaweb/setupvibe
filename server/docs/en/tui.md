@@ -27,7 +27,7 @@ module. The numbers follow the module order, not the grid position.
 | 6 Machine | first row, right | CPU, RAM, root disk, load, network per second and CPU history, refreshed every 2 seconds |
 | 7 About | second row, right | version, edition, update status, outdated items, system and language |
 | 8 Docker | second row, right | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
-| 9 Service | first row, right | state of the web service, its addresses, the API and Docker accesses, the API key and the MCP URL by prefix; a restart notice with the command when the binary on disk is newer than the service |
+| 9 Service | first row, right | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
 
 Above the cards, the recommended **next step**: migrate SetupVibe 1, finish
 `init`, fix items with a failure, update versions or install items. A
@@ -84,7 +84,8 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | `E` | open the edition menu to change the saved edition |
 | `M` | opens the Migration screen while the migration from SetupVibe 1 is possible; otherwise it does nothing |
 | `L` | switch the language (PT · EN) |
-| `T` | switch between the `night`, `day` and `terminal` palettes |
+| `T` | switch the brightness mode (`night`, `day` and `terminal`) without changing `tui.palette` |
+| `P` | open the selector for the 21 truecolor themes and save to `tui.palette` (independent from `T`) |
 | `?` | show or hide the key help |
 | `q`, `Ctrl+C` | quit |
 
@@ -130,6 +131,8 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `space`, `e` | switch the view (This machine, Services, Funnel, Panel, Settings, Machines and Diagnosis); choose the item; run `netcheck`; reload; `l` login with a QR, `c` connect, `d` disconnect, `o` sign out; `a` publish and `x` remove a service; `f` open or close the address to the internet; `space` toggle and `e` edit a setting |
 | Tailscale | `n` | run the network check (`netcheck`) |
 | Tailscale | `u` | reload the local client state |
+| Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
+| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast |
 | Machine | `u` | reload the system reading |
 | About | none | read-only module |
 | Docker | `Tab` | switches the collection: containers, services, networks, volumes and images |
@@ -142,6 +145,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Service | `k` | creates a new API key: the first key shows the plan, `s` runs it and the key appears once |
 | Service | `m` | creates a new MCP URL, with the same plan and confirmation; the URL appears once |
 | Service | `p` | changes the 6-digit PIN of the account: typed twice, sent to `{{bin}} service reset-pin --pin-stdin` by standard input, and every session ends |
+| Service | `c` | opens the selector for the 21 machine color themes and saves to `tui.palette` |
 | Service | `u` | reads the state of the service again |
 
 In Tailscale, `Tab` switches the view (spec 0049). **Services** lists what Serve publishes and `a` opens the publish form (local port, path, protocol and port in the tailnet); `x` stops publishing the chosen address. **Funnel** says whether the tailnet allows Funnel and shows each HTTPS address; `f` opens or closes the address to the internet, with a warning that names the URL and the port. **Panel** (spec 0054) publishes SetupVibe by the name of this machine in the tailnet with Tailscale Serve, only inside the tailnet: it shows the state, the address, the target and the local port, and each impediment with the next step; `space` turns it on or off, and with another target at the address it plans the replacement with `--replace`. **Settings** shows the options of `tailscale set`; `space` toggles and `e` edits the name, the exit node and the routes. In **This machine**, `c` connects, `d` disconnects and `o` signs out, with the warning that the tailnet access drops. Every action goes through the plan of `--dry-run`: the same key confirms and any other key cancels. The auth key never shows on the screen.
@@ -161,19 +165,19 @@ code path.
 
 ## Inside each module
 
-**Bundles.** The Inventory opens on the Bundles view (spec 0051): one card per
-install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon and
-name in the border, the description, the tools of the bundle by id ("N more"
-when they do not fit) and a state with symbol, colour and word (Complete, Not
-installed, Needs attention). Since spec 0053 the card is without a meter,
-without the `installed/total` count and without the word Partial, and the
-header of the view shows figures (bundles, complete, needing attention and not
-installed) instead of a bar. `Enter` opens the bundle with its items in order
-and the state of each; `space` leaves an item out before installing. `i`
-(install) and `U` (update) show the plan (dry run), ask for the same key to
-confirm, follow the progress through the log and end on the result;
-installing a bundle installs only the items not installed yet. `v` switches
-to the categories and tools described below.
+**Kits.** The Inventory opens on the Kits view (spec 0051, updated in
+spec 0058): one card per install kit, such as Base, Laravel, AI or Docker
+and DevOps, with a distinct icon and name in the border, a short description,
+the tools of the kit by id ("N more" when they do not fit) and a summarized
+state with symbol, colour, word and `installed/total` count, without a meter.
+The header of the view shows figures (kits, complete, needing attention and
+not installed) instead of a bar. `Enter` opens the kit screen with a table
+of its tools (tool name, installed version, status with symbol and word, and
+install method); `space` leaves an item out before installing. `i` (install)
+and `U` (update) show the plan (dry run), ask for the same key to confirm,
+follow the progress through the log and end on the result; installing a kit
+installs only the items not installed yet. `v` switches to the categories and
+tools described below.
 
 **Inventory.** Categories with a name, an `installed/total` count and a thin bar
 on the left; tools in two-line blocks on the right, with alternating bands: a
@@ -216,13 +220,16 @@ official installer and the others). An empty list says why it is empty and that
 
 ![Security category of the Server Inventory](../../../docs/images/tui/en/server-seguranca.png)
 
-**Users.** On Linux, filter by name or UID with `/`. Press `n` to open
-**Create user**. Enter the name, choose ordinary access, sudo with a password
+**Users.** The top bar shows the summary of accounts, active shells and
+checklist pendings. On Linux, filter by name or UID with `/`. Press `n` to open
+**Create user** with the FAQ panel beside the form (or below it on narrow
+terminals). Enter the name, choose ordinary access, sudo with a password
 or passwordless sudo, then enter and confirm the local password.
 Paste a public SSH key in the optional field to authorize SSH login. Tab moves between
 fields, the arrow keys select access and Enter activates **Create user**.
 Esc cancels. To grant sudo to an existing user, select the name and press `s`.
-Double-click the name or press Enter to see account details, groups and sudo rules.
+Double-click the name or press Enter to see account details, groups, sudo rules
+and trigger `s` (grant sudo) or `r` (remove passwordless sudo after confirmation).
 Esc closes the dialog and returns to the selected account.
 
 ![Server Users: Linux accounts and the working user checklist](../../../docs/images/tui/en/server-usuarios.png)
@@ -281,7 +288,7 @@ language.
 
 ### Docker
 
-Open card 9 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses (the ones of the running service; with it stopped, the ones of the `service.host` and `service.port` keys, with the note `from the settings: the service is not running`), whether the account exists (with the setup code while it does not), the API and Docker accesses, and the API key and the MCP URL by their prefix only. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new 6-digit PIN twice, refuses on the screen what does not have 6 digits and hands it to `{{bin}} service reset-pin --pin-stdin` by standard input, never on the command line; a weak PIN comes back with the message of the command. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`).
+Open card 9 or run `{{bin}} tui --tab service`. The **Service** module (`service`) shows what `{{bin}} service status` and `{{bin}} service url` answer: whether the service is installed and running, its addresses (the ones of the running service; with it stopped, the ones of the `service.host` and `service.port` keys, with the note `from the settings: the service is not running`), whether the account exists (with the setup code while it does not), the API and Docker accesses, the API key and the MCP URL by their prefix only, and the active machine color theme with its truecolor swatch. `k` runs `{{bin}} service api-key create` and `m` runs `{{bin}} service mcp-url --rotate`: the first key shows the plan, `s` confirms and any other key cancels. The new key or URL stays on screen until `Enter`, and is erased from it then. `p` asks for the new 6-digit PIN twice, refuses on the screen what does not have 6 digits and hands it to `{{bin}} service reset-pin --pin-stdin` by standard input, never on the command line; a weak PIN comes back with the message of the command. `c` opens the selector for the 21 color themes and saves to `tui.palette`. On a version without one of these commands, its key does not appear. The web has the same data and actions in **Settings** (`/settings`, including **Appearance** at `/settings/appearance`).
 
 Open card 8 or run `{{bin}} tui --tab docker`. The module shows the local Docker in five collections, switched with `Tab`: **Containers** (short ID, name, image, state with a symbol, status, ports, CPU, memory and creation), Swarm **Services** (mode, replicas and image), **Networks** (driver, scope and containers), **Volumes** (driver, mount point and the size measured by the service, or `measuring`) and **Images** (tags, size, creation and use). The bottom panel shows the fields of the selected item.
 
@@ -322,9 +329,33 @@ The run is the registered command, in another process. The status line shows the
 
 ## Theme
 
-The `terminal` palette uses the terminal’s ANSI colors. The SetupVibe palettes are `night` (default) and `day`. The
-`T` key or the header button switch them and write `tui.theme`. Colors have role names (`accent`, `textDim`,
-`border`), not hue names, so a palette change does not require editing the screens.
+The TUI separates **brightness mode** (`tui.theme`: `night` default, `day` or `terminal` in ANSI) from **color theme** (`tui.palette`, default `marinho`). The `T` key or the header button switch the mode and write `tui.theme`; `P` (or `c` in the Service module) opens the selector for the 21 truecolor themes and writes `tui.palette`, shared with the web interface. In `terminal` mode, the palette is still saved and `T` switches to dark or light truecolor. Colors have role names (`accent`, `textDim`, `border`), not hue names, so a theme change does not require editing the screens.
+
+The 21 themes, in selector order:
+
+| Id | Name | Idea |
+| --- | --- | --- |
+| `marinho` | Navy | Default. Deep navy, slate and lime. |
+| `petroleo` | Petrol | The previous theme, kept for existing users. |
+| `marca` | SetupVibe | The official colors from the brand/ folder. |
+| `monocromo` | Monochrome | High contrast, without an accent hue. |
+| `ambar` | Amber | Warm amber phosphor monitor. |
+| `fosforo` | Phosphor | Classic green phosphor terminal. |
+| `floresta` | Forest | Deep forest green with sand. |
+| `oceano` | Ocean | Deep ocean teal with coral. |
+| `ameixa` | Plum | Dark plum with rose. |
+| `vinho` | Wine | Burgundy with gold. |
+| `cobre` | Copper | Warm charcoal with copper. |
+| `promovaweb` | Promovaweb | Official Promovaweb brand colors, deep petrol and turquoise. |
+| `tokyonight` | Tokyo Night | The classic SetupVibe TUI palette, in night and Tokyo Day modes. |
+| `indigo` | Indigo | Deep slate with electric indigo. |
+| `ametista` | Amethyst | Dark stone with mineral violet. |
+| `carmim` | Crimson | Dark obsidian with crimson red. |
+| `brasa` | Ember | Forge charcoal with vivid orange. |
+| `farol` | Beacon | Dark basalt with signal yellow. |
+| `fucsia` | Fuchsia | Cool night with vivid magenta. |
+| `jade` | Jade | Green slate with mineral jade. |
+| `linho` | Linen | Warm cream paper with olive and a light sidebar, crafted for light mode. |
 
 Visual principles, in the modern unix style:
 

@@ -13,7 +13,7 @@ import { checkPin, isWeakPin, validateNewPin } from "../service/auth/pins";
 import { readLoginLock } from "../service/auth/store";
 import { GLOBAL_MAX_FAILURES } from "../service/auth/rate-limit";
 import { PIN_ROUTES } from "../service/api/openapi";
-import { SERVICE_MIGRATIONS } from "../../migrations/service/index.ts";
+import { latestServiceSchema, SERVICE_MIGRATIONS } from "../../migrations/service/index.ts";
 import { call, createAccount, login, PIN, persistedText, startAuthService, storedSetupCode, TEST_PASSWORD_PARAMS, tempHome, type TestService } from "./fixtures/service-auth";
 
 let env: ReturnType<typeof tempHome>;
@@ -283,7 +283,9 @@ describe("migration 0004", () => {
     await legacyDb(path);
     const db = openServiceDb({ path });
     const n = (sql: string) => (db.query(sql).get() as { n: number }).n;
-    expect(n("SELECT MAX(version) AS n FROM schema_migrations")).toBe(4);
+    // Spec 0059 added migration 0005; verify migration 0004 ran and the database reaches the latest schema.
+    expect(n("SELECT COUNT(*) AS n FROM schema_migrations WHERE version = 4")).toBe(1);
+    expect(n("SELECT MAX(version) AS n FROM schema_migrations")).toBe(latestServiceSchema());
     expect(n("SELECT COUNT(*) AS n FROM account")).toBe(0);
     expect(n("SELECT COUNT(*) AS n FROM sessions")).toBe(0);
     expect(n("SELECT COUNT(*) AS n FROM login_attempts")).toBe(0);
@@ -321,7 +323,9 @@ describe("migration 0004", () => {
   // SPECSFY: SPEC-0039 AC-020 US-005 FR-009
   test("AC-020: a fresh database reaches schema 4 with an empty account and a setup code", () => {
     const db = openServiceDb({ path: join(env.home, ".setupvibe", "fresh.db") });
-    expect((db.query("SELECT MAX(version) AS n FROM schema_migrations").get() as { n: number }).n).toBe(4);
+    // Spec 0059 added migration 0005; verify migration 0004 ran and a fresh database reaches the latest schema.
+    expect((db.query("SELECT COUNT(*) AS n FROM schema_migrations WHERE version = 4").get() as { n: number }).n).toBe(1);
+    expect((db.query("SELECT MAX(version) AS n FROM schema_migrations").get() as { n: number }).n).toBe(latestServiceSchema());
     expect(db.query("SELECT COUNT(*) AS n FROM account").get()).toEqual({ n: 0 });
     expect(db.query("SELECT COUNT(*) AS n FROM auth_events").get()).toEqual({ n: 0 });
     expect(db.query("SELECT 1 FROM service_settings WHERE key = 'setup.code'").get()).toBeTruthy();

@@ -6,6 +6,8 @@
  * optional field here is one a contract leaves open.
  */
 
+import type { PaletteId } from "./theme.ts";
+
 /** `GET /api/v1/auth/session`. */
 export interface SessionState {
   authenticated: boolean;
@@ -26,6 +28,8 @@ export interface SecretInfo {
 export interface SettingsView {
   apiEnabled: boolean;
   dockerEnabled: boolean;
+  /** Machine color theme saved in `settings.json` (`tui.palette`, spec 0055). */
+  palette?: PaletteId;
   docker?: { socketAccessible: boolean; hint?: string };
   apiKey: SecretInfo;
   /** Present when the service manages the MCP URL over HTTP. */
@@ -62,7 +66,7 @@ export interface SystemInfo {
   /** Edition saved by `edition set`, when the service reports it. */
   default_edition?: string;
   /** TUI preferences, the first-visit default of the web. */
-  tui?: { language?: string; theme?: string };
+  tui?: { language?: string; theme?: string; palette?: PaletteId };
   /** The binary, as the About screen shows it. */
   binary?: { executable: string; runtime: string; platform: string; data_dir: string };
   /** Update state from the cache of the update check, and the executable on disk (spec 0038). */
@@ -114,6 +118,7 @@ export interface DisksData {
 
 export type HistoryMetric = "cpu" | "mem" | "disk" | "net";
 export type HistoryPeriod = "6h" | "7d";
+export type MachinePeriod = "24h" | "48h" | "72h" | "7d";
 
 export interface HistoryPoint {
   at: string;
@@ -126,7 +131,68 @@ export interface HistoryPoint {
 export interface HistorySeries {
   metric: string;
   step: number;
+  from?: string;
+  to?: string;
   points: HistoryPoint[];
+}
+
+export interface ForecastPoint {
+  at: string;
+  value: number;
+  low: number;
+  high: number;
+}
+
+/** `GET /api/v1/stats/forecast` (spec 0059). */
+export interface ForecastSeries {
+  metric: string;
+  status: "ok" | "insufficient_data";
+  method: "theil_sen_seasonal" | "theil_sen_linear" | "none";
+  horizon_hours: number;
+  available_hours: number;
+  min_hours: number;
+  slope_per_day: number;
+  capacity?: number;
+  full_at?: string | null;
+  days_to_full?: number | null;
+  growth_per_day?: number | null;
+  points: ForecastPoint[];
+}
+
+export interface StatsMountItem {
+  mount: string;
+  device: string;
+  fs_type: string;
+  size: number;
+  used: number;
+  available: number;
+  percent: number;
+  last_seen: string;
+}
+
+export interface StatsInterfaceItem {
+  iface: string;
+  rx_bps: number;
+  tx_bps: number;
+  last_seen: string;
+}
+
+export interface StatsContainerItem {
+  name: string;
+  image: string;
+  state: string;
+  cpu_pct: number;
+  mem_used: number;
+  mem_limit: number;
+  last_seen: string;
+}
+
+/** `GET /api/v1/stats/items` (spec 0059). */
+export interface StatsItems {
+  docker_enabled: boolean;
+  mounts: StatsMountItem[];
+  interfaces: StatsInterfaceItem[];
+  containers: StatsContainerItem[];
 }
 
 export type CardState = "ok" | "warn" | "error" | "off";
@@ -259,8 +325,12 @@ export type BundleState = "complete" | "partial" | "missing" | "attention" | "un
 export interface BundleItem {
   id: string;
   name: string;
+  /** Short description of the tool from the edition inventory. */
+  description?: { en: string; "pt-BR": string } | string;
   status: ItemStatus | (string & {});
   version: string;
+  /** Stable version offered by mise, when exposed by the API. */
+  stableVersion?: string;
   method?: string;
   installed?: string;
   /** Whether the item counts in installed/total (init, gui and unavailable do not). */
@@ -285,6 +355,12 @@ export interface Bundle {
 export interface BundlesData {
   system: string | null;
   bundles: Bundle[];
+}
+
+/** Answer of `GET /api/v1/bundles/:id`. */
+export interface BundleDetailData {
+  system: string | null;
+  bundle: Bundle;
 }
 
 export interface LinuxAccount {

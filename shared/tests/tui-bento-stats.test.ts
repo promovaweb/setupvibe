@@ -79,25 +79,25 @@ describe("Bundles view without progress (spec 0053)", () => {
     const frame = t.setup.captureCharFrame();
     const lines = frame.split("\n");
     // The grid: from the title of the view to the panel of the selected bundle.
-    const start = lines.findIndex((l) => l.includes("Bundles ·"));
+    const start = lines.findIndex((l) => l.includes("Kits ·"));
     const end = lines.findIndex((l, i) => i > start && /^ ╰/.test(l));
     const grid = lines.slice(start + 2, end).join("\n");
     expect(grid).toContain("Base");
-    expect(grid).not.toMatch(/\b\d+\/\d+\b/);
+    expect(grid).toMatch(/\b\d+\/\d+\b/);
     expect(grid).not.toContain("━");
-    expect(frame).not.toMatch(/Partial|partial/);
     expect(frame).not.toContain("Missing:");
     expect(frame).not.toMatch(/install missing/i);
     // The tools of the bundle, by id.
     expect(grid).toContain("build-deps, mise, zsh");
     expect(grid).toMatch(/php-build-deps|composer/);
     expect(frame).toMatch(/i\s+install\b/);
-    // The bundle screen keeps the state of each item.
+    // The bundle screen keeps the state of each item and shows the tools table.
     t.setup.mockInput.pressEnter();
     await t.setup.renderOnce();
     const screen = t.setup.captureCharFrame();
     expect(screen).toMatch(/\d+\/\d+/);
     expect(screen).toMatch(/available|installed/);
+    expect(screen).toMatch(/Method/i);
   });
 
   // SPECSFY: SPEC-0053 AC-009 US-003 FR-005 FR-006 NFR-001
@@ -106,10 +106,10 @@ describe("Bundles view without progress (spec 0053)", () => {
       t = await open(width, height);
       const lines = t.setup.captureCharFrame().split("\n").filter((_, i, all) => i < all.length - 1 || all[i] !== "");
       expect(lines.length, `${width}x${height}`).toBe(height);
-      const title = lines.findIndex((l) => l.includes("Bundles ·"));
+      const title = lines.findIndex((l) => l.includes("Kits ·"));
       const head = lines[title + 1] ?? "";
       expect(head, `${width}x${height}`).not.toContain("━");
-      expect(head, `${width}x${height}`).toMatch(/\d+ bundles/);
+      expect(head, `${width}x${height}`).toMatch(/\d+ kits/);
       expect(head, `${width}x${height}`).toMatch(/\d+ complete/);
       t.setup.renderer.destroy();
       await t.closed.catch(() => undefined);

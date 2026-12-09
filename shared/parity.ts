@@ -81,7 +81,12 @@ const ROWS: readonly ParityRow[] = Object.freeze([
     actions: [op("save default edition", "E", ["edition", "set"])],
   },
   { tui: "help", kind: "global", web: "dialog:shortcuts", editions: ALL, owner: "SPEC-0033", data: ["keys of the module", "global keys"], actions: [] },
-  { tui: "preferences", kind: "global", web: "topbar", editions: ALL, owner: "SPEC-0033", data: ["language", "theme"], actions: [] },
+  {
+    // Spec 0055: color theme (tui.palette) is shared by TUI (P / c) and web (/settings/appearance), independent from mode.
+    tui: "preferences", kind: "global", web: "topbar, /settings/appearance", editions: ALL, owner: "SPEC-0033",
+    data: ["language", "theme", "color palette"],
+    actions: [{ label: "color palette", key: "P", command: ["config", "set"], route: "PATCH /api/v1/settings", changes: true }],
+  },
   {
     tui: "inventory", kind: "module", web: "/inventory", editions: ALL,
     data: ["categories with installed/total", "items with mark, id, name, status, versions, method, site and other copy", "filters all, actionable, installed, problems", "bundles with icon, name, description, installed/total, state and what is missing", "item sheet with long description, install date, program, documentation, requires, required by, bundles and command"],
@@ -145,8 +150,22 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "machine", kind: "module", web: "/machine", editions: ALL,
-    data: ["system", "CPU total, 60 s, load, temperature, cores", "RAM and swap", "network per interface", "disks", "processes"],
-    actions: [read("reload", "u", "GET /api/v1/machine")],
+    data: [
+      "system",
+      "CPU total, 60 s, load, temperature, cores",
+      "RAM and swap",
+      "network per interface",
+      "disks",
+      "processes",
+      "7-day minute-by-minute history (24h, 48h, 72h, week) and 48h forecast with uncertainty band",
+      "Docker containers by name (CPU, memory, state)",
+    ],
+    actions: [
+      read("reload", "u", "GET /api/v1/machine"),
+      read("history", "p", "GET /api/v1/stats/history"),
+      read("forecast", undefined, "GET /api/v1/stats/forecast"),
+      read("tracked items", undefined, "GET /api/v1/stats/items"),
+    ],
   },
   {
     tui: "about", kind: "module", web: "/about", editions: ALL,
@@ -189,11 +208,12 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "service", kind: "module", web: "/settings", editions: ALL, owner: "SPEC-0033",
-    data: ["state of the service", "URL", "API, Docker, key and MCP URL"],
+    data: ["state of the service", "URL", "API, Docker, key, MCP URL and color palette (/settings/appearance)"],
     actions: [
       { label: "state", command: ["service", "status"], changes: false },
       { label: "addresses", command: ["service", "url"], changes: false },
       { label: "turn accesses on and off", command: ["service", "settings"], route: "PATCH /api/v1/settings", changes: true },
+      { label: "color palette", key: "c", command: ["config", "set"], route: "PATCH /api/v1/settings", changes: true },
       { label: "API key", command: ["service", "api-key", "create"], route: "POST /api/v1/settings/api-key", changes: true },
       { label: "MCP URL", command: ["service", "mcp-url"], changes: true },
       { label: "change PIN", command: ["service", "reset-pin"], changes: true },

@@ -1,30 +1,23 @@
 /**
- * Sidebar of the shell (spec 0044, DEC-010): a dark column of the full
+ * Sidebar of the shell (specs 0044, 0046 and 0056): a dark column of the full
  * height with the brand at the top, the modules of the edition in labelled
  * groups and, at the foot, the version and its state. The modules keep the
  * order and the keys of the TUI; a group only labels a stretch of that
  * order. Each item has an icon, a label, its key and, when its card of the
  * overview reports something pending, a counter. The active item carries
- * `aria-current="page"`. Docker stays listed with the word "desabilitado"
- * while its access is off. The same component fills the fixed sidebar (from
- * 60rem up, collapsible to icons) and the menu of small screens.
+ * `aria-current="page"` (or `"true"` when its views are open). Docker stays
+ * listed with the word "desabilitado" while its access is off. The same
+ * component fills the fixed sidebar (from 60rem up, collapsible to icons)
+ * and the menu of small screens.
  *
- * Spec 0046 (FR-001): a module with views of different content (Tailscale,
- * Machine, Docker, Settings) lists them under its item while it is open,
- * one link per view with its own address; the group closes on the other
- * modules. The parent keeps its counter and its key, says
- * `aria-expanded`, and the open child carries `aria-current="page"`.
- * Collapsed to icons, the children leave the column and the page shows them
- * as tabs (ViewTabs). They enter by opacity and transform (`.sub-in`),
- * never by height.
- *
- * The list of modules scrolls inside the column, between the brand and the
- * version: on a short window (1366 × 768 with a group open) the active item,
- * or the open view, is brought into sight on every change of route, and a
- * fade at the top or at the foot says there is more that way.
+ * Spec 0056 (Hallmark redesign): replaces the old 2px left stripe with the
+ * filled icon capsule (`icon-badge`, default), while also supporting two
+ * genuinely distinct alternatives (`cutout-tab` and `typo-prompt`) for
+ * side-by-side comparison. All three use only the sidebar theme tokens so
+ * they adapt across all eleven palettes in dark and light modes.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpCircle, Check, ChevronDown, CircleHelp, RotateCw, X } from "lucide-react";
+import { ArrowUpCircle, Check, ChevronDown, ChevronRight, CircleHelp, RotateCw, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import mark from "../../../../brand/logo/icon-dark.svg";
 import { groupNav, matchesRoute, viewForPath, type NavItem } from "../../app/modules.ts";
@@ -32,6 +25,16 @@ import { useApp } from "../../app/state.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { CardState, ModuleCard } from "../../lib/types.ts";
+
+/** Active-item marker variants of the redesigned sidebar (spec 0056). */
+export type SidebarMarker = "icon-badge" | "cutout-tab" | "typo-prompt";
+
+export const SIDEBAR_MARKERS: readonly SidebarMarker[] = ["icon-badge", "cutout-tab", "typo-prompt"];
+
+/** Resolves a marker name (e.g. from preview query string) to a valid variant, defaulting to `icon-badge`. */
+export function resolveSidebarMarker(value: string | null | undefined): SidebarMarker {
+  return SIDEBAR_MARKERS.includes(value as SidebarMarker) ? (value as SidebarMarker) : "icon-badge";
+}
 
 /** What a module has pending, from the facts of its card that carry a warning or an error. */
 export interface NavCount {
@@ -54,6 +57,8 @@ interface AppSidebarProps {
   counts?: Record<string, NavCount>;
   /** True shows only the icons, with the label as the accessible name. */
   collapsed?: boolean;
+  /** Active-item marker style (default: "icon-badge", spec 0056). */
+  marker?: SidebarMarker;
   /** Called after an item is chosen, to close the menu of small screens. */
   onNavigate?: () => void;
   /** Given in the menu of small screens: draws the button that closes it. */
@@ -65,7 +70,7 @@ interface AppSidebarProps {
 
 const countTones: Record<CardState, string> = { ok: "bg-side-2 text-side-ink", off: "bg-side-2 text-side-ink", warn: "bg-warn-soft text-warn", error: "bg-error-soft text-error" };
 
-export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, onClose, closeLabel, children }: AppSidebarProps) {
+export function AppSidebar({ items, counts = {}, collapsed = false, marker = "icon-badge", onNavigate, onClose, closeLabel, children }: AppSidebarProps) {
   const { t } = useI18n();
   const { system } = useApp();
   const [path] = useLocation();
@@ -108,32 +113,41 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
     return () => observer.disconnect();
   }, [measure]);
   return (
-    <div className="flex h-full flex-col bg-side text-side-ink">
+    <div className="flex h-full flex-col border-r border-side-rule bg-side text-side-ink">
       <div className={cn("flex h-(--topbar) shrink-0 items-center gap-2.5 border-b border-side-rule", collapsed ? "justify-center px-2" : "px-4")}>
         <Link href="/" onClick={onNavigate} aria-label={t("app.name")} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm text-side-ink no-underline">
           <span data-brand-mark="" className="flex shrink-0">
             <img src={mark} alt={t("app.name")} width={28} height={28} className="size-7" />
           </span>
           <span className={cn("min-w-0", collapsed && "sr-only")}>
-            <span className="block font-display text-base leading-5 font-bold">SetupVibe</span>
-            {system ? <span className="block truncate text-xs leading-4 text-side-muted">{system.edition}</span> : null}
+            <span className="block font-display text-lg leading-5 font-bold">SetupVibe</span>
+            {system ? <span className="num block truncate text-xs leading-4 text-side-muted">{system.edition}</span> : null}
           </span>
         </Link>
         {onClose ? (
-          <button type="button" aria-label={closeLabel} onClick={onClose} className="flex size-9 shrink-0 items-center justify-center rounded-md text-side-muted transition-colors duration-(--dur-micro) hover:bg-side-2 hover:text-side-ink">
+          <button type="button" aria-label={closeLabel} onClick={onClose} className="flex size-9 shrink-0 items-center justify-center rounded-md text-side-muted transition-colors duration-(--dur-micro) hover:bg-side-2 hover:text-side-ink active:bg-side-rule">
             <X size={18} aria-hidden="true" />
           </button>
         ) : null}
       </div>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <nav ref={list} onScroll={measure} aria-label={t("nav.modules")} data-side-list="" data-more-above={more.above || undefined} data-more-below={more.below || undefined} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-2 py-3">
+        <nav
+          ref={list}
+          onScroll={measure}
+          aria-label={t("nav.modules")}
+          data-side-list=""
+          data-sidebar-marker={marker}
+          data-more-above={more.above || undefined}
+          data-more-below={more.below || undefined}
+          className={cn("flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain py-3.5", collapsed ? "px-2" : "px-2.5")}
+        >
           {groupNav(items).map(({ group, items: entries }) => (
-            <div key={group} role="group" aria-label={t(`nav.g.${group}`)} className="flex flex-col gap-0.5">
+            <div key={group} role="group" aria-label={t(`nav.g.${group}`)} className="flex flex-col gap-1">
               {group === "home" ? null : collapsed ? (
                 <span aria-hidden="true" className="mx-2 mb-1.5 block border-t border-side-rule" />
               ) : (
-                <p aria-hidden="true" className="px-2 pb-1 text-xs font-medium text-side-muted">
+                <p aria-hidden="true" className="px-2.5 pb-1 text-xs font-medium text-side-muted">
                   {t(`nav.g.${group}`)}
                 </p>
               )}
@@ -143,6 +157,16 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
                 const count = counts[item.id];
                 const open = active && !!item.views && !collapsed;
                 const view = open ? viewForPath(item, path) : undefined;
+                const linkClass = cn(
+                  "group relative flex h-10 items-center gap-2.5 text-sm no-underline outline-offset-1 transition-colors duration-(--dur-micro) active:bg-side-rule",
+                  !active && "rounded-md px-2 font-medium text-side-ink/85 hover:bg-side-2/80 hover:text-side-ink",
+                  active && marker === "icon-badge" && "rounded-md bg-side-2 px-2 font-display font-semibold text-side-ink ring-1 ring-inset ring-side-rule",
+                  active && marker === "cutout-tab" && (collapsed
+                    ? "-mr-2 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 pr-2 font-display font-semibold text-side-ink"
+                    : "-mr-2.5 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 py-0 pr-4 pl-2.5 font-display font-semibold text-side-ink"),
+                  active && marker === "typo-prompt" && "rounded-md px-2 font-display font-semibold text-side-ink hover:bg-side-2/50",
+                  collapsed && (active && marker === "cutout-tab" ? "justify-center pl-0" : "justify-center px-0"),
+                );
                 return [
                   <Link
                     key={item.id}
@@ -153,18 +177,54 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
                     title={collapsed ? t(item.labelKey) : undefined}
                     data-label={t(item.labelKey)}
                     data-hit
-                    className={cn(
-                      "group relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-side-ink no-underline outline-offset-1 transition-colors duration-(--dur-micro) hover:bg-side-2 active:bg-side-rule",
-                      active && "bg-side-2",
-                      collapsed && "justify-center px-0",
-                    )}
+                    className={linkClass}
                   >
-                    {/* One mark for the whole menu, named for the view transition: it slides from the old item to the new one. */}
-                    {active ? <span data-active-mark="" aria-hidden="true" className="vt-mark row-in absolute inset-y-2 left-0 w-0.5 rounded-full bg-side-signal" /> : null}
-                    <Icon size={17} aria-hidden="true" className={cn("shrink-0 transition-transform duration-(--dur-short) ease-out group-hover:scale-110", active ? "text-side-signal" : "text-side-muted")} />
+                    {/* Option C (typo-prompt): terminal block cursor before the icon. */}
+                    {active && marker === "typo-prompt" && !collapsed ? (
+                      <span data-active-mark="" data-marker="typo-prompt" aria-hidden="true" className="vt-mark inline-block h-3.5 w-1.5 shrink-0 bg-side-signal" />
+                    ) : null}
+
+                    {/* Option A (icon-badge, default): filled high-contrast capsule around the active icon. */}
+                    {marker === "icon-badge" ? (
+                      <span
+                        data-active-mark={active ? "" : undefined}
+                        data-marker={active ? "icon-badge" : undefined}
+                        aria-hidden="true"
+                        className={cn(
+                          "flex shrink-0 items-center justify-center rounded-sm transition-transform duration-(--dur-short) ease-out group-hover:scale-105",
+                          collapsed ? "size-8" : "size-7",
+                          active ? "vt-mark bg-side-signal text-side" : "text-side-muted group-hover:text-side-ink",
+                        )}
+                      >
+                        <Icon size={collapsed ? 18 : 16} aria-hidden="true" />
+                      </span>
+                    ) : (
+                      <span
+                        data-active-mark={active && collapsed ? "" : undefined}
+                        data-marker={active && collapsed ? marker : undefined}
+                        aria-hidden="true"
+                        className={cn(
+                          "relative flex shrink-0 items-center justify-center transition-transform duration-(--dur-short) ease-out group-hover:scale-105",
+                          collapsed ? "size-8" : "size-6",
+                          active ? "text-side-signal" : "text-side-muted group-hover:text-side-ink",
+                          active && collapsed && "vt-mark",
+                        )}
+                      >
+                        <Icon size={18} aria-hidden="true" />
+                        {active && collapsed && marker === "typo-prompt" ? (
+                          <span aria-hidden="true" className="absolute -bottom-0.5 h-0.5 w-4 rounded-full bg-side-signal" />
+                        ) : null}
+                      </span>
+                    )}
+
                     <span data-label className={cn("min-w-0 flex-1 truncate", collapsed && "sr-only")}>
-                      {t(item.labelKey)}
+                      {active && marker === "typo-prompt" ? (
+                        <span className="inline-block border-b-2 border-side-signal pb-0.5 leading-tight">{t(item.labelKey)}</span>
+                      ) : (
+                        t(item.labelKey)
+                      )}
                     </span>
+
                     {/* Spec 0048: the mark of what waits, a dot with the word for screen readers. */}
                     {item.pending ? (
                       <span data-pending="" className={cn("flex items-center", collapsed && "absolute top-1.5 right-1.5")}>
@@ -179,11 +239,35 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
                         <span className="sr-only">{t("nav.pending", { n: count.n })}</span>
                       </span>
                     ) : null}
+
+                    {/* Option B (cutout-tab): directional chevron docked at the right edge. */}
+                    {active && marker === "cutout-tab" && !collapsed ? (
+                      <span data-active-mark="" data-marker="cutout-tab" aria-hidden="true" className="vt-mark flex shrink-0 items-center text-side-signal">
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </span>
+                    ) : null}
+
                     {/* An item without a key (API, spec 0050) keeps the column, so the labels stay aligned. */}
-                    {item.key ? <kbd className={cn("num w-6 text-right text-xs font-normal text-side-muted", collapsed && "sr-only")}>{item.key}</kbd> : <span aria-hidden="true" className={cn("w-6", collapsed && "hidden")} />}
+                    {item.key ? (
+                      <kbd
+                        className={cn(
+                          "num flex min-w-6 items-center justify-center rounded-sm border px-1 py-0.5 text-center text-xs leading-none font-normal transition-colors duration-(--dur-micro)",
+                          active && marker === "typo-prompt"
+                            ? "border-side-signal bg-side-signal font-semibold text-side"
+                            : active
+                              ? "border-side-rule bg-side text-side-ink"
+                              : "border-transparent text-side-muted group-hover:border-side-rule/70 group-hover:text-side-ink",
+                          collapsed && "sr-only",
+                        )}
+                      >
+                        {item.key}
+                      </kbd>
+                    ) : (
+                      <span aria-hidden="true" className={cn("w-6", collapsed && "hidden")} />
+                    )}
                   </Link>,
                   open ? (
-                    <ul key={`${item.id}-views`} data-sub={item.id} aria-label={t(item.labelKey)} className="sub-in relative ml-[1.15rem] flex flex-col gap-0.5 border-l border-side-rule py-0.5 pl-2">
+                    <ul key={`${item.id}-views`} data-sub={item.id} aria-label={t(item.labelKey)} className="sub-in relative ml-5 flex flex-col gap-0.5 border-l border-side-rule py-1 pl-2.5">
                       {item.views!.map((entry) => {
                         const current = entry.route === view?.route;
                         return (
@@ -194,12 +278,25 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
                               aria-current={current ? "page" : undefined}
                               data-hit
                               className={cn(
-                                "relative flex h-8 items-center rounded-md px-2.5 text-sm text-side-muted no-underline outline-offset-1 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:bg-side-2 hover:text-side-ink active:bg-side-rule",
-                                current && "bg-side-2 font-medium text-side-ink",
+                                "relative flex h-9 items-center gap-2 text-sm no-underline outline-offset-1 transition-colors duration-(--dur-micro) pointer-coarse:h-11 active:bg-side-rule",
+                                !current && "rounded-md px-2.5 text-side-muted hover:bg-side-2/80 hover:text-side-ink",
+                                current && marker === "icon-badge" && "rounded-md bg-side-2/80 px-2.5 font-display font-semibold text-side-ink ring-1 ring-inset ring-side-rule/70",
+                                current && marker === "cutout-tab" && "-mr-2.5 rounded-l-md rounded-r-none border-y border-l border-side-rule bg-side-2 py-0 pr-4 pl-2.5 font-display font-semibold text-side-ink",
+                                current && marker === "typo-prompt" && "rounded-md px-2.5 font-display font-semibold text-side-ink hover:bg-side-2/50",
                               )}
                             >
-                              {current ? <span aria-hidden="true" className="absolute inset-y-1.5 -left-[calc(0.5rem+1px)] w-0.5 rounded-full bg-side-signal" /> : null}
-                              <span className="min-w-0 truncate">{t(entry.labelKey)}</span>
+                              {current && marker === "icon-badge" ? (
+                                <span data-sub-mark="" aria-hidden="true" className="size-1.5 shrink-0 rotate-45 bg-side-signal" />
+                              ) : null}
+                              {current && marker === "typo-prompt" ? (
+                                <span data-sub-mark="" aria-hidden="true" className="inline-block h-2.5 w-1 shrink-0 bg-side-signal" />
+                              ) : null}
+                              <span className="min-w-0 flex-1 truncate">{t(entry.labelKey)}</span>
+                              {current && marker === "cutout-tab" ? (
+                                <span data-sub-mark="" aria-hidden="true" className="flex shrink-0 items-center text-side-signal">
+                                  <ChevronRight size={14} aria-hidden="true" />
+                                </span>
+                              ) : null}
                             </Link>
                           </li>
                         );
@@ -218,12 +315,12 @@ export function AppSidebar({ items, counts = {}, collapsed = false, onNavigate, 
         </span>
       </div>
 
-      <div className={cn("flex shrink-0 items-end gap-2 border-t border-side-rule py-3", collapsed ? "justify-center px-2" : "pr-2 pl-4")}>
+      <div className={cn("flex shrink-0 items-end gap-2 border-t border-side-rule py-3", collapsed ? "justify-center px-2" : "pr-2.5 pl-4")}>
         {system && !collapsed ? (
           <div data-side-foot="" className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="flex items-baseline justify-between gap-2">
               <span className="text-xs text-side-muted">{t("side.version")}</span>
-              <span className="num truncate text-sm font-medium">{system.version}</span>
+              <span className="num truncate text-sm font-medium text-side-ink">{system.version}</span>
             </p>
             <p className={cn("flex items-center gap-1.5 text-xs", state.tone)}>
               <StateIcon size={13} aria-hidden="true" className="shrink-0" />

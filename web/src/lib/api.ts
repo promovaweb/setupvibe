@@ -11,6 +11,7 @@
  * which send the person to the login. Nothing here logs or stores a request
  * or an answer.
  */
+import type { PaletteId } from "./theme.ts";
 import type {
   MigrationStatus,
   AccountDetails,
@@ -24,6 +25,7 @@ import type {
   InventoryData,
   ItemSheetData,
   BundlesData,
+  BundleDetailData,
   LogsData,
   MachineData,
   NetcheckResult,
@@ -34,14 +36,17 @@ import type {
   TailscaleData,
   UsersData,
   CreatedMcpUrl,
+  ForecastSeries,
   HistoryMetric,
   HistorySeries,
   LiveStats,
+  MachinePeriod,
   ModuleEntry,
   Operation,
   Overview,
   SessionState,
   SettingsView,
+  StatsItems,
   SystemInfo, DisksData } from "./types.ts";
 
 export const API_PREFIX = "/api/v1";
@@ -136,7 +141,7 @@ export const api = {
   system: () => request<SystemInfo>("GET", "/system"),
   modules: () => request<ModuleEntry[]>("GET", "/modules"),
   settings: () => request<SettingsView>("GET", "/settings"),
-  patchSettings: (body: { apiEnabled?: boolean; dockerEnabled?: boolean }) => request<SettingsView>("PATCH", "/settings", { body }),
+  patchSettings: (body: { apiEnabled?: boolean; dockerEnabled?: boolean; palette?: PaletteId }) => request<SettingsView>("PATCH", "/settings", { body }),
   changePin: (body: { currentPin: string; newPin: string }) => request<{ sessionsRevoked: number }>("POST", "/settings/pin", { body }),
   createApiKey: () => request<CreatedApiKey>("POST", "/settings/api-key"),
   revokeApiKey: () => request<void>("DELETE", "/settings/api-key"),
@@ -147,6 +152,14 @@ export const api = {
   /** `metric` is a name the service accepts: `cpu`, `mem_used`, `disk_used:<mount>`, `net_rx:<interface>`. */
   history: (metric: string, from: Date, to: Date, step: number) =>
     request<HistorySeries>("GET", `/stats/history?${query({ metric, from: from.toISOString(), to: to.toISOString(), step })}`),
+  /** History by shorthand period (`24h`, `48h`, `72h`, `7d`, spec 0059). */
+  historyPeriod: (metric: string, period: MachinePeriod) =>
+    request<HistorySeries>("GET", `/stats/history?${query({ metric, period })}`),
+  /** 48-hour forecast of one metric (spec 0059). */
+  forecast: (metric: string, horizon = 48) =>
+    request<ForecastSeries>("GET", `/stats/forecast?${query({ metric, horizon })}`),
+  /** Tracked mounts, network interfaces and Docker containers in the 7-day history (spec 0059). */
+  statsItems: () => request<StatsItems>("GET", "/stats/items"),
   overview: () => request<Overview>("GET", "/overview"),
   /** Read of the Migration screen (spec 0048). */
   migration: () => request<MigrationStatus>("GET", "/migration"),
@@ -160,6 +173,8 @@ export const api = {
   item: (id: string) => request<ItemSheetData>("GET", `/inventory/${encodeURIComponent(id)}`),
   /** Install bundles (spec 0051); 404 where the edition offers none (Windows, WSL). */
   bundles: () => request<BundlesData>("GET", "/bundles"),
+  /** One install bundle with its items (spec 0058); 404 for an unknown id. */
+  bundle: (id: string) => request<BundleDetailData>("GET", `/bundles/${encodeURIComponent(id)}`),
   users: () => request<UsersData>("GET", "/users"),
   user: (name: string) => request<AccountDetails | { account: AccountDetails }>("GET", `/users/${encodeURIComponent(name)}`),
   doctor: () => request<DoctorData>("GET", "/doctor"),

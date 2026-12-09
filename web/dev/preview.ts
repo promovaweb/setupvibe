@@ -35,6 +35,7 @@ import { WEB_SECURITY_HEADERS } from "../../shared/service/web/headers.ts";
 import { serveWeb, type WebManifest } from "../../shared/service/web/serve.ts";
 import { machineInfo } from "../../shared/system/info.ts";
 import { LiveSampler } from "../../shared/system/live.ts";
+import { computeForecast } from "../../shared/service/forecast.ts";
 import * as sample from "../tests/modules/fixtures.ts";
 
 const flag = (name: string) => {
@@ -76,12 +77,18 @@ function stats() {
     load: live.load,
     per_core: live.perCore,
     net: live.net.map((item) => ({ name: item.name, rx_per_sec: item.rxPerSec, tx_per_sec: item.txPerSec, rx_total: item.rxTotal, tx_total: item.txTotal })),
-    disks: live.disks.map((disk) => ({ name: disk.name, read_per_sec: disk.readPerSec, write_per_sec: disk.writePerSec })),
+    disks: live.disks.length
+      ? live.disks.map((disk) => ({ name: disk.name, read_per_sec: disk.readPerSec, write_per_sec: disk.writePerSec }))
+      : [{ name: "nvme0n1", read_per_sec: 12_400, write_per_sec: 38_200 }],
     temps: live.temps,
     processes: live.processes,
     process_count: live.processCount,
     uptime_sec: live.uptimeSec,
-    usage: info.disks.map((disk) => ({ mount: disk.mount, device: disk.filesystem, size: disk.sizeKb * 1024, used: disk.usedKb * 1024, available: disk.availKb * 1024, percent: disk.percent })),
+    usage: info.disks.map((disk) => {
+      const size = disk.sizeKb * 1024;
+      const used = disk.usedKb * 1024;
+      return { mount: disk.mount, device: disk.filesystem, size, used, available: disk.availKb * 1024, percent: size ? Math.round((used / size) * 1000) / 10 : disk.percent };
+    }),
     measured_at: new Date().toISOString(),
   };
 }
@@ -142,6 +149,8 @@ async function api(request: Request, url: URL): Promise<Response> {
     }
     case "GET /inventory":
       return json(sample.inventory());
+    case "GET /bundles":
+      return json(sample.bundles());
     case "GET /users":
       return json(sample.users());
     case "GET /users/ana":
@@ -158,8 +167,10 @@ async function api(request: Request, url: URL): Promise<Response> {
       return json(sample.tailscale());
     case "GET /tailscale/netcheck":
       return json(sample.netcheck());
-    case "GET /machine":
-      return json({ info: machineInfo(), live: null });
+    case "GET /machine": {
+      const { usage: _usage, ...live } = stats();
+      return json({ info: machineInfo(), live });
+    }
     case "GET /qemu":
       return json(sample.qemu());
     case "GET /docker/containers":
@@ -205,9 +216,103 @@ async function api(request: Request, url: URL): Promise<Response> {
       return json({ measured_at: new Date().toISOString(), disks: stats().usage });
     case "GET /stats/history": {
       const metric = url.searchParams.get("metric") ?? "cpu";
-      const column = metric.split(":")[0] as "cpu" | "mem_used" | "disk_used" | "net_rx";
-      if (!["cpu", "mem_used", "disk_used", "net_rx"].includes(column)) return fail(400, "usage");
-      return json({ metric, step: Number(url.searchParams.get("step") ?? 60), points: empty ? [] : samples.map((sample) => ({ at: sample.at, avg: sample[column], min: sample[column], max: sample[column] })) });
+      const period = url.searchParams.get("period");
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (empty) return json({ metric, step: 3600, points: [] });
+      const spanHours = period === "7d" ? 168 : period === "72h" ? 72 : period === "48h" ? 48 : period === "24h" ? 24 : 6;
+      const step = period === "7d" ? 3600 : period === "72h" ? 3600 : 1800;
+      const count = Math.floor((spanHours * 3600) / step);
+      const startSec = nowSec - count * step;
+      const current = stats();
+      const base = metric.split(":")[0]!;
+      const item = metric.split(":")[1] ?? "";
+      const disk = current.usage.find((d) => d.mount === item) ?? current.usage[0];
+      const iface = current.net.find((n) => n.name === item) ?? current.net.find((n) => n.name !== "lo") ?? current.net[0];
+      const endWave = Math.sin((new Date(nowSec * 1000).getUTCHours() / 24) * Math.PI * 2);
+      const points: Array<{ at: string; avg: number; min: number; max: number }> = [];
+      for (let i = 0; i <= count; i++) {
+        const ts = startSec + i * step;
+        const hoursAgo = (nowSec - ts) / 3600;
+        const wave = Math.sin((new Date(ts * 1000).getUTCHours() / 24) * Math.PI * 2) - endWave;
+        const noise = Math.sin(i * 1.7) * 0.35;
+        let val = 30;
+        if (base === "cpu") val = Math.max(4, Math.min(98, current.cpu - hoursAgo * 0.05 + wave * 11 + noise * 4));
+        else if (base === "load1") val = Math.max(0.05, current.load[0] - hoursAgo * 0.002 + wave * 0.25 + noise * 0.1);
+        else if (base === "load5") val = Math.max(0.05, current.load[1] - hoursAgo * 0.0015 + wave * 0.18);
+        else if (base === "load15") val = Math.max(0.05, current.load[2] - hoursAgo * 0.001 + wave * 0.12);
+        else if (base === "mem_used") val = Math.max(0, Math.min(current.mem.total, current.mem.used - hoursAgo * 6_000_000 + wave * 280_000_000 + noise * 80_000_000));
+        else if (base === "swap_used") val = Math.max(0, current.swap.used + wave * 20_000_000);
+        else if (base === "disk_used") {
+          const cap = disk?.size ?? 200_000_000_000;
+          const curUsed = disk?.used ?? cap * 0.65;
+          const growthPerHour = cap * 0.00055; // ~1.3% per day, coherent with current used
+          val = Math.max(cap * 0.05, Math.min(cap, curUsed - hoursAgo * growthPerHour + noise * cap * 0.004));
+        } else if (base === "net_rx") val = Math.max(1024, (iface?.rx_per_sec ?? 240_000) + Math.abs(wave) * 120_000 + noise * 30_000);
+        else if (base === "net_tx") val = Math.max(512, (iface?.tx_per_sec ?? 95_000) + Math.abs(wave) * 55_000 + noise * 15_000);
+        else if (base === "container_cpu") val = Math.max(0.5, (item === "postgres" ? 14.2 : item === "redis" ? 4.8 : 8.6) + wave * 3.5 + noise);
+        else if (base === "container_mem") val = (item === "postgres" ? 840_000_000 : item === "redis" ? 224_000_000 : 132_000_000) - hoursAgo * 800_000 + noise * 10_000_000;
+        else return fail(400, "usage");
+        points.push({ at: new Date(ts * 1000).toISOString(), avg: val, min: val * 0.92, max: val * 1.08 });
+      }
+      return json({ metric, step, from: points[0]?.at, to: points.at(-1)?.at, points });
+    }
+    case "GET /stats/forecast": {
+      const metric = url.searchParams.get("metric") ?? "cpu";
+      const horizon = Number(url.searchParams.get("horizon") ?? 48);
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (empty) {
+        return json({ metric, status: "insufficient_data", method: "none", horizon_hours: horizon, available_hours: 2, min_hours: 6, slope_per_day: 0, points: [] });
+      }
+      const current = stats();
+      const base = metric.split(":")[0]!;
+      const item = metric.split(":")[1] ?? "";
+      const disk = current.usage.find((d) => d.mount === item) ?? current.usage[0];
+      const iface = current.net.find((n) => n.name === item) ?? current.net.find((n) => n.name !== "lo") ?? current.net[0];
+      const endWave = Math.sin((new Date(nowSec * 1000).getUTCHours() / 24) * Math.PI * 2);
+      const hourly: Array<{ ts: number; value: number }> = [];
+      for (let h = 0; h <= 168; h++) {
+        const ts = nowSec - (168 - h) * 3600;
+        const hoursAgo = 168 - h;
+        const wave = Math.sin((new Date(ts * 1000).getUTCHours() / 24) * Math.PI * 2) - endWave;
+        const noise = Math.sin(h * 1.7) * 0.35;
+        let value = 30;
+        if (base === "cpu") value = Math.max(4, Math.min(98, current.cpu - hoursAgo * 0.05 + wave * 11 + noise * 4));
+        else if (base === "load1") value = Math.max(0.05, current.load[0] - hoursAgo * 0.002 + wave * 0.25 + noise * 0.1);
+        else if (base === "load5") value = Math.max(0.05, current.load[1] - hoursAgo * 0.0015 + wave * 0.18);
+        else if (base === "load15") value = Math.max(0.05, current.load[2] - hoursAgo * 0.001 + wave * 0.12);
+        else if (base === "mem_used") value = Math.max(0, Math.min(current.mem.total, current.mem.used - hoursAgo * 6_000_000 + wave * 280_000_000 + noise * 80_000_000));
+        else if (base === "swap_used") value = Math.max(0, current.swap.used + wave * 20_000_000);
+        else if (base === "disk_used") {
+          const cap = disk?.size ?? 200_000_000_000;
+          const curUsed = disk?.used ?? cap * 0.65;
+          const growthPerHour = cap * 0.00055;
+          value = Math.max(cap * 0.05, Math.min(cap, curUsed - hoursAgo * growthPerHour + noise * cap * 0.004));
+        } else if (base === "net_rx") value = Math.max(1024, (iface?.rx_per_sec ?? 240_000) + Math.abs(wave) * 120_000 + noise * 30_000);
+        else if (base === "net_tx") value = Math.max(512, (iface?.tx_per_sec ?? 95_000) + Math.abs(wave) * 55_000 + noise * 15_000);
+        else if (base === "container_cpu") value = Math.max(0.5, (item === "postgres" ? 14.2 : item === "redis" ? 4.8 : 8.6) + wave * 3.5 + noise);
+        else if (base === "container_mem") value = (item === "postgres" ? 840_000_000 : item === "redis" ? 224_000_000 : 132_000_000) - hoursAgo * 800_000 + noise * 10_000_000;
+        else return fail(400, "usage");
+        hourly.push({ ts, value });
+      }
+      const capacity = base === "disk_used" ? (disk?.size ?? 200_000_000_000) : undefined;
+      const max = base === "cpu" ? 100 : base === "disk_used" ? capacity : base === "mem_used" ? current.mem.total : undefined;
+      return json({ metric, ...computeForecast(hourly, { nowSec, horizonHours: horizon, min: 0, max, capacity }) });
+    }
+    case "GET /stats/items": {
+      const nowIso = new Date().toISOString();
+      const s = stats();
+      return json({
+        docker_enabled: true,
+        mounts: s.usage.map((d) => ({ mount: d.mount, device: d.device, fs_type: "ext4", size: d.size, used: d.used, available: d.available, percent: d.percent, last_seen: nowIso })),
+        interfaces: s.net.filter((n) => n.name !== "lo").map((n) => ({ iface: n.name, rx_bps: n.rx_per_sec, tx_bps: n.tx_per_sec, last_seen: nowIso })),
+        containers: empty
+          ? []
+          : [
+              { name: "postgres", image: "postgres:17", state: "running", cpu_pct: 14.2, mem_used: 840_000_000, mem_limit: 4_000_000_000, last_seen: nowIso },
+              { name: "redis", image: "redis:7", state: "running", cpu_pct: 4.8, mem_used: 224_000_000, mem_limit: 1_000_000_000, last_seen: nowIso },
+              { name: "nginx", image: "nginx:1.27", state: "running", cpu_pct: 8.6, mem_used: 132_000_000, mem_limit: 1_000_000_000, last_seen: nowIso },
+            ],
+      });
     }
     case "GET /overview": {
       const data = overview();
@@ -236,8 +341,19 @@ async function api(request: Request, url: URL): Promise<Response> {
       const events = [{ seq: 1, at: new Date(operationStarted).toISOString(), event: { item: "check", action: "run", status: "ok" } }];
       return json(done ? { id: "op-preview", status: "succeeded", exit_code: 0, events, result: { ok: true, data: { results: [{ id: "check", status: "ok" }, { id: "apply", status: "ok" }] } } } : { id: "op-preview", status: "running", events });
     }
-    default:
+    default: {
+      if (route.startsWith("GET /bundles/")) {
+        const id = decodeURIComponent(route.slice("GET /bundles/".length));
+        const all = sample.bundles();
+        const found = all.bundles.find((b) => b.id === id);
+        return found ? json({ system: all.system, bundle: found }) : fail(404, "not_found");
+      }
+      if (route.startsWith("GET /inventory/")) {
+        const id = decodeURIComponent(route.slice("GET /inventory/".length));
+        return json({ system: "debian", item: sample.itemInfo(id === "php" ? "php" : "composer") });
+      }
       return fail(404, "not_found");
+    }
   }
 }
 

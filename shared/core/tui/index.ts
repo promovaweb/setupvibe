@@ -14,15 +14,18 @@
  * the help closes it. Switching the language rebuilds the interface in place.
  * The renderer is destroyed on every exit path to hand the terminal back.
  */
-import { BoxRenderable, TextRenderable, TextAttributes, bold, createCliRenderer, fg, t, type CliRenderer, type KeyEvent, type Renderable } from "@opentui/core";
+import { BoxRenderable, StyledText, TextRenderable, TextAttributes, bold, createCliRenderer, fg, t, type CliRenderer, type KeyEvent, type Renderable } from "@opentui/core";
 import { EDITIONS, selectEdition } from "../app/edition.ts";
 import { savedEdition, saveEdition, suggestedEdition } from "../../commands/edition.ts";
 import { manifest } from "../app/manifest.ts";
 import { systemSummary } from "../cli/commands/about.ts";
 import { icon } from "../../tui/icons.ts";
 import { hasText, otherLanguage, resetTuiLanguage, setTuiLanguage, tr, tuiLanguage } from "../../tui/i18n.ts";
+import { fit } from "../../tui/model.ts";
+import { paletteSwatch } from "../../tui/style.ts";
+import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, writePalette, type PaletteId } from "../../palettes.ts";
 import { readSettings, getPath, setPath, writeSettings } from "../config/settings.ts";
-import { glyphs, currentTheme, themes, type Theme } from "./theme.ts";
+import { glyphs, currentTheme, themeFor, type Theme, type ThemeMode } from "./theme.ts";
 import { home, availableScreens, extraScreens } from "./screens/index.ts";
 import { migrationOpen } from "../../legacy/migration.ts";
 import type { ScreenContext, Screen, ScreenKey } from "./screen.ts";
@@ -145,6 +148,11 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   // Focus held when the help opened (a text field of the screen), given back when it closes.
   let focusBeforeHelp: Renderable | null = null;
   let picker: BoxRenderable | undefined;
+  let palettePicker: BoxRenderable | undefined;
+  let focusBeforePalette: Renderable | null = null;
+  let activePalette: PaletteId = theme.palette;
+  let paletteChoice = Math.max(0, PALETTE_IDS.indexOf(activePalette));
+  let paletteScroll = 0;
   const suggested = suggestedEdition();
   let choice = EDITIONS.indexOf(suggested);
   let currentDefault: ReturnType<typeof savedEdition>;
@@ -154,8 +162,183 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     picker = undefined;
   };
 
+  const closePalettePicker = () => {
+    if (!palettePicker) return;
+    palettePicker.destroyRecursively();
+    palettePicker = undefined;
+    if (focusBeforePalette && !focusBeforePalette.isDestroyed) focusBeforePalette.focus();
+    focusBeforePalette = null;
+  };
+
+  const applyPaletteChoice = () => {
+    const id = PALETTE_IDS[paletteChoice] ?? DEFAULT_PALETTE;
+    activePalette = id;
+    try {
+      writePalette(id);
+    } catch {
+      // A read-only settings file keeps the choice for this session only (SPEC-0055, AC-020).
+    }
+    theme = themeFor(theme.name, activePalette);
+    context.theme = theme;
+    renderer.setBackgroundColor(theme.background);
+    closePalettePicker();
+    build(active?.id ?? home.id);
+  };
+
+  /** Draws the floating color theme picker overlay with three-signal selection and truecolor swatches. */
+  const showPalettePicker = () => {
+    closeHelp();
+    closePicker();
+    if (!palettePicker) {
+      focusBeforePalette = renderer.currentFocusedRenderable;
+      focusBeforePalette?.blur();
+    } else {
+      palettePicker.destroyRecursively();
+      palettePicker = undefined;
+    }
+    const narrow = renderer.width < 90;
+    const boxWidth = Math.max(40, Math.min(renderer.width - (narrow ? 2 : 8), 96));
+    const innerWidth = Math.max(30, boxWidth - 4);
+    const top = renderer.height <= 24 ? 1 : 2;
+    const left = narrow ? 1 : Math.max(2, Math.floor((renderer.width - boxWidth) / 2));
+    const isTerminal = theme.name === "terminal";
+    // Keep the overlay between the header (y=0) and bottom key bar (y=height-1).
+    const availHeight = Math.max(8, renderer.height - top - 1);
+    const terminalNoteLines = isTerminal ? Math.max(1, Math.ceil(tr("palette.terminalNote").length / innerWidth)) + 1 : 0;
+    const footerLines = isTerminal ? 1 : 2; // keys line + marginTop when not terminal
+    const maxVisible = Math.max(4, Math.min(PALETTE_IDS.length, availHeight - 2 - terminalNoteLines - footerLines));
+    const scrollable = PALETTE_IDS.length > maxVisible;
+    if (paletteChoice < paletteScroll) paletteScroll = paletteChoice;
+    else if (paletteChoice >= paletteScroll + maxVisible) paletteScroll = paletteChoice - maxVisible + 1;
+    paletteScroll = Math.max(0, Math.min(paletteScroll, PALETTE_IDS.length - maxVisible));
+    const visibleIds = PALETTE_IDS.slice(paletteScroll, paletteScroll + maxVisible);
+    const moreAbove = paletteScroll > 0;
+    const moreBelow = paletteScroll + maxVisible < PALETTE_IDS.length;
+    const scrollTag = scrollable
+      ? ` (${paletteChoice + 1}/${PALETTE_IDS.length}${moreAbove ? " ↑" : ""}${moreBelow ? " ↓" : ""})`
+      : "";
+
+    palettePicker = new BoxRenderable(renderer, {
+      position: "absolute",
+      top,
+      left,
+      width: boxWidth,
+      paddingLeft: 1,
+      paddingRight: 1,
+      flexDirection: "column",
+      borderStyle: "rounded",
+      borderColor: theme.borderActive,
+      backgroundColor: theme.surface,
+      zIndex: 12,
+      title: ` SetupVibe · ${tr("palette.title")}${scrollTag} `,
+      titleColor: theme.accent,
+    });
+    palettePicker.onMouseDown = (event) => event.stopPropagation();
+    palettePicker.onMouseScroll = (event) => {
+      const direction = (event as { scroll?: { direction?: string } }).scroll?.direction;
+      if (direction === "up" || direction === "down") {
+        paletteChoice = (paletteChoice + (direction === "up" ? -1 : 1) + PALETTE_IDS.length) % PALETTE_IDS.length;
+        showPalettePicker();
+      }
+    };
+
+    const lang = tuiLanguage();
+    const nameWidth = 16;
+    const badgeWidth = 10;
+    // Marker (3) + swatch (8) + gap (2) + name (16) + space (1) + badge (10) + gap (2) = 42
+    const descWidth = Math.max(0, innerWidth - 42);
+
+    for (const [offset, id] of visibleIds.entries()) {
+      const index = paletteScroll + offset;
+      const selected = index === paletteChoice;
+      const current = id === activePalette;
+      const def = PALETTES[id];
+      const rowBg = selected ? (isTerminal ? theme.keyBackground : theme.surfaceHigh) : theme.surface;
+      const markerColor = selected ? (isTerminal ? theme.keyText : theme.accent) : theme.surface;
+      const nameColor = selected ? (isTerminal ? theme.keyText : theme.accent) : theme.text;
+      const badgeText = current ? `● ${tr("palette.current")}` : id === DEFAULT_PALETTE ? tr("palette.default") : "";
+      const badgeColor = selected && isTerminal ? theme.keyText : current ? theme.ok : theme.textDim;
+      const descColor = selected ? (isTerminal ? theme.keyText : theme.text) : theme.textDim;
+
+      const lead = t`${fg(markerColor)(selected ? "▌› " : "   ")}`;
+      const swatch = paletteSwatch(id, theme.name);
+      const nameChunk = selected
+        ? bold(fg(nameColor)(fit(def.name[lang], nameWidth)))
+        : fg(nameColor)(fit(def.name[lang], nameWidth));
+      const tail =
+        descWidth >= 8
+          ? t`  ${nameChunk} ${fg(badgeColor)(fit(badgeText, badgeWidth))}  ${fg(descColor)(fit(def.description[lang], descWidth))}`
+          : t`  ${nameChunk} ${fg(badgeColor)(fit(badgeText, badgeWidth))}`;
+
+      const row = new TextRenderable(renderer, {
+        content: new StyledText([...lead.chunks, ...swatch, ...tail.chunks]),
+        bg: rowBg,
+        height: 1,
+        wrapMode: "none",
+        selectable: false,
+      });
+      row.onMouseDown = (event) => {
+        event.stopPropagation();
+        if (paletteChoice === index) applyPaletteChoice();
+        else {
+          paletteChoice = index;
+          showPalettePicker();
+        }
+      };
+      palettePicker.add(row);
+    }
+
+    if (theme.name === "terminal") {
+      palettePicker.add(
+        new TextRenderable(renderer, {
+          marginTop: 1,
+          content: tr("palette.terminalNote"),
+          fg: theme.warn,
+          wrapMode: "word",
+        }),
+      );
+    }
+
+    palettePicker.add(
+      new TextRenderable(renderer, {
+        marginTop: theme.name === "terminal" ? 0 : 1,
+        content: fit(tr("palette.keys"), innerWidth),
+        fg: theme.textDim,
+        wrapMode: "none",
+      }),
+    );
+    renderer.root.add(palettePicker);
+  };
+
+  /** Opens the global color theme picker initialized on the active palette. */
+  const openPalettePicker = () => {
+    paletteChoice = Math.max(0, PALETTE_IDS.indexOf(activePalette));
+    paletteScroll = 0;
+    showPalettePicker();
+  };
+
+  /** Handles keyboard navigation inside the color theme picker overlay. */
+  const palettePickKey = (key: string) => {
+    if (key === "q") return quit();
+    if (key === "?") {
+      closePalettePicker();
+      return toggleHelp();
+    }
+    if (key === "escape" || key === "backspace") return closePalettePicker();
+    if (key === "up" || key === "k") {
+      paletteChoice = (paletteChoice - 1 + PALETTE_IDS.length) % PALETTE_IDS.length;
+      return showPalettePicker();
+    }
+    if (key === "down" || key === "j") {
+      paletteChoice = (paletteChoice + 1) % PALETTE_IDS.length;
+      return showPalettePicker();
+    }
+    if (key === "return" || key === "enter") return applyPaletteChoice();
+  };
+
   const showPicker = (message?: string) => {
     closeHelp();
+    closePalettePicker();
     closePicker();
     picker = new BoxRenderable(renderer, {
       position: "absolute", top: 2, left: 2, width: "90%", padding: 1, flexDirection: "column",
@@ -222,6 +405,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     goTo: (id) => show(id),
     refreshKeys: () => refreshFooter(),
     back: () => show(home.id),
+    openPalettePicker: () => openPalettePicker(),
     quit,
   };
 
@@ -234,6 +418,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   };
 
   const toggleHelp = () => {
+    closePalettePicker();
     if (helpBox) return closeHelp();
     // The help takes the keys: a focused field of the screen would otherwise keep receiving them.
     focusBeforeHelp = renderer.currentFocusedRenderable;
@@ -273,6 +458,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
       ["Esc  Backspace", tr("help.back")],
       ["L", tr("help.language")],
       ["T", tr("help.theme")],
+      ["P", tr("help.palette")],
       ["E", tr("global.edition")],
       // Spec 0048: M opens the Migration screen only while the migration is possible.
       ...(migrationOpen() ? [["M", tr("help.migrate")] as [string, string]] : []),
@@ -323,6 +509,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     const screen = find(id) ?? home;
     if (!app || !content) return;
     closeHelp();
+    closePalettePicker();
     if (active === screen) return;
     if (active) {
       active.onLeave?.(context);
@@ -350,6 +537,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   /** Builds the whole interface in the current language, keeping the open screen. */
   const build = (id: string) => {
     closeHelp();
+    closePalettePicker();
     // The open module stops its timers before the interface is rebuilt.
     active?.onLeave?.(context);
     if (app) renderer.root.remove(app);
@@ -357,7 +545,10 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     active = undefined;
 
     const root = new BoxRenderable(renderer, { width: "100%", height: "100%", flexDirection: "column", backgroundColor: theme.background });
-    root.onMouseDown = () => closeHelp();
+    root.onMouseDown = () => {
+      closeHelp();
+      closePalettePicker();
+    };
     root.onSizeChange = () => refreshFooter();
     app = root;
 
@@ -428,10 +619,10 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     show(id);
   };
 
-  /** Switches between the dark and light palettes, saves the choice and rebuilds in place. */
+  /** Cycles brightness mode (`night` → `day` → `terminal` → `night`), preserving `tui.palette`. */
   const switchTheme = () => {
-    const nextTheme = { night: themes.day, day: themes.terminal, terminal: themes.night };
-    theme = nextTheme[theme.name];
+    const nextMode: Record<ThemeMode, ThemeMode> = { night: "day", day: "terminal", terminal: "night" };
+    theme = themeFor(nextMode[theme.name], activePalette);
     context.theme = theme;
     renderer.setBackgroundColor(theme.background);
     try {
@@ -452,6 +643,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
   /** Handles a key by name: the open screen first, then the global keys. */
   function handle(name: string): void {
     if (picker) return pickKey(name);
+    if (palettePicker) return palettePickKey(name);
     // With the help open, only the keys that close it act.
     if (helpBox) {
       if (["?", "escape", "backspace"].includes(name)) closeHelp();
@@ -460,6 +652,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     }
     if (active?.onKey?.(name, context)) return;
     if (name === "E") return openPicker();
+    if (name === "P") return openPalettePicker();
     // Spec 0048: M opens the Migration screen while the migration is possible; otherwise it does nothing.
     if (name === "M") {
       if (migrationOpen()) show("migrate");
@@ -500,8 +693,8 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     if (renderer.currentFocusedEditor && key.name !== "escape") return;
     // Shift+l is L (language); plain l stays with the screens. U (update in the
     // Inventory), S (start) and R (restart in Docker) reach the screens in capitals (spec 0034);
-    // M opens the Migration screen (spec 0048).
-    handle(key.shift && ["l", "t", "e", "u", "s", "r", "m"].includes(key.name) ? key.name.toUpperCase() : key.name);
+    // M opens the Migration screen (spec 0048); P opens the color theme picker (spec 0055).
+    handle(key.shift && ["l", "t", "e", "u", "s", "r", "m", "p"].includes(key.name) ? key.name.toUpperCase() : key.name);
     if (renderer.currentFocusedEditor) key.preventDefault();
   };
   renderer.keyInput.on("keypress", onKey);

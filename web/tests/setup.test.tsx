@@ -305,8 +305,10 @@ test("AC-008 (0040): a valid step shows a check in ink, and the only accent fill
   await waitFor(() => expect(step.hasAttribute("data-done")).toBe(true));
   expect(step.className).not.toContain("bg-accent");
   expect(step.className).toContain("text-ink");
-  const filled = Array.from(document.querySelectorAll("main *")).filter((element) => /(^|\s)bg-accent(\s|$)/.test(element.getAttribute("class") ?? ""));
-  expect(filled).toEqual([ui.getByRole("button", { name: "Criar conta" })]);
+  const filled = Array.from(document.querySelectorAll("main *")).filter((element) => /(^|\s)bg-accent(?:-fill)?(\s|$)/.test(element.getAttribute("class") ?? ""));
+  const submit = ui.getByRole("button", { name: "Criar conta" });
+  expect(submit.className).toContain("bg-accent-fill");
+  expect(filled).toEqual([submit]);
 });
 
 // SPECSFY: SPEC-0040 AC-009 US-002 FR-001 FR-004 FR-005 NFR-002

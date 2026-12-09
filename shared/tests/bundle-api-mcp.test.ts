@@ -35,7 +35,12 @@ describe("API", () => {
       for (const field of ["id", "name", "description", "icon", "items", "total", "done", "missing", "outdated", "failed", "state"]) expect(bundles[0]).toHaveProperty(field);
       const one = await fx.call("GET", "/api/v1/bundles/laravel");
       expect(one.status, one.text).toBe(200);
-      expect(one.json.data.bundle.items.map((i: { id: string }) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+      const items = one.json.data.bundle.items as Array<{ id: string; name: string; description?: { en: string; "pt-BR": string } }>;
+      expect(items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+      for (const item of items) {
+        expect(item.description?.["pt-BR"]?.length ?? 0, `${item.id} pt-BR description`).toBeGreaterThan(3);
+        expect(item.description?.en?.length ?? 0, `${item.id} en description`).toBeGreaterThan(3);
+      }
     } else expect(bundles).toEqual([]);
     const missing = await fx.call("GET", "/api/v1/bundles/nada");
     expect(missing.status).toBe(404);

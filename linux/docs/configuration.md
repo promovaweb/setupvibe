@@ -8,7 +8,7 @@ As edições compartilham a pasta de dados e o prefixo `SETUPVIBE_`.
 
 | Caminho | O que guarda | Quem escreve |
 | --- | --- | --- |
-| `settings.json` | preferências em texto claro; keys em notação de ponto | `config set`, `config unset`, a TUI quando você troca o idioma, o tema, o mouse ou os ícones |
+| `settings.json` | preferências em texto claro; keys em notação de ponto | `config set`, `config unset`, a TUI (idioma, modo, tema de cores, mouse ou ícones) e `PATCH /api/v1/settings` (`tui.palette`) |
 | `credentials.json` | envelope AES-256-GCM com os segredos | `credentials set`, `credentials remove`, `credentials clear`, `credentials rotate-key` |
 | `master.key` | 32 bytes em hexadecimal, criados na primeira gravação do cofre | `credentials set` e `credentials rotate-key` |
 | `edition.json` | edição salva para o usuário atual | `setupvibe edition set`, menu de edições da TUI |
@@ -68,7 +68,8 @@ fora do schema é aceita como texto, para projetos derivados.
 | `tui.language` | enum | `pt-BR` | `pt-BR`, `en` | idioma da TUI; a tecla `L` e o seletor `PT · EN` gravam aqui |
 | `tui.icons` | boolean | `true` | `true`, `false` | ícones da Nerd Font; `false` troca por símbolos que toda fonte tem |
 | `tui.mouse` | boolean | `true` | `true`, `false` | clique em cartões, itens, botões e teclas, e roda para rolar |
-| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | paleta da TUI; a tecla `T` e o ícone no cabeçalho trocam e gravam aqui |
+| `tui.theme` | enum | `night` | `night`, `day`, `terminal` | modo de brilho da TUI, independente de `tui.palette`; a tecla `T` e o ícone no cabeçalho trocam e gravam aqui |
+| `tui.palette` | enum | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | tema de cores da máquina compartilhado entre a TUI e a web (`GET`/`PATCH /api/v1/settings`, `GET /api/v1/system`), independente de `tui.theme`; `marinho` é o padrão e `petroleo` preserva o tema anterior |
 | `shell.agentAliases` | boolean | `true` | `true`, `false` | escreve `cco`, `cxo`, `oco`, `cx` e `oc`, que abrem os agentes sem confirmação; rode `{{bin}} shell apply` depois |
 | `service.host` | string | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. |
 | `service.port` | number | `7373` | de 1 a 65535 | porta TCP de `service run`; valor fora da faixa sai com `CONFIG` (3). |
@@ -84,6 +85,7 @@ aceita um número finito. Qualquer outro texto devolve exit code 3 (`CONFIG`).
 ```bash
 {{bin}} config set output.format json                 # scripts que já leem --json
 {{bin}} config set tui.theme day                      # terminal com fundo claro
+{{bin}} config set tui.palette petroleo               # escolhe um dos 21 temas de cor da máquina
 {{bin}} config set tui.mouse false                    # sem mouse, só teclado
 {{bin}} config set shell.agentAliases false           # sem aliases que pulam confirmação
 {{bin}} config set output.colors off                  # saída sem ANSI em um pipe

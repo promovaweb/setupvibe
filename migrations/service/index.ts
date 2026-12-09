@@ -14,6 +14,7 @@ import { metricsMigration } from "./0001_metrics.ts";
 import { authMigration } from "./0002_auth.ts";
 import { operationsMigration } from "./0003_operations.ts";
 import { pinMigration } from "./0004_pin.ts";
+import { historyIndexesMigration } from "./0005_history_indexes.ts";
 
 /** One versioned schema change. */
 export interface ServiceMigration {
@@ -26,7 +27,13 @@ export interface ServiceMigration {
 }
 
 /** Every migration the binary knows, in version order. */
-export const SERVICE_MIGRATIONS: readonly ServiceMigration[] = Object.freeze([metricsMigration, authMigration, operationsMigration, pinMigration]);
+export const SERVICE_MIGRATIONS: readonly ServiceMigration[] = Object.freeze([
+  metricsMigration,
+  authMigration,
+  operationsMigration,
+  pinMigration,
+  historyIndexesMigration,
+]);
 
 /** Latest schema version this binary knows. */
 export function latestServiceSchema(migrations: readonly ServiceMigration[] = SERVICE_MIGRATIONS): number {

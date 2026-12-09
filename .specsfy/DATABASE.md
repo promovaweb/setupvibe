@@ -32,7 +32,7 @@ abaixo (spec 0029).
 | Tecnologia | SQLite pelo `bun:sqlite` (`strict: true`) |
 | Arquivo | `~/.setupvibe/service.db`, ou `$SETUPVIBE_HOME/service.db`, modo 0600 |
 | Configuração | nenhum segredo; `journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_timeout=5000`, `auto_vacuum=INCREMENTAL` gravado antes da primeira tabela |
-| Migrations | `migrations/service/index.ts` (`SERVICE_MIGRATIONS`), `migrations/service/0001_metrics.ts` e `migrations/service/0002_auth.ts` (spec 0030) e `migrations/service/0003_operations.ts` (spec 0031) e `migrations/service/0004_pin.ts` (spec 0039); uma transação por migration; versão em `schema_migrations` |
+| Migrations | `migrations/service/index.ts` (`SERVICE_MIGRATIONS`), `migrations/service/0001_metrics.ts`, `0002_auth.ts` (spec 0030), `0003_operations.ts` (spec 0031), `0004_pin.ts` (spec 0039) e `0005_history_indexes.ts` (spec 0059); uma transação por migration; versão em `schema_migrations` |
 | Executor | `openServiceDb()` em `shared/service/db.ts`; esquema mais novo que o binário ou arquivo corrompido recusam com `CONFIG` (3) sem tocar o arquivo |
 | Dono | processo `setupvibe <edição> service run` (escrita); `service status` abre só para leitura |
 | Retenção | 7 dias (`RETENTION_SECONDS`), aplicada na mesma transação de cada ciclo; `PRAGMA incremental_vacuum` a cada hora |
@@ -44,16 +44,20 @@ abaixo (spec 0029).
 | --- | --- | --- | --- | --- |
 | `schema_migrations` | tabela | `version`, `name`, `applied_at` | PK `version` | uma linha por migration aplicada |
 | `samples` | tabela | `ts`, `cpu_pct`, `load1`, `load5`, `load15`, `mem_used`, `mem_total`, `swap_used`, `swap_total`, `uptime_sec` | PK `ts` (rowid) | `cpu_pct` entre 0 e 100; demais `>= 0` |
-| `disk_samples` | tabela | `ts`, `mount`, `device`, `fs_type`, `size_bytes`, `used_bytes`, `avail_bytes`, `read_bps`, `write_bps` | PK (`ts`, `mount`), `WITHOUT ROWID` | números `>= 0` |
-| `net_samples` | tabela | `ts`, `iface`, `rx_bps`, `tx_bps`, `rx_total`, `tx_total` | PK (`ts`, `iface`), `WITHOUT ROWID` | números `>= 0` |
+| `disk_samples` | tabela | `ts`, `mount`, `device`, `fs_type`, `size_bytes`, `used_bytes`, `avail_bytes`, `read_bps`, `write_bps` | PK (`ts`, `mount`), `WITHOUT ROWID`; índice `disk_samples_mount_ts` (`mount`, `ts`) (`0005_history_indexes`) | números `>= 0` |
+| `net_samples` | tabela | `ts`, `iface`, `rx_bps`, `tx_bps`, `rx_total`, `tx_total` | PK (`ts`, `iface`), `WITHOUT ROWID`; índice `net_samples_iface_ts` (`iface`, `ts`) (`0005_history_indexes`) | números `>= 0` |
 | `docker_samples` | tabela | `ts`, `containers`, `running`, `paused`, `stopped`, `images`, `volumes`, `networks`, `services` | PK `ts` (rowid) | números `>= 0` |
-| `container_samples` | tabela | `ts`, `container_id`, `name`, `image`, `state`, `cpu_pct`, `mem_used`, `mem_limit`, `net_rx_bps`, `net_tx_bps`, `blk_read_bps`, `blk_write_bps` | PK (`ts`, `container_id`), `WITHOUT ROWID` | números `>= 0` |
+| `container_samples` | tabela | `ts`, `container_id`, `name`, `image`, `state`, `cpu_pct`, `mem_used`, `mem_limit`, `net_rx_bps`, `net_tx_bps`, `blk_read_bps`, `blk_write_bps` | PK (`ts`, `container_id`), `WITHOUT ROWID`; índice `container_samples_name_ts` (`name`, `ts`) (`0005_history_indexes`) | números `>= 0` |
 | `size_measurements` | tabela | `id`, `measured_at`, `kind`, `name`, `path`, `size_bytes`, `duration_ms` | PK `id`; índice `size_measurements_item` (`kind`, `name`, `measured_at`) | `kind` em `docker_volume`, `docker_image`, `docker_build_cache`, `directory` |
 | `collector_events` | tabela | `id`, `ts`, `source`, `status`, `message` | PK `id`; índice `collector_events_ts` (`ts`) | `source` em `system`, `docker`, `sizes`, `database`; `status` em `ok`, `unavailable`, `disabled`, `error`; só transições |
 
 As séries da 0001 não têm chave estrangeira: ligam-se pelo instante `ts`
-(segundos Unix, alinhado ao minuto). As specs 0031 a 0034 acrescentam tabelas
-por novas migrations em `migrations/service/`.
+(segundos Unix, alinhado ao minuto). A migration `0005_history_indexes` (spec 0059)
+adiciona índices compostos por `(mount, ts)`, `(iface, ts)` e `(name, ts)` para
+consultas de histórico de 7 dias, projeção de 48 h e catálogo de itens. Tamanho
+estimado em 1.440 ciclos/dia: cerca de 1,5 MB/dia sem Docker (~10,5 MB em 7 dias)
+e cerca de 5,0 MB/dia com 10 contêineres ativos (~35 MB em 7 dias). As specs 0031
+a 0034 acrescentam tabelas por novas migrations em `migrations/service/`.
 
 ### Estruturas de autenticação (`0002_auth`, spec 0030)
 

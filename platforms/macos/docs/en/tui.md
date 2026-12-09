@@ -46,7 +46,8 @@ The TUI opens on Home, on the `tui.initialTab` module or on the `--tab` one: `ov
 | `1` to `7` | opens the module with that number, from anywhere |
 | `esc`, `Backspace` | goes back to Home; on Home, `esc` quits |
 | `L` | switches the language (PT · EN) |
-| `T` | cycles the `night`, `day` and `terminal` palettes |
+| `T` | switches the brightness mode (`night`, `day` and `terminal`) without changing `tui.palette` |
+| `P` | opens the selector for the 21 truecolor themes and saves to `tui.palette` (independent from `T`) |
 | `E` | opens the edition menu: `↑` `↓` choose, `Enter` saves and `esc` closes |
 | `M` | opens the Migration screen while the migration from SetupVibe 1 is possible; otherwise it does nothing |
 | `?` | shows or hides the key help |
@@ -88,6 +89,8 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | switch the view (This machine, Machines and Diagnosis), choose the machine, run `netcheck` and reload the state |
 | Tailscale | `n` | runs the network test (`netcheck`) |
 | Tailscale | `u` | reloads the local client state |
+| Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
+| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) |
 | Machine | `u` | reloads the system reading |
 | About | none | read-only module |
 
@@ -103,19 +106,19 @@ In Inventory, the first `i` or `r` builds the plan with `--dry-run` and shows th
 
 ## Inside each module
 
-**Bundles.** The Inventory opens on the Bundles view (spec 0051): one card per
-install bundle, such as Base, Laravel, AI or Docker and DevOps, with icon and
-name in the border, the description, the tools of the bundle by id ("N more"
-when they do not fit) and a state with symbol, colour and word (Complete, Not
-installed, Needs attention). Since spec 0053 the card is without a meter,
-without the `installed/total` count and without the word Partial, and the
-header of the view shows figures (bundles, complete, needing attention and not
-installed) instead of a bar. `Enter` opens the bundle with its items in order
-and the state of each; `space` leaves an item out before installing. `i`
-(install) and `U` (update) show the plan (dry run), ask for the same key to
-confirm, follow the progress through the log and end on the result;
-installing a bundle installs only the items not installed yet. `v` switches
-to the categories and tools described below.
+**Kits.** The Inventory opens on the Kits view (spec 0051, updated in
+spec 0058): one card per install kit, such as Base, Laravel, AI or Docker
+and DevOps, with a distinct icon and name in the border, a short description,
+the tools of the kit by id ("N more" when they do not fit) and a summarized
+state with symbol, colour, word and `installed/total` count, without a meter.
+The header of the view shows figures (kits, complete, needing attention and
+not installed) instead of a bar. `Enter` opens the kit screen with a table
+of its tools (tool name, installed version, status with symbol and word, and
+install method); `space` leaves an item out before installing. `i` (install)
+and `U` (update) show the plan (dry run), ask for the same key to confirm,
+follow the progress through the log and end on the result; installing a kit
+installs only the items not installed yet. `v` switches to the categories and
+tools described below.
 
 **Inventory.** Categories on the left, with an `installed/total` count; tools on the right, with marker, name, status, description and pinned version. The details panel shows name, id, pinned and installed version, method (Homebrew, mise, official installer, Git or archive), status and site, or the path of the other copy when the tool came from another manager. During `i` or `r`, the panel turns into the progress view, with `✓`, `✗` and `↷` per step.
 
@@ -196,7 +199,33 @@ The run is the registered command, in another process. The status line shows the
 
 ## Theme
 
-The palettes are `night` (default), `day` and `terminal`, which uses the terminal's ANSI colors. `T` or the header button switches and writes `tui.theme`.
+The TUI separates **brightness mode** (`tui.theme`: `night` default, `day` or `terminal`, which uses the terminal's ANSI colors) from **color theme** (`tui.palette`, default `marinho`). `T` or the header button switches the mode and writes `tui.theme`; `P` opens the selector for the 21 truecolor themes and writes `tui.palette`. In `terminal` mode, the choice is still saved and `T` switches to dark or light truecolor.
+
+The 21 themes, in selector order:
+
+| Id | Name | Idea |
+| --- | --- | --- |
+| `marinho` | Navy | Default. Deep navy, slate and lime. |
+| `petroleo` | Petrol | The previous theme, kept for existing users. |
+| `marca` | SetupVibe | The official colors from the brand/ folder. |
+| `monocromo` | Monochrome | High contrast, without an accent hue. |
+| `ambar` | Amber | Warm amber phosphor monitor. |
+| `fosforo` | Phosphor | Classic green phosphor terminal. |
+| `floresta` | Forest | Deep forest green with sand. |
+| `oceano` | Ocean | Deep ocean teal with coral. |
+| `ameixa` | Plum | Dark plum with rose. |
+| `vinho` | Wine | Burgundy with gold. |
+| `cobre` | Copper | Warm charcoal with copper. |
+| `promovaweb` | Promovaweb | Official Promovaweb brand colors, deep petrol and turquoise. |
+| `tokyonight` | Tokyo Night | The classic SetupVibe TUI palette, in night and Tokyo Day modes. |
+| `indigo` | Indigo | Deep slate with electric indigo. |
+| `ametista` | Amethyst | Dark stone with mineral violet. |
+| `carmim` | Crimson | Dark obsidian with crimson red. |
+| `brasa` | Ember | Forge charcoal with vivid orange. |
+| `farol` | Beacon | Dark basalt with signal yellow. |
+| `fucsia` | Fuchsia | Cool night with vivid magenta. |
+| `jade` | Jade | Green slate with mineral jade. |
+| `linho` | Linen | Warm cream paper with olive and a light sidebar, crafted for light mode. |
 
 ## Limits
 

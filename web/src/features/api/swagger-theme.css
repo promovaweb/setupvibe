@@ -1,14 +1,14 @@
 /*
- * Petróleo theme of the Swagger UI on the API screen (spec 0050, FR-003).
+ * Token-driven theme of the Swagger UI on the API screen (specs 0050 and 0055).
  *
- * Every color, font and radius comes from the tokens of app.css, so the dark
- * and the light theme follow the switch of the web by themselves. Each rule
- * starts with `.sv-swagger .swagger-ui`, one class more than the stylesheet
- * of swagger-ui-dist, which wins without !important. The green top bar and
- * its logo are hidden: the page header of the web takes their place. The
- * wrapper loses its width cap, so the explorer fills the content area. The
- * pairs of text and ground used here are listed in SWAGGER_CONTRAST_PAIRS
- * (swagger.ts) and checked at AA in both themes.
+ * Every color, font and radius comes from the tokens of app.css, so all eleven
+ * color themes and both dark/light modes follow the document attributes by
+ * themselves. Each rule starts with `.sv-swagger .swagger-ui`, one class more
+ * than the stylesheet of swagger-ui-dist, which wins without !important. The
+ * green top bar and its logo are hidden: the page header of the web takes their
+ * place. The wrapper loses its width cap, so the explorer fills the content
+ * area. The pairs of text and ground used here are listed in
+ * SWAGGER_CONTRAST_PAIRS (swagger.ts) and checked at AA.
  */
 
 .sv-swagger .swagger-ui {
@@ -80,7 +80,7 @@
 
 .sv-swagger .swagger-ui .info .title small,
 .sv-swagger .swagger-ui .info .title small pre {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: var(--color-accent-ink);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
@@ -257,8 +257,8 @@
 .sv-swagger .swagger-ui .btn.execute,
 .sv-swagger .swagger-ui .btn.authorize.modal-btn-auth,
 .sv-swagger .swagger-ui .btn.modal-btn-auth {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--color-accent-fill);
+  border-color: var(--color-accent-fill);
   color: var(--color-accent-ink);
 }
 

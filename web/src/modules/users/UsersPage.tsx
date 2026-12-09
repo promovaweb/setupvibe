@@ -1,51 +1,57 @@
 /**
- * Users of the web (spec 0034, US-002), in two tabs since spec 0046
- * (FR-004): the check of the working user (`/users`) and the table of the
- * Linux accounts with a text filter and, on the right, the details of the
- * open account (`/users?tab=accounts`). Creating an account and granting
- * sudo run `user create` and `user sudo` through the operation dialog. The
- * filter (`?q=`), the open account (`?item=`) and the form (`?new=1`) live
- * in the address.
+ * Users module home (`/users`, spec 0060):
+ * - Top `UsersDashboard` (`SummaryStrip`) with real metrics from `GET /api/v1/users`.
+ * - Two tabs: **Accounts** (default, uniform 1/2/3-column card grid with filter `?q=`)
+ *   and **Check** (`?tab=check`, working user checklist).
+ * - Legacy links `?new=1` and `?item=<login>` redirect cleanly with `replace` to
+ *   `/users/new` and `/users/<login>`.
  *
- * Keys, as in the TUI: `/` filters, `n` opens the new account, `s` grants
- * sudo to the open account and `u` reads again.
+ * Keys, matching the TUI: `/` filters, `n` opens `/users/new` and `u` reloads.
  */
-import { useEffect, useId, useMemo, useState } from "react";
-import { FilterX, RefreshCw, SearchX, UserPlus, UserX, Users } from "lucide-react";
-import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
+import { useEffect, useMemo } from "react";
+import { FilterX, RefreshCw, SearchX, UserPlus, UserX } from "lucide-react";
+import { Link, Redirect, useLocation } from "wouter";
 import { ActionText, PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { FilterBar } from "../../components/state/FilterBar.tsx";
 import { EmptyNote, RegionState } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
-import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
+import { Skeleton } from "../../components/ui/misc.tsx";
 import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import { useUrlState } from "../../lib/url.ts";
-import { AccountDetail } from "./AccountDetail.tsx";
-import { AccountsGrid } from "./AccountsGrid.tsx";
-import { CreateUserForm } from "./CreateUserForm.tsx";
-import { GrantSudoDialog } from "./GrantSudoDialog.tsx";
+import { summarizeUsers } from "./model.ts";
+import { UserCardGrid } from "./UserCardGrid.tsx";
 import { UserChecklist } from "./UserChecklist.tsx";
+import { UsersDashboard } from "./UsersDashboard.tsx";
 
-/** The screen while the accounts are read: the checklist card beside the table card. */
+/** Skeleton matching the Users Dashboard strip and 3-column card grid. */
 function UsersSkeleton() {
   return (
-    <div aria-hidden="true" className="grid gap-gutter xl:grid-cols-12">
-      <div data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-4 3xl:col-span-3">
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-2 w-full" />
+    <div aria-hidden="true" className="flex flex-col gap-section">
+      <div className="grid grid-cols-2 gap-6 rounded-lg border border-rule bg-raised px-4 py-3 sm:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-9 w-full" />
+          <div key={index} className="flex flex-col gap-1.5">
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-6 w-12" />
+          </div>
         ))}
       </div>
-      <div data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4 xl:col-span-8 3xl:col-span-9">
-        <Skeleton className="h-5 w-28" />
-        <Skeleton className="h-9 w-64 max-w-full" />
-        {Array.from({ length: 5 }, (_, index) => (
-          <Skeleton key={index} className="h-8 w-full" />
+      <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }, (_, index) => (
+          <div key={index} data-skeleton-cell="" className="flex flex-col gap-3 rounded-lg border border-rule bg-raised p-4">
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-10 rounded-md" />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-3 w-20" />
+              </div>
+            </div>
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-9 w-28 self-end" />
+          </div>
         ))}
       </div>
     </div>
@@ -55,30 +61,38 @@ function UsersSkeleton() {
 export function UsersPage() {
   const { t } = useI18n();
   const url = useUrlState();
+  const [, navigate] = useLocation();
   const data = useResource(api.users, []);
-  const [ask, setAsk] = useState<OperationAsk>();
-  const [granting, setGranting] = useState(false);
+
+  const legacyNew = url.get("new") === "1";
+  const legacyItem = url.get("item");
 
   const query = (url.get("q") ?? "").trim().toLowerCase();
   const accounts = data.data?.accounts ?? [];
-  const visible = useMemo(() => (query ? accounts.filter((account) => `${account.name} ${account.uid} ${account.gecos}`.toLowerCase().includes(query)) : accounts), [accounts, query]);
-  const open = accounts.find((account) => account.name === url.get("item"));
-  const creating = url.get("new") === "1";
-  const accountsId = useId();
+  const checklist = data.data?.checklist ?? [];
+  const pending = data.data?.pending ?? 0;
+
+  const visible = useMemo(
+    () => (query ? accounts.filter((account) => `${account.name} ${account.uid} ${account.gecos}`.toLowerCase().includes(query)) : accounts),
+    [accounts, query],
+  );
+  const summary = useMemo(() => summarizeUsers(accounts, checklist, pending), [accounts, checklist, pending]);
+
   const base = useTabsId();
-  // An account open in the address belongs to the accounts tab, so a link to it lands there.
-  const tab = url.get("tab") === "accounts" || url.get("item") ? "accounts" : "check";
+  const tab = url.get("tab") === "check" ? "check" : "accounts";
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || isTextTarget(event.target) || document.querySelector("dialog[open]")) return;
-      if (event.key === "n") url.set({ new: "1" });
-      else if (event.key === "s" && open) setGranting(true);
+      if (event.key === "n") navigate("/users/new");
       else if (event.key === "u") data.reload();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, [navigate, data]);
+
+  if (legacyNew) return <Redirect to="/users/new" replace />;
+  if (legacyItem) return <Redirect to={`/users/${encodeURIComponent(legacyItem)}`} replace />;
 
   return (
     <>
@@ -91,96 +105,65 @@ export function UsersPage() {
               <RefreshCw size={16} aria-hidden="true" />
               <ActionText>{t("mod.reload")}</ActionText>
             </Button>
-            <Button variant="primary" onClick={() => url.set({ new: "1" })}>
-              <UserPlus size={16} aria-hidden="true" />
-              {t("accounts.new")}
+            <Button asChild variant="primary">
+              <Link href="/users/new">
+                <UserPlus size={16} aria-hidden="true" />
+                {t("accounts.new")}
+              </Link>
             </Button>
           </>
         }
       />
       <RegionState loading={data.loading} failed={data.failed} ready={!!data.data} skeleton={<UsersSkeleton />} error={t("users.error")} onRetry={data.reload}>
-        {/* Two tabs (spec 0046, FR-004): the check of the working user, then the accounts with the detail of the open one. */}
+        <UsersDashboard summary={summary} checkHref={url.href({ tab: "check" })} />
         <Tabs
           base={base}
           marker="data-page-tabs"
           label={t("tab.user")}
           value={tab}
           items={[
-            { id: "check", label: t("users.t.check"), href: url.href({ tab: null, item: null }), count: data.data?.pending ? data.data.pending : undefined },
-            { id: "accounts", label: t("users.accounts"), href: url.href({ tab: "accounts" }), count: accounts.length },
+            { id: "accounts", label: t("users.accounts"), href: url.href({ tab: null }), count: accounts.length },
+            { id: "check", label: t("users.t.check"), href: url.href({ tab: "check" }), count: pending || undefined },
           ]}
           className="-mt-2"
         />
-        <TabPanel base={base} value={tab} className={tab === "accounts" ? "lg:flex-row lg:items-start" : undefined}>
+        <TabPanel base={base} value={tab}>
           {tab === "accounts" ? (
-            <>
-              <Panel aria-labelledby={accountsId} style={enter(1)} className="enter-rise flex h-auto min-w-0 flex-1 flex-col">
-                <PanelHeader id={accountsId} title={t("users.accounts")} icon={Users} />
-                <div className="px-4 pt-3">
-                  <FilterBar param="q" label={t("users.filter")} placeholder={t("users.filter")} aside={t("users.count", { n: visible.length })} />
-                </div>
-                {visible.length ? (
-                  <AccountsGrid accounts={visible} activeId={open?.name} href={(account) => url.href({ item: account.name })} />
-                ) : (
-                  <EmptyNote
-                    framed={false}
-                    className="p-4"
-                    icon={accounts.length ? SearchX : UserX}
-                    title={t(accounts.length ? "users.noMatch" : "accounts.empty")}
-                    body={t(accounts.length ? "users.noMatchWhy" : "users.emptyWhy")}
-                    action={
-                      accounts.length ? (
-                        <Button onClick={() => url.set({ q: null })}>
-                          <FilterX size={16} aria-hidden="true" />
-                          {t("mod.clearFilter")}
-                        </Button>
-                      ) : (
-                        <Button variant="primary" onClick={() => url.set({ new: "1" })}>
+            <div style={enter(2)} className="enter-rise flex min-w-0 flex-col gap-4">
+              <FilterBar param="q" label={t("users.filter")} placeholder={t("users.filter")} aside={t("users.count", { n: visible.length })} />
+              {visible.length ? (
+                <UserCardGrid accounts={visible} />
+              ) : (
+                <EmptyNote
+                  className="max-w-none"
+                  icon={accounts.length ? SearchX : UserX}
+                  title={t(accounts.length ? "users.noMatch" : "accounts.empty")}
+                  body={t(accounts.length ? "users.noMatchWhy" : "users.emptyWhy")}
+                  action={
+                    accounts.length ? (
+                      <Button onClick={() => url.set({ q: null })}>
+                        <FilterX size={16} aria-hidden="true" />
+                        {t("mod.clearFilter")}
+                      </Button>
+                    ) : (
+                      <Button asChild variant="primary">
+                        <Link href="/users/new">
                           <UserPlus size={16} aria-hidden="true" />
                           {t("accounts.new")}
-                        </Button>
-                      )
-                    }
-                  />
-                )}
-              </Panel>
-              {open ? <AccountDetail account={open} closeHref={url.href({ item: null })} onGrant={() => setGranting(true)} /> : null}
-            </>
+                        </Link>
+                      </Button>
+                    )
+                  }
+                />
+              )}
+            </div>
           ) : (
-            <div style={enter(1)} className="enter-rise min-w-0">
-              <UserChecklist entries={data.data?.checklist ?? []} pending={data.data?.pending ?? 0} />
+            <div style={enter(2)} className="enter-rise min-w-0">
+              <UserChecklist entries={checklist} pending={pending} />
             </div>
           )}
         </TabPanel>
       </RegionState>
-      {creating && !ask ? (
-        <CreateUserForm
-          onClose={() => url.set({ new: null })}
-          onPlan={(next) => {
-            setAsk(next);
-            url.set({ new: null }, { replace: true });
-          }}
-        />
-      ) : null}
-      {granting && open ? (
-        <GrantSudoDialog
-          name={open.name}
-          onClose={() => setGranting(false)}
-          onPlan={(next) => {
-            setGranting(false);
-            setAsk(next);
-          }}
-        />
-      ) : null}
-      {ask ? (
-        <OperationDialog
-          ask={ask}
-          onClose={(changed) => {
-            setAsk(undefined);
-            if (changed) data.reload();
-          }}
-        />
-      ) : null}
     </>
   );
 }

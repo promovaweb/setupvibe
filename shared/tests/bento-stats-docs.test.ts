@@ -83,14 +83,27 @@ describe("spec 0053", () => {
     }
     for (const dir of MANUALS) {
       const pt = read(`${dir}/tui.md`);
-      expect(pt, `${dir}/tui.md`).toMatch(/ferramentas do pacote/);
+      expect(pt, `${dir}/tui.md`).toMatch(/ferramentas do (kit|pacote)/);
       expect(pt, `${dir}/tui.md`).toMatch(/sem medidor/);
       const en = read(`${dir}/en/tui.md`);
-      expect(en, `${dir}/en/tui.md`).toMatch(/tools of the bundle/);
+      expect(en, `${dir}/en/tui.md`).toMatch(/tools of the (kit|bundle)/);
       expect(en, `${dir}/en/tui.md`).toMatch(/without a meter/);
     }
     const guide = read("docs/user/12-servico-web-api-e-mcp.md");
     expect(guide).toMatch(/faixa de números/);
     expect(guide).not.toMatch(/lista do que falta/);
+  });
+
+  // SPECSFY: SPEC-0058 AC-009 US-003 FR-005 FR-006
+  test("AC-009: manuals describe the uniform kit grid, kit page /inventory/kit-<id> and TUI tools table without em-dash", () => {
+    const guide = read("docs/user/12-servico-web-api-e-mcp.md");
+    expect(guide).toContain("/inventory/kit-");
+    expect(guide).toMatch(/grade/i);
+    for (const dir of MANUALS) {
+      const pt = read(`${dir}/tui.md`);
+      expect(pt, `${dir}/tui.md`).toMatch(/método|metodo/i);
+      const en = read(`${dir}/en/tui.md`);
+      expect(en, `${dir}/en/tui.md`).toMatch(/method/i);
+    }
   });
 });

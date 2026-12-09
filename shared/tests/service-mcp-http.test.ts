@@ -9,7 +9,7 @@ import { manifest } from "../core/app/manifest";
 import { describeServer } from "../core/mcp/server";
 import { INITIALIZE, MCP_HEADERS, p95, rpc, startMcpFixture, type McpFixture } from "./fixtures/service-mcp";
 
-const STATS_TOOLS = ["stats_live", "stats_history", "disks", "directories"];
+const STATS_TOOLS = ["stats_live", "stats_history", "stats_forecast", "stats_items", "disks", "directories"];
 const otherHash = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
 
 let fx: McpFixture | undefined;

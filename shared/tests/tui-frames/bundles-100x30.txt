@@ -1,20 +1,20 @@
-    Back     Inventory   What SetupVibe installs on this machine, at pinned versions
- ╭─ v ·   Bundles · 12 ──────────────────────────────────────────────────────────────────────────╮
- │ 12 bundles  ● 0 complete  ▲ 0 need attention  ○ 12 not installed                               │
+    Back     Inventory   What SetupVibe installs on this machine
+ ╭─ v ·   Kits · 12 ─────────────────────────────────────────────────────────────────────────────╮
+ │ 12 kits  ● 0 complete  ▲ 0 need attention  ○ 12 not installed                                  │
  │ ╭─   Base ──────────────────────────────────╮ ╭─   Laravel ───────────────────────────────╮█ │
- │ │ ○ Not installed  Terminal essentials: zsh… │ │ ○ Not installed  PHP built by mise with t… │█ │
+ │ │ ○ 0/17  Productive terminal with zsh, Sta… │ │ ○ 0/6  PHP and Laravel stack with Compose… │█ │
  │ │ build-deps, mise, zsh, oh-my-zsh, 16 more  │ │ php-build-deps, php, composer, 3 more      │█ │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯█ │
  │ ╭─   Node and JavaScript ───────────────────╮ ╭─   Python ────────────────────────────────╮█ │
- │ │ ○ Not installed  Node.js LTS, Bun, pnpm a… │ │ ○ Not installed  Python through mise and … │█ │
+ │ │ ○ 0/4  JavaScript and TypeScript runtimes… │ │ ○ 0/2  Modern Python environment with mis… │█ │
  │ │ node, bun, pnpm, pm2                       │ │ python, uv                                 │█ │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯█ │
  │ ╭─   Go ────────────────────────────────────╮ ╭─   Rust ──────────────────────────────────╮█ │
- │ │ ○ Not installed  Go through mise, with th… │ │ ○ Not installed  Rust through mise (rustc… │█ │
+ │ │ ○ 0/1  Go toolchain managed by mise with … │ │ ○ 0/1  Rust toolchain via mise (rustc and… │█ │
  │ │ go, build-deps                             │ │ rust, build-deps                           │█ │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯█ │
  │ ╭─   Ruby and Rails ────────────────────────╮ ╭─ 󰚩  AI ────────────────────────────────────╮  │
- │ │ ○ Not installed  Ruby through mise, Bundl… │ │ ○ Not installed  Coding agents in the ter… │  │
+ │ │ ○ 0/3  Ruby environment via mise ready fo… │ │ ○ 0/11  Terminal coding agents (Claude Co… │  │
  │ │ ruby, bundler, rails                       │ │ claude-code, codex, opencode, 8 more       │  │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯  │
  │ ╭─   Docker and DevOps ─────────────────────╮ ╭─   Network ───────────────────────────────╮  │
@@ -24,5 +24,5 @@
  │ highlighting, starship, tmux, tpm, bat, eza, zoxide, fzf, ripgrep, fd, jq, neovim, lazygit,    │
  │  i  install    Enter  open    v  tools                                                         │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  → Enter opens the bundle with the state of each item; i installs, U updates.
+  → Enter opens the kit with the state of each item; i installs, U updates.
   v  tools   ←→  move   enter  open   i  install   U  update  │   esc  home   ?  help   q  quit

@@ -172,7 +172,7 @@ export function ModuleBento({ cards, items, lists = {}, first = 0, columns: fixe
                   aria-hidden="true"
                   className={cn(
                     "flex shrink-0 items-center justify-center rounded-md transition-transform duration-(--dur-short) ease-out motion-safe:group-hover:scale-105",
-                    large ? "size-10 bg-accent text-accent-ink" : size === "small" ? "size-7 bg-well text-ink-2" : "size-8 bg-well text-ink-2",
+                    large ? "size-10 bg-accent-fill text-accent-ink" : size === "small" ? "size-7 bg-well text-ink-2" : "size-8 bg-well text-ink-2",
                   )}
                 >
                   <Icon size={large ? 20 : 16} />

@@ -4,7 +4,8 @@
  *   access and the API key metadata, never a secret, plus `connection`
  *   (spec 0036): whether this connection protects a password, so the web
  *   warns before the sudo password field;
- * - `PATCH /api/v1/settings` changes `apiEnabled` and `dockerEnabled`,
+ * - `PATCH /api/v1/settings` changes `apiEnabled`, `dockerEnabled` and
+ *   `palette` (spec 0055, persisted to `tui.palette` in settings.json),
  *   records `settings_changed` per field and, when Docker is turned on,
  *   checks the socket (`socketAccessible` with a hint when it fails; the
  *   choice is kept anyway);
@@ -36,6 +37,7 @@ import { deleteCredential, getAccount, getCredential, getPermissions, replaceCre
 import { digest, newApiKey } from "./tokens.ts";
 import { mcpUrlStatus, revokeMcpUrl, rotateMcpUrl } from "../mcp-http/token.ts";
 import { isLoopback } from "./rate-limit.ts";
+import { isPaletteId, readPalette, writePalette, type PaletteId } from "../../palettes.ts";
 import type { RouteContext } from "../router.ts";
 import type { FieldCode, Principal, SettingsView } from "./types.ts";
 
@@ -76,6 +78,7 @@ export async function settingsView(runtime: AuthRuntime, probe: boolean): Promis
   return {
     apiEnabled: permissions.apiEnabled,
     dockerEnabled: permissions.dockerEnabled,
+    palette: readPalette(),
     docker: { socketAccessible: check.accessible, ...(check.accessible ? {} : { hint: check.hint ?? dockerHint(runtime.dockerSocket) }) },
     apiKey: key ? { exists: true, prefix: key.prefix, createdAt: key.createdAt, lastUsedAt: key.lastUsedAt } : { exists: false },
     mcpUrl: { enabled: mcp.enabled, prefix: mcp.prefix, createdAt: mcp.created_at, lastUsedAt: mcp.last_used_at },
@@ -107,23 +110,34 @@ export function registerSettingsRoutes(router: Router, runtime: AuthRuntime): vo
     path: "/api/v1/settings",
     auth: "session",
     handler: guarded(async (ctx) => {
-      const body = await readFields(ctx.request, ["apiEnabled", "dockerEnabled"]);
+      const body = await readFields(ctx.request, ["apiEnabled", "dockerEnabled", "palette"]);
       const fields: Record<string, FieldCode> = {};
       for (const key of ["apiEnabled", "dockerEnabled"] as const) if (body[key] !== undefined && typeof body[key] !== "boolean") fields[key] = "invalid_type";
+      if (body.palette !== undefined) {
+        if (typeof body.palette !== "string") fields.palette = "invalid_type";
+        else if (!isPaletteId(body.palette)) fields.palette = "invalid_value";
+      }
       if (Object.keys(fields).length) throw new FieldsError(fields);
       const before = getPermissions(runtime.db);
+      const paletteBefore = readPalette();
+      const nextPalette: PaletteId | undefined = typeof body.palette === "string" && isPaletteId(body.palette) ? body.palette : undefined;
+      const paletteChanged = nextPalette !== undefined && nextPalette !== paletteBefore;
       const ip = clientIp(ctx.request, ctx.ip);
       const now = new Date(runtime.now());
       const changes: Array<{ field: "apiEnabled" | "dockerEnabled"; key: "api.enabled" | "docker.enabled" }> = [
         { field: "apiEnabled", key: "api.enabled" },
         { field: "dockerEnabled", key: "docker.enabled" },
       ];
+      if (paletteChanged) writePalette(nextPalette);
       runtime.db.transaction(() => {
         for (const { field, key } of changes) {
           const value = body[field];
           if (typeof value !== "boolean" || value === before[field]) continue;
           setSetting(runtime.db, key, String(value), now);
           audit(runtime, "settings_changed", ip, { field, from: before[field], to: value });
+        }
+        if (paletteChanged) {
+          audit(runtime, "settings_changed", ip, { field: "palette", from: paletteBefore, to: nextPalette });
         }
       }).immediate();
       const turnedOn = body.dockerEnabled === true && !before.dockerEnabled;

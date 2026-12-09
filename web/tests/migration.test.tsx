@@ -41,7 +41,7 @@ const sidebarLinks = () => [...document.querySelectorAll<HTMLAnchorElement>("nav
 // SPECSFY: SPEC-0048 AC-013 US-001 FR-006 NFR-003
 test("AC-013 o item Migração fica logo depois do Painel, com a marca e a tecla M, só quando a migração é possível", async () => {
   const ui = mount("/", world({ migration: pending() }));
-  const item = await ui.findByRole("link", { name: /Migração/ });
+  const item = await within(await ui.findByRole("navigation", { name: "Módulos" })).findByRole("link", { name: /Migração/ });
   expect(item.getAttribute("href")).toBe("/migrate");
   expect(sidebarLinks().slice(0, 2)).toEqual(["Painel", "Migração"]);
   within(item).getByText("pendente");
@@ -52,7 +52,7 @@ test("AC-013 o item Migração fica logo depois do Painel, com a marca e a tecla
   reset();
 
   const none = mount("/", world());
-  await none.findByRole("link", { name: /Inventário/ });
+  await within(await none.findByRole("navigation", { name: "Módulos" })).findByRole("link", { name: /Inventário/ });
   expect(sidebarLinks()).not.toContain("Migração");
 });
 

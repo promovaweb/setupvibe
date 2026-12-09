@@ -80,14 +80,15 @@ test("AC-001: modules with several views have children in the sidebar", async ()
   mount("/machine", rich());
   await waitFor(() => expect(document.querySelector("aside [data-sub='machine']")).not.toBeNull());
   const children = within(document.querySelector("aside [data-sub='machine']") as HTMLElement).getAllByRole("link").map((link) => link.textContent?.trim());
-  expect(children).toEqual(["Resumo", "CPU e memória", "Armazenamento", "Rede", "Processos"]);
+  // Spec 0059 expanded the Machine module sidebar children to seven dedicated views.
+  expect(children).toEqual(["Visão geral", "CPU e load", "Memória", "Disco", "Rede", "Contêineres", "Processos"]);
   const { navItems } = await import("../src/app/modules.ts");
   const { modulesOf } = await import("./harness.tsx");
   const items = navItems(modulesOf("server"), true) as Array<{ id: string; views?: Array<{ route: string }> }>;
   const views = (id: string) => items.find((entry) => entry.id === id)?.views?.map((view) => view.route) ?? [];
   expect(views("tailscale")).toEqual(["/tailscale", "/tailscale/peers", "/tailscale/check"]);
   expect(views("docker")).toEqual(["/docker", "/docker/services", "/docker/networks", "/docker/volumes", "/docker/images"]);
-  expect(views("settings")).toEqual(["/settings", "/settings/secrets", "/settings/edition"]);
+  expect(views("settings")).toEqual(["/settings", "/settings/secrets", "/settings/edition", "/settings/appearance"]);
   for (const id of ["inventory", "user", "doctor", "logs", "about"]) expect(views(id)).toEqual([]);
 });
 
@@ -96,8 +97,9 @@ test("AC-002: the group opens only on the active module", async () => {
   mount("/machine/cpu", rich());
   await waitFor(() => expect(item("Máquina")?.getAttribute("aria-expanded")).toBe("true"));
   const nav = sidebar();
-  expect(nav.getByRole("link", { name: "CPU e memória" }).getAttribute("aria-current")).toBe("page");
-  expect(nav.queryByRole("link", { name: "Contêineres" })).toBeNull();
+  // Spec 0059 renamed "CPU e memória" to "CPU e load" and added "Contêineres" under Machine; check a Docker-only child ("Imagens") stays closed.
+  expect(nav.getByRole("link", { name: "CPU e load" }).getAttribute("aria-current")).toBe("page");
+  expect(nav.queryByRole("link", { name: "Imagens" })).toBeNull();
   expect(nav.queryByRole("link", { name: "Diagnóstico" })).toBeNull();
   expect(item("Docker")?.getAttribute("aria-expanded")).toBe("false");
 });
@@ -171,11 +173,12 @@ test("AC-007: the keys [ and ] walk between the views", async () => {
 test("AC-008: tabs are a tablist with the address", async () => {
   const ui = mount("/users", rich());
   const list = within(await ui.findByRole("tablist", { name: "Usuários" }));
-  fireEvent.click(list.getByRole("tab", { name: /^Contas/ }));
-  await waitFor(() => expect(location.search).toBe("?tab=accounts"));
-  const chosen = list.getByRole("tab", { name: /^Contas/ });
+  // Spec 0060 made "Contas" the default tab on /users; selecting "Conferência" writes `?tab=check` to the address.
+  fireEvent.click(list.getByRole("tab", { name: /^Conferência/ }));
+  await waitFor(() => expect(location.search).toBe("?tab=check"));
+  const chosen = list.getByRole("tab", { name: /^Conferência/ });
   expect(chosen.getAttribute("aria-selected")).toBe("true");
-  expect(list.getByRole("tab", { name: /^Conferência/ }).getAttribute("aria-selected")).toBe("false");
+  expect(list.getByRole("tab", { name: /^Contas/ }).getAttribute("aria-selected")).toBe("false");
   const panel = ui.getByRole("tabpanel");
   expect(panel.getAttribute("aria-labelledby")).toBe(chosen.id);
 });
@@ -239,15 +242,18 @@ test("AC-012: one summary strip per view", async () => {
 
 // SPECSFY: SPEC-0046 AC-013 US-002 FR-006 NFR-003
 test("AC-013: the Painel is the overview without the uniform grid of cards", async () => {
+  // Spec 0057 (DEC-004) supersedes spec 0046 DEC-010: proportional cards in thematic sections replace the old bento.
   const w = rich();
   mount("/", w);
-  await waitFor(() => expect(document.querySelectorAll("[data-bento-cell]").length).toBe(w.overview!.cards.length));
+  const cards = await waitFor(() => {
+    const found = [...document.querySelectorAll("[data-home-card]")] as HTMLElement[];
+    expect(found.length).toBeGreaterThanOrEqual(6);
+    return found;
+  });
   expect(document.querySelector("[data-module-card]")).toBeNull();
-  for (const card of w.overview!.cards) {
-    const row = document.querySelector(`[data-bento-cell="${card.module}"]`) as HTMLElement;
-    expect(row.querySelectorAll("[data-cell-fact]").length).toBe(card.summary.length);
-    for (const fact of card.summary) expect(row.textContent).toContain(fact.value);
-  }
+  const sizes = new Set(cards.map((card) => card.getAttribute("data-card-size")));
+  expect(sizes.size).toBeGreaterThanOrEqual(2);
+  expect(document.querySelectorAll("[data-home-section]").length).toBeGreaterThanOrEqual(4);
 });
 
 // SPECSFY: SPEC-0046 AC-014 US-002 FR-006 FR-004
@@ -274,18 +280,30 @@ test("AC-015: in the Inventory the category is a select and the status is a tab"
 });
 
 // SPECSFY: SPEC-0046 AC-016 US-002 FR-006 NFR-002
-test("AC-016: each cell of the bento leads to the module with its state", async () => {
+test("AC-016: each card of the Home leads to the module with its state", async () => {
   const overview = overviewWithFailures();
   overview.cards.push({ module: "docker", number: 8, title_key: "nav.docker", state: "off", summary: [] });
   mount("/", rich({ overview, dockerEnabled: false }));
-  await waitFor(() => expect(document.querySelectorAll("[data-bento-cell]").length).toBe(3));
-  const row = (id: string) => document.querySelector(`[data-bento-cell="${id}"]`) as HTMLElement;
-  expect(row("inventory").closest("a")?.getAttribute("href") ?? row("inventory").querySelector("a")?.getAttribute("href")).toBe("/inventory");
-  const state = row("inventory").querySelector("[data-state]") as HTMLElement;
+  const card = (id: string) => document.querySelector(`[data-home-card="${id}"]`) as HTMLElement | null;
+  const inv = await waitFor(() => {
+    const el = card("inventory");
+    expect(el).not.toBeNull();
+    expect(el!.querySelector("[data-state]")).not.toBeNull();
+    return el!;
+  });
+  expect(inv.getAttribute("href") ?? inv.querySelector("a")?.getAttribute("href")).toBe("/inventory");
+  const state = inv.querySelector("[data-state]") as HTMLElement;
   expect(state.getAttribute("data-state")).toBe("error");
   expect(state.querySelector("svg")).not.toBeNull();
   expect(state.textContent?.trim().length).toBeGreaterThan(0);
-  expect(row("docker").textContent).toContain("desabilitado");
+
+  const docker = await waitFor(() => {
+    const el = card("docker");
+    expect(el).not.toBeNull();
+    expect(el!.textContent).toContain("desabilitado");
+    return el!;
+  });
+  expect(docker.getAttribute("href") ?? docker.querySelector("a")?.getAttribute("href")).toBe("/settings");
 });
 
 // SPECSFY: SPEC-0046 AC-017 US-002 FR-004 FR-007
@@ -354,7 +372,7 @@ test("AC-020: no table has more than six data columns", async () => {
     ["/docker/volumes", rich()],
     ["/docker/images", rich()],
     ["/inventory", rich()],
-    ["/users?tab=accounts", rich()],
+    // Spec 0060 (FR-002) replaced the /users accounts table with a uniform card grid (`UserCardGrid`).
     ["/tailscale/peers", rich()],
     ["/machine/processes", rich()],
     ["/qemu", rich({ edition: "omarchy", qemu: qemu() })],
@@ -533,82 +551,74 @@ test("AC-033: the guide and the captures show the new routes", () => {
 });
 
 // SPECSFY: SPEC-0046 AC-034 US-002 FR-006 NFR-001 NFR-002
-test("AC-034: the bento of the modules is asymmetric, with icons, and fits with the strip", async () => {
+test("AC-034: the Home sections are proportional, with icons, enter in sequence and fit with the strip", async () => {
+  // Spec 0057 (DEC-004, DEC-005) replaces the spec 0046 bento with proportional max-3-column section cards.
   const overview = overviewWithFailures(2);
   overview.cards.push({ module: "about", number: 7, title_key: "tab.about", state: "ok", summary: [{ label: "summary.installed", value: "1" }] });
   mount("/", rich({ overview }));
-  const cells = await waitFor(() => {
-    const found = [...document.querySelectorAll("[data-bento-cell]")] as HTMLElement[];
-    expect(found.length).toBe(3);
+  const cards = await waitFor(() => {
+    const found = [...document.querySelectorAll("[data-home-card]")] as HTMLElement[];
+    expect(found.length).toBeGreaterThanOrEqual(6);
     return found;
   });
-  const cell = (id: string) => document.querySelector(`[data-bento-cell="${id}"]`) as HTMLElement;
-  for (const entry of cells) {
-    const id = entry.getAttribute("data-bento-cell");
-    // The whole cell is the link, with the big icon, the key of the module and the state as a word; no card header.
-    expect([id, entry.tagName]).toEqual([id, "A"]);
-    expect([id, entry.querySelector("[data-cell-icon] svg") !== null]).toEqual([id, true]);
-    expect([id, (entry.querySelector("kbd")?.textContent ?? "").trim().length > 0]).toEqual([id, true]);
-    expect([id, (entry.querySelector("[data-state]")?.textContent ?? "").trim().length > 0]).toEqual([id, true]);
+  for (const entry of cards) {
+    const id = entry.getAttribute("data-home-card");
+    const isLink = entry.tagName === "A" || entry.querySelector("a") !== null;
+    expect([id, isLink]).toEqual([id, true]);
+    expect([id, entry.querySelector("svg") !== null]).toEqual([id, true]);
     expect([id, entry.querySelector("[data-panel-header]")]).toEqual([id, null]);
   }
-  // Something to fix, with its list loaded, takes the big cell; a module in order with one fact stays small.
-  await waitFor(() => expect(cell("inventory").querySelector("[data-cell-list]")).not.toBeNull());
-  expect(cell("inventory").getAttribute("data-size")).toBe("large");
-  expect(cell("inventory").className).toMatch(/\bcol-span-2\b/);
-  expect(cell("inventory").className).toMatch(/row-span-2\b/);
-  expect(cell("about").getAttribute("data-size")).toBe("small");
-  expect(cell("about").className).not.toMatch(/\bcol-span-2\b/);
-  // The cells enter in sequence, and the grid is two columns on a phone and fills its holes.
-  const steps = cells.map((entry) => Number(entry.style.getPropertyValue("--enter")));
+  const sizes = new Set(cards.map((entry) => entry.getAttribute("data-card-size")));
+  expect(sizes.size).toBeGreaterThanOrEqual(2);
+  // Cards enter in sequence on a responsive 1-col mobile / 2-col tablet / 3-col desktop fluid grid.
+  const steps = cards.map((entry) => Number(entry.style.getPropertyValue("--enter")));
   for (let i = 1; i < steps.length; i += 1) expect(steps[i]!).toBeGreaterThan(steps[i - 1]!);
-  for (const entry of cells) expect(entry.className).toMatch(/\benter-rise\b/);
-  const grid = cells[0]!.parentElement as HTMLElement;
-  expect(grid.hasAttribute("data-bento")).toBe(true);
-  expect(grid.className).toMatch(/(^|\s)grid-cols-2(\s|$)/);
-  expect(grid.className).toMatch(/grid-flow-dense/);
+  for (const entry of cards) expect(entry.className).toMatch(/\benter-rise\b/);
+  const grid = cards[0]!.parentElement as HTMLElement;
+  expect(grid.getAttribute("data-layout")).toBe("fluid");
+  expect(grid.className).toMatch(/(^|\s)grid-cols-1(\s|$)/);
+  expect(grid.className).toMatch(/lg:grid-cols-2/);
+  expect(grid.className).toMatch(/2xl:grid-cols-3/);
   expect(reduced()).toMatch(/\.enter-rise/);
 });
 
 // SPECSFY: SPEC-0046 AC-035 US-002 FR-006 NFR-001
-test("AC-035: a big cell of the bento lists what its module points out", async () => {
+test("AC-035: operational Home cards list what their modules point out", async () => {
   const base = doctor();
   const extra = Array.from({ length: 3 }, (_, index) => ({ id: `web-extra-${index}`, level: "warn" as const, text: `extra warning ${index + 1}` }));
   mount("/", rich({ overview: overviewWithFailures(2), doctor: { ...base, findings: [...base.findings, ...extra] } }));
-  const cell = (id: string) => document.querySelector(`[data-bento-cell="${id}"]`) as HTMLElement;
-  const entries = async (id: string) =>
-    waitFor(() => {
-      const found = [...cell(id).querySelectorAll("[data-cell-entry]")].map((entry) => (entry.textContent ?? "").trim());
-      expect(found.length).toBeGreaterThan(0);
-      return found;
-    });
-  // The Inventory lists its items with a problem; the Doctor its failure first, four lines and "mais 2".
-  const items = await entries("inventory");
-  expect(items.some((text) => text.startsWith("Docker"))).toBe(true);
-  expect(items.some((text) => text.startsWith("Node"))).toBe(true);
-  expect(cell("inventory").getAttribute("data-size")).toBe("large");
-  const findings = await entries("doctor");
-  expect(findings.length).toBe(4);
-  expect(findings[0]).toMatch(/curl, git/);
-  expect(cell("doctor").querySelector("[data-cell-list]")!.textContent).toMatch(/mais 2/);
-  // The icon, the name and the figures share the head of the cell.
-  const head = cell("doctor").firstElementChild as HTMLElement;
-  expect(head.querySelector("[data-cell-icon]")).not.toBeNull();
-  expect(head.querySelector("[data-cell-fact]")).not.toBeNull();
-  expect(head.textContent).toMatch(/Doctor/);
+  const card = (id: string) => document.querySelector(`[data-home-card="${id}"]`) as HTMLElement;
+  // Pending updates card lists the inventory items with problems; Doctor card lists failure first, 4 lines and "mais 2".
+  const pending = await waitFor(() => {
+    const el = card("pending-updates");
+    expect(el?.textContent).toContain("Docker");
+    expect(el?.textContent).toContain("Node");
+    return el!;
+  });
+  expect(pending.querySelectorAll("ul li").length).toBeGreaterThanOrEqual(2);
+  const doctorCard = await waitFor(() => {
+    const el = card("doctor");
+    const items = [...(el?.querySelectorAll("ul li") ?? [])].map((li) => (li.textContent ?? "").trim());
+    expect(items.length).toBeGreaterThanOrEqual(4);
+    return { el: el!, items };
+  });
+  expect(doctorCard.items[0]).toMatch(/curl, git/);
+  expect(doctorCard.el.textContent).toMatch(/mais 2/);
+  expect(doctorCard.el.textContent).toMatch(/Doctor/);
 });
 
 // SPECSFY: SPEC-0046 AC-035 US-002 FR-006
-test("AC-035: a module with something to fix and no list is never a 2 × 2 cell", async () => {
+test("AC-035: when Doctor has no issues its Home card shows an empty/ok state with no list", async () => {
   const base = doctor();
   mount("/", rich({ overview: overviewWithFailures(2), doctor: { ...base, findings: base.findings.filter((entry) => entry.level === "ok") } }));
-  const cell = await waitFor(() => {
-    const found = document.querySelector("[data-bento-cell=\"doctor\"]") as HTMLElement | null;
-    expect(found?.getAttribute("data-size")).toBe("wide");
+  const card = await waitFor(() => {
+    const found = document.querySelector('[data-home-card="doctor"]') as HTMLElement | null;
+    expect(found).not.toBeNull();
+    expect(found!.querySelector("[data-card-empty]")).not.toBeNull();
     return found!;
   });
-  expect(cell.className).not.toMatch(/row-span-2/);
-  expect(cell.querySelector("[data-cell-list]")).toBeNull();
+  expect(card.querySelector("ul")).toBeNull();
+  expect(card.querySelector("[data-state]")?.getAttribute("data-state")).toBe("ok");
 });
 
 // SPECSFY: SPEC-0046 AC-036 US-002 FR-005 NFR-001

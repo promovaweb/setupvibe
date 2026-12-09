@@ -7,6 +7,8 @@
  * spec 0039 the account has no username: it is unlocked by a 6-digit PIN.
  */
 
+import type { PaletteId } from "../../palettes.ts";
+
 /** The only account of the installation (row `id = 1`). */
 export interface Account {
   pinHash: string;
@@ -88,6 +90,8 @@ export type Principal =
 export interface SettingsView {
   apiEnabled: boolean;
   dockerEnabled: boolean;
+  /** Machine color theme (`tui.palette` in settings.json, spec 0055). */
+  palette: PaletteId;
   docker: { socketAccessible: boolean; hint?: string };
   apiKey: { exists: false } | { exists: true; prefix: string; createdAt: string; lastUsedAt: string | null };
   /** URL of the MCP over HTTP (spec 0032): only the first 8 characters of the hash. */
@@ -108,4 +112,4 @@ export interface SessionState {
 }
 
 /** Field error codes of `error.fields`. */
-export type FieldCode = "required" | "too_short" | "too_long" | "invalid_format" | "invalid_type" | "unknown_field" | "same_as_current" | "invalid_pin" | "weak_pin";
+export type FieldCode = "required" | "too_short" | "too_long" | "invalid_format" | "invalid_type" | "invalid_value" | "unknown_field" | "same_as_current" | "invalid_pin" | "weak_pin";

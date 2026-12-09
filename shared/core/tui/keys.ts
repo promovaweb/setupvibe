@@ -15,6 +15,7 @@ export function GLOBAL_KEY_HINTS(modules: number, onHome: boolean): ScreenKey[] 
     { key: "E", action: tr("global.edition"), press: "E" },
     { key: "L", action: tr("global.language"), press: "L" },
     { key: "T", action: tr("global.theme"), press: "T" },
+    { key: "P", action: tr("global.palette"), press: "P" },
     { key: "?", action: tr("global.help"), press: "?" },
     { key: "q", action: tr("global.quit"), press: "q" },
   ];

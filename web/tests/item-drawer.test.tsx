@@ -56,7 +56,7 @@ test("AC-013: the drawer shows the whole sheet, with safe links, relations, bund
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(link.getAttribute("href")).toMatch(/^https:\/\//);
   }
-  expect(d.getByRole("link", { name: /Laravel/ }).getAttribute("href")).toBe("/inventory?bundle=laravel");
+  expect(d.getByRole("link", { name: /Laravel/ }).getAttribute("href")).toBe("/inventory/kit-laravel");
   d.getByRole("button", { name: "Copiar" });
   d.getByText("setupvibe linux remove composer");
   // A dependency opens its own sheet in the same drawer.
@@ -116,21 +116,18 @@ test("AC-015: Esc closes and gives the focus back, back closes, a reload opens i
 });
 
 // SPECSFY: SPEC-0052 AC-016 US-001 FR-006 NFR-002
-test("AC-016: the items of a bundle detail open the drawer, and closing it brings the detail back", async () => {
+test("AC-016: the items of a kit page link to the item page which opens the drawer", async () => {
   const w = world({ inventory: inventory(), bundles: bundles(), items: { composer: itemInfo("composer") } });
-  mount("/inventory?bundle=laravel", w);
-  const item = await waitFor(() => {
-    const found = document.querySelector<HTMLElement>("[data-bundle-item=composer]");
-    expect(found).not.toBeNull();
-    return found!;
-  });
-  fireEvent.click(within(item).getByRole("button", { name: /Composer/ }));
+  const ui = mount("/inventory/kit-laravel", w);
+  const grid = await ui.findByRole("grid", { name: "Ferramentas do kit" });
+  const composerLink = within(grid).getByRole("link", { name: /Composer/ });
+  expect(composerLink.getAttribute("href")).toBe("/inventory/composer");
+  fireEvent.click(composerLink);
   await waitFor(() => expect(drawer()).not.toBeNull());
-  expect(here()).toBe("/inventory?bundle=laravel&item=composer");
+  expect(here()).toBe("/inventory?status=all&item=composer");
   fireEvent.click(within(drawer()!).getByRole("button", { name: "Fechar detalhes" }));
   await waitFor(() => expect(drawer()).toBeNull());
-  expect(here()).toBe("/inventory?bundle=laravel");
-  expect(document.querySelector("[data-bundle-item=composer]")).not.toBeNull();
+  expect(here()).toBe("/inventory?status=all");
 });
 
 // SPECSFY: SPEC-0052 AC-017 US-001 FR-006 NFR-002

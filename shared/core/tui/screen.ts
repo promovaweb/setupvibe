@@ -33,6 +33,8 @@ export interface ScreenContext {
   refreshKeys?: () => void;
   /** Back to the Home. */
   back: () => void;
+  /** Opens the global color theme (palette) picker overlay (SPEC-0055). */
+  openPalettePicker?: () => void;
   /** Closes the TUI. */
   quit: () => void;
 }

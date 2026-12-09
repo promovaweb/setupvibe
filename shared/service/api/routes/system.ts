@@ -7,8 +7,8 @@
  * the rest from `node:os`. `systemData` is exported for the MCP tools of
  * spec 0032.
  *
- * For the web (specs 0033 and 0034) it also carries what the TUI shows:
- * `tui.language` and `tui.theme` of settings.json and the saved default
+ * For the web (specs 0033, 0034 and 0055) it also carries what the TUI shows:
+ * `tui.language`, `tui.theme` and `tui.palette` of settings.json and the saved default
  * edition (`default_edition`, null when none), the initial values of the
  * web; `binary` and `update`, the data of the About screen. The update
  * state never waits for the network: the route reads the cache of
@@ -29,6 +29,7 @@ import type { Inventory } from "../../../inventory.ts";
 import { detectSystem, type DetectedSystem } from "../../../system/detect.ts";
 import { aboutData } from "../../../core/cli/commands/about.ts";
 import { readSettings } from "../../../core/config/settings.ts";
+import { PALETTE_IDS, resolvePaletteId, type PaletteId } from "../../../palettes.ts";
 import { savedEdition } from "../../../commands/edition.ts";
 import { checkForUpdate, INSTALL_COMMAND, updateChannel, type UpdateStatus } from "../../../state/update.ts";
 import { defaultProbe, installedState, restartFor, runningAsRoot, unitInstalled, type InstalledState, type VersionSource } from "../../installed.ts";
@@ -56,7 +57,13 @@ export const systemSchema = z.object({
   hostname: z.string(),
   uptime_sec: z.number(),
   variant: z.string(),
-  tui: z.object({ language: z.enum(["pt-BR", "en"]), theme: z.enum(["night", "day", "terminal"]) }).describe("Language and theme of the TUI in settings.json: the initial values of the web."),
+  tui: z
+    .object({
+      language: z.enum(["pt-BR", "en"]),
+      theme: z.enum(["night", "day", "terminal"]),
+      palette: z.enum(PALETTE_IDS),
+    })
+    .describe("Language, brightness mode and color theme of the TUI in settings.json: the initial values of the web."),
   default_edition: z.string().nullable().describe("Edition saved with edition set, or null."),
   binary: z.object({ executable: z.string(), runtime: z.string(), platform: z.string(), data_dir: z.string() }).describe("The binary, as the About screen shows it."),
   update: z
@@ -135,18 +142,19 @@ export async function loadUpdate(): Promise<void> {
   }
 }
 
-/** Language and theme of the TUI; the defaults when settings.json cannot be read. */
-function tuiPreferences(): { language: "pt-BR" | "en"; theme: "night" | "day" | "terminal" } {
+/** Language, brightness mode and color theme of the TUI; defaults when settings.json cannot be read. */
+function tuiPreferences(): { language: "pt-BR" | "en"; theme: "night" | "day" | "terminal"; palette: PaletteId } {
   let settings: Record<string, unknown> = {};
   try {
     settings = readSettings();
   } catch {
     settings = {};
   }
-  const tui = (settings.tui ?? {}) as { language?: unknown; theme?: unknown };
+  const tui = (settings.tui ?? {}) as { language?: unknown; theme?: unknown; palette?: unknown };
   return {
     language: tui.language === "en" ? "en" : "pt-BR",
     theme: tui.theme === "day" || tui.theme === "terminal" ? tui.theme : "night",
+    palette: resolvePaletteId(tui.palette),
   };
 }
 

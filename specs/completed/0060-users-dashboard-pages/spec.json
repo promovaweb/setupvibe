@@ -1,0 +1,130 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0060",
+  "tasks": {
+    "T001": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:47Z"
+    },
+    "T002": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:47Z"
+    },
+    "T003": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:48Z"
+    },
+    "T004": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:49Z"
+    },
+    "T005": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:49Z"
+    },
+    "T006": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:50Z"
+    },
+    "T007": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:51Z"
+    },
+    "T008": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:52Z"
+    },
+    "T009": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:52Z"
+    },
+    "T010": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:53Z"
+    },
+    "T011": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:54Z"
+    },
+    "T012": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:54Z"
+    },
+    "T013": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:55Z"
+    },
+    "T014": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:56Z"
+    },
+    "T015": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:57Z"
+    },
+    "T016": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:57Z"
+    },
+    "T017": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:58Z"
+    },
+    "T018": {
+      "status": "done",
+      "agent": "antigravity-cli",
+      "updatedAt": "2026-12-09T20:44:59Z"
+    }
+  },
+  "stages": {},
+  "reviews": [],
+  "history": [
+    {
+      "at": "2026-12-09T20:13:37Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-09T20:45:00Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-09T20:45:00Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-09T20:45:00Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-09T20:45:00Z",
+      "from": "review",
+      "to": "completed",
+      "by": "antigravity-cli"
+    }
+  ]
+}
