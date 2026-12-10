@@ -41,11 +41,11 @@ setupvibe linux about
 ```
 
 ```text
-setupvibe 2.0.0-dev.87
+setupvibe 2.0.0-dev.88
 ```
 
 ```text
-SetupVibe Linux v2.0.0-dev.87
+SetupVibe Linux v2.0.0-dev.88
 Development environment on Linux with a graphical session: Debian, Ubuntu, Linux Mint and Zorin.
 
 Binary
@@ -77,13 +77,13 @@ setupvibe linux upgrade --check
 ```
 
 ```text
-✓ setupvibe 2.0.0-dev.87 is the latest stable release.
+✓ setupvibe 2.0.0-dev.88 is the latest stable release.
 ```
 
 Quando existe uma versão nova, a saída aponta o comando:
 
 ```text
-↑ 2.0.0-dev.87 → 2.0.0-dev.87. Run: setupvibe upgrade
+↑ 2.0.0-dev.88 → 2.0.0-dev.88. Run: setupvibe upgrade
 ```
 
 O canal vem de `config.json` e pode ser trocado só nesta execução:
@@ -101,7 +101,7 @@ setupvibe linux upgrade
 ```
 
 ```text
-✓ setupvibe 2.0.0-dev.87 → 2.0.0-dev.87 (/home/ana/.local/bin/setupvibe); signature verified with cosign.
+✓ setupvibe 2.0.0-dev.88 → 2.0.0-dev.88 (/home/ana/.local/bin/setupvibe); signature verified with cosign.
 ```
 
 A conferência é a mesma do instalador: o `SHA256SUMS` e, quando o `cosign`
@@ -212,7 +212,7 @@ a versão que funcionava e reinstale os itens afetados com ela.
 
 ```bash
 curl --proto '=https' --tlsv1.2 -fL -o install.sh https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh
-SETUPVIBE_VERSION=2.0.0-dev.87 sh install.sh --edition linux
+SETUPVIBE_VERSION=2.0.0-dev.88 sh install.sh --edition linux
 ```
 
 1. Reinstale o item com a versão fixada pelo binário reinstalado:

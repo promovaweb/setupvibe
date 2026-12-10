@@ -441,7 +441,7 @@ test("AC-018: one system of surfaces, borders, radii and shadows", () => {
   expect(panel).not.toMatch(/shadow-/);
   const users = sources().filter((file) => file.endsWith(".tsx") && /shadow-overlay/.test(read(file)));
   expect(users.length).toBeGreaterThan(0);
-  expect(users.every((file) => /dialog|misc|SelectionBar|TopBar|AppShell/.test(file))).toBe(true);
+  expect(users.every((file) => /dialog|misc|SelectionBar|TopBar|AppShell|StatusLegend/.test(file))).toBe(true);
 });
 
 // SPECSFY: SPEC-0044 AC-019 US-001 FR-005 FR-007 NFR-001

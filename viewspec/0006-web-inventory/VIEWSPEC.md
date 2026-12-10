@@ -44,6 +44,9 @@ trackedBy:
   - system: specsfy
     id: "0046"
     path: specs/in-progress/0046-web-tabs-submenus/spec.md
+  - system: specsfy
+    id: "0074"
+    path: specs/completed/0074-inventory-status-legend-popover/spec.md
 source: specs 0034 e 0042 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -62,8 +65,8 @@ A pessoa entende em segundos o que é o inventário da edição, o que cada stat
 
 ## Estrutura
 
-1. Cabeçalho: `PageHeader` "Inventário" com o subtítulo explicativo (`sub.inventory`) e "Ler de novo", seguido por `InventoryIntro` com o sistema detectado e a frase de como agir.
-2. Legenda recolhível (`StatusLegend`): botão "O que cada status quer dizer" (`aria-expanded`, preferência salva em `sv.inv.legend`) exibindo o mesmo `StatusBadge` da tabela, a contagem no escopo atual e a frase de significado e próxima ação para instalado, desatualizado, falhou, disponível e outro gerenciador (mais gráfico, do sistema, do init e indisponível quando presentes).
+1. Cabeçalho: `PageHeader` "Inventário" com o subtítulo explicativo (`sub.inventory`) e ações **O que cada status quer dizer** (`StatusLegendPopover`) e **Ler de novo**, seguido pela faixa de resumo com números e o chip do sistema (`InventoryIntro`).
+2. Legenda em sobreposição (`StatusLegendPopover`, spec 0074): botão discreto com ícone de ajuda no `PageHeader` (`aria-expanded` e `aria-controls`, `ActionText` no celular) que abre a legenda em popover ancorado no desktop e painel lateral direito com `bg-scrim` no celular, sem deslocar a faixa de resumo nem as abas; fecha com `Escape`, clique fora, botão interno `X` ou novo clique no gatilho, devolvendo o foco ao gatilho; exibe `guide.howTo`, o mesmo `StatusBadge` da tabela e `legend.<status>` para instalado, desatualizado, falhou, disponível e outro gerenciador (mais gráfico, do sistema, do init e indisponível quando presentes).
 3. Categorias: lista à esquerda (`240 px`) com nome, `instalados/total` e barra; abaixo de 60rem, um seletor acima da tabela.
 4. Barra de filtros: botão "Marcar visíveis", grupo segmentado de status (com rolagem própria em telas estreitas) e a contagem dos itens visíveis.
 5. Barra de seleção (`SelectionBar`), visível quando há itens marcados: contagem em `role="status"`, botões `Instalar (n)`, `Atualizar (n)` e `Remover (n)` com a contagem que cada ação atinge (e motivo ligado por `aria-describedby` quando desabilitado) e "Limpar seleção".

@@ -463,8 +463,10 @@ desconhecido.
 - A faixa de resumo distribui os números em colunas iguais (auto-fit com
   mínimo de 8,5rem); com distribuição ou medidores ao lado, cada parte fica
   com metade da linha a partir de 80rem. O Inventário usa só números (spec
-  0053): seis figuras com link para a aba, e à direita o sistema e a
-  explicação dos status, que abre na largura toda abaixo.
+  0053): seis figuras com link para a aba e, à direita, apenas o chip do
+  sistema; a explicação dos status ("O que cada status quer dizer") fica nas
+  ações do `PageHeader` em popover ancorado no desktop e painel lateral no
+  celular, sem deslocar a faixa nem as abas (spec 0074).
 - A lista da barra lateral rola dentro da coluna, leva o item ativo à vista
   e mostra esmaecimento com seta enquanto há mais itens acima ou abaixo.
 - Link antigo redireciona com `replace` para o endereço novo

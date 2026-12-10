@@ -119,8 +119,8 @@ interface SegmentedProps<T extends string> {
 export function Segmented<T extends string>({ label, value, options, onChange, iconOnly }: SegmentedProps<T>) {
   const name = useId();
   return (
-    <fieldset role="radiogroup" aria-label={label} className="flex min-w-0 items-center gap-2">
-      <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full">
+    <fieldset role="radiogroup" aria-label={label} className="flex min-w-0 max-w-full items-center gap-2">
+      <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-rule p-1">
         {options.map((option) => {
           const Icon = option.icon;
           const active = option.value === value;
@@ -129,7 +129,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, i
               key={option.value}
               title={iconOnly ? option.label : undefined}
               className={cn(
-                "relative isolate flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:text-ink has-checked:font-semibold has-checked:text-accent-ink has-checked:hover:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                "relative isolate flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-rule-soft text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:border-rule hover:text-ink has-checked:border-accent-fill has-checked:font-semibold has-checked:text-accent-ink has-checked:hover:border-accent-fill has-checked:hover:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-focus",
                 iconOnly ? "w-9 justify-center pointer-coarse:w-11" : "px-3.5",
               )}
             >

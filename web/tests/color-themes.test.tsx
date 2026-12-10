@@ -413,3 +413,29 @@ test("AC-015: Appearance is in the Settings sidebar and ViewTabs, #aparencia red
   await waitFor(() => expect(radios[1]!.getAttribute("aria-checked")).toBe("true"));
   expect(document.documentElement.getAttribute("data-palette")).toBe("petroleo");
 });
+
+// SPECSFY: SPEC-0071 US-002 FR-010 NFR-001 NFR-002 NFR-003 AC-018
+test("AC-018: all twenty-one themes (dark and light) define --color-rule-soft visible yet softer than --color-rule and weaker than --color-focus", () => {
+  const source = css();
+  for (const id of PALETTE_IDS) {
+    for (const mode of ["dark", "light"] as const) {
+      const tokens = paletteTokens(source, id, mode);
+      const soft = resolveColor(tokens, "rule-soft");
+      const rule = resolveColor(tokens, "rule");
+      const paper = resolveColor(tokens, "paper");
+      const raised = resolveColor(tokens, "raised");
+      const focus = resolveColor(tokens, "focus");
+
+      const crSoftPaper = contrast(soft, paper);
+      const crRulePaper = contrast(rule, paper);
+      const crSoftRaised = contrast(soft, raised);
+      const crFocusPaper = contrast(focus, paper);
+
+      // Visible on both paper and raised, strictly softer than --color-rule, and weaker than --color-focus (>= 3:1).
+      expect([id, mode, "rule-soft/paper >= 1.08", crSoftPaper >= 1.08]).toEqual([id, mode, "rule-soft/paper >= 1.08", true]);
+      expect([id, mode, "rule-soft/raised >= 1.05", crSoftRaised >= 1.05]).toEqual([id, mode, "rule-soft/raised >= 1.05", true]);
+      expect([id, mode, "rule-soft < rule on paper", crSoftPaper < crRulePaper]).toEqual([id, mode, "rule-soft < rule on paper", true]);
+      expect([id, mode, "focus > rule on paper", crFocusPaper > crRulePaper]).toEqual([id, mode, "focus > rule on paper", true]);
+    }
+  }
+});

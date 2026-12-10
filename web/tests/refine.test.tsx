@@ -287,9 +287,11 @@ test("AC-009: the inventory shows the counts once and the table rises", async ()
   expect(summary.querySelector('[data-chart="distribution"]')).toBeNull();
   // Nothing else stands between the header of the page and the table but the summary and the filters.
   expect(summary.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  const legend = summary.querySelector("[data-legend]") as HTMLElement;
+  // Spec 0074: legend moved out of summary strip into PageHeader popover.
+  const actions = main().querySelector<HTMLElement>("[data-page-actions]")!;
+  const toggle = within(actions).getByRole("button", { name: "O que cada status quer dizer" });
+  const legend = document.getElementById(toggle.getAttribute("aria-controls")!) as HTMLElement;
   expect(legend).not.toBeNull();
-  const toggle = within(summary).getByRole("button", { name: "O que cada status quer dizer" });
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
   expect(legend.hidden).toBe(true);
   expect(legend.querySelectorAll(".num").length).toBe(0);

@@ -170,10 +170,10 @@ test("AC-010: Inventory summary figures, filter tabs, kits, legend toggle and To
     expect(tab.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   }
 
-  // Legend toggle carries a semantic icon before the chevron.
-  const legendBtn = document.querySelector<HTMLElement>("[data-inv-summary] button[aria-controls][aria-expanded]");
+  // Legend toggle in PageHeader actions carries a semantic help icon (spec 0074).
+  const legendBtn = document.querySelector<HTMLElement>("[data-page-actions] button[aria-controls][aria-expanded]");
   expect(legendBtn).not.toBeNull();
-  expect(legendBtn!.querySelectorAll('svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(2);
+  expect(legendBtn!.querySelectorAll('svg[aria-hidden="true"]').length).toBeGreaterThanOrEqual(1);
 
   // Category and bundle icon maps resolve to the central map.
   expect(categoryIcon("system")).toBe(conceptIcon("system"));
@@ -303,25 +303,87 @@ test("AC-014: page Tabs span full content width with equal-width centered pills 
 });
 
 // SPECSFY: SPEC-0071 US-002 US-003 FR-005 FR-009 NFR-002 NFR-003 AC-015
-test("AC-015: Tabs and Segmented tracks and inactive tabs have no background or container border", async () => {
+test("AC-015: Tabs and Segmented tracks and inactive tabs have no background fill", async () => {
   const ui = mount("/doctor", withFixtures());
   await ui.findByRole("tab", { name: /Em ordem/ });
 
   const tablist = document.querySelector<HTMLElement>('[data-page-tabs] [role="tablist"]');
   expect(tablist).not.toBeNull();
   expect(tablist!.className).not.toMatch(/\bbg-well\b/);
-  expect(tablist!.className).not.toMatch(/\bborder-rule\b/);
 
   const inactiveTab = document.querySelector<HTMLElement>('[data-page-tabs] [role="tab"][aria-selected="false"]');
   expect(inactiveTab).not.toBeNull();
   expect(inactiveTab!.className).not.toMatch(/\bbg-/);
 
-  // Segmented track has no bg-well or border-rule-strong.
+  // Segmented track has no bg-well.
   reset();
   const mcUi = mount("/machine/cpu", withFixtures());
   await mcUi.findByRole("radiogroup");
   const segTrack = document.querySelector<HTMLElement>('[role="radiogroup"] > div');
   expect(segTrack).not.toBeNull();
   expect(segTrack!.className).not.toMatch(/\bbg-well\b/);
-  expect(segTrack!.className).not.toMatch(/\bborder-rule/);
+});
+
+// SPECSFY: SPEC-0071 US-002 FR-005 FR-010 NFR-002 NFR-003 AC-016
+test("AC-016: Tabs and Segmented tracks have a thin 1px border-rule, pill radius, small inner padding and gap between tabs", async () => {
+  const ui = mount("/doctor", withFixtures());
+  await ui.findByRole("tab", { name: /Em ordem/ });
+
+  const tablist = document.querySelector<HTMLElement>('[data-page-tabs] [role="tablist"]');
+  expect(tablist).not.toBeNull();
+  expect(tablist!.className).toMatch(/\bborder\b/);
+  expect(tablist!.className).toMatch(/\bborder-rule\b/);
+  expect(tablist!.className).toMatch(/\brounded-full\b/);
+  expect(tablist!.className).toMatch(/\bp-1\b/);
+  expect(tablist!.className).toMatch(/\bgap-1\.5\b/);
+  expect(tablist!.className).not.toMatch(/\bbg-well\b/);
+
+  const pill = document.querySelector<HTMLElement>("[data-page-tabs] [data-tab-ink][data-tab-pill]");
+  expect(pill).not.toBeNull();
+  expect(pill!.className).toMatch(/\btop-1\b/);
+  expect(pill!.className).toMatch(/\bbottom-1\b/);
+
+  // Segmented track also has thin border-rule, pill radius, padding and gap.
+  reset();
+  const mcUi = mount("/machine/cpu", withFixtures());
+  await mcUi.findByRole("radiogroup");
+  const segTrack = document.querySelector<HTMLElement>('[role="radiogroup"] > div');
+  expect(segTrack).not.toBeNull();
+  expect(segTrack!.className).toMatch(/\bborder\b/);
+  expect(segTrack!.className).toMatch(/\bborder-rule\b/);
+  expect(segTrack!.className).toMatch(/\brounded-full\b/);
+  expect(segTrack!.className).toMatch(/\bp-1\b/);
+  expect(segTrack!.className).toMatch(/\bgap-1\.5\b/);
+});
+
+// SPECSFY: SPEC-0071 US-002 FR-005 FR-010 NFR-002 NFR-003 AC-017
+test("AC-017: inactive tabs have a low-contrast 1px border-rule-soft with hover:border-rule, active tab matches accent-fill, and focus ring stays stronger", async () => {
+  const ui = mount("/doctor", withFixtures());
+  await ui.findByRole("tab", { name: /Em ordem/ });
+
+  const inactiveTab = document.querySelector<HTMLElement>('[data-page-tabs] [role="tab"][aria-selected="false"]');
+  expect(inactiveTab).not.toBeNull();
+  expect(inactiveTab!.className).toMatch(/\bborder\b/);
+  expect(inactiveTab!.className).toMatch(/\bborder-rule-soft\b/);
+  expect(inactiveTab!.className).toMatch(/\bhover:border-rule\b/);
+  expect(inactiveTab!.className).toMatch(/\bfocus-visible:outline-focus\b/);
+
+  const activeTab = document.querySelector<HTMLElement>('[data-page-tabs] [role="tab"][aria-selected="true"]');
+  expect(activeTab).not.toBeNull();
+  expect(activeTab!.className).toMatch(/\bborder-accent-fill\b/);
+  expect(activeTab!.className).toMatch(/\bfocus-visible:outline-focus\b/);
+
+  // Segmented options follow the same low-contrast inactive border and accent active border.
+  reset();
+  const mcUi = mount("/machine/cpu", withFixtures());
+  await mcUi.findByRole("radiogroup");
+  const segLabels = [...document.querySelectorAll<HTMLElement>('[role="radiogroup"] label')];
+  expect(segLabels.length).toBeGreaterThanOrEqual(2);
+  for (const label of segLabels) {
+    expect(label.className).toMatch(/\bborder\b/);
+    expect(label.className).toMatch(/\bborder-rule-soft\b/);
+    expect(label.className).toMatch(/\bhover:border-rule\b/);
+    expect(label.className).toMatch(/\bhas-checked:border-accent-fill\b/);
+    expect(label.className).toMatch(/\bhas-focus-visible:outline-focus\b/);
+  }
 });

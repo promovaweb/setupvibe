@@ -17,7 +17,7 @@
 | Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim |
-| Atualizada em | 2026-12-09 |
+| Atualizada em | 2026-12-10 |
 
 ## Ato I — Definir
 
@@ -43,7 +43,13 @@ Acréscimos do Luiz em 2026-12-09 (incorporados à mesma spec):
 - **Aba ativa em destaque, largura total e sem fundo nas inativas (Brief 46, acréscimos do Luiz em 2026-12-09)**:
   - "usar as cores primárias e secundárias nas abas ativas, a cor em destaque no background" e "mostrar melhor qual aba está ativa": pill ativa em `--color-accent-fill` com texto e ícone em `--color-accent-ink`, contador da aba ativa em `--color-secondary` / `--color-secondary-ink` (com contraste AA nos 21 temas, claro e escuro), peso forte + `aria-selected` e indicador deslizante por `transform`/`opacity`. Na TUI, chip ativo com fundo de destaque do tema e inativos sem fundo.
   - "usar a largura total para abas": trilho `Tabs` ocupa toda a largura da área de conteúdo com pills dividindo o espaço igualmente e rótulos centralizados (e rolagem horizontal no celular em 390 px); `Segmented` dentro de cards mantém largura pelo conteúdo.
-  - "acho que podemos não ter background nas abas, apenas na ativa": trilho sem `bg-well`/`border-rule`, abas inativas sem fundo (texto e ícone neutros com hover sutil) em `Tabs`, `Segmented` e chips da TUI.
+  - "acho que podemos não ter background nas abas, apenas na ativa": trilho sem `bg-well`, abas inativas sem fundo (texto e ícone neutros com hover sutil) em `Tabs`, `Segmented` e chips da TUI.
+- **Bordas finas no container e em cada aba (Brief 50, pedido do Luiz em 2026-12-10)**: "melhorar as abas, colocar uma borda fina no container da aba e uma borda em linha bem fina com baixo contraste em cada aba."
+  - Container (trilho) de `Tabs` e `Segmented`: borda fina de 1 px (`border-rule`), `rounded-full`, fundo transparente e padding interno pequeno (`p-1`).
+  - Cada aba inativa: borda de 1 px de baixo contraste (`--color-rule-soft`, definida nos 21 temas claro e escuro), sem fundo, ganhando contraste no hover (`hover:border-rule`).
+  - Aba ativa: fundo em `--color-accent-fill`, contador em `--color-secondary`/`--color-secondary-ink` e borda acompanhando o destaque (`border-accent-fill`, sem borda suave sobreposta).
+  - Espaço pequeno entre abas (`gap-1.5`) para as bordas não se encostarem; largura total, ícones, movimento do indicador e rolagem horizontal em 390 px preservados.
+  - TUI: as faixas de abas em `docker.ts`, `tailscale.ts` e `machine.ts` usam `TextRenderable` de linha única (`height: 1`); molduras em caixa exigiriam 3 linhas e não cabem nos tamanhos de referência (80×24), portanto a TUI não muda (DEC-007).
 
 #### Resultado desejado
 
@@ -367,8 +373,56 @@ Feature: Sem fundo nas abas inativas e no trilho
   Scenario: Apenas a aba ativa recebe fundo colorido; trilho e inativas ficam transparentes
     Given Tabs, Segmented na web e abas em chips na TUI (Docker, Tailscale, Máquina)
     When as abas são renderizadas
-    Then o trilho não possui bg-well nem borda de caixa, e as abas inativas não possuem bloco de fundo
+    Then o trilho não possui bg-well e as abas inativas não possuem bloco de fundo
     And somente a aba ativa exibe o preenchimento em bg-accent-fill (web) ou bg(theme.accent) (TUI)
+```
+
+#### AC-016 — Container das abas com borda fina de 1 px, raio pill, fundo transparente e respiro interno
+
+**Cobre**: US-002, FR-005, FR-010, NFR-002, NFR-003
+
+```gherkin
+@US-002 @FR-005 @FR-010 @NFR-002 @NFR-003 @AC-016
+Feature: Borda fina no container de Tabs e Segmented
+
+  Scenario: Trilho de Tabs e Segmented recebe borda border-rule, padding interno pequeno e gap entre abas
+    Given Tabs (Doctor, Usuários, QEMU, Inventário) e Segmented (Máquina, filtros) na web
+    When o componente é renderizado em 1366 px e 390 px nos modos claro e escuro
+    Then o container (trilho) tem borda de 1 px em border-rule, formato rounded-full, padding interno pequeno e fundo transparente
+    And há espaço entre as abas para que suas bordas não se encostem
+    And largura total de Tabs, rolagem horizontal em 390 px e indicador deslizante .tab-ink continuam intactos
+```
+
+#### AC-017 — Abas inativas com borda fina de baixo contraste (--color-rule-soft) e hover elevado; aba ativa acompanhando o destaque
+
+**Cobre**: US-002, FR-005, FR-010, NFR-002, NFR-003
+
+```gherkin
+@US-002 @FR-005 @FR-010 @NFR-002 @NFR-003 @AC-017
+Feature: Borda suave em cada aba inativa e borda de destaque na aba ativa
+
+  Scenario: Aba inativa usa border-rule-soft com hover:border-rule e aba ativa acompanha accent-fill
+    Given Tabs e Segmented renderizados com uma aba ativa e ao menos uma aba inativa
+    When inspeciono os estilos das abas inativas e da aba ativa
+    Then cada aba inativa possui borda de 1 px em border-rule-soft, sem fundo, e hover em border-rule
+    And a aba ativa usa border-accent-fill sobre bg-accent-fill sem borda suave aparecendo por cima
+    And o foco visível (outline-focus) permanece mais forte que qualquer borda de aba ou container
+```
+
+#### AC-018 — Token --color-rule-soft calibrado nos 21 temas (claro e escuro) com visibilidade discreta
+
+**Cobre**: US-002, FR-010, NFR-001, NFR-002, NFR-003
+
+```gherkin
+@US-002 @FR-010 @NFR-001 @NFR-002 @NFR-003 @AC-018
+Feature: Token --color-rule-soft nos 42 conjuntos de tema (21 paletas x claro/escuro)
+
+  Scenario: Todos os 21 temas definem --color-rule-soft mais suave que --color-rule e visível sobre paper e raised
+    Given web/src/styles/app.css com os 21 temas nos modos escuro e claro
+    When resolvo --color-rule-soft, --color-rule, --color-paper, --color-raised e --color-focus nos 42 pares
+    Then todos os 42 pares definem --color-rule-soft sem hex fora dos blocos de token
+    And --color-rule-soft tem contraste mensurável sobre paper e raised, porém estritamente menor que --color-rule
+    And --color-focus mantém contraste >= 3:1 (mais forte que --color-rule e --color-rule-soft)
 ```
 
 ### 7. Requisitos
@@ -383,7 +437,8 @@ Feature: Sem fundo nas abas inativas e no trilho
 - **FR-006**: Renderizar uma linha divisória fina de borda a borda (`border-rule`) em `PageHeader.tsx` entre o bloco do título e as abas/conteúdo na web, e uma linha de separação (`theme.border`) abaixo da barra de título de módulo na TUI (`shared/core/tui/index.ts`).
 - **FR-007**: Aplicar o mapa central `web/src/lib/icons.ts` (adicionando os conceitos faltantes) ao Inventário (`InventoryPage.tsx`, `BundleBento.tsx`, `BundlePage.tsx`, `bundles.ts`, `categoryIcon.tsx`, `ToolPage.tsx`, `SelectionBar.tsx`, `StatusLegend.tsx`, `InventoryIntro.tsx`, `RowActions.tsx`) e ao Painel (`homeSections.ts`, `HomeSections.tsx`, `SectionCards.tsx`, `LiveGauges.tsx`, `NextStepBanner.tsx`, `ModuleBento.tsx`), garantindo o mesmo ícone para o mesmo conceito e `aria-hidden="true"` em ícones decorativos.
 - **FR-008**: Aplicar o mapa central `shared/tui/icons.ts` (com paridade `NERD` ↔ `PLAIN` ↔ `ASCII`) ao equivalente da TUI no Inventário (legenda e ficha do item em `shared/tui/screens.ts`), nos kits (`shared/tui/bundles.ts`, incluindo cabeçalhos do guia) e na Home (`shared/tui/home.ts`).
-- **FR-009**: Destacar a aba ativa em `Tabs`, `Segmented` e nas abas da TUI usando `--color-accent-fill`/`--color-accent-ink` (e `bg(theme.accent)`/`fg(theme.keyText)` na TUI), definir `--color-secondary`/`--color-secondary-ink` com contraste WCAG AA nos 21 temas (claro e escuro) para o contador da aba ativa, expandir `Tabs` para a largura total com divisão igual entre as abas (com rolagem horizontal em 390 px, mantendo `Segmented` no tamanho do conteúdo) e remover o fundo e a borda do trilho e das abas inativas.
+- **FR-009**: Destacar a aba ativa em `Tabs`, `Segmented` e nas abas da TUI usando `--color-accent-fill`/`--color-accent-ink` (e `bg(theme.accent)`/`fg(theme.keyText)` na TUI), definir `--color-secondary`/`--color-secondary-ink` com contraste WCAG AA nos 21 temas (claro e escuro) para o contador da aba ativa, expandir `Tabs` para a largura total com divisão igual entre as abas (com rolagem horizontal em 390 px, mantendo `Segmented` no tamanho do conteúdo) e remover o fundo do trilho e das abas inativas.
+- **FR-010**: Adicionar borda fina de 1 px (`border-rule`), padding interno pequeno (`p-1`), raio `rounded-full` e fundo transparente ao container (trilho) de `Tabs` e `Segmented`, borda fina de baixo contraste (`--color-rule-soft`, definida nos 21 temas claro e escuro, com `hover:border-rule`) em cada aba inativa, borda acompanhando o destaque (`border-accent-fill`) na aba ativa e espaçamento (`gap-1.5`) entre abas para as bordas não se encostarem, mantendo foco visível mais forte que qualquer borda. Na TUI, as abas permanecem em linha única (`height: 1`) porque molduras em caixa não cabem em 80×24.
 
 #### Não funcionais
 
@@ -624,6 +679,9 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
 | US-002, US-003, FR-005, FR-009, NFR-002, NFR-003, AC-013 | AC-013 na seção 6 | `web/tests/semantic-icons.test.tsx` e `web/tests/color-themes.test.tsx` (caso 13, marcador `SPECSFY:`) | `bun test` falhou (exit 1): pill ativa sem `bg-accent-fill` e `--color-secondary` ausente | `bun test web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx` (exit 0, 21 pass) | `bun run validate` (1692 pass, 0 fail) |
 | US-002, FR-005, FR-009, NFR-002, NFR-003, AC-014 | AC-014 na seção 6 | `web/tests/semantic-icons.test.tsx` (caso 14, marcador `SPECSFY:`) | `bun test` falhou (exit 1): `tablist` sem `w-full` | `bun test web/tests/semantic-icons.test.tsx` (exit 0, 12 pass) | `bun run validate` (1692 pass, 0 fail) |
 | US-002, US-003, FR-005, FR-009, NFR-002, NFR-003, AC-015 | AC-015 na seção 6 | `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts` (caso 15, marcador `SPECSFY:`) | `bun test` falhou (exit 1): trilho ainda com `bg-well` e TUI sem `bg(theme.keyBackground)` | `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` (exit 0, 21 pass) | `bun run validate` (1692 pass, 0 fail) |
+| US-002, FR-005, FR-010, NFR-002, NFR-003, AC-016 | AC-016 na seção 6 | `web/tests/semantic-icons.test.tsx` (caso 16, marcador `SPECSFY:`) | `bun test web/tests/semantic-icons.test.tsx` falhou (exit 1): `tablist` sem `border` (`border-rule`) | `bun test web/tests/semantic-icons.test.tsx` (exit 0, AC-016 pass) | `bun test --timeout 30000` (1698 pass; 0 falhas nos arquivos da spec) e `bun run build` (exit 0) |
+| US-002, FR-005, FR-010, NFR-002, NFR-003, AC-017 | AC-017 na seção 6 | `web/tests/semantic-icons.test.tsx` (caso 17, marcador `SPECSFY:`) | `bun test web/tests/semantic-icons.test.tsx` falhou (exit 1): aba inativa sem `border` (`border-rule-soft`) | `bun test web/tests/semantic-icons.test.tsx` (exit 0, AC-017 pass) | `bun test --timeout 30000` (1698 pass; 0 falhas nos arquivos da spec) e `bun run build` (exit 0) |
+| US-002, FR-010, NFR-001, NFR-002, NFR-003, AC-018 | AC-018 na seção 6 | `web/tests/color-themes.test.tsx` (caso 18, marcador `SPECSFY:`) | `bun test web/tests/color-themes.test.tsx` falhou (exit 1): `--color-rule-soft` ausente nos 21 temas | `bun test web/tests/color-themes.test.tsx` (exit 0, 10 pass) | `bun test --timeout 30000` (1698 pass; 0 falhas nos arquivos da spec) e `bun run docs:coverage` (100%) |
 
 ### 12. Plano de testes e rastreabilidade
 
@@ -665,6 +723,9 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
 | FR-009 | AC-013 | Unidade/Integração | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx` (exit 0, 21 pass) |
 | FR-009 | AC-014 | Integração | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx` (exit 0, 12 pass) |
 | FR-009 | AC-015 | Integração | `web/tests/semantic-icons.test.tsx`, `shared/tests/tui-semantic-icons.test.ts` | Passed: `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` (exit 0, 21 pass) |
+| FR-010 | AC-016 | Integração | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx` (exit 0, AC-016 pass) |
+| FR-010 | AC-017 | Integração | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx` (exit 0, AC-017 pass) |
+| FR-010 | AC-018 | Unidade | `web/tests/color-themes.test.tsx` | Passed: `bun test web/tests/color-themes.test.tsx` (exit 0, 10 pass) |
 
 ### 13. Validações
 
@@ -672,19 +733,19 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
 
 - **Resultado**: Passed
 - **Comando**: `/home/luizeof/hub/specsfy-cli/dist/specsfy gate spec 0071 --allow-draft --project .`
-- **Achados**: 0 erros, 0 avisos; 3 US, 4 FR, 3 NFR, 6 AC, 3 DEC.
+- **Achados**: 0 erros, 0 avisos; 3 US, 10 FR, 3 NFR, 18 AC, 7 DEC.
 
 #### Gate do Ato II — Plano
 
 - **Resultado**: Passed
 - **Comando**: `/home/luizeof/hub/specsfy-cli/dist/specsfy gate tasks 0071 --project .`
-- **Achados**: 0 erros, 0 avisos; 7 tarefas, 16/16 IDs cobertos, RED observado em T001 e T002.
+- **Achados**: 0 erros, 0 avisos; 27 tarefas, 34/34 IDs cobertos, RED observado em T023–T025.
 
 #### Gate do Ato III — Entrega
 
 - **Resultado**: Passed
 - **Comando**: `/home/luizeof/hub/specsfy-cli/dist/specsfy gate trace 0071 --project .`
-- **Achados**: Rastreabilidade, aceite e evidências completas; 196 testes web e 65 testes TUI verdes; `docs:coverage` 100%; `dist/setupvibe` compilado; `bun run screenshots` concluído (390 capturas).
+- **Achados**: Rastreabilidade, aceite e evidências completas; 90/90 testes em `semantic-icons.test.tsx`, `color-themes.test.tsx`, `views.test.tsx` e `redesign.test.tsx` (antes de edições paralelas em `StatusLegend.tsx`), 1698 pass na suíte completa com `--timeout 30000` (4 falhas externas de agentes paralelos documentadas no relatório 50), `docs:coverage` 100%, `dist/setupvibe` compilado (317.2 KB gzip), 20 capturas antes e 20 capturas depois em 390/1366 px (claro e escuro, 0 overflow).
 
 ### 14. Tarefas
 
@@ -911,6 +972,53 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
   - [x] **IMPROVE**: Avisar o orquestrador via `hc send`.
   <!-- specsfy:evidence {"task":"T022","refs":["US-001","US-002","US-003","FR-001","FR-004","FR-005","FR-007","FR-008","FR-009","NFR-001","NFR-002","NFR-003","AC-013","AC-014","AC-015"],"files":["web/tests/semantic-icons.test.tsx","shared/tests/tui-semantic-icons.test.ts"],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"bun run screenshots","exit":0},{"run":"bun run validate","exit":0}]} -->
 
+#### Fase 8 — Acréscimo nas abas: borda fina no container e borda suave em cada aba (Brief 50)
+
+- [x] T023 [TEST] [TDD] [US-002] Derivar de AC-016 o teste TDD de borda fina no container, padding interno e espaço entre abas em web/tests/semantic-icons.test.tsx — Refs: US-002, FR-005, FR-010, NFR-002, NFR-003, AC-016 — Depends: T022
+  - [x] **PREP**: Ler AC-016 na seção 6 e conferir `web/src/components/ui/tabs.tsx` e `web/src/components/ui/misc.tsx`.
+  - [x] **EXECUTE**: Adicionar caso TDD com marcador `SPECSFY:` em `web/tests/semantic-icons.test.tsx` e ajustar AC-015 para focar na ausência de fundo.
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx` e observar RED válido (exit 1: `tablist` sem `border`).
+  - [x] **VISUAL**: Não aplicável — tarefa materializa apenas testes automatizados.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na seção 11.
+  - [x] **IMPROVE**: Garantir asserções sobre `border-rule`, `rounded-full`, padding interno, ausência de `bg-well` e espaçamento entre abas.
+  <!-- specsfy:evidence {"task":"T023","refs":["US-002","FR-005","FR-010","NFR-002","NFR-003","AC-016"],"files":["web/tests/semantic-icons.test.tsx"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx","exit":1}]} -->
+
+- [x] T024 [TEST] [TDD] [US-002] Derivar de AC-017 o teste TDD de borda suave nas abas inativas com hover e borda de destaque na aba ativa em web/tests/semantic-icons.test.tsx — Refs: US-002, FR-005, FR-010, NFR-002, NFR-003, AC-017 — Depends: T022
+  - [x] **PREP**: Ler AC-017 na seção 6.
+  - [x] **EXECUTE**: Adicionar caso TDD com marcador `SPECSFY:` em `web/tests/semantic-icons.test.tsx`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx` e observar RED válido (exit 1: aba inativa sem `border`).
+  - [x] **VISUAL**: Não aplicável — tarefa materializa apenas testes automatizados.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na seção 11.
+  - [x] **IMPROVE**: Verificar `border-rule-soft`, `hover:border-rule`, `border-accent-fill` na ativa e preservação de `focus-visible:outline-focus`.
+  <!-- specsfy:evidence {"task":"T024","refs":["US-002","FR-005","FR-010","NFR-002","NFR-003","AC-017"],"files":["web/tests/semantic-icons.test.tsx"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx","exit":1}]} -->
+
+- [x] T025 [TEST] [TDD] [US-002] Derivar de AC-018 o teste TDD do token --color-rule-soft nos 21 temas (claro e escuro) em web/tests/color-themes.test.tsx — Refs: US-002, FR-010, NFR-001, NFR-002, NFR-003, AC-018 — Depends: T022
+  - [x] **PREP**: Ler AC-018 na seção 6 e conferir `web/tests/color-themes.test.tsx`.
+  - [x] **EXECUTE**: Adicionar caso TDD com marcador `SPECSFY:` em `web/tests/color-themes.test.tsx` verificando `--color-rule-soft` nos 42 conjuntos.
+  - [x] **VERIFY**: Rodar `bun test web/tests/color-themes.test.tsx` e observar RED válido (exit 1: `--color-rule-soft` ausente).
+  - [x] **VISUAL**: Não aplicável — tarefa materializa apenas testes automatizados.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na seção 11.
+  - [x] **IMPROVE**: Garantir que `--color-rule-soft` seja visível em `paper` e `raised`, mais suave que `--color-rule` e bem abaixo de `--color-focus`.
+  <!-- specsfy:evidence {"task":"T025","refs":["US-002","FR-010","NFR-001","NFR-002","NFR-003","AC-018"],"files":["web/tests/color-themes.test.tsx"],"commands":[{"run":"bun test web/tests/color-themes.test.tsx","exit":1}]} -->
+
+- [x] T026 [CODE] [US-002] Adicionar --color-rule-soft nos 21 temas (claro e escuro) em web/src/styles/app.css e aplicar bordas finas em Tabs (web/src/components/ui/tabs.tsx) e Segmented (web/src/components/ui/misc.tsx) — Refs: US-002, FR-005, FR-010, NFR-001, NFR-002, NFR-003, AC-016, AC-017, AC-018 — Depends: T023, T024, T025
+  - [x] **PREP**: Confirmar RED em T023–T025 e conferir capturas antes em `/tmp/claude-1001/s/553913721093/scratchpad/abas-bordas/antes/`.
+  - [x] **EXECUTE**: Adicionar `--color-rule-soft` nos 42 blocos de paleta de `web/src/styles/app.css`, atualizar `Tabs` (`tabs.tsx`) e `Segmented` (`misc.tsx`) com borda `border-rule` no trilho, padding `p-1`, `gap-1.5`, `border-rule-soft` + `hover:border-rule` nas abas inativas, `border-accent-fill` na aba ativa e `max-w-full` no `<fieldset>` de `Segmented`, e atualizar `INTERFACE.md`.
+  - [x] **VERIFY**: Rodar `bun test --timeout 30000 web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx web/tests/views.test.tsx web/tests/redesign.test.tsx` (90 pass, 0 fail).
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas antes/depois em 390 px e 1366 px (claro e escuro) para Doctor, Usuários, QEMU, Inventário e Sistema em `/tmp/claude-1001/s/553913721093/scratchpad/abas-bordas/depois/` (20/20 capturas, 0 overflow, bordas alinhadas com `.tab-ink`).
+  - [x] **EVIDENCE**: 4 arquivos alterados (`app.css`, `tabs.tsx`, `misc.tsx`, `INTERFACE.md`), 42/42 temas calibrados e validados.
+  - [x] **IMPROVE**: Adicionado `max-w-full` no `<fieldset>` de `Segmented` após inspeção em 390 px para evitar que o trilho encostasse na borda do cartão em `/machine/cpu`.
+  <!-- specsfy:evidence {"task":"T026","refs":["US-002","FR-005","FR-010","NFR-001","NFR-002","NFR-003","AC-016","AC-017","AC-018"],"files":["web/src/styles/app.css","web/src/components/ui/tabs.tsx","web/src/components/ui/misc.tsx","INTERFACE.md"],"commands":[{"run":"bun test --timeout 30000 web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx web/tests/views.test.tsx web/tests/redesign.test.tsx","exit":0}]} -->
+
+- [x] T027 [TEST] Executar validação final completa (screenshots, validate, docs:coverage e gates Specsfy) sobre web/tests/semantic-icons.test.tsx e web/tests/color-themes.test.tsx — Refs: US-001, US-002, US-003, FR-001, FR-004, FR-005, FR-007, FR-008, FR-009, FR-010, NFR-001, NFR-002, NFR-003, AC-016, AC-017, AC-018 — Depends: T026
+  - [x] **PREP**: Confirmar que nenhum arquivo proibido foi tocado e que `shared/service/web/assets.gen.ts` permanece inalterado.
+  - [x] **EXECUTE**: Rodar `bun run typecheck`, `bun test --timeout 30000 < /dev/null`, `bun run build`, `bun run docs:coverage` (100%) e os gates Specsfy (`trace`, `acceptance`, `evidence`).
+  - [x] **VERIFY**: Confirmar `typecheck` exit 0, `build` exit 0 (`317.2 KB` gzip), `docs:coverage` 100%, 1698 pass na suíte completa (4 falhas externas causadas por agentes paralelos no mesmo working tree documentadas no relatório 50).
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas 20 capturas finais claro/escuro em 390 e 1366 px (0 overflow) e registrar no relatório 50.
+  - [x] **EVIDENCE**: Relatório em `/tmp/claude-1001/s/553913721093/scratchpad/briefs/50-relatorio.md` e spec 0071 fechada em `completed`.
+  - [x] **IMPROVE**: Avisar o orquestrador via `hc send`.
+  <!-- specsfy:evidence {"task":"T027","refs":["US-001","US-002","US-003","FR-001","FR-004","FR-005","FR-007","FR-008","FR-009","FR-010","NFR-001","NFR-002","NFR-003","AC-016","AC-017","AC-018"],"files":["web/tests/semantic-icons.test.tsx","web/tests/color-themes.test.tsx"],"commands":[{"run":"bun run typecheck","exit":0},{"run":"bun run build","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
+
 ### 15. Ordem de execução
 
 - Caminho crítico: T001/T002 → T003 → T004 → T005 → T007 (e T003 → T006 → T007).
@@ -943,6 +1051,7 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
 - **DEC-004**: Adotar abas em formato pill (`rounded-full`) com indicador deslizante via `transform`/`opacity` e transição curta em `TabPanel`, além de divisor fino (`border-rule`) em `PageHeader` entre o bloco do título e as abas/conteúdo (com equivalente na TUI) — atende diretamente aos dois acréscimos do Luiz de 2026-12-09 preservando contraste AA nos 21 temas e `prefers-reduced-motion`.
 - **DEC-005**: Incorporar a segunda passada (Brief 46) diretamente na `SPEC-0071` via `specsfy-update-spec`, estendendo o mesmo mapa central (`web/src/lib/icons.ts` e `shared/tui/icons.ts`) ao Inventário e ao Painel na web e na TUI, preservando todos os IDs e evidências da primeira passada.
 - **DEC-006**: Incorporar os três acréscimos do Luiz nas abas (`FR-009`, `AC-013`–`AC-015`): pill ativa em `bg-accent-fill`/`text-accent-ink`, contador ativo em `--color-secondary`/`--color-secondary-ink` (calibrado para AA nos 42 conjuntos), abas de página em largura total com divisão igual e rolagem horizontal em 390 px, e trilho/abas inativas sem fundo em `Tabs`, `Segmented` e chips da TUI.
+- **DEC-007**: Incorporar o pedido do Luiz de 2026-12-10 (`FR-010`, `AC-016`–`AC-018`): criar o token `--color-rule-soft` nos 21 temas (claro e escuro) em `web/src/styles/app.css` (mistura suave entre `paper` e `rule`, visível em `paper` e `raised` e estritamente abaixo de `--color-rule`), aplicar borda `1px` `border-rule` + `p-1` + `gap-1.5` no trilho transparente de `Tabs` e `Segmented`, `border-rule-soft` + `hover:border-rule` nas abas inativas e `border-accent-fill` na aba ativa. Na TUI (`docker.ts`, `tailscale.ts`, `machine.ts`), a barra de abas ocupa 1 linha (`height: 1`); molduras em caixa exigiriam 3 linhas e não cabem nos tamanhos de referência (80×24), portanto a TUI não muda.
 
 ### 18. Definition of Done
 

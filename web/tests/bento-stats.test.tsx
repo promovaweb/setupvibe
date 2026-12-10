@@ -89,7 +89,9 @@ test("AC-007: the explanation of the statuses and the badge of the system stay; 
   await waitFor(() => expect(main().querySelector("[data-inv-summary] [data-strip-figure]")).not.toBeNull());
   const summary = main().querySelector<HTMLElement>("[data-inv-summary]")!;
   expect(summary.textContent).toContain("debian");
-  const toggle = within(summary).getByRole("button", { name: "O que cada status quer dizer" });
+  // Spec 0074: legend toggle sits in PageHeader actions, outside the summary strip.
+  const actions = main().querySelector<HTMLElement>("[data-page-actions]")!;
+  const toggle = within(actions).getByRole("button", { name: "O que cada status quer dizer" });
   fireEvent.click(toggle);
   const legend = document.getElementById(toggle.getAttribute("aria-controls")!)!;
   expect(legend.hidden).toBe(false);

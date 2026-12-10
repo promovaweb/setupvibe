@@ -90,13 +90,13 @@ export function Tabs({ label, items, value, className, marker, replace, controls
 
   return (
     <div className={cn("relative w-full max-w-full overflow-x-auto pb-0.5", className)} {...(marker ? { [marker]: "" } : {})}>
-      <div ref={list} role="tablist" aria-label={label} className="relative flex w-full min-w-max items-center gap-1 rounded-full">
+      <div ref={list} role="tablist" aria-label={label} className="relative flex w-full min-w-max items-center gap-1.5 rounded-full border border-rule p-1">
         {/* The one pill indicator of the set: accent-filled, sliding from old tab to new tab by transform only (spec 0071). */}
         <span
           data-tab-ink=""
           data-tab-pill=""
           aria-hidden="true"
-          className="tab-ink pointer-events-none absolute top-0 bottom-0 left-0 rounded-full bg-accent-fill"
+          className="tab-ink pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-accent-fill"
           style={{ width: ink?.w ?? 0, transform: `translateX(${ink?.x ?? 0}px)`, opacity: ink ? 1 : 0 }}
         />
         {items.map((item) => {
@@ -114,8 +114,8 @@ export function Tabs({ label, items, value, className, marker, replace, controls
               onClick={() => navigate(item.href, { replace })}
               onKeyDown={onKey}
               className={cn(
-                "relative z-10 flex h-10 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap text-ink-2 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:text-ink focus-visible:outline-focus",
-                selected && "font-semibold text-accent-ink hover:text-accent-ink",
+                "relative z-10 flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-rule-soft px-4 text-sm font-medium whitespace-nowrap text-ink-2 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:border-rule hover:text-ink focus-visible:outline-focus",
+                selected && "border-accent-fill font-semibold text-accent-ink hover:border-accent-fill hover:text-accent-ink",
               )}
             >
               {Icon ? <Icon size={16} aria-hidden="true" className={selected ? "text-accent-ink" : "text-muted"} /> : null}

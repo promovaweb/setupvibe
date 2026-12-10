@@ -75,8 +75,9 @@
 | 68 | 0071-semantic-screen-icons | Complete | — |
 | 69 | 0072-item-detail-page | Complete | — |
 | 70 | 0073-edition-pill-breadcrumb | Complete | — |
-| 71 | 0065-lmde-debian-detection | Draft | — |
-| 72 | 0066-optional-dotnet-sdk | Draft | — |
+| 71 | 0074-inventory-status-legend-popover | Complete | — |
+| 72 | 0065-lmde-debian-detection | Draft | — |
+| 73 | 0066-optional-dotnet-sdk | Draft | — |
 
 ## Marcos
 

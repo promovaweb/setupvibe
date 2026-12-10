@@ -462,13 +462,15 @@ As outras abas mostram a lista de ferramentas. **Todos** fica em
 endereços com `?item=` e `?category=` também abrem a lista. Todas as abas
 começam com uma faixa de números, sem barra: Instalados, Desatualizados, Com
 falha, Disponíveis, Outro gerenciador e, quando a edição tem pacotes, Pacotes.
-Cada rótulo leva à aba que mostra aqueles itens. Ao lado ficam o sistema
-detectado e **O que cada status quer dizer**, que abre, na mesma faixa, a
-explicação de cada status com o que fazer, inclusive os raros (gráfico, do
-sistema, do init e indisponível). Abaixo, as abas filtram por situação e mostram
-quantos itens há em cada uma, e o cabeçalho da lista escolhe a categoria. Cada
-linha tem uma chave para marcar o item e agir em lote. A chave do cabeçalho
-marca os itens visíveis que aceitam marcação, igual à tecla `a`.
+Cada rótulo leva à aba que mostra aqueles itens. Ao lado fica o chip do sistema
+detectado, e no cabeçalho da página (ao lado de **Ler de novo**) o botão
+**O que cada status quer dizer** abre em sobreposição (popover ancorado no
+desktop ou painel lateral no celular) a explicação de cada status com o que
+fazer, inclusive os raros (gráfico, do sistema, do init e indisponível), sem
+deslocar a faixa de resumo nem as abas logo abaixo. Abaixo, as abas filtram por
+situação e mostram quantos itens há em cada uma, e o cabeçalho da lista escolhe
+a categoria. Cada linha tem uma chave para marcar o item e agir em lote. A chave
+do cabeçalho marca os itens visíveis que aceitam marcação, igual à tecla `a`.
 
 ![Inventário da web com a faixa de números dos status, as abas de filtro com a contagem e a tabela com uma chave por linha](../images/web/inventario.png)
 

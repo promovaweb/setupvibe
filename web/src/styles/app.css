@@ -59,6 +59,7 @@
   --color-paper-3: #1B283D;
   /* Two borders: rule separates quietly; rule-strong draws controls at 3:1 (WCAG 1.4.11). */
   --color-rule: #243149;
+  --color-rule-soft: #1A253A;
   --color-rule-strong: #5F6976;
   --color-ink: #EAF0F7;
   --color-ink-2: #BDC5D0;
@@ -197,6 +198,7 @@
   --color-paper-2: #F3F6FA;
   --color-paper-3: #DFE4EC;
   --color-rule: #D7DDE6;
+  --color-rule-soft: #E3E7EE;
   --color-rule-strong: #5B6573;
   --color-ink: #0B1424;
   --color-ink-2: #313A4A;
@@ -248,6 +250,7 @@
   --pal-marinho-dark-paper-2: #111C2F;
   --pal-marinho-dark-paper-3: #1B283D;
   --pal-marinho-dark-rule: #243149;
+  --pal-marinho-dark-rule-soft: #1A253A;
   --pal-marinho-dark-rule-strong: #5F6976;
   --pal-marinho-dark-ink: #EAF0F7;
   --pal-marinho-dark-ink-2: #BDC5D0;
@@ -294,6 +297,7 @@
   --pal-marinho-light-paper-2: #F3F6FA;
   --pal-marinho-light-paper-3: #DFE4EC;
   --pal-marinho-light-rule: #D7DDE6;
+  --pal-marinho-light-rule-soft: #E3E7EE;
   --pal-marinho-light-rule-strong: #5B6573;
   --pal-marinho-light-ink: #0B1424;
   --pal-marinho-light-ink-2: #313A4A;
@@ -340,6 +344,7 @@
   --pal-petroleo-dark-paper-2: #0E1A19;
   --pal-petroleo-dark-paper-3: #1B2726;
   --pal-petroleo-dark-rule: #222E2E;
+  --pal-petroleo-dark-rule-soft: #182323;
   --pal-petroleo-dark-rule-strong: #5F6C6C;
   --pal-petroleo-dark-ink: #ECF1F1;
   --pal-petroleo-dark-ink-2: #BFC8C8;
@@ -386,6 +391,7 @@
   --pal-petroleo-light-paper-2: #ECF2F2;
   --pal-petroleo-light-paper-3: #DCE5E4;
   --pal-petroleo-light-rule: #D3DEDD;
+  --pal-petroleo-light-rule-soft: #DFE8E7;
   --pal-petroleo-light-rule-strong: #5F6C6C;
   --pal-petroleo-light-ink: #0B1A1A;
   --pal-petroleo-light-ink-2: #2F3E3E;
@@ -432,6 +438,7 @@
   --pal-marca-dark-paper-2: #03212A;
   --pal-marca-dark-paper-3: #0E2D37;
   --pal-marca-dark-rule: #173742;
+  --pal-marca-dark-rule-soft: #0E2831;
   --pal-marca-dark-rule-strong: #536E77;
   --pal-marca-dark-ink: #F2F8F9;
   --pal-marca-dark-ink-2: #C0CFD5;
@@ -478,6 +485,7 @@
   --pal-marca-light-paper-2: #E7EEF1;
   --pal-marca-light-paper-3: #D4E0E4;
   --pal-marca-light-rule: #C9D6DC;
+  --pal-marca-light-rule-soft: #D9E4E8;
   --pal-marca-light-rule-strong: #2D4C58;
   --pal-marca-light-ink: #001117;
   --pal-marca-light-ink-2: #162D36;
@@ -524,6 +532,7 @@
   --pal-monocromo-dark-paper-2: #141414;
   --pal-monocromo-dark-paper-3: #202020;
   --pal-monocromo-dark-rule: #2A2A2A;
+  --pal-monocromo-dark-rule-soft: #1D1D1D;
   --pal-monocromo-dark-rule-strong: #636363;
   --pal-monocromo-dark-ink: #FAFAFA;
   --pal-monocromo-dark-ink-2: #D0D0D0;
@@ -570,6 +579,7 @@
   --pal-monocromo-light-paper-2: #F5F5F5;
   --pal-monocromo-light-paper-3: #E0E0E0;
   --pal-monocromo-light-rule: #D4D4D4;
+  --pal-monocromo-light-rule-soft: #E5E5E5;
   --pal-monocromo-light-rule-strong: #525252;
   --pal-monocromo-light-ink: #0A0A0A;
   --pal-monocromo-light-ink-2: #2D2D2D;
@@ -616,6 +626,7 @@
   --pal-ambar-dark-paper-2: #1B1409;
   --pal-ambar-dark-paper-3: #281F12;
   --pal-ambar-dark-rule: #33281A;
+  --pal-ambar-dark-rule-soft: #261D12;
   --pal-ambar-dark-rule-strong: #6E6250;
   --pal-ambar-dark-ink: #F6EBDD;
   --pal-ambar-dark-ink-2: #D1C2AD;
@@ -662,6 +673,7 @@
   --pal-ambar-light-paper-2: #F8F2E8;
   --pal-ambar-light-paper-3: #ECE2D5;
   --pal-ambar-light-rule: #E6DACB;
+  --pal-ambar-light-rule-soft: #EEE5D9;
   --pal-ambar-light-rule-strong: #5E513F;
   --pal-ambar-light-ink: #1E160C;
   --pal-ambar-light-ink-2: #433727;
@@ -708,6 +720,7 @@
   --pal-fosforo-dark-paper-2: #0B130D;
   --pal-fosforo-dark-paper-3: #142017;
   --pal-fosforo-dark-rule: #1C2A1F;
+  --pal-fosforo-dark-rule-soft: #131D15;
   --pal-fosforo-dark-rule-strong: #506755;
   --pal-fosforo-dark-ink: #DDF7E3;
   --pal-fosforo-dark-ink-2: #AFCAB5;
@@ -754,6 +767,7 @@
   --pal-fosforo-light-paper-2: #EBF5EC;
   --pal-fosforo-light-paper-3: #D9E9DC;
   --pal-fosforo-light-rule: #CFE3D3;
+  --pal-fosforo-light-rule-soft: #DDECE0;
   --pal-fosforo-light-rule-strong: #3F5544;
   --pal-fosforo-light-ink: #08140B;
   --pal-fosforo-light-ink-2: #293B2D;
@@ -800,6 +814,7 @@
   --pal-floresta-dark-paper-2: #121D17;
   --pal-floresta-dark-paper-3: #1C2A21;
   --pal-floresta-dark-rule: #24342A;
+  --pal-floresta-dark-rule-soft: #1A2820;
   --pal-floresta-dark-rule-strong: #5A6B60;
   --pal-floresta-dark-ink: #EDF3EE;
   --pal-floresta-dark-ink-2: #C0CCC3;
@@ -846,6 +861,7 @@
   --pal-floresta-light-paper-2: #EDECE4;
   --pal-floresta-light-paper-3: #E2E1D6;
   --pal-floresta-light-rule: #DAD9CC;
+  --pal-floresta-light-rule-soft: #E5E4DA;
   --pal-floresta-light-rule-strong: #4D5E53;
   --pal-floresta-light-ink: #13201A;
   --pal-floresta-light-ink-2: #333F33;
@@ -892,6 +908,7 @@
   --pal-oceano-dark-paper-2: #0C2030;
   --pal-oceano-dark-paper-3: #162C3D;
   --pal-oceano-dark-rule: #1E3647;
+  --pal-oceano-dark-rule-soft: #152A38;
   --pal-oceano-dark-rule-strong: #556D7B;
   --pal-oceano-dark-ink: #EAF4FA;
   --pal-oceano-dark-ink-2: #BCCDD8;
@@ -938,6 +955,7 @@
   --pal-oceano-light-paper-2: #EAF1F5;
   --pal-oceano-light-paper-3: #DAE6ED;
   --pal-oceano-light-rule: #D1DFE8;
+  --pal-oceano-light-rule-soft: #DEE9EF;
   --pal-oceano-light-rule-strong: #46606F;
   --pal-oceano-light-ink: #0A1B27;
   --pal-oceano-light-ink-2: #2B3E4C;
@@ -984,6 +1002,7 @@
   --pal-ameixa-dark-paper-2: #1E1626;
   --pal-ameixa-dark-paper-3: #2B2134;
   --pal-ameixa-dark-rule: #352A40;
+  --pal-ameixa-dark-rule-soft: #291F32;
   --pal-ameixa-dark-rule-strong: #6E6279;
   --pal-ameixa-dark-ink: #F4EEF8;
   --pal-ameixa-dark-ink-2: #CCC3D4;
@@ -1030,6 +1049,7 @@
   --pal-ameixa-light-paper-2: #F2ECF5;
   --pal-ameixa-light-paper-3: #E8DFED;
   --pal-ameixa-light-rule: #E2D7E8;
+  --pal-ameixa-light-rule-soft: #EBE3EF;
   --pal-ameixa-light-rule-strong: #5A4D66;
   --pal-ameixa-light-ink: #1E1426;
   --pal-ameixa-light-ink-2: #3E3346;
@@ -1076,6 +1096,7 @@
   --pal-vinho-dark-paper-2: #231218;
   --pal-vinho-dark-paper-3: #311B21;
   --pal-vinho-dark-rule: #3D2229;
+  --pal-vinho-dark-rule-soft: #2F191F;
   --pal-vinho-dark-rule-strong: #775F64;
   --pal-vinho-dark-ink: #F8EDEF;
   --pal-vinho-dark-ink-2: #D4C2C6;
@@ -1122,6 +1143,7 @@
   --pal-vinho-light-paper-2: #F5ECEB;
   --pal-vinho-light-paper-3: #EDDEDE;
   --pal-vinho-light-rule: #E8D6D6;
+  --pal-vinho-light-rule-soft: #EFE2E2;
   --pal-vinho-light-rule-strong: #644A50;
   --pal-vinho-light-ink: #24111A;
   --pal-vinho-light-ink-2: #462F36;
@@ -1168,6 +1190,7 @@
   --pal-cobre-dark-paper-2: #1C1916;
   --pal-cobre-dark-paper-3: #292520;
   --pal-cobre-dark-rule: #332E29;
+  --pal-cobre-dark-rule-soft: #26221F;
   --pal-cobre-dark-rule-strong: #6D655D;
   --pal-cobre-dark-ink: #F3EEE8;
   --pal-cobre-dark-ink-2: #CDC6BE;
@@ -1214,6 +1237,7 @@
   --pal-cobre-light-paper-2: #F1EDE8;
   --pal-cobre-light-paper-3: #E8E2DA;
   --pal-cobre-light-rule: #E2DBD2;
+  --pal-cobre-light-rule-soft: #EAE5DE;
   --pal-cobre-light-rule-strong: #5A524A;
   --pal-cobre-light-ink: #1E1A16;
   --pal-cobre-light-ink-2: #3F3932;
@@ -1260,6 +1284,7 @@
   --pal-promovaweb-dark-paper-2: #001117;
   --pal-promovaweb-dark-paper-3: #002A37;
   --pal-promovaweb-dark-rule: #003E51;
+  --pal-promovaweb-dark-rule-soft: #002E3D;
   --pal-promovaweb-dark-rule-strong: #5F7D8C;
   --pal-promovaweb-dark-ink: #F2F8F9;
   --pal-promovaweb-dark-ink-2: #C1D0D5;
@@ -1306,6 +1331,7 @@
   --pal-promovaweb-light-paper-2: #ECF3F5;
   --pal-promovaweb-light-paper-3: #D9E4E8;
   --pal-promovaweb-light-rule: #C9D6DC;
+  --pal-promovaweb-light-rule-soft: #D9E4E8;
   --pal-promovaweb-light-rule-strong: #2D4C58;
   --pal-promovaweb-light-ink: #00161E;
   --pal-promovaweb-light-ink-2: #142E38;
@@ -1352,6 +1378,7 @@
   --pal-tokyonight-dark-paper-2: #1F2335;
   --pal-tokyonight-dark-paper-3: #2E344D;
   --pal-tokyonight-dark-rule: #3B4261;
+  --pal-tokyonight-dark-rule-soft: #2E3249;
   --pal-tokyonight-dark-rule-strong: #6B739E;
   --pal-tokyonight-dark-ink: #C0CAF5;
   --pal-tokyonight-dark-ink-2: #AFB9E3;
@@ -1398,6 +1425,7 @@
   --pal-tokyonight-light-paper-2: #D8DAE3;
   --pal-tokyonight-light-paper-3: #BFC3D6;
   --pal-tokyonight-light-rule: #A8AECB;
+  --pal-tokyonight-light-rule-soft: #BFC3D6;
   --pal-tokyonight-light-rule-strong: #5F6896;
   --pal-tokyonight-light-ink: #1B2A5E;
   --pal-tokyonight-light-ink-2: #323E6E;
@@ -1444,6 +1472,7 @@
   --pal-indigo-dark-paper-2: #12152B;
   --pal-indigo-dark-paper-3: #1D213E;
   --pal-indigo-dark-rule: #262B4D;
+  --pal-indigo-dark-rule-soft: #1B1F3A;
   --pal-indigo-dark-rule-strong: #646B96;
   --pal-indigo-dark-ink: #EEF0FB;
   --pal-indigo-dark-ink-2: #C5C9E1;
@@ -1490,6 +1519,7 @@
   --pal-indigo-light-paper-2: #EFF0FA;
   --pal-indigo-light-paper-3: #E2E4F5;
   --pal-indigo-light-rule: #D7DAF0;
+  --pal-indigo-light-rule-soft: #E2E4F5;
   --pal-indigo-light-rule-strong: #555B80;
   --pal-indigo-light-ink: #0E1129;
   --pal-indigo-light-ink-2: #2C314D;
@@ -1536,6 +1566,7 @@
   --pal-ametista-dark-paper-2: #181422;
   --pal-ametista-dark-paper-3: #241E31;
   --pal-ametista-dark-rule: #2E263D;
+  --pal-ametista-dark-rule-soft: #221C2E;
   --pal-ametista-dark-rule-strong: #6C6282;
   --pal-ametista-dark-ink: #F2EEF8;
   --pal-ametista-dark-ink-2: #CCC6D8;
@@ -1582,6 +1613,7 @@
   --pal-ametista-light-paper-2: #F3F0F8;
   --pal-ametista-light-paper-3: #E8E4F1;
   --pal-ametista-light-rule: #DFD9EB;
+  --pal-ametista-light-rule-soft: #E8E4F1;
   --pal-ametista-light-rule-strong: #5B526E;
   --pal-ametista-light-ink: #171124;
   --pal-ametista-light-ink-2: #362E44;
@@ -1628,6 +1660,7 @@
   --pal-carmim-dark-paper-2: #1E1316;
   --pal-carmim-dark-paper-3: #2C1C20;
   --pal-carmim-dark-rule: #382429;
+  --pal-carmim-dark-rule-soft: #2A1A1E;
   --pal-carmim-dark-rule-strong: #7A5E65;
   --pal-carmim-dark-ink: #F8EEF0;
   --pal-carmim-dark-ink-2: #D6C6C9;
@@ -1674,6 +1707,7 @@
   --pal-carmim-light-paper-2: #F7F0F1;
   --pal-carmim-light-paper-3: #EFE2E4;
   --pal-carmim-light-rule: #E8D6D9;
+  --pal-carmim-light-rule-soft: #EFE2E4;
   --pal-carmim-light-rule-strong: #644C52;
   --pal-carmim-light-ink: #210F13;
   --pal-carmim-light-ink-2: #412C31;
@@ -1720,6 +1754,7 @@
   --pal-brasa-dark-paper-2: #1C140F;
   --pal-brasa-dark-paper-3: #291E17;
   --pal-brasa-dark-rule: #34271E;
+  --pal-brasa-dark-rule-soft: #271D16;
   --pal-brasa-dark-rule-strong: #756254;
   --pal-brasa-dark-ink: #F7EFE8;
   --pal-brasa-dark-ink-2: #D4C7BC;
@@ -1766,6 +1801,7 @@
   --pal-brasa-light-paper-2: #F7F1EB;
   --pal-brasa-light-paper-3: #EEE4DC;
   --pal-brasa-light-rule: #E6D9CE;
+  --pal-brasa-light-rule-soft: #EEE4DC;
   --pal-brasa-light-rule-strong: #615044;
   --pal-brasa-light-ink: #21150D;
   --pal-brasa-light-ink-2: #403228;
@@ -1812,6 +1848,7 @@
   --pal-farol-dark-paper-2: #1A1A12;
   --pal-farol-dark-paper-3: #27261B;
   --pal-farol-dark-rule: #313022;
+  --pal-farol-dark-rule-soft: #242419;
   --pal-farol-dark-rule-strong: #717058;
   --pal-farol-dark-ink: #F5F4E9;
   --pal-farol-dark-ink-2: #D1CFBE;
@@ -1858,6 +1895,7 @@
   --pal-farol-light-paper-2: #F5F4EB;
   --pal-farol-light-paper-3: #EBE9DC;
   --pal-farol-light-rule: #E2E0CE;
+  --pal-farol-light-rule-soft: #EBE9DC;
   --pal-farol-light-rule-strong: #5E5D48;
   --pal-farol-light-ink: #1C1B10;
   --pal-farol-light-ink-2: #3B3A2B;
@@ -1904,6 +1942,7 @@
   --pal-fucsia-dark-paper-2: #1B121F;
   --pal-fucsia-dark-paper-3: #281B2E;
   --pal-fucsia-dark-rule: #33233A;
+  --pal-fucsia-dark-rule-soft: #26192B;
   --pal-fucsia-dark-rule-strong: #735C7D;
   --pal-fucsia-dark-ink: #F6EEF9;
   --pal-fucsia-dark-ink-2: #D2C5D8;
@@ -1950,6 +1989,7 @@
   --pal-fucsia-light-paper-2: #F7EFF7;
   --pal-fucsia-light-paper-3: #EEE1EF;
   --pal-fucsia-light-rule: #E6D5E8;
+  --pal-fucsia-light-rule-soft: #EEE1EF;
   --pal-fucsia-light-rule-strong: #5E4B66;
   --pal-fucsia-light-ink: #1F1024;
   --pal-fucsia-light-ink-2: #3E2D44;
@@ -1996,6 +2036,7 @@
   --pal-jade-dark-paper-2: #0F1D16;
   --pal-jade-dark-paper-3: #192B22;
   --pal-jade-dark-rule: #21362B;
+  --pal-jade-dark-rule-soft: #17281F;
   --pal-jade-dark-rule-strong: #5A7868;
   --pal-jade-dark-ink: #EBF6F0;
   --pal-jade-dark-ink-2: #C0D1C8;
@@ -2042,6 +2083,7 @@
   --pal-jade-light-paper-2: #ECF5EF;
   --pal-jade-light-paper-3: #DDEBE2;
   --pal-jade-light-rule: #CFE3D6;
+  --pal-jade-light-rule-soft: #DDEBE2;
   --pal-jade-light-rule-strong: #4A6356;
   --pal-jade-light-ink: #091E13;
   --pal-jade-light-ink-2: #273E32;
@@ -2088,6 +2130,7 @@
   --pal-linho-dark-paper-2: #1D1A14;
   --pal-linho-dark-paper-3: #2A261E;
   --pal-linho-dark-rule: #353026;
+  --pal-linho-dark-rule-soft: #28241C;
   --pal-linho-dark-rule-strong: #756B59;
   --pal-linho-dark-ink: #F4EFE4;
   --pal-linho-dark-ink-2: #D2CBBD;
@@ -2134,6 +2177,7 @@
   --pal-linho-light-paper-2: #F1E9DB;
   --pal-linho-light-paper-3: #E6DDCD;
   --pal-linho-light-rule: #DDD3C0;
+  --pal-linho-light-rule-soft: #E6DDCD;
   --pal-linho-light-rule-strong: #635A4A;
   --pal-linho-light-ink: #211B13;
   --pal-linho-light-ink-2: #3C352A;
@@ -2183,6 +2227,7 @@
   --color-paper-2: var(--pal-marinho-dark-paper-2);
   --color-paper-3: var(--pal-marinho-dark-paper-3);
   --color-rule: var(--pal-marinho-dark-rule);
+  --color-rule-soft: var(--pal-marinho-dark-rule-soft);
   --color-rule-strong: var(--pal-marinho-dark-rule-strong);
   --color-ink: var(--pal-marinho-dark-ink);
   --color-ink-2: var(--pal-marinho-dark-ink-2);
@@ -2230,6 +2275,7 @@
   --color-paper-2: var(--pal-marinho-light-paper-2);
   --color-paper-3: var(--pal-marinho-light-paper-3);
   --color-rule: var(--pal-marinho-light-rule);
+  --color-rule-soft: var(--pal-marinho-light-rule-soft);
   --color-rule-strong: var(--pal-marinho-light-rule-strong);
   --color-ink: var(--pal-marinho-light-ink);
   --color-ink-2: var(--pal-marinho-light-ink-2);
@@ -2280,6 +2326,7 @@
   --color-paper-2: var(--pal-petroleo-dark-paper-2);
   --color-paper-3: var(--pal-petroleo-dark-paper-3);
   --color-rule: var(--pal-petroleo-dark-rule);
+  --color-rule-soft: var(--pal-petroleo-dark-rule-soft);
   --color-rule-strong: var(--pal-petroleo-dark-rule-strong);
   --color-ink: var(--pal-petroleo-dark-ink);
   --color-ink-2: var(--pal-petroleo-dark-ink-2);
@@ -2328,6 +2375,7 @@
   --color-paper-2: var(--pal-petroleo-light-paper-2);
   --color-paper-3: var(--pal-petroleo-light-paper-3);
   --color-rule: var(--pal-petroleo-light-rule);
+  --color-rule-soft: var(--pal-petroleo-light-rule-soft);
   --color-rule-strong: var(--pal-petroleo-light-rule-strong);
   --color-ink: var(--pal-petroleo-light-ink);
   --color-ink-2: var(--pal-petroleo-light-ink-2);
@@ -2378,6 +2426,7 @@
   --color-paper-2: var(--pal-marca-dark-paper-2);
   --color-paper-3: var(--pal-marca-dark-paper-3);
   --color-rule: var(--pal-marca-dark-rule);
+  --color-rule-soft: var(--pal-marca-dark-rule-soft);
   --color-rule-strong: var(--pal-marca-dark-rule-strong);
   --color-ink: var(--pal-marca-dark-ink);
   --color-ink-2: var(--pal-marca-dark-ink-2);
@@ -2426,6 +2475,7 @@
   --color-paper-2: var(--pal-marca-light-paper-2);
   --color-paper-3: var(--pal-marca-light-paper-3);
   --color-rule: var(--pal-marca-light-rule);
+  --color-rule-soft: var(--pal-marca-light-rule-soft);
   --color-rule-strong: var(--pal-marca-light-rule-strong);
   --color-ink: var(--pal-marca-light-ink);
   --color-ink-2: var(--pal-marca-light-ink-2);
@@ -2476,6 +2526,7 @@
   --color-paper-2: var(--pal-monocromo-dark-paper-2);
   --color-paper-3: var(--pal-monocromo-dark-paper-3);
   --color-rule: var(--pal-monocromo-dark-rule);
+  --color-rule-soft: var(--pal-monocromo-dark-rule-soft);
   --color-rule-strong: var(--pal-monocromo-dark-rule-strong);
   --color-ink: var(--pal-monocromo-dark-ink);
   --color-ink-2: var(--pal-monocromo-dark-ink-2);
@@ -2524,6 +2575,7 @@
   --color-paper-2: var(--pal-monocromo-light-paper-2);
   --color-paper-3: var(--pal-monocromo-light-paper-3);
   --color-rule: var(--pal-monocromo-light-rule);
+  --color-rule-soft: var(--pal-monocromo-light-rule-soft);
   --color-rule-strong: var(--pal-monocromo-light-rule-strong);
   --color-ink: var(--pal-monocromo-light-ink);
   --color-ink-2: var(--pal-monocromo-light-ink-2);
@@ -2574,6 +2626,7 @@
   --color-paper-2: var(--pal-ambar-dark-paper-2);
   --color-paper-3: var(--pal-ambar-dark-paper-3);
   --color-rule: var(--pal-ambar-dark-rule);
+  --color-rule-soft: var(--pal-ambar-dark-rule-soft);
   --color-rule-strong: var(--pal-ambar-dark-rule-strong);
   --color-ink: var(--pal-ambar-dark-ink);
   --color-ink-2: var(--pal-ambar-dark-ink-2);
@@ -2622,6 +2675,7 @@
   --color-paper-2: var(--pal-ambar-light-paper-2);
   --color-paper-3: var(--pal-ambar-light-paper-3);
   --color-rule: var(--pal-ambar-light-rule);
+  --color-rule-soft: var(--pal-ambar-light-rule-soft);
   --color-rule-strong: var(--pal-ambar-light-rule-strong);
   --color-ink: var(--pal-ambar-light-ink);
   --color-ink-2: var(--pal-ambar-light-ink-2);
@@ -2672,6 +2726,7 @@
   --color-paper-2: var(--pal-fosforo-dark-paper-2);
   --color-paper-3: var(--pal-fosforo-dark-paper-3);
   --color-rule: var(--pal-fosforo-dark-rule);
+  --color-rule-soft: var(--pal-fosforo-dark-rule-soft);
   --color-rule-strong: var(--pal-fosforo-dark-rule-strong);
   --color-ink: var(--pal-fosforo-dark-ink);
   --color-ink-2: var(--pal-fosforo-dark-ink-2);
@@ -2720,6 +2775,7 @@
   --color-paper-2: var(--pal-fosforo-light-paper-2);
   --color-paper-3: var(--pal-fosforo-light-paper-3);
   --color-rule: var(--pal-fosforo-light-rule);
+  --color-rule-soft: var(--pal-fosforo-light-rule-soft);
   --color-rule-strong: var(--pal-fosforo-light-rule-strong);
   --color-ink: var(--pal-fosforo-light-ink);
   --color-ink-2: var(--pal-fosforo-light-ink-2);
@@ -2770,6 +2826,7 @@
   --color-paper-2: var(--pal-floresta-dark-paper-2);
   --color-paper-3: var(--pal-floresta-dark-paper-3);
   --color-rule: var(--pal-floresta-dark-rule);
+  --color-rule-soft: var(--pal-floresta-dark-rule-soft);
   --color-rule-strong: var(--pal-floresta-dark-rule-strong);
   --color-ink: var(--pal-floresta-dark-ink);
   --color-ink-2: var(--pal-floresta-dark-ink-2);
@@ -2818,6 +2875,7 @@
   --color-paper-2: var(--pal-floresta-light-paper-2);
   --color-paper-3: var(--pal-floresta-light-paper-3);
   --color-rule: var(--pal-floresta-light-rule);
+  --color-rule-soft: var(--pal-floresta-light-rule-soft);
   --color-rule-strong: var(--pal-floresta-light-rule-strong);
   --color-ink: var(--pal-floresta-light-ink);
   --color-ink-2: var(--pal-floresta-light-ink-2);
@@ -2868,6 +2926,7 @@
   --color-paper-2: var(--pal-oceano-dark-paper-2);
   --color-paper-3: var(--pal-oceano-dark-paper-3);
   --color-rule: var(--pal-oceano-dark-rule);
+  --color-rule-soft: var(--pal-oceano-dark-rule-soft);
   --color-rule-strong: var(--pal-oceano-dark-rule-strong);
   --color-ink: var(--pal-oceano-dark-ink);
   --color-ink-2: var(--pal-oceano-dark-ink-2);
@@ -2916,6 +2975,7 @@
   --color-paper-2: var(--pal-oceano-light-paper-2);
   --color-paper-3: var(--pal-oceano-light-paper-3);
   --color-rule: var(--pal-oceano-light-rule);
+  --color-rule-soft: var(--pal-oceano-light-rule-soft);
   --color-rule-strong: var(--pal-oceano-light-rule-strong);
   --color-ink: var(--pal-oceano-light-ink);
   --color-ink-2: var(--pal-oceano-light-ink-2);
@@ -2966,6 +3026,7 @@
   --color-paper-2: var(--pal-ameixa-dark-paper-2);
   --color-paper-3: var(--pal-ameixa-dark-paper-3);
   --color-rule: var(--pal-ameixa-dark-rule);
+  --color-rule-soft: var(--pal-ameixa-dark-rule-soft);
   --color-rule-strong: var(--pal-ameixa-dark-rule-strong);
   --color-ink: var(--pal-ameixa-dark-ink);
   --color-ink-2: var(--pal-ameixa-dark-ink-2);
@@ -3014,6 +3075,7 @@
   --color-paper-2: var(--pal-ameixa-light-paper-2);
   --color-paper-3: var(--pal-ameixa-light-paper-3);
   --color-rule: var(--pal-ameixa-light-rule);
+  --color-rule-soft: var(--pal-ameixa-light-rule-soft);
   --color-rule-strong: var(--pal-ameixa-light-rule-strong);
   --color-ink: var(--pal-ameixa-light-ink);
   --color-ink-2: var(--pal-ameixa-light-ink-2);
@@ -3064,6 +3126,7 @@
   --color-paper-2: var(--pal-vinho-dark-paper-2);
   --color-paper-3: var(--pal-vinho-dark-paper-3);
   --color-rule: var(--pal-vinho-dark-rule);
+  --color-rule-soft: var(--pal-vinho-dark-rule-soft);
   --color-rule-strong: var(--pal-vinho-dark-rule-strong);
   --color-ink: var(--pal-vinho-dark-ink);
   --color-ink-2: var(--pal-vinho-dark-ink-2);
@@ -3112,6 +3175,7 @@
   --color-paper-2: var(--pal-vinho-light-paper-2);
   --color-paper-3: var(--pal-vinho-light-paper-3);
   --color-rule: var(--pal-vinho-light-rule);
+  --color-rule-soft: var(--pal-vinho-light-rule-soft);
   --color-rule-strong: var(--pal-vinho-light-rule-strong);
   --color-ink: var(--pal-vinho-light-ink);
   --color-ink-2: var(--pal-vinho-light-ink-2);
@@ -3162,6 +3226,7 @@
   --color-paper-2: var(--pal-cobre-dark-paper-2);
   --color-paper-3: var(--pal-cobre-dark-paper-3);
   --color-rule: var(--pal-cobre-dark-rule);
+  --color-rule-soft: var(--pal-cobre-dark-rule-soft);
   --color-rule-strong: var(--pal-cobre-dark-rule-strong);
   --color-ink: var(--pal-cobre-dark-ink);
   --color-ink-2: var(--pal-cobre-dark-ink-2);
@@ -3210,6 +3275,7 @@
   --color-paper-2: var(--pal-cobre-light-paper-2);
   --color-paper-3: var(--pal-cobre-light-paper-3);
   --color-rule: var(--pal-cobre-light-rule);
+  --color-rule-soft: var(--pal-cobre-light-rule-soft);
   --color-rule-strong: var(--pal-cobre-light-rule-strong);
   --color-ink: var(--pal-cobre-light-ink);
   --color-ink-2: var(--pal-cobre-light-ink-2);
@@ -3260,6 +3326,7 @@
   --color-paper-2: var(--pal-promovaweb-dark-paper-2);
   --color-paper-3: var(--pal-promovaweb-dark-paper-3);
   --color-rule: var(--pal-promovaweb-dark-rule);
+  --color-rule-soft: var(--pal-promovaweb-dark-rule-soft);
   --color-rule-strong: var(--pal-promovaweb-dark-rule-strong);
   --color-ink: var(--pal-promovaweb-dark-ink);
   --color-ink-2: var(--pal-promovaweb-dark-ink-2);
@@ -3308,6 +3375,7 @@
   --color-paper-2: var(--pal-promovaweb-light-paper-2);
   --color-paper-3: var(--pal-promovaweb-light-paper-3);
   --color-rule: var(--pal-promovaweb-light-rule);
+  --color-rule-soft: var(--pal-promovaweb-light-rule-soft);
   --color-rule-strong: var(--pal-promovaweb-light-rule-strong);
   --color-ink: var(--pal-promovaweb-light-ink);
   --color-ink-2: var(--pal-promovaweb-light-ink-2);
@@ -3358,6 +3426,7 @@
   --color-paper-2: var(--pal-tokyonight-dark-paper-2);
   --color-paper-3: var(--pal-tokyonight-dark-paper-3);
   --color-rule: var(--pal-tokyonight-dark-rule);
+  --color-rule-soft: var(--pal-tokyonight-dark-rule-soft);
   --color-rule-strong: var(--pal-tokyonight-dark-rule-strong);
   --color-ink: var(--pal-tokyonight-dark-ink);
   --color-ink-2: var(--pal-tokyonight-dark-ink-2);
@@ -3406,6 +3475,7 @@
   --color-paper-2: var(--pal-tokyonight-light-paper-2);
   --color-paper-3: var(--pal-tokyonight-light-paper-3);
   --color-rule: var(--pal-tokyonight-light-rule);
+  --color-rule-soft: var(--pal-tokyonight-light-rule-soft);
   --color-rule-strong: var(--pal-tokyonight-light-rule-strong);
   --color-ink: var(--pal-tokyonight-light-ink);
   --color-ink-2: var(--pal-tokyonight-light-ink-2);
@@ -3456,6 +3526,7 @@
   --color-paper-2: var(--pal-indigo-dark-paper-2);
   --color-paper-3: var(--pal-indigo-dark-paper-3);
   --color-rule: var(--pal-indigo-dark-rule);
+  --color-rule-soft: var(--pal-indigo-dark-rule-soft);
   --color-rule-strong: var(--pal-indigo-dark-rule-strong);
   --color-ink: var(--pal-indigo-dark-ink);
   --color-ink-2: var(--pal-indigo-dark-ink-2);
@@ -3504,6 +3575,7 @@
   --color-paper-2: var(--pal-indigo-light-paper-2);
   --color-paper-3: var(--pal-indigo-light-paper-3);
   --color-rule: var(--pal-indigo-light-rule);
+  --color-rule-soft: var(--pal-indigo-light-rule-soft);
   --color-rule-strong: var(--pal-indigo-light-rule-strong);
   --color-ink: var(--pal-indigo-light-ink);
   --color-ink-2: var(--pal-indigo-light-ink-2);
@@ -3554,6 +3626,7 @@
   --color-paper-2: var(--pal-ametista-dark-paper-2);
   --color-paper-3: var(--pal-ametista-dark-paper-3);
   --color-rule: var(--pal-ametista-dark-rule);
+  --color-rule-soft: var(--pal-ametista-dark-rule-soft);
   --color-rule-strong: var(--pal-ametista-dark-rule-strong);
   --color-ink: var(--pal-ametista-dark-ink);
   --color-ink-2: var(--pal-ametista-dark-ink-2);
@@ -3602,6 +3675,7 @@
   --color-paper-2: var(--pal-ametista-light-paper-2);
   --color-paper-3: var(--pal-ametista-light-paper-3);
   --color-rule: var(--pal-ametista-light-rule);
+  --color-rule-soft: var(--pal-ametista-light-rule-soft);
   --color-rule-strong: var(--pal-ametista-light-rule-strong);
   --color-ink: var(--pal-ametista-light-ink);
   --color-ink-2: var(--pal-ametista-light-ink-2);
@@ -3652,6 +3726,7 @@
   --color-paper-2: var(--pal-carmim-dark-paper-2);
   --color-paper-3: var(--pal-carmim-dark-paper-3);
   --color-rule: var(--pal-carmim-dark-rule);
+  --color-rule-soft: var(--pal-carmim-dark-rule-soft);
   --color-rule-strong: var(--pal-carmim-dark-rule-strong);
   --color-ink: var(--pal-carmim-dark-ink);
   --color-ink-2: var(--pal-carmim-dark-ink-2);
@@ -3700,6 +3775,7 @@
   --color-paper-2: var(--pal-carmim-light-paper-2);
   --color-paper-3: var(--pal-carmim-light-paper-3);
   --color-rule: var(--pal-carmim-light-rule);
+  --color-rule-soft: var(--pal-carmim-light-rule-soft);
   --color-rule-strong: var(--pal-carmim-light-rule-strong);
   --color-ink: var(--pal-carmim-light-ink);
   --color-ink-2: var(--pal-carmim-light-ink-2);
@@ -3750,6 +3826,7 @@
   --color-paper-2: var(--pal-brasa-dark-paper-2);
   --color-paper-3: var(--pal-brasa-dark-paper-3);
   --color-rule: var(--pal-brasa-dark-rule);
+  --color-rule-soft: var(--pal-brasa-dark-rule-soft);
   --color-rule-strong: var(--pal-brasa-dark-rule-strong);
   --color-ink: var(--pal-brasa-dark-ink);
   --color-ink-2: var(--pal-brasa-dark-ink-2);
@@ -3798,6 +3875,7 @@
   --color-paper-2: var(--pal-brasa-light-paper-2);
   --color-paper-3: var(--pal-brasa-light-paper-3);
   --color-rule: var(--pal-brasa-light-rule);
+  --color-rule-soft: var(--pal-brasa-light-rule-soft);
   --color-rule-strong: var(--pal-brasa-light-rule-strong);
   --color-ink: var(--pal-brasa-light-ink);
   --color-ink-2: var(--pal-brasa-light-ink-2);
@@ -3848,6 +3926,7 @@
   --color-paper-2: var(--pal-farol-dark-paper-2);
   --color-paper-3: var(--pal-farol-dark-paper-3);
   --color-rule: var(--pal-farol-dark-rule);
+  --color-rule-soft: var(--pal-farol-dark-rule-soft);
   --color-rule-strong: var(--pal-farol-dark-rule-strong);
   --color-ink: var(--pal-farol-dark-ink);
   --color-ink-2: var(--pal-farol-dark-ink-2);
@@ -3896,6 +3975,7 @@
   --color-paper-2: var(--pal-farol-light-paper-2);
   --color-paper-3: var(--pal-farol-light-paper-3);
   --color-rule: var(--pal-farol-light-rule);
+  --color-rule-soft: var(--pal-farol-light-rule-soft);
   --color-rule-strong: var(--pal-farol-light-rule-strong);
   --color-ink: var(--pal-farol-light-ink);
   --color-ink-2: var(--pal-farol-light-ink-2);
@@ -3946,6 +4026,7 @@
   --color-paper-2: var(--pal-fucsia-dark-paper-2);
   --color-paper-3: var(--pal-fucsia-dark-paper-3);
   --color-rule: var(--pal-fucsia-dark-rule);
+  --color-rule-soft: var(--pal-fucsia-dark-rule-soft);
   --color-rule-strong: var(--pal-fucsia-dark-rule-strong);
   --color-ink: var(--pal-fucsia-dark-ink);
   --color-ink-2: var(--pal-fucsia-dark-ink-2);
@@ -3994,6 +4075,7 @@
   --color-paper-2: var(--pal-fucsia-light-paper-2);
   --color-paper-3: var(--pal-fucsia-light-paper-3);
   --color-rule: var(--pal-fucsia-light-rule);
+  --color-rule-soft: var(--pal-fucsia-light-rule-soft);
   --color-rule-strong: var(--pal-fucsia-light-rule-strong);
   --color-ink: var(--pal-fucsia-light-ink);
   --color-ink-2: var(--pal-fucsia-light-ink-2);
@@ -4044,6 +4126,7 @@
   --color-paper-2: var(--pal-jade-dark-paper-2);
   --color-paper-3: var(--pal-jade-dark-paper-3);
   --color-rule: var(--pal-jade-dark-rule);
+  --color-rule-soft: var(--pal-jade-dark-rule-soft);
   --color-rule-strong: var(--pal-jade-dark-rule-strong);
   --color-ink: var(--pal-jade-dark-ink);
   --color-ink-2: var(--pal-jade-dark-ink-2);
@@ -4092,6 +4175,7 @@
   --color-paper-2: var(--pal-jade-light-paper-2);
   --color-paper-3: var(--pal-jade-light-paper-3);
   --color-rule: var(--pal-jade-light-rule);
+  --color-rule-soft: var(--pal-jade-light-rule-soft);
   --color-rule-strong: var(--pal-jade-light-rule-strong);
   --color-ink: var(--pal-jade-light-ink);
   --color-ink-2: var(--pal-jade-light-ink-2);
@@ -4142,6 +4226,7 @@
   --color-paper-2: var(--pal-linho-dark-paper-2);
   --color-paper-3: var(--pal-linho-dark-paper-3);
   --color-rule: var(--pal-linho-dark-rule);
+  --color-rule-soft: var(--pal-linho-dark-rule-soft);
   --color-rule-strong: var(--pal-linho-dark-rule-strong);
   --color-ink: var(--pal-linho-dark-ink);
   --color-ink-2: var(--pal-linho-dark-ink-2);
@@ -4190,6 +4275,7 @@
   --color-paper-2: var(--pal-linho-light-paper-2);
   --color-paper-3: var(--pal-linho-light-paper-3);
   --color-rule: var(--pal-linho-light-rule);
+  --color-rule-soft: var(--pal-linho-light-rule-soft);
   --color-rule-strong: var(--pal-linho-light-rule-strong);
   --color-ink: var(--pal-linho-light-ink);
   --color-ink-2: var(--pal-linho-light-ink-2);

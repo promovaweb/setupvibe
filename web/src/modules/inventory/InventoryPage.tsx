@@ -52,7 +52,7 @@ import { CategorySelect } from "./CategoryList.tsx";
 import { categoryIcon } from "./categoryIcon.tsx";
 import { InventoryGrid } from "./InventoryGrid.tsx";
 import { InventoryIntro } from "./InventoryIntro.tsx";
-import { LegendToggle, StatusLegend, useLegend } from "./StatusLegend.tsx";
+import { StatusLegendPopover } from "./StatusLegend.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { BundleGrid } from "./BundleBento.tsx";
 import { kitHref } from "./bundles.ts";
@@ -76,8 +76,6 @@ export function InventoryPage() {
   const [ask, setAsk] = useState<OperationAsk>();
   const listId = useId();
   const base = useTabsId();
-  const legendId = useId();
-  const [legendOpen, toggleLegend] = useLegend();
 
   const category = url.get("category");
   const filter: Filter = isFilter(url.get("status")) ? (url.get("status") as Filter) : "all";
@@ -139,10 +137,13 @@ export function InventoryPage() {
   return (
     <>
       <PageHeader title={t("tab.inventory")} description={t("sub.inventory")} actions={
-          <Button onClick={data.reload}>
-            <RefreshIcon size={16} aria-hidden="true" />
-            <ActionText>{t("mod.reload")}</ActionText>
-          </Button>
+          <>
+            {!unsupported ? <StatusLegendPopover items={scope} /> : null}
+            <Button onClick={data.reload}>
+              <RefreshIcon size={16} aria-hidden="true" />
+              <ActionText>{t("mod.reload")}</ActionText>
+            </Button>
+          </>
         }
       />
       <RegionState loading={data.loading || (bundles.loading && !listAddress && !bundles.data)} failed={data.failed} ready={!!data.data} skeleton={<GridSkeleton columns={6} rows={8} />} error={t("inv.error")} onRetry={data.reload}>
@@ -150,7 +151,7 @@ export function InventoryPage() {
           <EmptyNote icon={EmptyPackageIcon} title={t("empty.unsupported")} body={t("inv.unsupportedWhy")} />
         ) : (
           <div data-layout="fluid" className="flex flex-col gap-gutter">
-            {/* One band of figures, no bar (spec 0053, FR-004): each count once, its label a link to the tab or filter that shows it; the system and the explanations of the statuses at its side. */}
+            {/* One band of figures, no bar (spec 0053, FR-004): each count once, its label a link to the tab or filter that shows it; the system badge at its side (legend moved to PageHeader popover in spec 0074). */}
             <div data-inv-summary="" style={enter(1)} className="enter-rise">
               <SummaryStrip
                 label={t("inv.dist")}
@@ -161,13 +162,7 @@ export function InventoryPage() {
                   tone: (entry.key === "outdated" || entry.key === "failed") && entry.value > 0 ? (entry.key === "failed" ? "error" : "warn") : undefined,
                   href: entry.status ? url.href({ status: entry.status, item: null, bundle: null }) : url.href({ status: null, category: null, item: null, bundle: null }),
                 }))}
-                aside={
-                  <>
-                    <InventoryIntro system={data.data?.system ?? null} />
-                    <LegendToggle open={legendOpen} controls={legendId} onToggle={toggleLegend} />
-                  </>
-                }
-                after={<StatusLegend items={scope} id={legendId} open={legendOpen} className="px-0 pb-1" />}
+                aside={<InventoryIntro system={data.data?.system ?? null} />}
               />
             </div>
             {/* The status is the tab of the list, with how many items each holds; the category is a select in the header of the list (spec 0046, FR-005). */}

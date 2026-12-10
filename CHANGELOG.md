@@ -4,6 +4,25 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.88] - 2026-12-10
+
+### Adicionado
+
+As abas e os filtros ganham trilho com borda fina de 1 px e contorno de baixo contraste nas opções inativas, e a legenda de status do Inventário passa para um botão no cabeçalho, com a TUI mantendo as faixas de uma linha (specs 0071 e 0074).
+
+- **Token `--color-rule-soft` (spec 0071):** `web/src/styles/app.css` declara o token no `@theme` (Marinho escuro `#1A253A`) e em `:root[data-theme="light"]` (Marinho claro `#E3E7EE`), nos 42 registros `--pal-<id>-<mode>-rule-soft` de `:root` e nos 42 blocos de paleta `[data-palette="<id>"]`, o que cobre os 21 temas nos modos escuro e claro. A cor é uma mistura de 60% `rule` com 40% `paper`, com contraste de 1,14 a 1,36 sobre `paper` e de 1,09 a 1,33 sobre `raised`, sempre abaixo de `--color-rule` e bem abaixo de `--color-focus` (pelo menos 3:1), e nenhum hex aparece fora dos blocos de token.
+- **Botão da legenda no cabeçalho do Inventário (spec 0074):** `StatusLegendPopover` (`web/src/modules/inventory/StatusLegend.tsx`) entra em `PageHeader.actions`, ao lado de **Ler de novo**, com `Button` `variant="ghost"`, `conceptIcon("legend")` (`CircleHelp`) e o texto **O que cada status quer dizer**. No desktop a legenda abre em popover ancorado à direita (`sm:absolute sm:top-full sm:right-0 sm:mt-2`) e no celular em painel lateral direito abaixo da `TopBar` (`max-sm:fixed max-sm:top-(--topbar) max-sm:right-0 max-sm:bottom-0`), com `bg-scrim` no fundo. A superfície usa só `bg-raised`, `border-rule` e `shadow-overlay`, com `aria-expanded`, `aria-controls` e `role="region"` nomeado, começa fechada e fecha por `Escape`, clique fora, o `X` interno e um novo clique no botão gatilho, devolvendo o foco ao gatilho.
+
+### Alterado
+
+A legenda deixa de ocupar a faixa de resumo do Inventário, que não empurra mais as abas, e o trilho de abas e filtros passa a desenhar bordas em vez de fundo (specs 0071 e 0074).
+
+- **Abas com borda de 1 px (spec 0071):** o `Tabs` (`web/src/components/ui/tabs.tsx`) desenha o `[role="tablist"]` com `border border-rule`, `rounded-full`, fundo transparente, `p-1` e `gap-1.5`, e o indicador `.tab-ink` acompanha com `top-1 bottom-1`. As abas inativas ficam sem fundo, com `border-rule-soft` e hover `hover:border-rule hover:text-ink`, e a aba ativa usa `border-accent-fill` sobre `bg-accent-fill`, com o contador em `bg-secondary text-secondary-ink`. Continuam a largura total (`w-full`, `flex-1 justify-center`), os ícones semânticos, o movimento do indicador só em `transform` e `opacity` com parada em `prefers-reduced-motion: reduce`, o foco visível e a rolagem horizontal em 390 px.
+- **Filtros com borda de 1 px (spec 0071):** o `Segmented` (`web/src/components/ui/misc.tsx`) usa `border border-rule rounded-full p-1 gap-1.5` com fundo transparente e `<fieldset>` em `max-w-full`, as opções inativas levam `border-rule-soft` e a ativa acompanha `bg-accent-fill` com `has-checked:border-accent-fill`, mantendo `has-focus-visible:outline-focus`. O `max-w-full` saiu da revisão visual, quando o trilho de métricas encostava na borda direita do cartão em `/machine/cpu` a 390 px.
+- **Faixa de resumo sem legenda (spec 0074):** o `aside` do `SummaryStrip` (`web/src/modules/inventory/InventoryPage.tsx`) fica só com o `InventoryIntro` e o chip do sistema, sem `LegendToggle` e sem `after`. A medição em 390 e 1366 px, nos modos escuro e claro, mostra 0 px de deslocamento na posição e na altura da faixa de resumo e das abas logo abaixo, com e sem a legenda aberta, e nenhum estouro horizontal.
+- **TUI sem alteração (specs 0071 e 0074):** as faixas de abas de `shared/tui/docker.ts`, `shared/tui/tailscale.ts` e `shared/tui/machine.ts` seguem em uma linha (`height: 1`), porque uma moldura em caixa pediria 3 linhas e não cabe em 80×24, e a legenda continua na tecla `e` de `shared/tui/screens.ts`, com a suíte `shared/tests/tui-inventory-guide.test.ts` verde.
+- **Documentação e validação:** `INTERFACE.md` registra `rule-soft`, `secondary` e `secondary-ink` na tabela de tokens e o contrato novo de `Tabs` e `Segmented`, e `DESIGNSYSTEM.MD`, `docs/user/12-servico-web-api-e-mcp.md` e o viewspec `viewspec/0006-web-inventory/VIEWSPEC.md` acompanham a legenda. `bun run typecheck` fecha com 0 erros, `bun test --timeout 30000` fecha com 1702 testes passando, 9 ignorados e 0 falhas, `bun run docs:coverage` fica em 100% nas 7 edições e nos 2 idiomas, `bun run screenshots` gera 390 quadros (362 renderizados e 28 inalterados) e `bun run build` compila o `dist/setupvibe`.
+
 ## [v2.0.0-dev.87] - 2026-12-10
 
 ### Adicionado
