@@ -121,7 +121,6 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
           </span>
           <span className={cn("min-w-0", collapsed && "sr-only")}>
             <span className="block font-display text-lg leading-5 font-bold">SetupVibe</span>
-            {system ? <span className="num block truncate text-xs leading-4 text-side-muted">{system.edition}</span> : null}
           </span>
         </Link>
         {onClose ? (

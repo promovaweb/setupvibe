@@ -283,12 +283,14 @@ registrados, com plano, confirmação, progresso e resultado.
 
 ![Painel da web com a barra lateral dos módulos, a faixa ao vivo, o próximo passo e as seções operacionais da máquina](../images/web/dashboard.png)
 
-A barra lateral mostra a edição sob a marca, reúne os módulos em grupos e
+A barra lateral exibe a marca no topo, reúne os módulos em grupos e
 numera cada um de `1` a `9` e `0`. Ao lado do nome aparece o número de
 pendências do módulo. O rodapé da barra traz a versão e o estado da
-atualização. `Esc` volta ao Painel. No topo ficam o nome da máquina, o estado
-da conexão (**Ao vivo**), o idioma (PT ou EN), o modo de brilho (escuro, claro
-ou do sistema) e o menu da conta, com a saída.
+atualização. `Esc` volta ao Painel. No topo ficam o breadcrumb (com a pílula
+da edição no início, que leva a **Configurações › Edição**, seguida do nome da
+máquina e da tela atual), o estado da conexão (**Ao vivo**), o idioma (PT ou
+EN), o modo de brilho (escuro, claro ou do sistema) e o menu da conta, com a
+saída.
 
 A web abre no tema **Marinho** escuro por padrão (marinho profundo com destaque
 limão e sucesso em verde-água) e preserva **Petróleo** junto dos outros 19
@@ -341,7 +343,7 @@ compartilhar:
 
 | Módulo | Visões e endereços |
 | --- | --- |
-| Máquina | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
+| Sistema | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
 | Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Redes (`/docker/networks`), Volumes (`/docker/volumes`) e Imagens (`/docker/images`) |
 | Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
 | Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`), Edição (`/settings/edition`) e Aparência (`/settings/appearance`) |
@@ -414,7 +416,7 @@ o próximo passo e as seções operacionais com os cards proporcionais de cada
 módulo (discos, máquina, inventário, atualizações pendentes, Doctor, últimas
 execuções, contêineres, Tailscale, usuários, serviço e sistema), sem abas.
 Links antigos como `/?tab=history` abrem o mesmo Painel normalmente; o
-histórico completo com projeção fica no módulo **Máquina** (`/machine`).
+histórico completo com projeção fica no módulo **Sistema** (`/machine`).
 Listas vazias dizem o que falta, o motivo e a ação que resolve.
 
 | Na web | Endereço | Tecla | Na TUI | O que você faz |
@@ -425,7 +427,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Doctor | `/doctor` | `3` | Doctor | lê problemas e avisos com o comando que resolve e aplica as correções seguras |
 | Logs | `/logs` | `4` | Logs | relê as execuções do SetupVibe e os eventos de cada uma |
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
-| Máquina | `/machine` | `6` | Máquina | acompanha sistema, CPU, memória, discos e rede ao vivo |
+| Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
 | Docker | `/docker` | `8` | Docker | lista contêineres, serviços, redes, volumes e imagens; aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `9` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
@@ -833,7 +835,7 @@ sazonalidade diária, faixa de incerteza e, em discos com crescimento, a data
 estimada em que o volume enche; abaixo de 6 h de dados devolve
 `insufficient_data` sem inventar números. `GET /api/v1/stats/items` lista as
 montagens, interfaces e contêineres Docker pelo nome já registrados. Na web, a
-página Máquina organiza essas visões em submenus na barra lateral (`/machine`,
+página Sistema organiza essas visões em submenus na barra lateral (`/machine`,
 `/machine/cpu`, `/machine/memory`, `/machine/storage`, `/machine/network`,
 `/machine/containers` e `/machine/processes`), com seletor de período (24 h,
 48 h, 72 h e Semana), projeção tracejada após "Agora", atualização ao vivo pelo

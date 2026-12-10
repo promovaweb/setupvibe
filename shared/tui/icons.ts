@@ -101,6 +101,16 @@ const NERD: Record<string, string> = {
   filter: "\uf0b0",
   outdated: "\uf0aa",
   available: "\uf055",
+  // OS / distribution icons for the edition tag (spec 0073)
+  osLinux: "\uf17c",
+  osDebian: "\uf306",
+  osUbuntu: "\uf31b",
+  osMint: "\uf30e",
+  osZorin: "\uf17c",
+  osArch: "\uf303",
+  osMacos: "\uf179",
+  osWindows: "\uf17a",
+  osRemote: "\uf0c2",
 };
 
 const PLAIN: Record<string, string> = {
@@ -193,6 +203,16 @@ const PLAIN: Record<string, string> = {
   filter: "▽",
   outdated: "↑",
   available: "+",
+  // OS / distribution fallbacks (spec 0073)
+  osLinux: "L",
+  osDebian: "D",
+  osUbuntu: "U",
+  osMint: "M",
+  osZorin: "Z",
+  osArch: "A",
+  osMacos: "M",
+  osWindows: "W",
+  osRemote: "☁",
 };
 
 let enabled: boolean | undefined;
@@ -234,6 +254,15 @@ const ASCII: Record<string, string> = {
   filter: "v",
   outdated: "^",
   available: "+",
+  osLinux: "L",
+  osDebian: "D",
+  osUbuntu: "U",
+  osMint: "M",
+  osZorin: "Z",
+  osArch: "A",
+  osMacos: "M",
+  osWindows: "W",
+  osRemote: "@",
 };
 
 /** True when Nerd Font icons are on (`tui.icons`, SETUPVIBE_ICONS). */
@@ -259,4 +288,20 @@ export function icon(name: string): string {
   const plain = PLAIN[name] ?? "";
   if (process.env.TERM !== "dumb" || /^[\x20-\x7e]*$/.test(plain)) return plain;
   return ASCII[name] ?? name.charAt(0).toUpperCase();
+}
+
+/** Resolves the OS/distro icon key for an edition and optional detected OS name (spec 0073). */
+export function osIconKey(edition: string, os?: string): string {
+  const ed = edition.toLowerCase();
+  if (ed === "macos") return "osMacos";
+  if (ed === "windows") return "osWindows";
+  if (ed === "omarchy") return "osArch";
+  if (ed === "remote") return "osRemote";
+  const detected = (os ?? "").toLowerCase();
+  if (detected.includes("lmde") || detected.includes("mint")) return "osMint";
+  if (detected.includes("ubuntu")) return "osUbuntu";
+  if (detected.includes("zorin")) return "osZorin";
+  if (detected.includes("debian")) return "osDebian";
+  if (detected.includes("arch") || detected.includes("omarchy")) return "osArch";
+  return "osLinux";
 }

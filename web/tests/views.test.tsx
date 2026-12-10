@@ -95,7 +95,7 @@ test("AC-001: modules with several views have children in the sidebar", async ()
 // SPECSFY: SPEC-0046 AC-002 US-001 FR-001 NFR-002
 test("AC-002: the group opens only on the active module", async () => {
   mount("/machine/cpu", rich());
-  await waitFor(() => expect(item("Máquina")?.getAttribute("aria-expanded")).toBe("true"));
+  await waitFor(() => expect(item("Sistema")?.getAttribute("aria-expanded")).toBe("true"));
   const nav = sidebar();
   // Spec 0059 renamed "CPU e memória" to "CPU e load" and added "Contêineres" under Machine; check a Docker-only child ("Imagens") stays closed.
   expect(nav.getByRole("link", { name: "CPU e load" }).getAttribute("aria-current")).toBe("page");
@@ -126,7 +126,7 @@ test("AC-004: each child has its own route that reloads", async () => {
   const ui = mount("/machine/storage", rich());
   const grid = await ui.findByRole("grid", { name: "Armazenamento" });
   within(grid).getByText("/");
-  expect(ui.getByRole("heading", { level: 1 }).textContent).toBe("Máquina");
+  expect(ui.getByRole("heading", { level: 1 }).textContent).toBe("Sistema");
   expect(ui.queryByRole("grid", { name: "Processos" })).toBeNull();
 });
 
@@ -158,7 +158,7 @@ test("AC-006: the menu of small screens lists the children and closes on a choic
 // SPECSFY: SPEC-0046 AC-007 US-001 FR-003 US-004
 test("AC-007: the keys [ and ] walk between the views", async () => {
   const ui = mount("/machine", rich());
-  await ui.findByRole("heading", { level: 1, name: "Máquina" });
+  await ui.findByRole("heading", { level: 1, name: "Sistema" });
   press("]");
   await waitFor(() => expect(location.pathname).toBe("/machine/cpu"));
   press("[");
@@ -227,7 +227,7 @@ test("AC-012: one summary strip per view", async () => {
     ["/inventory", rich(), "Inventário"],
     ["/doctor", rich(), "Doctor"],
     ["/docker", rich(), "Docker"],
-    ["/machine", rich(), "Máquina"],
+    ["/machine", rich(), "Sistema"],
     ["/qemu", rich({ edition: "omarchy", qemu: qemu() }), "QEMU"],
   ];
   for (const [path, w, title] of screens) {

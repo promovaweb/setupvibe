@@ -321,7 +321,7 @@ variável e o log substitui o valor por `***`.
 | `SSHPASS` | `ssh copy-id` usa como senha do servidor remoto quando `--password-stdin` não é passado |
 | `HOME`, `USERPROFILE` | pasta do usuário em Unix e no Windows |
 | `USER`, `LOGNAME`, `USERNAME` | nome do usuário quando `id -un` não responde |
-| `SHELL`, `ComSpec` | shell mostrado no módulo Máquina |
+| `SHELL`, `ComSpec` | shell mostrado no módulo Sistema |
 | `PATH`, `Path` | procura de comandos; o `doctor` e a TUI usam para achar `~/.local/bin` |
 | `LOCALAPPDATA` | pasta do mise no Windows |
 | `ProgramData`, `PROGRAMDATA` | estado do `desktop.ps1` que o `migrate` reconhece no Windows |

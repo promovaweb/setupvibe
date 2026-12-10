@@ -251,7 +251,7 @@ setupvibe edition set server --dry-run --json
 ### `{{bin}} tui`
 
 Opens the terminal interface on the Home, with one card per module: Inventory,
-User, Doctor, Logs, Tailscale, Machine and About.
+User, Doctor, Logs, Tailscale, System and About.
 
 #### Syntax
 
@@ -309,7 +309,7 @@ overrides the preference for this run only.
 ```
 
 ```bash
-{{bin}} tui --tab machine   # starts on the Machine module with CPU, memory, disks and network
+{{bin}} tui --tab machine   # starts on the System module with CPU, memory, disks and network
 ```
 
 ```bash

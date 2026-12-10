@@ -94,7 +94,7 @@ test("AC-003: wide breakpoints exist and the pages have grids that gain columns"
   expect(theme).toMatch(/--breakpoint-3xl:\s*120rem/);
   const pages: Array<[string, () => ReturnType<typeof world>, string]> = [
     // Since spec 0046 a view holds one focus: the grids that gain columns are the views with two blocks.
-    ["/machine/storage", () => world({ machine: machine() }), "Máquina"],
+    ["/machine/storage", () => world({ machine: machine() }), "Sistema"],
     ["/about", () => world(), "Sobre"],
     ["/tailscale", () => world({ tailscale: tailscale() }), "Tailscale"],
   ];
@@ -153,7 +153,7 @@ test("AC-006: select all is on only with every row marked, and a counter shows t
 test("AC-007: the sections of a screen enter in an orchestrated sequence", async () => {
   const pages: Array<[string, () => ReturnType<typeof world>, string]> = [
     ["/", () => world({ stats: stats(), overview: overviewWithFailures(0) }), "Painel"],
-    ["/machine", () => world({ machine: machine() }), "Máquina"],
+    ["/machine", () => world({ machine: machine() }), "Sistema"],
     ["/settings", () => world(), "Configurações"],
   ];
   for (const [path, make, title] of pages) {

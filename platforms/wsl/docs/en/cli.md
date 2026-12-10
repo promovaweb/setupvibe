@@ -190,7 +190,7 @@ setupvibe edition set server --dry-run --json
 
 ### `{{bin}} tui`
 
-Open the terminal interface on the Home, with one card per module: Logs, Tailscale, Machine, About and WSL.
+Open the terminal interface on the Home, with one card per module: Logs, Tailscale, System, About and WSL.
 
 #### Syntax
 
@@ -241,7 +241,7 @@ It is the same mode that `setupvibe wsl` opens without arguments on a terminal. 
 ```
 
 ```powershell
-{{bin}} tui --tab machine   # starts on the Machine module
+{{bin}} tui --tab machine   # starts on the System module
 ```
 
 ```powershell

@@ -15,7 +15,7 @@ A TUI não tem abas. Ela abre no **Início** (`overview`), uma grade com um cart
 | 3 Doctor | `doctor` | problemas, avisos, estado do `init` e os primeiros achados |
 | 4 Logs | `logs` | última execução, eventos com falha e a faixa das últimas execuções |
 | 5 Tailscale | `tailscale` | estado, IP, tailnet e as máquinas online, atualizados a cada 15 segundos |
-| 6 Máquina | `machine` | CPU, RAM, disco, carga e histórico de CPU, atualizados a cada 2 segundos |
+| 6 Sistema | `machine` | CPU, RAM, disco, carga e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | `about` | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
 
 Acima dos cartões fica o **próximo passo** recomendado: migrar o SetupVibe 1, concluir o `init`, corrigir itens com falha, atualizar versões ou instalar itens. Um clique nele abre o módulo onde o passo se resolve.
@@ -90,9 +90,9 @@ Com a ajuda aberta, só `?`, `esc`, `Backspace` e `q` agem.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | troca a visão (Esta máquina, Máquinas e Diagnóstico), escolhe a máquina, roda o `netcheck` e relê o estado |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
-| Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
-| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
-| Máquina | `u` | recarrega a leitura do sistema |
+| Sistema | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Sistema | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
+| Sistema | `u` | recarrega a leitura do sistema |
 | Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
 
@@ -165,7 +165,7 @@ permitidas; `Esc` ou `Backspace` voltam à lista no mesmo item.
 
 ![Tailscale na edição macOS: estado da tailnet e máquinas online](../../../docs/images/tui/macos-tailscale.png)
 
-**Máquina.** Sistema, CPU total e histórico, carga, RAM, discos com uso e espaço livre e os processos que mais usam CPU, lidos com `ps -Ao` no macOS. Leituras que dependem de `/proc` no Linux (swap, rede e disco por segundo, temperatura) ficam vazias no Mac.
+**Sistema.** Sistema, CPU total e histórico, carga, RAM, discos com uso e espaço livre e os processos que mais usam CPU, lidos com `ps -Ao` no macOS. Leituras que dependem de `/proc` no Linux (swap, rede e disco por segundo, temperatura) ficam vazias no Mac.
 
 ![Máquina na edição macOS: CPU, memória, discos e rede ao vivo](../../../docs/images/tui/macos-maquina.png)
 

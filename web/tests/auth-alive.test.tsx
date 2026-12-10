@@ -47,7 +47,7 @@ async function openSetup() {
   return { w, ui };
 }
 
-const MODULES = ["Máquina", "Inventário", "Usuários", "Docker", "Tailscale", "QEMU", "Logs", "Doctor"];
+const MODULES = ["Sistema", "Inventário", "Usuários", "Docker", "Tailscale", "QEMU", "Logs", "Doctor"];
 
 // SPECSFY: SPEC-0041 AC-001 US-001 US-002 FR-001 NFR-003
 test("AC-001: both screens lay a fine grid behind the form and scan lines over the panel, from tokens of both themes", async () => {

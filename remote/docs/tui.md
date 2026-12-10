@@ -29,7 +29,7 @@ binário roda.
 | 3 Doctor | problemas, avisos e itens aprovados, iguais aos do `doctor` |
 | 4 Logs | execuções e eventos de `~/.setupvibe/logs` |
 | 5 Tailscale | dispositivo, IP, tailnet, serviços publicados e teste de rede |
-| 6 Máquina | CPU, memória, disco, rede, carga e processos |
+| 6 Sistema | CPU, memória, disco, rede, carga e processos |
 | 7 Sobre | versão, edição, atualização, sistema e idioma |
 | 8 Docker | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
 | 9 Serviço | estado do serviço da web, endereços, acessos da API e do Docker, chave da API, URL do MCP pelo prefixo e tema de cores ativo; aviso de reinício com o command quando o binário em disco é mais novo que o serviço |
@@ -81,9 +81,9 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 | Doctor | `f`, `u` | aplica as correções seguras e refaz a checagem |
 | Logs | `j` `k`, `↓` `↑` | troca a execução mostrada |
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `espaço`, `e` | troca a visão (Esta máquina, Serviços, Funnel, Painel, Configurações, Máquinas e Diagnóstico); escolhe o item; roda o `netcheck`; relê; `l` login com QR, `c` conecta, `d` desconecta, `o` sai da tailnet; `a` publica e `x` remove um serviço; `f` abre ou fecha o endereço na internet; `espaço` liga ou desliga e `e` edita uma configuração |
-| Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
-| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h, com pontos de dados marcados (`•` no histórico, `◦` na projeção) e resumo último, mínimo e máximo por item (na web, tooltip por mouse e teclado) |
-| Máquina | `u` | relê o sistema |
+| Sistema | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Sistema | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h, com pontos de dados marcados (`•` no histórico, `◦` na projeção) e resumo último, mínimo e máximo por item (na web, tooltip por mouse e teclado) |
+| Sistema | `u` | relê o sistema |
 | Sobre | `U` | atualiza o binário pelo arquivo `SEMVER` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
 | Docker | `Tab` | troca a coleção: contêineres, serviços, redes, volumes e imagens |

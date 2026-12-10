@@ -173,7 +173,7 @@ Reference: [`distro list`](../../../platforms/wsl/docs/en/cli.md#bin-distro-list
 
 In an interactive terminal, the WSL screen lists the distributions with the
 state of each one. The `windows` and `wsl` editions show the same screen. In
-the `wsl` edition, the TUI has five modules: Logs, Tailscale, Machine, About
+the `wsl` edition, the TUI has five modules: Logs, Tailscale, System, About
 and WSL.
 
 ```powershell

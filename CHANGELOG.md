@@ -4,6 +4,25 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.87] - 2026-12-10
+
+### Adicionado
+
+A edição vira pill no começo do breadcrumb, com o ícone do sistema operacional ou da distribuição e o caminho para Configurações > Edição, na web e no cabeçalho da TUI (spec 0073).
+
+- **Pill da edição no breadcrumb (spec 0073):** o `TopBar` (`web/src/components/shell/TopBar.tsx`) exibe a edição como pill clicável (`[data-edition-pill]`) no início do `<ol>` do breadcrumb, antes de `hostname / <tela>`, com destino a **Configurações > Edição** (`/settings/edition`), `aria-label` bilíngue (`Edição: <edição>` e `Edition: <edition>`) e `title` com o nome legível do sistema ou da distribuição. O foco visível aparece na hora pelo `:focus-visible`, o `span.sr-only` duplicado da edição saiu da barra superior, e em 390 px a pill usa `shrink-0` para continuar visível sem estourar a barra de 56 px, enquanto o nome da tela atual usa `min-w-0 truncate` e nenhuma barra `/` fica pendurada quando a tela atual está vazia. O contraste fica em pelo menos 4,5:1 nas 42 combinações (21 paletas e os dois modos de brilho), com mínimo medido de 8,66:1 em `ink` sobre `well` e 7,24:1 em `ink-2` sobre `well`, pelos tokens `bg-well`, `border-rule`, `text-ink` e `text-ink-2`.
+- **Componente `OsIcon`:** `web/src/components/brand/OsIcon.tsx` desenha SVGs monocromáticos em `currentColor`, com `aria-hidden="true"` e `data-os-icon`, e `resolveOsIcon(edition, os?)` escolhe o ícone, com `linux` (Tux) como reserva para `linux`, `server` e `wsl`, as distribuições `debian`, `ubuntu`, `zorin`, `mint`, `lmde` e `arch`, e os ícones de `macos`, `windows`, `omarchy` e `remote`. O mapa central `OS_ICON_MAP` fica em `web/src/lib/icons.ts`, e o `web/dev/preview.ts` aceita `--edition <id>` e `--os <name>` para revisão visual por edição e por distribuição.
+- **TUI:** `shared/tui/icons.ts` e `shared/core/tui/index.ts` ganharam os glifos Nerd Font `osLinux`, `osDebian`, `osUbuntu`, `osMint`, `osZorin`, `osArch`, `osMacos`, `osWindows` e `osRemote`, com reserva em texto em `PLAIN` e `ASCII`. `osIconKey(edition, os?)` escolhe o glifo, que aparece antes de `[<edition>]` no cabeçalho, e o clique continua abrindo o seletor de edição.
+
+### Alterado
+
+A barra lateral fica só com a marca, o módulo Máquina passa a se chamar Sistema (System em inglês) e os rótulos de sistema operacional viram SO e OS (spec 0073).
+
+- **Barra lateral sem edição (spec 0073):** o `AppSidebar` (`web/src/components/shell/AppSidebar.tsx`) deixa de exibir `system.edition` sob a marca **SetupVibe**, que fica centralizada verticalmente na faixa superior e mantém apenas o símbolo quando recolhida.
+- **Máquina passa a Sistema (spec 0073):** `shared/tui/i18n.ts`, `web/src/i18n/web-messages.ts` e `web/src/i18n/messages.gen.json` trazem `tab.machine` e `overview.machine` como **Sistema** e **System**, `dash.sec.machine` como **Sistema e recursos** e **System and resources**, `top.machine` como **Sistema** e **System**, e `sub.machine` como **SO, CPU, memória, discos e rede, ao vivo** e **OS, CPU, memory, disks and network, live**. Os endereços `/machine`, `/machine/cpu` e os demais, assim como o id interno `machine`, continuam intactos.
+- **Rótulos de sistema operacional:** `about.system` vira **SO** e **OS**, `mc.system` vira **SO e host** e **OS and host**, e `guide.system` vira **SO: {system}** e **OS: {system}**, o que separa o campo do sistema operacional do nome do módulo.
+- **Documentação:** `docs/user/12-servico-web-api-e-mcp.md`, `docs/user/04-a-tui.md`, `docs/user/01-instalacao-e-primeiro-uso.md`, `docs/guias/wsl.md`, `docs/en/guides/wsl.md`, os manuais das 7 edições em português e inglês, `INTERFACE.md` e `viewspec/0003-web-shell/VIEWSPEC.md` acompanham a pill, o ícone e o nome Sistema. O `bun run docs:coverage` fica em 100% nas 7 edições e nos 2 idiomas, o `bun run screenshots` gera 390 capturas (362 renderizadas e 28 inalteradas) e o `bun run validate` fecha com 1695 testes passando, 9 ignorados, 0 falhas e o `dist/setupvibe` compilado.
+
 ## [v2.0.0-dev.86] - 2026-12-09
 
 ### Adicionado

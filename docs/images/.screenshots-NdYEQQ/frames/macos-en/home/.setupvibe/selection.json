@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "id": "node",
+      "version": "24.22.3"
+    },
+    {
+      "id": "bat",
+      "version": "0.26.1"
+    },
+    {
+      "id": "fzf",
+      "version": "0.75.0"
+    },
+    {
+      "id": "python",
+      "version": "3.14.10"
+    }
+  ],
+  "schemaVersion": 1
+}

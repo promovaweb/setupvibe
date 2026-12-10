@@ -265,6 +265,28 @@ export const CONCEPT_ICONS = {
 
 export type ConceptId = keyof typeof CONCEPT_ICONS;
 
+/**
+ * Operating-system and distribution icon map (spec 0073): maps each edition or
+ * detected distro key to its monochrome SVG identifier rendered by `OsIcon`.
+ */
+export const OS_ICON_MAP = {
+  linux: "linux",
+  server: "linux",
+  wsl: "linux",
+  macos: "macos",
+  windows: "windows",
+  omarchy: "arch",
+  remote: "remote",
+  debian: "debian",
+  ubuntu: "ubuntu",
+  zorin: "zorin",
+  mint: "mint",
+  lmde: "lmde",
+  arch: "arch",
+} as const;
+
+export type OsIconKey = keyof typeof OS_ICON_MAP;
+
 /** Returns the semantic `lucide-react` icon for a concept, falling back safely to `Box`. */
 export function conceptIcon(concept: string): LucideIcon {
   return (CONCEPT_ICONS as Record<string, LucideIcon>)[concept] ?? CONCEPT_ICONS.box;

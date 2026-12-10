@@ -15,7 +15,7 @@ The TUI has no tabs. It opens on **Home** (`overview`), a grid with one card per
 | 3 Doctor | `doctor` | problems, warnings, `init` status and the first findings |
 | 4 Logs | `logs` | last run, failed events and the strip of recent runs |
 | 5 Tailscale | `tailscale` | state, IP, tailnet and online machines, refreshed every 15 seconds |
-| 6 Machine | `machine` | CPU, RAM, disk, load and CPU history, refreshed every 2 seconds |
+| 6 System | `machine` | CPU, RAM, disk, load and CPU history, refreshed every 2 seconds |
 | 7 About | `about` | version, edition, update status, outdated items, system and language |
 
 Above the cards sits the recommended **next step**: migrate SetupVibe 1, finish `init`, fix failed items, update versions or install items. A click on it opens the module where the step is solved.
@@ -90,9 +90,9 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | switch the view (This machine, Machines and Diagnosis), choose the machine, run `netcheck` and reload the state |
 | Tailscale | `n` | runs the network test (`netcheck`) |
 | Tailscale | `u` | reloads the local client state |
-| Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
-| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) |
-| Machine | `u` | reloads the system reading |
+| System | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
+| System | `p` | cycle history period (24 h, 48 h, 72 h, Week) |
+| System | `u` | reloads the system reading |
 | About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
 | About | `u` | refreshes the version check from the `SEMVER` file |
 
@@ -166,7 +166,7 @@ return to the list on the same item.
 
 ![macOS Tailscale: tailnet state and online machines](../../../../docs/images/tui/en/macos-tailscale.png)
 
-**Machine.** System, total CPU and history, load, RAM, disks with use and free space, and the processes using the most CPU, read with `ps -Ao` on macOS. Readings that depend on `/proc` on Linux (swap, network and disk per second, temperature) stay empty on a Mac.
+**System.** System, total CPU and history, load, RAM, disks with use and free space, and the processes using the most CPU, read with `ps -Ao` on macOS. Readings that depend on `/proc` on Linux (swap, network and disk per second, temperature) stay empty on a Mac.
 
 ![macOS Machine: live CPU, memory, disks and network](../../../../docs/images/tui/en/macos-maquina.png)
 

@@ -321,7 +321,7 @@ environment and the log replaces the value with `***`.
 | `SSHPASS` | `ssh copy-id` uses it as the remote password when `--password-stdin` is not passed |
 | `HOME`, `USERPROFILE` | user folder on Unix and Windows |
 | `USER`, `LOGNAME`, `USERNAME` | user name when `id -un` does not answer |
-| `SHELL`, `ComSpec` | shell shown in the Machine module |
+| `SHELL`, `ComSpec` | shell shown in the System module |
 | `PATH`, `Path` | command lookup; `doctor` and the TUI use it to find `~/.local/bin` |
 | `LOCALAPPDATA` | mise folder on Windows |
 | `ProgramData`, `PROGRAMDATA` | `desktop.ps1` state that `migrate` recognizes on Windows |

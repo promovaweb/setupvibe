@@ -175,7 +175,7 @@ setupvibe edition set server --dry-run --json
 
 ### `{{bin}} tui`
 
-Opens the terminal interface on Home, with one card per module: Inventory, User, Doctor, Logs, Tailscale, Machine and About.
+Opens the terminal interface on Home, with one card per module: Inventory, User, Doctor, Logs, Tailscale, System and About.
 
 #### Syntax
 

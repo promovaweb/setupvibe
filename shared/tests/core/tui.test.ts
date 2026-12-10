@@ -36,7 +36,7 @@ describe("tui", () => {
     expect(frame).toContain("SetupVibe");
     expect(frame).toContain(`[${manifest.edition}]`);
     expect(frame).toContain(`v${manifest.version}`);
-    for (const card of ["1 Inventory", "2 User", "3 Doctor", "4 Logs", "5 Tailscale", "6 Machine", "7 About"]) expect(frame).toContain(card);
+    for (const card of ["1 Inventory", "2 User", "3 Doctor", "4 Logs", "5 Tailscale", "6 System", "7 About"]) expect(frame).toContain(card);
     expect(frame).toContain("quit");
     setup.mockInput.pressEnter();
     await setup.renderOnce();

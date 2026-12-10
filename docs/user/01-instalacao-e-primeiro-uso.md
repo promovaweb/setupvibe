@@ -154,7 +154,7 @@ O capítulo [Windows e WSL](09-windows-e-wsl.md) mostra a linha completa, o
 
 Num terminal de verdade, o binário sem argumentos abre a TUI no **Início**.
 Sete cartões resumem os módulos: Inventário, Usuário, Doctor, Logs, Tailscale,
-Máquina e Sobre. As edições Windows e WSL acrescentam o cartão 8, WSL, e a
+Sistema e Sobre. As edições Windows e WSL acrescentam o cartão 8, WSL, e a
 Omarchy acrescenta o cartão 8, QEMU. Acima deles, o próprio produto indica o
 passo que resolve o estado atual da máquina. Numa instalação nova, o passo é
 concluir o `init`.

@@ -19,7 +19,7 @@ import { EDITIONS, selectEdition } from "../app/edition.ts";
 import { savedEdition, saveEdition, suggestedEdition } from "../../commands/edition.ts";
 import { manifest } from "../app/manifest.ts";
 import { systemSummary } from "../cli/commands/about.ts";
-import { icon } from "../../tui/icons.ts";
+import { icon, osIconKey } from "../../tui/icons.ts";
 import { hasText, otherLanguage, resetTuiLanguage, setTuiLanguage, tr, tuiLanguage } from "../../tui/i18n.ts";
 import { fit } from "../../tui/model.ts";
 import { paletteSwatch } from "../../tui/style.ts";
@@ -563,7 +563,9 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     };
     brand.add(name);
     brand.add(new TextRenderable(renderer, { content: ` v${manifest.version}`, fg: theme.textDim, bg: theme.barBackground }));
-    const editionLabel = new TextRenderable(renderer, { content: ` [${manifest.edition}]`, fg: theme.accent, bg: theme.barBackground, selectable: false });
+    const summary = systemSummary();
+    const osGlyph = icon(osIconKey(manifest.edition, summary));
+    const editionLabel = new TextRenderable(renderer, { content: osGlyph ? ` ${osGlyph} [${manifest.edition}]` : ` [${manifest.edition}]`, fg: theme.accent, bg: theme.barBackground, selectable: false });
     editionLabel.onMouseDown = (event) => {
       event.stopPropagation();
       openPicker();
@@ -572,7 +574,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     crumb = new TextRenderable(renderer, { content: "", flexShrink: 0, bg: theme.barBackground });
     brand.add(crumb);
     header.add(brand);
-    const system = new TextRenderable(renderer, { content: systemSummary(), fg: theme.textDim, flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 0, wrapMode: "none", height: 1, bg: theme.barBackground });
+    const system = new TextRenderable(renderer, { content: summary, fg: theme.textDim, flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 0, wrapMode: "none", height: 1, bg: theme.barBackground });
     header.add(system);
     // Language switch: the active language is highlighted; a click or L switches it.
     const pt = tuiLanguage() === "pt-BR";

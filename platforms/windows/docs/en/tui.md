@@ -22,7 +22,7 @@ grid. On Windows, the eighth module is **WSL**.
 | 3 Doctor | `doctor` | problems, warnings, `init` state and the first findings |
 | 4 Logs | `logs` | last run, failed events and the earlier runs |
 | 5 Tailscale | `tailscale` | state, IP, tailnet and the online machines, every 15 seconds |
-| 6 Machine | `machine` | CPU, RAM, disk, network per second and CPU history, every 2 seconds |
+| 6 System | `machine` | CPU, RAM, disk, network per second and CPU history, every 2 seconds |
 | 7 About | `about` | version, edition, update state, system and language |
 | 8 WSL | `wsl` | host, running and stopped distributions and up to five names, every 15 seconds |
 
@@ -102,9 +102,9 @@ one. The values accepted by `--tab` are in the table above, plus `overview`.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | switch the view (This machine, Machines and Diagnosis), choose the machine, run `netcheck` and reload the state |
 | Tailscale | `n` | runs `netcheck` |
 | Tailscale | `u` | reloads the client state |
-| Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
-| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) |
-| Machine | `u` | reloads the reading |
+| System | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
+| System | `p` | cycle history period (24 h, 48 h, 72 h, Week) |
+| System | `u` | reloads the reading |
 | About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
 | About | `u` | refreshes the version check from the `SEMVER` file |
 | WSL | `Tab` | switches the focus between the distribution list and the actions |
@@ -194,7 +194,7 @@ comes from the local client.
 
 ![Windows Tailscale: tailnet state and online machines](../../../../docs/images/tui/en/windows-tailscale.png)
 
-**Machine.** Live: system, CPU with history, RAM, network per interface,
+**System.** Live: system, CPU with history, RAM, network per interface,
 disks and the processes using the most CPU.
 
 ![Windows Machine: live CPU, memory, disks and network](../../../../docs/images/tui/en/windows-maquina.png)

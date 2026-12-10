@@ -23,7 +23,7 @@ módulo. Os números seguem a ordem dos módulos, não a posição no grid.
 | 3 Doctor | primeira linha, ao centro | problemas, avisos, estado do `init` e os três primeiros achados, os mesmos do módulo e traduzidos |
 | 4 Logs | segunda linha | última execução, eventos com falha, uma faixa com as últimas 16 execuções e a lista das anteriores |
 | 5 Tailscale | segunda linha | estado, IP, tailnet e as máquinas online, atualizados a cada 15 segundos |
-| 6 Máquina | primeira linha, à direita | CPU, RAM, disco raiz, carga, rede por segundo e histórico de CPU, atualizados a cada 2 segundos |
+| 6 Sistema | primeira linha, à direita | CPU, RAM, disco raiz, carga, rede por segundo e histórico de CPU, atualizados a cada 2 segundos |
 | 7 Sobre | segunda linha, à direita | versão, edição, estado da atualização, itens desatualizados, sistema e idioma |
 | 8 QEMU | primeira linha, à direita | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes, atualizados a cada 15 segundos |
 | 9 Docker | segunda linha, à direita | contêineres, quantos rodam, volumes e imagens da última leitura do módulo; com o acesso desligado, o aviso |
@@ -131,9 +131,9 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `espaço`, `e` | troca a visão (Esta máquina, Serviços, Funnel, Painel, Configurações, Máquinas e Diagnóstico); escolhe o item; roda o `netcheck`; relê; `l` login com QR, `c` conecta, `d` desconecta, `o` sai da tailnet; `a` publica e `x` remove um serviço; `f` abre ou fecha o endereço na internet; `espaço` liga ou desliga e `e` edita uma configuração |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
-| Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
-| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h, com pontos de dados marcados (`•` no histórico, `◦` na projeção) e resumo último, mínimo e máximo por item (na web, tooltip por mouse e teclado) |
-| Máquina | `u` | recarrega a leitura do sistema |
+| Sistema | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Sistema | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h, com pontos de dados marcados (`•` no histórico, `◦` na projeção) e resumo último, mínimo e máximo por item (na web, tooltip por mouse e teclado) |
+| Sistema | `u` | recarrega a leitura do sistema |
 | Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
 | QEMU | `↑` `↓`, `j` `k` | escolhe a VM ou a ação |
@@ -272,7 +272,7 @@ Tudo vem do cliente local, sem a API da Tailscale.
 
 ![Tailscale na edição Omarchy: estado da tailnet e máquinas online](../../docs/images/tui/omarchy-tailscale.png)
 
-**Máquina.** Ao vivo, a cada segundo: sistema (host, distribuição, kernel,
+**Sistema.** Ao vivo, a cada segundo: sistema (host, distribuição, kernel,
 virtualização, variação, tempo ligado, usuário, shell, fuso e processos); CPU
 total, histórico dos últimos 60 segundos, carga, temperatura quando há sensor e
 uma barra por núcleo; RAM e swap com histórico; rede por interface (recebido e

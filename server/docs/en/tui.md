@@ -24,7 +24,7 @@ module. The numbers follow the module order, not the grid position.
 | 3 Doctor | first row, centre | problems, warnings, `init` state and the first three findings, the same as the module and translated |
 | 4 Logs | second row | last run, failed events, a strip with the last 16 runs and the list of the previous ones |
 | 5 Tailscale | second row | state, IP, tailnet and the online machines, refreshed every 15 seconds |
-| 6 Machine | first row, right | CPU, RAM, root disk, load, network per second and CPU history, refreshed every 2 seconds |
+| 6 System | first row, right | CPU, RAM, root disk, load, network per second and CPU history, refreshed every 2 seconds |
 | 7 About | second row, right | version, edition, update status, outdated items, system and language |
 | 8 Docker | second row, right | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
 | 9 Service | first row, right | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
@@ -132,9 +132,9 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `space`, `e` | switch the view (This machine, Services, Funnel, Panel, Settings, Machines and Diagnosis); choose the item; run `netcheck`; reload; `l` login with a QR, `c` connect, `d` disconnect, `o` sign out; `a` publish and `x` remove a service; `f` open or close the address to the internet; `space` toggle and `e` edit a setting |
 | Tailscale | `n` | run the network check (`netcheck`) |
 | Tailscale | `u` | reload the local client state |
-| Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
-| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast, with data points marked (`•` for history, `◦` for forecast) and per-item last, min and max summary (interactive tooltip on the web) |
-| Machine | `u` | reload the system reading |
+| System | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
+| System | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast, with data points marked (`•` for history, `◦` for forecast) and per-item last, min and max summary (interactive tooltip on the web) |
+| System | `u` | reload the system reading |
 | About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
 | About | `u` | refreshes the version check from the `SEMVER` file |
 | Docker | `Tab` | switches the collection: containers, services, networks, volumes and images |
@@ -266,7 +266,7 @@ comes from the local client, without the Tailscale API.
 
 ![Server Tailscale: tailnet state and online machines](../../../docs/images/tui/en/server-tailscale.png)
 
-**Machine.** Live, every second: system (host, distribution, kernel,
+**System.** Live, every second: system (host, distribution, kernel,
 virtualization, variant, uptime, user, shell, time zone and processes); total
 CPU, the last 60 seconds of history, load, temperature when there is a sensor and
 one bar per core; RAM and swap with history; network per interface (received and

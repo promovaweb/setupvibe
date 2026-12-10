@@ -142,7 +142,7 @@ async function api(request: Request, url: URL): Promise<Response> {
   if (!state.session) return fail(401, "session_required");
   switch (route) {
     case "GET /system":
-      return json({ version: app.version, edition: edition().id, hostname: "servidor", default_edition: state.defaultEdition, tui: { theme: flag("theme") ?? "night", language: flag("lang") ?? "pt-BR" } });
+      return json({ version: app.version, edition: flag("edition") ?? edition().id, ...(flag("os") ? { os: flag("os") } : {}), hostname: "servidor", default_edition: state.defaultEdition, tui: { theme: flag("theme") ?? "night", language: flag("lang") ?? "pt-BR" } });
     case "GET /modules": {
       const ids = [...new Set([...availableScreens().map((screen) => screen.id as string), ...(process.argv.includes("--qemu") ? ["qemu"] : []), "docker"])];
       return json(ids.map((id) => ({ id, title: id, route: `/api/v1/${id === "user" ? "users" : id}` })));

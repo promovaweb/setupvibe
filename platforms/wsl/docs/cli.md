@@ -190,7 +190,7 @@ setupvibe edition set server --dry-run --json
 
 ### `{{bin}} tui`
 
-Abre a interface de terminal no Início, com um cartão por módulo: Logs, Tailscale, Máquina, Sobre e WSL.
+Abre a interface de terminal no Início, com um cartão por módulo: Logs, Tailscale, Sistema, Sobre e WSL.
 
 #### Sintaxe
 
@@ -241,7 +241,7 @@ Sem TTY: `NO_TTY` (8). Fora de um Windows cliente x64, ou num Windows Server: `U
 ```
 
 ```powershell
-{{bin}} tui --tab machine   # começa no módulo Máquina
+{{bin}} tui --tab machine   # começa no módulo Sistema
 ```
 
 ```powershell

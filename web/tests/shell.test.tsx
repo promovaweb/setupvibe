@@ -8,8 +8,8 @@ afterEach(reset);
 
 // SPECSFY: SPEC-0033 AC-007 US-003 FR-005 FR-006 NFR-003 NFR-004
 test.each([
-  ["server", true, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Máquina, Sobre, Docker, Configurações, API"],
-  ["omarchy", false, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Máquina, Sobre, QEMU, Docker, Configurações, API"],
+  ["server", true, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Sistema, Sobre, Docker, Configurações, API"],
+  ["omarchy", false, "Painel, Inventário, Usuários, Doctor, Logs, Tailscale, Sistema, Sobre, QEMU, Docker, Configurações, API"],
 ])("AC-007: the sidebar of %s follows the modules of the edition in the TUI order", async (edition, docker, expected) => {
   const ui = mount("/", world({ edition, dockerEnabled: docker }));
   const nav = within(await ui.findByRole("navigation", { name: "Módulos" }));

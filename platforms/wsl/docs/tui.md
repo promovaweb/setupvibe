@@ -16,7 +16,7 @@ A TUI abre no **Início** (`overview`), um bento grid com um cartão por módulo
 | --- | --- | --- |
 | 1 Logs | `logs` | a última execução e os eventos com falha |
 | 2 Tailscale | `tailscale` | estado, IP, tailnet e as máquinas online do cliente do Windows |
-| 3 Máquina | `machine` | CPU, RAM e processos do host |
+| 3 Sistema | `machine` | CPU, RAM e processos do host |
 | 4 Sobre | `about` | versão, edição, atualização, sistema e idioma |
 | 5 WSL | `wsl` | distros registradas, quantas estão ativas e até cinco nomes; fica na primeira linha, ao lado da Máquina, com o dobro da largura |
 
@@ -88,9 +88,9 @@ Com a ajuda aberta, só `?`, `esc` e `q` agem. Enquanto uma ação do WSL roda, 
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | troca a visão (Esta máquina, Máquinas e Diagnóstico), escolhe a máquina, roda o `netcheck` e relê o estado |
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
-| Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
-| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
-| Máquina | `u` | recarrega a leitura do sistema |
+| Sistema | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Sistema | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
+| Sistema | `u` | recarrega a leitura do sistema |
 | Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
 | WSL | `Tab` | alterna o foco entre as distros e as ações |
@@ -162,7 +162,7 @@ Toda ação que muda o host mostra antes o plano com a linha do CLI equivalente.
 
 ![Tailscale na edição WSL: estado da tailnet e máquinas online](../../../docs/images/tui/wsl-tailscale.png)
 
-**Máquina.** CPU, RAM e processos do host. Discos, swap e taxas de rede dependem de `/proc` e `df` e ficam vazios no Windows.
+**Sistema.** CPU, RAM e processos do host. Discos, swap e taxas de rede dependem de `/proc` e `df` e ficam vazios no Windows.
 
 ![Máquina na edição WSL: CPU, memória, discos e rede ao vivo](../../../docs/images/tui/wsl-maquina.png)
 

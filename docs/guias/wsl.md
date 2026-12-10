@@ -172,7 +172,7 @@ Referência: [`distro list`](../../platforms/wsl/docs/cli.md#bin-distro-list),
 
 Em um terminal interativo, a tela WSL lista as distros com o estado de cada
 uma. As edições `windows` e `wsl` mostram a mesma tela. Na edição `wsl`, a TUI
-tem cinco módulos: Logs, Tailscale, Máquina, Sobre e WSL.
+tem cinco módulos: Logs, Tailscale, Sistema, Sobre e WSL.
 
 ```powershell
 setupvibe wsl tui --tab wsl

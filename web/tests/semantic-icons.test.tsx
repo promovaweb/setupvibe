@@ -39,8 +39,8 @@ test("AC-001: centralized web icon map resolves core domain concepts consistentl
 // SPECSFY: SPEC-0071 US-002 FR-002 NFR-002 AC-002
 test("AC-002: PageHeader, SummaryStrip and ErrorNote render accessible semantic icons", async () => {
   const ui = mount("/machine", withFixtures());
-  await ui.findByRole("heading", { name: "Máquina" });
-  await ui.findByText("Sistema");
+  await ui.findByRole("heading", { name: "Sistema" });
+  await ui.findByText("SO e host");
 
   // PageHeader renders the module icon with aria-hidden="true" beside h1.
   const pageIcon = document.querySelector("[data-page-icon]");
@@ -142,7 +142,7 @@ test("AC-007: Tabs and Segmented render as larger pills with icons, sliding indi
 // SPECSFY: SPEC-0071 US-002 FR-005 FR-006 NFR-002 NFR-003 AC-008
 test("AC-008: PageHeader renders an edge-to-edge themed divider between the title block and content/tabs", async () => {
   const ui = mount("/machine", withFixtures());
-  await ui.findByRole("heading", { name: "Máquina" });
+  await ui.findByRole("heading", { name: "Sistema" });
   const divider = document.querySelector<HTMLElement>("[data-page-divider]");
   expect(divider).not.toBeNull();
   expect(divider!.getAttribute("aria-hidden")).toBe("true");

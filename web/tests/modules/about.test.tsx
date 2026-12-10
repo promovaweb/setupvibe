@@ -17,7 +17,7 @@ test("AC-017: binary, version, edition, update, system, project, license, credit
   binary.getByText("server");
   binary.getByText("Atualização");
   await binary.findByText(/3 itens desatualizados/);
-  binary.getByText("Sistema");
+  binary.getByText("SO");
   binary.getByText("Idioma");
   binary.getByText("português");
   ui.getByText("Configura e mantém um ambiente de desenvolvimento fixado no macOS, no Linux e no Windows.");

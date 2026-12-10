@@ -175,7 +175,7 @@ setupvibe edition set server --dry-run --json
 
 ### `{{bin}} tui`
 
-Abre a interface de terminal no Início, com um cartão por módulo: Inventário, Usuário, Doctor, Logs, Tailscale, Máquina e Sobre.
+Abre a interface de terminal no Início, com um cartão por módulo: Inventário, Usuário, Doctor, Logs, Tailscale, Sistema e Sobre.
 
 #### Sintaxe
 

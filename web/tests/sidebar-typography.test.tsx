@@ -38,8 +38,8 @@ test("AC-001: redesigned sidebar removes the old 2px left bar and uses icon-badg
   expect(active.querySelector(".w-0\\.5")).toBeNull();
 
   // Navigate to a module with views (/machine/cpu): parent has aria-current="true", open child has aria-current="page" and [data-sub-mark] without w-0.5.
-  fireEvent.click(within(nav).getByRole("link", { name: /Máquina/ }));
-  await ui.findByRole("heading", { name: "Máquina" });
+  fireEvent.click(within(nav).getByRole("link", { name: /Sistema/ }));
+  await ui.findByRole("heading", { name: "Sistema" });
   const parent = nav.querySelector<HTMLElement>('[aria-current="true"]')!;
   expect(parent).not.toBeNull();
   expect(parent.querySelector('[data-active-mark][data-marker="icon-badge"]')).not.toBeNull();

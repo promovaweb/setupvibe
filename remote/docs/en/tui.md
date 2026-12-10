@@ -30,7 +30,7 @@ TUI runs where the binary runs.
 | 3 Doctor | problems, warnings and passing items, the same as `doctor` |
 | 4 Logs | runs and events from `~/.setupvibe/logs` |
 | 5 Tailscale | device, IP, tailnet, published services and network check |
-| 6 Machine | CPU, memory, disk, network, load and processes |
+| 6 System | CPU, memory, disk, network, load and processes |
 | 7 About | version, edition, update, system and language |
 | 8 Docker | containers, how many run, volumes and images from the last read of the module; with the access off, the warning |
 | 9 Service | state of the web service, its addresses, the API and Docker accesses, the API key, the MCP URL by prefix and the active color theme; a restart notice with the command when the binary on disk is newer than the service |
@@ -82,9 +82,9 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Doctor | `f`, `u` | apply the safe fixes and run the check again |
 | Logs | `j` `k`, `↓` `↑` | switch the run shown |
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `space`, `e` | switch the view (This machine, Services, Funnel, Panel, Settings, Machines and Diagnosis); choose the item; run `netcheck`; reload; `l` login with a QR, `c` connect, `d` disconnect, `o` sign out; `a` publish and `x` remove a service; `f` open or close the address to the internet; `space` toggle and `e` edit a setting |
-| Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
-| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast, with data points marked (`•` for history, `◦` for forecast) and per-item last, min and max summary (interactive tooltip on the web) |
-| Machine | `u` | read the system again |
+| System | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
+| System | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast, with data points marked (`•` for history, `◦` for forecast) and per-item last, min and max summary (interactive tooltip on the web) |
+| System | `u` | read the system again |
 | About | `U` | upgrades the binary from the root `SEMVER` file (`--dry-run` plan, `s` confirmation, progress and result) |
 | About | `u` | refreshes the version check from the `SEMVER` file |
 | Docker | `Tab` | switches the collection: containers, services, networks, volumes and images |

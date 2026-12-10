@@ -42,6 +42,9 @@ trackedBy:
   - system: specsfy
     id: "0056"
     path: specs/review/0056-sidebar-typography/spec.md
+  - system: specsfy
+    id: "0073"
+    path: specs/completed/0073-edition-pill-breadcrumb/spec.md
 source: spec 0033 do Specsfy, com design pela skill Hallmark
 ---
 
@@ -62,8 +65,8 @@ Quem entrou precisa saber em que máquina e edição está, se a conexão ao viv
 
 ## Estrutura
 
-1. Barra lateral escura (`AppSidebar`), fixa à esquerda em altura inteira: marca no topo, módulos em grupos com rótulo (Visão geral, Máquina, Rede e serviços, Sistema) na ordem da TUI, ícone, tecla e contador de pendências por item, e rodapé com a versão e o estado da atualização.
-2. Faixa superior (`TopBar`): botão Menu no celular, trilha (máquina, tela), edição, conexão com o ponto e a palavra "Ao vivo", idioma, tema em três rádios e a conta.
+1. Barra lateral escura (`AppSidebar`), fixa à esquerda em altura inteira: apenas o símbolo e a marca SetupVibe no topo (sem edição embaixo, spec 0073), módulos em grupos com rótulo (Visão geral, Máquina, Rede e serviços, Sistema) na ordem da TUI, ícone, tecla e contador de pendências por item, e rodapé com a versão e o estado da atualização.
+2. Faixa superior (`TopBar`): botão Menu no celular, trilha iniciada pela pill clicável da edição (`[data-edition-pill]` com ícone `edition` e link para `/settings/edition`, spec 0073) seguida de máquina e tela, conexão com o ponto e a palavra "Ao vivo", idioma, tema em três rádios e a conta.
 3. Conteúdo: `PageHeader` (título em Inter 700, descrição, ações com ícone à direita) e a tela, fluida até a borda da janela, sem largura máxima.
 4. Ajuda de atalhos: `ShortcutsDialog`, com as teclas do módulo antes das globais.
 
@@ -76,7 +79,7 @@ Quem entrou precisa saber em que máquina e edição está, se a conexão ao viv
 
 ## Responsivo
 
-- Celular (390): a barra lateral vira painel aberto pelo botão Menu e fecha ao escolher; idioma, tema e edição saem da faixa.
+- Celular (390): a barra lateral vira painel aberto pelo botão Menu e fecha ao escolher; idioma e tema saem da faixa, enquanto a pill da edição permanece visível no início do breadcrumb (`shrink-0`) e o nome da tela atual trunca se faltar espaço.
 - Tablet (820): igual ao celular, com idioma, tema e edição visíveis.
 - Desktop (1366, 1920 e 2560): barra lateral fixa de `--sidebar`, recolhível para ícones com o rótulo em `data-label`; o conteúdo ocupa toda a largura restante e a margem lateral cresce de 24 para 32 px a partir de 96rem.
 

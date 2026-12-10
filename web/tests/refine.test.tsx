@@ -231,7 +231,7 @@ test("AC-006: one focus, section titles alike and tabular figures", async () => 
   collect("/", false);
   reset();
   ui = mount("/machine", world({ machine: machine() }));
-  const system = await ui.findByRole("region", { name: "Sistema" });
+  const system = await ui.findByRole("region", { name: "SO e host" });
   collect("/machine");
   expect((system.querySelector("dl") as HTMLElement).className).toMatch(/\bgrid\b/);
   reset();
@@ -563,7 +563,7 @@ test("AC-022: the skeleton has the shape of the content and does not flicker", a
   // The reading of the machine never answers: the page stays on its skeleton.
   const answer = globalThis.fetch;
   (globalThis as any).fetch = (input: string, init?: RequestInit) => (String(input).includes("/api/v1/machine") ? new Promise<Response>(() => {}) : answer(input, init));
-  await ui.findByRole("heading", { name: "Máquina", level: 1 });
+  await ui.findByRole("heading", { name: "Sistema", level: 1 });
   const status = await waitFor(() => {
     const found = main().querySelector('[role="status"][aria-busy="true"]');
     expect(found).not.toBeNull();
@@ -797,7 +797,7 @@ test("AC-030: on a phone the dashboard and the machine are compact", async () =>
   for (const card of cards) for (const fact of card.querySelectorAll("dl > div")) expect((fact as HTMLElement).className).not.toMatch(/max-sm:hidden/);
   reset();
   ui = mount("/machine", world({ machine: machine() }));
-  await ui.findByRole("region", { name: "Sistema" });
+  await ui.findByRole("region", { name: "SO e host" });
   act(() => FakeSocket.last().emit("stats", machineLive()));
   // The readings of the moment are one compact strip.
   const strip = await waitFor(() => {

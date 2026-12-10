@@ -28,7 +28,7 @@ TTY sai com 8, `NO_TTY`.
 A TUI não tem abas. Ela abre no **Início**, um painel com um cartão por módulo:
 sete nas edições de desenvolvimento e servidor, com um oitavo nas que
 administram máquinas virtuais. A edição `wsl` tem cinco: Logs, Tailscale,
-Máquina, Sobre e WSL. Acima dos cartões fica o próximo passo recomendado: migrar uma máquina
+Sistema, Sobre e WSL. Acima dos cartões fica o próximo passo recomendado: migrar uma máquina
 do SetupVibe 1, concluir o `init`, corrigir item com falha, atualizar versões ou
 instalar itens. Um clique no passo abre o módulo onde ele se resolve.
 
@@ -39,7 +39,7 @@ instalar itens. Um clique no passo abre o módulo onde ele se resolve.
 | Doctor | problemas, avisos, estado do `init` e os primeiros achados |
 | Logs | última execução, eventos com falha e as execuções anteriores |
 | Tailscale | estado, IP, tailnet e máquinas online, a cada 15 segundos |
-| Máquina | CPU, RAM, disco, carga, rede e histórico de CPU ao vivo |
+| Sistema | CPU, RAM, disco, carga, rede e histórico de CPU ao vivo |
 | Sobre | versão, edição, sistema detectado e aviso de versão nova |
 | WSL (cartão 8 na `windows`, cartão 5 na `wsl`) | distros do host, com contagem de ativas e paradas e até cinco nomes |
 | QEMU (cartão 8, edição `omarchy`) | host, medidor de VMs ativas, contagem de ativas e paradas e até cinco nomes |
@@ -206,7 +206,7 @@ aparecer ali.
 
 ![Eventos da instalação selecionada no módulo Logs](../images/tui/linux-logs.png)
 
-## Tailscale e Máquina
+## Tailscale e Sistema
 
 O módulo Tailscale consulta o cliente local para mostrar esta máquina, os
 serviços publicados com `serve` e Funnel e os avisos de saúde. Na Remote, na
@@ -227,7 +227,7 @@ as informações do módulo, use `u`.
 
 ![Máquina local e dispositivo da tailnet com seus endereços Tailscale](../images/tui/remote-tailscale.png)
 
-O módulo Máquina atualiza a cada segundo as informações do sistema e o uso
+O módulo Sistema atualiza a cada segundo as informações do SO e o uso
 dos recursos. A seção de CPU exibe um histórico de 60 segundos, a carga e uma
 barra por núcleo. As demais seções mostram memória e swap, rede por interface,
 atividade dos discos e processos com maior uso de CPU. Use `u` para forçar uma

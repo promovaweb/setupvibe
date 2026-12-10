@@ -22,7 +22,7 @@ grade. No Windows, o oitavo módulo é o **WSL**.
 | 3 Doctor | `doctor` | problemas, avisos, estado do `init` e os primeiros achados |
 | 4 Logs | `logs` | última execução, eventos com falha e as execuções anteriores |
 | 5 Tailscale | `tailscale` | estado, IP, tailnet e as máquinas online, a cada 15 segundos |
-| 6 Máquina | `machine` | CPU, RAM, disco, rede por segundo e histórico de CPU, a cada 2 segundos |
+| 6 Sistema | `machine` | CPU, RAM, disco, rede por segundo e histórico de CPU, a cada 2 segundos |
 | 7 Sobre | `about` | versão, edição, estado da atualização, sistema e idioma |
 | 8 WSL | `wsl` | host, distros ativas e paradas e até cinco nomes, a cada 15 segundos |
 
@@ -102,9 +102,9 @@ valores aceitos por `--tab` estão na tabela acima, além de `overview`.
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u` | troca a visão (Esta máquina, Máquinas e Diagnóstico), escolhe a máquina, roda o `netcheck` e relê o estado |
 | Tailscale | `n` | roda o `netcheck` |
 | Tailscale | `u` | recarrega o estado do cliente |
-| Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
-| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
-| Máquina | `u` | recarrega a leitura |
+| Sistema | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
+| Sistema | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) |
+| Sistema | `u` | recarrega a leitura |
 | Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |
 | WSL | `Tab` | alterna o foco entre a lista de distros e as ações |
@@ -194,7 +194,7 @@ cliente local.
 
 ![Tailscale na edição Windows: estado da tailnet e máquinas online](../../../docs/images/tui/windows-tailscale.png)
 
-**Máquina.** Ao vivo: sistema, CPU com histórico, RAM, rede por interface,
+**Sistema.** Ao vivo: sistema, CPU com histórico, RAM, rede por interface,
 discos e os processos que mais usam CPU.
 
 ![Máquina na edição Windows: CPU, memória, discos e rede ao vivo](../../../docs/images/tui/windows-maquina.png)

@@ -248,7 +248,7 @@ setupvibe edition set server --dry-run --json
 ### `{{bin}} tui`
 
 Abre a interface de terminal no Início, com um cartão por módulo: Inventory,
-User, Doctor, Logs, Tailscale, Machine e About.
+User, Doctor, Logs, Tailscale, Sistema e About.
 
 #### Sintaxe
 
@@ -306,7 +306,7 @@ sobrepõe a preferência apenas nesta execução.
 ```
 
 ```bash
-{{bin}} tui --tab machine   # começa no módulo Machine, com CPU, memória, discos e rede
+{{bin}} tui --tab machine   # começa no módulo Sistema, com CPU, memória, discos e rede
 ```
 
 ```bash

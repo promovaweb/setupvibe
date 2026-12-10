@@ -134,7 +134,7 @@ describe("screens", () => {
   // SPECSFY: SPEC-0007 AC-001 US-001 FR-001
   test("home: a bento grid with one card per module and the next step", () => {
     const frame = setup.captureCharFrame();
-    for (const text of ["1 Inventory", "2 User", "3 Doctor", "4 Logs", "5 Tailscale", "6 Machine", "7 About", "→"]) expect(frame).toContain(text);
+    for (const text of ["1 Inventory", "2 User", "3 Doctor", "4 Logs", "5 Tailscale", "6 System", "7 About", "→"]) expect(frame).toContain(text);
     expect(frame).not.toContain("▬▬▬");
   });
 
@@ -161,7 +161,7 @@ describe("screens", () => {
     setup.mockInput.pressEscape();
     await Bun.sleep(60);
     await setup.renderOnce();
-    expect(setup.captureCharFrame()).toContain("6 Machine");
+    expect(setup.captureCharFrame()).toContain("6 System");
   });
 
   // SPECSFY: SPEC-0007 AC-009 US-003 FR-003

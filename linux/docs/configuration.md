@@ -317,7 +317,7 @@ documentação dele: `SETUPVIBE_SWARM_MANAGER`, `SETUPVIBE_SWARM_TOKEN`,
 | `SSHPASS` | `ssh copy-id` usa como senha do servidor remoto quando `--password-stdin` não é passado |
 | `HOME` | pasta do usuário |
 | `USER`, `LOGNAME` | nome do usuário quando `id -un` não responde |
-| `SHELL` | shell mostrado no módulo Máquina |
+| `SHELL` | shell mostrado no módulo Sistema |
 | `PATH` | procura de comandos; o `doctor` e a TUI usam para achar `~/.local/bin` |
 | `WSL_DISTRO_NAME`, `WSL_INTEROP` | detecção de WSL, que a edição recusa com 11 |
 | `DEBIAN_FRONTEND`, `NEEDRESTART_MODE`, `NONINTERACTIVE`, `CI` | definidas pelo binário em cada comando do plano, para que instaladores não abram prompt |
