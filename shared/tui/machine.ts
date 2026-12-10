@@ -16,7 +16,7 @@
  * followed by `│` ("now") and the 48 h forecast (`statsForecast`), plus
  * disk-full ETA on Disk and container history by name on Containers.
  */
-import { BoxRenderable, TextRenderable, bold, fg, t, type CliRenderer, type StyledText } from "@opentui/core";
+import { BoxRenderable, TextRenderable, bg, bold, fg, t, type CliRenderer, type StyledText } from "@opentui/core";
 import { existsSync } from "node:fs";
 import { edition } from "../core/app/edition.ts";
 import { manifest } from "../core/app/manifest.ts";
@@ -291,7 +291,7 @@ export const machineScreen: Screen = (() => {
         const navParts = MACHINE_SECTIONS.map((sec) => {
           const g = secIcon(sec);
           const label = `${g ? `${g} ` : ""}${tr(`mc.sec.${sec}` as TextKey)}`;
-          return sec === section ? bold(fg(theme.accent)(`[ ${label} ]`)) : dim(label);
+          return sec === section ? bold(bg(theme.keyBackground)(fg(theme.keyText)(`[ ${label} ]`))) : dim(label);
         });
         const periodLabel = tr(`mc.p${period}` as TextKey);
         navText.content = t`${navParts[0]!}  ${navParts[1]!}  ${navParts[2]!}  ${navParts[3]!}  ${navParts[4]!}  ${navParts[5]!}   ${dim("│")}  ${fg(theme.accentSecondary)(periodLabel)}`;

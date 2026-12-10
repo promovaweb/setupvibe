@@ -224,7 +224,8 @@ export function createHomeScreen(modules: () => readonly Screen[]): Screen {
         // Next step banner, clickable.
         const step = nextStep({ hasInventory: Boolean(numberOf("inventory")), virtual, v1Pending: migration.available, initOk, failed: counts.failed, outdated: counts.outdated, done });
         nextTarget = step.target;
-        next.content = t`${fg(theme.accent)(" → ")}${strong(tr(step.key as TextKey))}`;
+        const nextGlyph = icon("nextStep") || "→";
+        next.content = t`${fg(theme.accent)(` ${nextGlyph} `)}${strong(tr(step.key as TextKey))}`;
 
         if (!live) live = sampler.tick();
         const l = live;

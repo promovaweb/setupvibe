@@ -91,6 +91,16 @@ const NERD: Record<string, string> = {
   endpoint: "\uf0c1",
   palette: "\uf1fc",
   edition: "\uf0c9",
+  // second pass: inventory, guides, legend, dashboard (spec 0071)
+  legend: "\uf059",
+  guide: "\uf02d",
+  tips: "\uf0eb",
+  nextStep: "\uf061",
+  install: "\uf019",
+  remove: "\uf1f8",
+  filter: "\uf0b0",
+  outdated: "\uf0aa",
+  available: "\uf055",
 };
 
 const PLAIN: Record<string, string> = {
@@ -173,6 +183,16 @@ const PLAIN: Record<string, string> = {
   endpoint: "∞",
   palette: "◉",
   edition: "☰",
+  // second pass: inventory, guides, legend, dashboard (spec 0071)
+  legend: "?",
+  guide: "≡",
+  tips: "✦",
+  nextStep: "→",
+  install: "↓",
+  remove: "×",
+  filter: "▽",
+  outdated: "↑",
+  available: "+",
 };
 
 let enabled: boolean | undefined;
@@ -205,6 +225,15 @@ const ASCII: Record<string, string> = {
   endpoint: "@",
   palette: "*",
   edition: "#",
+  legend: "?",
+  guide: "=",
+  tips: "*",
+  nextStep: ">",
+  install: "v",
+  remove: "x",
+  filter: "v",
+  outdated: "^",
+  available: "+",
 };
 
 /** True when Nerd Font icons are on (`tui.icons`, SETUPVIBE_ICONS). */

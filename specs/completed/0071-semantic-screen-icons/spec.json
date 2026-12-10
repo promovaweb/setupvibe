@@ -79,6 +79,78 @@
       "from": "review",
       "to": "completed",
       "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:13:36Z",
+      "from": "completed",
+      "to": "draft",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:15:41Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:17:29Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:17:29Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:35:52Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:35:52Z",
+      "from": "review",
+      "to": "completed",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:38:19Z",
+      "from": "completed",
+      "to": "draft",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:39:29Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:42:00Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:42:00Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:51:20Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T02:51:20Z",
+      "from": "review",
+      "to": "completed",
+      "by": "antigravity-cli"
     }
   ]
 }

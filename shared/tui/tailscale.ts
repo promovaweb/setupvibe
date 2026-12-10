@@ -27,7 +27,7 @@
  * Funnel and of a disconnect), the same key runs it, any other key cancels.
  * `tailscaleTuiDeps` is replaced in tests: the command never runs there.
  */
-import { BoxRenderable, ScrollBoxRenderable, TextRenderable, fg, t, type CliRenderer, type StyledText } from "@opentui/core";
+import { BoxRenderable, ScrollBoxRenderable, StyledText, TextRenderable, bg, bold, fg, t, type CliRenderer } from "@opentui/core";
 import { selfArgv } from "../commands/auto.ts";
 import { loginWithQr } from "../commands/remote-tailscale.ts";
 import { EDITION_CAPABILITIES } from "../core/app/edition.ts";
@@ -622,16 +622,26 @@ ${kk("ts.pn.port")}${strong(String(p.port))}`, false);
         // Seven views since spec 0054: chip with semantic icon; shrinks gracefully on narrow terminals (spec 0071).
         const viewIcon = (id: ViewId) =>
           icon(id === "self" ? "machine" : id === "services" ? "services" : id === "funnel" ? "funnel" : id === "panel" ? "service" : id === "settings" ? "settings" : id === "machines" ? "peers" : "health");
-        const chipsWithIcons = list.map((id, i) => {
+        const activeIdx = view % list.length;
+        const plainWithIcons = list.map((id, i) => {
           const g = viewIcon(id);
           const text = `${g ? `${g} ` : ""}${tr(`ts.view.${id}` as TextKey)}`;
-          return i === view % list.length ? `[ ${text} ]` : ` ${text} `;
+          return i === activeIdx ? `[ ${text} ]` : ` ${text} `;
         });
-        const labels = list.map((id, i) => (i === view % list.length ? `[${tr(`ts.view.${id}` as TextKey)}]` : ` ${tr(`ts.view.${id}` as TextKey)} `));
-        const wideIcons = chipsWithIcons.join(" ");
-        const wide = labels.join("  ");
-        tabs.content = list.length > 1 ? (wideIcons.length <= renderer.width - 4 ? wideIcons : wide.length <= renderer.width - 4 ? wide : labels.join("")) : "";
-        tabs.fg = theme.accent;
+        const plainNoIcons = list.map((id, i) => (i === activeIdx ? `[${tr(`ts.view.${id}` as TextKey)}]` : ` ${tr(`ts.view.${id}` as TextKey)} `));
+        const useIcons = plainWithIcons.join(" ").length <= renderer.width - 4;
+        const sep = useIcons ? " " : plainNoIcons.join("  ").length <= renderer.width - 4 ? "  " : "";
+        const chosen = useIcons ? plainWithIcons : plainNoIcons;
+        tabs.content =
+          list.length > 1
+            ? new StyledText(
+                chosen.flatMap((label, i) => {
+                  const styled = i === activeIdx ? bold(bg(theme.keyBackground)(fg(theme.keyText)(label))) : fg(theme.textDim)(label);
+                  return i && sep ? [fg(theme.textDim)(sep), styled] : [styled];
+                }) as never,
+              )
+            : "";
+        tabs.fg = theme.textDim;
         const s = snapshot;
         if (!s || loading) {
           summary.content = "";

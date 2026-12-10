@@ -648,20 +648,24 @@ export const inventoryScreen: Screen = (() => {
           const guide = info?.guide?.[lang] ?? info?.guide?.en;
           const guideParts: Array<Parameters<typeof joinStyled>[number]> = [];
           if (guide) {
+            const h = (iconKey: string, labelKey: TextKey) => {
+              const g = icon(iconKey);
+              return `${g ? `${g}  ` : ""}${tr(labelKey)}`;
+            };
             guideParts.push(
-              t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.purpose")))}\n`,
+              t`\n\n${bold(fg(theme.textStrong)(h("guide", "inv.guide.purpose")))}\n`,
               codeChunks(guide.purpose, theme.text, theme.accent),
-              t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.whatItDoes")))}\n`,
+              t`\n\n${bold(fg(theme.textStrong)(h("plan", "inv.guide.whatItDoes")))}\n`,
               codeChunks(guide.whatItDoes, theme.text, theme.accent),
             );
             if (guide.howToUse.length) {
-              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.howToUse")))}`);
+              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(h("details", "inv.guide.howToUse")))}`);
               for (const entry of guide.howToUse) {
                 guideParts.push(t`\n  • `, codeChunks(entry, theme.text, theme.accent));
               }
             }
             if (guide.quickStart.length) {
-              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.quickStart")))}`);
+              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(h("terminal", "inv.guide.quickStart")))}`);
               guide.quickStart.forEach((step, idx) => {
                 guideParts.push(
                   t`\n  ${bold(fg(theme.textStrong)(`${idx + 1}. ${step.title}`))}\n     ${fg(theme.accent)(step.command)}\n     `,
@@ -670,13 +674,13 @@ export const inventoryScreen: Screen = (() => {
               });
             }
             if (guide.tips.length) {
-              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.tips")))}`);
+              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(h("tips", "inv.guide.tips")))}`);
               for (const tip of guide.tips) {
                 guideParts.push(t`\n  • `, codeChunks(tip, theme.text, theme.accent));
               }
             }
             if (info?.guide?.links.length) {
-              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.links")))}`);
+              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(h("endpoint", "inv.guide.links")))}`);
               for (const link of info.guide.links) {
                 guideParts.push(t`\n  • ${fg(theme.text)(link.label[lang] || link.label.en)}: ${fg(theme.accentSecondary)(link.url)}`);
               }
@@ -710,7 +714,8 @@ ${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${"
           setItemActions(actionsFor(open.status));
         }
         if (legend) {
-          summary.content = t` ${bold(fg(theme.textStrong)(tr("guide.legend")))}   ${fg(theme.textDim)(tr("guide.legendHint"))}`;
+          const lg = icon("legend");
+          summary.content = t` ${bold(fg(theme.textStrong)(`${lg ? `${lg}  ` : ""}${tr("guide.legend")}`))}   ${fg(theme.textDim)(tr("guide.legendHint"))}`;
           clear(legendBox);
           const rows = c?.rows ?? [];
           const count = (status: string) => rows.filter((x) => x.status === status).length;

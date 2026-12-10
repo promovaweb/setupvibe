@@ -11,11 +11,12 @@
  * the dialog, so a long list does not turn into a column of colour. The
  * action goes through the operation dialog of the page.
  */
-import { ArrowUpRight, Download, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { buttonVariants, Button } from "../../components/ui/button.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import type { InventoryItem } from "../../lib/types.ts";
 import { primaryAction, type Verb } from "./model.ts";
 
@@ -27,7 +28,7 @@ interface RowActionsProps {
 }
 
 /** Compact height of the buttons inside a row of 40px, 44px under a coarse pointer, narrower in a narrow grid. */
-const ICON = { install: Download, update: RefreshCw, remove: Trash2 } as const;
+const ICON = { install: conceptIcon("install"), update: conceptIcon("update"), remove: conceptIcon("remove") } as const;
 const compact = "h-8 px-3 pointer-coarse:h-11 @max-4xl:px-2 max-sm:px-1.5";
 
 export function RowActions({ item, onAction, detailHref }: RowActionsProps) {

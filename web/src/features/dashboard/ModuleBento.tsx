@@ -30,7 +30,7 @@
  * value instead of cutting it, shows its state as symbol and colour (the word
  * for screen readers and in the title) and its sentence whole.
  */
-import { ArrowUpRight, Box } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import type { NavItem } from "../../app/modules.ts";
@@ -38,8 +38,11 @@ import { enter } from "../../components/shell/PageHeader.tsx";
 import { Skeleton, StateBadge } from "../../components/ui/misc.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import type { CardFact, CardState, ModuleCard } from "../../lib/types.ts";
 import { LISTED, type BentoEntry } from "./bentoLists.ts";
+
+const Box = conceptIcon("box");
 
 export type CellSize = "large" | "wide" | "small";
 

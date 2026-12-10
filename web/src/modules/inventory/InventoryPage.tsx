@@ -31,7 +31,6 @@
  * items, `a` marks the visible ones and `s` moves to the next status filter.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { FilterX, PackageX, RefreshCw } from "lucide-react";
 import { useLocation } from "wouter";
 import { GridSkeleton } from "../../components/data/DataGrid.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
@@ -45,10 +44,12 @@ import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { InventoryItem } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
 import { CategorySelect } from "./CategoryList.tsx";
+import { categoryIcon } from "./categoryIcon.tsx";
 import { InventoryGrid } from "./InventoryGrid.tsx";
 import { InventoryIntro } from "./InventoryIntro.tsx";
 import { LegendToggle, StatusLegend, useLegend } from "./StatusLegend.tsx";
@@ -60,6 +61,9 @@ import type { Bundle } from "../../lib/types.ts";
 import { allows, emptyKey, FILTERS, isFilter, markable, passes, stripOf, type Filter, type Verb } from "./model.ts";
 
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const RefreshIcon = conceptIcon("refresh");
+const FilterClearIcon = conceptIcon("filterClear");
+const EmptyPackageIcon = conceptIcon("emptyPackage");
 
 export function InventoryPage() {
   const { t, language } = useI18n();
@@ -136,14 +140,14 @@ export function InventoryPage() {
     <>
       <PageHeader title={t("tab.inventory")} description={t("sub.inventory")} actions={
           <Button onClick={data.reload}>
-            <RefreshCw size={16} aria-hidden="true" />
+            <RefreshIcon size={16} aria-hidden="true" />
             <ActionText>{t("mod.reload")}</ActionText>
           </Button>
         }
       />
       <RegionState loading={data.loading || (bundles.loading && !listAddress && !bundles.data)} failed={data.failed} ready={!!data.data} skeleton={<GridSkeleton columns={6} rows={8} />} error={t("inv.error")} onRetry={data.reload}>
         {unsupported ? (
-          <EmptyNote icon={PackageX} title={t("empty.unsupported")} body={t("inv.unsupportedWhy")} />
+          <EmptyNote icon={EmptyPackageIcon} title={t("empty.unsupported")} body={t("inv.unsupportedWhy")} />
         ) : (
           <div data-layout="fluid" className="flex flex-col gap-gutter">
             {/* One band of figures, no bar (spec 0053, FR-004): each count once, its label a link to the tab or filter that shows it; the system and the explanations of the statuses at its side. */}
@@ -152,6 +156,7 @@ export function InventoryPage() {
                 label={t("inv.dist")}
                 figures={stripOf(scope, offersBundles ? bundleList.length : undefined).map((entry) => ({
                   label: t(`inv.fig.${entry.key}`),
+                  icon: conceptIcon(entry.key),
                   value: entry.value,
                   tone: (entry.key === "outdated" || entry.key === "failed") && entry.value > 0 ? (entry.key === "failed" ? "error" : "warn") : undefined,
                   href: entry.status ? url.href({ status: entry.status, item: null, bundle: null }) : url.href({ status: null, category: null, item: null, bundle: null }),
@@ -173,8 +178,8 @@ export function InventoryPage() {
               value={view === "bundles" ? "bundles" : filter}
               replace
               items={[
-                ...(offersBundles ? [{ id: "bundles", label: t("bun.tab"), href: url.href({ status: null, category: null, item: null, bundle: null }), count: bundleList.length }] : []),
-                ...FILTERS.map((value) => ({ id: value, label: upper(t(`filter.${value}`)), href: url.href({ status: value === "all" ? (offersBundles ? "all" : null) : value, item: null, bundle: null }), count: scope.filter((entry) => passes(entry, value)).length })),
+                ...(offersBundles ? [{ id: "bundles", label: t("bun.tab"), icon: conceptIcon("bundles"), href: url.href({ status: null, category: null, item: null, bundle: null }), count: bundleList.length }] : []),
+                ...FILTERS.map((value) => ({ id: value, label: upper(t(`filter.${value}`)), icon: conceptIcon(value), href: url.href({ status: value === "all" ? (offersBundles ? "all" : null) : value, item: null, bundle: null }), count: scope.filter((entry) => passes(entry, value)).length })),
               ]}
             />
             {view === "bundles" ? (
@@ -188,7 +193,7 @@ export function InventoryPage() {
             <TabPanel base={base} value={filter} className="lg:flex-row lg:items-start">
               {/* A container: the row buttons follow the width of this column, not of the window (Hallmark sweep of spec 0042). */}
               <Panel aria-labelledby={listId} className="@container flex h-auto min-w-0 flex-1 flex-col">
-                <PanelHeader id={listId} title={t("inv.items")}>
+                <PanelHeader id={listId} icon={category ? categoryIcon(category) : conceptIcon("inventory")} title={t("inv.items")}>
                   <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
                     <CategorySelect categories={categories} current={category} className="w-64 max-w-full" />
                     <span className="num text-sm text-ink-2">{t("inv.count", { n: visible.length })}</span>
@@ -211,13 +216,13 @@ export function InventoryPage() {
                   <EmptyNote
                     framed={false}
                     className="p-4"
-                    icon={FilterX}
+                    icon={FilterClearIcon}
                     title={t(filter === "all" ? "empty.all" : emptyKey(filter))}
                     body={t(filter !== "all" || category ? "inv.emptyWhy" : "inv.emptyAllWhy")}
                     action={
                       filter !== "all" || category ? (
                         <Button onClick={() => url.set({ status: null, category: null, item: null })}>
-                          <FilterX size={16} aria-hidden="true" />
+                          <FilterClearIcon size={16} aria-hidden="true" />
                           {t("inv.showAll")}
                         </Button>
                       ) : undefined

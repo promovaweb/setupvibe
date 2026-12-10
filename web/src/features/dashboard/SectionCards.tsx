@@ -6,26 +6,13 @@
  * and addresses, renders all four states (loading, empty, error, full) through
  * `HomeCard`, and navigates straight to its module.
  */
-import {
-  ArrowUpCircle,
-  Container,
-  Cpu,
-  HardDrive,
-  Info,
-  MonitorCog,
-  Network,
-  Package,
-  ScrollText,
-  Settings,
-  Stethoscope,
-  Users,
-} from "lucide-react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Meter, StateBadge, toneOf } from "../../components/ui/misc.tsx";
 import { Distribution } from "../../components/viz/Distribution.tsx";
 import { cn } from "../../lib/cn.ts";
 import { bytes, percent } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon, type ConceptId } from "../../lib/icons.ts";
 import type {
   CardState,
   DisksData,
@@ -46,6 +33,30 @@ import { passes } from "../../modules/inventory/model.ts";
 import { HomeCard } from "./HomeCard.tsx";
 import type { HomeCardSize } from "./homeSections.ts";
 import type { Resource } from "./useResource.ts";
+
+const HardDrive = conceptIcon("disk");
+const Cpu = conceptIcon("machine");
+const Package = conceptIcon("inventory");
+const ArrowUpCircle = conceptIcon("outdated");
+const Stethoscope = conceptIcon("doctor");
+const ScrollText = conceptIcon("logs");
+const Container = conceptIcon("docker");
+const MonitorCog = conceptIcon("qemu");
+const Network = conceptIcon("tailscale");
+const Users = conceptIcon("users");
+const Settings = conceptIcon("settings");
+const Info = conceptIcon("about");
+
+/** Compact metric label with a semantic icon (`aria-hidden="true"`). */
+function MetricLabel({ concept, children }: { concept: ConceptId; children: ReactNode }) {
+  const Icon = conceptIcon(concept);
+  return (
+    <dt className="inline-flex items-center gap-1 text-xs text-ink-2">
+      <Icon size={12} aria-hidden="true" className="shrink-0 text-muted" />
+      <span>{children}</span>
+    </dt>
+  );
+}
 
 const TONE_TEXT: Record<CardState, string> = {
   ok: "text-ok",
@@ -392,16 +403,16 @@ export function DoctorFindingsCard({
       <dl className="flex flex-wrap gap-x-6 gap-y-1">
         <div className="flex items-baseline gap-1.5">
           <dd className={cn("num text-figure leading-none font-semibold", failCount > 0 ? "text-error" : "text-ink")}>{failCount}</dd>
-          <dt className="text-xs text-ink-2">{t("doctor.problems")}</dt>
+          <MetricLabel concept="error">{t("doctor.problems")}</MetricLabel>
         </div>
         <div className="flex items-baseline gap-1.5">
           <dd className={cn("num text-figure leading-none font-semibold", warnCount > 0 ? "text-warn" : "text-ink")}>{warnCount}</dd>
-          <dt className="text-xs text-ink-2">{t("doctor.warnings")}</dt>
+          <MetricLabel concept="warn">{t("doctor.warnings")}</MetricLabel>
         </div>
         {okCount > 0 ? (
           <div className="flex items-baseline gap-1.5">
             <dd className="num text-figure leading-none font-semibold text-ok">{okCount}</dd>
-            <dt className="text-xs text-ink-2">{t("state.ok")}</dt>
+            <MetricLabel concept="ok">{t("state.ok")}</MetricLabel>
           </div>
         ) : null}
       </dl>
@@ -466,13 +477,13 @@ export function RecentRunsCard({
       <dl className="flex flex-wrap gap-x-6 gap-y-1">
         <div className="flex items-baseline gap-1.5">
           <dd className="num text-figure leading-none font-semibold text-ink">{runs.length}</dd>
-          <dt className="text-xs text-ink-2">{t("logs.runs")}</dt>
+          <MetricLabel concept="runs">{t("logs.runs")}</MetricLabel>
         </div>
         <div className="flex items-baseline gap-1.5">
           <dd className={cn("num text-figure leading-none font-semibold", failed > 0 ? "text-error" : "text-ok")}>
             {failed > 0 ? failed : okCount}
           </dd>
-          <dt className="text-xs text-ink-2">{failed > 0 ? t("status.failed") : t("dash.card.runsLatest")}</dt>
+          <MetricLabel concept={failed > 0 ? "error" : "ok"}>{failed > 0 ? t("status.failed") : t("dash.card.runsLatest")}</MetricLabel>
         </div>
       </dl>
       <ul className="flex flex-col gap-1.5 border-t border-rule pt-2 text-sm">
@@ -556,16 +567,16 @@ export function DockerStateCard({
           <dl className="flex flex-wrap gap-x-6 gap-y-1">
             <div className="flex items-baseline gap-1.5">
               <dd className="num text-figure leading-none font-semibold text-ok">{running}</dd>
-              <dt className="text-xs text-ink-2">{t("dash.card.dockerRunning")}</dt>
+              <MetricLabel concept="ok">{t("dash.card.dockerRunning")}</MetricLabel>
             </div>
             <div className="flex items-baseline gap-1.5">
               <dd className={cn("num text-figure leading-none font-semibold", stopped > 0 ? "text-warn" : "text-ink")}>{stopped}</dd>
-              <dt className="text-xs text-ink-2">{t("dash.card.dockerStopped")}</dt>
+              <MetricLabel concept="vmStopped">{t("dash.card.dockerStopped")}</MetricLabel>
             </div>
             {other > 0 ? (
               <div className="flex items-baseline gap-1.5">
                 <dd className="num text-figure leading-none font-semibold text-ink-2">{other}</dd>
-                <dt className="text-xs text-ink-2">{t("dash.card.dockerOther")}</dt>
+                <MetricLabel concept="other">{t("dash.card.dockerOther")}</MetricLabel>
               </div>
             ) : null}
           </dl>
@@ -631,11 +642,11 @@ export function VirtualCard({
       <dl className="flex flex-wrap gap-x-6 gap-y-1">
         <div className="flex items-baseline gap-1.5">
           <dd className="num text-figure leading-none font-semibold text-ok">{running}</dd>
-          <dt className="text-xs text-ink-2">{t("dash.card.dockerRunning")}</dt>
+          <MetricLabel concept="vm">{t("dash.card.dockerRunning")}</MetricLabel>
         </div>
         <div className="flex items-baseline gap-1.5">
           <dd className="num text-figure leading-none font-semibold text-ink">{items.length}</dd>
-          <dt className="text-xs text-ink-2">{t("dash.card.virtualTitle")}</dt>
+          <MetricLabel concept="qemu">{t("dash.card.virtualTitle")}</MetricLabel>
         </div>
       </dl>
       <ul className="flex flex-col gap-1.5 border-t border-rule pt-2 text-sm">
@@ -781,11 +792,11 @@ export function UsersAccessCard({
           <dl className="flex flex-wrap gap-x-6 gap-y-1">
             <div className="flex items-baseline gap-1.5">
               <dd className="num text-figure leading-none font-semibold text-ink">{data.accounts.length}</dd>
-              <dt className="text-xs text-ink-2">{t("dash.card.usersAccounts")}</dt>
+              <MetricLabel concept="accounts">{t("dash.card.usersAccounts")}</MetricLabel>
             </div>
             <div className="flex items-baseline gap-1.5">
               <dd className={cn("num text-figure leading-none font-semibold", pending > 0 ? "text-warn" : "text-ok")}>{pending}</dd>
-              <dt className="text-xs text-ink-2">{t("dash.card.pendingCount", { n: pending }).replace(/^\d+\s*/, "")}</dt>
+              <MetricLabel concept="checklist">{t("dash.card.pendingCount", { n: pending }).replace(/^\d+\s*/, "")}</MetricLabel>
             </div>
           </dl>
           {pendingItems.length > 0 ? (
@@ -850,32 +861,32 @@ export function ServiceSecurityCard({
       {data ? (
         <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3", serviceCols)}>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-xs text-ink-2">{t("dash.card.serviceApi")}</dt>
+            <MetricLabel concept="apiAccess">{t("dash.card.serviceApi")}</MetricLabel>
             <dd className={cn("text-sm font-semibold", data.apiEnabled ? "text-ok" : "text-ink-2")}>
               {t(data.apiEnabled ? "settings.on" : "settings.off")}
             </dd>
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-xs text-ink-2">{t("dash.card.serviceDocker")}</dt>
+            <MetricLabel concept="docker">{t("dash.card.serviceDocker")}</MetricLabel>
             <dd className={cn("text-sm font-semibold", data.dockerEnabled ? "text-ok" : "text-ink-2")}>
               {t(data.dockerEnabled ? "settings.on" : "settings.off")}
             </dd>
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-xs text-ink-2">{t("dash.card.serviceKey")}</dt>
+            <MetricLabel concept="key">{t("dash.card.serviceKey")}</MetricLabel>
             <dd className={cn("truncate text-sm", data.apiKey.exists ? "num font-medium text-ink" : "text-ink-2")}>
               {data.apiKey.exists ? (data.apiKey.prefix ?? t("dash.card.serviceActive")) : t("dash.card.serviceNone")}
             </dd>
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-xs text-ink-2">{t("dash.card.serviceMcp")}</dt>
+            <MetricLabel concept="endpoint">{t("dash.card.serviceMcp")}</MetricLabel>
             <dd className={cn("truncate text-sm", data.mcpUrl?.exists ? "num font-medium text-ink" : "text-ink-2")}>
               {data.mcpUrl?.exists ? (data.mcpUrl.prefix ?? t("dash.card.serviceActive")) : t("dash.card.serviceNone")}
             </dd>
           </div>
           {data.connection ? (
             <div className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-xs text-ink-2">{t("dash.card.serviceConn")}</dt>
+              <MetricLabel concept="security">{t("dash.card.serviceConn")}</MetricLabel>
               <dd className={cn("truncate text-sm font-semibold", data.connection.secure ? "text-ok" : "text-warn")}>
                 {t(`dash.card.conn.${data.connection.reason}`)}
               </dd>
@@ -883,12 +894,12 @@ export function ServiceSecurityCard({
           ) : null}
           {data.palette ? (
             <div className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-xs text-ink-2">{t("dash.card.serviceTheme")}</dt>
+              <MetricLabel concept="appearance">{t("dash.card.serviceTheme")}</MetricLabel>
               <dd className="num truncate text-sm font-medium text-ink">{data.palette}</dd>
             </div>
           ) : system?.binary?.runtime ? (
             <div className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-xs text-ink-2">{t("dash.card.serviceRuntime")}</dt>
+              <MetricLabel concept="binary">{t("dash.card.serviceRuntime")}</MetricLabel>
               <dd className="num truncate text-sm font-medium text-ink">{system.binary.runtime}</dd>
             </div>
           ) : null}
@@ -929,15 +940,15 @@ export function AboutSystemCard({
       {system ? (
         <dl className="flex flex-wrap gap-x-6 gap-y-2">
           <div className="flex flex-col gap-0.5">
-            <dt className="text-xs text-ink-2">{t("ts.version")}</dt>
+            <MetricLabel concept="version">{t("ts.version")}</MetricLabel>
             <dd className="num text-sm font-semibold text-ink">{system.version}</dd>
           </div>
           <div className="flex flex-col gap-0.5">
-            <dt className="text-xs text-ink-2">{t("user.edition")}</dt>
+            <MetricLabel concept="edition">{t("user.edition")}</MetricLabel>
             <dd className="num text-sm font-semibold text-ink">{system.edition}</dd>
           </div>
           <div className="flex flex-col gap-0.5">
-            <dt className="text-xs text-ink-2">{t("about.system")}</dt>
+            <MetricLabel concept="host">{t("about.system")}</MetricLabel>
             <dd className={cn("text-sm font-medium", update?.updateAvailable ? "text-warn" : "text-ink-2")}>
               {update?.updateAvailable && update.latest
                 ? t("dash.card.aboutUpdate", { version: update.latest })

@@ -13,11 +13,13 @@ import { ChevronDown } from "lucide-react";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import { readStored, writeStored } from "../../lib/theme.ts";
 import type { InventoryItem } from "../../lib/types.ts";
 import { legendOf, toneOf } from "./model.ts";
 
 const STORE_KEY = "sv.inv.legend";
+const LegendIcon = conceptIcon("legend");
 
 /** Open or closed, as the person left it; closed until chosen. */
 export function useLegend(): [open: boolean, toggle: () => void] {
@@ -40,6 +42,7 @@ export function LegendToggle({ open, controls, onToggle }: { open: boolean; cont
       onClick={onToggle}
       className="inline-flex h-8 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-ink-2 outline-2 outline-offset-2 outline-transparent motion-safe:transition-colors motion-safe:duration-(--dur-micro) pointer-coarse:h-11 hover:bg-well hover:text-ink active:bg-paper-2 focus-visible:outline-focus"
     >
+      <LegendIcon size={15} aria-hidden="true" className="shrink-0 text-muted" />
       {t("guide.legend")}
       <ChevronDown size={16} aria-hidden="true" className={cn("shrink-0 motion-safe:transition-transform motion-safe:duration-(--dur-short)", open && "rotate-180")} />
     </button>

@@ -85,6 +85,16 @@ export function toolsLine(ids: readonly string[], width: number): string {
 /** Bundle icon key of the TUI. */
 const iconOf = (v: BundleView) => icon(v.icon);
 
+/** Semantic icon key for each section of a kit guide (spec 0071). */
+function detailIcon(key: (typeof BUNDLE_DETAIL_KEYS)[number]): string {
+  if (key === "purpose") return "guide";
+  if (key === "whatItDoes") return "plan";
+  if (key === "audience") return "user";
+  if (key === "included") return "bundles";
+  if (key === "configures") return "settings";
+  return "terminal";
+}
+
 /** A clickable label drawn as a button. */
 function button(renderer: CliRenderer, theme: Theme, label: string, color: Theme["text"], onClick: () => void): TextRenderable {
   const b = new TextRenderable(renderer, { content: ` ${label} `, fg: theme.keyText, bg: color, flexShrink: 0, height: 1, selectable: false });
@@ -351,8 +361,9 @@ ${fg(color)(state)}`;
         for (const key of BUNDLE_DETAIL_KEYS) {
           const text = v.details[key];
           if (!text) continue;
+          const glyph = icon(detailIcon(key));
           const heading = new TextRenderable(renderer, {
-            content: t`${bold(fg(theme.accent)(tr(`bundle.detail.${key}` as TextKey)))}`,
+            content: t`${bold(fg(theme.accent)(`${glyph ? `${glyph}  ` : ""}${tr(`bundle.detail.${key}` as TextKey)}`))}`,
             height: 1,
             flexShrink: 0,
             wrapMode: "none",

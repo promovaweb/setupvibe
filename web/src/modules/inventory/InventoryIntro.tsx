@@ -5,10 +5,18 @@
  * PageHeader and of the module bar of the TUI, so both read the same words.
  */
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
+
+const HostIcon = conceptIcon("host");
 
 export function InventoryIntro({ system }: { system: string | null }) {
   const { t } = useI18n();
   return (
-    system ? <span className="rounded-sm border border-rule bg-well px-2 py-0.5 font-mono text-xs text-ink">{t("guide.system", { system })}</span> : null
+    system ? (
+      <span className="inline-flex items-center gap-1.5 rounded-sm border border-rule bg-well px-2 py-0.5 font-mono text-xs text-ink">
+        <HostIcon size={13} aria-hidden="true" className="shrink-0 text-muted" />
+        {t("guide.system", { system })}
+      </span>
+    ) : null
   );
 }

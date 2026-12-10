@@ -4,7 +4,8 @@
  * 0058): tool tag slicing, kit route helper, main action, status filter and
  * the distinct Lucide icon of each key of shared/bundles.json.
  */
-import { Braces, Cog, Container, FileCode, FileText, Gauge, Gem, Hexagon, Network, Rocket, ShieldCheck, Sparkles, Terminal, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { conceptIcon } from "../../lib/icons.ts";
 import type { Bundle, BundleItem } from "../../lib/types.ts";
 import type { Filter } from "./model.ts";
 
@@ -40,19 +41,19 @@ export function bundleItemPasses(item: BundleItem, filter: Filter): boolean {
   return item.status === "outdated" || item.status === "failed";
 }
 
-/** Distinct Lucide icon of each icon key of shared/bundles.json (BUNDLE_ICONS). */
+/** Distinct Lucide icon of each icon key of shared/bundles.json (BUNDLE_ICONS), via central map (spec 0071). */
 export const BUNDLE_ICON_COMPONENTS: Record<string, LucideIcon> = {
-  terminal: Terminal,
-  php: Braces,
-  node: Hexagon,
-  python: FileCode,
-  go: Gauge,
-  rust: Cog,
-  ruby: Gem,
-  ai: Sparkles,
-  docker: Container,
-  network: Network,
-  security: ShieldCheck,
-  documents: FileText,
-  promovaweb: Rocket,
+  terminal: conceptIcon("terminal"),
+  php: conceptIcon("php"),
+  node: conceptIcon("node"),
+  python: conceptIcon("python"),
+  go: conceptIcon("go"),
+  rust: conceptIcon("rust"),
+  ruby: conceptIcon("ruby"),
+  ai: conceptIcon("sparkles"),
+  docker: conceptIcon("docker"),
+  network: conceptIcon("network"),
+  security: conceptIcon("security"),
+  documents: conceptIcon("documents"),
+  promovaweb: conceptIcon("promovaweb"),
 };

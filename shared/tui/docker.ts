@@ -21,7 +21,7 @@
  * the web. With the Docker access of the service off the module shows the
  * warning of the web and never opens the socket.
  */
-import { BoxRenderable, ScrollBoxRenderable, StyledText, TextRenderable, bold, fg, t, type CliRenderer } from "@opentui/core";
+import { BoxRenderable, ScrollBoxRenderable, StyledText, TextRenderable, bg, bold, fg, t, type CliRenderer } from "@opentui/core";
 import { selfArgv } from "../commands/auto.ts";
 import { DOCKER_COLLECTIONS, dockerAccessAllowed, portText, readDocker, type DockerCollection } from "../commands/docker.ts";
 import { AppError } from "../core/app/errors.ts";
@@ -277,10 +277,10 @@ export function createDockerScreen(): Screen {
         const chip = (c: DockerCollection) => {
           const g = icon(colKey(c));
           const text = `${g ? `${g} ` : ""}${tr(`dk.${c}` as TextKey)}${count(c)}`;
-          return c === collection ? `[ ${text} ]` : ` ${text} `;
+          return c === collection ? bold(bg(theme.keyBackground)(fg(theme.keyText)(`[ ${text} ]`))) : fg(theme.textDim)(` ${text} `);
         };
-        tabs.content = t`${DOCKER_COLLECTIONS.map(chip).join("  ")}`;
-        tabs.fg = theme.accent;
+        tabs.content = new StyledText(DOCKER_COLLECTIONS.flatMap((c, i) => (i ? [fg(theme.textDim)("  "), chip(c)] : [chip(c)])) as never);
+        tabs.fg = theme.textDim;
         status.content = message ? t`${fg(message.level === "ok" ? theme.ok : message.level === "error" ? theme.error : theme.textStrong)(message.text)}` : "";
 
         if (blocked) {

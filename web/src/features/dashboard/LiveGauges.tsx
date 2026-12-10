@@ -12,7 +12,7 @@
  * is down.
  */
 import { useEffect, useRef, type ReactNode } from "react";
-import { Cpu, HardDrive, MemoryStick, Network, TriangleAlert, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { ErrorNote, Skeleton, toneOf } from "../../components/ui/misc.tsx";
 import { cn } from "../../lib/cn.ts";
 import { Count } from "../../components/viz/Count.tsx";
@@ -23,9 +23,16 @@ import { useSeries } from "../../components/viz/useSeries.ts";
 import { ApiError, api } from "../../lib/api.ts";
 import { bytes, clock, percent, rate } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import { useConnection, useLive } from "../../lib/live.ts";
 import type { DisksData, LiveStats } from "../../lib/types.ts";
 import { useResource } from "./useResource.ts";
+
+const CpuIcon = conceptIcon("cpu");
+const MemoryIcon = conceptIcon("memory");
+const DiskIcon = conceptIcon("disk");
+const NetworkIcon = conceptIcon("network");
+const WarnIcon = conceptIcon("warn");
 
 // White space separates the four indicators: no rule between them (spec 0045, FR-005).
 const cell = "flex min-w-0 flex-col justify-between gap-2 px-4 py-3 max-sm:p-3 2xl:px-6";
@@ -127,7 +134,7 @@ export function LiveGauges({ headingId, className, style }: { headingId: string;
     <section data-strip="" id={headingId} aria-label={t("dash.live")} aria-busy={!stats && !failed} style={style} className={cn("relative rounded-lg border border-rule bg-raised", className)}>
       {stats && stale ? (
         <p className="flex items-center gap-1.5 px-4 pt-3 text-sm font-medium text-warn">
-          <TriangleAlert size={14} aria-hidden="true" />
+          <WarnIcon size={14} aria-hidden="true" />
           {t("dash.stale", { time: clock(pushed?.at ?? stats.measured_at, language) })}
         </p>
       ) : null}
@@ -167,7 +174,7 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
     <div className="grid grid-cols-2 lg:grid-cols-4">
       <Stat
         name="cpu"
-        icon={Cpu}
+        icon={CpuIcon}
         label={t("dash.cpu")}
         share={stats.cpu}
         figure={<Count value={stats.cpu} from={0} format={percent} />}
@@ -178,7 +185,7 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
       />
       <Stat
         name="memory"
-        icon={MemoryStick}
+        icon={MemoryIcon}
         label={t("dash.memory")}
         share={memory}
         figure={<Count value={memory} from={0} format={percent} />}
@@ -189,7 +196,7 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
       />
       <Stat
         name="disk"
-        icon={HardDrive}
+        icon={DiskIcon}
         label={t("dash.disk")}
         share={root?.percent ?? 0}
         figure={root ? <Count value={root.percent} from={0} format={percent} /> : "—"}
@@ -200,7 +207,7 @@ function Stats({ stats, usage, usageFailed, lines }: { stats: LiveStats; usage: 
       />
       <Stat
         name="network"
-        icon={Network}
+        icon={NetworkIcon}
         label={t("dash.network")}
         figure={
           // The rates in the mono of the figures, the words in the text face; a narrow card puts the word under its rate (spec 0047).

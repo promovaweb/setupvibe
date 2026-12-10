@@ -14,7 +14,7 @@
  * inventory `description`, `details` and `homepage` without empty blocks.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { ArrowLeft, BookOpen, Compass, Cpu, Download, ExternalLink, Lightbulb, ListChecks, PackageSearch, RefreshCw, Terminal, Trash2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
 import { Facts } from "../../components/data/DetailPanel.tsx";
 import { OperationDialog, type OperationAsk } from "../../components/operation/OperationDialog.tsx";
@@ -29,6 +29,7 @@ import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { api, ApiError } from "../../lib/api.ts";
 import { cn } from "../../lib/cn.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import type { InventoryItem, ItemInfo } from "../../lib/types.ts";
 import { kitHref } from "./bundles.ts";
 import { categoryIcon } from "./categoryIcon.tsx";
@@ -36,7 +37,18 @@ import { ItemPlan } from "./ItemPlan.tsx";
 import { MethodNote } from "./MethodNote.tsx";
 import { toneOf, VERBS, type Verb } from "./model.ts";
 
-const VERB_ICON = { install: Download, update: RefreshCw, remove: Trash2 } as const;
+const VERB_ICON = { install: conceptIcon("install"), update: conceptIcon("update"), remove: conceptIcon("remove") } as const;
+const GuideIcon = conceptIcon("guide");
+const PurposeIcon = conceptIcon("purpose");
+const WhatItDoesIcon = conceptIcon("whatItDoes");
+const QuickStartIcon = conceptIcon("quickStart");
+const HowToUseIcon = conceptIcon("howToUse");
+const TipsIcon = conceptIcon("tips");
+const SpecsIcon = conceptIcon("cpu");
+const PlanIcon = conceptIcon("plan");
+const ExternalLinkIcon = conceptIcon("externalLink");
+const RefreshIcon = conceptIcon("refresh");
+const PackageSearchIcon = conceptIcon("packageSearch");
 
 type Sheet = { state: "loading" } | { state: "ready"; item: ItemInfo } | { state: "missing" } | { state: "failed" };
 
@@ -161,7 +173,7 @@ export function ToolPage({ id }: { id: string }) {
           }
         />
         <div data-item-missing="">
-          <EmptyNote icon={PackageSearch} title={t("drawer.missing")} body={t("drawer.missingWhy", { id })} />
+          <EmptyNote icon={PackageSearchIcon} title={t("drawer.missing")} body={t("drawer.missingWhy", { id })} />
         </div>
       </>
     );
@@ -216,7 +228,7 @@ export function ToolPage({ id }: { id: string }) {
                 })
               : null}
             <Button variant="outline" onClick={() => setTurn((n) => n + 1)}>
-              <RefreshCw size={16} aria-hidden="true" />
+              <RefreshIcon size={16} aria-hidden="true" />
               <ActionText>{t("mod.reload")}</ActionText>
             </Button>
           </div>
@@ -235,11 +247,11 @@ export function ToolPage({ id }: { id: string }) {
         </div>
       ) : sheet.state === "failed" ? (
         <EmptyNote
-          icon={PackageSearch}
+          icon={PackageSearchIcon}
           title={t("drawer.error")}
           action={
             <Button onClick={() => setTurn((n) => n + 1)}>
-              <RefreshCw size={16} aria-hidden="true" />
+              <RefreshIcon size={16} aria-hidden="true" />
               {t("app.retry")}
             </Button>
           }
@@ -248,18 +260,24 @@ export function ToolPage({ id }: { id: string }) {
         <div data-layout="fluid" data-tool-page={item.id} className="grid grid-cols-1 gap-gutter xl:grid-cols-12">
           <div className="flex min-w-0 flex-col gap-gutter xl:col-span-8">
             <Panel aria-labelledby={aboutId} style={enter(0)} className="enter-rise flex h-auto min-w-0 flex-col">
-              <PanelHeader id={aboutId} icon={BookOpen} title={t("tool.about")} />
+              <PanelHeader id={aboutId} icon={GuideIcon} title={t("tool.about")} />
               <div className="flex flex-col gap-5 p-4">
                 {guideLocale ? (
                   <>
                     <section data-guide-purpose="" className="flex min-w-0 flex-col gap-1.5">
-                      <h3 className="m-0 font-display text-base font-semibold text-ink">{t("tool.purpose")}</h3>
+                      <h3 className="m-0 flex items-center gap-1.5 font-display text-base font-semibold text-ink">
+                        <PurposeIcon size={15} aria-hidden="true" className="shrink-0 text-muted" />
+                        {t("tool.purpose")}
+                      </h3>
                       <p className="m-0 measure break-words text-sm leading-relaxed text-ink-2">
                         <InlineCode text={guideLocale.purpose} />
                       </p>
                     </section>
                     <section data-guide-what="" className="flex min-w-0 flex-col gap-1.5 border-t border-rule pt-4">
-                      <h3 className="m-0 font-display text-base font-semibold text-ink">{t("tool.whatItDoes")}</h3>
+                      <h3 className="m-0 flex items-center gap-1.5 font-display text-base font-semibold text-ink">
+                        <WhatItDoesIcon size={15} aria-hidden="true" className="shrink-0 text-muted" />
+                        {t("tool.whatItDoes")}
+                      </h3>
                       <p className="m-0 measure break-words text-sm leading-relaxed text-ink-2">
                         <InlineCode text={guideLocale.whatItDoes} />
                       </p>
@@ -275,7 +293,7 @@ export function ToolPage({ id }: { id: string }) {
 
             {guideLocale?.quickStart.length ? (
               <Panel data-guide-quickstart="" aria-labelledby={quickId} style={enter(1)} className="enter-rise flex h-auto min-w-0 flex-col">
-                <PanelHeader id={quickId} icon={Terminal} title={t("tool.quickStart")} />
+                <PanelHeader id={quickId} icon={QuickStartIcon} title={t("tool.quickStart")} />
                 <ol className="m-0 list-none divide-y divide-rule p-0">
                   {guideLocale.quickStart.map((step, index) => (
                     <li key={`${step.title}-${index}`} className="flex min-w-0 flex-col gap-2.5 p-4">
@@ -297,7 +315,7 @@ export function ToolPage({ id }: { id: string }) {
 
             {guideLocale?.howToUse.length ? (
               <Panel data-guide-how="" aria-labelledby={howId} style={enter(2)} className="enter-rise flex h-auto min-w-0 flex-col">
-                <PanelHeader id={howId} icon={Compass} title={t("tool.howToUse")} />
+                <PanelHeader id={howId} icon={HowToUseIcon} title={t("tool.howToUse")} />
                 <ul className="m-0 flex list-disc flex-col gap-2.5 py-4 pr-4 pl-9 text-sm leading-relaxed text-ink-2">
                   {guideLocale.howToUse.map((entry, index) => (
                     <li key={index} className="measure break-words">
@@ -310,7 +328,7 @@ export function ToolPage({ id }: { id: string }) {
 
             {guideLocale?.tips.length ? (
               <Panel data-guide-tips="" aria-labelledby={tipsId} style={enter(3)} className="enter-rise flex h-auto min-w-0 flex-col">
-                <PanelHeader id={tipsId} icon={Lightbulb} title={t("tool.tips")} />
+                <PanelHeader id={tipsId} icon={TipsIcon} title={t("tool.tips")} />
                 <ul className="m-0 flex list-disc flex-col gap-2.5 py-4 pr-4 pl-9 text-sm leading-relaxed text-ink-2">
                   {guideLocale.tips.map((tip, index) => (
                     <li key={index} className="measure break-words">
@@ -324,7 +342,7 @@ export function ToolPage({ id }: { id: string }) {
 
           <div className="flex min-w-0 flex-col gap-gutter xl:col-span-4">
             <Panel data-item-specs="" aria-labelledby={specsId} style={enter(1)} className="enter-rise flex h-auto min-w-0 flex-col">
-              <PanelHeader id={specsId} icon={Cpu} title={t("tool.specs")} />
+              <PanelHeader id={specsId} icon={SpecsIcon} title={t("tool.specs")} />
               <div className="flex flex-col gap-4 p-4">
                 <Facts
                   stack
@@ -378,7 +396,7 @@ export function ToolPage({ id }: { id: string }) {
                   <CopyCommand command={item.command} label={t("inv.command")} />
                   {verbs[0] ? (
                     <Button variant="ghost" className="self-start" aria-expanded={plan} onClick={() => setPlan((prev) => !prev)}>
-                      <ListChecks size={16} aria-hidden="true" />
+                      <PlanIcon size={16} aria-hidden="true" />
                       {t(plan ? "drawer.hidePlan" : "drawer.plan")}
                     </Button>
                   ) : (
@@ -391,7 +409,7 @@ export function ToolPage({ id }: { id: string }) {
 
             {links.length ? (
               <Panel data-item-links="" aria-labelledby={linksId} style={enter(2)} className="enter-rise flex h-auto min-w-0 flex-col">
-                <PanelHeader id={linksId} icon={ExternalLink} title={t("tool.links")} />
+                <PanelHeader id={linksId} icon={ExternalLinkIcon} title={t("tool.links")} />
                 <ul className="m-0 flex list-none flex-col divide-y divide-rule p-0">
                   {links.map((entry) => (
                     <li key={entry.url} className="min-w-0">
@@ -401,7 +419,7 @@ export function ToolPage({ id }: { id: string }) {
                         rel="noopener noreferrer"
                         className="flex min-w-0 items-start gap-2.5 px-4 py-3 text-sm text-accent no-underline motion-safe:transition-colors motion-safe:duration-(--dur-micro) hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus"
                       >
-                        <ExternalLink size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+                        <ExternalLinkIcon size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
                         <span className="flex min-w-0 flex-col">
                           <span className="font-medium text-ink">{entry.label}</span>
                           <span className="break-all font-mono text-xs text-muted">{entry.url}</span>

@@ -10,7 +10,7 @@
  * Missing and outdated items carry a Switch to exclude them before running
  * `bundle install <id> --exclude ...` or `update <ids>` via OperationDialog.
  */
-import { ArrowLeft, BookOpen, Download, FilterX, Package, PackageX, RefreshCw } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { DataGrid, GridSkeleton, type GridColumn } from "../../components/data/DataGrid.tsx";
@@ -24,6 +24,7 @@ import { Panel, PanelHeader, Segmented, StateBadge } from "../../components/ui/m
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { ApiError, api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import type { Bundle, BundleDetails, BundleItem, InventoryItem } from "../../lib/types.ts";
 import { BADGE } from "./BundleBento.tsx";
 import { BUNDLE_ICON_COMPONENTS, bundleItemPasses, kitHref } from "./bundles.ts";
@@ -35,6 +36,13 @@ interface ToolRow extends BundleItem {
 }
 
 const DETAIL_SECTIONS: ReadonlyArray<keyof BundleDetails> = ["purpose", "whatItDoes", "audience", "included", "configures", "firstSteps"];
+const GuideIcon = conceptIcon("guide");
+const InstallIcon = conceptIcon("install");
+const UpdateIcon = conceptIcon("update");
+const RefreshIcon = conceptIcon("refresh");
+const FilterClearIcon = conceptIcon("filterClear");
+const EmptyPackageIcon = conceptIcon("emptyPackage");
+const FallbackKitIcon = conceptIcon("inventory");
 
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -197,7 +205,7 @@ export function BundlePage({ kitId }: { kitId: string }) {
     [t, hasStable],
   );
 
-  const Icon = bundle ? (BUNDLE_ICON_COMPONENTS[bundle.icon] ?? Package) : Package;
+  const Icon = bundle ? (BUNDLE_ICON_COMPONENTS[bundle.icon] ?? FallbackKitIcon) : FallbackKitIcon;
   const reloadAll = () => {
     bundleRes.reload();
     invRes.reload();
@@ -218,7 +226,7 @@ export function BundlePage({ kitId }: { kitId: string }) {
           }
         />
         <EmptyNote
-          icon={PackageX}
+          icon={EmptyPackageIcon}
           title={t("bun.notFound")}
           body={t("bun.notFoundWhy", { id: kitId })}
         />
@@ -254,18 +262,18 @@ export function BundlePage({ kitId }: { kitId: string }) {
             </Button>
             {bundle && targets.length > 0 ? (
               <Button variant="primary" onClick={() => installBundle(bundle)}>
-                <Download size={16} aria-hidden="true" />
+                <InstallIcon size={16} aria-hidden="true" />
                 {t("bun.install")}
               </Button>
             ) : null}
             {bundle && updates.length > 0 ? (
               <Button variant={targets.length ? "outline" : "primary"} onClick={() => updateItems(updates)}>
-                <RefreshCw size={16} aria-hidden="true" />
+                <UpdateIcon size={16} aria-hidden="true" />
                 {t("bun.update")}
               </Button>
             ) : null}
             <Button variant="outline" onClick={reloadAll}>
-              <RefreshCw size={16} aria-hidden="true" />
+              <RefreshIcon size={16} aria-hidden="true" />
               <ActionText>{t("mod.reload")}</ActionText>
             </Button>
           </div>
@@ -284,15 +292,19 @@ export function BundlePage({ kitId }: { kitId: string }) {
           <div data-layout="fluid" data-kit-page={bundle.id} className="flex flex-col gap-gutter">
             {bundle.details ? (
               <Panel data-kit-details="" aria-labelledby={aboutId} style={enter(0)} className="enter-rise flex h-auto min-w-0 flex-col">
-                <PanelHeader id={aboutId} icon={BookOpen} title={t("bun.about")} />
+                <PanelHeader id={aboutId} icon={GuideIcon} title={t("bun.about")} />
                 <div className="grid grid-cols-1 gap-x-8 gap-y-5 p-4 xl:grid-cols-2">
                   {DETAIL_SECTIONS.map((key) => {
                     const entry = bundle.details?.[key];
                     const text = entry?.[language] || entry?.en;
                     if (!text) return null;
+                    const DetailIcon = conceptIcon(key);
                     return (
                       <section key={key} data-kit-detail={key} className="flex min-w-0 flex-col gap-1.5">
-                        <h3 className="m-0 font-display text-sm font-semibold text-ink">{t(`bun.detail.${key}`)}</h3>
+                        <h3 className="m-0 flex items-center gap-1.5 font-display text-sm font-semibold text-ink">
+                          <DetailIcon size={14} aria-hidden="true" className="shrink-0 text-muted" />
+                          {t(`bun.detail.${key}`)}
+                        </h3>
                         <p className="m-0 measure break-words text-sm leading-relaxed text-ink-2">
                           <InlineCode text={text} />
                         </p>
@@ -303,7 +315,7 @@ export function BundlePage({ kitId }: { kitId: string }) {
               </Panel>
             ) : null}
             <Panel aria-labelledby={tableId} style={enter(1)} className="enter-rise @container flex h-auto min-w-0 flex-col">
-              <PanelHeader id={tableId} title={t("bun.items")}>
+              <PanelHeader id={tableId} icon={conceptIcon("inventory")} title={t("bun.items")}>
                 <div className="flex min-w-0 flex-wrap items-center gap-3">
                   <Segmented
                     label={t("bun.filter")}
@@ -312,6 +324,7 @@ export function BundlePage({ kitId }: { kitId: string }) {
                     options={FILTERS.map((value) => ({
                       value,
                       label: upper(t(`filter.${value}`)),
+                      icon: conceptIcon(value),
                     }))}
                   />
                   <span className="num text-sm text-ink-2">{t("inv.count", { n: visible.length })}</span>
@@ -342,12 +355,12 @@ export function BundlePage({ kitId }: { kitId: string }) {
                 <EmptyNote
                   framed={false}
                   className="p-4"
-                  icon={FilterX}
+                  icon={FilterClearIcon}
                   title={t("bun.emptyTools")}
                   body={t("bun.emptyToolsWhy")}
                   action={
                     <Button variant="outline" onClick={() => setFilter("all")}>
-                      <FilterX size={16} aria-hidden="true" />
+                      <FilterClearIcon size={16} aria-hidden="true" />
                       {t("bun.clearFilter")}
                     </Button>
                   }

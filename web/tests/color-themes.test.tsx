@@ -227,6 +227,7 @@ test("AC-010: WCAG 2.2 AA contrast passes across all twenty-one themes in both d
       ["ink", "ink-2", "muted", "accent", "ok", "warn", "error"].map((ink) => [ink, ground, 4.5] as const),
     ),
     ["accent-ink", "accent-fill", 4.5],
+    ["secondary-ink", "secondary", 4.5],
     ["accent", "accent-soft", 4.5],
     ["ok", "ok-soft", 4.5],
     ["warn", "warn-soft", 4.5],

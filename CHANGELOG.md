@@ -4,6 +4,27 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.86] - 2026-12-09
+
+### Adicionado
+
+Ícones do mapa central nas telas do Inventário, dos kits, da ferramenta e do Painel, com o token de cor secundária nos 21 temas para as abas em destaque (spec 0071).
+
+- **Mapa central de ícones (spec 0071):** `web/src/lib/icons.ts` cobre agora Inventário, kits, filtros, ações, guias, legenda e próximo passo, com o mesmo ícone para o mesmo conceito (`installed` = `ok`, `failed` = `error`, `problems` = `warn`, `devops` = `docker`). Em `shared/tui/icons.ts`, 9 conceitos novos (`legend`, `guide`, `tips`, `nextStep`, `install`, `remove`, `filter`, `outdated` e `available`), com paridade de 100% entre Nerd Font, Plain e ASCII (`TERM=dumb`) e todos os glifos validados na Nerd Font instalada.
+- **Inventário (web):** `categoryIcon.tsx`, `bundles.ts`, `InventoryPage.tsx`, `BundleBento.tsx`, `BundlePage.tsx`, `ToolPage.tsx`, `SelectionBar.tsx`, `StatusLegend.tsx`, `InventoryIntro.tsx` e `RowActions.tsx` mostram os ícones de categoria, filtros, ações, estado e legenda, e todos os decorativos levam `aria-hidden="true"`.
+- **Painel (web):** `homeSections.ts`, `HomeSections.tsx`, `SectionCards.tsx`, `LiveGauges.tsx`, `NextStepBanner.tsx` e `ModuleBento.tsx` trazem o ícone semântico ao lado de cada título `<h2>` (`[data-section-icon]`), os cabeçalhos por `conceptIcon` e as métricas com ícone no `MetricLabel`.
+- **TUI:** `shared/tui/bundles.ts` usa `detailIcon()` nas seis seções do guia do kit, `shared/tui/screens.ts` mostra ícones nos cabeçalhos do guia da ficha do item e o ícone `legend` na legenda do Inventário, e `shared/tui/home.ts` usa `icon("nextStep")` no banner de próximo passo. `INTERFACE.md` lista todos os consumidores do mapa central.
+- **Cor secundária (spec 0071):** `web/src/styles/app.css` declara `--color-secondary: var(--color-accent-ink)` e `--color-secondary-ink: var(--color-accent-fill)` no `@theme`, herdados de forma dinâmica nos 21 temas, escuro e claro, com 42 conjuntos e contraste WCAG 2.2 AA de pelo menos 4,5:1 comprovado em `web/tests/color-themes.test.tsx`.
+
+### Alterado
+
+- **Aba ativa em destaque (spec 0071):** `web/src/components/ui/tabs.tsx` desenha o indicador deslizante `[data-tab-ink][data-tab-pill]` em `bg-accent-fill`, com texto e ícone ativos em `text-accent-ink` e `font-semibold`, `aria-selected="true"` e o contador `[data-tab-count]` em `bg-secondary text-secondary-ink`. O indicador desliza só por `transform` e `opacity` (com `ResizeObserver`) e fica parado em `prefers-reduced-motion: reduce`. No `Segmented` de `web/src/components/ui/misc.tsx`, a opção ativa usa `bg-accent-fill` com texto e ícone em `text-accent-ink` e `font-semibold`.
+- **Abas de página na largura total:** o `Tabs` usa `w-full` no trilho e `flex-1 justify-center` em cada pill, para dividir a largura disponível em partes iguais com os rótulos centralizados. Em 390 px, `min-w-max` e `overflow-x-auto` deixam a rolagem horizontal sem estouro da página. O `Segmented`, usado nos filtros pequenos dentro de cards como em Máquina/CPU, mantém a largura pelo conteúdo.
+- **Trilho e abas inativas sem fundo:** saíram `bg-well` e `border-rule`/`border-rule-strong` do trilho de `Tabs` e de `Segmented`, e as abas e opções inativas ficam sem fundo, só com texto e ícone neutros em `text-ink-2` e o hover sutil `hover:text-ink`.
+- **Chip ativo da TUI:** `shared/tui/docker.ts`, `shared/tui/tailscale.ts` e `shared/tui/machine.ts` destacam o chip ativo com `bold(bg(theme.keyBackground)(fg(theme.keyText)(...)))`, com alto contraste nos temas escuro, claro e `terminal`, validado em `tui-matrix.test.ts`. Só o chip ativo recebe fundo e os inativos seguem sem fundo, em `fg(theme.textDim)`.
+- **Legenda do Painel:** a legenda segue sem citar o histórico, conferida em `web/src/i18n/web-messages.ts` (`dash.sub` em pt-BR: "A máquina ao vivo, o próximo passo e o estado dos módulos", e em inglês: "The machine live, the next step and module status") e na TUI (`shared/tui/home.ts`: "Bento grid with one card per module").
+- **Documentação e validação:** `bun run docs:coverage` fica em 100% nas 7 edições e nos 2 idiomas, `bun run screenshots` gera 390 quadros (52 renderizados e 338 inalterados), e `bun run validate` fecha com 1692 testes passando, 9 ignorados, 0 falhas e o `dist/setupvibe` compilado. Os testes `AC-010` a `AC-015` marcam `SPECSFY:` em `web/tests/semantic-icons.test.tsx`, `web/tests/color-themes.test.tsx` e `shared/tests/tui-semantic-icons.test.ts`, e as verificações da spec 0071 passaram, com a spec fechada em `specs/completed/0071-semantic-screen-icons/spec.md`.
+
 ## [v2.0.0-dev.85] - 2026-12-09
 
 ### Adicionado

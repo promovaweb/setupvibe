@@ -56,12 +56,21 @@ export function Tabs({ label, items, value, className, marker, replace, controls
   const [ink, setInk] = useState<{ x: number; w: number }>();
   const index = Math.max(0, items.findIndex((item) => item.id === value));
 
-  // The ink follows the open tab: measured after the layout and before the paint, so it never shows in the wrong place.
-  useLayoutEffect(() => {
+  const measure = () => {
     const tab = list.current?.querySelector<HTMLElement>(`[role=tab][aria-selected=true]`);
     if (!tab) return;
     const next = { x: tab.offsetLeft, w: tab.offsetWidth };
     setInk((current) => (current && current.x === next.x && current.w === next.w ? current : next));
+  };
+
+  // The ink follows the open tab: measured after the layout and before the paint, and on container resize.
+  useLayoutEffect(() => {
+    measure();
+    const el = list.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
   });
 
   const go = (at: number) => {
@@ -80,14 +89,14 @@ export function Tabs({ label, items, value, className, marker, replace, controls
   };
 
   return (
-    <div className={cn("relative max-w-full overflow-x-auto pb-0.5", className)} {...(marker ? { [marker]: "" } : {})}>
-      <div ref={list} role="tablist" aria-label={label} className="relative inline-flex min-w-max items-center gap-1 rounded-full border border-rule bg-well p-1">
-        {/* The one pill indicator of the set: it slides from the old tab to the new one by transform only (spec 0071). */}
+    <div className={cn("relative w-full max-w-full overflow-x-auto pb-0.5", className)} {...(marker ? { [marker]: "" } : {})}>
+      <div ref={list} role="tablist" aria-label={label} className="relative flex w-full min-w-max items-center gap-1 rounded-full">
+        {/* The one pill indicator of the set: accent-filled, sliding from old tab to new tab by transform only (spec 0071). */}
         <span
           data-tab-ink=""
           data-tab-pill=""
           aria-hidden="true"
-          className="tab-ink pointer-events-none absolute top-1 bottom-1 left-0 rounded-full border border-rule-strong bg-raised"
+          className="tab-ink pointer-events-none absolute top-0 bottom-0 left-0 rounded-full bg-accent-fill"
           style={{ width: ink?.w ?? 0, transform: `translateX(${ink?.x ?? 0}px)`, opacity: ink ? 1 : 0 }}
         />
         {items.map((item) => {
@@ -105,14 +114,14 @@ export function Tabs({ label, items, value, className, marker, replace, controls
               onClick={() => navigate(item.href, { replace })}
               onKeyDown={onKey}
               className={cn(
-                "relative z-10 flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap text-ink-2 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:text-ink focus-visible:outline-focus",
-                selected && "font-semibold text-ink",
+                "relative z-10 flex h-10 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap text-ink-2 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:text-ink focus-visible:outline-focus",
+                selected && "font-semibold text-accent-ink hover:text-accent-ink",
               )}
             >
-              {Icon ? <Icon size={16} aria-hidden="true" className={selected ? "text-accent" : "text-muted"} /> : null}
+              {Icon ? <Icon size={16} aria-hidden="true" className={selected ? "text-accent-ink" : "text-muted"} /> : null}
               {item.label}
               {item.count !== undefined ? (
-                <span data-tab-count="" className={cn("num rounded-full px-2 text-xs leading-5", selected ? "bg-accent-soft text-ink" : "bg-raised/70 text-ink-2")}>
+                <span data-tab-count="" className={cn("num rounded-full px-2 text-xs leading-5 font-semibold", selected ? "bg-secondary text-secondary-ink" : "text-muted")}>
                   {item.count}
                 </span>
               ) : null}

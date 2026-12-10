@@ -8,14 +8,19 @@
  * installed/total state with a StateBadge, the "Detalhes" button opening
  * `/inventory/kit-<id>`, and the primary action (Install or Update).
  */
-import { ArrowRight, Download, Package, RefreshCw } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import { enter } from "../../components/shell/PageHeader.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { StateBadge } from "../../components/ui/misc.tsx";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import type { Bundle, BundleState, CardState } from "../../lib/types.ts";
 import { BUNDLE_ICON_COMPONENTS, primaryOf, toolTagsOf } from "./bundles.ts";
+
+const InstallIcon = conceptIcon("install");
+const UpdateIcon = conceptIcon("update");
+const FallbackBundleIcon = conceptIcon("inventory");
 
 /** The pill of each state: symbol and colour of the design system, the word of the TUI. */
 export const BADGE: Record<BundleState, CardState> = { complete: "ok", partial: "warn", missing: "off", attention: "error", unavailable: "off" };
@@ -34,7 +39,7 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
   return (
     <div data-bundle-grid="" className="grid grid-cols-1 gap-gutter @xl:grid-cols-2 @4xl:grid-cols-3">
       {bundles.map((bundle, index) => {
-        const Icon = BUNDLE_ICON_COMPONENTS[bundle.icon] ?? Package;
+        const Icon = BUNDLE_ICON_COMPONENTS[bundle.icon] ?? FallbackBundleIcon;
         const name = bundle.name[language];
         const primary = primaryOf(bundle);
         const { visible, remaining } = toolTagsOf(bundle);
@@ -109,7 +114,7 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
                       onInstall(bundle);
                     }}
                   >
-                    <Download size={15} aria-hidden="true" />
+                    <InstallIcon size={15} aria-hidden="true" />
                     {t("bun.install")}
                   </Button>
                 ) : primary === "update" ? (
@@ -120,7 +125,7 @@ export function BundleGrid({ bundles, href, onInstall, onUpdate, first = 0 }: Bu
                       onUpdate(bundle);
                     }}
                   >
-                    <RefreshCw size={15} aria-hidden="true" />
+                    <UpdateIcon size={15} aria-hidden="true" />
                     {t("bun.update")}
                   </Button>
                 ) : null}

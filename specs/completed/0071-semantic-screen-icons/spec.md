@@ -39,6 +39,11 @@ No levantamento das telas atuais na web (via preview `web/dev/preview.ts`) e na 
 Acréscimos do Luiz em 2026-12-09 (incorporados à mesma spec):
 - **Abas em pills**: "quero abas no formato de pills, com motion na navegação, ícones, um pouco maiores." Atualmente `Tabs` usa linha inferior fina e `Segmented` usa cantos `rounded-md`; na TUI as abas de Docker, Tailscale e Máquina são texto simples sem ícone.
 - **Divisor abaixo do título da página**: "coloque um divisor para a barra do título e o início da página." Atualmente `PageHeader` não separa o bloco do título do conteúdo/abas por uma linha divisória de borda a borda, nem a barra de título de módulo na TUI possui linha separadora abaixo.
+- **Segunda passada dos ícones (Brief 46, 2026-12-09)**: "aplique o mapa central (`web/src/lib/icons.ts` e `shared/tui/icons.ts`) ao Inventário (`web/src/modules/inventory/**`: lista, filtros, cartões de kit, página do kit, página da ferramenta `ToolPage.tsx`, barra de seleção, legenda de estados) e ao Painel (`web/src/features/dashboard/**` e `HomeSections`: títulos de seção, cabeçalhos de card, métricas). Na TUI, o equivalente no Inventário, nos kits, na ficha do item e na Home. Mesmo ícone para o mesmo conceito; acrescente conceitos ao mapa central quando faltar. Ícone decorativo com `aria-hidden`."
+- **Aba ativa em destaque, largura total e sem fundo nas inativas (Brief 46, acréscimos do Luiz em 2026-12-09)**:
+  - "usar as cores primárias e secundárias nas abas ativas, a cor em destaque no background" e "mostrar melhor qual aba está ativa": pill ativa em `--color-accent-fill` com texto e ícone em `--color-accent-ink`, contador da aba ativa em `--color-secondary` / `--color-secondary-ink` (com contraste AA nos 21 temas, claro e escuro), peso forte + `aria-selected` e indicador deslizante por `transform`/`opacity`. Na TUI, chip ativo com fundo de destaque do tema e inativos sem fundo.
+  - "usar a largura total para abas": trilho `Tabs` ocupa toda a largura da área de conteúdo com pills dividindo o espaço igualmente e rótulos centralizados (e rolagem horizontal no celular em 390 px); `Segmented` dentro de cards mantém largura pelo conteúdo.
+  - "acho que podemos não ter background nas abas, apenas na ativa": trilho sem `bg-well`/`border-rule`, abas inativas sem fundo (texto e ícone neutros com hover sutil) em `Tabs`, `Segmented` e chips da TUI.
 
 #### Resultado desejado
 
@@ -90,11 +95,11 @@ Todas as telas da web e da TUI em escopo exibem ícones semânticos bem escolhid
 - Testes TDD com marcadores `SPECSFY:` cobrindo mapa web, mapa TUI (Nerd/Plain/ASCII), renderização de ícones e acessibilidade (`aria-hidden`).
 - Abas em formato pill (`web/src/components/ui/tabs.tsx` e `Segmented` em `web/src/components/ui/misc.tsx`) um pouco maiores, com ícones semânticos, indicador deslizante via `transform`/`opacity`, entrada animada de `TabPanel` e versão parada em `prefers-reduced-motion: reduce`; chips com ícones nas abas da TUI (`docker.ts`, `tailscale.ts`, `machine.ts`).
 - Divisor fino de borda a borda em `PageHeader.tsx` (`border-rule`, entre o bloco do título e as abas/conteúdo) e linha separadora abaixo da barra de título de módulo na TUI (`shared/core/tui/index.ts`).
+- **Segunda passada (Brief 46)**: aplicação do mapa central `web/src/lib/icons.ts` ao Inventário (`web/src/modules/inventory/**`: lista, filtros, `SummaryStrip`, cartões de kit, página do kit `BundlePage.tsx`, página da ferramenta `ToolPage.tsx`, barra de seleção `SelectionBar.tsx`, legenda de estados `StatusLegend.tsx`, `InventoryIntro.tsx`, `RowActions.tsx`, `categoryIcon.tsx`, `bundles.ts`) e ao Painel (`web/src/features/dashboard/**`: `homeSections.ts`, `HomeSections.tsx`, `SectionCards.tsx`, `LiveGauges.tsx`, `NextStepBanner.tsx`, `ModuleBento.tsx`); e do mapa `shared/tui/icons.ts` na TUI no Inventário, nos kits (`shared/tui/bundles.ts`), na ficha do item (`shared/tui/screens.ts`) e na Home (`shared/tui/home.ts`).
 
 #### Fora de escopo
 
-- **Segunda passada**: **Inventário** (`web/src/modules/inventory/**`, `shared/tui/bundles.ts`, ficha do item na TUI) e **Painel/Dashboard** (`web/src/features/dashboard/**`) não são alterados nesta spec para não conflitar com agentes paralelos e receberão o mesmo mapa semântico na segunda passada.
-- `shared/guides/**`, `web/src/i18n/web-messages.ts`, `shared/tui/i18n.ts`, `CHANGELOG.md`, `package.json`, `version.json`, `SEMVER` e `ebook/`.
+- `shared/guides/**`, `CHANGELOG.md`, `package.json`, `version.json`, `SEMVER` e `ebook/`.
 - Adição de novas bibliotecas de ícones ou uso de emojis como ícones.
 
 #### Atores
@@ -107,7 +112,7 @@ Todas as telas da web e da TUI em escopo exibem ícones semânticos bem escolhid
 - **PR-002**: O mesmo conceito usa sempre o mesmo ícone em todas as telas (ex.: `storage`/`disk` → disco, `network` → rede, `security` → escudo, `ssh`/`pin` → chave, `docker`/`containers` → contêiner).
 - **PR-003**: Acessibilidade WCAG 2.2 AA: todo ícone decorativo ao lado de texto usa `aria-hidden="true"`; botões somente com ícone mantêm rótulo acessível (`aria-label`).
 - **PR-004**: Paridade TUI e web: toda chave adicionada a `NERD` em `shared/tui/icons.ts` possui reserva em `PLAIN` e funciona em `TERM=dumb`, mantendo layouts TUI válidos em 80×24, 100×30 e 130×40.
-- **PR-005**: Respeitar a lista fechada de arquivos proibidos (não tocar em `inventory/**`, `dashboard/**`, `bundles.ts`, ficha do item na TUI, `guides/**`, `web-messages.ts`, `tui/i18n.ts`).
+- **PR-005**: Respeitar a lista de arquivos fora de escopo (`CHANGELOG.md`, `package.json`, `version.json`, `SEMVER`, `ebook/`, `shared/service/web/assets.gen.ts`). Na segunda passada (Brief 46), Inventário (`web/src/modules/inventory/**`, `shared/tui/bundles.ts`, ficha do item na TUI) e Painel (`web/src/features/dashboard/**`, `shared/tui/home.ts`) passam a consumir o mesmo mapa central.
 
 ### 5. Histórias de usuário
 
@@ -274,6 +279,98 @@ Feature: Chips com ícones na TUI e rolagem horizontal em 390 px na web
     And o layout permanece íntegro em 80x24, 100x30 e 130x40 na TUI e em 390 px na web
 ```
 
+#### AC-010 — Ícones do mapa central no Inventário (web e TUI: lista, filtros, kits, ToolPage, ficha do item, seleção e legenda)
+
+**Cobre**: US-001, US-002, US-003, FR-001, FR-007, FR-008, NFR-001, NFR-002, NFR-003
+
+```gherkin
+@US-001 @US-002 @US-003 @FR-001 @FR-007 @FR-008 @NFR-001 @NFR-002 @NFR-003 @AC-010
+Feature: Segunda passada de ícones no Inventário (web e TUI)
+
+  Scenario: Inventário, kits, ToolPage, SelectionBar, StatusLegend e ficha TUI usam o mapa central
+    Given o Inventário web carregado em /inventory, /inventory?status=all, /inventory/kit-<id> e /inventory/<id> e o Inventário da TUI
+    When renderizo o SummaryStrip, as abas de filtro, os cartões de kit, a página do kit, a ToolPage, a barra de seleção, a legenda e a ficha do item na TUI
+    Then todos os conceitos (categorias, kits, filtros, ações, guia e legenda) vêm de web/src/lib/icons.ts e shared/tui/icons.ts
+    And cada ícone decorativo na web possui aria-hidden="true" sem causar overflow horizontal em 390 px e 1366 px
+```
+
+#### AC-011 — Ícones do mapa central no Painel da web e na Home da TUI
+
+**Cobre**: US-001, US-002, US-003, FR-001, FR-007, FR-008, NFR-001, NFR-002, NFR-003
+
+```gherkin
+@US-001 @US-002 @US-003 @FR-001 @FR-007 @FR-008 @NFR-001 @NFR-002 @NFR-003 @AC-011
+Feature: Segunda passada de ícones no Painel (web) e na Home (TUI)
+
+  Scenario: HomeSections, SectionCards, LiveGauges, NextStepBanner e Home TUI usam o mapa central
+    Given o Painel carregado em "/" em 1366 px e 390 px e a Home da TUI
+    When renderizo os títulos de seção, cabeçalhos de card, métricas operacionais e cartões da Home
+    Then cada título de seção exibe seu ícone semântico de web/src/lib/icons.ts com aria-hidden="true"
+    And os cabeçalhos de card, LiveGauges, NextStepBanner e cartões da Home usam os mapas centrais mantendo o layout fluido sem overflow
+```
+
+#### AC-012 — Paridade do mapa central e fallback na TUI (Inventário, kits, ficha do item e Home)
+
+**Cobre**: US-001, US-002, US-003, FR-004, FR-007, FR-008, NFR-001, NFR-003
+
+```gherkin
+@US-001 @US-002 @US-003 @FR-004 @FR-007 @FR-008 @NFR-001 @NFR-003 @AC-012
+Feature: Paridade de conceitos e fallback na segunda passada (web e TUI)
+
+  Scenario: Novos conceitos da segunda passada têm paridade web/TUI e fallback NERD/PLAIN/ASCII
+    Given web/src/lib/icons.ts e shared/tui/icons.ts expandidos com os conceitos da segunda passada
+    When consulto os ícones em Nerd Font, SETUPVIBE_ICONS=0 e TERM=dumb e renderizo kits, ficha do item, legenda e Home na TUI
+    Then toda chave nova em NERD existe em PLAIN e produz ASCII válido em TERM=dumb
+    And os títulos de guia do kit, ficha do item, legenda e cartões da Home exibem ícones semânticos sem quebrar 80x24, 100x30 ou 130x40
+```
+
+#### AC-013 — Aba ativa em destaque com tokens primário e secundário em contraste AA nos 21 temas
+
+**Cobre**: US-002, US-003, FR-005, FR-009, NFR-002, NFR-003
+
+```gherkin
+@US-002 @US-003 @FR-005 @FR-009 @NFR-002 @NFR-003 @AC-013
+Feature: Aba ativa em destaque com cores primárias e secundárias do tema
+
+  Scenario: Pill ativa usa accent-fill/accent-ink, contador usa secondary/secondary-ink e TUI destaca chip ativo
+    Given todos os 21 temas (escuro e claro) em web/src/styles/app.css e os componentes Tabs, Segmented e abas da TUI
+    When uma aba está ativa
+    Then o indicador ativo usa bg-accent-fill com texto e ícone em text-accent-ink e fonte mais forte
+    And o contador da aba ativa usa bg-secondary e text-secondary-ink com contraste WCAG AA (>= 4.5:1) em todos os 42 pares
+    And na TUI a aba ativa usa fundo de destaque do tema
+```
+
+#### AC-014 — Abas de página na largura total divididas igualmente (com rolagem em 390 px)
+
+**Cobre**: US-002, FR-005, FR-009, NFR-002, NFR-003
+
+```gherkin
+@US-002 @FR-005 @FR-009 @NFR-002 @NFR-003 @AC-014
+Feature: Abas de página em largura total com divisão igual
+
+  Scenario: Tabs ocupa toda a largura em desktop/tablet e rola no celular sem estourar; Segmented segue o conteúdo
+    Given uma tela com Tabs (Inventário, Doctor, Usuários, QEMU) e uma tela com Segmented (Máquina)
+    When a tela é renderizada em 1366 px e 390 px
+    Then o tablist de Tabs usa largura total (w-full) e cada aba divide o espaço igualmente com rótulo centralizado (flex-1 justify-center)
+    And em 390 px o trilho rola horizontalmente sem overflow na página
+    And Segmented permanece com largura ajustada ao conteúdo
+```
+
+#### AC-015 — Trilho e abas inativas sem fundo em Tabs, Segmented e TUI
+
+**Cobre**: US-002, US-003, FR-005, FR-009, NFR-002, NFR-003
+
+```gherkin
+@US-002 @US-003 @FR-005 @FR-009 @NFR-002 @NFR-003 @AC-015
+Feature: Sem fundo nas abas inativas e no trilho
+
+  Scenario: Apenas a aba ativa recebe fundo colorido; trilho e inativas ficam transparentes
+    Given Tabs, Segmented na web e abas em chips na TUI (Docker, Tailscale, Máquina)
+    When as abas são renderizadas
+    Then o trilho não possui bg-well nem borda de caixa, e as abas inativas não possuem bloco de fundo
+    And somente a aba ativa exibe o preenchimento em bg-accent-fill (web) ou bg(theme.accent) (TUI)
+```
+
 ### 7. Requisitos
 
 #### Funcionais
@@ -284,6 +381,9 @@ Feature: Chips com ícones na TUI e rolagem horizontal em 390 px na web
 - **FR-004**: Manter em `shared/tui/icons.ts` paridade exata de chaves entre `NERD` e `PLAIN`, com reserva ASCII válida quando `SETUPVIBE_ICONS=0` e `TERM=dumb`.
 - **FR-005**: Renderizar `Tabs` e `Segmented` na web em formato pill (`rounded-full`) um pouco maior com ícone semântico ao lado do rótulo, indicador ativo deslizante via `transform`/`opacity` e entrada suave de `TabPanel` (parados em `prefers-reduced-motion: reduce`), e renderizar as abas da TUI (`docker.ts`, `tailscale.ts`, `machine.ts`) como chips com ícone e reserva em texto.
 - **FR-006**: Renderizar uma linha divisória fina de borda a borda (`border-rule`) em `PageHeader.tsx` entre o bloco do título e as abas/conteúdo na web, e uma linha de separação (`theme.border`) abaixo da barra de título de módulo na TUI (`shared/core/tui/index.ts`).
+- **FR-007**: Aplicar o mapa central `web/src/lib/icons.ts` (adicionando os conceitos faltantes) ao Inventário (`InventoryPage.tsx`, `BundleBento.tsx`, `BundlePage.tsx`, `bundles.ts`, `categoryIcon.tsx`, `ToolPage.tsx`, `SelectionBar.tsx`, `StatusLegend.tsx`, `InventoryIntro.tsx`, `RowActions.tsx`) e ao Painel (`homeSections.ts`, `HomeSections.tsx`, `SectionCards.tsx`, `LiveGauges.tsx`, `NextStepBanner.tsx`, `ModuleBento.tsx`), garantindo o mesmo ícone para o mesmo conceito e `aria-hidden="true"` em ícones decorativos.
+- **FR-008**: Aplicar o mapa central `shared/tui/icons.ts` (com paridade `NERD` ↔ `PLAIN` ↔ `ASCII`) ao equivalente da TUI no Inventário (legenda e ficha do item em `shared/tui/screens.ts`), nos kits (`shared/tui/bundles.ts`, incluindo cabeçalhos do guia) e na Home (`shared/tui/home.ts`).
+- **FR-009**: Destacar a aba ativa em `Tabs`, `Segmented` e nas abas da TUI usando `--color-accent-fill`/`--color-accent-ink` (e `bg(theme.accent)`/`fg(theme.keyText)` na TUI), definir `--color-secondary`/`--color-secondary-ink` com contraste WCAG AA nos 21 temas (claro e escuro) para o contador da aba ativa, expandir `Tabs` para a largura total com divisão igual entre as abas (com rolagem horizontal em 390 px, mantendo `Segmented` no tamanho do conteúdo) e remover o fundo e a borda do trilho e das abas inativas.
 
 #### Não funcionais
 
@@ -518,6 +618,12 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
 | US-002, FR-002, FR-005, FR-006, NFR-002, NFR-003, AC-007 | AC-007 na seção 6 | `web/tests/semantic-icons.test.tsx` (caso 7, marcador `SPECSFY:`) | `bun test web/tests/semantic-icons.test.tsx` falhou (exit 1): `tablist` não possui `rounded-full` | `bun test web/tests/semantic-icons.test.tsx` (exit 0, 6 pass) | `bun test web/tests/views.test.tsx web/tests/redesign.test.tsx` (135 pass total) |
 | US-002, US-003, FR-005, FR-006, NFR-002, NFR-003, AC-008 | AC-008 na seção 6 | `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts` (caso 8, marcador `SPECSFY:`) | `bun test` falhou (exit 1): `[data-page-divider]` ausente na web e `border: ["bottom"]` ausente em `moduleBar` | `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` (exit 0, 11 pass) | `bun run build` e `bun run docs:coverage` (100%) |
 | US-003, FR-003, FR-004, FR-005, FR-006, NFR-003, AC-009 | AC-009 na seção 6 | `shared/tests/tui-semantic-icons.test.ts` (caso 9, marcador `SPECSFY:`) | `bun test shared/tests/tui-semantic-icons.test.ts` falhou (exit 1): abas da TUI sem `icon(` | `bun test shared/tests/tui-semantic-icons.test.ts` (exit 0, 5 pass) | `bun test shared/tests/tui-matrix.test.ts tui-docker.test.ts tui-tailscale-manage.test.ts` (pass) |
+| US-001, US-002, FR-001, FR-007, NFR-001, NFR-002, NFR-003, AC-010 | AC-010 na seção 6 | `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts` (caso 10, marcador `SPECSFY:`) | `bun test` falhou (exit 1): 0 `[data-figure-icon]` no Inventário e `screens.ts` sem `icon("legend")` | `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` (exit 0, 17 pass) | `bun run validate` (1688 pass, 0 fail) |
+| US-001, US-002, FR-001, FR-007, NFR-001, NFR-002, NFR-003, AC-011 | AC-011 na seção 6 | `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts` (caso 11, marcador `SPECSFY:`) | `bun test` falhou (exit 1): `HOME_SECTIONS` sem `icon` e `home.ts` sem `icon("nextStep")` | `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` (exit 0, 17 pass) | `bun run validate` (1688 pass, 0 fail) |
+| US-001, US-003, FR-004, FR-008, NFR-001, NFR-003, AC-012 | AC-012 na seção 6 | `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts` (caso 12, marcador `SPECSFY:`) | `bun test` falhou (exit 1): conceitos novos ausentes em `CONCEPT_ICONS` e `shared/tui/icons.ts` | `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` (exit 0, 17 pass) | `bun run validate` (1688 pass, 0 fail) |
+| US-002, US-003, FR-005, FR-009, NFR-002, NFR-003, AC-013 | AC-013 na seção 6 | `web/tests/semantic-icons.test.tsx` e `web/tests/color-themes.test.tsx` (caso 13, marcador `SPECSFY:`) | `bun test` falhou (exit 1): pill ativa sem `bg-accent-fill` e `--color-secondary` ausente | `bun test web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx` (exit 0, 21 pass) | `bun run validate` (1692 pass, 0 fail) |
+| US-002, FR-005, FR-009, NFR-002, NFR-003, AC-014 | AC-014 na seção 6 | `web/tests/semantic-icons.test.tsx` (caso 14, marcador `SPECSFY:`) | `bun test` falhou (exit 1): `tablist` sem `w-full` | `bun test web/tests/semantic-icons.test.tsx` (exit 0, 12 pass) | `bun run validate` (1692 pass, 0 fail) |
+| US-002, US-003, FR-005, FR-009, NFR-002, NFR-003, AC-015 | AC-015 na seção 6 | `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts` (caso 15, marcador `SPECSFY:`) | `bun test` falhou (exit 1): trilho ainda com `bg-well` e TUI sem `bg(theme.keyBackground)` | `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` (exit 0, 21 pass) | `bun run validate` (1692 pass, 0 fail) |
 
 ### 12. Plano de testes e rastreabilidade
 
@@ -550,6 +656,15 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
 | FR-006 | AC-007 | Unidade | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx` (exit 0, 6 pass) |
 | FR-006 | AC-008 | Unidade | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx` (exit 0, 6 pass) |
 | FR-006 | AC-009 | Unidade | `shared/tests/tui-semantic-icons.test.ts` | Passed: `bun test shared/tests/tui-semantic-icons.test.ts` (exit 0, 5 pass) |
+| FR-007 | AC-010 | Integração | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx` (exit 0, 9 pass) |
+| FR-007 | AC-011 | Integração | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx` (exit 0, 9 pass) |
+| FR-007 | AC-012 | Unidade | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx` (exit 0, 9 pass) |
+| FR-008 | AC-010 | Integração | `shared/tests/tui-semantic-icons.test.ts` | Passed: `bun test shared/tests/tui-semantic-icons.test.ts` (exit 0, 8 pass) |
+| FR-008 | AC-011 | Integração | `shared/tests/tui-semantic-icons.test.ts` | Passed: `bun test shared/tests/tui-semantic-icons.test.ts` (exit 0, 8 pass) |
+| FR-008 | AC-012 | Unidade/Integração | `shared/tests/tui-semantic-icons.test.ts` | Passed: `bun test shared/tests/tui-semantic-icons.test.ts` (exit 0, 8 pass) |
+| FR-009 | AC-013 | Unidade/Integração | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx` (exit 0, 21 pass) |
+| FR-009 | AC-014 | Integração | `web/tests/semantic-icons.test.tsx` | Passed: `bun test web/tests/semantic-icons.test.tsx` (exit 0, 12 pass) |
+| FR-009 | AC-015 | Integração | `web/tests/semantic-icons.test.tsx`, `shared/tests/tui-semantic-icons.test.ts` | Passed: `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` (exit 0, 21 pass) |
 
 ### 13. Validações
 
@@ -693,6 +808,109 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
   - [x] **IMPROVE**: Abas em pills e divisor de cabeçalho padronizados em todo o produto.
   <!-- specsfy:evidence {"task":"T011","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002","NFR-003","AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008","AC-009"],"files":["web/tests/semantic-icons.test.tsx","shared/tests/tui-semantic-icons.test.ts"],"commands":[{"run":"bun run build","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
+#### Fase 6 — Segunda passada: Inventário e Painel (web e TUI)
+
+- [x] T012 [TEST] [TDD] [US-002] Derivar de AC-010 o teste TDD de ícones do Inventário (web e TUI) em web/tests/semantic-icons.test.tsx e shared/tests/tui-semantic-icons.test.ts — Refs: US-001, US-002, US-003, FR-001, FR-007, FR-008, NFR-001, NFR-002, NFR-003, AC-010 — Depends: T011
+  - [x] **PREP**: Ler AC-010 na seção 6 e conferir os arquivos atuais do Inventário na web e na TUI.
+  - [x] **EXECUTE**: Adicionar caso TDD com marcador próprio `SPECSFY:` para AC-010 em `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` e observar RED válido (exit 1).
+  - [x] **VISUAL**: Não aplicável — tarefa materializa apenas testes automatizados.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na seção 11.
+  - [x] **IMPROVE**: Garantir asserções sobre mapa central e `aria-hidden="true"`.
+  <!-- specsfy:evidence {"task":"T012","refs":["US-001","US-002","US-003","FR-001","FR-007","FR-008","NFR-001","NFR-002","NFR-003","AC-010"],"files":["web/tests/semantic-icons.test.tsx","shared/tests/tui-semantic-icons.test.ts"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts","exit":1}]} -->
+
+- [x] T013 [TEST] [TDD] [US-002] Derivar de AC-011 o teste TDD de ícones do Painel (web) e Home (TUI) em web/tests/semantic-icons.test.tsx e shared/tests/tui-semantic-icons.test.ts — Refs: US-001, US-002, US-003, FR-001, FR-007, FR-008, NFR-001, NFR-002, NFR-003, AC-011 — Depends: T011
+  - [x] **PREP**: Ler AC-011 na seção 6 e conferir `HomeSections.tsx`, `SectionCards.tsx`, `LiveGauges.tsx` e `shared/tui/home.ts`.
+  - [x] **EXECUTE**: Adicionar caso TDD com marcador próprio `SPECSFY:` para AC-011 em `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` e observar RED válido (exit 1).
+  - [x] **VISUAL**: Não aplicável — tarefa materializa apenas testes automatizados.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na seção 11.
+  - [x] **IMPROVE**: Garantir cobertura de títulos de seção, cabeçalhos de card e métricas.
+  <!-- specsfy:evidence {"task":"T013","refs":["US-001","US-002","US-003","FR-001","FR-007","FR-008","NFR-001","NFR-002","NFR-003","AC-011"],"files":["web/tests/semantic-icons.test.tsx","shared/tests/tui-semantic-icons.test.ts"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts","exit":1}]} -->
+
+- [x] T014 [TEST] [TDD] [US-003] Derivar de AC-012 o teste TDD de paridade e fallback NERD/PLAIN/ASCII da segunda passada em web/tests/semantic-icons.test.tsx e shared/tests/tui-semantic-icons.test.ts — Refs: US-001, US-002, US-003, FR-004, FR-007, FR-008, NFR-001, NFR-003, AC-012 — Depends: T011
+  - [x] **PREP**: Ler AC-012 na seção 6 e conferir `shared/tui/icons.ts` e `web/src/lib/icons.ts`.
+  - [x] **EXECUTE**: Adicionar caso TDD com marcador próprio `SPECSFY:` para AC-012 em `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` e observar RED válido (exit 1).
+  - [x] **VISUAL**: Não aplicável — tarefa materializa apenas testes automatizados.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na seção 11.
+  - [x] **IMPROVE**: Garantir paridade `NERD`/`PLAIN`/`ASCII` em `TERM=dumb`.
+  <!-- specsfy:evidence {"task":"T014","refs":["US-001","US-002","US-003","FR-004","FR-007","FR-008","NFR-001","NFR-003","AC-012"],"files":["web/tests/semantic-icons.test.tsx","shared/tests/tui-semantic-icons.test.ts"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts","exit":1}]} -->
+
+- [x] T015 [CODE] [US-002] Expandir web/src/lib/icons.ts e aplicar ícones semânticos no Inventário (web/src/modules/inventory/**) e no Painel (web/src/features/dashboard/**) — Refs: US-001, US-002, FR-001, FR-007, NFR-001, NFR-002, NFR-003, AC-010, AC-011, AC-012 — Depends: T012, T013, T014
+  - [x] **PREP**: Confirmar RED em T012–T014 e capturar estado antes em 390 px e 1366 px.
+  - [x] **EXECUTE**: Adicionar conceitos faltantes em `web/src/lib/icons.ts`, migrar `categoryIcon.tsx`, `bundles.ts`, `InventoryPage.tsx`, `BundleBento.tsx`, `BundlePage.tsx`, `ToolPage.tsx`, `SelectionBar.tsx`, `StatusLegend.tsx`, `InventoryIntro.tsx`, `RowActions.tsx`, `homeSections.ts`, `HomeSections.tsx`, `SectionCards.tsx`, `LiveGauges.tsx`, `NextStepBanner.tsx`, `ModuleBento.tsx` e atualizar `INTERFACE.md`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx web/tests/home-sections.test.tsx web/tests/dashboard.test.tsx web/tests/modules/inventory.test.tsx web/tests/item-detail-page.test.tsx` (100% pass).
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia do sistema nas capturas antes/depois em 390 px e 1366 px em `/tmp/claude-1001/s/553913721093/scratchpad/pendencias/` (0 overflow).
+  - [x] **EVIDENCE**: Todos os arquivos de Inventário e Painel migrados para o mapa central `web/src/lib/icons.ts`.
+  - [x] **IMPROVE**: Garantir zero cores literais, zero emojis e `aria-hidden="true"` em todos os ícones decorativos.
+  <!-- specsfy:evidence {"task":"T015","refs":["US-001","US-002","FR-001","FR-007","NFR-001","NFR-002","NFR-003","AC-010","AC-011","AC-012"],"files":["web/src/lib/icons.ts","web/src/modules/inventory/categoryIcon.tsx","web/src/modules/inventory/bundles.ts","web/src/modules/inventory/InventoryPage.tsx","web/src/modules/inventory/BundleBento.tsx","web/src/modules/inventory/BundlePage.tsx","web/src/modules/inventory/ToolPage.tsx","web/src/modules/inventory/SelectionBar.tsx","web/src/modules/inventory/StatusLegend.tsx","web/src/modules/inventory/InventoryIntro.tsx","web/src/modules/inventory/RowActions.tsx","web/src/features/dashboard/homeSections.ts","web/src/features/dashboard/HomeSections.tsx","web/src/features/dashboard/SectionCards.tsx","web/src/features/dashboard/LiveGauges.tsx","web/src/features/dashboard/NextStepBanner.tsx","web/src/features/dashboard/ModuleBento.tsx","INTERFACE.md"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx","exit":0}]} -->
+
+- [x] T016 [CODE] [US-003] Expandir shared/tui/icons.ts e aplicar ícones semânticos na TUI no Inventário, kits, ficha do item e Home (shared/tui/screens.ts, shared/tui/bundles.ts, shared/tui/home.ts) — Refs: US-001, US-003, FR-004, FR-008, NFR-001, NFR-003, AC-010, AC-011, AC-012 — Depends: T012, T013, T014
+  - [x] **PREP**: Confirmar RED em T012–T014 e checar glifos Nerd Font / Plain / ASCII.
+  - [x] **EXECUTE**: Adicionar conceitos faltantes em `shared/tui/icons.ts` e aplicar nos títulos do guia de kits (`bundles.ts`), ficha do item e legenda (`screens.ts`) e Home (`home.ts`).
+  - [x] **VERIFY**: Rodar `bun test shared/tests/tui-semantic-icons.test.ts shared/tests/tui-icons.test.ts shared/tests/tui-matrix.test.ts shared/tests/tui-bundles.test.ts` (100% pass).
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nos quadros TUI em 80×24, 100×30 e 130×40 com Nerd Font e `SETUPVIBE_ICONS=0`.
+  - [x] **EVIDENCE**: 9 novos conceitos em `shared/tui/icons.ts` com paridade Nerd/Plain/ASCII e aplicados em `bundles.ts`, `screens.ts` e `home.ts`.
+  - [x] **IMPROVE**: Garantir que nenhuma dimensão de terminal quebre ou trunque rótulos essenciais.
+  <!-- specsfy:evidence {"task":"T016","refs":["US-001","US-003","FR-004","FR-008","NFR-001","NFR-003","AC-010","AC-011","AC-012"],"files":["shared/tui/icons.ts","shared/tui/bundles.ts","shared/tui/screens.ts","shared/tui/home.ts"],"commands":[{"run":"bun test shared/tests/tui-semantic-icons.test.ts shared/tests/tui-icons.test.ts shared/tests/tui-matrix.test.ts shared/tests/tui-bundles.test.ts","exit":0}]} -->
+
+- [x] T017 [TEST] Executar validação completa da segunda passada (capturas depois, docs:coverage, screenshots, validate e fechamento Specsfy) sobre web/tests/semantic-icons.test.tsx e shared/tests/tui-semantic-icons.test.ts — Refs: US-001, US-002, US-003, FR-001, FR-004, FR-007, FR-008, NFR-001, NFR-002, NFR-003, AC-010, AC-011, AC-012 — Depends: T015, T016
+  - [x] **PREP**: Confirmar que nenhum arquivo proibido foi tocado e restaurar `shared/service/web/assets.gen.ts`.
+  - [x] **EXECUTE**: Rodar `bun run docs:coverage` (100%), `bun run screenshots` (390 capturas), `bun run validate` (1688 pass, 0 fail) e todos os gates Specsfy.
+  - [x] **VERIFY**: Confirmar exit 0 em todas as validações e 0 overflow nas capturas 390/1366 px.
+  - [x] **VISUAL**: Comparar capturas antes e depois em `/tmp/claude-1001/s/553913721093/scratchpad/pendencias/` confirmando bordas, espaçamentos, margens, padding e tipografia.
+  - [x] **EVIDENCE**: `bun run validate` (1688 pass, 0 fail), `docs:coverage` 100%, `screenshots` 390/390, relatório em `/tmp/claude-1001/s/553913721093/scratchpad/briefs/46-relatorio.md`.
+  - [x] **IMPROVE**: Fechar spec 0071 em `completed` pelo CLI do Specsfy.
+  <!-- specsfy:evidence {"task":"T017","refs":["US-001","US-002","US-003","FR-001","FR-004","FR-007","FR-008","NFR-001","NFR-002","NFR-003","AC-010","AC-011","AC-012"],"files":["web/tests/semantic-icons.test.tsx","shared/tests/tui-semantic-icons.test.ts"],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"bun run screenshots","exit":0},{"run":"bun run validate","exit":0}]} -->
+
+#### Fase 7 — Acréscimos nas abas: destaque com primária/secundária, largura total e inativas sem fundo
+
+- [x] T018 [TEST] [TDD] [US-002] Derivar de AC-013 os testes TDD de destaque da aba ativa e tokens secundários nos 21 temas em web/tests/semantic-icons.test.tsx e web/tests/color-themes.test.tsx — Refs: US-002, US-003, FR-005, FR-009, NFR-002, NFR-003, AC-013 — Depends: T017
+  - [x] **PREP**: Ler AC-013 na seção 6 e conferir `tabs.tsx`, `misc.tsx` e `app.css`.
+  - [x] **EXECUTE**: Adicionar caso TDD com marcador `SPECSFY:` em `web/tests/semantic-icons.test.tsx` e checagem AA de `--color-secondary`/`--color-secondary-ink` em `web/tests/color-themes.test.tsx`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx` e observar RED válido (exit 1).
+  - [x] **VISUAL**: Não aplicável — tarefa materializa apenas testes automatizados.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na seção 11.
+  - [x] **IMPROVE**: Garantir cobertura de todos os 42 conjuntos (21 temas × claro/escuro).
+  <!-- specsfy:evidence {"task":"T018","refs":["US-002","US-003","FR-005","FR-009","NFR-002","NFR-003","AC-013"],"files":["web/tests/semantic-icons.test.tsx","web/tests/color-themes.test.tsx"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx","exit":1}]} -->
+
+- [x] T019 [TEST] [TDD] [US-002] Derivar de AC-014 o teste TDD de abas em largura total e Segmented compacto em web/tests/semantic-icons.test.tsx — Refs: US-002, FR-005, FR-009, NFR-002, NFR-003, AC-014 — Depends: T017
+  - [x] **PREP**: Ler AC-014 na seção 6.
+  - [x] **EXECUTE**: Adicionar caso TDD com marcador `SPECSFY:` em `web/tests/semantic-icons.test.tsx`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx` e observar RED válido (exit 1).
+  - [x] **VISUAL**: Não aplicável — tarefa materializa apenas testes automatizados.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na seção 11.
+  - [x] **IMPROVE**: Verificar divisão igual (`flex-1 justify-center`) e rolagem horizontal em 390 px.
+  <!-- specsfy:evidence {"task":"T019","refs":["US-002","FR-005","FR-009","NFR-002","NFR-003","AC-014"],"files":["web/tests/semantic-icons.test.tsx"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx","exit":1}]} -->
+
+- [x] T020 [TEST] [TDD] [US-003] Derivar de AC-015 o teste TDD de trilho e abas inativas sem fundo em web/tests/semantic-icons.test.tsx e shared/tests/tui-semantic-icons.test.ts — Refs: US-002, US-003, FR-005, FR-009, NFR-002, NFR-003, AC-015 — Depends: T017
+  - [x] **PREP**: Ler AC-015 na seção 6.
+  - [x] **EXECUTE**: Adicionar caso TDD com marcador `SPECSFY:` em `web/tests/semantic-icons.test.tsx` e `shared/tests/tui-semantic-icons.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts` e observar RED válido (exit 1).
+  - [x] **VISUAL**: Não aplicável — tarefa materializa apenas testes automatizados.
+  - [x] **EVIDENCE**: Registrar comando e causa do RED na seção 11.
+  - [x] **IMPROVE**: Confirmar ausência de `bg-well`/`border-rule` no trilho e destaque em `bg(theme.accent)` na TUI.
+  <!-- specsfy:evidence {"task":"T020","refs":["US-002","US-003","FR-005","FR-009","NFR-002","NFR-003","AC-015"],"files":["web/tests/semantic-icons.test.tsx","shared/tests/tui-semantic-icons.test.ts"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx shared/tests/tui-semantic-icons.test.ts","exit":1}]} -->
+
+- [x] T021 [CODE] [US-002] Implementar tokens secundários nos 21 temas e atualizar Tabs, Segmented e abas da TUI em web/src/styles/app.css, web/src/components/ui/tabs.tsx, web/src/components/ui/misc.tsx, shared/tui/docker.ts, shared/tui/tailscale.ts e shared/tui/machine.ts — Refs: US-002, US-003, FR-005, FR-009, NFR-002, NFR-003, AC-013, AC-014, AC-015 — Depends: T018, T019, T020
+  - [x] **PREP**: Confirmar RED em T018–T020.
+  - [x] **EXECUTE**: Adicionar `--color-secondary` e `--color-secondary-ink` nos 42 conjuntos de `app.css`, atualizar `tabs.tsx` (largura total, divisão igual, sem fundo nas inativas/trilho, ativa em `bg-accent-fill`/`text-accent-ink`, contador em `bg-secondary`/`text-secondary-ink`), atualizar `Segmented` em `misc.tsx` (sem fundo no trilho/inativas, ativa em `bg-accent-fill`/`text-accent-ink`) e atualizar chips ativos na TUI (`docker.ts`, `tailscale.ts`, `machine.ts`).
+  - [x] **VERIFY**: Rodar `bun test web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx shared/tests/tui-semantic-icons.test.ts shared/tests/tui-matrix.test.ts` (111 pass, 0 fail).
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia do sistema nas capturas de Doctor, Usuários, QEMU e Inventário em 390 e 1366 px (escuro e claro) em `/tmp/claude-1001/s/553913721093/scratchpad/pendencias/depois/` (20 capturas, 0 overflow).
+  - [x] **EVIDENCE**: Todos os 6 arquivos alterados e 42/42 pares AA validados.
+  - [x] **IMPROVE**: Garantir movimento suave apenas em `transform`/`opacity` e versão parada em `prefers-reduced-motion`.
+  <!-- specsfy:evidence {"task":"T021","refs":["US-002","US-003","FR-005","FR-009","NFR-002","NFR-003","AC-013","AC-014","AC-015"],"files":["web/src/styles/app.css","web/src/components/ui/tabs.tsx","web/src/components/ui/misc.tsx","shared/tui/docker.ts","shared/tui/tailscale.ts","shared/tui/machine.ts"],"commands":[{"run":"bun test web/tests/semantic-icons.test.tsx web/tests/color-themes.test.tsx shared/tests/tui-semantic-icons.test.ts shared/tests/tui-matrix.test.ts","exit":0}]} -->
+
+- [x] T022 [TEST] Executar validação final completa (docs:coverage, screenshots, validate e gates Specsfy) sobre web/tests/semantic-icons.test.tsx e shared/tests/tui-semantic-icons.test.ts — Refs: US-001, US-002, US-003, FR-001, FR-004, FR-005, FR-007, FR-008, FR-009, NFR-001, NFR-002, NFR-003, AC-013, AC-014, AC-015 — Depends: T021
+  - [x] **PREP**: Restaurar `shared/service/web/assets.gen.ts`.
+  - [x] **EXECUTE**: Rodar `bun run docs:coverage` (100%), `bun run screenshots` (390 capturas), `bun run validate` (1692 pass, 0 fail) e todos os gates Specsfy.
+  - [x] **VERIFY**: Confirmar exit 0 em todas as validações.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas finais claro/escuro em 390 e 1366 px sem overflow.
+  - [x] **EVIDENCE**: Relatório 46 atualizado e spec 0071 fechada em `completed`.
+  - [x] **IMPROVE**: Avisar o orquestrador via `hc send`.
+  <!-- specsfy:evidence {"task":"T022","refs":["US-001","US-002","US-003","FR-001","FR-004","FR-005","FR-007","FR-008","FR-009","NFR-001","NFR-002","NFR-003","AC-013","AC-014","AC-015"],"files":["web/tests/semantic-icons.test.tsx","shared/tests/tui-semantic-icons.test.ts"],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"bun run screenshots","exit":0},{"run":"bun run validate","exit":0}]} -->
+
 ### 15. Ordem de execução
 
 - Caminho crítico: T001/T002 → T003 → T004 → T005 → T007 (e T003 → T006 → T007).
@@ -723,6 +941,8 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
 - **DEC-002**: Manter Inventário e Painel para a segunda passada — evita conflito com agentes ativos nessas áreas enquanto já prepara os componentes compartilhados (`PageHeader`, `SummaryStrip`, `DetailPanel`, `MeterRow`, `ErrorNote`) para uso imediato por eles depois.
 - **DEC-003**: Não adicionar chaves novas em `web-messages.ts` ou `shared/tui/i18n.ts` — reutilizar textos já existentes e registrar no relatório se alguma chave extra for útil na segunda passada.
 - **DEC-004**: Adotar abas em formato pill (`rounded-full`) com indicador deslizante via `transform`/`opacity` e transição curta em `TabPanel`, além de divisor fino (`border-rule`) em `PageHeader` entre o bloco do título e as abas/conteúdo (com equivalente na TUI) — atende diretamente aos dois acréscimos do Luiz de 2026-12-09 preservando contraste AA nos 21 temas e `prefers-reduced-motion`.
+- **DEC-005**: Incorporar a segunda passada (Brief 46) diretamente na `SPEC-0071` via `specsfy-update-spec`, estendendo o mesmo mapa central (`web/src/lib/icons.ts` e `shared/tui/icons.ts`) ao Inventário e ao Painel na web e na TUI, preservando todos os IDs e evidências da primeira passada.
+- **DEC-006**: Incorporar os três acréscimos do Luiz nas abas (`FR-009`, `AC-013`–`AC-015`): pill ativa em `bg-accent-fill`/`text-accent-ink`, contador ativo em `--color-secondary`/`--color-secondary-ink` (calibrado para AA nos 42 conjuntos), abas de página em largura total com divisão igual e rolagem horizontal em 390 px, e trilho/abas inativas sem fundo em `Tabs`, `Segmented` e chips da TUI.
 
 ### 18. Definition of Done
 

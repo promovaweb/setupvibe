@@ -16,6 +16,8 @@
  * (and 2 columns at `lg`) without mixing sections.
  */
 
+import type { ConceptId } from "../../lib/icons.ts";
+
 export type HomeSectionId = "machine" | "tools" | "health" | "virtual" | "network" | "service";
 
 export type HomeCardSize = "1" | "2" | "3";
@@ -53,17 +55,19 @@ export function balanceRow(natural: readonly (1 | 2)[], preferIndex = 0): HomeCa
 export interface HomeSectionDef {
   id: HomeSectionId;
   titleKey: string;
+  /** Semantic concept icon id from `web/src/lib/icons.ts` (spec 0071). */
+  icon: ConceptId;
   /** Module ids that belong to this section. Empty means always shown. */
   modules: readonly string[];
 }
 
 export const HOME_SECTIONS: readonly HomeSectionDef[] = [
-  { id: "machine", titleKey: "dash.sec.machine", modules: [] },
-  { id: "tools", titleKey: "dash.sec.tools", modules: ["inventory"] },
-  { id: "health", titleKey: "dash.sec.health", modules: ["doctor", "logs"] },
-  { id: "virtual", titleKey: "dash.sec.virtual", modules: ["docker", "qemu", "wsl"] },
-  { id: "network", titleKey: "dash.sec.network", modules: ["tailscale", "user"] },
-  { id: "service", titleKey: "dash.sec.service", modules: ["settings", "service", "about"] },
+  { id: "machine", titleKey: "dash.sec.machine", icon: "machine", modules: [] },
+  { id: "tools", titleKey: "dash.sec.tools", icon: "inventory", modules: ["inventory"] },
+  { id: "health", titleKey: "dash.sec.health", icon: "doctor", modules: ["doctor", "logs"] },
+  { id: "virtual", titleKey: "dash.sec.virtual", icon: "docker", modules: ["docker", "qemu", "wsl"] },
+  { id: "network", titleKey: "dash.sec.network", icon: "tailscale", modules: ["tailscale", "user"] },
+  { id: "service", titleKey: "dash.sec.service", icon: "service", modules: ["settings", "service", "about"] },
 ];
 
 /** Filters sections to those relevant for the active edition's modules. */

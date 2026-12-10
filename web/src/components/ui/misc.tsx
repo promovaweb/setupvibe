@@ -120,22 +120,23 @@ export function Segmented<T extends string>({ label, value, options, onChange, i
   const name = useId();
   return (
     <fieldset role="radiogroup" aria-label={label} className="flex min-w-0 items-center gap-2">
-      <div className="flex max-w-full gap-0.5 overflow-x-auto rounded-full border border-rule-strong bg-well p-1">
+      <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full">
         {options.map((option) => {
           const Icon = option.icon;
+          const active = option.value === value;
           return (
             <label
               key={option.value}
               title={iconOnly ? option.label : undefined}
               className={cn(
-                "relative isolate flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:text-ink active:bg-paper-3 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                "relative isolate flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:text-ink has-checked:font-semibold has-checked:text-accent-ink has-checked:hover:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-focus",
                 iconOnly ? "w-9 justify-center pointer-coarse:w-11" : "px-3.5",
               )}
             >
-              <input type="radio" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} className="sr-only" />
-              {/* The fill of the chosen option, which settles into place when the choice changes. */}
-              {option.value === value ? <span data-seg-thumb="" aria-hidden="true" className="seg-in absolute inset-0 -z-10 rounded-full border border-rule bg-raised" /> : null}
-              {Icon ? <Icon size={16} aria-hidden="true" /> : null}
+              <input type="radio" name={name} value={option.value} checked={active} onChange={() => onChange(option.value)} className="sr-only" />
+              {/* Only the chosen option carries the accent background (spec 0071). */}
+              {active ? <span data-seg-thumb="" aria-hidden="true" className="seg-in absolute inset-0 -z-10 rounded-full bg-accent-fill" /> : null}
+              {Icon ? <Icon size={16} aria-hidden="true" className={active ? "text-accent-ink" : "text-muted"} /> : null}
               {iconOnly ? <span className="sr-only">{option.label}</span> : option.label}
             </label>
           );

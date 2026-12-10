@@ -68,6 +68,9 @@
   --color-accent-fill: #C5F23A;
   --color-accent-ink: #0B1424;
   --color-accent-soft: #253327;
+  /* Secondary pill surface & ink derived per palette for high-contrast active tab counts (spec 0071). */
+  --color-secondary: var(--color-accent-ink);
+  --color-secondary-ink: var(--color-accent-fill);
   /* The focus ring follows the accent. */
   --color-focus: var(--color-accent);
   /* States: distinct from the lime accent (ok is teal-green #3DD6A3). */

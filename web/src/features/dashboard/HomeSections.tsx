@@ -14,6 +14,7 @@ import { enter } from "../../components/shell/PageHeader.tsx";
 import { Skeleton } from "../../components/ui/misc.tsx";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import type {
   DisksData,
   DockerContainer,
@@ -151,9 +152,13 @@ export function HomeSections({ overview, items, system, dockerEnabled }: HomeSec
     <div role="region" aria-label={t("dash.modules")} aria-busy={overview.loading && !data} className="flex flex-col gap-6">
       {sections.map((section) => {
         const headingId = `${baseId}-${section.id}`;
+        const SectionIcon = conceptIcon(section.icon);
         return (
           <section key={section.id} data-home-section={section.id} aria-labelledby={headingId} className="flex flex-col gap-3">
-            <h2 id={headingId} className="font-display text-lg leading-tight font-bold text-ink">
+            <h2 id={headingId} className="flex items-center gap-2 font-display text-lg leading-tight font-bold text-ink">
+              <span data-section-icon="" aria-hidden="true" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-rule bg-well text-ink-2">
+                <SectionIcon size={15} />
+              </span>
               {t(section.titleKey)}
             </h2>
             <div data-layout="fluid" className="grid grid-cols-1 gap-gutter lg:grid-cols-2 2xl:grid-cols-3">
