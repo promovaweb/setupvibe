@@ -4,6 +4,14 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.89] - 2026-12-10
+
+O canal estável passa a apontar para a versão mais recente da v2.
+
+### Alterado
+
+- **Canal estável na dev.88:** o canal `stable` de `version.json` passa de `2.0.0-dev.34` para `2.0.0-dev.88`, e o `beta` segue na `2.0.0-dev.89`. O `setupvibe update` sem `--channel` deixa de oferecer a `dev.34` e passa a oferecer a `dev.88`.
+
 ## [v2.0.0-dev.88] - 2026-12-10
 
 ### Adicionado
