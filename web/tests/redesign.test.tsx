@@ -232,13 +232,16 @@ test("AC-010: the dashboard draws meters and a live line from the readings it re
 });
 
 // SPECSFY: SPEC-0044 AC-011 US-002 FR-004 FR-006
-test("AC-011: the history has an area, a grid and an axis, and an empty state that explains", async () => {
+test("AC-011: the history chart in Machine has an area, a grid and an axis, and an empty state that explains", async () => {
   const start = Date.parse("2026-12-06T06:00:00.000Z");
   const history = Array.from({ length: 24 }, (_, i) => ({ at: new Date(start + i * 900_000).toISOString(), avg: 20 + i, min: 10 + i, max: 30 + i }));
-  // The chart is the History tab of the Painel since spec 0046.
-  const ui = mount("/?tab=history", world({ history, stats: stats() }));
-  const region = await ui.findByRole("region", { name: "Histórico" });
-  const chart = await within(region).findByRole("img");
+  // The history chart lives in Machine (/machine/cpu) since spec 0057 DEC-006 removed the Painel tabs.
+  const ui = mount("/machine/cpu", world({ machine: machine(), history, stats: stats() }));
+  const chart = await waitFor(() => {
+    const el = document.querySelector("[data-chart-forecast]") as HTMLElement | null;
+    expect(el).not.toBeNull();
+    return el!;
+  });
   expect(chart.querySelectorAll("path[data-series]").length).toBe(1);
   expect(chart.querySelectorAll("path[data-area]").length).toBe(1);
   const lines = chart.querySelectorAll("[data-grid-line]").length;
@@ -247,13 +250,15 @@ test("AC-011: the history has an area, a grid and an axis, and an empty state th
   expect(chart.querySelectorAll("[data-axis-value]").length).toBeGreaterThanOrEqual(2);
   reset();
 
-  const empty = mount("/?tab=history", world({ history: [], stats: stats() }));
-  const again = await empty.findByRole("region", { name: "Histórico" });
-  await waitFor(() => expect(again.querySelector("[data-empty]")).not.toBeNull());
-  const note = again.querySelector("[data-empty]") as HTMLElement;
+  mount("/machine/cpu", world({ machine: machine(), history: [], stats: stats() }));
+  const note = await waitFor(() => {
+    const el = document.querySelector("[data-empty]") as HTMLElement | null;
+    expect(el).not.toBeNull();
+    return el!;
+  });
   expect(note.querySelector("[data-empty-icon] svg")).not.toBeNull();
   expect(note.querySelector("[data-empty-title]")?.textContent?.length).toBeGreaterThan(0);
-  expect(note.querySelector("[data-empty-reason]")?.textContent).toMatch(/1 minuto/);
+  expect(note.querySelector("[data-empty-reason]")?.textContent?.length).toBeGreaterThan(0);
 });
 
 // SPECSFY: SPEC-0044 AC-012 US-002 FR-004

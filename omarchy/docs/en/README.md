@@ -7,10 +7,13 @@ and reports it on stderr. Edition commands exit with code 15
 `setupvibe edition set <edition>` to save a choice. In the TUI, press `E` to
 open the edition menu.
 
-Omarchy adds packages through `omarchy pkg add` and uses the Bash block for
-SetupVibe aliases and completion. It keeps the shell, prompt, Tmux, Docker
-and existing mise configuration managed by Omarchy. Tools supplied by
-Omarchy appear as preinstalled in `{{bin}} list`.
+The edition recognizes Omarchy when `/usr/share/omarchy` exists and
+`/etc/os-release` declares `ID=omarchy`, `ID=arch` or `ID_LIKE` containing
+`arch` (plain Arch without `/usr/share/omarchy` is unsupported). It adds
+packages through `omarchy pkg add` and uses the Bash block for SetupVibe
+aliases and completion. It keeps the shell, prompt, Tmux, Docker and existing
+mise configuration managed by Omarchy. Tools supplied by Omarchy appear as
+preinstalled in `{{bin}} list`.
 
 PHP is pinned to 8.6.0 and installed by mise into a separate SetupVibe
 directory. Run it explicitly to leave existing PHP installations in place.

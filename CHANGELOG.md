@@ -4,6 +4,25 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.84] - 2026-12-09
+
+### Alterado
+
+O Painel passa a mostrar só a Visão geral, sem abas, e o histórico com projeção segue na Máquina (spec 0057).
+
+- **Painel sem abas (spec 0057):** `DashboardPage` (`web/src/features/dashboard/DashboardPage.tsx`) renderiza `PageHeader` e `HomeSections` direto, com as seis seções da Visão geral, e deixa de usar `Tabs`, `TabPanel`, `useTabsId`, `useUrlState` e `useId`. As chaves de i18n exclusivas das abas e do gráfico saíram de `pt-BR` e `en`, e `dash.sub` deixou de citar o histórico no subtítulo.
+- **Endereço antigo:** `/?tab=history` abre o mesmo Painel, sem abas e com as seis seções, sem erro.
+- **Histórico na Máquina:** `HistoryChart` (`web/src/features/dashboard/HistoryChart.tsx`) saiu por não ter outros consumidores, e o histórico completo com projeção de 48 h continua em `ForecastChart` (`web/src/modules/machine/ForecastChart.tsx`), em `/machine`.
+- **Testes e documentação:** `home-sections`, `dashboard`, `views`, `redesign`, `refine` e o teste de ponta a ponta do Painel passam a cobrir o contrato sem abas. `bun test web/tests/` fechou sem falha, a regressão nos sete arquivos ajustados somou 131 testes passando e `bunx tsc --noEmit` ficou com 0 erros. `INTERFACE.md`, o viewspec do Painel e `docs/user/12-servico-web-api-e-mcp.md` descrevem a visão única, e a Home da TUI segue como visão única, sem alteração.
+
+### Corrigido
+
+Omarchy 4.6+ com `ID=omarchy` no `/etc/os-release` é detectado, e o Arch puro segue sem suporte ([#77](https://github.com/promovaweb/setupvibe/issues/77), spec 0070).
+
+- **Leitura do `/etc/os-release` ([#77](https://github.com/promovaweb/setupvibe/issues/77), spec 0070):** `isArchOsRelease` (`shared/system/detect.ts`) responde `true` para `ID=omarchy`, para `ID=arch` e para `ID_LIKE` com o token `arch`, comparado por token e sem confundir `march`. `linuxSystemFromOsRelease` reconhece `omarchy` com `/usr/share/omarchy` presente, e a detecção cobre o Omarchy 4.6.1 da issue (`ID=omarchy`, `ID_LIKE=arch`), o Omarchy anterior (`ID=arch`) e derivados com `ID_LIKE` contendo `arch`.
+- **Arch puro:** sem `/usr/share/omarchy`, `linuxUnsupportedReason` devolve `Arch Linux without Omarchy is not supported.` para `ID=arch`, `ID=omarchy` e `ID_LIKE` com `arch`, e `editionRefusal("omarchy", ...)` passa a exigir `/usr/share/omarchy`. Ubuntu e Debian continuam isolados mesmo com a pasta `/usr/share/omarchy` no disco.
+- **Validação:** 3 testes TDD com os `/etc/os-release` reais, observados em falha antes da implementação; `bun test shared/tests/system.test.ts` fechou com 16 testes passando e as suítes de sistema, edição, remoto e documentação somaram 95. Os manuais da edição Omarchy e a documentação de detecção de sistema, em português e inglês, descrevem a regra.
+
 ## [v2.0.0-dev.83] - 2026-12-09
 
 ### Corrigido

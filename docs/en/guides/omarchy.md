@@ -9,8 +9,10 @@ output and the exit codes.
 
 ## Requirements
 
-- Omarchy on Arch Linux x64. The edition recognizes Omarchy by the
-  `/usr/share/omarchy` directory.
+- Omarchy on Arch Linux x64. The edition recognizes Omarchy when the
+  `/usr/share/omarchy` directory exists and `/etc/os-release` declares
+  `ID=omarchy`, `ID=arch` or `ID_LIKE` containing `arch`. Plain Arch without
+  `/usr/share/omarchy` is unsupported.
 - A regular account. The edition refuses root.
 - For VMs: KVM available and accessible to your account.
 

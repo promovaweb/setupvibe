@@ -19,7 +19,7 @@ function fullOverview() {
       { module: "logs", number: 4, title_key: "tab.logs", state: "error" as const, summary: [{ label: "logs.runs", value: "20" }, { label: "status.failed", value: "1", tone: "error" as const }] },
       { module: "tailscale", number: 5, title_key: "tab.tailscale", state: "ok" as const, summary: [] },
       { module: "machine", number: 6, title_key: "tab.machine", state: "ok" as const, summary: [{ label: "mc.host", value: "agenciasyncadev" }, { label: "about.system", value: "linux x64" }, { label: "mc.uptime", value: "2 d 8 h" }] },
-      { module: "about", number: 7, title_key: "tab.about", state: "ok" as const, summary: [{ label: "ts.version", value: "2.0.0-dev.83" }, { label: "user.edition", value: "linux" }] },
+      { module: "about", number: 7, title_key: "tab.about", state: "ok" as const, summary: [{ label: "ts.version", value: "2.0.0-dev.84" }, { label: "user.edition", value: "linux" }] },
       { module: "docker", number: 8, title_key: "nav.docker", state: "ok" as const, summary: [] },
       { module: "service", number: 9, title_key: "nav.settings", state: "ok" as const, summary: [] },
     ],
@@ -42,11 +42,11 @@ function richWorld(overrides: Parameters<typeof world>[0] = {}) {
     apiKey: { exists: true, prefix: "svk_3f9a1c7e", createdAt: "2026-12-01T10:00:00.000Z" },
     connection: { secure: true, reason: "tailnet" },
     system: {
-      version: "2.0.0-dev.83",
+      version: "2.0.0-dev.84",
       os: "Ubuntu",
       os_version: "24.04",
       arch: "x64",
-      update: { current: "2.0.0-dev.83", latest: "2.0.0-dev.83", updateAvailable: true, source: "cache" },
+      update: { current: "2.0.0-dev.84", latest: "2.0.0-dev.84", updateAvailable: true, source: "cache" },
     },
     ...overrides,
   });
@@ -234,8 +234,8 @@ test("AC-005: Service and About cards show real config and version, and empty or
 
   const aboutCard = await waitFor(() => {
     const el = document.querySelector('[data-home-card="about"]') as HTMLElement | null;
-    expect(el?.textContent).toContain("2.0.0-dev.83");
-    expect(el?.textContent).toContain("2.0.0-dev.83");
+    expect(el?.textContent).toContain("2.0.0-dev.84");
+    expect(el?.textContent).toContain("2.0.0-dev.84");
     return el!;
   });
   expect(aboutCard.getAttribute("href") ?? aboutCard.querySelector("a")?.getAttribute("href")).toBe("/about");
@@ -257,11 +257,15 @@ test("AC-005: Service and About cards show real config and version, and empty or
   expect(doctorCard.textContent).toContain("Tentar de novo");
 });
 
-// SPECSFY: SPEC-0057 AC-006 US-001 US-002 FR-004 NFR-001 NFR-002
-test("AC-006: History tab and live WebSocket stats/overview updates continue working in place", async () => {
+// SPECSFY: SPEC-0057 AC-006 US-001 US-002 FR-001 FR-004 FR-005 NFR-001 NFR-002
+test("AC-006: Painel renders single-view sections without tabs, accepts /?tab=history cleanly, and updates live via WebSocket", async () => {
   const w = richWorld({ overview: overviewWithFailures(2) });
   const ui = mount("/", w);
   const now = await ui.findByRole("region", { name: "Agora" });
+  expect(document.querySelectorAll("[data-page-tabs]").length).toBe(0);
+  expect(ui.queryAllByRole("tablist").length).toBe(0);
+  expect(ui.queryAllByRole("tab").length).toBe(0);
+
   await waitFor(() => expect(FakeSocket.instances.length).toBe(1));
   const socket = FakeSocket.last();
   const root = document.getElementById("root")?.firstChild ?? document.body.firstChild;
@@ -272,7 +276,12 @@ test("AC-006: History tab and live WebSocket stats/overview updates continue wor
   await ui.findByRole("link", { name: /Nada pendente/ });
   expect(document.getElementById("root")?.firstChild ?? document.body.firstChild).toBe(root);
 
-  fireEvent.click(ui.getByRole("tab", { name: "Histórico" }));
-  await ui.findByRole("region", { name: "Histórico" });
-  expect(document.querySelector("[data-home-section]")).toBeNull();
+  // Legacy /?tab=history link opens the same single-view Painel without error and without tabs.
+  reset();
+  const legacy = mount("/?tab=history", richWorld());
+  await legacy.findByRole("heading", { level: 1, name: "Painel" });
+  await waitFor(() => expect(document.querySelectorAll("[data-home-section]").length).toBe(6));
+  expect(document.querySelectorAll("[data-page-tabs]").length).toBe(0);
+  expect(legacy.queryAllByRole("tablist").length).toBe(0);
+  expect(document.querySelectorAll("[data-chart-history]").length).toBe(0);
 });

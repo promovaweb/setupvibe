@@ -34,26 +34,11 @@ export default async function dashboard(journey: Journey): Promise<void> {
     await page.getByText("Ao vivo").first().waitFor();
   });
 
-  await journey.check("AC-011: every metric and period of the history is accepted by the service", async () => {
-    // The chart is the History tab of the Painel since spec 0046.
+  await journey.check("AC-006: legacy /?tab=history opens the single-view Painel without tabs", async () => {
     await open(page, "/?tab=history");
-    const history = page.getByRole("region", { name: "Histórico" });
-    const asked: Array<{ metric: string; step: string; status: number }> = [];
-    page.on("response", (response) => {
-      const url = new URL(response.url());
-      if (url.pathname.endsWith("/stats/history")) asked.push({ metric: url.searchParams.get("metric") ?? "", step: url.searchParams.get("step") ?? "", status: response.status() });
-    });
-    // A metric already on screen asks nothing again, so the answers are collected instead of awaited one by one.
-    for (const metric of ["Memória", "Disco", "Rede", "CPU"]) {
-      await history.getByText(metric, { exact: true }).click();
-      await page.waitForTimeout(700);
-    }
-    await history.getByText("7 dias", { exact: true }).click();
-    await page.waitForTimeout(700);
-    expect(asked.every((answer) => answer.status === 200), `refused: ${JSON.stringify(asked.filter((answer) => answer.status !== 200))}`);
-    const metrics = new Set(asked.map((answer) => answer.metric.split(":")[0]));
-    for (const name of ["mem_used", "disk_used", "net_rx"]) expect(metrics.has(name), `the history never asked for ${name}: ${[...metrics].join(", ")}`);
-    expect(asked.some((answer) => answer.step === "3600"), "the 7 day period never asked with the hourly step");
+    await page.getByRole("region", { name: "Agora" }).waitFor();
+    expect((await page.locator("[data-page-tabs]").count()) === 0, "Painel should not render page tabs");
+    expect((await page.locator("[data-home-section]").count()) >= 4, "Painel should render home sections directly");
   });
 
   await journey.check("AC-012: one card per module, each a link to its screen", async () => {

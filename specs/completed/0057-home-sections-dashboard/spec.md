@@ -47,6 +47,7 @@ Quem administra a máquina abre o Painel e vê a operação organizada em seçõ
 - **R-001**: Levantamento das rotas existentes em `shared/service/api/routes.ts` e `web/src/lib/api.ts` → Confirmadas todas as rotas necessárias sem criar endpoint novo: `GET /stats/live`, `GET /stats/history`, `GET /disks`, `GET /overview`, `GET /inventory`, `GET /doctor`, `GET /logs`, `GET /docker/containers`, `GET /qemu`, `GET /tailscale`, `GET /users`, `GET /settings`, `GET /system` e WebSocket `/api/v1/live`.
 - **R-002**: Inspeção visual da Home atual em 1366×768 via `web/dev/preview.ts` → Confirmado que as células 1×1 (`Tailscale`, `Máquina`, `Sobre`, `Docker`, `Logs`, `Serviço`) espremem valores e frases longas.
 - **R-003**: Análise de paridade com a Home da TUI (`shared/tui/home.ts`) → A TUI usa grade fixa de 2 linhas desenhada para caber sem rolagem em 80×24; os dados dos novos cards já existem nas telas dos respectivos módulos da TUI, e a adoção de seções roláveis ou em abas na Home da TUI fica planejada em tarefa dedicada para não quebrar a matriz 80×24 da TUI.
+- **R-004**: Conferência de paridade TUI e uso de `HistoryChart.tsx` para `DEC-006` → `shared/tui/home.ts` já não possui abas nem aba Histórico (apenas grade bento de visão única), logo não há mudança necessária na TUI; na web, `HistoryChart.tsx` e as chaves `dash.t.overview`, `dash.history` e auxiliares do gráfico do Painel só eram usados pela aba removida, enquanto o histórico completo com projeção continua em `/machine` (`ForecastChart.tsx`).
 
 #### Fontes e contexto consultados
 
@@ -78,14 +79,15 @@ Quem administra a máquina abre o Painel e vê a operação organizada em seçõ
 
 #### Incluído
 
-- Nova arquitetura em seções da aba `Visão geral` do Painel (`/`).
+- Nova arquitetura em seções do Painel (`/`) em visão única, sem `Tabs`/`TabPanel` e sem aba `Histórico` (`DEC-006`).
 - Grade fluida de no máximo 3 colunas (`grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3`, `gap-gutter`) com cards de `1`, `2` ou `3` colunas conforme a densidade do conteúdo, fechando cada linha em 3 colunas sempre que houver cards para isso e mantendo apenas `LiveGauges` e `NextStepBanner` em 3 colunas.
 - Interior dos cards compacto: altura pelo conteúdo, rótulo e valor próximos em listas (sem empurrar para pontas opostas) e sem áreas em branco ociosas.
 - Novos cards operacionais sobre rotas existentes da API: uso de disco por ponto de montagem, atualizações pendentes por item, últimas execuções, contêineres por estado, pares do Tailscale online, achados do Doctor, checklist de usuários, estado do serviço e segurança, identidade da máquina e versão/atualização do SetupVibe.
 - Estados carregando, vazio, erro e cheio em todos os cards.
-- Preservação do `LiveGauges` (indicadores ao vivo), `NextStepBanner` (próximo passo), aba `Histórico` (`/?tab=history`) e atualização em tempo real pelos tópicos `stats` e `overview`.
+- Preservação do `LiveGauges` (indicadores ao vivo), `NextStepBanner` (próximo passo) e atualização em tempo real pelos tópicos `stats` e `overview`; o link antigo `/?tab=history` abre o Painel normal sem erro, enquanto o histórico detalhado permanece no módulo Máquina (`/machine`).
+- Remoção do código sem uso (`HistoryChart.tsx` e chaves de i18n órfãs de `web/src/i18n/web-messages.ts`).
 - Textos em pt-BR e en em `web/src/i18n/web-messages.ts`.
-- Atualização de `viewspec/0004-web-dashboard/VIEWSPEC.md`.
+- Atualização de `viewspec/0004-web-dashboard/VIEWSPEC.md`, `INTERFACE.md` e manuais que citam as abas do Painel.
 
 #### Fora de escopo
 
@@ -207,30 +209,31 @@ Feature: Serviço, sistema e estados de cada card
     And cards cuja rota falha exibem mensagem de erro com ação de tentar novamente sem bloquear as demais seções
 ```
 
-#### AC-006 — Aba Histórico e atualizações em tempo real preservadas
+#### AC-006 — Painel em visão única sem abas, compatibilidade com link antigo e atualizações ao vivo
 
 **Cobre**: US-001, US-002, FR-004, NFR-001, NFR-002
 
 ```gherkin
 @US-001 @US-002 @FR-004 @NFR-001 @NFR-002 @AC-006
-Feature: Histórico e atualizações ao vivo
+Feature: Painel sem abas e atualizações ao vivo
 
-  Scenario: Aba Histórico e tópicos WebSocket stats e overview continuam operando
+  Scenario: Painel exibe diretamente as seções sem abas, aceita "/?tab=history" sem erro e atualiza via WebSocket
     Given o Painel está aberto com conexão WebSocket ativa
-    When chegam novas mensagens nos tópicos "stats" e "overview"
-    Then os indicadores ao vivo e o próximo passo atualizam no lugar sem remontar a página
-    And ao abrir "/?tab=history" o gráfico de histórico continua disponível com seletores de métrica e período na URL
+    When a pessoa acessa "/" ou o link antigo "/?tab=history" e chegam mensagens nos tópicos "stats" e "overview"
+    Then não há lista de abas ("[data-page-tabs]" ou role="tablist") no Painel e todas as seções da Visão geral aparecem diretamente sob o PageHeader
+    And os indicadores ao vivo e o próximo passo atualizam no lugar sem remontar a página
+    And "/?tab=history" abre o mesmo Painel sem erro e sem renderizar o antigo gráfico de aba Histórico
 ```
 
 ### 7. Requisitos
 
 #### Funcionais
 
-- **FR-001**: A Home (aba `Visão geral` de `/`) deve organizar os painéis em seções nomeadas com cabeçalho `h2` (`Máquina e recursos`, `Ferramentas e itens instalados`, `Saúde e manutenção`, `Contêineres e virtualização`, `Rede e acesso`, `Serviço e sistema`), omitindo seções cujos módulos não existam na edição ativa.
+- **FR-001**: O Painel (`/`) deve exibir diretamente o `PageHeader` e as seções nomeadas com cabeçalho `h2` (`Máquina e recursos`, `Ferramentas e itens instalados`, `Saúde e manutenção`, `Contêineres e virtualização`, `Rede e acesso`, `Serviço e sistema`), sem `Tabs`/`TabPanel` e sem aba `Histórico`, omitindo seções cujos módulos não existam na edição ativa.
 - **FR-002**: Cada seção deve distribuir seus cards em grade fluida de no máximo 3 colunas (`data-layout="fluid"`, `grid-cols-1 gap-gutter lg:grid-cols-2 2xl:grid-cols-3`), com larguras de `1`, `2` ou `3` colunas conforme o conteúdo: apenas `LiveGauges` e `NextStepBanner` ocupam `3`; listas e tabelas ocupam `2`; cards compactos (Máquina, Usuários, Sobre, Serviço, Disco com 1 ponto de montagem, Contêineres desligado) ocupam `1`, ajustando o par da mesma seção para fechar a linha em `3` sempre que houver cards suficientes. Dentro de cada card, altura pelo conteúdo e rótulo próximo ao valor sem espaço vazio ocioso.
 - **FR-003**: A Home deve incluir cards operacionais alimentados exclusivamente por endpoints já existentes da API: uso de disco por ponto de montagem (`/disks`), atualizações pendentes por item e distribuição (`/inventory`), achados do Doctor (`/doctor`), últimas execuções (`/logs`), contêineres por estado (`/docker/containers`), máquinas virtuais (`/qemu`), pares do Tailscale online (`/tailscale`), checklist de usuários (`/users`), estado do serviço e segurança (`/settings`) e versão/atualização (`/system`).
-- **FR-004**: Cada card deve levar a pessoa à rota do módulo correspondente, e a Home deve preservar `LiveGauges`, `NextStepBanner`, a aba `Histórico` (`/?tab=history`) e a atualização em tempo real pelos tópicos `stats` e `overview`.
-- **FR-005**: A paridade com a TUI (`shared/tui/home.ts`) deve ser mantida nos dados exibidos (já presentes na TUI e seus módulos), ficando a adoção de seções na Home da TUI registrada como tarefa separada devido ao layout fixo de 2 linhas em terminais 80×24.
+- **FR-004**: Cada card deve levar a pessoa à rota do módulo correspondente, e o Painel deve preservar `LiveGauges`, `NextStepBanner` e a atualização em tempo real pelos tópicos `stats` e `overview`, sem abas (`Tabs`/`TabPanel`) nem aba `Histórico`; o link antigo `/?tab=history` deve abrir o Painel normal sem erro, e o código/i18n exclusivo da aba removida (`HistoryChart.tsx`, `dash.t.overview`, `dash.history` e chaves órfãs) deve ser removido enquanto o histórico continua em `/machine`.
+- **FR-005**: A paridade com a TUI (`shared/tui/home.ts`) deve ser mantida nos dados exibidos (já presentes na TUI e seus módulos). Como a Home da TUI já é uma visão única sem abas e sem aba Histórico, a remoção das abas na web alinha ainda mais a estrutura e não exige mudança na TUI; a adoção de seções na Home da TUI segue registrada como tarefa separada devido ao layout fixo de 2 linhas em terminais 80×24.
 
 #### Não funcionais
 
@@ -266,7 +269,8 @@ Feature: Histórico e atualizações ao vivo
 - `web/src/features/dashboard/HomeCard.tsx`: componente base de card clicável/estruturado da Home com cabeçalho limpo (ícone, título, tecla opcional, `StateBadge`, seta discreta), corpo em largura confortável e suporte aos quatro estados (`loading`, `empty`, `error`, `full`) e `h-full`.
 - `web/src/features/dashboard/SectionCards.tsx`: cards operacionais por domínio (`DiskMountsCard`, `MachineSummaryCard`, `InventorySummaryCard`, `PendingUpdatesCard`, `DoctorFindingsCard`, `RecentRunsCard`, `DockerStateCard`, `VirtualCard`, `TailscalePeersCard`, `UsersAccessCard`, `ServiceSecurityCard`, `AboutSystemCard`).
 - `web/src/features/dashboard/HomeSections.tsx`: orquestra as leituras por rota existente (`useHomeData`) e compõe as seções na ordem operacional.
-- `web/src/features/dashboard/DashboardPage.tsx`: integra `LiveGauges`, `NextStepBanner` e `HomeSections` na aba `Visão geral`, mantendo `HistoryChart` na aba `Histórico`.
+- `web/src/features/dashboard/DashboardPage.tsx`: renderiza diretamente `PageHeader` e `HomeSections` em visão única, sem `Tabs`/`TabPanel` e sem aba `Histórico` (`DEC-006`).
+- `web/src/features/dashboard/HistoryChart.tsx`: removido em `DEC-006` por não possuir outros consumidores (o histórico com projeção continua em `web/src/modules/machine/ForecastChart.tsx`).
 - `web/src/features/dashboard/ModuleBento.tsx`: preservado para compatibilidade com testes legados (`palette.test.tsx`).
 
 #### Migrations
@@ -354,20 +358,20 @@ viewspec/0004-web-dashboard/
 
 #### Fluxo de informação e navegação
 
-- A pessoa chega em `/` após o login (ou pelo item `Painel` / tecla `Esc`). O `Breadcrumb` na `TopBar` exibe `<hostname> / Painel`. Cada card da Home leva diretamente à rota do módulo (`/machine`, `/machine/storage`, `/inventory`, `/doctor`, `/logs`, `/docker`, `/qemu`, `/tailscale/peers`, `/users`, `/settings`, `/about`). A aba `Histórico` alterna via `/?tab=history`.
+- A pessoa chega em `/` após o login (ou pelo item `Painel` / tecla `Esc`). O `Breadcrumb` na `TopBar` exibe `<hostname> / Painel`. Cada card da Home leva diretamente à rota do módulo (`/machine`, `/machine/storage`, `/inventory`, `/doctor`, `/logs`, `/docker`, `/qemu`, `/tailscale/peers`, `/users`, `/settings`, `/about`). O link antigo `/?tab=history` abre o mesmo Painel sem erro, e o histórico detalhado fica em `/machine`.
 
 #### Menus e navegação principal
 
 - **Menu**: `AppSidebar` (inalterado nesta spec) — **Rótulo**: Painel — **Destino**: `/`.
-- **Abas da tela**: `Tabs` (`data-page-tabs`) — **Rótulos**: `Visão geral` (`/`) e `Histórico` (`/?tab=history`).
+- **Abas da tela**: nenhuma (`DEC-006` removeu `Tabs`/`TabPanel` do Painel).
 
 #### Formulários e ações
 
-- Não há formulários na Home. As ações são links diretos para os módulos, o banner de próximo passo, os seletores de métrica/período na aba Histórico e o botão "Tentar de novo" em cards com erro.
+- Não há formulários na Home. As ações são links diretos para os módulos, o banner de próximo passo e o botão "Tentar de novo" em cards com erro.
 
 #### Composição e disposição
 
-- Cabeçalho `PageHeader` + `Tabs` (`Visão geral` | `Histórico`).
+- Cabeçalho `PageHeader` seguido diretamente por `HomeSections` (sem `Tabs`).
 - Seções empilhadas com espaço vertical `--spacing-section` (`gap-6`), cada uma com título `h2` (`font-display text-lg font-bold text-ink`) e grade `div[data-layout="fluid"]` (`grid grid-cols-1 gap-gutter lg:grid-cols-2 2xl:grid-cols-3`).
 - **Seção 1 — Máquina e recursos**: `LiveGauges` (3), `NextStepBanner` (3), `DiskMountsCard` (1 com até 1 montagem, 2 com múltiplas) + `MachineSummaryCard` (2 quando disco=1 para fechar a linha em 3; 1 quando disco=2). Cabe inteira em 1366×768.
 - **Seção 2 — Ferramentas e itens instalados**: `InventorySummaryCard` (1 quando há pendências; 2 quando vazio) + `PendingUpdatesCard` (2 com itens; 1 quando vazio) — sempre soma 3.
@@ -435,7 +439,7 @@ viewspec/0004-web-dashboard/
 | US-001, US-002, FR-001, FR-002, FR-003, FR-004, NFR-001, AC-003 | AC-003 na seção 6 | caso 3 em web/tests/home-sections.test.tsx | RED observado em bun test web/tests/home-sections.test.tsx (5 fail) | GREEN em bun test web/tests/home-sections.test.tsx (6 pass, 0 fail) | Regressão verde: 30 pass em home-sections, dashboard, i18n, palette |
 | US-002, FR-001, FR-003, FR-004, FR-005, NFR-002, AC-004 | AC-004 na seção 6 | caso 4 em web/tests/home-sections.test.tsx | RED observado em bun test web/tests/home-sections.test.tsx (5 fail) | GREEN em bun test web/tests/home-sections.test.tsx (6 pass, 0 fail) | Regressão verde: 30 pass em home-sections, dashboard, i18n, palette |
 | US-002, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-005 | AC-005 na seção 6 | caso 5 em web/tests/home-sections.test.tsx | RED observado em bun test web/tests/home-sections.test.tsx (5 fail) | GREEN em bun test web/tests/home-sections.test.tsx (6 pass, 0 fail) | Regressão verde: 30 pass em home-sections, dashboard, i18n, palette |
-| US-001, US-002, FR-004, NFR-001, NFR-002, AC-006 | AC-006 na seção 6 | caso 6 em web/tests/home-sections.test.tsx | RED observado em bun test web/tests/home-sections.test.tsx (5 fail) | GREEN em bun test web/tests/home-sections.test.tsx (6 pass, 0 fail) | Regressão verde: 30 pass em home-sections, dashboard, i18n, palette |
+| US-001, US-002, FR-004, NFR-001, NFR-002, AC-006 | AC-006 na seção 6 | caso 6 em web/tests/home-sections.test.tsx | RED observado em bun test web/tests/home-sections.test.tsx web/tests/dashboard.test.tsx (3 fail: [data-page-tabs] presente e /?tab=history abrindo HistoryChart) | GREEN em bun test web/tests/home-sections.test.tsx web/tests/dashboard.test.tsx (9 pass, 0 fail) | Regressão verde: 348 pass, 0 fail em bun test web/tests/ e 131 pass, 0 fail após ajuste de dash.sub |
 
 ### 12. Plano de testes e rastreabilidade
 
@@ -453,21 +457,21 @@ viewspec/0004-web-dashboard/
 
 #### Gate do Ato I — Definição
 
-- **Resultado**: Passed (revalidado após `DEC-005`: pedido do Luiz em 2026-12-09, "Máximo 3 colunas, tem muito espaço vazio.")
+- **Resultado**: Passed (revalidado após `DEC-006`: pedido do Luiz em 2026-12-09 para remover as abas do Painel)
 - **Comando**: `specsfy gate spec 0057-home-sections-dashboard --allow-draft --json`
-- **Achados**: 0 erros, 0 avisos; 2 US, 5 FR, 2 NFR, 6 AC e 5 DEC cobertos.
+- **Achados**: 0 erros, 0 avisos; 2 US, 5 FR, 2 NFR, 6 AC e 6 DEC cobertos.
 
 #### Gate do Ato II — Plano
 
-- **Resultado**: Passed (revalidado após `DEC-005`)
+- **Resultado**: Passed (revalidado após `DEC-006`)
 - **Comando**: `specsfy gate tasks 0057-home-sections-dashboard --json`
-- **Achados**: 12 tarefas válidas (T001–T012), 7 tarefas TDD cobrindo AC-001..AC-006 e 100% dos requisitos.
+- **Achados**: 15 tarefas válidas (T001–T015), 8 tarefas TDD cobrindo AC-001..AC-006 e 100% dos requisitos.
 
 #### Gate do Ato III — Entrega
 
-- **Resultado**: Passed (revalidado após `DEC-005`)
+- **Resultado**: Passed (revalidado após `DEC-006`)
 - **Comando**: `specsfy gate trace 0057-home-sections-dashboard --json`
-- **Achados**: Rastreabilidade 100% fechada, 332 testes verdes em `bun test web/tests/` (0 fail), `tsc --noEmit -p web` sem erros em `web/`, `sloplint` 0 FAIL, 6 capturas Playwright em `scratchpad/home2/` (390/1366/1920 px, Marinho escuro e claro) conferidas sem espaço vazio e sem overflow.
+- **Achados**: Rastreabilidade 100% fechada, 348 testes verdes em `bun test web/tests/` (0 fail), `bunx tsc --noEmit` sem erros, `bun run build` verde (`dist/setupvibe`, 308.7 KB gzip), `bun run docs:coverage` em 100% em todas as edições e idiomas, 5 capturas Playwright em `/tmp/claude-1001/s/553913721093/scratchpad/painel/` (390/1366/1920 px, escuro e claro, mais `/?tab=history`) conferidas sem abas e sem overflow horizontal.
 
 ### 14. Tarefas
 
@@ -586,9 +590,37 @@ viewspec/0004-web-dashboard/
   - [x] **EVIDENCE**: Atualizar seções 11–13 e 18 da spec.
   - [x] **IMPROVE**: Registrar o resultado no relatório `18-relatorio.md`.
 
+#### Fase de atualização — Painel em visão única sem abas (`DEC-006`)
+
+- [x] T013 [TEST] [TDD] [US-001] Atualizar os testes do Painel para validar ausência de abas, compatibilidade de `/?tab=history` e remoção do contrato da aba Histórico em web/tests/home-sections.test.tsx — Refs: US-001, US-002, FR-001, FR-004, FR-005, NFR-001, NFR-002, AC-006 — Depends: T012
+  - [x] **PREP**: Revisar o pedido literal (`DEC-006`) e todos os testes que consultam `[data-page-tabs]` ou `/?tab=history` no Painel.
+  - [x] **EXECUTE**: Atualizar `AC-006` em `web/tests/home-sections.test.tsx` e alinhar `dashboard.test.tsx`, `views.test.tsx`, `redesign.test.tsx`, `refine.test.tsx` e `web/e2e/dashboard.e2e.ts` mantendo marcadores `SPECSFY:` e toda a cobertura das seções.
+  - [x] **VERIFY**: Observar RED válido em `bun test web/tests/home-sections.test.tsx` antes da alteração de produção.
+  - [x] **VISUAL**: Não aplicável (tarefa de atualização de teste TDD).
+  - [x] **EVIDENCE**: Registrar RED observado nas seções 11 e 12.
+  - [x] **IMPROVE**: Confirmar que nenhuma cobertura das seções da Home foi removida.
+
+- [x] T014 [CODE] [US-001] Remover abas e aba Histórico do Painel, excluir código e i18n órfãos e atualizar documentação em web/src/features/dashboard/DashboardPage.tsx, web/src/features/dashboard/HistoryChart.tsx, web/src/i18n/web-messages.ts, viewspec/0004-web-dashboard/VIEWSPEC.md, INTERFACE.md e docs/user/12-servico-web-api-e-mcp.md — Refs: US-001, US-002, FR-001, FR-004, FR-005, NFR-001, NFR-002, AC-006 — Depends: T013
+  - Especialista: specsfy-specialist-ui-components (components)
+  - [x] **PREP**: Confirmar RED em `home-sections.test.tsx` e listar referências a `HistoryChart` e chaves `dash.*` órfãs.
+  - [x] **EXECUTE**: Simplificar `DashboardPage.tsx` para renderizar diretamente `PageHeader` e `HomeSections`, remover `HistoryChart.tsx`, limpar chaves órfãs em `web-messages.ts` e atualizar `VIEWSPEC.md`, `INTERFACE.md` e `docs/user/12-servico-web-api-e-mcp.md`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/home-sections.test.tsx web/tests/dashboard.test.tsx web/tests/views.test.tsx web/tests/redesign.test.tsx web/tests/refine.test.tsx` e `bun run typecheck`.
+  - [x] **VISUAL**: Capturar e inspecionar o Painel em 390, 1366 e 1920 px (escuro e claro) via `web/dev/preview.ts` em `/tmp/claude-1001/s/553913721093/scratchpad/painel/`, conferindo ausência de abas, bordas, espaçamentos, margens, padding, tipografia e ausência de overflow.
+  - [x] **EVIDENCE**: Registrar testes verdes e revisão visual.
+  - [x] **IMPROVE**: Verificar se sobrou algum import, tipo ou texto órfão.
+  <!-- specsfy:evidence {"task":"T014","refs":["US-001","US-002","FR-001","FR-004","FR-005","NFR-001","NFR-002","AC-006"],"files":["web/src/features/dashboard/DashboardPage.tsx","web/src/i18n/web-messages.ts","viewspec/0004-web-dashboard/VIEWSPEC.md","INTERFACE.md","docs/user/12-servico-web-api-e-mcp.md"],"commands":[{"run":"bun test web/tests/home-sections.test.tsx web/tests/dashboard.test.tsx web/tests/views.test.tsx web/tests/redesign.test.tsx web/tests/refine.test.tsx","exit":0}]} -->
+
+- [x] T015 [TEST] Executar validações completas (`bun run docs:coverage`, `bun run validate`, gates do Specsfy) e fechar a spec 0057 em web/tests/home-sections.test.tsx — Refs: US-001, US-002, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006 — Depends: T014
+  - [x] **PREP**: Confirmar T013 e T014 concluídas e `shared/service/web/assets.gen.ts` limpo.
+  - [x] **EXECUTE**: Rodar `bun run docs:coverage`, `bun run validate` e os gates `spec`, `tasks`, `interface` e `trace` do Specsfy.
+  - [x] **VERIFY**: Confirmar `docs:coverage` em 100%, `validate` com saída 0 e todos os gates aprovados.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas finais em `/tmp/claude-1001/s/553913721093/scratchpad/painel/` em 390, 1366 e 1920 px (escuro e claro).
+  - [x] **EVIDENCE**: Atualizar seções 11–13 e 18 da spec e transicionar para `completed`.
+  - [x] **IMPROVE**: Redigir relatório final em `/tmp/claude-1001/s/553913721093/scratchpad/briefs/38-relatorio.md`.
+
 ### 15. Ordem de execução
 
-- Caminho crítico: T001..T006 → T007 → T008 → T009 → T010 → T011 → T012.
+- Caminho crítico: T001..T006 → T007 → T008 → T009 → T010 → T011 → T012 → T013 → T014 → T015.
 - Tarefas paralelas: T001, T002, T003, T004, T005 e T006 (testes TDD de cenários independentes).
 - Estratégia de MVP: Entregar todas as 6 seções e cards operacionais sobre rotas existentes em um único incremento coeso da Home.
 
@@ -618,6 +650,8 @@ viewspec/0004-web-dashboard/
 - **DEC-004**: Substituir explicitamente o `DEC-010` da spec 0046 (bento assimétrico 2×2 / 2×1 / 1×1 em `[data-bento-cell]`) pelo contrato de seções temáticas em grade fluida de 12 colunas (`[data-home-section]` e `[data-home-card]` com larguras `full`, `wide`, `half` e `medium`), reescrevendo os testes legados em `web/tests/views.test.tsx` (AC-013, AC-016, AC-034, AC-035) e `web/tests/refine.test.tsx` (AC-008, AC-019, AC-030) para validar o mesmo objetivo sob o contrato novo (sem grade uniforme, cada card leva ao módulo com o estado, cabe em 1366×768, compacto em 1 coluna no celular, entrada em sequência). Além disso, `InventorySummaryCard` deriva contagens, barra `Distribution` e estado diretamente da mesma fonte (`/api/v1/inventory`) quando carregada, eliminando divergências com `PendingUpdatesCard`.
 
 - **DEC-005**: Pedido do Luiz em 2026-12-09 ("Máximo 3 colunas, tem muito espaço vazio.") e complemento ("2 em telas médias como 1366 se 3 ficar apertado, 3 nas largas, nunca mais que 3"): substituir a grade de 12 colunas (`5`/`6`/`7`/`12`) por grade fluida de no máximo 3 colunas (`grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3`) com larguras `1`, `2` e `3` colunas; toda linha de seção fecha sem buracos via `balanceRow` (seção com 1 único card, como Contêineres desligado sem QEMU, ocupa a linha toda em faixa horizontal compacta `data-card-strip` de ~56 px, evitando 2/3 da linha vazios sem misturar seções); cards de 2 colunas exibem dados reais extras já entregues pela API (`GET /machine` em Máquina com kernel, CPU e memória total; itens instalados em dia e método em Atualizações e pendências; comandos de correção e contagem em ordem no Doctor; versão e SO dos pares no Tailscale; tema/runtime em Serviço e segurança) sem criar rotas novas. Impacta `US-001`, `FR-002`, `AC-001`, `homeSections.ts`, `HomeCard.tsx`, `HomeSections.tsx`, `SectionCards.tsx`, `web-messages.ts`, `viewspec/0004-web-dashboard/VIEWSPEC.md` e os testes da Home.
+
+- **DEC-006**: Pedido do Luiz em 2026-12-09 ("ajustar o painel para ter somente o conteúdo da aba visão geral, porém remover as abas. Deixar somente o que tem em visão geral."): remover `Tabs`/`TabPanel` e a aba `Histórico` de `web/src/features/dashboard/DashboardPage.tsx`, exibindo diretamente `PageHeader` e `HomeSections`; o link antigo `/?tab=history` abre o Painel normal sem erro, enquanto o histórico completo com projeção continua em `/machine` (`ForecastChart.tsx`). Remover o componente sem uso `web/src/features/dashboard/HistoryChart.tsx` e as chaves de i18n órfãs (`dash.t.overview`, `dash.history` e auxiliares exclusivas do gráfico removido). Paridade TUI: `shared/tui/home.ts` já é uma visão única sem abas nem aba Histórico, portanto não há mudança na TUI. Substitui explicitamente a aba Histórico do Painel introduzida na spec 0046 (`AC-014`). Impacta `US-001`, `US-002`, `FR-001`, `FR-004`, `FR-005`, `AC-006`, `DashboardPage.tsx`, `HistoryChart.tsx`, `web-messages.ts`, `viewspec/0004-web-dashboard/VIEWSPEC.md`, `INTERFACE.md`, `docs/user/12-servico-web-api-e-mcp.md` e testes do Painel.
 
 ### 18. Definition of Done
 

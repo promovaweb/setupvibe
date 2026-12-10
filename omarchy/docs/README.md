@@ -6,10 +6,13 @@ Sem edição explícita ou salva, os comandos da edição saem com código 15
 (`EDITION_REQUIRED`). Sem edição salva, o Windows usa a edição `windows` e o macOS usa a `macos`. Rode `setupvibe edition set <edition>` para gravar a
 escolha. Na TUI, use `E` para abrir o menu de edições.
 
-A edição adiciona pacotes por `omarchy pkg add` e usa um bloco em Bash para
-aliases e autocomplete do SetupVibe. O Omarchy continua a administrar o
-shell, o prompt, o Tmux, o Docker e a configuração do mise. Ferramentas
-fornecidas pelo Omarchy aparecem como pré-instaladas em `{{bin}} list`.
+A edição reconhece o Omarchy quando `/usr/share/omarchy` existe e
+`/etc/os-release` traz `ID=omarchy`, `ID=arch` ou `ID_LIKE` contendo `arch`
+(Arch puro sem `/usr/share/omarchy` não é suportado). Ela adiciona pacotes por
+`omarchy pkg add` e usa um bloco em Bash para aliases e autocomplete do
+SetupVibe. O Omarchy continua a administrar o shell, o prompt, o Tmux, o Docker
+e a configuração do mise. Ferramentas fornecidas pelo Omarchy aparecem como
+pré-instaladas em `{{bin}} list`.
 
 O PHP 8.6.0 é instalado pelo mise numa pasta do SetupVibe. Selecione essa
 versão ao executar o PHP para preservar as versões que você já usa.

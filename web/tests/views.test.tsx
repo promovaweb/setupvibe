@@ -257,12 +257,12 @@ test("AC-013: the Painel is the overview without the uniform grid of cards", asy
 });
 
 // SPECSFY: SPEC-0046 AC-014 US-002 FR-006 FR-004
-test("AC-014: the history is a tab of the Painel", async () => {
+test("AC-014: Painel is a single view without tabs and /?tab=history opens it cleanly (spec 0057 DEC-006)", async () => {
   const ui = mount("/?tab=history", rich());
-  const list = within(await ui.findByRole("tablist", { name: "Painel" }));
-  expect(list.getByRole("tab", { name: "Histórico" }).getAttribute("aria-selected")).toBe("true");
-  await ui.findByRole("heading", { name: "Histórico" });
-  expect(document.querySelector("[data-bento-cell]")).toBeNull();
+  await ui.findByRole("heading", { level: 1, name: "Painel" });
+  await waitFor(() => expect(document.querySelectorAll("[data-home-section]").length).toBeGreaterThanOrEqual(4));
+  expect(ui.queryAllByRole("tablist", { name: "Painel" }).length).toBe(0);
+  expect(document.querySelectorAll("[data-page-tabs]").length).toBe(0);
 });
 
 // SPECSFY: SPEC-0046 AC-015 US-002 FR-005 FR-007

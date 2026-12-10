@@ -478,7 +478,7 @@ test("AC-018: the shell stays still and the mark of the menu slides", async () =
 test("AC-019: a screen enters in sequence: cards, rows and chart", async () => {
   let ui = mount("/", world({ stats: stats(), overview: overviewWithFailures(0), history: [{ at: "2026-12-06T10:00:00Z", avg: 20, min: 10, max: 30 }, { at: "2026-12-06T10:01:00Z", avg: 40, min: 30, max: 50 }, { at: "2026-12-06T10:02:00Z", avg: 30, min: 20, max: 40 }] } as Partial<World>));
   await ui.findByRole("heading", { name: "Painel" });
-  // The section cards of spec 0057 enter in sequence; the chart lives in the History tab.
+  // The section cards of spec 0057 enter in sequence; the history chart lives in Machine (/machine/cpu).
   const cards = await waitFor(() => {
     const found = [...main().querySelectorAll("[data-home-card]")] as HTMLElement[];
     expect(found.length).toBeGreaterThanOrEqual(2);
@@ -489,8 +489,8 @@ test("AC-019: a screen enters in sequence: cards, rows and chart", async () => {
   expect(new Set(steps).size).toBe(steps.length);
   for (const card of cards) expect(card.className).toMatch(/\benter-rise\b/);
   reset();
-  ui = mount("/?tab=history", world({ stats: stats(), overview: overviewWithFailures(0), history: [{ at: "2026-12-06T10:00:00Z", avg: 20, min: 10, max: 30 }, { at: "2026-12-06T10:01:00Z", avg: 40, min: 30, max: 50 }, { at: "2026-12-06T10:02:00Z", avg: 30, min: 20, max: 40 }] } as Partial<World>));
-  await waitFor(() => expect(main().querySelector("[data-chart-history] [data-draw]")).not.toBeNull());
+  ui = mount("/machine/cpu", world({ machine: machine(), stats: stats(), history: [{ at: "2026-12-06T10:00:00Z", avg: 20, min: 10, max: 30 }, { at: "2026-12-06T10:01:00Z", avg: 40, min: 30, max: 50 }, { at: "2026-12-06T10:02:00Z", avg: 30, min: 20, max: 40 }] } as Partial<World>));
+  await waitFor(() => expect(main().querySelector("[data-chart-forecast] [data-draw]")).not.toBeNull());
   expect(css()).toMatch(/@utility draw-in/);
   reset();
   ui = mount("/inventory", world({ inventory: inventory() }));

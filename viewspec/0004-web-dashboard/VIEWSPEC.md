@@ -4,16 +4,16 @@ scope: view
 id: "0004"
 slug: web-dashboard
 title: Painel
-summary: Quem administra a máquina vê o pulso dela agora, o histórico e o próximo passo.
+summary: Quem administra a máquina vê o pulso dela agora, o próximo passo e os cards operacionais em seções, sem abas.
 status: in_progress
 kind: dashboard
 surface: webapp
 framework: react
 route: /
 createdAt: 2026-12-06T17:30:00-03:00
-updatedAt: 2026-12-09T15:00:00-03:00
+updatedAt: 2026-12-09T20:00:00-03:00
 skills: [designfy-systems, designfy-components, designfy-responsive, designfy-accessibility, designfy-review]
-components: [PageHeader, Panel, LiveGauges, Meter, HistoryChart, Segmented, NextStepBanner, HomeSections, HomeCard, SectionCards, StateBadge, Skeleton, ErrorNote, Ring, Sparkline, Distribution, EmptyState, HeaderIcon]
+components: [PageHeader, Panel, LiveGauges, Meter, Segmented, NextStepBanner, HomeSections, HomeCard, SectionCards, StateBadge, Skeleton, ErrorNote, Ring, Sparkline, Distribution, EmptyState, HeaderIcon]
 relatedFiles:
   - web/src/features/dashboard/DashboardPage.tsx
   - web/src/features/dashboard/HomeSections.tsx
@@ -21,7 +21,6 @@ relatedFiles:
   - web/src/features/dashboard/SectionCards.tsx
   - web/src/features/dashboard/homeSections.ts
   - web/src/features/dashboard/LiveGauges.tsx
-  - web/src/features/dashboard/HistoryChart.tsx
   - web/src/features/dashboard/NextStepBanner.tsx
   - web/src/features/dashboard/useResource.ts
   - shared/overview.ts
@@ -117,3 +116,4 @@ Quem entra quer saber em segundos se a máquina está bem e o que fazer em segui
 - Paleta e bento de 2026-12-08 (spec 0047, direção C, Petróleo, escolhida pelo Luiz): a tela abre no escuro por padrão, com os números em JetBrains Mono e as séries em `chart-*`. O bento lê quantas colunas a grade tem e, quando a última linha fica aberta, alarga as últimas células 1 × 1 com fatos para 2 × 1 até fechar a linha (`fillCells`), o que tira o buraco ao lado do Doctor 2 × 2 em 1920 px. Numa célula pequena cada rótulo fica inteiro sobre o seu valor, em vez de cortar "Sistema", "Ligada há" e "Versão" em 1366 px; o estado aparece como símbolo e cor (a palavra fica para o leitor de tela e no título) e a frase de um módulo sem fatos aparece inteira. O espaço entre as células é o mesmo dos outros cartões (`gap-gutter`, 20 px). Nenhum fato, módulo ou ordem mudou.
 - Seções e cards proporcionais de 2026-12-09 (spec 0057, pedido do Luiz: "Diagramar melhor os painéis da home, tem card muito pequeno. Distribuir melhor de acordo com a quantidade de informação dentro. Criar seções na home com os cards de cada seção, pode criar mais cards úteis pra seção."): a aba Visão geral organiza os painéis em seis seções nomeadas com `h2` (`Máquina e recursos`, `Ferramentas e itens instalados`, `Saúde e manutenção`, `Contêineres e virtualização`, `Rede e acesso`, `Serviço e sistema`), com novos cards operacionais usando apenas rotas já existentes da API (`/disks`, `/inventory`, `/doctor`, `/logs`, `/docker/containers`, `/qemu`, `/tailscale`, `/users`, `/settings`, `/system`), quatro estados (carregando, vazio, erro com retry, cheio) e números em JetBrains Mono.
 - Grade de no máximo 3 colunas e cards compactos de 2026-12-09 (spec 0057, DEC-005, pedido do Luiz: "Máximo 3 colunas, tem muito espaço vazio." e complemento "2 em telas médias como 1366, 3 nas largas"): cada seção usa grade fluida (`grid-cols-1 gap-gutter lg:grid-cols-2 2xl:grid-cols-3`: 1 coluna no celular, 2 colunas em telas médias como 1366 px, e 3 colunas em telas largas como 1920 px) com cards de `1`, `2` ou `3` colunas fechando toda linha sem buracos via `balanceRow`. Seção com 1 único card (ex.: Contêineres desligado sem QEMU) ocupa a linha inteira como faixa horizontal compacta (`data-card-strip`) sem deixar 2/3 da linha vazios. Cards de 2 colunas mostram dados reais extras já devolvidos pela API (kernel, CPU e memória total em Máquina; instalados em dia em Atualizações e pendências; comandos de correção e contagem em ordem no Doctor; versão e SO dos pares no Tailscale; tema/runtime em Serviço e segurança). Primeira seção inteira visível em 1366 × 768.
+- Painel em visão única sem abas de 2026-12-09 (spec 0057, DEC-006, pedido do Luiz: "ajustar o painel para ter somente o conteúdo da aba visão geral, porém remover as abas. Deixar somente o que tem em visão geral."): `DashboardPage` renderiza diretamente `PageHeader` e `HomeSections`, sem `Tabs`/`TabPanel` e sem a aba Histórico; o link antigo `/?tab=history` abre o Painel normal sem erro, `HistoryChart.tsx` e as chaves de i18n órfãs foram removidos, e o histórico detalhado com projeção permanece no módulo Máquina (`/machine`). A Home da TUI (`shared/tui/home.ts`) já não tinha abas, mantendo a paridade sem alteração na TUI.

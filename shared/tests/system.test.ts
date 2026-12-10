@@ -2,20 +2,26 @@
 import { describe, expect, test } from "bun:test";
 import {
   compareVersions,
+  isArchOsRelease,
   isHeadless,
   isPublicAddress,
   isWsl,
   linuxSystemFromOsRelease,
+  linuxUnsupportedReason,
   normalizeArch,
   parseOsRelease,
   unsupportedReason,
   variantOf,
+  type DetectedSystem,
 } from "../system/detect";
+import { editionRefusal, suggestedEdition } from "../commands/edition";
 import development from "../../linux/inventory.json";
+import omarchyInventory from "../../omarchy/inventory.json";
 import server from "../../server/inventory.json";
 import type { System } from "../inventory";
 
 const linuxSystems = development.systems as System[];
+const omarchySystems = omarchyInventory.systems as System[];
 const serverSystems = server.systems as System[];
 
 const osRelease = (id: string, version = "", extra = "") => parseOsRelease(`NAME="X"\nID=${id}\nVERSION_ID="${version}"\n${extra}`);
@@ -119,5 +125,97 @@ describe("support rules", () => {
     expect(unsupportedReason("ubuntu", "24.04", "arm64", serverSystems)).toBeUndefined();
     expect(unsupportedReason("macos", "15.1", "arm64", serverSystems)).toContain("not supported by this edition");
     expect(unsupportedReason("zorin", "18", "x64", serverSystems)).toContain("not supported by this edition");
+  });
+});
+
+describe("Omarchy 4.6+ os-release detection (issue #77)", () => {
+  const omarchy461 = parseOsRelease([
+    'NAME="Omarchy"',
+    'PRETTY_NAME="Omarchy"',
+    "ID=omarchy",
+    "ID_LIKE=arch",
+    'BUILD_ID="4.6.1"',
+  ].join("\n"));
+
+  const omarchyLegacy = parseOsRelease([
+    'NAME="Arch Linux"',
+    'PRETTY_NAME="Arch Linux"',
+    "ID=arch",
+    "BUILD_ID=rolling",
+  ].join("\n"));
+
+  const pureArch = parseOsRelease([
+    'NAME="Arch Linux"',
+    'PRETTY_NAME="Arch Linux"',
+    "ID=arch",
+    "BUILD_ID=rolling",
+  ].join("\n"));
+
+  const archDerivative = parseOsRelease([
+    'NAME="CachyOS"',
+    'PRETTY_NAME="CachyOS Linux"',
+    "ID=cachyos",
+    'ID_LIKE="arch"',
+  ].join("\n"));
+
+  const detectedFrom = (fields: Record<string, string>, omarchy: boolean, allowed: readonly System[]): DetectedSystem => {
+    const system = linuxSystemFromOsRelease(fields, { wsl: false, omarchy });
+    const version = fields.VERSION_ID ?? "";
+    return {
+      system,
+      id: fields.ID ?? "linux",
+      name: fields.PRETTY_NAME ?? "Linux",
+      version,
+      arch: "x64",
+      wsl: false,
+      headless: false,
+      publicIp: false,
+      variant: "local",
+      unsupportedReason: linuxUnsupportedReason(fields, system, version, "x64", allowed),
+    };
+  };
+
+  // SPECSFY: SPEC-0070 AC-001 US-001 FR-001 FR-002 NFR-001
+  test("recognizes Omarchy 4.6.1 with ID=omarchy and /usr/share/omarchy", () => {
+    expect(isArchOsRelease(omarchy461)).toBe(true);
+    expect(linuxSystemFromOsRelease(omarchy461, { wsl: false, omarchy: true })).toBe("omarchy");
+    expect(linuxUnsupportedReason(omarchy461, "omarchy", "", "x64", omarchySystems)).toBeUndefined();
+
+    const onOmarchy = detectedFrom(omarchy461, true, omarchySystems);
+    expect(editionRefusal("omarchy", onOmarchy, "linux")).toBeUndefined();
+    expect(suggestedEdition(onOmarchy, "linux")).toBe("omarchy");
+
+    const onLinux = detectedFrom(omarchy461, true, linuxSystems);
+    expect(editionRefusal("linux", onLinux, "linux")).toContain("setupvibe omarchy");
+  });
+
+  // SPECSFY: SPEC-0070 AC-002 US-001 FR-001 FR-002 NFR-001
+  test("keeps older Omarchy (ID=arch), accepts ID_LIKE=arch derivatives, and isolates non-Arch distros", () => {
+    expect(linuxSystemFromOsRelease(omarchyLegacy, { wsl: false, omarchy: true })).toBe("omarchy");
+    expect(linuxSystemFromOsRelease(archDerivative, { wsl: false, omarchy: true })).toBe("omarchy");
+    expect(linuxSystemFromOsRelease(parseOsRelease('ID=Omarchy\n'), { wsl: false, omarchy: true })).toBe("omarchy");
+    expect(linuxSystemFromOsRelease(parseOsRelease('ID=custom\nID_LIKE="manjaro arch"'), { wsl: false, omarchy: true })).toBe("omarchy");
+
+    const march = parseOsRelease('ID=custom\nID_LIKE="march"');
+    expect(isArchOsRelease(march)).toBe(false);
+    expect(linuxSystemFromOsRelease(march, { wsl: false, omarchy: true })).toBeUndefined();
+
+    const ubuntu = osRelease("ubuntu", "24.04", "ID_LIKE=debian");
+    expect(isArchOsRelease(ubuntu)).toBe(false);
+    expect(linuxSystemFromOsRelease(ubuntu, { wsl: false, omarchy: true })).toBe("ubuntu");
+  });
+
+  // SPECSFY: SPEC-0070 AC-003 US-001 FR-001 FR-002 NFR-001
+  test("rejects pure Arch and Arch/Omarchy os-release without /usr/share/omarchy", () => {
+    for (const fields of [pureArch, omarchy461, archDerivative]) {
+      expect(linuxSystemFromOsRelease(fields, plain)).toBeUndefined();
+      expect(linuxUnsupportedReason(fields, undefined, "", "x64", linuxSystems)).toBe("Arch Linux without Omarchy is not supported.");
+      expect(linuxUnsupportedReason(fields, undefined, "", "x64", serverSystems)).toBe("Arch Linux without Omarchy is not supported.");
+      const detected = detectedFrom(fields, false, omarchySystems);
+      expect(editionRefusal("omarchy", detected, "linux")).toBe("The Omarchy edition requires Omarchy (/usr/share/omarchy).");
+    }
+
+    const fedora = osRelease("fedora", "41");
+    expect(linuxUnsupportedReason(fedora, undefined, "41", "x64", linuxSystems)).toBe("This operating system is not supported.");
   });
 });

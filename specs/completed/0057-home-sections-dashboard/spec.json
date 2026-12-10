@@ -34,6 +34,42 @@
       "from": "review",
       "to": "completed",
       "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T00:50:26Z",
+      "from": "completed",
+      "to": "draft",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T00:51:54Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T00:51:54Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T00:51:54Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:10:55Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:10:55Z",
+      "from": "review",
+      "to": "completed",
+      "by": "antigravity-cli"
     }
   ]
 }

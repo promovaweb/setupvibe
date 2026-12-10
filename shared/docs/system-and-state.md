@@ -20,13 +20,15 @@ The variant follows from the flags: `local` with a graphical session,
 IP. GUI items are skipped on both remote variants; the security module is
 applied on `remote-exposed`.
 
-Linux systems come from `ID` in `/etc/os-release`. Omarchy is recognized by
-`/usr/share/omarchy`, WSL by the flag above. Minimum versions and supported
-architectures are in `MINIMUM_VERSIONS` and `SUPPORTED_ARCHES`. An
-unsupported system makes `setupvibe desktop system` exit with `UNSUPPORTED_SYSTEM`
-(11).
+Linux systems come from `ID` and `ID_LIKE` in `/etc/os-release`. Omarchy is
+recognized when `/usr/share/omarchy` exists and `/etc/os-release` declares
+`ID=omarchy`, `ID=arch` or `ID_LIKE` containing `arch` (WSL comes from the flag
+above). Minimum versions and supported architectures are in `MINIMUM_VERSIONS`
+and `SUPPORTED_ARCHES`. An unsupported system makes `setupvibe linux system`
+exit with `UNSUPPORTED_SYSTEM` (11).
 
-Plain Arch is unsupported. Startup checks the edition’s supported systems.
+Plain Arch (and Arch-based or `ID=omarchy` systems without `/usr/share/omarchy`)
+is unsupported. Startup checks the edition’s supported systems.
 For a new TUI session, the suggestion comes from the Omarchy marker and
 the graphical session status.
 

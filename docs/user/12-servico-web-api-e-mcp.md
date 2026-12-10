@@ -281,7 +281,7 @@ A web mostra os mesmos módulos da TUI da edição, na mesma ordem e com as
 mesmas teclas. Tudo o que muda a máquina passa pelos mesmos commands
 registrados, com plano, confirmação, progresso e resultado.
 
-![Painel da web com a barra lateral dos módulos, as abas Visão geral e Histórico, a faixa ao vivo e os blocos dos módulos](../images/web/dashboard.png)
+![Painel da web com a barra lateral dos módulos, a faixa ao vivo, o próximo passo e as seções operacionais da máquina](../images/web/dashboard.png)
 
 A barra lateral mostra a edição sob a marca, reúne os módulos em grupos e
 numera cada um de `1` a `9` e `0`. Ao lado do nome aparece o número de
@@ -351,11 +351,11 @@ número de pendências e a tecla da TUI. `[` e `]` passam para a visão
 anterior ou para a seguinte. Com a barra recolhida e no celular, as visões
 aparecem como abas logo abaixo do título da tela.
 
-Nas outras telas, os assuntos ficam em abas na própria página: Painel (Visão
-geral e Histórico), Usuários (Contas e Conferência), Doctor (A corrigir e Em
-ordem), QEMU (Máquinas virtuais e Host) e o filtro de status do Inventário.
-A aba escolhida fica no endereço (`?tab=`). As setas, `Home` e `End` andam
-entre as abas, e `[` e `]` também.
+Nas outras telas, os assuntos ficam em abas na própria página: Usuários
+(Contas e Conferência), Doctor (A corrigir e Em ordem), QEMU (Máquinas
+virtuais e Host) e o filtro de status do Inventário. A aba escolhida fica no
+endereço (`?tab=`). As setas, `Home` e `End` andam entre as abas, e `[` e `]`
+também.
 
 ### Tailscale como gerenciador
 
@@ -408,20 +408,18 @@ Ao trocar de módulo, a barra lateral e o topo ficam parados e só o conteúdo
 muda. Números, anéis e gráficos acompanham cada leitura. Com a opção de
 reduzir movimento ligada no sistema, a web mostra tudo sem animação.
 
-Na Visão geral do Painel, a faixa do topo traz CPU, memória, disco e rede
-ao vivo, cada indicador com um anel, o número e a linha das últimas seis
-horas. Abaixo vêm o próximo passo e os módulos em blocos de tamanhos
-diferentes, cada um com o ícone, a tecla, o estado e os fatos. O módulo com
-algo a resolver ganha o bloco maior, com a lista do que ele aponta: os
-problemas do Doctor, a conferência pendente de Usuários, os itens com
-problema do Inventário ou os contêineres parados do Docker, até quatro linhas
-e "mais N". A aba **Histórico** mostra o gráfico de 6 horas ou 7 dias na
-largura inteira. Listas vazias dizem o que falta, o motivo e a ação que
-resolve.
+No Painel, a faixa do topo traz CPU, memória, disco e rede ao vivo, cada
+indicador com um anel, o número e a linha das últimas seis horas. Abaixo vêm
+o próximo passo e as seções operacionais com os cards proporcionais de cada
+módulo (discos, máquina, inventário, atualizações pendentes, Doctor, últimas
+execuções, contêineres, Tailscale, usuários, serviço e sistema), sem abas.
+Links antigos como `/?tab=history` abrem o mesmo Painel normalmente; o
+histórico completo com projeção fica no módulo **Máquina** (`/machine`).
+Listas vazias dizem o que falta, o motivo e a ação que resolve.
 
 | Na web | Endereço | Tecla | Na TUI | O que você faz |
 | --- | --- | --- | --- | --- |
-| Painel | `/` | `Esc` | Início | vê CPU, memória, disco e rede ao vivo, o próximo passo e um bloco por módulo; a aba Histórico traz 6 horas ou 7 dias |
+| Painel | `/` | `Esc` | Início | vê CPU, memória, disco e rede ao vivo, o próximo passo e as seções operacionais com cards para cada módulo |
 | Inventário | `/inventory` | `1` | Inventário | consulta os itens por categoria e status, instala, remove ou atualiza um item ou um lote |
 | Usuários | `/users` | `2` | Usuários | vê o Dashboard dos Usuários e a grade de cartões, abre a página do usuário (`/users/<login>`) com ações de sudo e cria contas em `/users/new` com formulário e FAQ |
 | Doctor | `/doctor` | `3` | Doctor | lê problemas e avisos com o comando que resolve e aplica as correções seguras |
@@ -840,7 +838,7 @@ página Máquina organiza essas visões em submenus na barra lateral (`/machine`
 48 h, 72 h e Semana), projeção tracejada após "Agora", atualização ao vivo pelo
 WebSocket `stats` e pontos de dados marcados por amostra exibida (sólidos no
 histórico e vazados na projeção, com linha guia vertical e tooltip por mouse ou
-teclado, também presentes no gráfico de Histórico da Home). Na TUI, cada item
+teclado). Na TUI, cada item
 mostra o último valor, mínimo e máximo do período com marcadores `•` e `◦`.
 
 ```bash

@@ -97,15 +97,27 @@ export function compareVersions(a: string, b: string): number {
 }
 
 /**
+ * True when /etc/os-release identifies Omarchy, Arch Linux or an Arch-based
+ * distribution (ID=omarchy, ID=arch, or ID_LIKE containing the token "arch").
+ */
+export function isArchOsRelease(fields: Record<string, string>): boolean {
+  const id = (fields.ID ?? "").toLowerCase();
+  if (id === "omarchy" || id === "arch") return true;
+  const like = (fields.ID_LIKE ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  return like.includes("arch");
+}
+
+/**
  * Maps os-release fields to a supported Linux system.
  *
- * Omarchy is recognized by its own marker (`omarchy` flag), because its
- * os-release says Arch.
+ * Omarchy is recognized by its own marker (`omarchy` flag) on Arch-based
+ * os-release files (ID=omarchy on 4.6+, ID=arch on earlier versions, or
+ * ID_LIKE containing arch).
  */
 export function linuxSystemFromOsRelease(fields: Record<string, string>, flags: { wsl: boolean; omarchy: boolean }): System | undefined {
   const id = (fields.ID ?? "").toLowerCase();
   if (flags.wsl && (id === "ubuntu" || id === "debian")) return "wsl";
-  if (flags.omarchy && id === "arch") return "omarchy";
+  if (flags.omarchy && isArchOsRelease(fields)) return "omarchy";
   if (id === "linuxmint") return "mint";
   if (["ubuntu", "debian", "zorin"].includes(id)) return id as System;
   return undefined;
@@ -194,6 +206,23 @@ export function unsupportedReason(system: System | undefined, version: string, a
   return undefined;
 }
 
+/**
+ * Reason a detected Linux system is not supported, including Arch/Omarchy
+ * hosts without the `/usr/share/omarchy` marker and WSL distro minimums.
+ */
+export function linuxUnsupportedReason(
+  fields: Record<string, string>,
+  system: System | undefined,
+  version: string,
+  arch: string,
+  allowed: readonly System[],
+): string | undefined {
+  if (!system && isArchOsRelease(fields)) return "Arch Linux without Omarchy is not supported.";
+  const id = (fields.ID ?? "").toLowerCase();
+  return unsupportedReason(system, version, arch, allowed)
+    ?? (system === "wsl" ? unsupportedReason(id as System, version, arch, ["debian", "ubuntu"]) : undefined);
+}
+
 /** Reads ProductType from the Windows registry; undefined when reg.exe is missing or silent. */
 function windowsProductType(): string | undefined {
   const reg = Bun.which("reg.exe");
@@ -245,9 +274,11 @@ export function detectSystem(allowed: readonly System[]): DetectedSystem {
   let wsl = false;
   let windowsProduct: string | undefined;
   let distro: DetectedSystem["distro"];
+  let linuxFields: Record<string, string> | undefined;
 
   if (platform === "linux") {
     const fields = parseOsRelease(readText("/etc/os-release"));
+    linuxFields = fields;
     wsl = isWsl(env, readText("/proc/version"));
     const omarchy = statSync("/usr/share/omarchy", { throwIfNoEntry: false })?.isDirectory() ?? false;
     system = linuxSystemFromOsRelease(fields, { wsl, omarchy });
@@ -279,10 +310,9 @@ export function detectSystem(allowed: readonly System[]): DetectedSystem {
     publicIp,
     ...(windowsProduct ? { windowsProduct } : {}),
     variant: variantOf(headless, publicIp),
-    unsupportedReason: !system && id.toLowerCase() === "arch"
-      ? "Arch Linux without Omarchy is not supported."
-      // Inside WSL the distribution itself must also meet the Debian or Ubuntu minimum.
-      : unsupportedReason(system, version, arch, allowed) ?? (system === "wsl" ? unsupportedReason(id as System, version, arch, ["debian", "ubuntu"]) : undefined),
+    unsupportedReason: linuxFields
+      ? linuxUnsupportedReason(linuxFields, system, version, arch, allowed)
+      : unsupportedReason(system, version, arch, allowed),
     ...(distro ? { distro } : {}),
   };
 }
