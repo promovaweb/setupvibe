@@ -1,0 +1,76 @@
+{
+  "id": "linger",
+  "pt-BR": {
+    "purpose": "O lingering diz ao systemd para manter os serviços do seu usuário ativos depois que você sai. Com ele, tmux, Herdr e agentes continuam trabalhando quando a sessão SSH termina.",
+    "whatItDoes": "Por padrão, o systemd encerra os processos do usuário quando a última sessão fecha. O `loginctl enable-linger` muda isso e mantém o gerenciador de usuário rodando. É o recurso que permite deixar um agente trabalhando e voltar depois.",
+    "howToUse": [
+      "Ative com `loginctl enable-linger $USER`.",
+      "Confira o estado com `loginctl show-user $USER --property=Linger`.",
+      "Desative com `loginctl disable-linger $USER`.",
+      "Liste as sessões abertas com `loginctl list-sessions`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira o estado",
+        "command": "loginctl show-user $USER --property=Linger",
+        "explain": "Imprime `Linger=yes` quando está ativo e `Linger=no` quando não está."
+      },
+      {
+        "title": "Ative o lingering",
+        "command": "loginctl enable-linger $USER",
+        "explain": "Mantém os serviços do usuário depois do logout."
+      },
+      {
+        "title": "Confira de novo",
+        "command": "loginctl show-user $USER --property=Linger",
+        "explain": "Deve mostrar `Linger=yes`."
+      }
+    ],
+    "tips": [
+      "O efeito aparece depois do próximo logout; a sessão atual segue igual.",
+      "O SetupVibe liga o lingering nas máquinas Linux onde ele faz diferença.",
+      "Em WSL e no macOS o item não se aplica."
+    ]
+  },
+  "en": {
+    "purpose": "Lingering tells systemd to keep your user services running after you log out. With it, tmux, Herdr and agents keep working when the SSH session ends.",
+    "whatItDoes": "By default, systemd stops the user processes when the last session closes. `loginctl enable-linger` changes that and keeps the user manager running. It is the feature that lets you leave an agent working and come back later.",
+    "howToUse": [
+      "Enable it with `loginctl enable-linger $USER`.",
+      "Check the state with `loginctl show-user $USER --property=Linger`.",
+      "Disable it with `loginctl disable-linger $USER`.",
+      "List the open sessions with `loginctl list-sessions`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the state",
+        "command": "loginctl show-user $USER --property=Linger",
+        "explain": "Prints `Linger=yes` when it is on and `Linger=no` when it is off."
+      },
+      {
+        "title": "Enable lingering",
+        "command": "loginctl enable-linger $USER",
+        "explain": "Keeps the user services after logout."
+      },
+      {
+        "title": "Check it again",
+        "command": "loginctl show-user $USER --property=Linger",
+        "explain": "It should show `Linger=yes`."
+      }
+    ],
+    "tips": [
+      "The effect shows up after the next logout; the current session stays the same.",
+      "SetupVibe enables lingering on the Linux machines where it makes a difference.",
+      "On WSL and macOS the item does not apply."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Manual do loginctl",
+        "en": "loginctl manual"
+      },
+      "url": "https://www.freedesktop.org/software/systemd/man/loginctl.html"
+    }
+  ]
+}

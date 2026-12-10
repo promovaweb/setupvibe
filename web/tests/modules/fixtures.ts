@@ -1,6 +1,8 @@
 /** Data of the module tests of the web (spec 0034), in the shapes the API of spec 0031 answers. */
 import type { ItemInfo, BundleDetails, BundleItem, BundlesData, AccountDetails, DoctorData, InventoryData, LogEvent, MachineData, MachineLive, NetcheckResult, QemuData, QemuVm, TailscaleData, TailscalePrefs, TailscalePeer, UsersData } from "../../src/lib/types.ts";
 import bundleCatalog from "../../../shared/bundles.json" with { type: "json" };
+import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
+import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
 
 const bundleDetailsOf = (id: string): BundleDetails | undefined =>
   (bundleCatalog.bundles as Array<{ id: string; details?: BundleDetails }>).find((b) => b.id === id)?.details;
@@ -315,8 +317,63 @@ export function docker() {
   };
 }
 
-/** Sheets of the items of the drawer (spec 0052), as GET /api/v1/inventory/:id answers them. */
-export function itemInfo(id: "composer" | "php"): ItemInfo {
+/** Sheets of the items (spec 0052 / spec 0072), as GET /api/v1/inventory/:id answers them. */
+export function itemInfo(id: "composer" | "php" | "bat" | "build-deps"): ItemInfo {
+  if (id === "bat") {
+    return {
+      id: "bat",
+      name: "bat",
+      category: "cli",
+      categoryName: { en: "CLI & Terminal", "pt-BR": "CLI e Terminal" },
+      description: { en: "cat clone with syntax highlighting and Git integration.", "pt-BR": "Clone do cat com destaque de sintaxe e integração com Git." },
+      details: { en: "bat displays files in the terminal with syntax highlighting, line numbers and Git markers.", "pt-BR": "O bat exibe arquivos no terminal com destaque de sintaxe, numeração de linhas e marcadores do Git." },
+      homepage: "https://github.com/sharkdp/bat",
+      status: "installed",
+      method: "mise bat",
+      version: "0.25.0",
+      versionPolicy: "exact",
+      installed: "0.25.0",
+      installedAt: "2026-12-08T14:20:00.000Z",
+      installedAtSource: "selection",
+      binary: "/home/ana/.local/share/mise/shims/bat",
+      verify: "bat --version",
+      guide: batGuide,
+      requires: [],
+      requiredBy: [],
+      bundles: [{ id: "base", name: { en: "Base", "pt-BR": "Base" } }],
+      actions: ["remove"],
+      command: "setupvibe linux remove bat",
+    };
+  }
+  if (id === "build-deps") {
+    return {
+      id: "build-deps",
+      name: "Build dependencies",
+      category: "base",
+      categoryName: { en: "Base", "pt-BR": "Base" },
+      description: { en: "Compilers and native headers required to build runtimes.", "pt-BR": "Compiladores e cabeçalhos nativos necessários para compilar runtimes." },
+      details: { en: "Installs build-essential, pkg-config, git, curl and native development headers via APT.", "pt-BR": "Instala build-essential, pkg-config, git, curl e cabeçalhos nativos de desenvolvimento via APT." },
+      homepage: "https://packages.debian.org/stable/build-essential",
+      status: "installed",
+      method: "native",
+      version: "system",
+      versionPolicy: "system",
+      installed: "system",
+      installedAt: "2026-12-01T10:00:00.000Z",
+      installedAtSource: "selection",
+      binary: null,
+      verify: "gcc --version && make --version && git --version",
+      guide: buildDepsGuide,
+      requires: [],
+      requiredBy: [
+        { id: "php", name: "PHP", status: "installed" },
+        { id: "ruby", name: "Ruby", status: "available" },
+      ],
+      bundles: [{ id: "base", name: { en: "Base", "pt-BR": "Base" } }],
+      actions: ["remove"],
+      command: "setupvibe linux remove build-deps",
+    };
+  }
   const php = id === "php";
   return {
     id,
@@ -337,6 +394,7 @@ export function itemInfo(id: "composer" | "php"): ItemInfo {
     installedAt: "2026-12-01T10:00:00.000Z",
     installedAtSource: "selection",
     binary: php ? "/home/ana/.local/share/mise/shims/php" : "/home/ana/.local/bin/composer",
+    verify: php ? "php --version" : "composer --version",
     requires: php ? [{ id: "build-deps", name: "Build dependencies", status: "installed" }] : [{ id: "php", name: "PHP", status: "installed" }],
     requiredBy: php ? [{ id: "composer", name: "Composer", status: "installed" }, { id: "laravel-installer", name: "Laravel Installer", status: "available" }] : [{ id: "laravel-installer", name: "Laravel Installer", status: "available" }],
     bundles: [{ id: "laravel", name: { en: "Laravel", "pt-BR": "Laravel" } }],

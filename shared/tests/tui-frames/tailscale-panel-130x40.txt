@@ -1,5 +1,5 @@
 
-  Esta máquina    Serviços    Funnel   [Painel]   Configurações    Máquinas    Diagnóstico
+   Esta máquina    Serviços    Funnel  [  Painel ]   Configurações    Máquinas    Diagnóstico
  ● conectado  ·  0 serviços · 0 na internet · Funnel habilitado
 
  ╭─   Painel na tailnet ──────────────────────────────────────────────────╮  ╭─   Sobre o Painel ─────────────────────────────╮

@@ -28,6 +28,7 @@ import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { MeterRow } from "../../components/viz/MeterRow.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
+import { conceptIcon } from "../../lib/icons.ts";
 import { api } from "../../lib/api.ts";
 import { bytes } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -184,16 +185,16 @@ export function QemuPage() {
           style={enter(1)}
           className="enter-rise"
           figures={[
-            { label: t("vm.c.running"), value: vms.filter((vm) => vm.state === "running").length, tone: "ok" },
-            { label: t("vm.c.notRunning"), value: vms.filter((vm) => vm.state !== "running").length },
+            { label: t("vm.c.running"), icon: conceptIcon("vm"), value: vms.filter((vm) => vm.state === "running").length, tone: "ok" },
+            { label: t("vm.c.notRunning"), icon: conceptIcon("vmStopped"), value: vms.filter((vm) => vm.state !== "running").length },
           ]}
         >
           {host ? (
             <div className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
               {/* What the machines reserve, over what the host has: sums of the rows below. */}
-              <MeterRow label={t("vm.f.cpus")} value={t("vm.c.ofHost", { used: reserved.cpus, total: host.cpus })} percent={host.cpus ? (reserved.cpus / host.cpus) * 100 : 0} />
-              <MeterRow label={t("vm.f.memory")} value={t("vm.c.ofHost", { used: bytes(reserved.memory * MIB, language), total: bytes(host.memoryMiB * MIB, language) })} percent={host.memoryMiB ? (reserved.memory / host.memoryMiB) * 100 : 0} />
-              <MeterRow label={t("vm.c.disk")} value={t("vm.c.ofHost", { used: `${reserved.disk} GB`, total: `${host.diskGiB} GB` })} percent={host.diskGiB ? (reserved.disk / host.diskGiB) * 100 : 0} />
+              <MeterRow icon={conceptIcon("cpu")} label={t("vm.f.cpus")} value={t("vm.c.ofHost", { used: reserved.cpus, total: host.cpus })} percent={host.cpus ? (reserved.cpus / host.cpus) * 100 : 0} />
+              <MeterRow icon={conceptIcon("memory")} label={t("vm.f.memory")} value={t("vm.c.ofHost", { used: bytes(reserved.memory * MIB, language), total: bytes(host.memoryMiB * MIB, language) })} percent={host.memoryMiB ? (reserved.memory / host.memoryMiB) * 100 : 0} />
+              <MeterRow icon={conceptIcon("disk")} label={t("vm.c.disk")} value={t("vm.c.ofHost", { used: `${reserved.disk} GB`, total: `${host.diskGiB} GB` })} percent={host.diskGiB ? (reserved.disk / host.diskGiB) * 100 : 0} />
             </div>
           ) : null}
         </SummaryStrip>
@@ -203,8 +204,8 @@ export function QemuPage() {
           label={t("tab.qemu")}
           value={tab}
           items={[
-            { id: "vms", label: t("vm.c.machines"), href: url.href({ tab: null }), count: vms.length },
-            { id: "host", label: t("vm.c.host"), href: url.href({ tab: "host", vm: null }) },
+            { id: "vms", label: t("vm.c.machines"), icon: conceptIcon("vm"), href: url.href({ tab: null }), count: vms.length },
+            { id: "host", label: t("vm.c.host"), icon: conceptIcon("host"), href: url.href({ tab: "host", vm: null }) },
           ]}
         />
         <TabPanel base={base} value={tab}>
@@ -278,7 +279,7 @@ export function QemuPage() {
                 )}
               </Panel>
               {open ? (
-                <DetailPanel title={open.name} closeHref={url.href({ vm: null })} closeLabel={t("detail.close")}>
+                <DetailPanel title={open.name} icon={conceptIcon("vm")} closeHref={url.href({ vm: null })} closeLabel={t("detail.close")}>
                   <Facts
                     rows={[
                       [t("vm.d.state"), <StatusBadge tone={open.state === "running" ? "ok" : "off"}>{state(open)}</StatusBadge>],

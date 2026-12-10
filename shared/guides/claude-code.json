@@ -1,0 +1,93 @@
+{
+  "id": "claude-code",
+  "pt-BR": {
+    "purpose": "O Claude Code é o agente de código da Anthropic para o terminal. Ele lê o projeto, edita arquivos e roda comandos a partir de um pedido em linguagem natural.",
+    "whatItDoes": "Você abre o `claude` na pasta do projeto e conversa: ele explora arquivos, propõe diffs e executa comandos, pedindo confirmação antes do que altera o sistema. O SetupVibe usa o instalador nativo oficial, que se atualiza sozinho.",
+    "howToUse": [
+      "Abra o agente na pasta do projeto com `claude`.",
+      "Faça um pedido único, sem sessão, com `claude -p \"explique este erro\"`.",
+      "Atualize para a última versão com `claude update`.",
+      "Veja as flags e os modos com `claude --help`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "claude --version",
+        "explain": "A saída mostra a versão do binário instalado."
+      },
+      {
+        "title": "Abra no projeto",
+        "command": "claude",
+        "explain": "A sessão abre com o diretório atual como contexto e aceita pedidos em sequência."
+      },
+      {
+        "title": "Rode um pedido único",
+        "command": "claude -p \"resuma o README deste projeto\"",
+        "explain": "O agente responde e encerra, sem abrir a interface interativa."
+      },
+      {
+        "title": "Atualize",
+        "command": "claude update",
+        "explain": "O instalador nativo baixa e troca o binário pela versão mais recente."
+      }
+    ],
+    "tips": [
+      "As regras do projeto podem ficar num `CLAUDE.md` ou `AGENTS.md` na raiz: o agente lê esse arquivo em cada sessão.",
+      "O modo de permissão padrão pede confirmação antes de rodar comandos; revise o que ele propõe.",
+      "`/clear` limpa o contexto da conversa sem fechar a sessão."
+    ]
+  },
+  "en": {
+    "purpose": "Claude Code is Anthropic's coding agent for the terminal. It reads the project, edits files and runs commands from a request in natural language.",
+    "whatItDoes": "You open `claude` in the project folder and talk to it: it explores files, proposes diffs and runs commands, asking for confirmation before whatever changes the system. SetupVibe uses the official native installer, which updates itself.",
+    "howToUse": [
+      "Open the agent in the project folder with `claude`.",
+      "Make a single request, without a session, with `claude -p \"explain this error\"`.",
+      "Update to the latest version with `claude update`.",
+      "See the flags and modes with `claude --help`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "claude --version",
+        "explain": "The output shows the version of the installed binary."
+      },
+      {
+        "title": "Open in the project",
+        "command": "claude",
+        "explain": "The session opens with the current directory as context and takes requests in sequence."
+      },
+      {
+        "title": "Run a single request",
+        "command": "claude -p \"summarise the README of this project\"",
+        "explain": "The agent answers and exits, without opening the interactive interface."
+      },
+      {
+        "title": "Update",
+        "command": "claude update",
+        "explain": "The native installer downloads and swaps the binary for the latest version."
+      }
+    ],
+    "tips": [
+      "Project rules can live in a `CLAUDE.md` or `AGENTS.md` at the root: the agent reads that file in every session.",
+      "The default permission mode asks for confirmation before running commands; review what it proposes.",
+      "`/clear` clears the conversation context without closing the session."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Página do produto",
+        "en": "Product page"
+      },
+      "url": "https://claude.com/claude-code"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/anthropics/claude-code"
+    }
+  ]
+}

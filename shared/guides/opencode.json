@@ -1,0 +1,83 @@
+{
+  "id": "opencode",
+  "pt-BR": {
+    "purpose": "O OpenCode é um agente de código open source para o terminal. Ele lê o projeto, escreve código e roda comandos a partir de um pedido em linguagem natural, com vários provedores de modelo.",
+    "whatItDoes": "Você abre o OpenCode na pasta do projeto e conversa com o agente. Ele edita arquivos, executa comandos e mostra o diff do que mudou. O SetupVibe instala o binário da release pelo mise.",
+    "howToUse": [
+      "Abra a interface na pasta do projeto com `opencode`.",
+      "Rode um pedido direto com `opencode run \"explique a estrutura do projeto\"`.",
+      "Configure o provedor de modelo com `opencode auth login`.",
+      "Veja os comandos com `opencode --help`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "opencode --version",
+        "explain": "Mostra a versão do binário instalada pelo mise."
+      },
+      {
+        "title": "Configure um provedor",
+        "command": "opencode auth login",
+        "explain": "Escolhe o provedor e guarda a credencial."
+      },
+      {
+        "title": "Abra o agente",
+        "command": "opencode",
+        "explain": "Inicia a interface na pasta atual."
+      }
+    ],
+    "tips": [
+      "Rode dentro do repositório para o agente ver os arquivos certos.",
+      "O `opencode run` serve para scripts e para uma pergunta única.",
+      "Revise o diff antes de aceitar as alterações."
+    ]
+  },
+  "en": {
+    "purpose": "OpenCode is an open source coding agent for the terminal. It reads the project, writes code and runs commands from a request in plain language, across several model providers.",
+    "whatItDoes": "You open OpenCode in the project folder and talk to the agent. It edits files, runs commands and shows the diff of what changed. SetupVibe installs the release binary through mise.",
+    "howToUse": [
+      "Open the interface in the project folder with `opencode`.",
+      "Run a direct request with `opencode run \"explain the project structure\"`.",
+      "Configure the model provider with `opencode auth login`.",
+      "See the commands with `opencode --help`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "opencode --version",
+        "explain": "Shows the binary version installed by mise."
+      },
+      {
+        "title": "Configure a provider",
+        "command": "opencode auth login",
+        "explain": "Chooses the provider and stores the credential."
+      },
+      {
+        "title": "Open the agent",
+        "command": "opencode",
+        "explain": "Starts the interface in the current folder."
+      }
+    ],
+    "tips": [
+      "Run it inside the repository so the agent sees the right files.",
+      "`opencode run` works for scripts and for a single question.",
+      "Review the diff before accepting the changes."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://opencode.ai/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/sst/opencode"
+    }
+  ]
+}

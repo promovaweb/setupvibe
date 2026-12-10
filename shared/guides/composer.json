@@ -1,0 +1,93 @@
+{
+  "id": "composer",
+  "pt-BR": {
+    "purpose": "O Composer é o gerenciador de dependências do PHP. Ele lê o composer.json do projeto e instala as bibliotecas nas versões resolvidas.",
+    "whatItDoes": "O `composer install` baixa os pacotes do composer.json para a pasta vendor e grava as versões exatas no composer.lock. O `composer require` adiciona um pacote novo e o autoloader fica pronto para o PHP usar. O SetupVibe usa o instalador oficial, com a assinatura SHA-384 conferida, em cima do item PHP.",
+    "howToUse": [
+      "Instale as dependências do projeto com `composer install`.",
+      "Adicione um pacote com `composer require monolog/monolog`.",
+      "Atualize os pacotes dentro das regras do composer.json com `composer update`.",
+      "Gere o autoloader sem baixar nada com `composer dump-autoload`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "composer --version",
+        "explain": "A saída traz a versão do Composer e o PHP em uso."
+      },
+      {
+        "title": "Instale um pacote",
+        "command": "composer require monolog/monolog",
+        "explain": "O pacote entra no composer.json, na pasta vendor e no composer.lock."
+      },
+      {
+        "title": "Otimize o autoload",
+        "command": "composer dump-autoload -o",
+        "explain": "O autoloader é regerado com o mapa otimizado de classes."
+      },
+      {
+        "title": "Valide o arquivo",
+        "command": "composer validate",
+        "explain": "O comando confere o composer.json e avisa o que está fora do padrão."
+      }
+    ],
+    "tips": [
+      "Versione o composer.lock para todos usarem as mesmas versões.",
+      "A pasta `vendor/` fica fora do Git: ela é reconstruída pelo `composer install`.",
+      "`composer update` sobe versões; use quando quiser atualizar pacote, não a cada deploy."
+    ]
+  },
+  "en": {
+    "purpose": "Composer is the PHP dependency manager. It reads the project composer.json and installs the libraries at the resolved versions.",
+    "whatItDoes": "`composer install` downloads the composer.json packages into the vendor folder and writes the exact versions to composer.lock. `composer require` adds a new package and the autoloader is ready for PHP to use. SetupVibe uses the official installer, with the SHA-384 signature checked, on top of the PHP item.",
+    "howToUse": [
+      "Install the project dependencies with `composer install`.",
+      "Add a package with `composer require monolog/monolog`.",
+      "Update packages within the composer.json rules with `composer update`.",
+      "Regenerate the autoloader without downloading anything with `composer dump-autoload`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "composer --version",
+        "explain": "The output shows the Composer version and the PHP in use."
+      },
+      {
+        "title": "Install a package",
+        "command": "composer require monolog/monolog",
+        "explain": "The package goes into composer.json, into the vendor folder and into composer.lock."
+      },
+      {
+        "title": "Optimise the autoload",
+        "command": "composer dump-autoload -o",
+        "explain": "The autoloader is regenerated with the optimised class map."
+      },
+      {
+        "title": "Validate the file",
+        "command": "composer validate",
+        "explain": "The command checks composer.json and reports what is out of the standard."
+      }
+    ],
+    "tips": [
+      "Commit composer.lock so everyone uses the same versions.",
+      "The `vendor/` folder stays out of Git: `composer install` rebuilds it.",
+      "`composer update` bumps versions; use it when you want to upgrade a package, not on every deploy."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://getcomposer.org/"
+    },
+    {
+      "label": {
+        "pt-BR": "Documentação",
+        "en": "Documentation"
+      },
+      "url": "https://getcomposer.org/doc/"
+    }
+  ]
+}

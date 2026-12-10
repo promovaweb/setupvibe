@@ -36,6 +36,7 @@ import { QrCode } from "../../components/ui/qr.tsx";
 import { Distribution } from "../../components/viz/Distribution.tsx";
 import { useApp } from "../../app/state.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
+import { conceptIcon } from "../../lib/icons.ts";
 import { api } from "../../lib/api.ts";
 import { bytes, dateTime } from "../../lib/format.ts";
 import { useI18n } from "../../lib/i18n.tsx";
@@ -278,9 +279,9 @@ export function TailscalePage() {
                 style={enter(1)}
                 className="enter-rise"
                 figures={[
-                  { label: t("ts.direct"), value: peers.filter((peer) => peer.online && peer.curAddr).length, tone: "ok" },
-                  { label: t("ts.relay"), value: peers.filter((peer) => peer.online && !peer.curAddr).length },
-                  { label: t("ts.offline"), value: peers.filter((peer) => !peer.online).length },
+                  { label: t("ts.direct"), icon: conceptIcon("direct"), value: peers.filter((peer) => peer.online && peer.curAddr).length, tone: "ok" },
+                  { label: t("ts.relay"), icon: conceptIcon("relay"), value: peers.filter((peer) => peer.online && !peer.curAddr).length },
+                  { label: t("ts.offline"), icon: conceptIcon("offline"), value: peers.filter((peer) => !peer.online).length },
                 ]}
               >
                 {/* How the machines below are reached: a count of the same rows. */}
@@ -299,7 +300,7 @@ export function TailscalePage() {
                 {peers.length ? <DataGrid label={t("ts.c.peers")} columns={columns} rows={peers} rowId={(peer) => peer.name} activeId={open?.name} href={(peer) => url.href({ peer: peer.name })} link="name" /> : <EmptyNote icon={Network} title={t("ts.noPeers")} body={t("ts.noPeersWhy")} />}
               </div>
               {open ? (
-                <DetailPanel title={open.name} closeHref={url.href({ peer: null })} closeLabel={t("detail.close")}>
+                <DetailPanel title={open.name} icon={conceptIcon("self")} closeHref={url.href({ peer: null })} closeLabel={t("detail.close")}>
                   <Facts
                     rows={[
                       ["DNS", <span className="font-mono text-sm break-words">{address(open.dnsName)}</span>],
@@ -326,8 +327,8 @@ export function TailscalePage() {
               style={enter(1)}
               className="enter-rise"
               figures={[
-                { label: t("ts.c.health"), value: status?.health.length ? t(status.health.length === 1 ? "ts.healthOne" : "ts.healthMany", { n: status.health.length }) : t("state.ok"), tone: status?.health.length ? "warn" : "ok" },
-                { label: t("ts.version"), value: status?.version ?? "—" },
+                { label: t("ts.c.health"), icon: conceptIcon("health"), value: status?.health.length ? t(status.health.length === 1 ? "ts.healthOne" : "ts.healthMany", { n: status.health.length }) : t("state.ok"), tone: status?.health.length ? "warn" : "ok" },
+                { label: t("ts.version"), icon: conceptIcon("version"), value: status?.version ?? "—" },
               ]}
             />
             <div data-layout="fluid" style={enter(2)} className="enter-rise grid gap-gutter 2xl:grid-cols-2">
@@ -363,10 +364,10 @@ export function TailscalePage() {
               style={enter(1)}
               className="enter-rise"
               figures={[
-                { label: t("ts.c.state"), value: t(`ts.state.${status?.state || "NoState"}`), tone: status?.state === "Running" ? "ok" : "warn" },
-                { label: "IP", value: self?.ips[0] ?? "—" },
-                { label: t("ts.tailnet"), value: status?.tailnet?.name ?? "—" },
-                { label: t("ts.keyExpiry"), value: keyDays(self?.keyExpiry) },
+                { label: t("ts.c.state"), icon: conceptIcon("activity"), value: t(`ts.state.${status?.state || "NoState"}`), tone: status?.state === "Running" ? "ok" : "warn" },
+                { label: "IP", icon: conceptIcon("network"), value: self?.ips[0] ?? "—" },
+                { label: t("ts.tailnet"), icon: conceptIcon("funnel"), value: status?.tailnet?.name ?? "—" },
+                { label: t("ts.keyExpiry"), icon: conceptIcon("key"), value: keyDays(self?.keyExpiry) },
               ]}
             />
             <div data-layout="fluid" style={enter(2)} className="enter-rise grid gap-gutter 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -400,10 +401,11 @@ export function TailscalePage() {
               <Panel aria-labelledby="sv-ts-serve">
                 <PanelHeader id="sv-ts-serve" title={t("ts.c.services")} icon={Globe} />
                 {status?.serve.length ? (
-                  <ul className="flex flex-col gap-1 p-4">
+                  <ul className="flex flex-col gap-1.5 p-4">
                     {status.serve.map((line) => (
-                      <li key={line} className="font-mono text-sm [overflow-wrap:anywhere]">
-                        {address(line)}
+                      <li key={line} className="flex items-start gap-2 font-mono text-sm [overflow-wrap:anywhere]">
+                        <Globe size={14} aria-hidden="true" className="mt-1 shrink-0 text-muted" />
+                        <span className="min-w-0">{address(line)}</span>
                       </li>
                     ))}
                   </ul>

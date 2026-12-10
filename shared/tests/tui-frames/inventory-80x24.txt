@@ -1,4 +1,4 @@
-    Back     Inventory   What SetupVibe installs on this machine
+────────────────────────────────────────────────────────────────────────────────
  ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 13 ───────────────────────╮
  │ ▌   System        0/2 █ │  │  ↑ 1  ○ 12      a  Mark visible   s  Filter  │
  │ ▌ ───────────────────  █ │  │ ▌ 󰄱  Node.js                   ↑ outdated  █ │

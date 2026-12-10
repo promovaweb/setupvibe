@@ -120,7 +120,7 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | Inventário | `a` | marca todos os itens visíveis que podem ser instalados ou corrigidos; de novo, desmarca |
 | Inventário | `s` | alterna o filtro entre todos, para instalar, instalados e problemas |
 | Inventário | `e` | mostra ou esconde a legenda dos status no lugar da lista: símbolo, palavra, o que cada status quer dizer e o que fazer; `j` `k` rolam a legenda |
-| Inventário | `Enter` | abre a tela de detalhes do item selecionado no lugar da lista, com a descrição longa, status explicado, versões, data de instalação (Instalado em), método, programa (Binário), site, Documentação, Depende de, Usado por, Pacotes, Comando e ações permitidas (spec 0052); `j` `k` rolam e `Esc` ou `Backspace` voltam à lista no mesmo item |
+| Inventário | `Enter` | abre a tela de detalhes do item selecionado no lugar da lista, com a descrição longa, status explicado, versões, data de instalação (Instalado em), método, programa (Binário), Verificação, site, Documentação, Depende de, Usado por, Kits, Comando, as seções do guia embutido (Para que serve, O que faz, Como usar, Guia rápido de primeiro uso, Dicas e Links) e ações permitidas (specs 0052 e 0072); `j` `k` rolam e `Esc` ou `Backspace` voltam à lista no mesmo item |
 | Inventário | `i` | instala os itens marcados, ou o item atual quando nada está marcado |
 | Inventário | `r` | remove os itens marcados, ou o item atual quando nada está marcado |
 | Inventário | `U` | atualiza os itens marcados, ou o item atual, com `update <ids>`; a primeira tecla monta o plano com `--dry-run` e a segunda executa |

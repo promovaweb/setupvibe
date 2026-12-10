@@ -1,0 +1,48 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0072",
+  "tasks": {},
+  "stages": {},
+  "reviews": [
+    {
+      "at": "2026-12-10T01:50:27Z",
+      "by": "antigravity",
+      "kind": "code",
+      "result": "approved",
+      "summary": "Integração dev.85: guides.test.ts (AC-008) rola 35 linhas com j em 80x24 para alcançar 'O que faz' mesmo quando Node.js está instalado no host com metadados completos.",
+      "task": null
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-10T01:18:20Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:20:37Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:20:38Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:42:14Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:42:14Z",
+      "from": "review",
+      "to": "completed",
+      "by": "antigravity-cli"
+    }
+  ]
+}

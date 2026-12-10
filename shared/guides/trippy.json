@@ -1,0 +1,85 @@
+{
+  "id": "trippy",
+  "pt-BR": {
+    "purpose": "O Trippy junta traceroute e ping numa interface de terminal só. O comando é `trip`.",
+    "whatItDoes": "O `trip` mostra cada salto do caminho até um destino, com latência e perda de pacotes. Você acompanha em tempo real na TUI ou gera relatório em texto, CSV, JSON ou Markdown. Ele ajuda a achar o ponto onde a conexão fica lenta.",
+    "howToUse": [
+      "Trace um destino com `trip example.com`.",
+      "Gere um relatório em texto com `trip -m pretty example.com`.",
+      "Use TCP na porta 443 com `trip --tcp -P 443 example.com`.",
+      "Acompanhe como texto contínuo com `trip -m stream example.com`.",
+      "Trace sem root com `trip -u example.com`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "trip --version",
+        "explain": "Mostra a versão do Trippy instalada."
+      },
+      {
+        "title": "Trace um destino",
+        "command": "trip example.com",
+        "explain": "Abre a TUI com os saltos, a latência e a perda de cada um."
+      },
+      {
+        "title": "Gere um relatório",
+        "command": "trip -m pretty example.com",
+        "explain": "Mostra uma tabela de texto com o resultado dos saltos."
+      },
+      {
+        "title": "Veja em texto contínuo",
+        "command": "trip -m stream example.com",
+        "explain": "Imprime os saltos em sequência, sem a interface de tela cheia."
+      }
+    ],
+    "tips": [
+      "Sem permissão de root, use `-u` para traçar pelo modo não privilegiado.",
+      "`trip --tcp -P 443 host` testa o caminho pela mesma porta de um site HTTPS.",
+      "O modo `-m json` grava a medição em arquivo, o que ajuda a comparar duas redes."
+    ]
+  },
+  "en": {
+    "purpose": "Trippy joins traceroute and ping in one terminal interface. The command is `trip`.",
+    "whatItDoes": "`trip` shows every hop on the path to a target, with latency and packet loss. You follow it live in the TUI or produce a report in text, CSV, JSON or Markdown. It helps find the point where the connection slows down.",
+    "howToUse": [
+      "Trace a target with `trip example.com`.",
+      "Produce a text report with `trip -m pretty example.com`.",
+      "Use TCP on port 443 with `trip --tcp -P 443 example.com`.",
+      "Follow it as a continuous stream with `trip -m stream example.com`.",
+      "Trace without root with `trip -u example.com`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "trip --version",
+        "explain": "Shows the Trippy version installed."
+      },
+      {
+        "title": "Trace a target",
+        "command": "trip example.com",
+        "explain": "Opens the TUI with the hops, the latency and the loss of each one."
+      },
+      {
+        "title": "Produce a report",
+        "command": "trip -m pretty example.com",
+        "explain": "Shows a text table with the result of the hops."
+      },
+      {
+        "title": "See it as a stream",
+        "command": "trip -m stream example.com",
+        "explain": "Prints the hops in sequence, without the full screen interface."
+      }
+    ],
+    "tips": [
+      "Without root permission, use `-u` to trace in the unprivileged mode.",
+      "`trip --tcp -P 443 host` tests the path through the same port as an HTTPS site.",
+      "The `-m json` mode writes the measurement to a file, which helps compare two networks."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://trippy.rs/"
+    }
+  ]
+}

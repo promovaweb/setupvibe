@@ -1,0 +1,88 @@
+{
+  "id": "gping",
+  "pt-BR": {
+    "purpose": "O gping faz ping em um ou mais hosts e desenha os tempos de resposta num gráfico ao vivo. Ele mostra a variação do link, não só a média.",
+    "whatItDoes": "Cada host vira uma linha colorida no gráfico, atualizada a cada intervalo. Serve para ver perda de pacote e picos que o ping comum esconde no meio da estatística.",
+    "howToUse": [
+      "Faça ping em um host com `gping promovaweb.com`.",
+      "Compare dois hosts com `gping 1.1.1.1 8.8.8.8`.",
+      "Mude o intervalo com `gping -n 2 promovaweb.com`.",
+      "Ajuste a janela do gráfico com `gping -b 120 promovaweb.com`.",
+      "Gráfico em modo simples com `gping -s promovaweb.com`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "gping --version",
+        "explain": "A saída traz a versão do gping instalada pelo mise."
+      },
+      {
+        "title": "Ping com gráfico",
+        "command": "gping 1.1.1.1",
+        "explain": "O gráfico aparece e atualiza com o tempo de resposta de cada pacote."
+      },
+      {
+        "title": "Compare dois destinos",
+        "command": "gping 1.1.1.1 8.8.8.8",
+        "explain": "Duas linhas aparecem no mesmo gráfico, uma por destino."
+      },
+      {
+        "title": "Janela maior",
+        "command": "gping -b 120 1.1.1.1",
+        "explain": "O gráfico passa a mostrar os últimos 120 segundos em vez dos 30 padrão."
+      }
+    ],
+    "tips": [
+      "A linha que sobe de repente indica um salto de latência naquele instante.",
+      "`-n` aceita frações, como `-n 0.5`, para medir de meio em meio segundo.",
+      "`gping --cmd` mede o tempo de execução de comandos em vez de pingar hosts."
+    ]
+  },
+  "en": {
+    "purpose": "gping pings one or more hosts and draws the response times as a live graph. It shows the link variation, not only the average.",
+    "whatItDoes": "Each host becomes a coloured line on the graph, refreshed at every interval. It serves to see packet loss and spikes that a plain ping hides in the statistics.",
+    "howToUse": [
+      "Ping a host with `gping promovaweb.com`.",
+      "Compare two hosts with `gping 1.1.1.1 8.8.8.8`.",
+      "Change the interval with `gping -n 2 promovaweb.com`.",
+      "Adjust the graph window with `gping -b 120 promovaweb.com`.",
+      "Simple graph mode with `gping -s promovaweb.com`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "gping --version",
+        "explain": "The output shows the gping version installed by mise."
+      },
+      {
+        "title": "Ping with a graph",
+        "command": "gping 1.1.1.1",
+        "explain": "The graph appears and refreshes with the response time of each packet."
+      },
+      {
+        "title": "Compare two destinations",
+        "command": "gping 1.1.1.1 8.8.8.8",
+        "explain": "Two lines appear on the same graph, one per destination."
+      },
+      {
+        "title": "A longer window",
+        "command": "gping -b 120 1.1.1.1",
+        "explain": "The graph shows the last 120 seconds instead of the default 30."
+      }
+    ],
+    "tips": [
+      "A line that jumps suddenly shows a latency spike at that moment.",
+      "`-n` accepts fractions, such as `-n 0.5`, to measure every half second.",
+      "`gping --cmd` measures command execution time instead of pinging hosts."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/orf/gping"
+    }
+  ]
+}

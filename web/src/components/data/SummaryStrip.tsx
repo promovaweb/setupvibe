@@ -16,6 +16,7 @@
  * a strip of figures with no visual part beside them.
  */
 import type { CSSProperties, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 import { cn } from "../../lib/cn.ts";
 import type { CardState } from "../../lib/types.ts";
@@ -23,6 +24,8 @@ import type { CardState } from "../../lib/types.ts";
 export interface StripFigure {
   label: string;
   value: ReactNode;
+  /** Semantic icon beside the metric label. */
+  icon?: LucideIcon;
   /** A short line under the number, such as "de 16 GB". */
   detail?: ReactNode;
   tone?: CardState;
@@ -51,21 +54,29 @@ export function SummaryStrip({ label, figures = [], children, aside, after, clas
     <section data-strip="" aria-label={label} style={style} className={cn("grid items-center gap-x-8 gap-y-3 rounded-lg border border-rule bg-raised px-4 py-3", children && figures.length ? "xl:grid-cols-2" : aside && figures.length ? "lg:grid-cols-[minmax(0,1fr)_auto]" : "", className)}>
       {figures.length ? (
         <dl className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
-          {figures.map((figure) => (
+          {figures.map((figure) => {
+            const Icon = figure.icon;
+            return (
             <div key={figure.label} data-strip-figure="" className="flex min-w-0 flex-col">
-              <dt className="truncate text-xs text-ink-2">
+              <dt className="flex items-center gap-1.5 truncate text-xs text-ink-2">
+                {Icon ? (
+                  <span data-figure-icon="" aria-hidden="true" className="flex shrink-0 items-center text-muted">
+                    <Icon size={13} strokeWidth={2} />
+                  </span>
+                ) : null}
                 {figure.href ? (
-                  <Link href={figure.href} className="rounded-sm text-ink-2 underline decoration-rule underline-offset-2 hover:text-ink hover:decoration-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                  <Link href={figure.href} className="truncate rounded-sm text-ink-2 underline decoration-rule underline-offset-2 hover:text-ink hover:decoration-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                     {figure.label}
                   </Link>
                 ) : (
-                  figure.label
+                  <span className="truncate">{figure.label}</span>
                 )}
               </dt>
               <dd className={cn("num text-figure leading-tight font-semibold whitespace-nowrap", figure.tone && TONES[figure.tone])}>{figure.value}</dd>
               {figure.detail ? <dd className="num truncate text-xs text-ink-2">{figure.detail}</dd> : null}
             </div>
-          ))}
+            );
+          })}
         </dl>
       ) : null}
       {children ? <div className="min-w-0">{children}</div> : null}

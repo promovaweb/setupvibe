@@ -1,0 +1,89 @@
+{
+  "id": "tmux",
+  "pt-BR": {
+    "purpose": "O tmux mantém sessões de terminal vivas depois de fechar a janela ou perder a conexão SSH. Dentro de uma sessão, você abre janelas e painéis.",
+    "whatItDoes": "A sessão roda no servidor do tmux e continua de pé quando o terminal fecha. Você se reconecta depois e encontra tudo como deixou, com os mesmos processos rodando. Com os plugins do SetupVibe, as sessões também são salvas e restauradas.",
+    "howToUse": [
+      "Crie uma sessão com `tmux new -s trabalho`.",
+      "Liste as sessões com `tmux ls`.",
+      "Volte para uma sessão com `tmux attach -t trabalho`.",
+      "Saia sem encerrar com `Ctrl+b` e depois `d`.",
+      "Apague uma sessão com `tmux kill-session -t trabalho`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "tmux -V",
+        "explain": "Mostra a versão do tmux."
+      },
+      {
+        "title": "Crie uma sessão",
+        "command": "tmux new -s trabalho",
+        "explain": "Abre uma sessão nova com o nome trabalho."
+      },
+      {
+        "title": "Volte depois",
+        "command": "tmux attach -t trabalho",
+        "explain": "Reconecta na sessão trabalho, com as janelas e os painéis como estavam."
+      },
+      {
+        "title": "Liste as sessões",
+        "command": "tmux ls",
+        "explain": "Mostra as sessões abertas e quantas janelas cada uma tem."
+      }
+    ],
+    "tips": [
+      "O prefixo padrão é `Ctrl+b`: ele vem antes de cada atalho do tmux.",
+      "`Ctrl+b` e depois `%` divide o painel na vertical, e `Ctrl+b` e depois `\"` divide na horizontal.",
+      "O scroll do mouse no tmux depende do modo de cópia, que o plugin de mouse do SetupVibe já deixa pronto."
+    ]
+  },
+  "en": {
+    "purpose": "tmux keeps terminal sessions alive after you close the window or lose the SSH connection. Inside a session, you open windows and panes.",
+    "whatItDoes": "The session runs in the tmux server and stays up when the terminal closes. You reconnect later and find everything as you left it, with the same processes running. With the SetupVibe plugins, the sessions are also saved and restored.",
+    "howToUse": [
+      "Create a session with `tmux new -s work`.",
+      "List the sessions with `tmux ls`.",
+      "Go back to a session with `tmux attach -t work`.",
+      "Leave without ending it with `Ctrl+b` and then `d`.",
+      "Delete a session with `tmux kill-session -t work`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "tmux -V",
+        "explain": "Shows the tmux version."
+      },
+      {
+        "title": "Create a session",
+        "command": "tmux new -s work",
+        "explain": "Opens a new session named work."
+      },
+      {
+        "title": "Come back later",
+        "command": "tmux attach -t work",
+        "explain": "Reconnects to the work session, with the windows and panes as they were."
+      },
+      {
+        "title": "List the sessions",
+        "command": "tmux ls",
+        "explain": "Shows the open sessions and how many windows each one has."
+      }
+    ],
+    "tips": [
+      "The default prefix is `Ctrl+b`: it comes before every tmux shortcut.",
+      "`Ctrl+b` then `%` splits the pane vertically, and `Ctrl+b` then `\"` splits it horizontally.",
+      "Mouse scroll in tmux depends on copy mode, which the SetupVibe mouse plugin already sets up."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/tmux/tmux"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://github.com/tmux/tmux/wiki"
+    }
+  ]
+}

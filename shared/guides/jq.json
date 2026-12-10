@@ -1,0 +1,85 @@
+{
+  "id": "jq",
+  "pt-BR": {
+    "purpose": "O jq lê, filtra e reformata JSON no terminal. Ele serve para tirar um campo da resposta de uma API ou da saída `--json` de um programa sem abrir um editor.",
+    "whatItDoes": "O jq recebe JSON pela entrada ou por um arquivo e aplica um filtro escrito numa linguagem própria. Você escolhe campos, filtra listas, monta objetos novos e imprime o resultado formatado. Scripts o usam para transformar a saída de outra ferramenta em algo que o próximo comando entende.",
+    "howToUse": [
+      "Leia um arquivo formatado com `jq . arquivo.json`.",
+      "Pegue um campo com `jq '.version' package.json`.",
+      "Filtre uma lista com `jq '.items[] | select(.enabled)' inventario.json`.",
+      "Use com pipe: `curl -s https://api.exemplo.com/dados | jq '.results[0]'`.",
+      "Gere JSON compacto para outro programa com `jq -c . arquivo.json`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "jq --version",
+        "explain": "Mostra a versão instalada, como `jq-1.8.2`."
+      },
+      {
+        "title": "Formate um JSON",
+        "command": "echo '{\"a\":1}' | jq .",
+        "explain": "Imprime o objeto com indentação e valida o JSON."
+      },
+      {
+        "title": "Escolha um campo",
+        "command": "echo '{\"a\":1}' | jq '.a'",
+        "explain": "Imprime `1`, o valor da chave `a`."
+      }
+    ],
+    "tips": [
+      "Use `jq -r` para imprimir texto sem aspas, o que ajuda em scripts.",
+      "O filtro `.` sozinho já alinha e valida o arquivo.",
+      "Para ver as chaves de um objeto use `jq 'keys'`."
+    ]
+  },
+  "en": {
+    "purpose": "jq reads, filters and reshapes JSON in the terminal. It takes a field out of an API response or of the `--json` output of a program without opening an editor.",
+    "whatItDoes": "jq takes JSON from the input or from a file and applies a filter written in its own language. You pick fields, filter lists, build new objects and print the formatted result. Scripts use it to turn the output of one tool into something the next command understands.",
+    "howToUse": [
+      "Read a formatted file with `jq . file.json`.",
+      "Pick a field with `jq '.version' package.json`.",
+      "Filter a list with `jq '.items[] | select(.enabled)' inventory.json`.",
+      "Use it with a pipe: `curl -s https://api.example.com/data | jq '.results[0]'`.",
+      "Produce compact JSON for another program with `jq -c . file.json`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "jq --version",
+        "explain": "Shows the installed version, such as `jq-1.8.2`."
+      },
+      {
+        "title": "Format a JSON",
+        "command": "echo '{\"a\":1}' | jq .",
+        "explain": "Prints the object indented and validates the JSON."
+      },
+      {
+        "title": "Pick a field",
+        "command": "echo '{\"a\":1}' | jq '.a'",
+        "explain": "Prints `1`, the value of the `a` key."
+      }
+    ],
+    "tips": [
+      "Use `jq -r` to print text without quotes, which helps in scripts.",
+      "The `.` filter alone already aligns and validates the file.",
+      "To see the keys of an object use `jq 'keys'`."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://jqlang.org/"
+    },
+    {
+      "label": {
+        "pt-BR": "Manual",
+        "en": "Manual"
+      },
+      "url": "https://jqlang.org/manual/"
+    }
+  ]
+}

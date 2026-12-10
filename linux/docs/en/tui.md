@@ -116,7 +116,7 @@ With icons disabled and `TERM=dumb`, module icons use ASCII.
 | Inventory | `a` | mark every visible item that can be installed or fixed; again, unmark them |
 | Inventory | `s` | cycle the filter: all, actionable, installed, problems |
 | Inventory | `e` | show or hide the status legend in place of the tool list: symbol, word, what each status means and what to do; `j` `k` scroll it |
-| Inventory | `Enter` | open the item detail screen in place of the tool list, with the long description, explained status, versions, install date (Installed on), method, program (Binary), site, Documentation, Requires, Required by, Bundles, Command and allowed actions (spec 0052); `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
+| Inventory | `Enter` | open the item detail screen in place of the tool list, with the long description, explained status, versions, install date (Installed on), method, program (Binary), Verify, site, Documentation, Requires, Required by, Kits, Command, embedded guide sections (What it is for, What it does, How to use, Quick start guide, Tips and Links) and allowed actions (specs 0052 and 0072); `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
 | Inventory | `i` | install the marked items, or the current item when nothing is marked |
 | Inventory | `r` | remove the marked items, or the current item when nothing is marked |
 | Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |

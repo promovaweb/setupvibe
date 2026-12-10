@@ -1,0 +1,85 @@
+{
+  "id": "tpm",
+  "pt-BR": {
+    "purpose": "O TPM é o gerenciador de plugins do tmux. O SetupVibe instala o TPM e um conjunto de plugins, cada um preso a um commit.",
+    "whatItDoes": "O TPM guarda os plugins em `~/.tmux/plugins` e os carrega a partir do `~/.tmux.conf`. Com ele, instalar, atualizar e remover plugins vira um atalho dentro do tmux. O conjunto do SetupVibe inclui salvar e restaurar sessões, navegação entre painéis, cópia melhorada e menus.",
+    "howToUse": [
+      "Instale os plugins declarados com `~/.tmux/plugins/tpm/bin/install_plugins`.",
+      "Atualize todos com `~/.tmux/plugins/tpm/bin/update_plugins all`.",
+      "Liste os plugins instalados com `ls ~/.tmux/plugins`.",
+      "Confira o TPM com `test -x ~/.tmux/plugins/tpm/tpm`.",
+      "Declare um plugin novo em `~/.tmux.conf` com `set -g @plugin 'usuario/repo'`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "test -x ~/.tmux/plugins/tpm/tpm",
+        "explain": "Sem saída e com código 0, o TPM está instalado e executável."
+      },
+      {
+        "title": "Veja os plugins",
+        "command": "ls ~/.tmux/plugins",
+        "explain": "Lista a pasta de cada plugin instalado."
+      },
+      {
+        "title": "Instale o que falta",
+        "command": "~/.tmux/plugins/tpm/bin/install_plugins",
+        "explain": "Baixa os plugins declarados no `~/.tmux.conf`."
+      },
+      {
+        "title": "Atualize os plugins",
+        "command": "~/.tmux/plugins/tpm/bin/update_plugins all",
+        "explain": "Atualiza todos os plugins para o último commit do repositório."
+      }
+    ],
+    "tips": [
+      "O `~/.tmux.conf` precisa da linha `run '~/.tmux/plugins/tpm/tpm'` no fim.",
+      "Dentro do tmux, `Ctrl+b` e `I` instala plugins, e `Ctrl+b` e `U` atualiza.",
+      "Plugin preso a commit não muda sozinho; a atualização só acontece quando você pede."
+    ]
+  },
+  "en": {
+    "purpose": "TPM is the tmux plugin manager. SetupVibe installs TPM with a plugin set, each plugin pinned to a commit.",
+    "whatItDoes": "TPM keeps the plugins in `~/.tmux/plugins` and loads them from `~/.tmux.conf`. With it, installing, updating and removing plugins becomes a shortcut inside tmux. The SetupVibe set includes saving and restoring sessions, pane navigation, improved copy and menus.",
+    "howToUse": [
+      "Install the declared plugins with `~/.tmux/plugins/tpm/bin/install_plugins`.",
+      "Update them all with `~/.tmux/plugins/tpm/bin/update_plugins all`.",
+      "List the installed plugins with `ls ~/.tmux/plugins`.",
+      "Check TPM with `test -x ~/.tmux/plugins/tpm/tpm`.",
+      "Declare a new plugin in `~/.tmux.conf` with `set -g @plugin 'user/repo'`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "test -x ~/.tmux/plugins/tpm/tpm",
+        "explain": "With no output and exit code 0, TPM is installed and executable."
+      },
+      {
+        "title": "See the plugins",
+        "command": "ls ~/.tmux/plugins",
+        "explain": "Lists the folder of each installed plugin."
+      },
+      {
+        "title": "Install what is missing",
+        "command": "~/.tmux/plugins/tpm/bin/install_plugins",
+        "explain": "Downloads the plugins declared in `~/.tmux.conf`."
+      },
+      {
+        "title": "Update the plugins",
+        "command": "~/.tmux/plugins/tpm/bin/update_plugins all",
+        "explain": "Updates every plugin to the latest commit of the repository."
+      }
+    ],
+    "tips": [
+      "`~/.tmux.conf` needs the line `run '~/.tmux/plugins/tpm/tpm'` at the end.",
+      "Inside tmux, `Ctrl+b` then `I` installs plugins, and `Ctrl+b` then `U` updates them.",
+      "A plugin pinned to a commit does not change by itself; the update happens only when you ask."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/tmux-plugins/tpm"
+    }
+  ]
+}

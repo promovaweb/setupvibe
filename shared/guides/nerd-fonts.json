@@ -1,0 +1,83 @@
+{
+  "id": "nerd-fonts",
+  "pt-BR": {
+    "purpose": "As Nerd Fonts são fontes com ícones extras que o prompt, o eza e as TUIs desenham. O SetupVibe instala a FiraCode e a JetBrains Mono com esses ícones.",
+    "whatItDoes": "Uma Nerd Font é uma fonte comum com glifos de ícones acrescentados. Sem ela, os símbolos do prompt e das interfaces de terminal aparecem como quadrados. Numa máquina remota, a fonte vai no computador de onde você conecta, não no servidor.",
+    "howToUse": [
+      "Liste as fontes instaladas com `fc-list | grep -i 'Nerd Font'`.",
+      "Atualize o cache depois de copiar arquivos com `fc-cache -f`.",
+      "Veja os arquivos copiados com `ls ~/.local/share/fonts`.",
+      "Escolha a fonte no terminal, como `FiraCode Nerd Font` ou `JetBrainsMono Nerd Font`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "fc-list | grep -i 'Nerd Font'",
+        "explain": "Lista os arquivos das fontes Nerd instaladas."
+      },
+      {
+        "title": "Reconstrua o cache",
+        "command": "fc-cache -fv",
+        "explain": "Relê as pastas de fontes e mostra o que encontrou."
+      },
+      {
+        "title": "Veja os arquivos",
+        "command": "ls ~/.local/share/fonts",
+        "explain": "Mostra os arquivos de fonte copiados para o seu usuário."
+      }
+    ],
+    "tips": [
+      "Se os ícones aparecem como quadrados, a fonte escolhida no terminal não é uma Nerd Font.",
+      "O terminal pode precisar ser reaberto depois da instalação.",
+      "Numa conexão SSH, ajuste a fonte no programa que você usa para conectar."
+    ]
+  },
+  "en": {
+    "purpose": "Nerd Fonts are fonts with extra icons that the prompt, eza and the TUIs draw. SetupVibe installs FiraCode and JetBrains Mono with those icons.",
+    "whatItDoes": "A Nerd Font is a regular font with icon glyphs added. Without it, the prompt and terminal interface symbols show up as squares. On a remote machine, the font belongs on the computer you connect from, not on the server.",
+    "howToUse": [
+      "List the installed fonts with `fc-list | grep -i 'Nerd Font'`.",
+      "Refresh the cache after copying files with `fc-cache -f`.",
+      "See the copied files with `ls ~/.local/share/fonts`.",
+      "Pick the font in the terminal, such as `FiraCode Nerd Font` or `JetBrainsMono Nerd Font`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "fc-list | grep -i 'Nerd Font'",
+        "explain": "Lists the files of the installed Nerd fonts."
+      },
+      {
+        "title": "Rebuild the cache",
+        "command": "fc-cache -fv",
+        "explain": "Rereads the font folders and shows what it found."
+      },
+      {
+        "title": "See the files",
+        "command": "ls ~/.local/share/fonts",
+        "explain": "Shows the font files copied to your user."
+      }
+    ],
+    "tips": [
+      "If the icons show up as squares, the font chosen in the terminal is not a Nerd Font.",
+      "The terminal may need to be reopened after the install.",
+      "On an SSH connection, set the font in the program you use to connect."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://www.nerdfonts.com/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/ryanoasis/nerd-fonts"
+    }
+  ]
+}

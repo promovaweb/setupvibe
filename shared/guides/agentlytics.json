@@ -1,0 +1,95 @@
+{
+  "id": "agentlytics",
+  "pt-BR": {
+    "purpose": "O Agentlytics reúne o histórico dos agentes de código instalados na máquina num painel web só seu. Você vê sessões, custo estimado, modelos e ferramentas de cada editor que usa.",
+    "whatItDoes": "Ele lê os arquivos de sessão locais de editores como Cursor, Claude Code, Codex, OpenCode e Copilot e normaliza tudo num cache SQLite em `~/.agentlytics`. O servidor local serve o painel em http://localhost:4637, e o SetupVibe o inicia e gerencia pelo PM2. Nenhum dado sai do computador.",
+    "howToUse": [
+      "Confira o processo com `pm2 list` e suba o painel com `pm2 start agentlytics` quando ele não estiver na lista.",
+      "Abra `http://localhost:4637` no navegador para ver sessões, custos e projetos.",
+      "Relê o histórico reiniciando o processo com `pm2 restart agentlytics`.",
+      "Gere só o cache, sem subir o servidor, com `agentlytics --collect`.",
+      "Compartilhe sessões com o time pela rede local com `agentlytics --relay`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira o processo",
+        "command": "pm2 list",
+        "explain": "A tabela mostra o processo agentlytics com status online, que é o painel rodando sob o PM2. Sem ele na lista, suba com `pm2 start agentlytics`."
+      },
+      {
+        "title": "Abra o painel",
+        "command": "xdg-open http://localhost:4637",
+        "explain": "O navegador abre o painel com as sessões já lidas dos agentes instalados."
+      },
+      {
+        "title": "Atualize a leitura",
+        "command": "pm2 restart agentlytics",
+        "explain": "O processo relê o histórico dos agentes e volta a servir o painel com os dados novos."
+      },
+      {
+        "title": "Gere só o cache",
+        "command": "agentlytics --collect",
+        "explain": "O comando analisa o histórico e grava o cache, sem iniciar o servidor."
+      }
+    ],
+    "tips": [
+      "O cache fica em `~/.agentlytics`; apagar essa pasta força uma leitura completa na próxima execução.",
+      "Devin, Devin Next e Antigravity só entram na leitura se estiverem em execução durante a análise.",
+      "Use `pm2 logs agentlytics` quando o painel não responder, para ver o que o processo registrou."
+    ]
+  },
+  "en": {
+    "purpose": "Agentlytics gathers the history of the coding agents installed on the machine into a web dashboard of your own. You see sessions, estimated cost, models and tools from every editor you use.",
+    "whatItDoes": "It reads the local session files of editors such as Cursor, Claude Code, Codex, OpenCode and Copilot and normalises everything into a SQLite cache at `~/.agentlytics`. The local server serves the dashboard at http://localhost:4637, and SetupVibe starts and manages it under PM2. No data leaves the computer.",
+    "howToUse": [
+      "Check the process with `pm2 list` and start the dashboard with `pm2 start agentlytics` when it is not in the list.",
+      "Open `http://localhost:4637` in the browser to see sessions, costs and projects.",
+      "Read the history again by restarting the process with `pm2 restart agentlytics`.",
+      "Build only the cache, without starting the server, with `agentlytics --collect`.",
+      "Share sessions with the team over the local network with `agentlytics --relay`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the process",
+        "command": "pm2 list",
+        "explain": "The table shows the agentlytics process with status online, which is the dashboard running under PM2. When it is not in the list, start it with `pm2 start agentlytics`."
+      },
+      {
+        "title": "Open the dashboard",
+        "command": "xdg-open http://localhost:4637",
+        "explain": "The browser opens the dashboard with the sessions already read from the installed agents."
+      },
+      {
+        "title": "Read the history again",
+        "command": "pm2 restart agentlytics",
+        "explain": "The process re-reads the agent history and serves the dashboard with the new data."
+      },
+      {
+        "title": "Build only the cache",
+        "command": "agentlytics --collect",
+        "explain": "The command analyses the history and writes the cache, without starting the server."
+      }
+    ],
+    "tips": [
+      "The cache lives in `~/.agentlytics`; deleting that folder forces a full read on the next run.",
+      "Devin, Devin Next and Antigravity only show up if they are running during the scan.",
+      "Use `pm2 logs agentlytics` when the dashboard stops responding, to see what the process logged."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Pacote no npm",
+        "en": "npm package"
+      },
+      "url": "https://www.npmjs.com/package/agentlytics"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/f/agentlytics"
+    }
+  ]
+}

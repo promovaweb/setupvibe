@@ -1,0 +1,93 @@
+{
+  "id": "codex",
+  "pt-BR": {
+    "purpose": "O Codex é o agente de código da OpenAI para o terminal. Ele lê o projeto, propõe mudanças e roda comandos a partir de um pedido.",
+    "whatItDoes": "O `codex` abre uma sessão interativa com o diretório atual como contexto, e o `codex exec` roda um pedido único, que serve em script e em CI. O SetupVibe o instala como pacote npm pelo mise, em cima do Node.js, para manter a versão fixa em qualquer sistema.",
+    "howToUse": [
+      "Abra a sessão interativa com `codex`.",
+      "Rode um pedido único com `codex exec \"explique este teste que falha\"`.",
+      "Entre na conta com `codex login`.",
+      "Troque o modelo da sessão com `codex --model <nome>`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "codex --version",
+        "explain": "A saída mostra a versão do pacote instalada pelo mise."
+      },
+      {
+        "title": "Entre na conta",
+        "command": "codex login",
+        "explain": "O navegador abre para você autorizar a conta da OpenAI."
+      },
+      {
+        "title": "Abra a sessão",
+        "command": "codex",
+        "explain": "A sessão abre na pasta atual e aceita pedidos em sequência."
+      },
+      {
+        "title": "Rode um pedido único",
+        "command": "codex exec \"liste os arquivos que tratam de autenticação\"",
+        "explain": "O Codex responde e encerra, sem abrir a interface interativa."
+      }
+    ],
+    "tips": [
+      "O `AGENTS.md` na raiz do projeto é lido pelo Codex como regra de trabalho.",
+      "O `codex exec` é o caminho para rodar em CI, porque não espera interação.",
+      "`codex --help` lista os modos de sandbox e de aprovação antes de você liberar um comando."
+    ]
+  },
+  "en": {
+    "purpose": "Codex is OpenAI's coding agent for the terminal. It reads the project, proposes changes and runs commands from a request.",
+    "whatItDoes": "`codex` opens an interactive session with the current directory as context, and `codex exec` runs a single request, which suits scripts and CI. SetupVibe installs it as an npm package through mise, on top of Node.js, to keep the version pinned on every system.",
+    "howToUse": [
+      "Open the interactive session with `codex`.",
+      "Run a single request with `codex exec \"explain this failing test\"`.",
+      "Sign in with `codex login`.",
+      "Change the session model with `codex --model <name>`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "codex --version",
+        "explain": "The output shows the package version installed by mise."
+      },
+      {
+        "title": "Sign in",
+        "command": "codex login",
+        "explain": "The browser opens so you can authorise the OpenAI account."
+      },
+      {
+        "title": "Open the session",
+        "command": "codex",
+        "explain": "The session opens in the current folder and takes requests in sequence."
+      },
+      {
+        "title": "Run a single request",
+        "command": "codex exec \"list the files that handle authentication\"",
+        "explain": "Codex answers and exits, without opening the interactive interface."
+      }
+    ],
+    "tips": [
+      "Codex reads the `AGENTS.md` at the project root as a working rule.",
+      "`codex exec` is the path for CI, because it does not wait for interaction.",
+      "`codex --help` lists the sandbox and approval modes before you release a command."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://developers.openai.com/codex"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/openai/codex"
+    }
+  ]
+}

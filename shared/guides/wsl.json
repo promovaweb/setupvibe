@@ -1,0 +1,85 @@
+{
+  "id": "wsl",
+  "pt-BR": {
+    "purpose": "O WSL 2 roda um Linux dentro do Windows, com rede espelhada entre os dois lados. O SetupVibe instala a base, sem escolher a distribuição por você.",
+    "whatItDoes": "O WSL 2 usa um kernel Linux de verdade dentro de uma máquina virtual leve do Windows. Com a rede espelhada, o Windows e o Linux compartilham os mesmos endereços e portas. A base fica instalada e pronta, e você escolhe a distribuição depois.",
+    "howToUse": [
+      "Veja o estado com `wsl --status`.",
+      "Atualize o WSL com `wsl --update`.",
+      "Liste as distribuições disponíveis com `wsl --list --online`.",
+      "Instale uma distribuição com `wsl --install -d Ubuntu`.",
+      "Veja o que está instalado com `wsl --list --verbose`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "wsl --status",
+        "explain": "Mostra a versão padrão do WSL, o kernel e o estado da rede."
+      },
+      {
+        "title": "Atualize o WSL",
+        "command": "wsl --update",
+        "explain": "Baixa a versão mais nova do WSL e do kernel."
+      },
+      {
+        "title": "Veja as distribuições",
+        "command": "wsl --list --online",
+        "explain": "Lista as distribuições que podem ser instaladas."
+      },
+      {
+        "title": "Instale o Ubuntu",
+        "command": "wsl --install -d Ubuntu",
+        "explain": "Baixa e instala a distribuição; no primeiro uso ela pede um usuário e uma senha."
+      }
+    ],
+    "tips": [
+      "A configuração do WSL fica em `%UserProfile%\\.wslconfig`, onde você ajusta memória e processadores.",
+      "`wsl --shutdown` desliga a máquina virtual do WSL e aplica mudanças de configuração.",
+      "Com a rede espelhada, o Linux alcança os serviços do Windows por `localhost`."
+    ]
+  },
+  "en": {
+    "purpose": "WSL 2 runs Linux inside Windows, with mirrored networking between the two sides. SetupVibe installs the base without choosing the distribution for you.",
+    "whatItDoes": "WSL 2 uses a real Linux kernel inside a lightweight Windows virtual machine. With mirrored networking, Windows and Linux share the same addresses and ports. The base stays installed and ready, and you choose the distribution later.",
+    "howToUse": [
+      "See the state with `wsl --status`.",
+      "Update WSL with `wsl --update`.",
+      "List the available distributions with `wsl --list --online`.",
+      "Install a distribution with `wsl --install -d Ubuntu`.",
+      "See what is installed with `wsl --list --verbose`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "wsl --status",
+        "explain": "Shows the default WSL version, the kernel and the network state."
+      },
+      {
+        "title": "Update WSL",
+        "command": "wsl --update",
+        "explain": "Downloads the newest version of WSL and of the kernel."
+      },
+      {
+        "title": "See the distributions",
+        "command": "wsl --list --online",
+        "explain": "Lists the distributions that can be installed."
+      },
+      {
+        "title": "Install Ubuntu",
+        "command": "wsl --install -d Ubuntu",
+        "explain": "Downloads and installs the distribution; on first use it asks for a user and a password."
+      }
+    ],
+    "tips": [
+      "The WSL configuration lives in `%UserProfile%\\.wslconfig`, where you adjust memory and processors.",
+      "`wsl --shutdown` stops the WSL virtual machine and applies configuration changes.",
+      "With mirrored networking, Linux reaches the Windows services through `localhost`."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://learn.microsoft.com/windows/wsl/"
+    }
+  ]
+}

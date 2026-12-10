@@ -1,0 +1,76 @@
+{
+  "id": "lazygit",
+  "pt-BR": {
+    "purpose": "O lazygit é uma interface de terminal para o Git. Ele deixa preparar linhas, criar commits, fazer rebase, resolver conflitos e trocar de branch com poucas teclas.",
+    "whatItDoes": "O lazygit desenha o estado do repositório em painéis: arquivos, branches, commits e stash. Você opera o Git sem digitar comandos longos e vê o resultado na hora. Ele roda em qualquer terminal, inclusive numa sessão SSH.",
+    "howToUse": [
+      "Abra no repositório atual com `lazygit`.",
+      "Abra direto numa pasta com `lazygit -p ~/projetos/meu-app`.",
+      "Veja as opções com `lazygit --help`.",
+      "Use a tecla `?` dentro do painel para ver os atalhos da tela atual."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "lazygit --version",
+        "explain": "Mostra a versão instalada."
+      },
+      {
+        "title": "Abra no repositório",
+        "command": "lazygit",
+        "explain": "Abre os painéis do repositório da pasta atual."
+      },
+      {
+        "title": "Abra em outra pasta",
+        "command": "lazygit -p ~/projetos/meu-app",
+        "explain": "Abre o repositório do caminho indicado."
+      }
+    ],
+    "tips": [
+      "A tecla `?` abre a lista de atalhos do painel atual.",
+      "O lazygit usa o mesmo `.gitconfig` e as mesmas credenciais do Git.",
+      "O painel de arquivos aceita stage por linha, sem sair do terminal."
+    ]
+  },
+  "en": {
+    "purpose": "lazygit is a terminal interface for Git. It lets you stage lines, create commits, rebase, resolve conflicts and switch branches with a few keys.",
+    "whatItDoes": "lazygit draws the repository state in panels: files, branches, commits and stash. You operate Git without typing long commands and see the result right away. It runs in any terminal, including an SSH session.",
+    "howToUse": [
+      "Open it in the current repository with `lazygit`.",
+      "Open it directly in a folder with `lazygit -p ~/projects/my-app`.",
+      "See the options with `lazygit --help`.",
+      "Press `?` inside the panel to see the shortcuts of the current screen."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "lazygit --version",
+        "explain": "Shows the installed version."
+      },
+      {
+        "title": "Open it in the repository",
+        "command": "lazygit",
+        "explain": "Opens the panels for the repository in the current folder."
+      },
+      {
+        "title": "Open it in another folder",
+        "command": "lazygit -p ~/projects/my-app",
+        "explain": "Opens the repository at the given path."
+      }
+    ],
+    "tips": [
+      "The `?` key opens the shortcut list of the current panel.",
+      "lazygit uses the same `.gitconfig` and credentials as Git.",
+      "The files panel stages line by line without leaving the terminal."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/jesseduffield/lazygit"
+    }
+  ]
+}

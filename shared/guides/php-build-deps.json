@@ -1,0 +1,76 @@
+{
+  "id": "php-build-deps",
+  "pt-BR": {
+    "purpose": "Este item reúne as bibliotecas que o mise precisa para compilar o PHP e as extensões. Sem elas, a compilação para no meio.",
+    "whatItDoes": "São pacotes de desenvolvimento do sistema, como libcurl, oniguruma, libzip, ICU, libsodium e re2c. Eles fornecem cabeçalhos e bibliotecas que o PHP liga durante a compilação. Também entram as bibliotecas de imagem que o GD usa.",
+    "howToUse": [
+      "Instale o conjunto pelo próprio SetupVibe, que resolve os pacotes do sistema.",
+      "Confira o `re2c` com `command -v re2c`.",
+      "Confira as bibliotecas com `pkg-config --exists libcurl oniguruma libzip icu-i18n libsodium && echo ok`.",
+      "Recompile o PHP com `mise install php` depois de mudar as bibliotecas."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "command -v re2c >/dev/null && { [ \"$(uname)\" = Darwin ] || pkg-config --exists libcurl oniguruma libzip icu-i18n libsodium; } && echo ok",
+        "explain": "Imprime `ok` quando o re2c e as bibliotecas estão no lugar."
+      },
+      {
+        "title": "Veja a libcurl",
+        "command": "pkg-config --modversion libcurl",
+        "explain": "Mostra a versão da libcurl que o pkg-config encontrou."
+      },
+      {
+        "title": "Recompile o PHP",
+        "command": "mise install php",
+        "explain": "Compila o PHP usando as bibliotecas do sistema."
+      }
+    ],
+    "tips": [
+      "No macOS o pkg-config não cobre todas as bibliotecas, por isso o comando pula a checagem.",
+      "A falta do `re2c` faz a compilação do PHP parar.",
+      "O `libonig` vem do oniguruma e é obrigatório para o PHP."
+    ]
+  },
+  "en": {
+    "purpose": "This item gathers the libraries mise needs to compile PHP and its extensions. Without them, the build stops halfway.",
+    "whatItDoes": "They are development packages of the system, such as libcurl, oniguruma, libzip, ICU, libsodium and re2c. They provide the headers and libraries PHP links during the build. The image libraries GD uses are part of the set too.",
+    "howToUse": [
+      "Install the set through SetupVibe itself, which resolves the system packages.",
+      "Check `re2c` with `command -v re2c`.",
+      "Check the libraries with `pkg-config --exists libcurl oniguruma libzip icu-i18n libsodium && echo ok`.",
+      "Rebuild PHP with `mise install php` after changing the libraries."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "command -v re2c >/dev/null && { [ \"$(uname)\" = Darwin ] || pkg-config --exists libcurl oniguruma libzip icu-i18n libsodium; } && echo ok",
+        "explain": "Prints `ok` when re2c and the libraries are in place."
+      },
+      {
+        "title": "See libcurl",
+        "command": "pkg-config --modversion libcurl",
+        "explain": "Shows the libcurl version that pkg-config found."
+      },
+      {
+        "title": "Rebuild PHP",
+        "command": "mise install php",
+        "explain": "Compiles PHP using the system libraries."
+      }
+    ],
+    "tips": [
+      "On macOS pkg-config does not cover every library, which is why the command skips that check.",
+      "A missing `re2c` makes the PHP build stop.",
+      "`libonig` comes from oniguruma and is required by PHP."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Plugin do PHP no mise",
+        "en": "PHP plugin for mise"
+      },
+      "url": "https://github.com/jdx/vfox-php"
+    }
+  ]
+}

@@ -292,7 +292,7 @@ export const moduleRoutes: ApiRoute[] = [
   {
     method: "GET",
     path: "/api/v1/inventory/:id",
-    summary: "Sheet of one inventory item: long description, versions, install date, program, documentation, what it requires, what requires it and its bundles, as the drawer of the web and the item screen of the TUI show it.",
+    summary: "Sheet of one inventory item: long description, embedded bilingual usage guide (guide: purpose, whatItDoes, howToUse, quickStart, tips, links), versions, install date, program, verify command, documentation, what it requires, what requires it and its bundles, as the web item page and the item screen of the TUI show it.",
     tag: "modules",
     available: has("inventory"),
     data: any,

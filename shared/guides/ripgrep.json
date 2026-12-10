@@ -1,0 +1,89 @@
+{
+  "id": "ripgrep",
+  "pt-BR": {
+    "purpose": "O ripgrep procura texto dentro dos arquivos de uma pasta, de forma recursiva e muito rápida. Você chama o programa pelo comando `rg`.",
+    "whatItDoes": "O `rg` percorre a pasta atual e as subpastas, procura o padrão que você pediu e mostra o arquivo, a linha e o trecho encontrado. Ele ignora o que o `.gitignore` deixa de fora, então não perde tempo com `node_modules` nem com pastas de build. Editores de código e agentes de IA chamam o `rg` por baixo dos panos para buscar no repositório.",
+    "howToUse": [
+      "Procure uma palavra em todo o projeto com `rg \"minhaFuncao\"`.",
+      "Limite a busca a um tipo de arquivo com `rg -t js \"useEffect\"`.",
+      "Liste só os nomes dos arquivos com `rg -l \"TODO\"`.",
+      "Mostre duas linhas de contexto com `rg -C 2 \"erro\"`.",
+      "Busque ignorando maiúsculas e minúsculas com `rg -i \"config\"`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "rg --version",
+        "explain": "Mostra a versão do ripgrep e confirma que o `rg` está no PATH."
+      },
+      {
+        "title": "Primeira busca",
+        "command": "rg \"TODO\" src/",
+        "explain": "O `rg` mostra cada linha com TODO dentro de src/, com nome do arquivo e número da linha."
+      },
+      {
+        "title": "Limite o tipo de arquivo",
+        "command": "rg -t js \"useEffect\"",
+        "explain": "Procura só nos arquivos JavaScript e deixa de fora o resto."
+      },
+      {
+        "title": "Liste os arquivos",
+        "command": "rg -l \"console.log\"",
+        "explain": "Sai só o caminho dos arquivos que têm a palavra, sem o trecho de cada linha."
+      }
+    ],
+    "tips": [
+      "O `rg` respeita o `.gitignore`, então arquivos gerados ficam de fora por padrão.",
+      "Use `rg --files` para listar os arquivos que ele consideraria na busca.",
+      "Para procurar também nos arquivos ignorados, acrescente `--no-ignore`."
+    ]
+  },
+  "en": {
+    "purpose": "ripgrep searches for text inside the files of a folder, recursively and very fast. You call the program with the `rg` command.",
+    "whatItDoes": "`rg` walks the current folder and its subfolders, looks for the pattern you asked and shows the file, the line and the matching snippet. It skips whatever `.gitignore` leaves out, so it does not waste time on `node_modules` or build folders. Code editors and AI agents call `rg` behind the scenes to search the repository.",
+    "howToUse": [
+      "Find a word across the project with `rg \"myFunction\"`.",
+      "Limit the search to one file type with `rg -t js \"useEffect\"`.",
+      "List only the file names with `rg -l \"TODO\"`.",
+      "Show two lines of context with `rg -C 2 \"error\"`.",
+      "Search ignoring case with `rg -i \"config\"`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "rg --version",
+        "explain": "Shows the ripgrep version and confirms that `rg` is on the PATH."
+      },
+      {
+        "title": "First search",
+        "command": "rg \"TODO\" src/",
+        "explain": "`rg` shows every line with TODO inside src/, with the file name and the line number."
+      },
+      {
+        "title": "Limit the file type",
+        "command": "rg -t js \"useEffect\"",
+        "explain": "Searches only in JavaScript files and leaves the rest out."
+      },
+      {
+        "title": "List the files",
+        "command": "rg -l \"console.log\"",
+        "explain": "Only the path of the files holding the word comes out, without each line snippet."
+      }
+    ],
+    "tips": [
+      "`rg` respects `.gitignore`, so generated files stay out by default.",
+      "Use `rg --files` to list the files it would consider in the search.",
+      "To search the ignored files as well, add `--no-ignore`."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/BurntSushi/ripgrep"
+    },
+    {
+      "label": { "pt-BR": "Guia", "en": "Guide" },
+      "url": "https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md"
+    }
+  ]
+}

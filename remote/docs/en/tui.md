@@ -75,7 +75,7 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Inventory | `j` `k`, `↓` `↑`, `h` `l`, `g`, `End` | move in the panel, switch category, first and last item |
 | Inventory | `space`, `a`, `s` | mark the item, mark the visible ones, cycle the filter |
 | Inventory | `e` | show or hide the status legend: what each status means and what to do; `j` `k` scroll it |
-| Inventory | `Enter` | open the item detail screen in place of the tool list, with the long description, explained status, versions, install date (Installed on), method, program (Binary), site, Documentation, Requires, Required by, Bundles, Command and allowed actions (spec 0052); `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
+| Inventory | `Enter` | open the item detail screen in place of the tool list, with the long description, explained status, versions, install date (Installed on), method, program (Binary), Verify, site, Documentation, Requires, Required by, Kits, Command, embedded guide sections (What it is for, What it does, How to use, Quick start guide, Tips and Links) and allowed actions (specs 0052 and 0072); `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
 | Inventory | `i`, `r` | install or remove; the first key builds the plan and the second runs it |
 | Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |
 | Users | `↑` `↓`, `/`, `n`, `s`, `u` | select, filter, create an account, grant sudo and reload |

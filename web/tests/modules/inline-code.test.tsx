@@ -32,11 +32,11 @@ function withSshpass() {
 /** The text and the code spans of an element. */
 const codes = (element: Element) => [...element.querySelectorAll("code")].map((code) => code.textContent);
 
-/** The long description in the drawer, once the sheet is read. */
+/** The long description on the dedicated tool page (spec 0072), once the sheet is read. */
 async function details(ui: ReturnType<typeof mount>) {
-  const drawer = await ui.findByRole("dialog", { name: "sshpass" });
+  await ui.findByRole("heading", { level: 1, name: "sshpass" });
   return waitFor(() => {
-    const found = drawer.querySelector("[data-item-details]");
+    const found = document.querySelector("[data-item-details]");
     expect(found).toBeTruthy();
     return found as HTMLElement;
   });

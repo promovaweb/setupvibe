@@ -1,0 +1,85 @@
+{
+  "id": "media-tools",
+  "pt-BR": {
+    "purpose": "O ffmpeg converte e corta áudio e vídeo, e o ImageMagick cuida de imagens. Juntos eles resolvem as conversões de mídia da máquina sem abrir um programa gráfico.",
+    "whatItDoes": "O ffmpeg lê praticamente qualquer formato de áudio ou vídeo e grava em outro, com corte, escala e compressão. O ImageMagick converte, redimensiona, recorta e junta imagens pela linha de comando. As ferramentas de documento e de vídeo usam esses dois programas por baixo.",
+    "howToUse": [
+      "Converta um vídeo para MP4 com `ffmpeg -i entrada.mov saida.mp4`.",
+      "Extraia o áudio com `ffmpeg -i video.mp4 -vn audio.m4a`.",
+      "Redimensione uma imagem com `magick foto.jpg -resize 1200x foto-1200.jpg`.",
+      "Converta uma imagem para WebP com `magick foto.png foto.webp`.",
+      "Veja os formatos disponíveis com `ffmpeg -formats`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira o ffmpeg",
+        "command": "ffmpeg -version",
+        "explain": "Mostra a versão e as bibliotecas compiladas no binário."
+      },
+      {
+        "title": "Confira o ImageMagick",
+        "command": "magick -version",
+        "explain": "Mostra a versão do ImageMagick e os delegates."
+      },
+      {
+        "title": "Extraia o áudio de um vídeo",
+        "command": "ffmpeg -i video.mp4 -vn audio.m4a",
+        "explain": "Grava um arquivo só de áudio a partir do vídeo."
+      }
+    ],
+    "tips": [
+      "Em versões antigas do ImageMagick o comando é `convert`; nesta máquina o nome atual é `magick`.",
+      "Use `-ss` antes de `-i` para cortar rápido, sem decodificar o arquivo inteiro.",
+      "O `ffprobe` mostra duração, codecs e resolução de um arquivo."
+    ]
+  },
+  "en": {
+    "purpose": "ffmpeg converts and cuts audio and video, and ImageMagick handles images. Together they cover the media conversions of the machine without opening a graphical program.",
+    "whatItDoes": "ffmpeg reads almost any audio or video format and writes another, with cutting, scaling and compression. ImageMagick converts, resizes, crops and joins images from the command line. The document and video tools use these two programs underneath.",
+    "howToUse": [
+      "Convert a video to MP4 with `ffmpeg -i input.mov output.mp4`.",
+      "Extract the audio with `ffmpeg -i video.mp4 -vn audio.m4a`.",
+      "Resize an image with `magick photo.jpg -resize 1200x photo-1200.jpg`.",
+      "Convert an image to WebP with `magick photo.png photo.webp`.",
+      "See the available formats with `ffmpeg -formats`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check ffmpeg",
+        "command": "ffmpeg -version",
+        "explain": "Shows the version and the libraries compiled into the binary."
+      },
+      {
+        "title": "Check ImageMagick",
+        "command": "magick -version",
+        "explain": "Shows the ImageMagick version and its delegates."
+      },
+      {
+        "title": "Extract the audio of a video",
+        "command": "ffmpeg -i video.mp4 -vn audio.m4a",
+        "explain": "Writes an audio-only file from the video."
+      }
+    ],
+    "tips": [
+      "In older ImageMagick versions the command is `convert`; on this machine the current name is `magick`.",
+      "Put `-ss` before `-i` to cut quickly, without decoding the whole file.",
+      "`ffprobe` shows duration, codecs and resolution of a file."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site do ffmpeg",
+        "en": "ffmpeg site"
+      },
+      "url": "https://ffmpeg.org/"
+    },
+    {
+      "label": {
+        "pt-BR": "Site do ImageMagick",
+        "en": "ImageMagick site"
+      },
+      "url": "https://imagemagick.org/"
+    }
+  ]
+}

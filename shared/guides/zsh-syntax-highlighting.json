@@ -1,0 +1,85 @@
+{
+  "id": "zsh-syntax-highlighting",
+  "pt-BR": {
+    "purpose": "Este plugin do Oh My Zsh colore a linha de comando enquanto você digita. Comando conhecido fica em verde e desconhecido em vermelho.",
+    "whatItDoes": "O plugin confere o comando e os argumentos antes de você apertar Enter. O erro de digitação aparece na hora, marcado no próprio texto. Ele também destaca caminhos, opções e strings.",
+    "howToUse": [
+      "Ative o plugin em `~/.zshrc` com `plugins=(... zsh-syntax-highlighting)`.",
+      "Deixe o plugin por último na lista de plugins.",
+      "Recarregue o shell com `exec zsh`.",
+      "Teste um comando inválido digitando `gut status`.",
+      "Veja os plugins ativos com `echo $plugins`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "test -d ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting",
+        "explain": "Sem saída e com código 0, a pasta do plugin existe."
+      },
+      {
+        "title": "Confira o plugin ativo",
+        "command": "echo $plugins",
+        "explain": "A lista precisa conter `zsh-syntax-highlighting`."
+      },
+      {
+        "title": "Recarregue o shell",
+        "command": "exec zsh",
+        "explain": "Relê o `~/.zshrc` e liga o plugin na sessão atual."
+      },
+      {
+        "title": "Teste um erro",
+        "command": "gut status",
+        "explain": "O `gut` aparece em vermelho antes de você apertar Enter."
+      }
+    ],
+    "tips": [
+      "O plugin precisa ser o último da lista, porque ele envolve o comportamento dos outros.",
+      "As cores ficam em `ZSH_HIGHLIGHT_STYLES` dentro do `~/.zshrc`.",
+      "O destaque não impede a execução; ele só avisa antes do Enter."
+    ]
+  },
+  "en": {
+    "purpose": "This Oh My Zsh plugin colours the command line as you type. A known command is green and an unknown one is red.",
+    "whatItDoes": "The plugin checks the command and the arguments before you press Enter. The typo shows up right away, marked in the text itself. It also highlights paths, options and strings.",
+    "howToUse": [
+      "Enable the plugin in `~/.zshrc` with `plugins=(... zsh-syntax-highlighting)`.",
+      "Leave the plugin last in the plugin list.",
+      "Reload the shell with `exec zsh`.",
+      "Test an invalid command by typing `gut status`.",
+      "See the active plugins with `echo $plugins`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "test -d ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting",
+        "explain": "With no output and exit code 0, the plugin folder exists."
+      },
+      {
+        "title": "Check the active plugin",
+        "command": "echo $plugins",
+        "explain": "The list has to contain `zsh-syntax-highlighting`."
+      },
+      {
+        "title": "Reload the shell",
+        "command": "exec zsh",
+        "explain": "Reads `~/.zshrc` again and turns the plugin on in the current session."
+      },
+      {
+        "title": "Test a typo",
+        "command": "gut status",
+        "explain": "`gut` shows in red before you press Enter."
+      }
+    ],
+    "tips": [
+      "The plugin has to be the last in the list, because it wraps the behaviour of the others.",
+      "The colours live in `ZSH_HIGHLIGHT_STYLES` inside `~/.zshrc`.",
+      "The highlight does not stop the execution; it only warns before Enter."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/zsh-users/zsh-syntax-highlighting"
+    }
+  ]
+}

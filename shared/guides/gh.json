@@ -1,0 +1,95 @@
+{
+  "id": "gh",
+  "pt-BR": {
+    "purpose": "O GitHub CLI (`gh`) leva issues, pull requests, Actions e releases do GitHub para o terminal. Você trabalha no repositório sem trocar para o navegador.",
+    "whatItDoes": "O `gh` usa o remoto do repositório atual para saber com qual projeto falar e autentica por token ou pelo navegador. Com ele dá para abrir pull request, revisar, ver o resultado do CI e publicar release.",
+    "howToUse": [
+      "Entre na conta com `gh auth login`.",
+      "Veja os pull requests abertos com `gh pr list`.",
+      "Abra o repositório no navegador com `gh repo view --web`.",
+      "Acompanhe a execução do CI com `gh run watch`.",
+      "Crie uma release com `gh release create v1.0.0`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "gh --version",
+        "explain": "A saída traz a versão do gh e do runtime Go usado."
+      },
+      {
+        "title": "Entre na conta",
+        "command": "gh auth login",
+        "explain": "O comando pergunta o host e o método; o navegador conclui a autorização."
+      },
+      {
+        "title": "Veja o repositório",
+        "command": "gh repo view",
+        "explain": "A saída mostra nome, descrição e dados do repositório do diretório atual."
+      },
+      {
+        "title": "Liste os pull requests",
+        "command": "gh pr list",
+        "explain": "A tabela mostra os pull requests abertos com número, título e branch."
+      }
+    ],
+    "tips": [
+      "`gh status` resume o que espera por você: pull requests, issues e notificações.",
+      "O `gh` precisa de um remoto do GitHub configurado no diretório para descobrir o repositório.",
+      "`gh api` chama qualquer endpoint da API do GitHub já autenticado."
+    ]
+  },
+  "en": {
+    "purpose": "GitHub CLI (`gh`) brings GitHub issues, pull requests, Actions and releases to the terminal. You work in the repository without switching to the browser.",
+    "whatItDoes": "`gh` uses the current repository remote to know which project to talk to and authenticates by token or through the browser. With it you open pull requests, review, watch the CI result and publish releases.",
+    "howToUse": [
+      "Sign in with `gh auth login`.",
+      "See the open pull requests with `gh pr list`.",
+      "Open the repository in the browser with `gh repo view --web`.",
+      "Follow the CI run with `gh run watch`.",
+      "Create a release with `gh release create v1.0.0`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "gh --version",
+        "explain": "The output shows the gh version and the Go runtime it uses."
+      },
+      {
+        "title": "Sign in",
+        "command": "gh auth login",
+        "explain": "The command asks for the host and the method; the browser completes the authorisation."
+      },
+      {
+        "title": "View the repository",
+        "command": "gh repo view",
+        "explain": "The output shows name, description and data from the repository in the current directory."
+      },
+      {
+        "title": "List the pull requests",
+        "command": "gh pr list",
+        "explain": "The table shows the open pull requests with number, title and branch."
+      }
+    ],
+    "tips": [
+      "`gh status` sums up what waits for you: pull requests, issues and notifications.",
+      "`gh` needs a GitHub remote configured in the directory to discover the repository.",
+      "`gh api` calls any GitHub API endpoint, already authenticated."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://cli.github.com/"
+    },
+    {
+      "label": {
+        "pt-BR": "Manual",
+        "en": "Manual"
+      },
+      "url": "https://cli.github.com/manual/"
+    }
+  ]
+}

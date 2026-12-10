@@ -9,6 +9,7 @@ import { USER_NAME } from "../users/create.ts";
 import { accountDetailsDialog } from "./account-details-dialog.ts";
 import { createUserDialog, type NewAccount } from "./create-user-dialog.ts";
 import { tr } from "./i18n.ts";
+import { icon } from "./icons.ts";
 
 type Stage = "list" | "filter" | "mode" | "confirm" | "busy";
 type Access = "none" | "sudo" | "nopasswd";
@@ -20,7 +21,7 @@ export function accountPanel(
   readDetails = readAccountDetails,
   onAccountsChange?: (accounts: LinuxAccount[]) => void,
 ) {
-  const box = panel(renderer, theme, { title: tr("accounts.accounts"), width: "40%", active: true });
+  const box = panel(renderer, theme, { title: `${icon("user")}  ${tr("accounts.accounts")}`, width: "40%", active: true });
   box.minWidth = 28;
   const list = new ScrollBoxRenderable(renderer, { flexGrow: 1, minHeight: 0, scrollY: true, scrollX: false });
   const controls = new BoxRenderable(renderer, { flexShrink: 0, flexDirection: "column" });

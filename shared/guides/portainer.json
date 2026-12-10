@@ -1,0 +1,83 @@
+{
+  "id": "portainer",
+  "pt-BR": {
+    "purpose": "O Portainer é uma interface web para o Docker, na porta 9443, para ver e gerenciar contêineres, imagens e volumes. Numa máquina exposta o SetupVibe o liga a 127.0.0.1, e o acesso é por túnel.",
+    "whatItDoes": "O Portainer roda como contêiner e fala com o Docker da máquina. A interface mostra o estado de cada contêiner, os logs e os recursos, e permite parar, iniciar e remover. Ele não substitui o Docker; é uma camada de administração.",
+    "howToUse": [
+      "Confira o contêiner com `docker ps --filter name=portainer`.",
+      "Abra a interface em `https://localhost:9443`.",
+      "Veja os logs com `docker logs portainer`.",
+      "Reinicie o contêiner com `docker restart portainer`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "docker inspect --format '{{.Config.Image}}|{{index .Config.Labels \"com.docker.compose.project\"}}' portainer",
+        "explain": "Mostra a imagem em uso e o projeto Compose do contêiner."
+      },
+      {
+        "title": "Veja o contêiner",
+        "command": "docker ps --filter name=portainer",
+        "explain": "Mostra o contêiner e a porta publicada."
+      },
+      {
+        "title": "Veja o log",
+        "command": "docker logs --tail 20 portainer",
+        "explain": "Mostra as últimas 20 linhas do log do Portainer."
+      }
+    ],
+    "tips": [
+      "Numa máquina exposta, chegue pela porta 9443 por um túnel SSH.",
+      "O primeiro acesso pede a criação do usuário administrador.",
+      "A interface usa HTTPS com certificado próprio; o navegador avisa na primeira visita."
+    ]
+  },
+  "en": {
+    "purpose": "Portainer is a web interface for Docker, on port 9443, to see and manage containers, images and volumes. On an exposed machine SetupVibe binds it to 127.0.0.1, and access goes through a tunnel.",
+    "whatItDoes": "Portainer runs as a container and talks to the Docker of the machine. The interface shows the state of each container, the logs and the resources, and lets you stop, start and remove. It does not replace Docker; it is an administration layer.",
+    "howToUse": [
+      "Check the container with `docker ps --filter name=portainer`.",
+      "Open the interface at `https://localhost:9443`.",
+      "See the logs with `docker logs portainer`.",
+      "Restart the container with `docker restart portainer`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "docker inspect --format '{{.Config.Image}}|{{index .Config.Labels \"com.docker.compose.project\"}}' portainer",
+        "explain": "Shows the image in use and the Compose project of the container."
+      },
+      {
+        "title": "See the container",
+        "command": "docker ps --filter name=portainer",
+        "explain": "Shows the container and the published port."
+      },
+      {
+        "title": "See the log",
+        "command": "docker logs --tail 20 portainer",
+        "explain": "Shows the last 20 lines of the Portainer log."
+      }
+    ],
+    "tips": [
+      "On an exposed machine, reach port 9443 through an SSH tunnel.",
+      "The first access asks you to create the administrator user.",
+      "The interface uses HTTPS with its own certificate; the browser warns on the first visit."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://www.portainer.io/"
+    },
+    {
+      "label": {
+        "pt-BR": "Documentação",
+        "en": "Documentation"
+      },
+      "url": "https://docs.portainer.io/"
+    }
+  ]
+}

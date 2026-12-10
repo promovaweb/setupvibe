@@ -31,22 +31,22 @@ test("AC-001: categories, status filter in the address and the detail opened fro
   expect(status.querySelector("svg") ?? status.parentElement?.querySelector("svg")).not.toBeNull();
 
   fireEvent.keyDown(rows[0]!, { key: "Enter" });
-  const detail = within(await ui.findByRole("dialog", { name: "Docker" }));
-  await detail.findByText(/docker em português/);
-  for (const text of ["docker", "27.1.0", "27.0.0", "native", "falhou"]) expect(detail.getAllByText(text).length).toBeGreaterThan(0);
-  expect(detail.getByRole("link", { name: /Site oficial/ }).getAttribute("href")).toBe("https://www.docker.com");
-  // The filters stay in the address, so the back button restores them.
-  const search = new URLSearchParams(location.search);
-  expect([search.get("category"), search.get("status"), search.get("item")]).toEqual(["devops", "problems", "docker"]);
+  await ui.findByRole("heading", { level: 1, name: "Docker" });
+  await waitFor(() => expect(document.querySelector('[data-tool-page="docker"]')).not.toBeNull());
+  expect(ui.getAllByText(/docker em português/).length).toBeGreaterThan(0);
+  for (const text of ["docker", "27.1.0", "27.0.0", "native", "falhou"]) expect(ui.getAllByText(text).length).toBeGreaterThan(0);
+  expect(ui.getByRole("link", { name: /Site oficial/ }).getAttribute("href")).toBe("https://www.docker.com");
+  // The return address preserves the filters so Back restores them (spec 0072).
+  expect(location.pathname).toBe("/inventory/docker");
+  expect(ui.getByRole("link", { name: /Voltar/ }).getAttribute("href")).toBe("/inventory?category=devops&status=problems");
 });
 
 // SPECSFY: SPEC-0034 AC-003 US-001 FR-001 FR-002 NFR-001
 test("AC-003: removing asks its own confirmation and nothing runs before it", async () => {
   const w = world({ inventory: inventory() });
   w.ops.steps = [{ id: "btop", description: "Remove btop" }];
-  const ui = mount("/inventory?item=btop", w);
-  const detail = within(await ui.findByRole("dialog", { name: "Btop" }));
-  fireEvent.click(detail.getByRole("button", { name: "Remover" }));
+  const ui = mount("/inventory/btop", w);
+  fireEvent.click(await ui.findByRole("button", { name: "Remover" }));
 
   const dialog = within(await ui.findByRole("alertdialog", { name: "Remover btop" }));
   await dialog.findByText("setupvibe server remove btop --yes");
@@ -61,9 +61,8 @@ test("AC-003: removing asks its own confirmation and nothing runs before it", as
 test("AC-003: updating an outdated item uses the update command with plan and confirmation", async () => {
   const w = world({ inventory: inventory() });
   w.ops.steps = [{ id: "node", description: "Update node from 22.9.0 to 24.1.0" }];
-  const ui = mount("/inventory?item=node", w);
-  const detail = within(await ui.findByRole("dialog", { name: "Node" }));
-  fireEvent.click(detail.getByRole("button", { name: "Atualizar" }));
+  const ui = mount("/inventory/node", w);
+  fireEvent.click(await ui.findByRole("button", { name: "Atualizar" }));
   const dialog = within(await ui.findByRole("dialog", { name: "Atualizar node" }));
   await dialog.findByText("Update node from 22.9.0 to 24.1.0");
   expect(operations(w)).toEqual([{ command: ["update"], args: ["node"], options: {}, dry_run: true }]);
@@ -77,9 +76,8 @@ test("AC-003: sudo that asks a password brings the field, and a run sudo still r
   const w = world({ inventory: inventory() });
   w.ops.steps = [{ id: "docker", description: "Install docker" }];
   w.ops.outcome = { status: "failed", exit_code: 13, result: { ok: false, error: { code: 13, name: "SUDO_PASSWORD", message: "sudo asks for a password and there is no terminal" } } };
-  const ui = mount("/inventory?item=docker", w);
-  const detail = within(await ui.findByRole("dialog", { name: "Docker" }));
-  fireEvent.click(detail.getByRole("button", { name: "Instalar" }));
+  const ui = mount("/inventory/docker", w);
+  fireEvent.click(await ui.findByRole("button", { name: "Instalar" }));
   const dialog = within(await ui.findByRole("dialog", { name: "Instalar docker" }));
   fireEvent.click(await dialog.findByRole("button", { name: "Confirmar" }));
   // Spec 0036: the run stopped at sudo, so the dialog plans again and asks the password.
@@ -96,9 +94,8 @@ test("AC-003: another run in progress is announced with the way to its progress"
   const w = world({ inventory: inventory() });
   w.ops.locked = "run-9";
   w.ops.hold = true;
-  const ui = mount("/inventory?item=jq", w);
-  const detail = within(await ui.findByRole("dialog", { name: "Jq" }));
-  fireEvent.click(detail.getByRole("button", { name: "Instalar" }));
+  const ui = mount("/inventory/jq", w);
+  fireEvent.click(await ui.findByRole("button", { name: "Instalar" }));
   const dialog = within(await ui.findByRole("dialog", { name: "Instalar jq" }));
   await dialog.findByText("Já existe uma execução em andamento.");
   fireEvent.click(dialog.getByRole("button", { name: "Ver o progresso" }));
@@ -206,8 +203,8 @@ test("AC-006 (0042): each row has the button of its allowed action and See detai
     const row = within(rowOf(grid, id));
     row.getByRole("button", { name: new RegExp(`^${action}\\b`) });
     for (const other of absent) expect(row.queryByRole("button", { name: new RegExp(`^${other}\\b`) }), `${id}: ${other}`).toBeNull();
-    // See details opens the drawer of the item (AC-013, spec 0052).
-    expect(new URL(row.getByRole("link", { name: /^Ver detalhes/ }).getAttribute("href")!, "http://x").searchParams.get("item")).toBe(id);
+    // See details opens the dedicated tool page `/inventory/<id>` (spec 0072).
+    expect(new URL(row.getByRole("link", { name: /^Ver detalhes/ }).getAttribute("href")!, "http://x").pathname).toBe(`/inventory/${id}`);
   }
   // The web and the TUI allow the same actions for every status.
   for (const status of ["installed", "outdated", "failed", "available", "other", "gui", "system", "init", "unavailable"]) {
@@ -220,9 +217,10 @@ test("AC-006 (0042): each row has the button of its allowed action and See detai
   await ui.findByRole("dialog", { name: "Instalar jq" });
   expect(new URLSearchParams(location.search).get("item")).toBeNull();
   fireEvent.click(within(ui.getByRole("dialog", { name: "Instalar jq" })).getByRole("button", { name: "Cancelar" }));
-  // A click on the rest of the row still opens the detail.
+  // A click on the rest of the row still opens the detail page.
   fireEvent.click(within(rowOf(grid, "jq")).getByText("Jq"));
-  await ui.findByRole("dialog", { name: "Jq" });
+  await ui.findByRole("heading", { level: 1, name: "Jq" });
+  expect(location.pathname).toBe("/inventory/jq");
 });
 
 // SPECSFY: SPEC-0042 AC-007 US-002 FR-004 NFR-002
@@ -273,19 +271,28 @@ test("AC-008 (0042): the row button and the batch bar go through the operation d
 });
 
 // SPECSFY: SPEC-0042 AC-013 US-003 FR-005 FR-006
-test("AC-013 (0042): the row opens the drawer with ?item=, by mouse and keyboard, and See details opens it too (spec 0052)", async () => {
+test("AC-013 (0042): the row opens the dedicated item page /inventory/<id>, by mouse and keyboard, and See details opens it too (spec 0072)", async () => {
   const ui = mount("/inventory", world({ inventory: inventory() }));
   const grid = within(await ui.findByRole("grid", { name: "Itens" }));
   fireEvent.click(within(rowOf(grid, "jq")).getByText("Jq"));
-  const detail = within(await ui.findByRole("dialog", { name: "Jq" }));
-  expect(new URLSearchParams(location.search).get("item")).toBe("jq");
-  detail.getByText("jq");
+  await ui.findByRole("heading", { level: 1, name: "Jq" });
+  expect(location.pathname).toBe("/inventory/jq");
+  ui.getByText("jq");
+
+  reset();
+  const ui2 = mount("/inventory", world({ inventory: inventory() }));
+  const grid2 = within(await ui2.findByRole("grid", { name: "Itens" }));
   // The keyboard: focus the row and press Enter.
-  fireEvent.keyDown(rowOf(grid, "node"), { key: "Enter" });
-  await ui.findByRole("dialog", { name: "Node" });
-  fireEvent.click(within(rowOf(grid, "jq")).getByRole("link", { name: /^Ver detalhes/, hidden: true }));
-  await ui.findByRole("dialog", { name: "Jq" });
-  expect([location.pathname, new URLSearchParams(location.search).get("item")]).toEqual(["/inventory", "jq"]);
+  fireEvent.keyDown(rowOf(grid2, "node"), { key: "Enter" });
+  await ui2.findByRole("heading", { level: 1, name: "Node" });
+  expect(location.pathname).toBe("/inventory/node");
+
+  reset();
+  const ui3 = mount("/inventory", world({ inventory: inventory() }));
+  const grid3 = within(await ui3.findByRole("grid", { name: "Itens" }));
+  fireEvent.click(within(rowOf(grid3, "jq")).getByRole("link", { name: /^Ver detalhes/, hidden: true }));
+  await ui3.findByRole("heading", { level: 1, name: "Jq" });
+  expect(location.pathname).toBe("/inventory/jq");
 });
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -296,7 +303,7 @@ test("AC-016 (0042): accessible button names, row link separated from actions, m
   for (const route of ["/inventory", "/inventory/jq"]) {
     const ui = mount(route, world({ inventory: inventory() }));
     if (route === "/inventory") await ui.findByRole("grid", { name: "Itens" });
-    else await ui.findByRole("dialog", { name: "Jq" });
+    else await ui.findByRole("heading", { level: 1, name: "Jq" });
     for (const button of document.querySelectorAll("button")) {
       const name = (button.getAttribute("aria-label") || button.textContent || "").trim();
       expect(name.length, `${route}: button without accessible name`).toBeGreaterThan(0);
@@ -307,8 +314,8 @@ test("AC-016 (0042): accessible button names, row link separated from actions, m
     if (route === "/inventory") {
       for (const row of document.querySelectorAll("tr[data-row]")) {
         const id = row.getAttribute("data-row")!;
-        const detailLinks = [...row.querySelectorAll("a")].filter((a) => a.getAttribute("href")?.includes(`item=${id}`));
-        // The name and See details both open the drawer (spec 0052); neither holds another control.
+        const detailLinks = [...row.querySelectorAll("a")].filter((a) => new URL(a.getAttribute("href") ?? "", "http://x").pathname === `/inventory/${id}`);
+        // The name and See details both open `/inventory/<id>` (spec 0072); neither holds another control.
         expect(detailLinks.length, `row ${id} must have the name and See details links`).toBe(2);
         for (const link of detailLinks) expect(link.querySelector("button, a"), "no nested interactive inside row link").toBeNull();
         const nameLink = detailLinks.find((link) => !link.closest("td:last-child"))!;

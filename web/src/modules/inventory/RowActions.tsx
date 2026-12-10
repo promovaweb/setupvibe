@@ -11,7 +11,7 @@
  * the dialog, so a long list does not turn into a column of colour. The
  * action goes through the operation dialog of the page.
  */
-import { Download, PanelRight, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowUpRight, Download, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { buttonVariants, Button } from "../../components/ui/button.tsx";
 import { cn } from "../../lib/cn.ts";
@@ -43,9 +43,9 @@ export function RowActions({ item, onAction, detailHref }: RowActionsProps) {
           <span className="max-sm:sr-only">{t(`btn.${verb}`)}</span>
         </Button>
       ) : null}
-      {/* One worded action per row; the way to the screen of the item is an icon with its name (spec 0045, FR-006). On a phone the row has no room for it: the row itself opens the drawer. */}
+      {/* One worded action per row; the way to the screen of the item is an icon with its name (spec 0045, FR-006; spec 0072). On a phone the row has no room for it: the row itself opens the page. */}
       <Link href={detailHref} aria-label={`${t("btn.details")}: ${item.name}`} title={t("btn.details")} className={cn(buttonVariants({ variant: "ghost" }), "h-8 w-8 px-0 no-underline max-sm:hidden pointer-coarse:h-11 pointer-coarse:w-11")}>
-        <PanelRight size={16} aria-hidden="true" />
+        <ArrowUpRight size={16} aria-hidden="true" />
       </Link>
     </div>
   );

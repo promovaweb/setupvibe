@@ -1,0 +1,89 @@
+{
+  "id": "ufw",
+  "pt-BR": {
+    "purpose": "O UFW é o firewall que o SetupVibe liga em máquinas expostas. Ele libera o SSH e, na edição Server, as portas do Docker Swarm.",
+    "whatItDoes": "O UFW escreve regras simples por cima do firewall do kernel e as aplica na inicialização. Todo tráfego de entrada que não casa com uma regra é recusado. O SetupVibe libera só o necessário para você entrar na máquina e para o cluster funcionar.",
+    "howToUse": [
+      "Veja o estado com `sudo ufw status verbose`.",
+      "Libere o SSH com `sudo ufw allow 22/tcp`.",
+      "Libere outra porta com `sudo ufw allow 8080/tcp`.",
+      "Ligue o firewall com `sudo ufw enable`.",
+      "Remova uma regra com `sudo ufw delete allow 8080/tcp`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira o estado",
+        "command": "ufw status",
+        "explain": "Mostra se o firewall está ativo e quais regras existem."
+      },
+      {
+        "title": "Libere o SSH",
+        "command": "sudo ufw allow 22/tcp",
+        "explain": "Cria a regra que deixa você entrar por SSH."
+      },
+      {
+        "title": "Ligue o firewall",
+        "command": "sudo ufw enable",
+        "explain": "Ativa as regras agora e na próxima inicialização."
+      },
+      {
+        "title": "Veja as regras numeradas",
+        "command": "sudo ufw status numbered",
+        "explain": "Lista as regras com número, o que ajuda a apagar a certa."
+      }
+    ],
+    "tips": [
+      "Libere o SSH antes de ligar o firewall; sem essa regra você perde o acesso à máquina.",
+      "O UFW mexe no tráfego de entrada por padrão, e a saída continua livre.",
+      "Na edição Server, as portas do Docker Swarm também saem liberadas pelo SetupVibe."
+    ]
+  },
+  "en": {
+    "purpose": "UFW is the firewall SetupVibe turns on for exposed machines. It allows SSH and, on the Server edition, the Docker Swarm ports.",
+    "whatItDoes": "UFW writes simple rules on top of the kernel firewall and applies them at boot. Every incoming packet that does not match a rule is refused. SetupVibe allows only what is needed for you to enter the machine and for the cluster to work.",
+    "howToUse": [
+      "See the state with `sudo ufw status verbose`.",
+      "Allow SSH with `sudo ufw allow 22/tcp`.",
+      "Allow another port with `sudo ufw allow 8080/tcp`.",
+      "Turn the firewall on with `sudo ufw enable`.",
+      "Remove a rule with `sudo ufw delete allow 8080/tcp`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the state",
+        "command": "ufw status",
+        "explain": "Shows whether the firewall is active and which rules exist."
+      },
+      {
+        "title": "Allow SSH",
+        "command": "sudo ufw allow 22/tcp",
+        "explain": "Creates the rule that lets you get in through SSH."
+      },
+      {
+        "title": "Turn the firewall on",
+        "command": "sudo ufw enable",
+        "explain": "Applies the rules now and at the next boot."
+      },
+      {
+        "title": "See the numbered rules",
+        "command": "sudo ufw status numbered",
+        "explain": "Lists the rules with a number, which helps delete the right one."
+      }
+    ],
+    "tips": [
+      "Allow SSH before turning the firewall on; without that rule you lose access to the machine.",
+      "UFW works on incoming traffic by default, and outgoing traffic stays free.",
+      "On the Server edition, the Docker Swarm ports also come allowed by SetupVibe."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/promovaweb/setupvibe"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://help.ubuntu.com/community/UFW"
+    }
+  ]
+}

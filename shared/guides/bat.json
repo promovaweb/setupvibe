@@ -1,0 +1,88 @@
+{
+  "id": "bat",
+  "pt-BR": {
+    "purpose": "O bat mostra arquivos no terminal como o cat, com destaque de sintaxe. Ele deixa a leitura de código e de configuração muito mais fácil.",
+    "whatItDoes": "Além da cor por linguagem, o bat numera linhas, marca as mudanças do Git na margem e pagina o conteúdo quando não cabe na tela. Em pipe ele se comporta como cat e entrega o texto puro, para não sujar a saída de outro comando.",
+    "howToUse": [
+      "Leia um arquivo com `bat src/index.ts`.",
+      "Veja só o conteúdo, sem cabeçalho e sem paginação, com `bat -pp arquivo`.",
+      "Diga a linguagem quando o arquivo não tem extensão com `bat -l json dados`.",
+      "Liste os temas com `bat --list-themes` e aplique um com `bat --theme=Dracula arquivo`.",
+      "Use o bat como paginador de outra saída com `rg --files | bat`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "bat --version",
+        "explain": "A saída traz a versão do bat e os componentes que ele usa."
+      },
+      {
+        "title": "Leia o README",
+        "command": "bat README.md",
+        "explain": "O texto aparece com destaque de Markdown, números de linha e cabeçalho com nome e tamanho."
+      },
+      {
+        "title": "Veja as mudanças do Git",
+        "command": "bat --diff README.md",
+        "explain": "As linhas alteradas em relação ao índice do Git ganham marca na margem."
+      },
+      {
+        "title": "Liste os temas",
+        "command": "bat --list-themes",
+        "explain": "A lista mostra os temas disponíveis para a flag `--theme`."
+      }
+    ],
+    "tips": [
+      "Em pipe o bat não colore; use `--color=always` quando precisar da cor em outro programa.",
+      "A configuração fica em `~/.config/bat/config`, com uma flag por linha.",
+      "A variável `BAT_THEME` troca o tema sem repetir a flag a cada leitura."
+    ]
+  },
+  "en": {
+    "purpose": "bat shows files in the terminal like cat, with syntax highlighting. It makes reading code and configuration much easier.",
+    "whatItDoes": "Besides colour per language, bat numbers lines, marks Git changes in the margin and pages the content when it does not fit the screen. In a pipe it behaves like cat and hands over plain text, so it does not spoil another command's output.",
+    "howToUse": [
+      "Read a file with `bat src/index.ts`.",
+      "See only the content, with no header and no paging, with `bat -pp file`.",
+      "State the language when the file has no extension with `bat -l json data`.",
+      "List the themes with `bat --list-themes` and apply one with `bat --theme=Dracula file`.",
+      "Use bat as a pager for another output with `rg --files | bat`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "bat --version",
+        "explain": "The output shows the bat version and the components it uses."
+      },
+      {
+        "title": "Read the README",
+        "command": "bat README.md",
+        "explain": "The text appears with Markdown highlighting, line numbers and a header with name and size."
+      },
+      {
+        "title": "See the Git changes",
+        "command": "bat --diff README.md",
+        "explain": "Lines changed against the Git index get a mark in the margin."
+      },
+      {
+        "title": "List the themes",
+        "command": "bat --list-themes",
+        "explain": "The list shows the themes available for the `--theme` flag."
+      }
+    ],
+    "tips": [
+      "In a pipe bat does not colour; use `--color=always` when you need the colour in another program.",
+      "The settings live in `~/.config/bat/config`, one flag per line.",
+      "The `BAT_THEME` variable changes the theme without repeating the flag on every read."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/sharkdp/bat"
+    }
+  ]
+}

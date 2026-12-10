@@ -1,0 +1,85 @@
+{
+  "id": "php",
+  "pt-BR": {
+    "purpose": "O PHP é a linguagem do Laravel. O SetupVibe o compila com o mise a partir do código oficial, com as extensões que o Laravel pede, e o Composer é um item à parte.",
+    "whatItDoes": "O PHP executa scripts no servidor e sustenta aplicações como o Laravel. A compilação do SetupVibe inclui GD com JPEG, WebP e FreeType, além das bibliotecas comuns. O `php` roda scripts e o `php artisan` opera a aplicação Laravel.",
+    "howToUse": [
+      "Veja a versão com `php --version`.",
+      "Liste as extensões com `php -m`.",
+      "Rode um script com `php script.php`.",
+      "Suba o servidor embutido com `php -S 127.0.0.1:8000`.",
+      "Opere o Laravel com `php artisan migrate`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "php --version && php -r '$g = function_exists(\"gd_info\") ? gd_info() : []; $m = array_keys(array_filter([\"JPEG\" => \"JPEG Support\", \"WebP\" => \"WebP Support\", \"FreeType\" => \"FreeType Support\"], fn ($k) => empty($g[$k]))); if ($m) { fwrite(STDERR, \"GD without \" . implode(\", \", $m) . \"\\n\"); exit(1); } echo \"GD with JPEG, WebP and FreeType\\n\";'",
+        "explain": "Mostra a versão do PHP e confirma que o GD tem JPEG, WebP e FreeType."
+      },
+      {
+        "title": "Confira o GD",
+        "command": "php -m | grep -i gd",
+        "explain": "Mostra a linha da extensão GD na lista de módulos."
+      },
+      {
+        "title": "Suba o servidor embutido",
+        "command": "php -S 127.0.0.1:8000",
+        "explain": "Serve a pasta atual em `http://127.0.0.1:8000`."
+      }
+    ],
+    "tips": [
+      "As extensões compiladas aparecem no `php -m`.",
+      "O `PHP_EXTRA_CONFIGURE_OPTIONS` com `--with-jpeg`, `--with-webp` e `--with-freetype` vem da configuração do mise.",
+      "O Composer é instalado à parte e é ele que baixa as dependências do projeto."
+    ]
+  },
+  "en": {
+    "purpose": "PHP is the language Laravel runs on. SetupVibe builds it with mise from the official source, with the extensions Laravel needs, and Composer is a separate item.",
+    "whatItDoes": "PHP runs scripts on the server and supports applications such as Laravel. The SetupVibe build includes GD with JPEG, WebP and FreeType, besides the common libraries. `php` runs scripts and `php artisan` operates the Laravel application.",
+    "howToUse": [
+      "See the version with `php --version`.",
+      "List the extensions with `php -m`.",
+      "Run a script with `php script.php`.",
+      "Start the built-in server with `php -S 127.0.0.1:8000`.",
+      "Operate Laravel with `php artisan migrate`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "php --version && php -r '$g = function_exists(\"gd_info\") ? gd_info() : []; $m = array_keys(array_filter([\"JPEG\" => \"JPEG Support\", \"WebP\" => \"WebP Support\", \"FreeType\" => \"FreeType Support\"], fn ($k) => empty($g[$k]))); if ($m) { fwrite(STDERR, \"GD without \" . implode(\", \", $m) . \"\\n\"); exit(1); } echo \"GD with JPEG, WebP and FreeType\\n\";'",
+        "explain": "Shows the PHP version and confirms that GD has JPEG, WebP and FreeType."
+      },
+      {
+        "title": "Check GD",
+        "command": "php -m | grep -i gd",
+        "explain": "Shows the GD extension line in the module list."
+      },
+      {
+        "title": "Start the built-in server",
+        "command": "php -S 127.0.0.1:8000",
+        "explain": "Serves the current folder at `http://127.0.0.1:8000`."
+      }
+    ],
+    "tips": [
+      "The compiled extensions show up in `php -m`.",
+      "`PHP_EXTRA_CONFIGURE_OPTIONS` with `--with-jpeg`, `--with-webp` and `--with-freetype` comes from the mise configuration.",
+      "Composer is installed separately and it is the tool that downloads the project dependencies."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://www.php.net/"
+    },
+    {
+      "label": {
+        "pt-BR": "Manual",
+        "en": "Manual"
+      },
+      "url": "https://www.php.net/manual/"
+    }
+  ]
+}

@@ -9,7 +9,7 @@
  * over the page, such as the menu below, takes the overlay shadow.
  */
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { AlertTriangle, Check, CircleSlash, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, CircleSlash, RefreshCw, X, type LucideIcon } from "lucide-react";
 import { cn } from "../../lib/cn.ts";
 import type { CardState } from "../../lib/types.ts";
 import { Button } from "./button.tsx";
@@ -96,7 +96,12 @@ export function ErrorNote({ message, hint, retryLabel, onRetry, className }: { m
         </p>
         {hint ? <p className="text-sm text-ink-2">{hint}</p> : null}
       </div>
-      {onRetry && retryLabel ? <Button onClick={onRetry}>{retryLabel}</Button> : null}
+      {onRetry && retryLabel ? (
+        <Button onClick={onRetry}>
+          <RefreshCw size={15} aria-hidden="true" />
+          {retryLabel}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -115,7 +120,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, i
   const name = useId();
   return (
     <fieldset role="radiogroup" aria-label={label} className="flex min-w-0 items-center gap-2">
-      <div className="flex max-w-full gap-0.5 overflow-x-auto rounded-md border border-rule-strong bg-well p-0.5">
+      <div className="flex max-w-full gap-0.5 overflow-x-auto rounded-full border border-rule-strong bg-well p-1">
         {options.map((option) => {
           const Icon = option.icon;
           return (
@@ -123,14 +128,14 @@ export function Segmented<T extends string>({ label, value, options, onChange, i
               key={option.value}
               title={iconOnly ? option.label : undefined}
               className={cn(
-                "relative isolate flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:text-ink active:bg-paper-3 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus",
-                iconOnly ? "w-8 justify-center pointer-coarse:w-11" : "px-3",
+                "relative isolate flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--dur-micro) pointer-coarse:h-11 hover:text-ink active:bg-paper-3 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                iconOnly ? "w-9 justify-center pointer-coarse:w-11" : "px-3.5",
               )}
             >
               <input type="radio" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} className="sr-only" />
               {/* The fill of the chosen option, which settles into place when the choice changes. */}
-              {option.value === value ? <span data-seg-thumb="" aria-hidden="true" className="seg-in absolute inset-0 -z-10 rounded-sm border border-rule bg-raised" /> : null}
-              {Icon ? <Icon size={15} aria-hidden="true" /> : null}
+              {option.value === value ? <span data-seg-thumb="" aria-hidden="true" className="seg-in absolute inset-0 -z-10 rounded-full border border-rule bg-raised" /> : null}
+              {Icon ? <Icon size={16} aria-hidden="true" /> : null}
               {iconOnly ? <span className="sr-only">{option.label}</span> : option.label}
             </label>
           );

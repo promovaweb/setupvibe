@@ -1,0 +1,86 @@
+{
+  "id": "cronboard",
+  "pt-BR": {
+    "purpose": "O cronboard é uma interface de terminal para ver, criar e editar tarefas do cron. Ele evita decorar a sintaxe do crontab e deixa a lista legível.",
+    "whatItDoes": "A tela separa as tarefas da máquina e as de servidores cadastrados por SSH. Você cria, edita e remove entradas sem abrir o crontab no editor, e o resultado é o mesmo arquivo que o cron lê.",
+    "howToUse": [
+      "Abra a interface com `cronboard`.",
+      "Alterne entre as abas Local e Servers para escolher a máquina.",
+      "Crie ou edite uma tarefa pelo formulário da tela.",
+      "Confira o resultado no crontab com `crontab -l`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "cronboard --version",
+        "explain": "A saída mostra a versão instalada pelo mise, com o uv."
+      },
+      {
+        "title": "Abra a tela",
+        "command": "cronboard",
+        "explain": "A lista de tarefas locais aparece na aba Local, com agenda e comando."
+      },
+      {
+        "title": "Confira o crontab",
+        "command": "crontab -l",
+        "explain": "O comando mostra as mesmas entradas que a interface edita."
+      },
+      {
+        "title": "Confira o serviço",
+        "command": "systemctl status cron",
+        "explain": "O serviço precisa estar ativo para o cron executar as tarefas."
+      }
+    ],
+    "tips": [
+      "A sintaxe do cron tem cinco campos de tempo; a interface mostra cada campo separado.",
+      "Edite a tarefa em vez de recriar quando só o horário mudar.",
+      "O cron roda com um ambiente mínimo, então use o caminho completo dos programas no comando."
+    ]
+  },
+  "en": {
+    "purpose": "cronboard is a terminal interface to see, create and edit cron jobs. It saves you from memorising crontab syntax and keeps the list readable.",
+    "whatItDoes": "The screen separates the machine jobs from those of servers registered over SSH. You create, edit and remove entries without opening the crontab in an editor, and the result is the same file cron reads.",
+    "howToUse": [
+      "Open the interface with `cronboard`.",
+      "Switch between the Local and Servers tabs to choose the machine.",
+      "Create or edit a job through the form on the screen.",
+      "Check the result in the crontab with `crontab -l`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "cronboard --version",
+        "explain": "The output shows the version installed by mise, with uv."
+      },
+      {
+        "title": "Open the screen",
+        "command": "cronboard",
+        "explain": "The local job list appears in the Local tab, with schedule and command."
+      },
+      {
+        "title": "Check the crontab",
+        "command": "crontab -l",
+        "explain": "The command shows the same entries the interface edits."
+      },
+      {
+        "title": "Check the service",
+        "command": "systemctl status cron",
+        "explain": "The service must be active for cron to run the jobs."
+      }
+    ],
+    "tips": [
+      "Cron syntax has five time fields; the interface shows each field separately.",
+      "Edit the job instead of recreating it when only the time changes.",
+      "Cron runs with a minimal environment, so use full program paths in the command."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/antoniorodr/cronboard"
+    }
+  ]
+}

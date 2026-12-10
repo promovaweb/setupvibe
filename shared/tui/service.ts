@@ -289,9 +289,9 @@ export const serviceScreen: Screen = (() => {
           for (const c of content) box.add(new TextRenderable(renderer, { content: c, fg: theme.text, flexShrink: 0, wrapMode: "word" }));
         };
       };
-      const statePanel = panel(renderer, theme, { title: `${icon("services")}  ${tr("svc.title")}`, flexGrow: 3, flexBasis: 0, active: true });
-      const accessPanel = panel(renderer, theme, { title: `${icon("user")}  ${tr("svc.access")}`, flexGrow: 2, flexBasis: 0 });
-      const actionPanel = panel(renderer, theme, { title: `${icon("update")}  ${tr("svc.action")}`, flexGrow: 1 });
+      const statePanel = panel(renderer, theme, { title: `${icon("service")}  ${tr("svc.title")}`, flexGrow: 3, flexBasis: 0, active: true });
+      const accessPanel = panel(renderer, theme, { title: `${icon("security")}  ${tr("svc.access")}`, flexGrow: 2, flexBasis: 0 });
+      const actionPanel = panel(renderer, theme, { title: `${icon("key")}  ${tr("svc.action")}`, flexGrow: 1 });
       const stateBody = body(statePanel);
       const accessBody = body(accessPanel);
       const actionBody = body(actionPanel);

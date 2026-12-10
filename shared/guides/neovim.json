@@ -1,0 +1,83 @@
+{
+  "id": "neovim",
+  "pt-BR": {
+    "purpose": "O Neovim é um editor de texto derivado do Vim, com configuração em Lua e cliente de language server embutido. Ele abre arquivos no terminal e atende quem quer editar sem sair da linha de comando.",
+    "whatItDoes": "O Neovim edita arquivos em modos, com comandos de teclado no lugar do mouse. Ele traz LSP, árvore de sintaxe e plugins, e a configuração fica em Lua. O comando é `nvim`.",
+    "howToUse": [
+      "Abra um arquivo com `nvim arquivo.txt`.",
+      "Abra a pasta do projeto com `nvim .`.",
+      "Edite a configuração com `nvim ~/.config/nvim/init.lua`.",
+      "Rode o verificador de saúde com `nvim --headless \"+checkhealth\" +q`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "nvim --version",
+        "explain": "Mostra a versão e os recursos compilados."
+      },
+      {
+        "title": "Abra um arquivo",
+        "command": "nvim notas.txt",
+        "explain": "Abre o arquivo no editor; crie o arquivo se ele não existir."
+      },
+      {
+        "title": "Saia do editor",
+        "command": ":q",
+        "explain": "Fecha a janela atual; use `:wq` para salvar antes de sair."
+      }
+    ],
+    "tips": [
+      "Digite `:Tutor` na primeira vez para aprender os movimentos básicos.",
+      "A configuração em Lua fica em `~/.config/nvim/init.lua`.",
+      "O `nvim --headless` roda comandos sem abrir a interface, o que ajuda em scripts."
+    ]
+  },
+  "en": {
+    "purpose": "Neovim is a text editor derived from Vim, with Lua configuration and a built-in language server client. It opens files in the terminal and serves anyone who wants to edit without leaving the command line.",
+    "whatItDoes": "Neovim edits files in modes, with keyboard commands instead of the mouse. It brings LSP, a syntax tree and plugins, and the configuration lives in Lua. The command is `nvim`.",
+    "howToUse": [
+      "Open a file with `nvim file.txt`.",
+      "Open the project folder with `nvim .`.",
+      "Edit the configuration with `nvim ~/.config/nvim/init.lua`.",
+      "Run the health check with `nvim --headless \"+checkhealth\" +q`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "nvim --version",
+        "explain": "Shows the version and the compiled features."
+      },
+      {
+        "title": "Open a file",
+        "command": "nvim notes.txt",
+        "explain": "Opens the file in the editor; it creates the file if it does not exist."
+      },
+      {
+        "title": "Quit the editor",
+        "command": ":q",
+        "explain": "Closes the current window; use `:wq` to save before quitting."
+      }
+    ],
+    "tips": [
+      "Type `:Tutor` the first time to learn the basic movements.",
+      "The Lua configuration lives in `~/.config/nvim/init.lua`.",
+      "`nvim --headless` runs commands without opening the interface, which helps in scripts."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://neovim.io/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/neovim/neovim"
+    }
+  ]
+}

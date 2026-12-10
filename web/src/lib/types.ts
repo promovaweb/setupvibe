@@ -271,7 +271,37 @@ export interface InventoryItem {
   docs?: string;
 }
 
-/** Sheet of one item (spec 0052), as GET /api/v1/inventory/:id answers it; the same shape as shared/item-info.ts. */
+/** Quick-start step of an embedded tool guide (spec 0072). */
+export interface ItemGuideQuickStart {
+  title: string;
+  command: string;
+  explain: string;
+}
+
+/** Localized content of an embedded tool guide (spec 0072). */
+export interface ItemGuideLocale {
+  purpose: string;
+  whatItDoes: string;
+  howToUse: string[];
+  quickStart: ItemGuideQuickStart[];
+  tips: string[];
+}
+
+/** External link of an embedded tool guide (spec 0072). */
+export interface ItemGuideLink {
+  label: { en: string; "pt-BR": string };
+  url: string;
+}
+
+/** Embedded bilingual usage guide for an inventory item (spec 0072). */
+export interface ItemGuide {
+  id: string;
+  "pt-BR": ItemGuideLocale;
+  en: ItemGuideLocale;
+  links: ItemGuideLink[];
+}
+
+/** Sheet of one item (spec 0052 / spec 0072), as GET /api/v1/inventory/:id answers it; the same shape as shared/item-info.ts. */
 export interface ItemInfo {
   id: string;
   name: string;
@@ -292,6 +322,10 @@ export interface ItemInfo {
   installedAtSource: "selection" | "log" | null;
   /** Path of its program in PATH; null when there is none. */
   binary: string | null;
+  /** Command used to verify the item installation (spec 0072). */
+  verify?: string;
+  /** Embedded bilingual usage guide, when available (spec 0072). */
+  guide?: ItemGuide;
   requires: Array<{ id: string; name: string; status: string }>;
   requiredBy: Array<{ id: string; name: string; status: string }>;
   bundles: Array<{ id: string; name: { en: string; "pt-BR": string } }>;

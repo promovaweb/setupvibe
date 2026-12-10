@@ -50,12 +50,12 @@ import type { InventoryItem } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
 import { CategorySelect } from "./CategoryList.tsx";
 import { InventoryGrid } from "./InventoryGrid.tsx";
-import { ItemDrawer } from "./ItemDrawer.tsx";
 import { InventoryIntro } from "./InventoryIntro.tsx";
 import { LegendToggle, StatusLegend, useLegend } from "./StatusLegend.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { BundleGrid } from "./BundleBento.tsx";
 import { kitHref } from "./bundles.ts";
+import { toolHref } from "./ToolPage.tsx";
 import type { Bundle } from "../../lib/types.ts";
 import { allows, emptyKey, FILTERS, isFilter, markable, passes, stripOf, type Filter, type Verb } from "./model.ts";
 
@@ -85,9 +85,10 @@ export function InventoryPage() {
   const bundleList = bundles.data?.bundles ?? [];
   const offersBundles = bundleList.length > 0;
   const legacyBundle = url.get("bundle");
-  const listAddress = Boolean(url.get("status") || url.get("category") || (url.get("item") && !legacyBundle));
+  const legacyItem = url.get("item");
+  const listAddress = Boolean(url.get("status") || url.get("category"));
   const view: "bundles" | "list" = offersBundles && !listAddress ? "bundles" : "list";
-  const openId = url.get("item");
+  const currentListHref = url.href({ item: null, bundle: null });
   const markedItems = useMemo(() => all.filter((item) => marked.has(item.id)), [all, marked]);
   /** The marked items an action reaches: the keys and the batch bar run it only over them. */
   const reach = (verb: Verb) => markedItems.filter((item) => allows(verb, item)).map((item) => item.id);
@@ -126,9 +127,10 @@ export function InventoryPage() {
 
   useEffect(() => {
     if (legacyBundle) navigate(kitHref(legacyBundle), { replace: true });
-  }, [legacyBundle, navigate]);
+    else if (legacyItem) navigate(toolHref(legacyItem), { replace: true });
+  }, [legacyBundle, legacyItem, navigate]);
 
-  if (legacyBundle) return null;
+  if (legacyBundle || legacyItem) return null;
 
   return (
     <>
@@ -201,8 +203,7 @@ export function InventoryPage() {
                   <InventoryGrid
                     flush
                     items={visible}
-                    activeId={openId ?? undefined}
-                    href={(item: InventoryItem) => url.href({ item: item.id })}
+                    href={(item: InventoryItem) => toolHref(item.id, currentListHref === "/inventory?status=all" ? undefined : currentListHref)}
                     selection={{ selected: marked, onChange: setMarked, rowLabel: (id) => t("inv.mark", { id }), allLabel: t("inv.markVisible"), reach: (id) => visible.some((item) => item.id === id && markable(item)) }}
                     onAction={act}
                   />
@@ -229,16 +230,6 @@ export function InventoryPage() {
           </div>
         )}
       </RegionState>
-      {openId && !ask ? (
-        <ItemDrawer
-          key={openId}
-          id={openId}
-          name={all.find((item) => item.id === openId)?.name}
-          onClose={() => url.set({ item: null }, { replace: true })}
-          onOpen={(id) => url.set({ item: id })}
-          onAction={act}
-        />
-      ) : null}
       {ask ? (
         <OperationDialog
           ask={ask}

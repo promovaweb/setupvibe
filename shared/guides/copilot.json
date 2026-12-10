@@ -1,0 +1,93 @@
+{
+  "id": "copilot",
+  "pt-BR": {
+    "purpose": "O GitHub Copilot CLI leva o agente do Copilot para o terminal. Ele lê o repositório, sugere comandos e trabalha com issues e pull requests.",
+    "whatItDoes": "O `copilot` conversa com o agente no diretório atual, com acesso ao repositório do GitHub quando você autoriza. Cada pedido consome parte da cota mensal de requisições premium, e o produto exige assinatura do Copilot. O SetupVibe o instala como pacote npm pelo mise.",
+    "howToUse": [
+      "Abra a sessão no repositório com `copilot`.",
+      "Entre na conta pelo comando `/login` na primeira sessão.",
+      "Troque o modelo com `/model` dentro da sessão.",
+      "Ative os recursos em teste com `copilot --experimental`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "copilot --version",
+        "explain": "A saída mostra a versão do pacote instalada pelo mise."
+      },
+      {
+        "title": "Abra no repositório",
+        "command": "copilot",
+        "explain": "A sessão abre na pasta atual e, sem login, pede o comando `/login`."
+      },
+      {
+        "title": "Veja as opções",
+        "command": "copilot --help",
+        "explain": "A ajuda lista as flags, como o modo experimental e a escolha de modelo."
+      },
+      {
+        "title": "Ative o modo experimental",
+        "command": "copilot --experimental",
+        "explain": "A sessão abre com os recursos em teste liberados, e a escolha fica salva na configuração."
+      }
+    ],
+    "tips": [
+      "Sem assinatura do Copilot, o agente recusa o pedido.",
+      "Rode dentro do clone do repositório para o agente enxergar issues e pull requests.",
+      "O token pessoal com a permissão Copilot Requests funciona pela variável `GH_TOKEN`."
+    ]
+  },
+  "en": {
+    "purpose": "GitHub Copilot CLI brings the Copilot agent to the terminal. It reads the repository, suggests commands and works with issues and pull requests.",
+    "whatItDoes": "`copilot` talks to the agent in the current directory, with access to the GitHub repository when you authorise it. Each request uses part of the monthly premium request quota, and the product requires a Copilot subscription. SetupVibe installs it as an npm package through mise.",
+    "howToUse": [
+      "Open the session in the repository with `copilot`.",
+      "Sign in with the `/login` command on the first session.",
+      "Change the model with `/model` inside the session.",
+      "Turn on features in testing with `copilot --experimental`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "copilot --version",
+        "explain": "The output shows the package version installed by mise."
+      },
+      {
+        "title": "Open in the repository",
+        "command": "copilot",
+        "explain": "The session opens in the current folder and, without a login, asks for the `/login` command."
+      },
+      {
+        "title": "See the options",
+        "command": "copilot --help",
+        "explain": "The help lists the flags, such as the experimental mode and the model choice."
+      },
+      {
+        "title": "Turn on the experimental mode",
+        "command": "copilot --experimental",
+        "explain": "The session opens with the features in testing enabled, and the choice stays saved in the settings."
+      }
+    ],
+    "tips": [
+      "Without a Copilot subscription, the agent refuses the request.",
+      "Run inside the repository clone so the agent can see issues and pull requests.",
+      "A personal token with the Copilot Requests permission works through the `GH_TOKEN` variable."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Página do produto",
+        "en": "Product page"
+      },
+      "url": "https://github.com/features/copilot/cli"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/github/copilot-cli"
+    }
+  ]
+}

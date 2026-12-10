@@ -1,0 +1,86 @@
+{
+  "id": "hermes",
+  "pt-BR": {
+    "purpose": "O Hermes Agent é o agente aberto da Nous Research para o terminal. Ele conversa, chama ferramentas e executa tarefas no diretório do projeto.",
+    "whatItDoes": "O `hermes chat` abre a conversa com o agente e as ferramentas disponíveis, e o `-z` roda um pedido único. O instalador dele edita o `.bashrc` e o `.profile` para deixar o comando no PATH, e o SetupVibe usa esse instalador oficial.",
+    "howToUse": [
+      "Abra a conversa com `hermes chat`.",
+      "Rode um pedido único com `hermes -z \"resuma o README\"`.",
+      "Escolha modelo e provedor com `hermes model`.",
+      "Isole o trabalho num worktree com `hermes --worktree`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "hermes --version",
+        "explain": "A saída traz a versão do agente instalada pelo instalador oficial."
+      },
+      {
+        "title": "Abra a conversa",
+        "command": "hermes chat",
+        "explain": "A sessão interativa abre com as ferramentas do agente."
+      },
+      {
+        "title": "Rode um pedido único",
+        "command": "hermes -z \"liste os arquivos de configuração\"",
+        "explain": "O agente responde e encerra, sem abrir a interface interativa."
+      },
+      {
+        "title": "Escolha o modelo",
+        "command": "hermes model",
+        "explain": "O comando mostra os provedores e modelos disponíveis para escolher."
+      }
+    ],
+    "tips": [
+      "O instalador oficial mexe no `.bashrc` e no `.profile`; confira o diff se você mantém esses arquivos à mão.",
+      "`--worktree` cria um worktree do Git para o trabalho do agente não sujar a árvore principal.",
+      "`--yolo` libera as confirmações; use só em pasta descartável."
+    ]
+  },
+  "en": {
+    "purpose": "Hermes Agent is Nous Research's open agent for the terminal. It talks, calls tools and runs tasks in the project directory.",
+    "whatItDoes": "`hermes chat` opens the conversation with the agent and the available tools, and `-z` runs a single request. Its installer edits `.bashrc` and `.profile` to put the command on PATH, and SetupVibe uses that official installer.",
+    "howToUse": [
+      "Open the conversation with `hermes chat`.",
+      "Run a single request with `hermes -z \"summarise the README\"`.",
+      "Choose model and provider with `hermes model`.",
+      "Isolate the work in a worktree with `hermes --worktree`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "hermes --version",
+        "explain": "The output shows the agent version installed by the official installer."
+      },
+      {
+        "title": "Open the conversation",
+        "command": "hermes chat",
+        "explain": "The interactive session opens with the agent tools."
+      },
+      {
+        "title": "Run a single request",
+        "command": "hermes -z \"list the configuration files\"",
+        "explain": "The agent answers and exits, without opening the interactive interface."
+      },
+      {
+        "title": "Choose the model",
+        "command": "hermes model",
+        "explain": "The command shows the providers and models available to choose from."
+      }
+    ],
+    "tips": [
+      "The official installer touches `.bashrc` and `.profile`; check the diff if you keep those files by hand.",
+      "`--worktree` creates a Git worktree so the agent work does not dirty the main tree.",
+      "`--yolo` releases the confirmations; use it only in a disposable folder."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/NousResearch/hermes-agent"
+    }
+  ]
+}

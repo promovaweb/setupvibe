@@ -96,9 +96,9 @@ describe("Tailscale module of the TUI", () => {
       const h = await fixture({ width, height });
       await until(h, "Funnel enabled");
       for (let i = 0; i < VIEWS.length; i++) {
-        await until(h, `[${VIEWS[i]}]`);
+        await until(h, VIEWS[i]!);
         const frame = await until(h, READY[i]!);
-        expect(frame, `${width}x${height} ${VIEWS[i]}`).toContain(`[${VIEWS[i]}]`);
+        expect(frame, `${width}x${height} ${VIEWS[i]}`).toMatch(new RegExp(`\\[[^\\]]*${VIEWS[i]}[^\\]]*\\]`));
         const lines = frame.split("\n");
         expect(lines[0]).toContain("SetupVibe");
         expect(frame).not.toMatch(/\{[a-z]+\}|undefined|\[object Object\]/);

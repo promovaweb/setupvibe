@@ -615,7 +615,7 @@ Escala elevada um degrau a partir de corpo 17 px (`--text-base: 1.0625rem`,
 spec 0056). Três pesos: 400 no texto, 600 em figura e rótulo forte, 700 em título.
 Raio por nível: `sm` 6 px (pílula, chave), `md` 8 px (controle), `lg` 12 px
 (cartão). Espaço entre cartões de 20 px (`--spacing-gutter`). Largura da barra
-lateral expandida em `--sidebar: 15.5rem` (248 px).
+lateral expandida em `--sidebar: 17rem` (272 px).
 
 ### Tokens
 

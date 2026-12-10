@@ -214,7 +214,7 @@ Tools that change the machine run the CLI in another process and return its enve
 
 ### Tool `item`
 
-**Purpose.** Returns the sheet of one inventory item, with the same data as `show <item>`, the item screen of the TUI and the Inventory drawer of the web.
+**Purpose.** Returns the sheet of one inventory item, with the same data as `show <item>`, the item screen of the TUI and the dedicated web item page (`/inventory/<id>`).
 
 **Input.**
 
@@ -223,7 +223,7 @@ Tools that change the machine run the CLI in another process and return its enve
 | `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system |
 | `id` | string | yes | – | Id of the item, as the `list` tool returns it |
 
-**Output.** Envelope with `data.system` and `data.item`: short and long description (`details`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` with its source, `binary`, `requires`, `requiredBy`, `bundles`, `actions` and `command`.
+**Output.** Envelope with `data.system` and `data.item`: short and long description (`details`), embedded bilingual usage guide (`guide`, when available, with `purpose`, `whatItDoes`, `howToUse`, `quickStart`, `tips` and `links`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` with its source, `binary`, verification command (`verify`), `requires`, `requiredBy`, `bundles`, `actions` and `command`.
 
 **Effects and permissions.** Read-only. It does not install, remove or change `selection.json`.
 

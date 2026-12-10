@@ -1,0 +1,93 @@
+{
+  "id": "ctop",
+  "pt-BR": {
+    "purpose": "O ctop mostra os contêineres como o top mostra processos, com CPU, memória e rede de cada um. É a forma mais rápida de ver o que está rodando no Docker.",
+    "whatItDoes": "A tela lista os contêineres e atualiza o consumo ao vivo. Pelo menu de um contêiner você abre os logs ou entra num shell, sem digitar outro comando. Ele fala com o Docker pela API local.",
+    "howToUse": [
+      "Abra a tela com `ctop`.",
+      "Mostre só os contêineres ativos com `ctop -a`.",
+      "Comece filtrado por nome com `ctop -f api`.",
+      "Use Enter para abrir o menu e `l` para ver os logs do contêiner."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "ctop -v",
+        "explain": "A saída traz a versão do ctop instalada pelo mise."
+      },
+      {
+        "title": "Abra a tela",
+        "command": "ctop",
+        "explain": "A lista mostra os contêineres com CPU, memória e rede, atualizados ao vivo."
+      },
+      {
+        "title": "Só os ativos",
+        "command": "ctop -a",
+        "explain": "A lista passa a esconder os contêineres que não estão rodando."
+      },
+      {
+        "title": "Confira pelo Docker",
+        "command": "docker ps",
+        "explain": "O ctop lê os mesmos contêineres que o Docker lista."
+      }
+    ],
+    "tips": [
+      "Enter abre o menu do contêiner selecionado, com logs e shell.",
+      "Sem permissão no socket do Docker, a lista não carrega os contêineres.",
+      "`q` sai da tela sem parar nenhum contêiner."
+    ]
+  },
+  "en": {
+    "purpose": "ctop shows containers the way top shows processes, with CPU, memory and network for each one. It is the quickest way to see what is running in Docker.",
+    "whatItDoes": "The screen lists the containers and refreshes usage live. From a container menu you open the logs or enter a shell, without typing another command. It talks to Docker through the local API.",
+    "howToUse": [
+      "Open the screen with `ctop`.",
+      "Show only running containers with `ctop -a`.",
+      "Start filtered by name with `ctop -f api`.",
+      "Use Enter to open the menu and `l` to see the container logs."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "ctop -v",
+        "explain": "The output shows the ctop version installed by mise."
+      },
+      {
+        "title": "Open the screen",
+        "command": "ctop",
+        "explain": "The list shows containers with CPU, memory and network, refreshed live."
+      },
+      {
+        "title": "Only the running ones",
+        "command": "ctop -a",
+        "explain": "The list hides the containers that are not running."
+      },
+      {
+        "title": "Check through Docker",
+        "command": "docker ps",
+        "explain": "ctop reads the same containers Docker lists."
+      }
+    ],
+    "tips": [
+      "Enter opens the selected container menu, with logs and shell.",
+      "Without permission on the Docker socket, the list does not load the containers.",
+      "`q` leaves the screen without stopping any container."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://ctop.sh/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/bcicen/ctop"
+    }
+  ]
+}

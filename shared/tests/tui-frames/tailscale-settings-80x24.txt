@@ -2,7 +2,7 @@
   This machine  Services  Funnel  Panel [Settings] Machines  Diagnosis
  ● connected  ·  6 services · 1 on the internet · Funnel enabled
 
- ╭─   Node settings ────────────────────────╮  ╭─   Accept routes ──────────╮
+ ╭─   Node settings ────────────────────────╮  ╭─   Accept routes ──────────╮
  │ ! Changes need sudo. To skip it once:     │  │ □ off                       │
  │ sudo tailscale set --operator=$USER       │  │                             │
  │ ▌ Accept routes                 □ off     │  │ Uses the subnet routes      │

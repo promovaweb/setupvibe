@@ -1,0 +1,93 @@
+{
+  "id": "fontconfig",
+  "pt-BR": {
+    "purpose": "O Fontconfig encontra as fontes instaladas na máquina pelo nome e pelo estilo. Ele é a camada que responde qual arquivo de fonte usar.",
+    "whatItDoes": "Os comandos `fc-match` e `fc-list` consultam a base de fontes do sistema e devolvem o arquivo escolhido para um nome. Os geradores de capa de ebook usam essa consulta para achar a fonte certa, sem caminho fixo no código.",
+    "howToUse": [
+      "Veja qual fonte o sistema escolhe com `fc-match \"Inter\"`.",
+      "Liste as fontes instaladas com `fc-list | head`.",
+      "Veja as famílias disponíveis com `fc-list : family | sort -u`.",
+      "Atualize o cache depois de instalar uma fonte com `fc-cache -f`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "fc-match --version",
+        "explain": "A saída traz a versão do Fontconfig instalada na máquina."
+      },
+      {
+        "title": "Descubra a fonte padrão",
+        "command": "fc-match sans-serif",
+        "explain": "A saída mostra o arquivo que o sistema usa quando o pedido é uma fonte sem serifa."
+      },
+      {
+        "title": "Busque uma fonte",
+        "command": "fc-match \"JetBrains Mono\"",
+        "explain": "Se a fonte estiver instalada, a saída mostra o arquivo dela; se não, mostra a substituta."
+      },
+      {
+        "title": "Liste as famílias",
+        "command": "fc-list : family | sort -u",
+        "explain": "A lista mostra as famílias que o sistema conhece."
+      }
+    ],
+    "tips": [
+      "Fonte nova em `~/.local/share/fonts` só aparece depois de `fc-cache -f`.",
+      "A saída do `fc-match` mostra o arquivo real, o que serve para conferir quando a capa sai com a fonte errada.",
+      "No Debian, fontes extras vêm em pacotes como `fonts-inter`."
+    ]
+  },
+  "en": {
+    "purpose": "Fontconfig finds the fonts installed on the machine by name and style. It is the layer that answers which font file to use.",
+    "whatItDoes": "The `fc-match` and `fc-list` commands query the system font base and return the file chosen for a name. The ebook cover generators use that query to find the right font, without hardcoding a path.",
+    "howToUse": [
+      "See which font the system picks with `fc-match \"Inter\"`.",
+      "List the installed fonts with `fc-list | head`.",
+      "See the available families with `fc-list : family | sort -u`.",
+      "Refresh the cache after installing a font with `fc-cache -f`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "fc-match --version",
+        "explain": "The output shows the Fontconfig version installed on the machine."
+      },
+      {
+        "title": "Find the default font",
+        "command": "fc-match sans-serif",
+        "explain": "The output shows the file the system uses when the request is a sans-serif font."
+      },
+      {
+        "title": "Look up a font",
+        "command": "fc-match \"JetBrains Mono\"",
+        "explain": "If the font is installed, the output shows its file; if not, it shows the substitute."
+      },
+      {
+        "title": "List the families",
+        "command": "fc-list : family | sort -u",
+        "explain": "The list shows the families the system knows."
+      }
+    ],
+    "tips": [
+      "A new font in `~/.local/share/fonts` only appears after `fc-cache -f`.",
+      "The `fc-match` output shows the real file, which helps check when a cover comes out with the wrong font.",
+      "On Debian, extra fonts come in packages such as `fonts-inter`."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://www.fontconfig.org/"
+    },
+    {
+      "label": {
+        "pt-BR": "Código-fonte",
+        "en": "Source code"
+      },
+      "url": "https://gitlab.freedesktop.org/fontconfig/fontconfig"
+    }
+  ]
+}

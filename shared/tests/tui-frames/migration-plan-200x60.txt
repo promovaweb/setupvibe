@@ -1,5 +1,5 @@
 
- ╭─ Found ─────────────────────────────────────────────────────────────────────╮  ╭─ What changes ────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ ╭─   Found ──────────────────────────────────────────────────────────────────╮  ╭─   What changes ─────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ SetupVibe 1 (desktop) → SetupVibe 2 linux edition                           │  │ ✓ Backs up each file before changing it.                                                                          │
  │                                                                             │  │ ✓ Keeps your lines in ~/.zshrc.local, ~/.tmux.conf.local and writes the SetupVibe 2 block.                        │
  │ ● ~/.zshrc from SetupVibe 1                                                 │  │ ✓ ssh_copy_id: keeps the shortcut to setupvibe ssh copy-id.                                                       │
@@ -11,7 +11,7 @@
  │   alias ll='ls -la --color'                                                 │  │                                                                                                                   │
  ╰─────────────────────────────────────────────────────────────────────────────╯  ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
- ╭─ Plan ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ ╭─   Plan ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ • Move ~/.zshrc from SetupVibe 1 to the SetupVibe 2 block, keeping your lines in ~/.zshrc.local                                                                                                    │
  │ • Move ~/.tmux.conf from SetupVibe 1 to the SetupVibe 2 block, keeping your lines in ~/.tmux.conf.local                                                                                            │
  │ • Keep ssh_copy_id as a shortcut to setupvibe ssh copy-id, with the same options                                                                                                                   │

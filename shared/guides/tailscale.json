@@ -1,0 +1,89 @@
+{
+  "id": "tailscale",
+  "pt-BR": {
+    "purpose": "O Tailscale cria uma rede privada entre as suas máquinas, com endereços e nomes estáveis. A conexão usa WireGuard e atravessa NAT sem abrir portas.",
+    "whatItDoes": "Depois do `tailscale up`, a máquina entra na sua tailnet e ganha um endereço `100.x.y.z` que só os seus dispositivos alcançam. O tráfego vai direto entre as máquinas quando a rede permite, com a criptografia do WireGuard. Com `TAILSCALE_AUTHKEY` definida, o SetupVibe coloca a máquina na tailnet sozinho.",
+    "howToUse": [
+      "Entre na rede com `sudo tailscale up`.",
+      "Veja os dispositivos da tailnet com `tailscale status`.",
+      "Descubra o endereço da máquina com `tailscale ip -4`.",
+      "Teste o caminho até outra máquina com `tailscale ping host`.",
+      "Saia da rede com `sudo tailscale down`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "tailscale version",
+        "explain": "Mostra a versão do cliente e a do daemon instalados."
+      },
+      {
+        "title": "Entre na tailnet",
+        "command": "sudo tailscale up",
+        "explain": "Abre o link de autenticação e coloca a máquina na sua rede privada."
+      },
+      {
+        "title": "Veja a rede",
+        "command": "tailscale status",
+        "explain": "Lista as máquinas conectadas, com nome, endereço e estado."
+      },
+      {
+        "title": "Pegue o endereço",
+        "command": "tailscale ip -4",
+        "explain": "Mostra o endereço IPv4 da máquina dentro da tailnet."
+      }
+    ],
+    "tips": [
+      "Use `tailscale serve` para publicar um serviço local só dentro da tailnet.",
+      "O `tailscale ssh` substitui o SSH tradicional quando o recurso é ligado no painel.",
+      "A chave `TAILSCALE_AUTHKEY` deixa o SetupVibe entrar na rede sem abrir o navegador."
+    ]
+  },
+  "en": {
+    "purpose": "Tailscale joins your machines in a private network, with stable addresses and names. The connection uses WireGuard and crosses NAT without opening ports.",
+    "whatItDoes": "After `tailscale up`, the machine joins your tailnet and gets a `100.x.y.z` address that only your devices reach. Traffic goes straight between the machines when the network allows it, with WireGuard encryption. With `TAILSCALE_AUTHKEY` set, SetupVibe joins the machine to the tailnet on its own.",
+    "howToUse": [
+      "Join the network with `sudo tailscale up`.",
+      "See the tailnet devices with `tailscale status`.",
+      "Find the machine address with `tailscale ip -4`.",
+      "Test the path to another machine with `tailscale ping host`.",
+      "Leave the network with `sudo tailscale down`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "tailscale version",
+        "explain": "Shows the client version and the daemon version installed."
+      },
+      {
+        "title": "Join the tailnet",
+        "command": "sudo tailscale up",
+        "explain": "Opens the authentication link and joins the machine to your private network."
+      },
+      {
+        "title": "See the network",
+        "command": "tailscale status",
+        "explain": "Lists the connected machines, with name, address and state."
+      },
+      {
+        "title": "Get the address",
+        "command": "tailscale ip -4",
+        "explain": "Shows the IPv4 address of the machine inside the tailnet."
+      }
+    ],
+    "tips": [
+      "Use `tailscale serve` to publish a local service only inside the tailnet.",
+      "`tailscale ssh` replaces traditional SSH when the feature is turned on in the panel.",
+      "The `TAILSCALE_AUTHKEY` key lets SetupVibe join the network without opening the browser."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://tailscale.com/"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://tailscale.com/kb"
+    }
+  ]
+}

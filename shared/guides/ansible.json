@@ -1,0 +1,95 @@
+{
+  "id": "ansible",
+  "pt-BR": {
+    "purpose": "O Ansible configura várias máquinas a partir de playbooks em YAML, sem instalar agente nelas. Você descreve o estado desejado e ele aplica por SSH.",
+    "whatItDoes": "Ele conecta nos hosts do inventário por SSH, envia e executa módulos em Python e repete a mesma receita quantas vezes precisar. A execução é idempotente: rodar duas vezes deixa a máquina no mesmo estado. O SetupVibe instala pelo mise, com o uv, como ferramenta Python.",
+    "howToUse": [
+      "Rode um módulo em todos os hosts com `ansible all -m ping -i inventory.ini`.",
+      "Aplique um playbook com `ansible-playbook site.yml -i inventory.ini`.",
+      "Liste hosts e variáveis do inventário com `ansible-inventory -i inventory.ini --list`.",
+      "Teste o playbook sem alterar nada com `ansible-playbook site.yml --check`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "ansible --version",
+        "explain": "A saída traz a versão do ansible-core, o Python usado e o caminho do arquivo de configuração."
+      },
+      {
+        "title": "Faça ping na própria máquina",
+        "command": "ansible localhost -m ping",
+        "explain": "O módulo ping responde com pong e confirma a execução local, sem inventário."
+      },
+      {
+        "title": "Rode um comando",
+        "command": "ansible localhost -m command -a \"uptime\"",
+        "explain": "O módulo command executa o uptime no host e devolve a saída."
+      },
+      {
+        "title": "Simule um playbook",
+        "command": "ansible-playbook site.yml -i inventory.ini --check",
+        "explain": "O modo check mostra o que mudaria em cada tarefa, sem aplicar nada."
+      }
+    ],
+    "tips": [
+      "O inventário pode ser um arquivo INI ou YAML, e o grupo `all` sempre existe.",
+      "Comece pelo modo `--check` num host em uso, para ver o efeito antes de aplicar.",
+      "Use `-vvv` quando uma tarefa falhar e a mensagem padrão não bastar.",
+      "Ansible não roda como nó de controle no Windows; nesse caso, use o WSL."
+    ]
+  },
+  "en": {
+    "purpose": "Ansible configures many machines from YAML playbooks, without installing an agent on them. You describe the desired state and it applies it over SSH.",
+    "whatItDoes": "It connects to the hosts in the inventory over SSH, sends and runs Python modules and repeats the same recipe as often as needed. Runs are idempotent: running twice leaves the machine in the same state. SetupVibe installs it through mise, with uv, as a Python tool.",
+    "howToUse": [
+      "Run a module on every host with `ansible all -m ping -i inventory.ini`.",
+      "Apply a playbook with `ansible-playbook site.yml -i inventory.ini`.",
+      "List hosts and inventory variables with `ansible-inventory -i inventory.ini --list`.",
+      "Test the playbook without changing anything with `ansible-playbook site.yml --check`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "ansible --version",
+        "explain": "The output brings the ansible-core version, the Python in use and the path of the configuration file."
+      },
+      {
+        "title": "Ping the machine itself",
+        "command": "ansible localhost -m ping",
+        "explain": "The ping module replies with pong and confirms local execution, without an inventory."
+      },
+      {
+        "title": "Run a command",
+        "command": "ansible localhost -m command -a \"uptime\"",
+        "explain": "The command module runs uptime on the host and returns its output."
+      },
+      {
+        "title": "Simulate a playbook",
+        "command": "ansible-playbook site.yml -i inventory.ini --check",
+        "explain": "Check mode shows what each task would change, without applying anything."
+      }
+    ],
+    "tips": [
+      "The inventory can be an INI or YAML file, and the `all` group always exists.",
+      "Start with `--check` on a host in use, to see the effect before applying it.",
+      "Use `-vvv` when a task fails and the default message is not enough.",
+      "Ansible does not run as a control node on Windows; in that case, use WSL."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://www.ansible.com/"
+    },
+    {
+      "label": {
+        "pt-BR": "Documentação",
+        "en": "Documentation"
+      },
+      "url": "https://docs.ansible.com/"
+    }
+  ]
+}

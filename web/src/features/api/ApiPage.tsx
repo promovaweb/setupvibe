@@ -16,6 +16,7 @@ import { useApp } from "../../app/state.tsx";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { PageHeader, enter } from "../../components/shell/PageHeader.tsx";
 import { ErrorNote, Skeleton } from "../../components/ui/misc.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { OPENAPI_URL, loadSwaggerUi, swaggerOptions } from "./swagger.ts";
 
@@ -52,8 +53,8 @@ export function ApiPage() {
         style={enter(1)}
         className="enter-rise"
         figures={[
-          { label: t("api.version"), value: system?.version ?? "-" },
-          { label: t("api.base"), value: <span className="font-mono">/api/v1</span> },
+          { label: t("api.version"), icon: conceptIcon("version"), value: system?.version ?? "-" },
+          { label: t("api.base"), icon: conceptIcon("endpoint"), value: <span className="font-mono">/api/v1</span> },
         ]}
       >
         <div className="flex flex-col gap-2 text-sm text-ink-2">

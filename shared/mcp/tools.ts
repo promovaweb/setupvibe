@@ -242,8 +242,8 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
 
   command({
     name: "item", path: ["show"], title: "Item sheet",
-    summary: "Sheet of one inventory item: long description, versions, install date, program, links, relations and bundles.",
-    description: "Runs show for one inventory item and returns its sheet: the long description in English and Portuguese, the documentation link, the status, the pinned and installed versions, when SetupVibe installed it, where its program is, the items it requires, the items that require it, the install bundles that hold it and the terminal command of its main action. Read-only.",
+    summary: "Sheet of one inventory item: long description, usage guide, versions, install date, program, verify command, links, relations and bundles.",
+    description: "Runs show for one inventory item and returns its sheet: the long description in English and Portuguese, the embedded bilingual usage guide (guide: purpose, whatItDoes, howToUse, quickStart, tips, links) when available, the verify command, the documentation link, the status, the pinned and installed versions, when SetupVibe installed it, where its program is, the items it requires, the items that require it, the install bundles that hold it and the terminal command of its main action. Read-only.",
     input: { id: z.string().describe("Inventory item id, such as composer.") },
     annotations: { readOnlyHint: true },
     args: ({ id }) => ["show", String(id)],

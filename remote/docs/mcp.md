@@ -279,7 +279,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 ### Tool `item`
 
-**Finalidade.** Devolve a ficha de um item do inventário, com os mesmos dados de `show <item>`, da tela do item na TUI e do drawer do Inventário na web.
+**Finalidade.** Devolve a ficha de um item do inventário, com os mesmos dados de `show <item>`, da tela do item na TUI e da página própria do item na web (`/inventory/<id>`).
 
 **Entrada.**
 
@@ -287,7 +287,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-**Saída.** Envelope com `data.system` e `data.item`: descrição curta e longa (`details`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` com a origem, `binary`, `requires`, `requiredBy`, `bundles`, `actions` e `command`.
+**Saída.** Envelope com `data.system` e `data.item`: descrição curta e longa (`details`), guia bilíngue embutido (`guide`, quando disponível, com `purpose`, `whatItDoes`, `howToUse`, `quickStart`, `tips` e `links`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` com a origem, `binary`, comando de verificação (`verify`), `requires`, `requiredBy`, `bundles`, `actions` e `command`.
 
 **Efeitos e permissões.** Só leitura. Não instala, não remove e não altera `selection.json`.
 

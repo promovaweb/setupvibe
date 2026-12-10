@@ -1,0 +1,84 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0071",
+  "tasks": {},
+  "stages": {},
+  "reviews": [
+    {
+      "at": "2026-12-10T01:50:27Z",
+      "by": "antigravity",
+      "kind": "code",
+      "result": "approved",
+      "summary": "Integração dev.85: tui-tailscale-panel.test.ts aceita chip com ícone ([  Painel ]), docs-web-pages.test.ts lê VIEWS multilinha e quadros bundles-*, inventory-* (divisor moduleBar) e tailscale-panel-130x40 regenerados.",
+      "task": null
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-10T01:07:26Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:09:20Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:09:20Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:23:07Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:23:07Z",
+      "from": "review",
+      "to": "completed",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:25:54Z",
+      "from": "completed",
+      "to": "draft",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:28:01Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:28:30Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:28:31Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:35:33Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "antigravity-cli"
+    },
+    {
+      "at": "2026-12-10T01:35:33Z",
+      "from": "review",
+      "to": "completed",
+      "by": "antigravity-cli"
+    }
+  ]
+}

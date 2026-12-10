@@ -203,13 +203,15 @@ setupvibe remote show composer
 setupvibe remote show docker --json | jq .data.item.binary
 ```
 
-A mesma ficha aparece no `Enter` sobre um item no Inventário da TUI, no
-drawer que abre ao clicar no nome da ferramenta no Inventário da web e na tool
-`item` do MCP. A data de instalação vem de `selection.json` ou, para itens
-instalados antes desse registro, do último evento do item nos logs; sem os
-dois, a ficha diz que ela não foi registrada.
+A mesma ficha aparece no `Enter` sobre um item no Inventário da TUI, na página
+própria `/inventory/<id>` ao clicar no nome da ferramenta no Inventário da web e
+na tool `item` do MCP, acompanhada do guia bilíngue embutido (para que serve, o
+que faz, como usar, guia rápido de primeiro uso, dicas e links). A data de
+instalação vem de `selection.json` ou, para itens instalados antes desse
+registro, do último evento do item nos logs; sem os dois, a ficha diz que ela
+não foi registrada.
 
-![Drawer do item jq no Inventário da web, com a descrição longa, as versões, a data de instalação, o programa e os links](../images/web/inventario-drawer.png)
+![Página de detalhes do item no Inventário da web, com a descrição, o guia de uso, as versões, a data de instalação, o programa e os links](../images/web/inventario-drawer.png)
 
 ## Itens com passo extra depois da instalação
 

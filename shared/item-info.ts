@@ -23,6 +23,7 @@ import { delimiter, join } from "node:path";
 import type { EditionId } from "./core/app/edition.ts";
 import { manifest } from "./core/app/manifest.ts";
 import { bundlesFor, hasBundles } from "./bundles.ts";
+import { guideOf, type ItemGuide } from "./guides.ts";
 import { itemStatus, statusWithOrigin } from "./commands/inventory.ts";
 import type { Inventory, Item, Localized, System, VersionPolicy } from "./inventory.ts";
 import { resolveInstall } from "./inventory.ts";
@@ -61,6 +62,10 @@ export interface ItemInfo {
   installedAtSource: "selection" | "log" | null;
   /** Path of its program in PATH; null when the item has no program or it is not found. */
   binary: string | null;
+  /** Command used by SetupVibe to verify the installation of this item (spec 0072). */
+  verify: string;
+  /** Embedded bilingual usage guide, when available (spec 0072). */
+  guide?: ItemGuide;
   requires: ItemRelation[];
   requiredBy: ItemRelation[];
   bundles: Array<{ id: string; name: Localized }>;
@@ -171,6 +176,7 @@ export function itemInfo(id: string, ctx: ItemInfoContext): ItemInfo | undefined
   const bundles = hasBundles(ctx.edition) ? bundlesFor(ctx.edition, ctx.inventory).filter((b) => b.items.includes(id)) : [];
   const logged = selected?.at ? null : selected || status === "installed" ? loggedAt(id) : null;
   const actions = actionsOf(status);
+  const guide = guideOf(item.id);
   return {
     id: item.id,
     name: item.name,
@@ -189,6 +195,8 @@ export function itemInfo(id: string, ctx: ItemInfoContext): ItemInfo | undefined
     installedAt: selected?.at ?? logged,
     installedAtSource: selected?.at ? "selection" : logged ? "log" : null,
     binary: binaryOf(item, entry?.method ?? "unsupported"),
+    verify: item.verify.command,
+    ...(guide ? { guide } : {}),
     requires: (item.requires ?? []).flatMap((r) => (byId.has(r) ? [relation(byId.get(r)!)] : [])),
     requiredBy: ctx.inventory.items.filter((other) => (other.requires ?? []).includes(id)).map(relation),
     bundles: bundles.map((b) => ({ id: b.id, name: b.name })),

@@ -1,5 +1,5 @@
 
- ╭─ Found ─────────────────────╮  ╭─ What changes ────────────────────────────╮
+ ╭─   Found ──────────────────╮  ╭─   What changes ─────────────────────────╮
  │ SetupVibe 1 (desktop) →     │  │ ✓ Backs up each file before changing it.  │
  │ SetupVibe 2 linux edition   │  │ ✓ Keeps your lines in ~/.zshrc.local, ~/. │
  │                             │  │ tmux.conf.local and writes the SetupVibe  │
@@ -13,7 +13,7 @@
  │ zshrc.local:                │  │                                           │
  ╰─────────────────────────────╯  ╰───────────────────────────────────────────╯
 
- ╭─ Plan ─────────────────────────────────────────────────────────────────────╮
+ ╭─   Plan ──────────────────────────────────────────────────────────────────╮
  │ Reading the plan of migrate --dry-run…                                     │
  ╰────────────────────────────────────────────────────────────────────────────╯
 

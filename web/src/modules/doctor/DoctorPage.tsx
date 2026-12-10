@@ -25,6 +25,7 @@ import { useUrlState } from "../../lib/url.ts";
 import { Distribution } from "../../components/viz/Distribution.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { useFindingText } from "./findingText.ts";
+import { conceptIcon } from "../../lib/icons.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
@@ -118,7 +119,7 @@ export function DoctorPage() {
           label={t("doctor.summary")}
           style={enter(1)}
           className="enter-rise"
-          figures={GROUPS.map((group) => ({ label: t(group.title), value: findings.filter((finding) => finding.level === group.level).length, tone: group.tone === "error" && findings.some((finding) => finding.level === "fail") ? "error" : group.tone === "warn" && findings.some((finding) => finding.level === "warn") ? "warn" : undefined }))}
+          figures={GROUPS.map((group) => ({ label: t(group.title), icon: group.icon, value: findings.filter((finding) => finding.level === group.level).length, tone: group.tone === "error" && findings.some((finding) => finding.level === "fail") ? "error" : group.tone === "warn" && findings.some((finding) => finding.level === "warn") ? "warn" : undefined }))}
         >
           <div className="flex flex-col gap-2">
             {/* How the findings below split by level: a count of the same rows. */}
@@ -139,8 +140,8 @@ export function DoctorPage() {
           label={t("tab.doctor")}
           value={tab}
           items={[
-            { id: "fix", label: t("doctor.t.fix"), href: url.href({ tab: null }), count: toFix.length },
-            { id: "ok", label: t("doctor.ok"), href: url.href({ tab: "ok" }), count: inOrder.length },
+            { id: "fix", label: t("doctor.t.fix"), icon: conceptIcon("fix"), href: url.href({ tab: null }), count: toFix.length },
+            { id: "ok", label: t("doctor.ok"), icon: conceptIcon("ok"), href: url.href({ tab: "ok" }), count: inOrder.length },
           ]}
         />
         <TabPanel base={base} value={tab}>
@@ -173,7 +174,15 @@ export function DoctorPage() {
                           {t(group.word)}
                         </StatusBadge>
                         <span className="min-w-0 flex-1 basis-48 break-words">{text(finding, "text")}</span>
-                        {finding.safe ? <span className="mt-0.5 rounded-sm border border-rule bg-well px-1.5 py-0.5 text-xs font-medium text-ink-2">{t("doctor.safe")}</span> : null}
+                        {finding.safe ? (
+                          <span className="mt-0.5 inline-flex items-center gap-1 rounded-sm border border-rule bg-well px-1.5 py-0.5 text-xs font-medium text-ink-2">
+                            {(() => {
+                              const SafeIcon = conceptIcon("safe");
+                              return <SafeIcon size={12} aria-hidden="true" className="shrink-0 text-ok" />;
+                            })()}
+                            {t("doctor.safe")}
+                          </span>
+                        ) : null}
                       </span>
                       {finding.fix ? <FixHint finding={finding} hint={text(finding, "fix")} /> : null}
                     </li>

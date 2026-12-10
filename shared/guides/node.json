@@ -1,0 +1,85 @@
+{
+  "id": "node",
+  "pt-BR": {
+    "purpose": "O Node.js roda JavaScript fora do navegador e vem com o npm. O SetupVibe instala a linha LTS pelo mise, e os agentes de código, o pnpm e o PM2 dependem dele.",
+    "whatItDoes": "O Node.js executa JavaScript no servidor, em scripts e em ferramentas de linha de comando. O npm instala pacotes e organiza as dependências do projeto. A linha LTS recebe correções por mais tempo e é a escolha para o trabalho diário.",
+    "howToUse": [
+      "Veja a versão com `node --version`.",
+      "Rode um arquivo com `node app.js`.",
+      "Execute um trecho direto com `node -e \"console.log(1 + 1)\"`.",
+      "Instale as dependências do projeto com `npm install`.",
+      "Troque a versão com `mise use -g node@24`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "node --version",
+        "explain": "Mostra a versão LTS instalada."
+      },
+      {
+        "title": "Rode um trecho",
+        "command": "node -e \"console.log(process.version)\"",
+        "explain": "Imprime a versão de dentro do runtime."
+      },
+      {
+        "title": "Confira o npm",
+        "command": "npm --version",
+        "explain": "Mostra a versão do npm que veio junto."
+      }
+    ],
+    "tips": [
+      "Prefira a linha LTS em produção; as versões ímpares duram menos tempo.",
+      "O `node --watch app.js` reinicia o processo quando o arquivo muda.",
+      "O `npx` roda um pacote sem instalar de forma permanente."
+    ]
+  },
+  "en": {
+    "purpose": "Node.js runs JavaScript outside the browser and comes with npm. SetupVibe installs the LTS line through mise, and the coding agents, pnpm and PM2 depend on it.",
+    "whatItDoes": "Node.js runs JavaScript on the server, in scripts and in command-line tools. npm installs packages and organizes the project dependencies. The LTS line receives fixes for longer and is the choice for daily work.",
+    "howToUse": [
+      "See the version with `node --version`.",
+      "Run a file with `node app.js`.",
+      "Run a snippet directly with `node -e \"console.log(1 + 1)\"`.",
+      "Install the project dependencies with `npm install`.",
+      "Switch the version with `mise use -g node@24`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "node --version",
+        "explain": "Shows the installed LTS version."
+      },
+      {
+        "title": "Run a snippet",
+        "command": "node -e \"console.log(process.version)\"",
+        "explain": "Prints the version from inside the runtime."
+      },
+      {
+        "title": "Check npm",
+        "command": "npm --version",
+        "explain": "Shows the npm version that came with it."
+      }
+    ],
+    "tips": [
+      "Prefer the LTS line in production; the odd versions last less time.",
+      "`node --watch app.js` restarts the process when the file changes.",
+      "`npx` runs a package without installing it permanently."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://nodejs.org/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/nodejs/node"
+    }
+  ]
+}

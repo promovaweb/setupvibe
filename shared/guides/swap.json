@@ -1,0 +1,95 @@
+{
+  "id": "swap",
+  "pt-BR": {
+    "purpose": "Um arquivo de swap dá ao sistema espaço em disco quando a memória RAM acaba. O SetupVibe cria o arquivo só em máquinas com pouca memória.",
+    "whatItDoes": "Quando a memória enche, o Linux move páginas pouco usadas para o swap em vez de encerrar processos. O SetupVibe reserva o arquivo no disco, prepara a área de troca e a liga na inicialização. Em máquinas com memória suficiente, a etapa fica de fora.",
+    "howToUse": [
+      "Confira o swap ativo com `swapon --show`.",
+      "Veja memória e swap com `free -h`.",
+      "Reserve o arquivo com `sudo fallocate -l 2G /swapfile`.",
+      "Prepare o arquivo com `sudo mkswap /swapfile` e ligue com `sudo swapon /swapfile`.",
+      "Veja o quanto o sistema usa o swap com `cat /proc/sys/vm/swappiness`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira o swap",
+        "command": "swapon --show",
+        "explain": "Lista os arquivos e partições de swap ativos, com tamanho e uso."
+      },
+      {
+        "title": "Veja a memória",
+        "command": "free -h",
+        "explain": "Mostra a RAM e o swap em uso, em unidades legíveis."
+      },
+      {
+        "title": "Reserve o arquivo",
+        "command": "sudo fallocate -l 2G /swapfile",
+        "explain": "Reserva 2 GB de disco para o arquivo de swap; restrinja as permissões com `sudo chmod 600 /swapfile`."
+      },
+      {
+        "title": "Prepare a área de troca",
+        "command": "sudo mkswap /swapfile",
+        "explain": "Escreve a assinatura de swap no arquivo, o que precisa vir antes de ligá-lo."
+      },
+      {
+        "title": "Ligue o swap",
+        "command": "sudo swapon /swapfile",
+        "explain": "Ativa o arquivo agora; `swapon --show` confirma que ele entrou."
+      }
+    ],
+    "tips": [
+      "Para o swap voltar depois do reboot, o arquivo precisa de uma linha no `/etc/fstab`.",
+      "Um valor baixo em `vm.swappiness` deixa o sistema usar a RAM antes do swap.",
+      "Um arquivo de swap é mais simples que uma partição e pode ser redimensionado depois."
+    ]
+  },
+  "en": {
+    "purpose": "A swap file gives the system disk space when the RAM runs out. SetupVibe creates the file only on machines with little memory.",
+    "whatItDoes": "When memory fills up, Linux moves little used pages to swap instead of stopping processes. SetupVibe reserves the file on disk, prepares the swap area and turns it on at boot. On machines with enough memory, the step stays out.",
+    "howToUse": [
+      "Check the active swap with `swapon --show`.",
+      "See memory and swap with `free -h`.",
+      "Reserve the file with `sudo fallocate -l 2G /swapfile`.",
+      "Prepare the file with `sudo mkswap /swapfile` and turn it on with `sudo swapon /swapfile`.",
+      "See how much the system uses swap with `cat /proc/sys/vm/swappiness`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the swap",
+        "command": "swapon --show",
+        "explain": "Lists the active swap files and partitions, with size and usage."
+      },
+      {
+        "title": "See the memory",
+        "command": "free -h",
+        "explain": "Shows the RAM and the swap in use, in readable units."
+      },
+      {
+        "title": "Reserve the file",
+        "command": "sudo fallocate -l 2G /swapfile",
+        "explain": "Reserves 2 GB of disk for the swap file; restrict the permissions with `sudo chmod 600 /swapfile`."
+      },
+      {
+        "title": "Prepare the swap area",
+        "command": "sudo mkswap /swapfile",
+        "explain": "Writes the swap signature into the file, which has to come before turning it on."
+      },
+      {
+        "title": "Turn the swap on",
+        "command": "sudo swapon /swapfile",
+        "explain": "Activates the file now; `swapon --show` confirms that it came in."
+      }
+    ],
+    "tips": [
+      "For the swap to come back after a reboot, the file needs a line in `/etc/fstab`.",
+      "A low value in `vm.swappiness` makes the system use the RAM before the swap.",
+      "A swap file is simpler than a partition and can be resized later."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/promovaweb/setupvibe"
+    }
+  ]
+}

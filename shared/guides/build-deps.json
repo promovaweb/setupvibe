@@ -1,0 +1,86 @@
+{
+  "id": "build-deps",
+  "pt-BR": {
+    "purpose": "Build dependencies são os compiladores e as bibliotecas de desenvolvimento que o mise precisa para compilar runtimes a partir do código-fonte. Sem elas, instalar Ruby ou Python pela fonte falha no meio da compilação.",
+    "whatItDoes": "O grupo traz build-essential, make, pkg-config, autoconf, bison e as bibliotecas de SSL, zlib, readline, sqlite, ncurses, yaml e xml. No macOS o equivalente é o Xcode Command Line Tools, instalado por `softwareupdate`; no Windows, o Git. O SetupVibe instala isso antes de qualquer runtime que compila.",
+    "howToUse": [
+      "Confira o compilador com `cc --version`.",
+      "Confira o make com `make --version`.",
+      "Confira o pkg-config com `pkg-config --version`.",
+      "Confira uma biblioteca com `pkg-config --modversion openssl`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira o Git",
+        "command": "git --version",
+        "explain": "A saída traz a versão do Git, um dos pacotes do grupo. Se o comando responde, a base está instalada."
+      },
+      {
+        "title": "Confira o compilador",
+        "command": "cc --version",
+        "explain": "A saída mostra o GCC ou o Clang disponível para compilar."
+      },
+      {
+        "title": "Confira as bibliotecas",
+        "command": "pkg-config --modversion openssl",
+        "explain": "A saída traz a versão do OpenSSL encontrada pelo pkg-config."
+      },
+      {
+        "title": "Veja o efeito",
+        "command": "mise install ruby",
+        "explain": "O mise compila o Ruby usando esses pacotes quando não há binário pronto, sem erro de cabeçalho ausente."
+      }
+    ],
+    "tips": [
+      "Se uma compilação reclamar de cabeçalho ausente, instale o pacote `-dev` correspondente antes de tentar de novo.",
+      "No macOS, `xcode-select -p` mostra onde estão as ferramentas de linha de comando.",
+      "Esses pacotes vêm do gerenciador do sistema, então não aparecem no `mise ls`."
+    ]
+  },
+  "en": {
+    "purpose": "Build dependencies are the compilers and development libraries mise needs to build runtimes from source. Without them, installing Ruby or Python from source fails halfway through the build.",
+    "whatItDoes": "The group brings build-essential, make, pkg-config, autoconf, bison and the SSL, zlib, readline, sqlite, ncurses, yaml and xml libraries. On macOS the equivalent is the Xcode Command Line Tools, installed through `softwareupdate`; on Windows, Git. SetupVibe installs this before any runtime that compiles.",
+    "howToUse": [
+      "Check the compiler with `cc --version`.",
+      "Check make with `make --version`.",
+      "Check pkg-config with `pkg-config --version`.",
+      "Check a library with `pkg-config --modversion openssl`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check Git",
+        "command": "git --version",
+        "explain": "The output shows the Git version, one of the packages in the group. If the command answers, the base is installed."
+      },
+      {
+        "title": "Check the compiler",
+        "command": "cc --version",
+        "explain": "The output shows the GCC or Clang available to compile."
+      },
+      {
+        "title": "Check the libraries",
+        "command": "pkg-config --modversion openssl",
+        "explain": "The output shows the OpenSSL version found by pkg-config."
+      },
+      {
+        "title": "See the effect",
+        "command": "mise install ruby",
+        "explain": "mise builds Ruby with these packages when there is no ready binary, without a missing header error."
+      }
+    ],
+    "tips": [
+      "If a build complains about a missing header, install the matching `-dev` package before trying again.",
+      "On macOS, `xcode-select -p` shows where the command line tools are.",
+      "These packages come from the system package manager, so they do not appear in `mise ls`."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site do mise",
+        "en": "mise site"
+      },
+      "url": "https://mise.jdx.dev/"
+    }
+  ]
+}

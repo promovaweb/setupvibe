@@ -154,13 +154,26 @@ function sheetText(info: ItemInfo): string {
     ["Installed on", info.installedAt ?? color.dim("not recorded")],
     ["Method", info.method],
     ["Binary", info.binary ?? color.dim("no program in PATH")],
+    ["Verify", info.verify],
     ["Site", info.homepage],
     ...(info.docs ? ([["Documentation", info.docs]] as Array<[string, string]>) : []),
     ...(info.elsewhere ? ([["Other copy", info.elsewhere]] as Array<[string, string]>) : []),
   ];
+  const guide = info.guide?.en;
+  const guideBlocks = guide
+    ? [
+        `${section("Purpose")}\n  ${guide.purpose}`,
+        `${section("What it does")}\n  ${guide.whatItDoes}`,
+        `${section("How to use")}\n${guide.howToUse.map((line) => `  - ${line}`).join("\n")}`,
+        `${section("Quick start")}\n${guide.quickStart.map((step, i) => `  ${i + 1}. ${step.title}: ${step.command}\n     ${step.explain}`).join("\n")}`,
+        `${section("Tips")}\n${guide.tips.map((tip) => `  - ${tip}`).join("\n")}`,
+        ...(info.guide?.links.length ? [`${section("Links")}\n${info.guide.links.map((l) => `  - ${l.label.en}: ${l.url}`).join("\n")}`] : []),
+      ]
+    : [];
   return blocks(
     `${color.strong(info.name)}  ${color.dim(info.id)}`,
     info.details.en,
+    ...guideBlocks,
     table(facts),
     `${section("Requires")}\n  ${list(info.requires)}`,
     `${section("Required by")}\n  ${list(info.requiredBy)}`,

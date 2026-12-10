@@ -1,0 +1,95 @@
+{
+  "id": "imagemagick",
+  "pt-BR": {
+    "purpose": "O ImageMagick converte, recorta e redimensiona imagens pela linha de comando, com o comando `magick`. As ferramentas de ebook e de documento o usam para capas e figuras.",
+    "whatItDoes": "Um comando lê uma imagem, aplica as operações na ordem escrita e grava no formato pedido pelo nome do arquivo. Ele cobre redimensionar, cortar, girar, juntar, marcar e trocar o perfil de cor, inclusive em lote.",
+    "howToUse": [
+      "Redimensione com `magick entrada.png -resize 800x saida.png`.",
+      "Corte no centro com `magick entrada.jpg -gravity center -crop 1200x630+0+0 saida.jpg`.",
+      "Converta o formato com `magick capa.png capa.jpg`.",
+      "Veja os formatos suportados com `magick -list format`.",
+      "Aplique no lote com `magick mogrify -resize 50% *.jpg`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "magick -version",
+        "explain": "A saída traz a versão e a lista de recursos compilados."
+      },
+      {
+        "title": "Redimensione uma imagem",
+        "command": "magick entrada.png -resize 800x saida.png",
+        "explain": "A imagem de saída fica com 800 pixels de largura e a altura proporcional."
+      },
+      {
+        "title": "Gere uma miniatura quadrada",
+        "command": "magick entrada.png -resize 400x400^ -gravity center -extent 400x400 miniatura.png",
+        "explain": "A imagem é preenchida e cortada no centro em 400 por 400 pixels."
+      },
+      {
+        "title": "Converta o formato",
+        "command": "magick capa.png capa.jpg",
+        "explain": "O JPG é gravado com a mesma imagem, no formato pedido pelo nome do arquivo."
+      }
+    ],
+    "tips": [
+      "A ordem importa: as operações valem da esquerda para a direita.",
+      "`magick identify foto.jpg` mostra dimensões, formato e perfil de cor.",
+      "O `mogrify` grava no próprio arquivo, sem criar cópia; teste numa pasta separada primeiro."
+    ]
+  },
+  "en": {
+    "purpose": "ImageMagick converts, crops and resizes images from the command line with the `magick` command. The ebook and document tools use it for covers and figures.",
+    "whatItDoes": "One command reads an image, applies the operations in the written order and writes the format requested by the file name. It covers resizing, cropping, rotating, joining, watermarking and changing the colour profile, including in batches.",
+    "howToUse": [
+      "Resize with `magick input.png -resize 800x output.png`.",
+      "Crop from the centre with `magick input.jpg -gravity center -crop 1200x630+0+0 output.jpg`.",
+      "Convert the format with `magick cover.png cover.jpg`.",
+      "See the supported formats with `magick -list format`.",
+      "Apply to a batch with `magick mogrify -resize 50% *.jpg`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "magick -version",
+        "explain": "The output shows the version and the list of compiled features."
+      },
+      {
+        "title": "Resize an image",
+        "command": "magick input.png -resize 800x output.png",
+        "explain": "The output image gets 800 pixels of width and a proportional height."
+      },
+      {
+        "title": "Make a square thumbnail",
+        "command": "magick input.png -resize 400x400^ -gravity center -extent 400x400 thumbnail.png",
+        "explain": "The image is filled and cropped at the centre into 400 by 400 pixels."
+      },
+      {
+        "title": "Convert the format",
+        "command": "magick cover.png cover.jpg",
+        "explain": "The JPG is written with the same image, in the format requested by the file name."
+      }
+    ],
+    "tips": [
+      "Order matters: operations apply from left to right.",
+      "`magick identify photo.jpg` shows dimensions, format and colour profile.",
+      "`mogrify` writes into the file itself, with no copy; test in a separate folder first."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://imagemagick.org/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/ImageMagick/ImageMagick"
+    }
+  ]
+}

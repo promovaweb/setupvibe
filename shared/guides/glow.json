@@ -1,0 +1,88 @@
+{
+  "id": "glow",
+  "pt-BR": {
+    "purpose": "O glow mostra Markdown no terminal com títulos, listas, tabelas e blocos de código em cores. Serve para ler README e documentação sem sair da linha de comando.",
+    "whatItDoes": "Ele renderiza o arquivo com a largura do terminal, pagina quando o texto não cabe e aceita Markdown vindo de um pipe. Sem argumento, abre um navegador de arquivos da pasta.",
+    "howToUse": [
+      "Leia um arquivo com `glow README.md`.",
+      "Navegue pelos Markdown de uma pasta com `glow .`.",
+      "Leia a saída de outro comando com `cat CHANGELOG.md | glow -`.",
+      "Use o paginador com `glow -p README.md`.",
+      "Escolha o estilo com `glow -s dark README.md`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "glow --version",
+        "explain": "A saída traz a versão do glow instalada pelo mise."
+      },
+      {
+        "title": "Leia o README",
+        "command": "glow README.md",
+        "explain": "O texto aparece formatado, com títulos, listas e código em cores."
+      },
+      {
+        "title": "Navegue pela pasta",
+        "command": "glow .",
+        "explain": "A tela lista os arquivos Markdown do diretório para você abrir."
+      },
+      {
+        "title": "Leia de um pipe",
+        "command": "cat README.md | glow -",
+        "explain": "O conteúdo vem da entrada padrão e é renderizado igual."
+      }
+    ],
+    "tips": [
+      "`glow -p` abre a leitura no paginador configurado, sem a navegação.",
+      "`glow -w 60` limita a largura da linha, útil em terminal muito largo.",
+      "O glow respeita a largura do terminal; num terminal estreito as tabelas quebram feio."
+    ]
+  },
+  "en": {
+    "purpose": "glow shows Markdown in the terminal with headings, lists, tables and code blocks in colour. It serves to read README and documentation without leaving the command line.",
+    "whatItDoes": "It renders the file at the terminal width, pages when the text does not fit and takes Markdown from a pipe. With no argument, it opens a file browser for the folder.",
+    "howToUse": [
+      "Read a file with `glow README.md`.",
+      "Browse the Markdown of a folder with `glow .`.",
+      "Read another command output with `cat CHANGELOG.md | glow -`.",
+      "Use the pager with `glow -p README.md`.",
+      "Pick the style with `glow -s dark README.md`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "glow --version",
+        "explain": "The output shows the glow version installed by mise."
+      },
+      {
+        "title": "Read the README",
+        "command": "glow README.md",
+        "explain": "The text appears formatted, with headings, lists and coloured code."
+      },
+      {
+        "title": "Browse the folder",
+        "command": "glow .",
+        "explain": "The screen lists the Markdown files in the directory for you to open."
+      },
+      {
+        "title": "Read from a pipe",
+        "command": "cat README.md | glow -",
+        "explain": "The content comes from standard input and is rendered the same way."
+      }
+    ],
+    "tips": [
+      "`glow -p` opens the reading in the configured pager, without the browser.",
+      "`glow -w 60` limits the line width, which helps in a very wide terminal.",
+      "glow follows the terminal width; in a narrow terminal the tables break badly."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/charmbracelet/glow"
+    }
+  ]
+}

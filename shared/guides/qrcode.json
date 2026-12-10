@@ -1,0 +1,76 @@
+{
+  "id": "qrcode",
+  "pt-BR": {
+    "purpose": "O pacote qrcode traz o comando `qr`, que imprime um QR code no terminal a partir de qualquer texto ou link. Ele é instalado como ferramenta Python pelo mise.",
+    "whatItDoes": "O `qr` transforma o argumento num QR code e desenha na tela quando a saída é o terminal. Redirecionando a saída, ele grava um arquivo de imagem, com PNG por padrão. Serve para abrir um link no celular sem digitar.",
+    "howToUse": [
+      "Imprima um QR code com `qr \"https://promovaweb.com\"`.",
+      "Grave um PNG com `qr \"https://promovaweb.com\" --output=site.png`.",
+      "Gere um SVG com `qr \"texto\" --factory=svg --output=code.svg`.",
+      "Aumente a correção de erro com `qr \"texto\" --error-correction=H`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "qr --help",
+        "explain": "Mostra as opções e os formatos de saída."
+      },
+      {
+        "title": "Desenhe um QR code",
+        "command": "qr \"https://promovaweb.com\"",
+        "explain": "Desenha o QR code no terminal."
+      },
+      {
+        "title": "Grave uma imagem",
+        "command": "qr \"https://promovaweb.com\" --output=site.png",
+        "explain": "Grava o QR code como imagem PNG."
+      }
+    ],
+    "tips": [
+      "O nível H de correção de erro deixa o código legível mesmo com parte coberta.",
+      "Quando a saída vai para um pipe, o `qr` grava imagem; use `--ascii` para forçar o desenho no terminal.",
+      "Teste o QR code com o celular antes de imprimir."
+    ]
+  },
+  "en": {
+    "purpose": "The qrcode package brings the `qr` command, which prints a QR code in the terminal from any text or link. It is installed as a Python tool by mise.",
+    "whatItDoes": "`qr` turns the argument into a QR code and draws it on screen when the output is the terminal. When you redirect the output, it writes an image file, PNG by default. It helps open a link on the phone without typing.",
+    "howToUse": [
+      "Print a QR code with `qr \"https://promovaweb.com\"`.",
+      "Write a PNG with `qr \"https://promovaweb.com\" --output=site.png`.",
+      "Produce an SVG with `qr \"text\" --factory=svg --output=code.svg`.",
+      "Raise the error correction with `qr \"text\" --error-correction=H`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "qr --help",
+        "explain": "Shows the options and the output formats."
+      },
+      {
+        "title": "Draw a QR code",
+        "command": "qr \"https://promovaweb.com\"",
+        "explain": "Draws the QR code in the terminal."
+      },
+      {
+        "title": "Write an image",
+        "command": "qr \"https://promovaweb.com\" --output=site.png",
+        "explain": "Writes the QR code as a PNG image."
+      }
+    ],
+    "tips": [
+      "The H error correction level keeps the code readable even with part of it covered.",
+      "When the output goes to a pipe, `qr` writes an image; use `--ascii` to force the terminal drawing.",
+      "Test the QR code with the phone before printing."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/lincolnloop/python-qrcode"
+    }
+  ]
+}

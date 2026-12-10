@@ -26,7 +26,8 @@ import { ApiError, api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { Bundle, BundleDetails, BundleItem, InventoryItem } from "../../lib/types.ts";
 import { BADGE } from "./BundleBento.tsx";
-import { BUNDLE_ICON_COMPONENTS, bundleItemPasses } from "./bundles.ts";
+import { BUNDLE_ICON_COMPONENTS, bundleItemPasses, kitHref } from "./bundles.ts";
+import { toolHref } from "./ToolPage.tsx";
 import { FILTERS, toneOf, type Filter } from "./model.ts";
 
 interface ToolRow extends BundleItem {
@@ -323,7 +324,7 @@ export function BundlePage({ kitId }: { kitId: string }) {
                   columns={columns}
                   rows={visible}
                   rowId={(item) => item.id}
-                  href={(item) => `/inventory/${encodeURIComponent(item.id)}`}
+                  href={(item) => toolHref(item.id, kitHref(bundle.id))}
                   link="tool"
                   selection={
                     choosable.size

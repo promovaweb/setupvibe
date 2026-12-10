@@ -472,20 +472,21 @@ marca os itens visíveis que aceitam marcação, igual à tecla `a`.
 
 Cada linha tem um botão com a ação do status (**Instalar**, **Atualizar** ou
 **Remover**) e o ícone **Ver detalhes**. Clicar no nome da ferramenta, na
-linha ou em **Ver detalhes** abre a ficha do item num drawer por cima da lista,
-sem trocar de página: o endereço ganha `?item=<id>`, a aba, o filtro, a
-seleção e a rolagem ficam como estavam, recarregar a página abre a ficha de
-novo e o botão voltar do navegador a fecha. O mesmo vale para os itens do
-detalhe de um pacote. A ficha traz a descrição longa, o status explicado, as
-versões fixada e instalada, quando o SetupVibe instalou o item, o método, o
-caminho do programa, o site e a documentação (abrem em nova aba), do que o item
-depende, o que depende dele, os pacotes que o trazem, o comando do terminal com
-o botão **Copiar** e os botões que o status permite. **Ver o plano** pede o
-plano em dry-run, sem mudar nada. `Esc` ou **Fechar detalhes** fecham o
-drawer e devolvem o foco ao nome; no celular ele ocupa a tela inteira. O
-endereço antigo `/inventory/<id>` leva à mesma ficha.
+linha ou em **Ver detalhes** abre a página própria do item em `/inventory/<id>`
+(links antigos `/inventory?item=<id>` redirecionam para essa rota). O mesmo vale
+para as ferramentas listadas na página de um kit (`/inventory/kit-<id>`). A
+página traz cabeçalho com ícone, nome, status, versão instalada, método, botão
+**Voltar** (que retorna à lista ou ao kit de origem) e os botões das ações
+permitidas; no conteúdo principal aparecem as seções do guia embutido (**Para
+que serve**, **O que faz**, **Guia rápido de primeiro uso** com passos numerados
+e comandos copiáveis, **Como usar** e **Dicas**), e quando o guia não está
+disponível a página exibe a descrição e os detalhes do inventário. Na coluna
+lateral ficam a **Ficha técnica** (versões fixada e instalada, data de
+instalação, método, binário, comando de verificação, kits, dependências, quem
+depende dele, comando do terminal com **Copiar** e **Ver o plano** em dry-run) e
+os **Links** externos (abrem em nova aba com `rel="noopener"`).
 
-![Drawer do item jq por cima da lista do Inventário, com a descrição longa, as versões, a data de instalação, o programa, os links e o comando](../images/web/inventario-drawer.png)
+![Página de detalhes do item no Inventário da web, com guia de uso, ficha técnica e links](../images/web/inventario-drawer.png)
 
 ### Ações, sudo e aviso de versão
 
@@ -652,7 +653,7 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/modules` | sessão ou chave | os módulos da TUI da edição, em ordem, cada um com a rota de leitura e `access`: `session-or-key` quando a chave lê a rota, `session` quando só a sessão da web lê (o módulo Serviço) |
 | `GET /api/v1/overview` | sessão ou chave | o resumo de cada módulo e o próximo passo, como no Início da TUI |
 | `GET /api/v1/inventory` | sessão ou chave | categorias e itens com status e versões |
-| `GET /api/v1/inventory/:id` | sessão ou chave | a ficha de um item: descrição longa, versões, data de instalação, método, programa, links, dependências, quem depende dele, pacotes e o comando; id desconhecido devolve 404 |
+| `GET /api/v1/inventory/:id` | sessão ou chave | a ficha de um item: descrição longa, guia bilíngue embutido (`guide`, quando disponível), versões, data de instalação, método, programa, comando de verificação (`verify`), links, dependências, quem depende dele, pacotes e o comando; id desconhecido devolve 404 |
 | `GET /api/v1/bundles` | sessão ou chave | os pacotes de instalação da edição com instalados/total, estado e o que falta (404 em Windows e WSL) |
 | `GET /api/v1/bundles/:id` | sessão ou chave | um pacote com os itens na ordem e o status de cada um; id desconhecido devolve 404 |
 | `GET /api/v1/doctor` | sessão ou chave | os achados do Doctor |

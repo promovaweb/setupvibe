@@ -1,0 +1,85 @@
+{
+  "id": "spec-kit",
+  "pt-BR": {
+    "purpose": "O Spec Kit, do GitHub, organiza o desenvolvimento guiado por especificação com agentes de código. O comando instalado é o `specify`.",
+    "whatItDoes": "O `specify init` cria a estrutura de pastas e os comandos que o agente usa para escrever especificação, plano e tarefas antes do código. Ele prepara a integração com o agente escolhido, como Claude Code, Codex ou Copilot. O `specify check` confere as ferramentas de que o fluxo precisa.",
+    "howToUse": [
+      "Confira o ambiente com `specify check`.",
+      "Crie um projeto novo com `specify init meu-projeto --ai claude`.",
+      "Inicie na pasta atual com `specify init --here --ai codex`.",
+      "Veja a versão e o sistema com `specify version`.",
+      "Gerencie as integrações com `specify integration`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "specify --version",
+        "explain": "Mostra a versão do Spec Kit instalada."
+      },
+      {
+        "title": "Confira as ferramentas",
+        "command": "specify check",
+        "explain": "Testa o Git, o Python e as demais ferramentas do fluxo e aponta o que falta."
+      },
+      {
+        "title": "Crie um projeto",
+        "command": "specify init meu-projeto --ai claude",
+        "explain": "Cria a pasta com a estrutura do Spec Kit e a integração com o Claude Code."
+      },
+      {
+        "title": "Entre na pasta",
+        "command": "cd meu-projeto",
+        "explain": "A pasta já traz as instruções e os comandos que o agente lê para seguir o fluxo."
+      }
+    ],
+    "tips": [
+      "O `specify init --here` usa a pasta atual, sem criar uma subpasta.",
+      "O `--ai` aceita `claude`, `codex`, `copilot`, `gemini` e outros agentes da lista do `--help`.",
+      "O Spec Kit instala com uv, por isso ele aparece entre os itens que o mise gerencia."
+    ]
+  },
+  "en": {
+    "purpose": "GitHub Spec Kit organizes spec-driven development with coding agents. The installed command is `specify`.",
+    "whatItDoes": "`specify init` creates the folder structure and the commands the agent uses to write the specification, the plan and the tasks before the code. It sets up the integration with the chosen agent, such as Claude Code, Codex or Copilot. `specify check` verifies the tools the flow needs.",
+    "howToUse": [
+      "Check the environment with `specify check`.",
+      "Create a new project with `specify init my-project --ai claude`.",
+      "Start in the current folder with `specify init --here --ai codex`.",
+      "See the version and the system with `specify version`.",
+      "Manage the integrations with `specify integration`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "specify --version",
+        "explain": "Shows the Spec Kit version installed."
+      },
+      {
+        "title": "Check the tools",
+        "command": "specify check",
+        "explain": "Tests Git, Python and the other tools of the flow and points out what is missing."
+      },
+      {
+        "title": "Create a project",
+        "command": "specify init my-project --ai claude",
+        "explain": "Creates the folder with the Spec Kit structure and the Claude Code integration."
+      },
+      {
+        "title": "Enter the folder",
+        "command": "cd my-project",
+        "explain": "The folder already holds the instructions and commands the agent reads to follow the flow."
+      }
+    ],
+    "tips": [
+      "`specify init --here` uses the current folder instead of creating a subfolder.",
+      "`--ai` accepts `claude`, `codex`, `copilot`, `gemini` and other agents from the `--help` list.",
+      "Spec Kit installs with uv, which is why it appears among the items mise manages."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/github/spec-kit"
+    }
+  ]
+}

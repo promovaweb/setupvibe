@@ -1,0 +1,73 @@
+{
+  "id": "sshpass",
+  "pt-BR": {
+    "purpose": "O sshpass entrega uma senha ao `ssh` quando não existe terminal para digitá-la. O SetupVibe o usa no `setupvibe ssh copy-id`.",
+    "whatItDoes": "O `ssh` pede a senha no terminal, e uma automação não tem terminal. O sshpass abre um pseudo-terminal, digita a senha e deixa o `ssh` seguir. Ele serve para copiar a chave pública para um servidor que ainda aceita senha, e não para o uso diário.",
+    "howToUse": [
+      "Copie sua chave para um servidor com `sshpass -p 'senha' ssh-copy-id usuario@host`.",
+      "Leia a senha de um arquivo com `sshpass -f senha.txt ssh usuario@host`.",
+      "Pegue a senha da variável `SSHPASS` com `SSHPASS=senha sshpass -e ssh usuario@host`.",
+      "Rode um comando remoto com `sshpass -p 'senha' ssh usuario@host 'uptime'`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "sshpass -V",
+        "explain": "Mostra a versão do sshpass; a saída é curta e confirma que o programa responde."
+      },
+      {
+        "title": "Copie a chave",
+        "command": "sshpass -p 'senha' ssh-copy-id usuario@192.168.0.10",
+        "explain": "Copia sua chave pública para o servidor informado sem pedir a senha no terminal."
+      },
+      {
+        "title": "Entre sem senha",
+        "command": "ssh usuario@192.168.0.10",
+        "explain": "A conexão usa a chave copiada e entra sem pedir senha."
+      }
+    ],
+    "tips": [
+      "A senha passada em `-p` aparece na lista de processos; prefira `-e` ou `-f`.",
+      "Depois de copiar a chave, desligue o login por senha no servidor.",
+      "No dia a dia, use chaves SSH e o `ssh-agent`, sem senha na linha de comando."
+    ]
+  },
+  "en": {
+    "purpose": "sshpass hands a password to `ssh` when there is no terminal to type it. SetupVibe uses it in `setupvibe ssh copy-id`.",
+    "whatItDoes": "`ssh` asks for the password on the terminal, and an automation has no terminal. sshpass opens a pseudo-terminal, types the password and lets `ssh` go on. It serves to copy the public key to a server that still accepts a password, not for daily use.",
+    "howToUse": [
+      "Copy your key to a server with `sshpass -p 'password' ssh-copy-id user@host`.",
+      "Read the password from a file with `sshpass -f password.txt ssh user@host`.",
+      "Take the password from the `SSHPASS` variable with `SSHPASS=password sshpass -e ssh user@host`.",
+      "Run a remote command with `sshpass -p 'password' ssh user@host 'uptime'`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "sshpass -V",
+        "explain": "Shows the sshpass version; the output is short and confirms the program answers."
+      },
+      {
+        "title": "Copy the key",
+        "command": "sshpass -p 'password' ssh-copy-id user@192.168.0.10",
+        "explain": "Copies your public key to the given server without asking for the password on the terminal."
+      },
+      {
+        "title": "Log in without a password",
+        "command": "ssh user@192.168.0.10",
+        "explain": "The connection uses the copied key and gets in without asking for a password."
+      }
+    ],
+    "tips": [
+      "A password passed in `-p` shows up in the process list; prefer `-e` or `-f`.",
+      "After copying the key, turn off password login on the server.",
+      "For daily use, use SSH keys and `ssh-agent`, without a password on the command line."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://sourceforge.net/projects/sshpass/"
+    }
+  ]
+}

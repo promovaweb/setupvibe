@@ -1,0 +1,89 @@
+{
+  "id": "weasyprint",
+  "pt-BR": {
+    "purpose": "O WeasyPrint transforma HTML e CSS em PDF, com páginas, margens e estilos de impressão. Ele gera os PDFs dos ebooks.",
+    "whatItDoes": "Você entrega um arquivo HTML ou uma URL e recebe um PDF renderizado pelo motor do WeasyPrint. Ele entende folhas de estilo para impressão, quebras de página e cabeçalhos. As páginas dos ebooks saem por ele, a partir do HTML e do CSS do projeto.",
+    "howToUse": [
+      "Gere um PDF com `weasyprint pagina.html pagina.pdf`.",
+      "Aplique um CSS extra com `weasyprint -s estilo.css pagina.html pagina.pdf`.",
+      "Gere a partir de uma URL com `weasyprint https://exemplo.com pagina.pdf`.",
+      "Force o tipo de mídia de impressão com `weasyprint -m print pagina.html pagina.pdf`.",
+      "Escolha a variante do PDF com `weasyprint --pdf-variant pdf/a-3b pagina.html pagina.pdf`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "weasyprint --version",
+        "explain": "Mostra a versão do WeasyPrint e a das bibliotecas que ele usa."
+      },
+      {
+        "title": "Gere um PDF simples",
+        "command": "weasyprint pagina.html pagina.pdf",
+        "explain": "Cria o PDF na mesma pasta, com o conteúdo da página."
+      },
+      {
+        "title": "Adicione o estilo",
+        "command": "weasyprint -s estilo.css pagina.html pagina.pdf",
+        "explain": "Aplica o CSS informado por cima do que a página já traz."
+      },
+      {
+        "title": "Veja as opções",
+        "command": "weasyprint --help",
+        "explain": "Lista as opções de página, variante de PDF e otimização de imagens."
+      }
+    ],
+    "tips": [
+      "O CSS de impressão usa `@page` para margens, tamanho do papel e cabeçalhos.",
+      "A opção `-s` pode ser repetida para somar mais de uma folha de estilo.",
+      "`--optimize-images` reduz o peso do PDF em documentos com muitas imagens."
+    ]
+  },
+  "en": {
+    "purpose": "WeasyPrint turns HTML and CSS into PDF, with pages, margins and print styles. It renders the ebooks PDFs.",
+    "whatItDoes": "You hand over an HTML file or a URL and get a PDF rendered by the WeasyPrint engine. It understands print stylesheets, page breaks and headers. The ebook pages come out through it, from the HTML and the CSS of the project.",
+    "howToUse": [
+      "Produce a PDF with `weasyprint page.html page.pdf`.",
+      "Apply an extra CSS with `weasyprint -s style.css page.html page.pdf`.",
+      "Render from a URL with `weasyprint https://example.com page.pdf`.",
+      "Force the print media type with `weasyprint -m print page.html page.pdf`.",
+      "Choose the PDF variant with `weasyprint --pdf-variant pdf/a-3b page.html page.pdf`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "weasyprint --version",
+        "explain": "Shows the WeasyPrint version and the version of the libraries it uses."
+      },
+      {
+        "title": "Produce a simple PDF",
+        "command": "weasyprint page.html page.pdf",
+        "explain": "Creates the PDF in the same folder, with the page content."
+      },
+      {
+        "title": "Add the style",
+        "command": "weasyprint -s style.css page.html page.pdf",
+        "explain": "Applies the given CSS on top of what the page already brings."
+      },
+      {
+        "title": "See the options",
+        "command": "weasyprint --help",
+        "explain": "Lists the options for page, PDF variant and image optimization."
+      }
+    ],
+    "tips": [
+      "The print CSS uses `@page` for margins, paper size and headers.",
+      "The `-s` option can be repeated to add more than one stylesheet.",
+      "`--optimize-images` reduces the PDF weight in documents with many images."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://weasyprint.org/"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://doc.courtbouillon.org/weasyprint/stable/"
+    }
+  ]
+}

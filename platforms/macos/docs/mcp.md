@@ -214,7 +214,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 
 ### Tool `item`
 
-**Finalidade.** Devolve a ficha de um item do inventário, com os mesmos dados de `show <item>`, da tela do item na TUI e do drawer do Inventário na web.
+**Finalidade.** Devolve a ficha de um item do inventário, com os mesmos dados de `show <item>`, da tela do item na TUI e da página própria do item na web (`/inventory/<id>`).
 
 **Entrada.**
 
@@ -223,7 +223,7 @@ As tools que mexem na máquina rodam o CLI em outro processo e devolvem o envelo
 | `edition` | enum | não | edição do `mcp`, depois a salva, depois a nativa | Edição desta chamada: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` ou `server`. Sem o campo, vale a edição escolhida ao iniciar o `mcp`, depois a salva e depois a nativa do sistema |
 | `id` | string | sim | – | Id do item, como devolvido pela tool `list` |
 
-**Saída.** Envelope com `data.system` e `data.item`: descrição curta e longa (`details`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` com a origem, `binary`, `requires`, `requiredBy`, `bundles`, `actions` e `command`.
+**Saída.** Envelope com `data.system` e `data.item`: descrição curta e longa (`details`), guia bilíngue embutido (`guide`, quando disponível, com `purpose`, `whatItDoes`, `howToUse`, `quickStart`, `tips` e `links`), `homepage`, `docs`, `status`, `method`, `version`, `installed`, `installedAt` com a origem, `binary`, comando de verificação (`verify`), `requires`, `requiredBy`, `bundles`, `actions` e `command`.
 
 **Efeitos e permissões.** Só leitura. Não instala, não remove e não altera `selection.json`.
 

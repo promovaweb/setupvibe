@@ -4,6 +4,26 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.85] - 2026-12-09
+
+### Adicionado
+
+Cada ferramenta do Inventário ganha página própria em `/inventory/<id>`, com guia de uso em português e inglês embutido no binário e os mesmos textos na web, na TUI, na API e no MCP, além dos ícones semânticos das telas (specs 0072 e 0071).
+
+- **Página da ferramenta (spec 0072):** `/inventory/<id>` substitui o drawer e é desenhada por `ToolPage.tsx`, despachado por `ItemPage.tsx` ao lado de `/inventory/kit-<id>`. O cabeçalho traz ícone, nome, categoria, ID, estado, versão instalada, método, o botão **Voltar** (para a lista ou o kit de origem pelo `?from=`, aceito só para caminhos `/inventory`) e as ações Instalar, Atualizar e Remover pelo `OperationDialog`. A grade fluida (`data-layout="fluid"`) deixa a coluna principal com **Para que serve**, **O que faz**, **Guia rápido de primeiro uso** (passos numerados com `CopyCommand`), **Como usar** e **Dicas**, e a lateral com a **Ficha técnica** (versões, instalação, método, binário, verificação, kits, relações com link para `/inventory/<id>`, comando copiável e **Ver o plano**) e os **Links** com `rel="noopener noreferrer"`. Sem guia, a página cai em `description`, `details` e `homepage`.
+- **Guias das 84 ferramentas:** `shared/guides/*.json` guarda o guia de cada ferramenta em `pt-BR` e `en`, importado de forma estática em `shared/guides.ts` e embutido em `dist/setupvibe`, sem rede nem leitura em disco em tempo de execução. `shared/guides.schema.json` e `guideProblems()` validam todos os arquivos contra o contrato e falham quando um `id` não existe em `linux`, `server` ou `omarchy`, e `guideOf(id)` devolve `undefined` quando o guia falta.
+- **Guia na API, no CLI e no MCP:** `ItemInfo` ganhou `verify` e `guide`, e `setupvibe <edição> show <id>` mostra a verificação e as seções do guia em texto e em JSON. `GET /api/v1/inventory/:id` devolve `item.guide` e `item.verify`, documentados no OpenAPI, e a tool MCP `item` traz o resumo e a descrição atualizados.
+- **Ficha na TUI:** `shared/tui/screens.ts` e `shared/tui/i18n.ts` exibem a verificação e todas as seções do guia nos dois idiomas, com rolagem por `j` e `k`, barra de ações sempre visível e recuo limpo sem guia em 80×24, 100×30 e 130×40.
+- **Ícones semânticos (spec 0071):** um mapa único de conceitos em `web/src/lib/icons.ts` (`CONCEPT_ICONS` e `conceptIcon()`, com reserva `Box`) e em `shared/tui/icons.ts` (glifos Nerd Font, Plain e ASCII com `TERM=dumb`) cobre módulos, hardware, Docker, Tailscale, usuários, Doctor, Logs, QEMU, configuração, migração, Sobre e API. Na web, os ícones aparecem no `PageHeader`, na barra lateral, nas abas de visão, no `SummaryStrip`, no `DetailPanel`, no `MeterRow` e nas telas de Máquina, Usuários, Doctor, Logs, Tailscale, Docker, QEMU, Migração, Configurações, API e Sobre. Na TUI, 22 conceitos novos com paridade entre Nerd Font e Plain e reserva ASCII.
+
+### Alterado
+
+- **Abas e filtros em pill (spec 0071):** o `Tabs` usa trilho `bg-well border-rule p-1` e aba `h-10 px-4`, com ícone de 16 px do mapa central e contador em pílula. O indicador ativo (`data-tab-ink` e `data-tab-pill`) desliza por `transform` e `opacity` (`.tab-ink`), sem `transition: all`, e o `TabPanel` entra com `.tab-panel-in`. O `Segmented` dos filtros e dos seletores de métrica e período também vira pill (`rounded-full`, `h-9`, `px-3.5`). Em 390 px as pills rolam na horizontal dentro do contêiner, sem estouro da página, e com `prefers-reduced-motion: reduce` o indicador e a entrada do painel ficam parados. Na TUI, abas de coleções do Docker, visões do Tailscale e seções da Máquina viram chips com ícone, no formato `[ <ícone> Rótulo ]`, com reserva Plain e ASCII e ajuste em 80×24.
+- **Divisor abaixo do título (spec 0071):** o `PageHeader` desenha uma linha de borda a borda com o token `--color-rule` dos 21 temas, entre o título e as abas ou o conteúdo, e a TUI mostra a mesma linha abaixo da barra de módulo, sem consumir altura extra em 80×24.
+- **Barra lateral (spec 0071):** `--sidebar` passa de 15,5rem (248 px) para 17rem (272 px), com `--sidebar-collapsed` intacto. O teste de tipografia da barra lateral acompanha a medida, e a conferência em 1024, 1366 e 1920 px mostra 272 px exatos, com rótulos, contadores, o selo `desabilitado` do Docker e o rodapé de versão numa linha.
+- **Links antigos:** `/inventory?item=<id>` leva à página nova de detalhes com `replace`, e linhas, nomes e botões de detalhes (`InventoryGrid`, `RowActions` e `BundlePage`) navegam para `/inventory/<id>`.
+- **Documentação e validação:** `INTERFACE.md`, `DESIGNSYSTEM.MD`, os manuais `mcp.md` e `en/mcp.md` nas 6 edições, `tui.md` e `en/tui.md` nas 5 edições e os capítulos 03, 04, 11 e 12 de `docs/user/` descrevem a página, a ficha da TUI e os campos da API e do MCP. `bun run docs:coverage` fica em 100% nas 7 edições e nos 2 idiomas, `bun run screenshots` gera 390 quadros e `bun run validate` fecha com 1682 testes passando, 9 ignorados, 0 falhas e o `dist/setupvibe` compilado.
+
 ## [v2.0.0-dev.84] - 2026-12-09
 
 ### Alterado

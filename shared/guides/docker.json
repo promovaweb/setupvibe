@@ -1,0 +1,95 @@
+{
+  "id": "docker",
+  "pt-BR": {
+    "purpose": "O Docker roda aplicações em contêineres, com o ambiente empacotado junto do código. No Linux o SetupVibe instala o Docker Engine pelo repositório oficial, com Buildx e Compose; no macOS, instala o Docker Desktop.",
+    "whatItDoes": "A imagem guarda sistema, bibliotecas e aplicação; o contêiner é a instância em execução, isolada e descartável. O Compose descreve vários contêineres num arquivo e sobe todos com um comando, e o Buildx constrói imagens para a arquitetura da máquina.",
+    "howToUse": [
+      "Liste os contêineres em execução com `docker ps`.",
+      "Rode uma imagem de teste com `docker run --rm hello-world`.",
+      "Suba os serviços de um compose com `docker compose up -d`.",
+      "Acompanhe os logs com `docker compose logs -f`.",
+      "Confira o serviço no Linux com `systemctl is-active docker`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "docker --version && { [ \"$(uname -s)\" = Darwin ] || systemctl is-active --quiet docker; }",
+        "explain": "A saída traz a versão do Docker instalada; no Linux, o comando também confirma o daemon ativo e falha quando ele está parado."
+      },
+      {
+        "title": "Rode um teste",
+        "command": "docker run --rm hello-world",
+        "explain": "O Docker baixa a imagem mínima, imprime a mensagem e remove o contêiner no fim."
+      },
+      {
+        "title": "Veja o Compose",
+        "command": "docker compose version",
+        "explain": "A saída confirma o plugin do Compose instalado junto do Engine."
+      },
+      {
+        "title": "Veja o daemon",
+        "command": "docker info",
+        "explain": "A saída mostra o servidor em execução, com contêineres, imagens e o diretório de dados."
+      }
+    ],
+    "tips": [
+      "O grupo `docker` permite usar o comando sem sudo; o SetupVibe adiciona o seu usuário a ele.",
+      "`docker system prune` limpa contêineres parados, redes sem uso, imagens soltas e cache de build.",
+      "No macOS, abra o Docker Desktop uma vez para o daemon subir."
+    ]
+  },
+  "en": {
+    "purpose": "Docker runs applications in containers, with the environment packed together with the code. On Linux SetupVibe installs Docker Engine from the official repository, with Buildx and Compose; on macOS it installs Docker Desktop.",
+    "whatItDoes": "The image holds system, libraries and application; the container is the running instance, isolated and disposable. Compose describes several containers in one file and starts them all with a single command, and Buildx builds images for the machine architecture.",
+    "howToUse": [
+      "List the running containers with `docker ps`.",
+      "Run a test image with `docker run --rm hello-world`.",
+      "Start the services of a compose file with `docker compose up -d`.",
+      "Follow the logs with `docker compose logs -f`.",
+      "Check the service on Linux with `systemctl is-active docker`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "docker --version && { [ \"$(uname -s)\" = Darwin ] || systemctl is-active --quiet docker; }",
+        "explain": "The output shows the installed Docker version; on Linux, the command also confirms the daemon is active and fails when it is stopped."
+      },
+      {
+        "title": "Run a test",
+        "command": "docker run --rm hello-world",
+        "explain": "Docker pulls the minimal image, prints the message and removes the container at the end."
+      },
+      {
+        "title": "Check Compose",
+        "command": "docker compose version",
+        "explain": "The output confirms the Compose plugin installed with the Engine."
+      },
+      {
+        "title": "Look at the daemon",
+        "command": "docker info",
+        "explain": "The output shows the running server, with containers, images and the data directory."
+      }
+    ],
+    "tips": [
+      "The `docker` group lets you use the command without sudo; SetupVibe adds your user to it.",
+      "`docker system prune` cleans stopped containers, unused networks, dangling images and the build cache.",
+      "On macOS, open Docker Desktop once so the daemon starts."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://www.docker.com/"
+    },
+    {
+      "label": {
+        "pt-BR": "Documentação",
+        "en": "Documentation"
+      },
+      "url": "https://docs.docker.com/"
+    }
+  ]
+}

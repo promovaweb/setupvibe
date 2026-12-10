@@ -252,7 +252,7 @@ export const machineScreen: Screen = (() => {
         const cpu = box("mc.cpuTitle", 3, r1, false, "cpu");
         const mem = box("mc.memory", 2, r2, false, "memory");
         const net = box("mc.network", 3, r2, false, "network");
-        const hist = hasService() ? box("mc.history", 3, r2, false, "logs") : undefined;
+        const hist = hasService() ? box("mc.history", 3, r2, false, "history") : undefined;
         const disk = box("mc.disks", 2, r3, false, "disk");
         const proc = box("mc.processes", 3, r3, false, "process");
         body.add(r1);
@@ -264,7 +264,8 @@ export const machineScreen: Screen = (() => {
       const renderDetail = () => {
         for (const child of body.getChildren()) body.remove(child);
         const titleKey = `mc.sec.${section}` as TextKey;
-        const p = panel(renderer, theme, { title: `${icon("logs")}  ${tr(titleKey)} · ${tr(`mc.p${period}` as TextKey)}`, flexGrow: 1, active: true });
+        const secGlyph = section === "cpu" ? "cpu" : section === "memory" ? "memory" : section === "disk" ? "disk" : section === "network" ? "network" : section === "containers" ? "containers" : "history";
+        const p = panel(renderer, theme, { title: `${icon(secGlyph)}  ${tr(titleKey)} · ${tr(`mc.p${period}` as TextKey)}`, flexGrow: 1, active: true });
         p.add(new BoxRenderable(renderer, { height: 1, flexShrink: 0 }));
         body.add(p);
         return lines(renderer, p, theme.text);
@@ -285,9 +286,12 @@ export const machineScreen: Screen = (() => {
         const pct = (v: number) => fg(usageColor(theme, v))(`${String(v).padStart(3)}%`);
         detected ??= detectSystem((edition().inventory as Inventory).systems);
 
+        const secIcon = (sec: MachineSection) =>
+          icon(sec === "overview" ? "machine" : sec === "cpu" ? "cpu" : sec === "memory" ? "memory" : sec === "disk" ? "disk" : sec === "network" ? "network" : "containers");
         const navParts = MACHINE_SECTIONS.map((sec) => {
-          const label = tr(`mc.sec.${sec}` as TextKey);
-          return sec === section ? bold(fg(theme.accent)(`[${label}]`)) : dim(label);
+          const g = secIcon(sec);
+          const label = `${g ? `${g} ` : ""}${tr(`mc.sec.${sec}` as TextKey)}`;
+          return sec === section ? bold(fg(theme.accent)(`[ ${label} ]`)) : dim(label);
         });
         const periodLabel = tr(`mc.p${period}` as TextKey);
         navText.content = t`${navParts[0]!}  ${navParts[1]!}  ${navParts[2]!}  ${navParts[3]!}  ${navParts[4]!}  ${navParts[5]!}   ${dim("│")}  ${fg(theme.accentSecondary)(periodLabel)}`;

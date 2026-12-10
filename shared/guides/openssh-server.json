@@ -1,0 +1,83 @@
+{
+  "id": "openssh-server",
+  "pt-BR": {
+    "purpose": "O servidor OpenSSH permite entrar nesta máquina com `ssh`. O SetupVibe nunca liga a autenticação por senha: o acesso é por chave.",
+    "whatItDoes": "O `sshd` escuta na porta 22, autentica a conexão e abre a sessão do usuário. Com chave pública, você entra sem digitar senha e o servidor recusa tentativas por senha. O mesmo pacote traz o cliente `ssh`.",
+    "howToUse": [
+      "Veja o estado do serviço com `systemctl status ssh`.",
+      "Entre na máquina com `ssh usuario@servidor`.",
+      "Gere um par de chaves com `ssh-keygen -t ed25519`.",
+      "Copie a chave pública com `ssh-copy-id usuario@servidor`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "command -v sshd >/dev/null && { systemctl is-active --quiet ssh || systemctl is-active --quiet sshd; }",
+        "explain": "Termina com sucesso quando o sshd existe e o serviço está ativo; no Debian o serviço se chama `ssh`."
+      },
+      {
+        "title": "Veja o serviço",
+        "command": "systemctl status ssh",
+        "explain": "Mostra o estado, a porta e as últimas linhas do log."
+      },
+      {
+        "title": "Entre na máquina",
+        "command": "ssh usuario@servidor",
+        "explain": "Abre a sessão remota com a chave do seu usuário."
+      }
+    ],
+    "tips": [
+      "O arquivo de configuração fica em `/etc/ssh/sshd_config`.",
+      "Depois de mudar a configuração, valide com `sshd -t` e recarregue o serviço.",
+      "Deixe o login de root e a senha desligados; a chave resolve o acesso."
+    ]
+  },
+  "en": {
+    "purpose": "The OpenSSH server lets you log in to this machine with `ssh`. SetupVibe never turns password authentication on: access is by key.",
+    "whatItDoes": "`sshd` listens on port 22, authenticates the connection and opens the user session. With a public key, you log in without typing a password and the server refuses password attempts. The same package brings the `ssh` client.",
+    "howToUse": [
+      "See the service state with `systemctl status ssh`.",
+      "Log in to the machine with `ssh user@server`.",
+      "Generate a key pair with `ssh-keygen -t ed25519`.",
+      "Copy the public key with `ssh-copy-id user@server`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "command -v sshd >/dev/null && { systemctl is-active --quiet ssh || systemctl is-active --quiet sshd; }",
+        "explain": "Exits successfully when sshd exists and the service is active; on Debian the service is called `ssh`."
+      },
+      {
+        "title": "See the service",
+        "command": "systemctl status ssh",
+        "explain": "Shows the state, the port and the last log lines."
+      },
+      {
+        "title": "Log in to the machine",
+        "command": "ssh user@server",
+        "explain": "Opens the remote session with your user key."
+      }
+    ],
+    "tips": [
+      "The configuration file lives in `/etc/ssh/sshd_config`.",
+      "After changing the configuration, validate with `sshd -t` and reload the service.",
+      "Keep root login and password off; the key handles access."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://www.openssh.com/"
+    },
+    {
+      "label": {
+        "pt-BR": "Manual",
+        "en": "Manual"
+      },
+      "url": "https://www.openssh.com/manual.html"
+    }
+  ]
+}

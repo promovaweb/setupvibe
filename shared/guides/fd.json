@@ -1,0 +1,86 @@
+{
+  "id": "fd",
+  "pt-BR": {
+    "purpose": "O fd encontra arquivos pelo nome com uma sintaxe mais simples que a do find. Ele é rápido, colorido e respeita o .gitignore.",
+    "whatItDoes": "O padrão é uma expressão regular, sem aspas obrigatórias, e a busca já ignora pastas de build e de dependências. Ele pode executar um comando em cada resultado e mostrar arquivos ocultos quando você pede.",
+    "howToUse": [
+      "Busque por nome com `fd config`.",
+      "Busque por extensão com `fd -e json`.",
+      "Inclua arquivos ocultos e ignorados com `fd -H -I nome`.",
+      "Rode um comando em cada resultado com `fd -e md -x wc -l`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "fd --version",
+        "explain": "A saída traz a versão do fd instalada pelo mise."
+      },
+      {
+        "title": "Busque um nome",
+        "command": "fd README",
+        "explain": "O comando lista os arquivos com README no nome, sem entrar em node_modules."
+      },
+      {
+        "title": "Busque por extensão",
+        "command": "fd -e ts src/",
+        "explain": "A lista traz só os arquivos TypeScript dentro de src."
+      },
+      {
+        "title": "Veja o caminho completo",
+        "command": "fd -a README",
+        "explain": "A saída traz o caminho absoluto de cada resultado."
+      }
+    ],
+    "tips": [
+      "`fd -t d` lista só diretórios e `fd -t f` só arquivos.",
+      "O `-x` roda um comando por resultado; o `-X` roda um comando só com todos eles.",
+      "O fd já respeita o .gitignore; use `-I` quando precisar ver o que está ignorado."
+    ]
+  },
+  "en": {
+    "purpose": "fd finds files by name with a simpler syntax than find. It is fast, coloured and respects .gitignore.",
+    "whatItDoes": "The pattern is a regular expression, with no mandatory quotes, and the search already skips build and dependency folders. It can run a command on each result and show hidden files when you ask.",
+    "howToUse": [
+      "Search by name with `fd config`.",
+      "Search by extension with `fd -e json`.",
+      "Include hidden and ignored files with `fd -H -I name`.",
+      "Run a command on each result with `fd -e md -x wc -l`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "fd --version",
+        "explain": "The output shows the fd version installed by mise."
+      },
+      {
+        "title": "Search a name",
+        "command": "fd README",
+        "explain": "The command lists files with README in the name, without entering node_modules."
+      },
+      {
+        "title": "Search by extension",
+        "command": "fd -e ts src/",
+        "explain": "The list brings only the TypeScript files inside src."
+      },
+      {
+        "title": "See the full path",
+        "command": "fd -a README",
+        "explain": "The output shows the absolute path of each result."
+      }
+    ],
+    "tips": [
+      "`fd -t d` lists only directories and `fd -t f` only files.",
+      "`-x` runs one command per result; `-X` runs a single command with all of them.",
+      "fd already respects .gitignore; use `-I` when you need to see what is ignored."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/sharkdp/fd"
+    }
+  ]
+}

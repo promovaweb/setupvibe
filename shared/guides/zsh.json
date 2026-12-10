@@ -1,0 +1,89 @@
+{
+  "id": "zsh",
+  "pt-BR": {
+    "purpose": "O ZSH é um shell interativo compatível com a maioria dos scripts em Bash, com autocompletar melhor e plugins. O SetupVibe o torna o shell padrão, menos na Omarchy, que mantém o Bash.",
+    "whatItDoes": "O ZSH interpreta os comandos do terminal e lê a configuração do `~/.zshrc`. Ele traz expansão de nomes de arquivo, histórico e completação mais fortes que o Bash. Com o Oh My Zsh e os plugins do SetupVibe, ele ganha tema, sugestões e destaque de sintaxe.",
+    "howToUse": [
+      "Confira a versão com `zsh --version`.",
+      "Abra uma sessão do ZSH com `zsh`.",
+      "Troque o shell padrão com `chsh -s $(which zsh)`.",
+      "Recarregue a configuração com `source ~/.zshrc`.",
+      "Veja os plugins ativos com `echo $plugins`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a versão",
+        "command": "zsh --version",
+        "explain": "Mostra a versão do ZSH instalada."
+      },
+      {
+        "title": "Abra uma sessão",
+        "command": "zsh",
+        "explain": "Inicia um shell ZSH dentro do terminal atual; `exit` volta para o anterior."
+      },
+      {
+        "title": "Veja o shell padrão",
+        "command": "echo $SHELL",
+        "explain": "Mostra o shell que abre junto com o terminal."
+      },
+      {
+        "title": "Troque o padrão",
+        "command": "chsh -s $(which zsh)",
+        "explain": "Marca o ZSH como shell de login do seu usuário; o efeito aparece no próximo login."
+      }
+    ],
+    "tips": [
+      "O `~/.zshrc` roda a cada shell interativo, e o `~/.zprofile` roda no login.",
+      "Erro no `~/.zshrc` aparece a cada terminal novo, então corrija antes de seguir.",
+      "O `source ~/.zshrc` recarrega a configuração sem fechar o terminal."
+    ]
+  },
+  "en": {
+    "purpose": "ZSH is an interactive shell compatible with most Bash scripts, with better completion and plugins. SetupVibe makes it the default shell, except on Omarchy, which keeps Bash.",
+    "whatItDoes": "ZSH interprets the terminal commands and reads the configuration from `~/.zshrc`. It brings stronger file name expansion, history and completion than Bash. With Oh My Zsh and the SetupVibe plugins, it gains a theme, suggestions and syntax highlighting.",
+    "howToUse": [
+      "Check the version with `zsh --version`.",
+      "Open a ZSH session with `zsh`.",
+      "Change the default shell with `chsh -s $(which zsh)`.",
+      "Reload the configuration with `source ~/.zshrc`.",
+      "See the active plugins with `echo $plugins`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the version",
+        "command": "zsh --version",
+        "explain": "Shows the ZSH version installed."
+      },
+      {
+        "title": "Open a session",
+        "command": "zsh",
+        "explain": "Starts a ZSH shell inside the current terminal; `exit` goes back to the previous one."
+      },
+      {
+        "title": "See the default shell",
+        "command": "echo $SHELL",
+        "explain": "Shows the shell that starts with the terminal."
+      },
+      {
+        "title": "Change the default",
+        "command": "chsh -s $(which zsh)",
+        "explain": "Marks ZSH as the login shell of your user; the effect shows up at the next login."
+      }
+    ],
+    "tips": [
+      "`~/.zshrc` runs on every interactive shell, and `~/.zprofile` runs at login.",
+      "An error in `~/.zshrc` shows up on every new terminal, so fix it before moving on.",
+      "`source ~/.zshrc` reloads the configuration without closing the terminal."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://www.zsh.org/"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://zsh.sourceforge.io/Doc/"
+    }
+  ]
+}

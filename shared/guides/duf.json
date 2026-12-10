@@ -1,0 +1,88 @@
+{
+  "id": "duf",
+  "pt-BR": {
+    "purpose": "O duf mostra os discos e pontos de montagem numa tabela colorida, com espaço usado e livre. É o df com leitura mais fácil.",
+    "whatItDoes": "Ele lê os pontos de montagem da máquina e agrupa por tipo de dispositivo, mostrando tamanho, uso e onde cada disco está montado. Também informa sistemas de arquivos de rede, de contêiner e montagens especiais.",
+    "howToUse": [
+      "Veja todos os discos com `duf`.",
+      "Veja só o sistema de arquivos de um caminho com `duf /home`.",
+      "Mostre apenas dispositivos locais com `duf --only local`.",
+      "Ordene pelo uso com `duf --sort usage`.",
+      "Gere a saída em JSON com `duf --json`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "duf --version",
+        "explain": "A saída traz a versão do duf instalada pelo mise."
+      },
+      {
+        "title": "Veja os discos",
+        "command": "duf",
+        "explain": "A tabela mostra cada ponto de montagem com tamanho, uso e espaço livre."
+      },
+      {
+        "title": "Filtre por pasta",
+        "command": "duf /home",
+        "explain": "A tabela passa a mostrar só o sistema de arquivos daquele caminho."
+      },
+      {
+        "title": "Só os locais",
+        "command": "duf --only local",
+        "explain": "Discos de rede e montagens especiais ficam de fora da tabela."
+      }
+    ],
+    "tips": [
+      "A barra de uso mostra de relance o quanto do disco já foi ocupado.",
+      "`duf --json` entrega a mesma informação em formato de máquina, bom para script.",
+      "`duf --hide-mp '/snap/*'` esconde montagens que só poluem a lista."
+    ]
+  },
+  "en": {
+    "purpose": "duf shows the disks and mount points in a coloured table, with used and free space. It is df with an easier read.",
+    "whatItDoes": "It reads the machine mount points and groups them by device type, showing size, usage and where each disk is mounted. It also reports network, container and special mounts.",
+    "howToUse": [
+      "See all the disks with `duf`.",
+      "See only the filesystem of a path with `duf /home`.",
+      "Show only local devices with `duf --only local`.",
+      "Sort by usage with `duf --sort usage`.",
+      "Produce JSON output with `duf --json`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "duf --version",
+        "explain": "The output shows the duf version installed by mise."
+      },
+      {
+        "title": "See the disks",
+        "command": "duf",
+        "explain": "The table shows every mount point with size, usage and free space."
+      },
+      {
+        "title": "Filter by folder",
+        "command": "duf /home",
+        "explain": "The table shows only the filesystem of that path."
+      },
+      {
+        "title": "Only the local ones",
+        "command": "duf --only local",
+        "explain": "Network disks and special mounts stay out of the table."
+      }
+    ],
+    "tips": [
+      "The usage bar shows at a glance how much of the disk is already taken.",
+      "`duf --json` delivers the same information in machine format, good for scripts.",
+      "`duf --hide-mp '/snap/*'` hides mounts that only clutter the list."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/muesli/duf"
+    }
+  ]
+}

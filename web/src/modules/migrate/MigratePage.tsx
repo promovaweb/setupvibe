@@ -29,19 +29,15 @@ import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { RegionState } from "../../components/state/RegionState.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { CopyCommand } from "../../components/ui/copy.tsx";
-import { Panel, Skeleton } from "../../components/ui/misc.tsx";
+import { Panel, PanelHeader, Skeleton } from "../../components/ui/misc.tsx";
 import { SwitchRow } from "../../components/ui/switch.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { migrationChanged, useMigration } from "../../lib/migration.ts";
 import { isTextTarget } from "../../lib/shortcuts.ts";
 import type { MigrationStatus } from "../../lib/types.ts";
 
 type Outcome = "done" | "failed";
-
-/** Title of a panel, inside its border. */
-function PanelTitle({ children }: { children: string }) {
-  return <h2 className="text-base font-semibold">{children}</h2>;
-}
 
 /** A path or a line as the terminal shows it. */
 function Code({ children }: { children: string }) {
@@ -180,17 +176,17 @@ export function MigratePage() {
               style={enter(1)}
               className="enter-rise"
               figures={[
-                { label: t("migp.f.target"), value: status.target },
-                { label: t("migp.f.files"), value: status.files.length },
-                { label: t("migp.f.lines"), value: lines },
-                { label: t("migp.f.duplicates"), value: removable.length, tone: removable.length ? "warn" : undefined },
+                { label: t("migp.f.target"), icon: conceptIcon("edition"), value: status.target },
+                { label: t("migp.f.files"), icon: conceptIcon("files"), value: status.files.length },
+                { label: t("migp.f.lines"), icon: conceptIcon("terminal"), value: lines },
+                { label: t("migp.f.duplicates"), icon: conceptIcon("duplicates"), value: removable.length, tone: removable.length ? "warn" : undefined },
               ]}
             />
             {/* One column that never grows past the screen on a phone; twelve from xl. */}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-gutter xl:grid-cols-12">
-              <Panel style={enter(2)} className="enter-rise h-auto min-w-0 xl:col-span-5">
+              <Panel aria-labelledby="sv-mig-found" style={enter(2)} className="enter-rise h-auto min-w-0 xl:col-span-5">
+                <PanelHeader id="sv-mig-found" title={t("mig.found")} icon={conceptIcon("found")} />
                 <div className="flex flex-col gap-3 p-4">
-                  <PanelTitle>{t("mig.found")}</PanelTitle>
                   <p className="text-sm text-ink-2">{t("mig.from", { edition: status.v1.edition ?? "?", target: status.target })}</p>
                   <ul className="flex flex-col gap-2">
                     {status.files.map((file) => (
@@ -206,9 +202,9 @@ export function MigratePage() {
                   </div>
                 </div>
               </Panel>
-              <Panel style={enter(3)} className="enter-rise h-auto min-w-0 [overflow-wrap:anywhere] xl:col-span-7">
+              <Panel aria-labelledby="sv-mig-changes" style={enter(3)} className="enter-rise h-auto min-w-0 [overflow-wrap:anywhere] xl:col-span-7">
+                <PanelHeader id="sv-mig-changes" title={t("mig.changes")} icon={conceptIcon("changes")} />
                 <div className="flex flex-col gap-3 p-4">
-                  <PanelTitle>{t("mig.changes")}</PanelTitle>
                   <p className="flex items-start gap-2 text-sm">
                     <ShieldCheck size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-ok" />
                     {t("mig.backup")}
@@ -251,9 +247,9 @@ export function MigratePage() {
                   {status.linuxbrew ? <p className="text-sm text-ink-2">{t("mig.linuxbrew")}</p> : null}
                 </div>
               </Panel>
-              <Panel style={enter(4)} className="enter-rise h-auto min-w-0 xl:col-span-12">
+              <Panel aria-labelledby="sv-mig-plan" style={enter(4)} className="enter-rise h-auto min-w-0 xl:col-span-12">
+                <PanelHeader id="sv-mig-plan" title={t("mig.plan")} icon={conceptIcon("plan")} />
                 <div className="flex flex-col gap-3 p-4">
-                  <PanelTitle>{t("mig.plan")}</PanelTitle>
                   <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
                     {steps.map((step, index) => (
                       <li key={index} className="row-in">

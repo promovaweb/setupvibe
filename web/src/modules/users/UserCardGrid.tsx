@@ -8,6 +8,7 @@ import { Eye, Terminal } from "lucide-react";
 import { Link } from "wouter";
 import { StatusBadge } from "../../components/state/StatusBadge.tsx";
 import { Button } from "../../components/ui/button.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import type { LinuxAccount } from "../../lib/types.ts";
 import { displayName, isInteractiveShell, isSudoAccount, sudoKey, userInitials } from "./model.ts";
@@ -84,8 +85,12 @@ export function UserCardGrid({ accounts }: { accounts: readonly LinuxAccount[] }
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-rule pt-3">
-              <span className="truncate font-mono text-xs text-muted" title={account.home}>
-                {account.home}
+              <span className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-muted" title={account.home}>
+                {(() => {
+                  const HomeIcon = conceptIcon("home");
+                  return <HomeIcon size={13} aria-hidden="true" className="shrink-0" />;
+                })()}
+                <span className="truncate">{account.home}</span>
               </span>
               <Button asChild variant="outline" size="md">
                 <Link href={href}>

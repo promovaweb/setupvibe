@@ -350,7 +350,8 @@ async function api(request: Request, url: URL): Promise<Response> {
       }
       if (route.startsWith("GET /inventory/")) {
         const id = decodeURIComponent(route.slice("GET /inventory/".length));
-        return json({ system: "debian", item: sample.itemInfo(id === "php" ? "php" : "composer") });
+        const key = id === "bat" || id === "build-deps" || id === "php" ? id : "composer";
+        return json({ system: "debian", item: sample.itemInfo(key) });
       }
       return fail(404, "not_found");
     }

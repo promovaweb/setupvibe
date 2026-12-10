@@ -338,7 +338,7 @@ export const tailscaleScreen: Screen = (() => {
       const actionPanel = (parent: BoxRenderable, grow = 2) => {
         const a = action!;
         const color = a.phase === "confirm" || a.phase === "planning" ? theme.warn : a.phase === "running" ? theme.accent : a.phase === "done" ? theme.ok : a.phase === "failed" ? theme.error : theme.border;
-        const box = panel(renderer, theme, { title: `${icon("details")}  ${tr("ts.act.plan")}`, flexGrow: grow, flexBasis: 0, active: true });
+        const box = panel(renderer, theme, { title: `${icon("plan")}  ${tr("ts.act.plan")}`, flexGrow: grow, flexBasis: 0, active: true });
         box.borderColor = color;
         const area = scroll(renderer, theme);
         box.add(area);
@@ -538,13 +538,13 @@ ${dim(tr("ts.svc.hint"))}`);
         const funnel = managed?.funnel;
         const listeners = funnel?.listeners ?? [];
         const row = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, flexGrow: 1, minHeight: 0 });
-        row.add(listPanel(`${icon("services")}  ${tr("ts.fn.list")} · ${listeners.length}`, listeners.map((l) => ({
+        row.add(listPanel(`${icon("funnel")}  ${tr("ts.fn.list")} · ${listeners.length}`, listeners.map((l) => ({
           main: (m) => t`${m} ${fg(l.enabled ? theme.warn : theme.textDim)(l.enabled ? "●" : "○")} ${strong(fit(`:${l.port}  ${l.paths.join(" ")}`, Math.max(10, Math.floor((renderer.width - 6) * 0.6) - 30)))} ${l.enabled ? fg(theme.warn)(tr("ts.svc.public")) : dim(tr("ts.svc.private"))}`,
         })), tr("ts.fn.empty"), "funnel"));
         if (action) actionPanel(row);
         else {
           const l: FunnelListener | undefined = listeners[rows.funnel];
-          row.add(detailBox(`${icon("details")}  Funnel`, (area) => {
+          row.add(detailBox(`${icon("funnel")}  Funnel`, (area) => {
             text(area, funnel?.available ? t`${fg(theme.ok)(tr("ts.fn.available"))}` : t`${fg(theme.warn)(tr("ts.fn.unavailable"))}`);
             text(area, t`${k("ts.fn.ports", 15)}${strong((funnel?.ports ?? []).join(", "))}`);
             if (l) text(area, t`\n${strong(l.url)}\n${k("ts.svc.path", 15)}${l.paths.join(", ")}`);
@@ -594,7 +594,7 @@ ${kk("ts.pn.port")}${strong(String(p.port))}`, false);
       const settingsView = () => {
         const row = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, flexGrow: 1, minHeight: 0 });
         const items = prefs ? SETTINGS.map((s) => ({ main: (m: ReturnType<typeof accent>) => t`${m} ${fit(tr(`ts.set.${s.key}` as TextKey), 30)}${prefs!.settings[s.key] === true ? fg(theme.ok)(settingValue(s.key)) : strong(settingValue(s.key))}${s.sensitive ? dim("  !") : ""}` })) : [];
-        row.add(listPanel(`${icon("details")}  ${tr("ts.set.list")}`, items, prefsError ? tr("ts.set.unavailable", { error: prefsError }) : tr("ts.loading"), "settings", (box) => {
+        row.add(listPanel(`${icon("settings")}  ${tr("ts.set.list")}`, items, prefsError ? tr("ts.set.unavailable", { error: prefsError }) : tr("ts.loading"), "settings", (box) => {
           if (prefs?.sudoRequired) text(box, t`${fg(theme.warn)("!")} ${dim(tr("ts.set.sudo"))}`);
         }));
         if (action) actionPanel(row);
@@ -611,7 +611,7 @@ ${kk("ts.pn.port")}${strong(String(p.port))}`, false);
       const diagnosisView = () => {
         const s = snapshot!;
         const row = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, flexGrow: 1, minHeight: 0 });
-        row.add(detailBox(`${icon("details")}  ${tr("ts.diag.title")}`, (area) => sideContent(area, s, false)));
+        row.add(detailBox(`${icon("health")}  ${tr("ts.diag.title")}`, (area) => sideContent(area, s, false)));
         body.add(row);
       };
 
@@ -619,10 +619,18 @@ ${kk("ts.pn.port")}${strong(String(p.port))}`, false);
         for (const child of body.getChildren()) child.destroyRecursively();
         const list = views();
         const v = current();
-        // Seven views since spec 0054: the separator shrinks when the line does not fit the width.
+        // Seven views since spec 0054: chip with semantic icon; shrinks gracefully on narrow terminals (spec 0071).
+        const viewIcon = (id: ViewId) =>
+          icon(id === "self" ? "machine" : id === "services" ? "services" : id === "funnel" ? "funnel" : id === "panel" ? "service" : id === "settings" ? "settings" : id === "machines" ? "peers" : "health");
+        const chipsWithIcons = list.map((id, i) => {
+          const g = viewIcon(id);
+          const text = `${g ? `${g} ` : ""}${tr(`ts.view.${id}` as TextKey)}`;
+          return i === view % list.length ? `[ ${text} ]` : ` ${text} `;
+        });
         const labels = list.map((id, i) => (i === view % list.length ? `[${tr(`ts.view.${id}` as TextKey)}]` : ` ${tr(`ts.view.${id}` as TextKey)} `));
+        const wideIcons = chipsWithIcons.join(" ");
         const wide = labels.join("  ");
-        tabs.content = list.length > 1 ? (wide.length <= renderer.width - 4 ? wide : labels.join("")) : "";
+        tabs.content = list.length > 1 ? (wideIcons.length <= renderer.width - 4 ? wideIcons : wide.length <= renderer.width - 4 ? wide : labels.join("")) : "";
         tabs.fg = theme.accent;
         const s = snapshot;
         if (!s || loading) {

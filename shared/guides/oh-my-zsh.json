@@ -1,0 +1,83 @@
+{
+  "id": "oh-my-zsh",
+  "pt-BR": {
+    "purpose": "O Oh My Zsh organiza a configuração, os temas e os plugins do ZSH em `~/.oh-my-zsh`. O SetupVibe o instala preso a um commit, então toda máquina recebe o mesmo código.",
+    "whatItDoes": "O framework carrega os plugins e o tema escolhidos no `~/.zshrc` e deixa o shell com autocompletar, histórico e atalhos. Ele não substitui o ZSH; vive por cima dele. A atualização é feita pelo próprio comando do framework.",
+    "howToUse": [
+      "Confira a pasta com `test -d ~/.oh-my-zsh`.",
+      "Atualize o framework com `omz update`.",
+      "Liste os plugins disponíveis com `ls ~/.oh-my-zsh/plugins`.",
+      "Troque o tema editando `ZSH_THEME` no `~/.zshrc` e recarregue com `source ~/.zshrc`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "test -d ~/.oh-my-zsh",
+        "explain": "Termina com sucesso quando a pasta do framework existe."
+      },
+      {
+        "title": "Atualize o framework",
+        "command": "omz update",
+        "explain": "Baixa a versão mais recente do repositório do Oh My Zsh."
+      },
+      {
+        "title": "Recarregue o shell",
+        "command": "source ~/.zshrc",
+        "explain": "Aplica a configuração atual na sessão aberta."
+      }
+    ],
+    "tips": [
+      "Os plugins entram na linha `plugins=(...)` do `~/.zshrc`.",
+      "Um tema pesado deixa o prompt lento; teste antes de manter.",
+      "O comando `omz` só existe com o framework carregado no shell."
+    ]
+  },
+  "en": {
+    "purpose": "Oh My Zsh organizes the ZSH configuration, themes and plugins in `~/.oh-my-zsh`. SetupVibe installs it pinned to a commit, so every machine gets the same code.",
+    "whatItDoes": "The framework loads the plugins and the theme chosen in `~/.zshrc` and gives the shell completion, history and shortcuts. It does not replace ZSH; it lives on top of it. The update is done by the framework own command.",
+    "howToUse": [
+      "Check the folder with `test -d ~/.oh-my-zsh`.",
+      "Update the framework with `omz update`.",
+      "List the available plugins with `ls ~/.oh-my-zsh/plugins`.",
+      "Change the theme by editing `ZSH_THEME` in `~/.zshrc` and reloading with `source ~/.zshrc`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "test -d ~/.oh-my-zsh",
+        "explain": "Exits successfully when the framework folder exists."
+      },
+      {
+        "title": "Update the framework",
+        "command": "omz update",
+        "explain": "Downloads the latest version from the Oh My Zsh repository."
+      },
+      {
+        "title": "Reload the shell",
+        "command": "source ~/.zshrc",
+        "explain": "Applies the current configuration to the open session."
+      }
+    ],
+    "tips": [
+      "The plugins go in the `plugins=(...)` line of `~/.zshrc`.",
+      "A heavy theme makes the prompt slow; test before keeping it.",
+      "The `omz` command only exists with the framework loaded in the shell."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://ohmyz.sh/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/ohmyzsh/ohmyzsh"
+    }
+  ]
+}

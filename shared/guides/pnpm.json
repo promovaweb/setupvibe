@@ -1,0 +1,85 @@
+{
+  "id": "pnpm",
+  "pt-BR": {
+    "purpose": "O pnpm instala pacotes do Node.js num armazenamento único no disco e os liga a cada projeto. Isso economiza espaço e tempo, e ele é o gerenciador do pacote Laravel.",
+    "whatItDoes": "Em vez de copiar cada dependência para cada projeto, o pnpm guarda uma cópia e cria links. A instalação fica mais rápida e o disco não enche de duplicatas. Os comandos seguem o padrão do npm.",
+    "howToUse": [
+      "Instale as dependências com `pnpm install`.",
+      "Adicione um pacote com `pnpm add pacote`.",
+      "Rode um script com `pnpm run build`.",
+      "Atualize as dependências com `pnpm update`.",
+      "Veja o armazenamento com `pnpm store path`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "pnpm --version",
+        "explain": "Mostra a versão do pnpm."
+      },
+      {
+        "title": "Instale as dependências",
+        "command": "pnpm install",
+        "explain": "Instala o que o `package.json` pede."
+      },
+      {
+        "title": "Liste os scripts",
+        "command": "pnpm run",
+        "explain": "Mostra os scripts disponíveis no projeto."
+      }
+    ],
+    "tips": [
+      "O `pnpm dlx` roda um pacote sem instalar, como o `npx`.",
+      "O armazenamento global fica fora do projeto e é reaproveitado.",
+      "Num monorepo, o `pnpm -r` roda o comando em todos os pacotes."
+    ]
+  },
+  "en": {
+    "purpose": "pnpm installs Node.js packages into one shared store on disk and links them into each project. That saves space and time, and it is the package manager of the Laravel bundle.",
+    "whatItDoes": "Instead of copying every dependency into every project, pnpm keeps one copy and creates links. The install gets faster and the disk does not fill with duplicates. The commands follow the npm pattern.",
+    "howToUse": [
+      "Install the dependencies with `pnpm install`.",
+      "Add a package with `pnpm add package`.",
+      "Run a script with `pnpm run build`.",
+      "Update the dependencies with `pnpm update`.",
+      "See the store with `pnpm store path`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "pnpm --version",
+        "explain": "Shows the pnpm version."
+      },
+      {
+        "title": "Install the dependencies",
+        "command": "pnpm install",
+        "explain": "Installs what the `package.json` asks for."
+      },
+      {
+        "title": "List the scripts",
+        "command": "pnpm run",
+        "explain": "Shows the scripts available in the project."
+      }
+    ],
+    "tips": [
+      "`pnpm dlx` runs a package without installing, like `npx`.",
+      "The global store lives outside the project and is reused.",
+      "In a monorepo, `pnpm -r` runs the command in every package."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://pnpm.io/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/pnpm/pnpm"
+    }
+  ]
+}

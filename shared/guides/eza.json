@@ -1,0 +1,95 @@
+{
+  "id": "eza",
+  "pt-BR": {
+    "purpose": "O eza lista arquivos como o ls, com cores, ícones, status do Git e visão em árvore. É o sucessor mantido do exa.",
+    "whatItDoes": "A listagem longa mostra permissões, dono, tamanho, data e o ícone do tipo de arquivo. Com `--git`, cada linha ganha o estado no repositório, e `--tree` desenha a estrutura de pastas.",
+    "howToUse": [
+      "Liste com detalhes e ícones com `eza -l --icons`.",
+      "Inclua ocultos com `eza -la`.",
+      "Veja a árvore de dois níveis com `eza --tree --level=2`.",
+      "Mostre o status do Git nas linhas com `eza -l --git`.",
+      "Ordene pelo mais recente com `eza -l --sort=modified`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "eza --version",
+        "explain": "A saída traz a versão e os recursos compilados no binário."
+      },
+      {
+        "title": "Liste a pasta",
+        "command": "eza -l",
+        "explain": "A listagem longa traz permissões, tamanho, data e o tipo de cada entrada."
+      },
+      {
+        "title": "Veja a árvore",
+        "command": "eza --tree --level=2",
+        "explain": "O comando desenha os dois primeiros níveis do diretório."
+      },
+      {
+        "title": "Veja o Git",
+        "command": "eza -l --git",
+        "explain": "Cada linha ganha uma marca do estado do arquivo no repositório."
+      }
+    ],
+    "tips": [
+      "Para usar no dia a dia, crie um alias como `alias ls='eza --icons'` no seu shell.",
+      "Os ícones precisam de uma fonte com glifos Nerd Font no terminal.",
+      "`--group-directories-first` junta as pastas no topo da listagem."
+    ]
+  },
+  "en": {
+    "purpose": "eza lists files like ls, with colours, icons, Git status and a tree view. It is the maintained successor of exa.",
+    "whatItDoes": "The long listing shows permissions, owner, size, date and the icon for the file type. With `--git`, each line gets the repository state, and `--tree` draws the folder structure.",
+    "howToUse": [
+      "List with details and icons with `eza -l --icons`.",
+      "Include hidden entries with `eza -la`.",
+      "See the tree two levels deep with `eza --tree --level=2`.",
+      "Show Git status on the lines with `eza -l --git`.",
+      "Sort by most recent with `eza -l --sort=modified`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "eza --version",
+        "explain": "The output shows the version and the features compiled into the binary."
+      },
+      {
+        "title": "List the folder",
+        "command": "eza -l",
+        "explain": "The long listing brings permissions, size, date and the type of each entry."
+      },
+      {
+        "title": "See the tree",
+        "command": "eza --tree --level=2",
+        "explain": "The command draws the first two levels of the directory."
+      },
+      {
+        "title": "See Git",
+        "command": "eza -l --git",
+        "explain": "Each line gets a mark for the file state in the repository."
+      }
+    ],
+    "tips": [
+      "For daily use, create an alias such as `alias ls='eza --icons'` in your shell.",
+      "Icons need a font with Nerd Font glyphs in the terminal.",
+      "`--group-directories-first` puts the folders at the top of the listing."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://eza.rocks/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/eza-community/eza"
+    }
+  ]
+}

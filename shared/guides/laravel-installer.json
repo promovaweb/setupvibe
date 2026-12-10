@@ -1,0 +1,83 @@
+{
+  "id": "laravel-installer",
+  "pt-BR": {
+    "purpose": "O Laravel Installer traz o comando `laravel new`, que cria uma aplicação Laravel completa a partir de um starter kit. Ele evita montar o projeto à mão e já deixa a estrutura e as dependências no lugar.",
+    "whatItDoes": "O instalador é um pacote global do Composer. Ao rodar `laravel new`, ele baixa o esqueleto escolhido, instala as dependências e prepara o arquivo de ambiente. O comando `laravel` também mostra a versão e as opções disponíveis.",
+    "howToUse": [
+      "Crie um projeto com `laravel new meu-app`.",
+      "Veja as opções de criação com `laravel new --help`.",
+      "Confira a versão do instalador com `laravel --version`.",
+      "Atualize o pacote global com `composer global update`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "laravel --version",
+        "explain": "Mostra a versão do instalador global."
+      },
+      {
+        "title": "Crie uma aplicação",
+        "command": "laravel new blog",
+        "explain": "Cria a pasta `blog` com o esqueleto e pergunta qual starter kit usar."
+      },
+      {
+        "title": "Suba o servidor",
+        "command": "cd blog && php artisan serve",
+        "explain": "Abre a aplicação em `http://127.0.0.1:8000`."
+      }
+    ],
+    "tips": [
+      "Rode o instalador na pasta onde o projeto deve ficar; ele cria a pasta com o nome indicado.",
+      "O instalador pergunta o starter kit quando você não escolhe na linha de comando.",
+      "O `composer global update` mantém o instalador na versão mais recente."
+    ]
+  },
+  "en": {
+    "purpose": "The Laravel installer adds the `laravel new` command, which creates a complete Laravel application from a starter kit. It saves you from building the project by hand and leaves the structure and dependencies in place.",
+    "whatItDoes": "The installer is a global Composer package. When you run `laravel new`, it downloads the chosen skeleton, installs the dependencies and prepares the environment file. The `laravel` command also shows the version and the available options.",
+    "howToUse": [
+      "Create a project with `laravel new my-app`.",
+      "See the creation options with `laravel new --help`.",
+      "Check the installer version with `laravel --version`.",
+      "Update the global package with `composer global update`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "laravel --version",
+        "explain": "Shows the global installer version."
+      },
+      {
+        "title": "Create an application",
+        "command": "laravel new blog",
+        "explain": "Creates the `blog` folder with the skeleton and asks which starter kit to use."
+      },
+      {
+        "title": "Start the server",
+        "command": "cd blog && php artisan serve",
+        "explain": "Opens the application at `http://127.0.0.1:8000`."
+      }
+    ],
+    "tips": [
+      "Run the installer in the folder where the project should live; it creates the folder with the given name.",
+      "The installer asks for the starter kit when you do not choose it on the command line.",
+      "`composer global update` keeps the installer on the latest version."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Documentação de instalação",
+        "en": "Installation docs"
+      },
+      "url": "https://laravel.com/docs/installation"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/laravel/installer"
+    }
+  ]
+}

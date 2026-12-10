@@ -1,0 +1,85 @@
+{
+  "id": "python",
+  "pt-BR": {
+    "purpose": "O Python para os seus projetos vem de binários prontos instalados pelo mise, separado do Python do sistema. Atualizar um nunca quebra o outro.",
+    "whatItDoes": "O Python roda scripts, ferramentas e ambientes virtuais dos seus projetos. A instalação do mise fica na pasta do usuário e não mexe nos pacotes do sistema. O `python` e o `pip` do PATH apontam para essa versão.",
+    "howToUse": [
+      "Veja a versão com `python --version`.",
+      "Crie um ambiente virtual com `python -m venv .venv`.",
+      "Ative o ambiente com `source .venv/bin/activate`.",
+      "Instale um pacote com `pip install requests`.",
+      "Troque a versão com `mise use -g python@3.14`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "python --version",
+        "explain": "Mostra a versão instalada pelo mise."
+      },
+      {
+        "title": "Crie o ambiente virtual",
+        "command": "python -m venv .venv",
+        "explain": "Cria a pasta `.venv` na pasta do projeto."
+      },
+      {
+        "title": "Ative o ambiente",
+        "command": "source .venv/bin/activate",
+        "explain": "Ativa o ambiente e muda o prompt para mostrar o nome dele."
+      }
+    ],
+    "tips": [
+      "O `python` do PATH é o do mise; o `python3` do sistema continua separado.",
+      "Cada projeto merece o próprio `.venv`.",
+      "O `pip list` mostra o que está instalado no ambiente ativo."
+    ]
+  },
+  "en": {
+    "purpose": "Python for your projects comes from prebuilt binaries installed by mise, separate from the system Python. Updating one never breaks the other.",
+    "whatItDoes": "Python runs scripts, tools and virtual environments for your projects. The mise install lives in your home folder and does not touch the system packages. The `python` and `pip` on PATH point to that version.",
+    "howToUse": [
+      "See the version with `python --version`.",
+      "Create a virtual environment with `python -m venv .venv`.",
+      "Activate the environment with `source .venv/bin/activate`.",
+      "Install a package with `pip install requests`.",
+      "Switch the version with `mise use -g python@3.14`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "python --version",
+        "explain": "Shows the version installed by mise."
+      },
+      {
+        "title": "Create the virtual environment",
+        "command": "python -m venv .venv",
+        "explain": "Creates the `.venv` folder in the project folder."
+      },
+      {
+        "title": "Activate the environment",
+        "command": "source .venv/bin/activate",
+        "explain": "Activates the environment and changes the prompt to show its name."
+      }
+    ],
+    "tips": [
+      "The `python` on PATH is the mise one; the system `python3` stays separate.",
+      "Every project deserves its own `.venv`.",
+      "`pip list` shows what is installed in the active environment."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://www.python.org/"
+    },
+    {
+      "label": {
+        "pt-BR": "Documentação",
+        "en": "Documentation"
+      },
+      "url": "https://docs.python.org/3/"
+    }
+  ]
+}

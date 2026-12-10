@@ -80,8 +80,16 @@ export function Tabs({ label, items, value, className, marker, replace, controls
   };
 
   return (
-    <div className={cn("relative max-w-full overflow-x-auto border-b border-rule", className)} {...(marker ? { [marker]: "" } : {})}>
-      <div ref={list} role="tablist" aria-label={label} className="relative flex min-w-max gap-1">
+    <div className={cn("relative max-w-full overflow-x-auto pb-0.5", className)} {...(marker ? { [marker]: "" } : {})}>
+      <div ref={list} role="tablist" aria-label={label} className="relative inline-flex min-w-max items-center gap-1 rounded-full border border-rule bg-well p-1">
+        {/* The one pill indicator of the set: it slides from the old tab to the new one by transform only (spec 0071). */}
+        <span
+          data-tab-ink=""
+          data-tab-pill=""
+          aria-hidden="true"
+          className="tab-ink pointer-events-none absolute top-1 bottom-1 left-0 rounded-full border border-rule-strong bg-raised"
+          style={{ width: ink?.w ?? 0, transform: `translateX(${ink?.x ?? 0}px)`, opacity: ink ? 1 : 0 }}
+        />
         {items.map((item) => {
           const selected = item.id === items[index]?.id;
           const Icon = item.icon;
@@ -97,22 +105,20 @@ export function Tabs({ label, items, value, className, marker, replace, controls
               onClick={() => navigate(item.href, { replace })}
               onKeyDown={onKey}
               className={cn(
-                "relative flex h-10 items-center gap-2 rounded-t-sm px-3 text-sm font-medium whitespace-nowrap text-ink-2 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:text-ink focus-visible:outline-focus",
-                selected && "text-ink",
+                "relative z-10 flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap text-ink-2 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-micro) pointer-coarse:min-h-11 hover:text-ink focus-visible:outline-focus",
+                selected && "font-semibold text-ink",
               )}
             >
-              {Icon ? <Icon size={15} aria-hidden="true" className={selected ? "text-accent" : undefined} /> : null}
+              {Icon ? <Icon size={16} aria-hidden="true" className={selected ? "text-accent" : "text-muted"} /> : null}
               {item.label}
               {item.count !== undefined ? (
-                <span data-tab-count="" className={cn("num rounded-sm px-1.5 text-xs leading-5", selected ? "bg-accent-soft text-ink" : "bg-well text-ink-2")}>
+                <span data-tab-count="" className={cn("num rounded-full px-2 text-xs leading-5", selected ? "bg-accent-soft text-ink" : "bg-raised/70 text-ink-2")}>
                   {item.count}
                 </span>
               ) : null}
             </button>
           );
         })}
-        {/* The one ink of the set: it slides from the old tab to the new one. */}
-        <span data-tab-ink="" aria-hidden="true" className="tab-ink absolute bottom-0 left-0 h-0.5 rounded-full bg-accent" style={{ width: ink?.w ?? 0, transform: `translateX(${ink?.x ?? 0}px)`, opacity: ink ? 1 : 0 }} />
       </div>
     </div>
   );
@@ -121,7 +127,7 @@ export function Tabs({ label, items, value, className, marker, replace, controls
 /** The content of the open tab, named by it. */
 export function TabPanel({ base, value, children, className }: { base: string; value: string; children: ReactNode; className?: string }) {
   return (
-    <div role="tabpanel" id={panelId(base)} aria-labelledby={tabId(base, value)} className={cn("flex min-w-0 flex-col gap-gutter outline-none", className)}>
+    <div key={value} role="tabpanel" id={panelId(base)} aria-labelledby={tabId(base, value)} className={cn("tab-panel-in flex min-w-0 flex-col gap-gutter outline-none", className)}>
       {children}
     </div>
   );

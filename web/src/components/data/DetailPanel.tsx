@@ -6,7 +6,7 @@
  */
 import { cn } from "../../lib/cn.ts";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { X, type LucideIcon } from "lucide-react";
 import { useLocation } from "wouter";
 import { Button } from "../ui/button.tsx";
 import { Dialog } from "../ui/dialog.tsx";
@@ -27,6 +27,8 @@ export function useWide(): boolean {
 
 interface DetailPanelProps {
   title: string;
+  /** Optional semantic icon beside the detail title. */
+  icon?: LucideIcon;
   /** Address of the list without the item. */
   closeHref: string;
   closeLabel: string;
@@ -34,7 +36,7 @@ interface DetailPanelProps {
   footer?: ReactNode;
 }
 
-export function DetailPanel({ title, closeHref, closeLabel, children, footer }: DetailPanelProps) {
+export function DetailPanel({ title, icon: Icon, closeHref, closeLabel, children, footer }: DetailPanelProps) {
   const wide = useWide();
   const [, navigate] = useLocation();
 
@@ -60,7 +62,10 @@ export function DetailPanel({ title, closeHref, closeLabel, children, footer }: 
     // Named for the view transition: the panel slides from its edge while the list stays (spec 0045, FR-010).
     <aside aria-label={title} className="vt-detail row-in flex w-[25rem] shrink-0 flex-col self-start rounded-lg border border-rule bg-raised 3xl:w-[30rem]">
       <div className="flex items-center justify-between gap-3 pt-2 pr-2 pl-4">
-        <h2 className="min-w-0 font-display text-base font-bold break-words">{title}</h2>
+        <div className="flex min-w-0 items-center gap-2">
+          {Icon ? <Icon size={16} aria-hidden="true" className="shrink-0 text-muted" /> : null}
+          <h2 className="min-w-0 font-display text-base font-bold break-words">{title}</h2>
+        </div>
         <Button variant="ghost" size="icon" aria-label={closeLabel} onClick={() => navigate(closeHref)}>
           <X size={18} aria-hidden="true" />
         </Button>

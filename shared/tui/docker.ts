@@ -270,9 +270,16 @@ export function createDockerScreen(): Screen {
         if (renderer.isDestroyed) return;
         for (const child of body.getChildren()) body.remove(child);
         const name = tr(`dk.${collection}` as TextKey);
-        list.title = ` ${icon("docker")}  Docker · ${name} `;
+        const colKey = (c: DockerCollection) => (c === "containers" ? "containers" : c === "services" ? "services" : c === "networks" ? "network" : c === "volumes" ? "volumes" : "images");
+        const colIcon = icon(colKey(collection));
+        list.title = ` ${colIcon || icon("docker")}  Docker · ${name} `;
         const count = (c: DockerCollection) => (rows.has(c) ? ` ${rows.get(c)!.length}` : "");
-        tabs.content = t`${DOCKER_COLLECTIONS.map((c) => (c === collection ? `[${tr(`dk.${c}` as TextKey)}${count(c)}]` : ` ${tr(`dk.${c}` as TextKey)}${count(c)} `)).join("  ")}`;
+        const chip = (c: DockerCollection) => {
+          const g = icon(colKey(c));
+          const text = `${g ? `${g} ` : ""}${tr(`dk.${c}` as TextKey)}${count(c)}`;
+          return c === collection ? `[ ${text} ]` : ` ${text} `;
+        };
+        tabs.content = t`${DOCKER_COLLECTIONS.map(chip).join("  ")}`;
         tabs.fg = theme.accent;
         status.content = message ? t`${fg(message.level === "ok" ? theme.ok : message.level === "error" ? theme.error : theme.textStrong)(message.text)}` : "";
 

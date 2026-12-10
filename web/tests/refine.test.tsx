@@ -89,8 +89,8 @@ const loadMotion = () => load<{ motionOk(): boolean; transition(update: () => vo
 async function openInstall(w: World) {
   w.ops.steps = [{ id: "jq", description: "Install jq 1.7.1" }];
   const ui = mount("/inventory/jq", w);
-  // Since spec 0052 /inventory/jq opens the drawer of the item; Install is in its footer.
-  fireEvent.click(await within(await ui.findByRole("dialog", { name: "Jq" })).findByRole("button", { name: /^Instalar/ }));
+  // Since spec 0072 /inventory/jq opens the dedicated tool page; Install is in its header actions.
+  fireEvent.click(await ui.findByRole("button", { name: /^Instalar/ }));
   const dialog = await ui.findByRole("dialog");
   await within(dialog).findByText("Install jq 1.7.1");
   return { ui, dialog };
@@ -685,8 +685,8 @@ test("AC-026: the end and the failure of an operation answer visually", async ()
   w = world({ inventory: inventory() });
   w.ops.refuse = { ok: false, error: { name: "ERROR", code: 1, message: "init has not been completed" } };
   const ui = mount("/inventory/jq", w);
-  // Since spec 0052 /inventory/jq opens the drawer of the item; Install is in its footer.
-  fireEvent.click(await within(await ui.findByRole("dialog", { name: "Jq" })).findByRole("button", { name: /^Instalar/ }));
+  // Since spec 0072 /inventory/jq opens the dedicated tool page; Install is in its header actions.
+  fireEvent.click(await ui.findByRole("button", { name: /^Instalar/ }));
   const refused = await ui.findByRole("dialog");
   await within(refused).findByText("O serviço recusou este comando.");
   const phase = (id: string) => (refused.querySelector(`[data-op-phase="${id}"]`) as HTMLElement).getAttribute("data-phase-state");

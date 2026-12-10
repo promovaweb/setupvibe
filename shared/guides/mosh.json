@@ -1,0 +1,76 @@
+{
+  "id": "mosh",
+  "pt-BR": {
+    "purpose": "O mosh é um shell remoto para conexões instáveis. Ele sobrevive à troca de Wi-Fi, à suspensão do computador e à perda de pacotes, e responde à digitação na hora.",
+    "whatItDoes": "O mosh entra na máquina remota pelo ssh e depois passa a conversar por UDP. A sessão continua viva quando a rede cai e volta, e o que você digitou aparece sem espera. Ele precisa estar instalado nos dois lados da conexão.",
+    "howToUse": [
+      "Conecte com `mosh usuario@servidor`.",
+      "Passe uma porta de ssh diferente com `mosh --ssh=\"ssh -p 2222\" usuario@servidor`.",
+      "Veja as opções com `mosh --help`.",
+      "Confira o servidor na máquina remota com `mosh-server --version`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "mosh-server --version",
+        "explain": "Mostra a versão do servidor que precisa existir na máquina."
+      },
+      {
+        "title": "Abra a sessão remota",
+        "command": "mosh usuario@servidor",
+        "explain": "Entra pelo ssh e passa a usar UDP."
+      },
+      {
+        "title": "Veja as opções",
+        "command": "mosh --help",
+        "explain": "Lista as portas, o comando de ssh e os demais ajustes."
+      }
+    ],
+    "tips": [
+      "O mosh usa UDP nas portas 60000 a 61000 por padrão; libere essa faixa no firewall.",
+      "Instale o mosh também no servidor, senão o cliente não abre a sessão.",
+      "O mosh reaproveita a autenticação do ssh, então as chaves continuam valendo."
+    ]
+  },
+  "en": {
+    "purpose": "mosh is a remote shell for unstable connections. It survives Wi-Fi changes, computer sleep and packet loss, and answers typing right away.",
+    "whatItDoes": "mosh logs in to the remote machine through ssh and then talks over UDP. The session stays alive when the network drops and comes back, and what you typed appears without delay. It must be installed on both sides of the connection.",
+    "howToUse": [
+      "Connect with `mosh user@server`.",
+      "Use a different ssh port with `mosh --ssh=\"ssh -p 2222\" user@server`.",
+      "See the options with `mosh --help`.",
+      "Check the server on the remote machine with `mosh-server --version`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "mosh-server --version",
+        "explain": "Shows the server version, which must exist on the machine."
+      },
+      {
+        "title": "Open the remote session",
+        "command": "mosh user@server",
+        "explain": "Logs in through ssh and then switches to UDP."
+      },
+      {
+        "title": "See the options",
+        "command": "mosh --help",
+        "explain": "Lists the ports, the ssh command and the other settings."
+      }
+    ],
+    "tips": [
+      "mosh uses UDP on ports 60000 to 61000 by default; open that range on the firewall.",
+      "Install mosh on the server too, otherwise the client cannot open the session.",
+      "mosh reuses the ssh authentication, so the keys keep working."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://mosh.org/"
+    }
+  ]
+}

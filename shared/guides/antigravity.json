@@ -1,0 +1,86 @@
+{
+  "id": "antigravity",
+  "pt-BR": {
+    "purpose": "O Antigravity CLI (`agy`) é o agente de código do Google para o terminal. Ele lê o projeto, edita arquivos e roda comandos junto com você.",
+    "whatItDoes": "O `agy` conversa com o modelo do Google e age no diretório aberto: lê arquivos, propõe mudanças e executa comandos. O SetupVibe o instala pelo manifesto oficial e confere o download com SHA-512, com `--skip-aliases` e `--skip-path` para não mexer no shell.",
+    "howToUse": [
+      "Abra uma sessão na pasta do projeto com `agy`.",
+      "Comece já com um pedido usando `agy -i \"explique a estrutura do projeto\"`.",
+      "Libere as confirmações de uma sessão confiável com `agy --dangerously-skip-permissions`.",
+      "Escolha o modelo com `agy --model <nome>`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "agy --version",
+        "explain": "A saída mostra a versão do CLI instalado pelo manifesto oficial."
+      },
+      {
+        "title": "Peça uma leitura",
+        "command": "agy -i \"resuma o README deste projeto\"",
+        "explain": "O agente lê o arquivo do diretório atual e responde no terminal."
+      },
+      {
+        "title": "Abra a sessão",
+        "command": "agy",
+        "explain": "A sessão interativa abre na pasta atual e aceita pedidos em sequência."
+      },
+      {
+        "title": "Veja as opções",
+        "command": "agy --help",
+        "explain": "A ajuda lista modelos, flags de permissão e o modo de entrada inicial."
+      }
+    ],
+    "tips": [
+      "Rode o `agy` dentro da pasta do projeto: ele usa o diretório atual como contexto.",
+      "`--dangerously-skip-permissions` só em pasta de trabalho confiável, porque o agente passa a executar sem pedir confirmação.",
+      "O instalador não altera o PATH por causa do `--skip-path`; confirme que o diretório do binário está no seu PATH."
+    ]
+  },
+  "en": {
+    "purpose": "Antigravity CLI (`agy`) is Google's coding agent for the terminal. It reads the project, edits files and runs commands together with you.",
+    "whatItDoes": "`agy` talks to Google's model and acts in the open directory: it reads files, proposes changes and runs commands. SetupVibe installs it from the official manifest and checks the download with SHA-512, using `--skip-aliases` and `--skip-path` so it does not touch your shell.",
+    "howToUse": [
+      "Open a session in the project folder with `agy`.",
+      "Start with a request using `agy -i \"explain the project structure\"`.",
+      "Skip confirmations in a trusted session with `agy --dangerously-skip-permissions`.",
+      "Pick the model with `agy --model <name>`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "agy --version",
+        "explain": "The output shows the CLI version installed from the official manifest."
+      },
+      {
+        "title": "Ask for a reading",
+        "command": "agy -i \"summarise the README of this project\"",
+        "explain": "The agent reads the file in the current directory and answers in the terminal."
+      },
+      {
+        "title": "Open the session",
+        "command": "agy",
+        "explain": "The interactive session opens in the current folder and takes requests in sequence."
+      },
+      {
+        "title": "See the options",
+        "command": "agy --help",
+        "explain": "The help lists models, permission flags and the initial input mode."
+      }
+    ],
+    "tips": [
+      "Run `agy` inside the project folder: it uses the current directory as context.",
+      "`--dangerously-skip-permissions` only in a trusted work folder, because the agent then runs without asking for confirmation.",
+      "The installer leaves PATH alone because of `--skip-path`; make sure the binary directory is in your PATH."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://antigravity.google/"
+    }
+  ]
+}

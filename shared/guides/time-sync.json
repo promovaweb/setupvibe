@@ -1,0 +1,89 @@
+{
+  "id": "time-sync",
+  "pt-BR": {
+    "purpose": "Esta etapa define o fuso horário da máquina e liga o systemd-timesyncd. O relógio passa a se ajustar pela rede.",
+    "whatItDoes": "O systemd-timesyncd consulta servidores NTP e corrige o relógio do sistema sozinho. O fuso decide como as horas aparecem em logs, agendamentos e arquivos. Certificados e tarefas agendadas contam com a hora certa para funcionar.",
+    "howToUse": [
+      "Veja data, hora e fuso com `timedatectl`.",
+      "Troque o fuso com `sudo timedatectl set-timezone America/Sao_Paulo`.",
+      "Acompanhe a sincronia com `timedatectl timesync-status`.",
+      "Ligue o serviço com `sudo systemctl enable --now systemd-timesyncd`.",
+      "Liste os fusos disponíveis com `timedatectl list-timezones`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a sincronia",
+        "command": "timedatectl show --property=NTPSynchronized",
+        "explain": "A saída traz `NTPSynchronized=yes` quando o relógio está sincronizado."
+      },
+      {
+        "title": "Veja o quadro completo",
+        "command": "timedatectl",
+        "explain": "Mostra data, hora, fuso e o estado do serviço NTP."
+      },
+      {
+        "title": "Ajuste o fuso",
+        "command": "sudo timedatectl set-timezone America/Sao_Paulo",
+        "explain": "Muda o fuso da máquina e mantém a hora correta."
+      },
+      {
+        "title": "Acompanhe o NTP",
+        "command": "timedatectl timesync-status",
+        "explain": "Mostra o servidor usado, o desvio do relógio e a próxima consulta."
+      }
+    ],
+    "tips": [
+      "Os fusos seguem o padrão `America/Sao_Paulo`; `timedatectl list-timezones` mostra as opções.",
+      "O serviço grava o progresso no journal, que você lê com `journalctl -u systemd-timesyncd`.",
+      "Máquina virtual com relógio errado costuma copiar o relógio do host, então ajuste o host também."
+    ]
+  },
+  "en": {
+    "purpose": "This step sets the time zone of the machine and turns on systemd-timesyncd. The clock then adjusts itself over the network.",
+    "whatItDoes": "systemd-timesyncd queries NTP servers and fixes the system clock on its own. The time zone decides how the hours appear in logs, schedules and files. Certificates and scheduled jobs count on the right time to work.",
+    "howToUse": [
+      "See date, time and time zone with `timedatectl`.",
+      "Change the time zone with `sudo timedatectl set-timezone America/Sao_Paulo`.",
+      "Follow the sync with `timedatectl timesync-status`.",
+      "Turn the service on with `sudo systemctl enable --now systemd-timesyncd`.",
+      "List the available time zones with `timedatectl list-timezones`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the sync",
+        "command": "timedatectl show --property=NTPSynchronized",
+        "explain": "The output shows `NTPSynchronized=yes` when the clock is in sync."
+      },
+      {
+        "title": "See the whole picture",
+        "command": "timedatectl",
+        "explain": "Shows date, time, time zone and the state of the NTP service."
+      },
+      {
+        "title": "Set the time zone",
+        "command": "sudo timedatectl set-timezone America/Sao_Paulo",
+        "explain": "Changes the machine time zone and keeps the clock right."
+      },
+      {
+        "title": "Follow the NTP",
+        "command": "timedatectl timesync-status",
+        "explain": "Shows the server in use, the clock offset and the next query."
+      }
+    ],
+    "tips": [
+      "Time zones follow the `America/Sao_Paulo` pattern; `timedatectl list-timezones` shows the options.",
+      "The service writes progress to the journal, which you read with `journalctl -u systemd-timesyncd`.",
+      "A virtual machine with the wrong clock usually copies the host clock, so fix the host as well."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/promovaweb/setupvibe"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd-timesyncd.service.html"
+    }
+  ]
+}

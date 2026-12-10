@@ -28,7 +28,7 @@ export function appPages(source: string): string[] {
 export function viewPages(source: string): string[] {
   const table = source.slice(source.indexOf("const VIEWS"), source.indexOf("};", source.indexOf("const VIEWS")));
   const out: string[] = [];
-  for (const line of table.matchAll(/^\s*"?([a-z-]+)"?: \[(.*)\],?$/gm)) {
+  for (const line of table.matchAll(/^\s*"?([a-z-]+)"?:\s*\[((?:[^\[\]]|\[[^\]]*\])*)\],?/gm)) {
     const base = `/${line[1]!.replace(/-manager$/, "")}`;
     for (const view of line[2]!.matchAll(/\["([a-z-]*)", "/g)) out.push(view[1] ? `${base}/${view[1]}` : base);
   }

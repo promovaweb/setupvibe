@@ -1,0 +1,105 @@
+{
+  "id": "bun",
+  "pt-BR": {
+    "purpose": "O Bun é um runtime de JavaScript e TypeScript com gerenciador de pacotes, bundler e executor de testes no mesmo binário. Ele roda o mesmo código do Node em geral com menos configuração e mais velocidade.",
+    "whatItDoes": "O `bun install` lê o package.json, resolve as dependências e grava o bun.lock. O `bun run` executa scripts, o `bun test` roda testes e o `bunx` chama pacotes sem instalar. O próprio SetupVibe 2 é construído com ele.",
+    "howToUse": [
+      "Crie um projeto novo com `bun init`.",
+      "Instale as dependências com `bun install`.",
+      "Rode um script do package.json com `bun run dev`.",
+      "Execute os testes com `bun test`.",
+      "Chame um pacote sem instalar com `bunx prettier --check .`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "bun --version",
+        "explain": "A saída mostra a versão do runtime instalada pelo mise."
+      },
+      {
+        "title": "Crie um projeto",
+        "command": "bun init -y",
+        "explain": "O comando cria package.json, index.ts e tsconfig.json no diretório atual."
+      },
+      {
+        "title": "Rode o arquivo",
+        "command": "bun index.ts",
+        "explain": "O Bun executa o TypeScript direto, sem etapa de build."
+      },
+      {
+        "title": "Adicione um pacote",
+        "command": "bun add zod",
+        "explain": "O pacote entra no package.json e no bun.lock já resolvido."
+      },
+      {
+        "title": "Rode os testes",
+        "command": "bun test",
+        "explain": "O Bun procura os arquivos de teste do projeto e executa todos."
+      }
+    ],
+    "tips": [
+      "O `bun install` costuma ser bem mais rápido que o npm porque usa cache global e links.",
+      "Versione o `bun.lock`: ele fixa as versões resolvidas para todas as máquinas.",
+      "O `bun --watch` reinicia o processo a cada mudança de arquivo, útil no desenvolvimento."
+    ]
+  },
+  "en": {
+    "purpose": "Bun is a JavaScript and TypeScript runtime with a package manager, a bundler and a test runner in the same binary. It runs the same Node code with less configuration and more speed in general.",
+    "whatItDoes": "`bun install` reads package.json, resolves dependencies and writes bun.lock. `bun run` executes scripts, `bun test` runs tests and `bunx` calls packages without installing them. SetupVibe 2 itself is built with it.",
+    "howToUse": [
+      "Create a new project with `bun init`.",
+      "Install dependencies with `bun install`.",
+      "Run a package.json script with `bun run dev`.",
+      "Run the tests with `bun test`.",
+      "Call a package without installing it with `bunx prettier --check .`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "bun --version",
+        "explain": "The output shows the runtime version installed by mise."
+      },
+      {
+        "title": "Create a project",
+        "command": "bun init -y",
+        "explain": "The command creates package.json, index.ts and tsconfig.json in the current directory."
+      },
+      {
+        "title": "Run the file",
+        "command": "bun index.ts",
+        "explain": "Bun runs TypeScript directly, with no build step."
+      },
+      {
+        "title": "Add a package",
+        "command": "bun add zod",
+        "explain": "The package goes into package.json and into the already resolved bun.lock."
+      },
+      {
+        "title": "Run the tests",
+        "command": "bun test",
+        "explain": "Bun finds the project test files and runs all of them."
+      }
+    ],
+    "tips": [
+      "`bun install` is usually much faster than npm because it uses a global cache and links.",
+      "Commit `bun.lock`: it pins the resolved versions for every machine.",
+      "`bun --watch` restarts the process on every file change, which helps during development."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://bun.sh/"
+    },
+    {
+      "label": {
+        "pt-BR": "Documentação",
+        "en": "Documentation"
+      },
+      "url": "https://bun.sh/docs"
+    }
+  ]
+}

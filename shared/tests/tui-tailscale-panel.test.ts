@@ -82,10 +82,13 @@ async function until(h: Awaited<ReturnType<typeof fixture>>, text: string, tries
   return h.frame();
 }
 
+const PANEL_CHIP = /\[[^\]]*Painel[^\]]*\]/;
+
 /** Tab até a visão Painel. */
 async function toPanel(h: Awaited<ReturnType<typeof fixture>>) {
-  for (let i = 0; i < 8 && !h.frame().includes("[Painel]"); i++) await h.key("TAB");
-  return until(h, "[Painel]");
+  for (let i = 0; i < 8 && !PANEL_CHIP.test(h.frame()); i++) await h.key("TAB");
+  for (let i = 0; i < 80 && !PANEL_CHIP.test(h.frame()); i++) await h.draw();
+  return h.frame();
 }
 
 describe("visão Painel da TUI", () => {
@@ -96,7 +99,7 @@ describe("visão Painel da TUI", () => {
     for (const [width, height] of [[80, 24], [100, 30], [130, 40]] as const) {
       const h = await fixture({ width, height });
       const frame = await toPanel(h);
-      expect(frame, `${width}x${height}`).toContain("[Painel]");
+      expect(frame, `${width}x${height}`).toMatch(PANEL_CHIP);
       await until(h, "127.0.0.1:7650");
       const ready = h.frame();
       expect(ready).toContain(`https://${HOST}`);

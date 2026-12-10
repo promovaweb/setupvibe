@@ -24,6 +24,7 @@ import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Screen, ScreenContext, ScreenKey } from "../core/tui/screen.ts";
 import type { Theme } from "../core/tui/theme.ts";
 import { tr, type TextKey } from "./i18n.ts";
+import { icon } from "./icons.ts";
 import { clean, planSteps, resultDetail, stateOf, type Detail, type Tone } from "./virtual-details.ts";
 import { commandLine, virtualActions, virtualRequest, type Provider, type VirtualAction } from "./virtual-actions.ts";
 
@@ -164,7 +165,8 @@ export function createVirtualScreen(provider: Provider, run: VirtualExecute = ex
 
     // Left panel: instances or actions, with the count and the filter in the title.
     const listName = tr(wsl ? "vm.list.wsl" : "vm.list.qemu");
-    list.title = " " + (inList ? [listName, items.length + "/" + rows.length, filter ? "/" + clean(filter) : ""].filter(Boolean).join(" · ")
+    const listGlyph = icon(inList ? (wsl ? "wsl" : "qemu") : "plan");
+    list.title = ` ${listGlyph ? `${listGlyph}  ` : ""}` + (inList ? [listName, items.length + "/" + rows.length, filter ? "/" + clean(filter) : ""].filter(Boolean).join(" · ")
       : [tr("vm.actions"), selected ? clean(selected) : ""].filter(Boolean).join(" · ")) + " ";
     list.borderColor = choosing ? theme.borderActive : theme.border;
     list.titleColor = choosing ? theme.accent : theme.textDim;
@@ -172,8 +174,9 @@ export function createVirtualScreen(provider: Provider, run: VirtualExecute = ex
     // Detail panel changes identity with the state: detail, plan, progress, result.
     const about = pending ? tr("vm.progress") : mode === "plan" ? tr("vm.plan") : mode === "result" ? tr("vm.result") :
       mode === "filter" ? tr("vm.filter") : mode === "field" ? tr("vm.parameters") : mode === "actions" ? tr("vm.actions") : tr("vm.details");
+    const detailGlyph = icon(pending ? "update" : mode === "plan" ? "plan" : mode === "result" ? (failed ? "error" : "ok") : "details");
     const subject = pending || mode === "plan" || mode === "result" || mode === "field" || mode === "actions" ? action?.title ?? menu[actionIndex]?.title : selected;
-    detail.title = " " + [about, mode === "actions" ? menu[actionIndex]?.title : subject ? clean(subject) : ""].filter(Boolean).join(" · ") + " ";
+    detail.title = ` ${detailGlyph ? `${detailGlyph}  ` : ""}` + [about, mode === "actions" ? menu[actionIndex]?.title : subject ? clean(subject) : ""].filter(Boolean).join(" · ") + " ";
     detail.borderColor = pending ? theme.accent : mode === "plan" ? theme.warn : mode === "result" ? (failed ? theme.error : theme.ok) :
       mode === "field" || mode === "filter" ? theme.borderActive : theme.border;
     detail.titleColor = pending ? theme.accent : mode === "plan" ? theme.warn : mode === "result" ? (failed ? theme.error : theme.ok) :

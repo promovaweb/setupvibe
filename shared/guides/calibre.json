@@ -1,0 +1,93 @@
+{
+  "id": "calibre",
+  "pt-BR": {
+    "purpose": "O Calibre organiza bibliotecas de ebooks e traz o `ebook-convert`, que converte entre formatos. O SetupVibe o instala para transformar EPUB em MOBI e em outros formatos.",
+    "whatItDoes": "O `ebook-convert` lê um arquivo e grava outro no formato pedido, com capa, metadados e sumário quando o original tem. O programa também abre uma interface gráfica para ler, organizar e editar a biblioteca.",
+    "howToUse": [
+      "Converta um EPUB em MOBI com `ebook-convert livro.epub livro.mobi`.",
+      "Gere um PDF com `ebook-convert livro.epub livro.pdf`.",
+      "Troque a capa com `ebook-convert livro.epub livro.mobi --cover capa.jpg`.",
+      "Veja as opções do formato com `ebook-convert livro.epub livro.mobi --help`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "ebook-convert --version",
+        "explain": "A saída traz a versão do Calibre que fornece o conversor."
+      },
+      {
+        "title": "Converta um livro",
+        "command": "ebook-convert livro.epub livro.mobi",
+        "explain": "O comando lê o EPUB e grava o MOBI ao lado, pronto para o Kindle."
+      },
+      {
+        "title": "Ajuste a capa",
+        "command": "ebook-convert livro.epub livro.mobi --cover capa.jpg",
+        "explain": "A imagem informada substitui a capa que veio dentro do EPUB."
+      },
+      {
+        "title": "Gere o PDF",
+        "command": "ebook-convert livro.epub livro.pdf",
+        "explain": "O PDF sai com o texto e as imagens do EPUB, na diagramação do Calibre."
+      }
+    ],
+    "tips": [
+      "Rodar `ebook-convert` de novo sobrescreve o arquivo de destino sem perguntar.",
+      "Para Kindle, o AZW3 costuma render melhor que o MOBI.",
+      "A interface gráfica não é necessária para converter: o `ebook-convert` roda sozinho."
+    ]
+  },
+  "en": {
+    "purpose": "Calibre manages ebook libraries and brings `ebook-convert`, which converts between formats. SetupVibe installs it to turn EPUB into MOBI and other formats.",
+    "whatItDoes": "`ebook-convert` reads one file and writes another in the requested format, with cover, metadata and table of contents when the original has them. The program also opens a graphical interface to read, organise and edit the library.",
+    "howToUse": [
+      "Convert an EPUB to MOBI with `ebook-convert book.epub book.mobi`.",
+      "Generate a PDF with `ebook-convert book.epub book.pdf`.",
+      "Replace the cover with `ebook-convert book.epub book.mobi --cover cover.jpg`.",
+      "See the format options with `ebook-convert book.epub book.mobi --help`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "ebook-convert --version",
+        "explain": "The output shows the Calibre version that provides the converter."
+      },
+      {
+        "title": "Convert a book",
+        "command": "ebook-convert book.epub book.mobi",
+        "explain": "The command reads the EPUB and writes the MOBI beside it, ready for the Kindle."
+      },
+      {
+        "title": "Replace the cover",
+        "command": "ebook-convert book.epub book.mobi --cover cover.jpg",
+        "explain": "The given image replaces the cover that came inside the EPUB."
+      },
+      {
+        "title": "Generate the PDF",
+        "command": "ebook-convert book.epub book.pdf",
+        "explain": "The PDF comes out with the EPUB text and images, laid out by Calibre."
+      }
+    ],
+    "tips": [
+      "Running `ebook-convert` again overwrites the destination file without asking.",
+      "For Kindle, AZW3 usually renders better than MOBI.",
+      "The graphical interface is not needed to convert: `ebook-convert` runs on its own."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://calibre-ebook.com/"
+    },
+    {
+      "label": {
+        "pt-BR": "Manual",
+        "en": "Manual"
+      },
+      "url": "https://manual.calibre-ebook.com/"
+    }
+  ]
+}

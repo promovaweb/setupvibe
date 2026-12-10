@@ -1,0 +1,89 @@
+{
+  "id": "uv",
+  "pt-BR": {
+    "purpose": "O uv gerencia pacotes, ambientes e ferramentas de Python, e baixa a versão do Python quando o projeto pede. Ele é bem mais rápido que o pip e o virtualenv.",
+    "whatItDoes": "O uv cria ambientes virtuais, resolve dependências e instala ferramentas de linha de comando em Python. Quando falta o interpretador, ele baixa uma versão do Python e passa a usá-la. O mise usa o uv para instalar as ferramentas Python da edição, como Ansible, Spec Kit e cronboard.",
+    "howToUse": [
+      "Instale uma versão do Python com `uv python install 3.13`.",
+      "Crie um ambiente virtual com `uv venv`.",
+      "Adicione uma dependência com `uv add requests`.",
+      "Rode um script com `uv run script.py`.",
+      "Instale uma ferramenta global com `uv tool install ansible`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "uv --version",
+        "explain": "Mostra a versão do uv instalada."
+      },
+      {
+        "title": "Veja os Python disponíveis",
+        "command": "uv python list",
+        "explain": "Lista as versões instaladas e as que podem ser baixadas."
+      },
+      {
+        "title": "Crie um projeto",
+        "command": "uv init meu-projeto",
+        "explain": "Cria a pasta com `pyproject.toml` e um arquivo Python de exemplo."
+      },
+      {
+        "title": "Rode o projeto",
+        "command": "uv run main.py",
+        "explain": "Executa o arquivo dentro do ambiente do projeto, baixando o que faltar."
+      }
+    ],
+    "tips": [
+      "O uv guarda o cache em `~/.cache/uv`, e `uv cache clean` libera espaço.",
+      "`uv sync` deixa o ambiente igual ao lockfile do projeto.",
+      "`uv tool list` mostra as ferramentas instaladas e `uv tool upgrade --all` atualiza todas."
+    ]
+  },
+  "en": {
+    "purpose": "uv manages Python packages, environments and tools, and downloads a Python version when the project asks for one. It is much faster than pip and virtualenv.",
+    "whatItDoes": "uv creates virtual environments, resolves dependencies and installs Python command-line tools. When the interpreter is missing, it downloads a Python version and starts using it. mise uses uv to install the Python tools of the edition, such as Ansible, Spec Kit and cronboard.",
+    "howToUse": [
+      "Install a Python version with `uv python install 3.13`.",
+      "Create a virtual environment with `uv venv`.",
+      "Add a dependency with `uv add requests`.",
+      "Run a script with `uv run script.py`.",
+      "Install a global tool with `uv tool install ansible`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "uv --version",
+        "explain": "Shows the uv version installed."
+      },
+      {
+        "title": "See the available Pythons",
+        "command": "uv python list",
+        "explain": "Lists the installed versions and the ones that can be downloaded."
+      },
+      {
+        "title": "Create a project",
+        "command": "uv init my-project",
+        "explain": "Creates the folder with `pyproject.toml` and a sample Python file."
+      },
+      {
+        "title": "Run the project",
+        "command": "uv run main.py",
+        "explain": "Runs the file inside the project environment, downloading whatever is missing."
+      }
+    ],
+    "tips": [
+      "uv keeps its cache in `~/.cache/uv`, and `uv cache clean` frees space.",
+      "`uv sync` makes the environment match the project lockfile.",
+      "`uv tool list` shows the installed tools and `uv tool upgrade --all` updates them all."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://docs.astral.sh/uv/"
+    },
+    {
+      "label": { "pt-BR": "Repositório", "en": "Repository" },
+      "url": "https://github.com/astral-sh/uv"
+    }
+  ]
+}

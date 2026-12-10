@@ -1,0 +1,85 @@
+{
+  "id": "zoxide",
+  "pt-BR": {
+    "purpose": "O zoxide é um `cd` mais esperto. Ele guarda as pastas que você visita e salta para elas por parte do nome.",
+    "whatItDoes": "O `z` procura a pasta pelo trecho do caminho e entra na mais usada que combina. Quanto mais você visita uma pasta, mais alto ela fica na lista. O `zi` abre uma escolha interativa quando existe mais de uma candidata.",
+    "howToUse": [
+      "Salte para uma pasta com `z setupvibe`.",
+      "Escolha entre as opções com `zi`.",
+      "Adicione uma pasta à lista com `zoxide add ~/hub`.",
+      "Veja as pastas guardadas com `zoxide query -l`.",
+      "Configure o shell com `zoxide init zsh`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "zoxide --version",
+        "explain": "Mostra a versão do zoxide instalada."
+      },
+      {
+        "title": "Guarde uma pasta",
+        "command": "zoxide add ~/hub",
+        "explain": "Coloca a pasta na lista do zoxide."
+      },
+      {
+        "title": "Salte para ela",
+        "command": "z hub",
+        "explain": "Entra na pasta que combina com o trecho hub."
+      },
+      {
+        "title": "Veja a lista",
+        "command": "zoxide query -l",
+        "explain": "Mostra as pastas guardadas, da mais usada para a menos usada."
+      }
+    ],
+    "tips": [
+      "O zoxide só aprende as pastas por onde você passa depois que o `zoxide init` entra no `~/.zshrc`.",
+      "A lista fica na pasta de dados do zoxide em `~/.local/share/zoxide/`.",
+      "O `zi` precisa do `fzf` instalado para abrir a escolha interativa."
+    ]
+  },
+  "en": {
+    "purpose": "zoxide is a smarter `cd`. It remembers the folders you visit and jumps to them by part of the name.",
+    "whatItDoes": "`z` looks the folder up by a piece of the path and enters the most used match. The more you visit a folder, the higher it sits in the list. `zi` opens an interactive choice when more than one candidate matches.",
+    "howToUse": [
+      "Jump to a folder with `z setupvibe`.",
+      "Choose among the options with `zi`.",
+      "Add a folder to the list with `zoxide add ~/hub`.",
+      "See the saved folders with `zoxide query -l`.",
+      "Set the shell up with `zoxide init zsh`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "zoxide --version",
+        "explain": "Shows the zoxide version installed."
+      },
+      {
+        "title": "Save a folder",
+        "command": "zoxide add ~/hub",
+        "explain": "Places the folder in the zoxide list."
+      },
+      {
+        "title": "Jump to it",
+        "command": "z hub",
+        "explain": "Enters the folder that matches the piece hub."
+      },
+      {
+        "title": "See the list",
+        "command": "zoxide query -l",
+        "explain": "Shows the saved folders, from the most used to the least used."
+      }
+    ],
+    "tips": [
+      "zoxide only learns the folders you visit after `zoxide init` goes into `~/.zshrc`.",
+      "The list lives in the zoxide data folder at `~/.local/share/zoxide/`.",
+      "`zi` needs `fzf` installed to open the interactive choice."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/ajeetdsouza/zoxide"
+    }
+  ]
+}

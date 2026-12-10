@@ -137,11 +137,13 @@ permite e o botão **Enter Detalhes**, e os botões **Marcar visíveis** e **Fil
 fazem com o mouse o que `a` e `s` fazem. Pressionar `Enter` (ou clicar em **Enter
 Detalhes**) abre o detalhe completo do item ocupando a área da lista, com status
 e método explicados, versões fixada e instalada, a data de instalação
-(**Instalado em**), o **Binário**, o site, a **Documentação**, **Depende de**,
-**Usado por**, **Pacotes**, o **Comando** e os botões das ações permitidas;
-`Esc` ou `Backspace` voltam à lista com o mesmo item selecionado. No terminal,
-`show <item>` imprime a mesma ficha. Na interface web, ela abre num drawer por
-cima da lista, com o endereço `?item=<id>`.
+(**Instalado em**), o **Binário**, a **Verificação**, o site, a
+**Documentação**, **Depende de**, **Usado por**, **Kits**, o **Comando**, as
+seções do guia embutido (**Para que serve**, **O que faz**, **Como usar**,
+**Guia rápido de primeiro uso**, **Dicas** e **Links**, roláveis com `j` e `k`)
+e os botões das ações permitidas; `Esc` ou `Backspace` voltam à lista com o
+mesmo item selecionado. No terminal, `show <item>` imprime a mesma ficha. Na
+interface web, ela abre em página própria em `/inventory/<id>`.
 
 ![Inventário Linux filtrado por ferramentas para instalar, com uma linguagem marcada](../images/tui/linux-inventario.png)
 

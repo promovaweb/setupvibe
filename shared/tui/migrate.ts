@@ -28,6 +28,7 @@ import type { Screen, ScreenContext, ScreenKey } from "../core/tui/screen.ts";
 import type { Theme } from "../core/tui/theme.ts";
 import { migrationStatus, resetMigrationCache, type MigrationStatus } from "../legacy/migration.ts";
 import { tr, type TextKey } from "./i18n.ts";
+import { icon } from "./icons.ts";
 import { logEvents, logFiles, planFromEnvelope, type LogEvent } from "./model.ts";
 
 /** Runs the CLI of this edition in a subprocess: exit code and stdout. */
@@ -169,10 +170,10 @@ export function createMigrateScreen(): Screen {
       const strong = fg(theme.textStrong);
       const root = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, gap: 1, paddingTop: 1 });
       const top = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, flexShrink: 1, minHeight: 5 });
-      const found = panel(renderer, theme, { title: tr("mig.found"), flexGrow: 2, flexBasis: 0 });
-      const changes = panel(renderer, theme, { title: tr("mig.changes"), flexGrow: 3, flexBasis: 0, active: true });
-      const planBox = panel(renderer, theme, { title: tr("mig.plan"), flexGrow: 1 });
-      const nothing = panel(renderer, theme, { title: tr("mig.title"), flexGrow: 1 });
+      const found = panel(renderer, theme, { title: `${icon("found")}  ${tr("mig.found")}`, flexGrow: 2, flexBasis: 0 });
+      const changes = panel(renderer, theme, { title: `${icon("changes")}  ${tr("mig.changes")}`, flexGrow: 3, flexBasis: 0, active: true });
+      const planBox = panel(renderer, theme, { title: `${icon("plan")}  ${tr("mig.plan")}`, flexGrow: 1 });
+      const nothing = panel(renderer, theme, { title: `${icon("migrate")}  ${tr("mig.title")}`, flexGrow: 1 });
       // Each panel is a column of lines, rebuilt in place when the content changes.
       const column = (box: BoxRenderable) => {
         const body = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, minHeight: 0, overflow: "hidden" });

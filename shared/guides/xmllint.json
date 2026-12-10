@@ -1,0 +1,85 @@
+{
+  "id": "xmllint",
+  "pt-BR": {
+    "purpose": "O xmllint, da libxml2, confere se arquivos XML estão bem formados e válidos. As conferências de ebook o usam nos arquivos de dentro do EPUB.",
+    "whatItDoes": "O `xmllint` lê o XML e aponta erro de sintaxe com linha e coluna. Com um esquema XSD ou uma DTD, ele confere também se elementos e atributos seguem as regras. Os arquivos de um EPUB, como o `container.xml` e o `.opf`, passam por ele.",
+    "howToUse": [
+      "Confira a sintaxe com `xmllint --noout arquivo.xml`.",
+      "Valide contra um esquema com `xmllint --noout --schema esquema.xsd arquivo.xml`.",
+      "Formate a saída com `xmllint --format arquivo.xml`.",
+      "Leia um arquivo de dentro do EPUB com `unzip -p livro.epub META-INF/container.xml | xmllint --format -`.",
+      "Valide contra a DTD do próprio arquivo com `xmllint --noout --valid arquivo.xml`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "xmllint --version",
+        "explain": "Mostra a versão da libxml2; o programa escreve a saída no erro padrão."
+      },
+      {
+        "title": "Valide um arquivo",
+        "command": "xmllint --noout arquivo.xml",
+        "explain": "Sem saída, o XML está bem formado; com erro, ele mostra a linha e a coluna."
+      },
+      {
+        "title": "Formate o XML",
+        "command": "xmllint --format arquivo.xml",
+        "explain": "Reescreve o XML com indentação legível."
+      },
+      {
+        "title": "Valide com esquema",
+        "command": "xmllint --noout --schema esquema.xsd arquivo.xml",
+        "explain": "Confere o conteúdo contra as regras do esquema."
+      }
+    ],
+    "tips": [
+      "`--noout` evita imprimir o XML inteiro quando o que você quer é só a validação.",
+      "O `xmllint` lê da entrada padrão com `-`, o que combina com o `unzip -p`.",
+      "`--valid` usa a DTD declarada no arquivo; `--schema` usa um XSD informado por você."
+    ]
+  },
+  "en": {
+    "purpose": "xmllint, from libxml2, checks that XML files are well formed and valid. The ebook checks use it on the files inside an EPUB.",
+    "whatItDoes": "`xmllint` reads the XML and points out syntax errors with line and column. With an XSD schema or a DTD, it also checks whether elements and attributes follow the rules. The files of an EPUB, such as `container.xml` and the `.opf`, go through it.",
+    "howToUse": [
+      "Check the syntax with `xmllint --noout file.xml`.",
+      "Validate against a schema with `xmllint --noout --schema schema.xsd file.xml`.",
+      "Format the output with `xmllint --format file.xml`.",
+      "Read a file from inside the EPUB with `unzip -p book.epub META-INF/container.xml | xmllint --format -`.",
+      "Validate against the file own DTD with `xmllint --noout --valid file.xml`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "xmllint --version",
+        "explain": "Shows the libxml2 version; the program writes the output to standard error."
+      },
+      {
+        "title": "Validate a file",
+        "command": "xmllint --noout file.xml",
+        "explain": "With no output, the XML is well formed; with an error, it shows the line and column."
+      },
+      {
+        "title": "Format the XML",
+        "command": "xmllint --format file.xml",
+        "explain": "Rewrites the XML with readable indentation."
+      },
+      {
+        "title": "Validate with a schema",
+        "command": "xmllint --noout --schema schema.xsd file.xml",
+        "explain": "Checks the content against the schema rules."
+      }
+    ],
+    "tips": [
+      "`--noout` avoids printing the whole XML when all you want is the validation.",
+      "`xmllint` reads from standard input with `-`, which pairs well with `unzip -p`.",
+      "`--valid` uses the DTD declared in the file; `--schema` uses an XSD you pass in."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://gitlab.gnome.org/GNOME/libxml2"
+    }
+  ]
+}

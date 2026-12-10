@@ -599,7 +599,7 @@ export async function mountTui(renderer: CliRenderer, options: TuiOptions = {}, 
     tickClock();
     root.add(header);
 
-    moduleBar = new BoxRenderable(renderer, { height: 1, marginTop: 1, flexDirection: "row", gap: 2, paddingLeft: 1, paddingRight: 1, flexShrink: 0 });
+    moduleBar = new BoxRenderable(renderer, { height: 2, marginTop: 0, flexDirection: "row", gap: 2, paddingLeft: 1, paddingRight: 1, border: ["bottom"], borderColor: theme.border, flexShrink: 0 });
     const backButton = new TextRenderable(renderer, { content: ` ${icon("back")}  ${tr("global.backButton")} `, fg: theme.keyText, bg: theme.keyBackground, selectable: false, flexShrink: 0 });
     backButton.onMouseDown = (e) => {
       e.stopPropagation();

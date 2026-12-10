@@ -1,0 +1,85 @@
+{
+  "id": "pm2",
+  "pt-BR": {
+    "purpose": "O PM2 mantém processos Node.js no ar, reinicia quando eles falham e guarda os logs. O SetupVibe pode iniciá-lo junto com a máquina.",
+    "whatItDoes": "O PM2 roda seus processos em segundo plano e acompanha cada um pelo nome. Ele reinicia após uma queda, mantém o log e mostra CPU e memória. Com o startup configurado, a lista sobe de novo quando a máquina liga.",
+    "howToUse": [
+      "Inicie um processo com `pm2 start app.js --name app`.",
+      "Veja a lista com `pm2 list`.",
+      "Acompanhe os logs com `pm2 logs app`.",
+      "Salve a lista e configure o início automático com `pm2 startup` e `pm2 save`.",
+      "Pare e remova com `pm2 delete app`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "pm2 --version",
+        "explain": "Mostra a versão do PM2."
+      },
+      {
+        "title": "Inicie um processo",
+        "command": "pm2 start app.js --name app",
+        "explain": "Sobe o processo, o mantém vivo e o nomeia."
+      },
+      {
+        "title": "Acompanhe o log",
+        "command": "pm2 logs app",
+        "explain": "Mostra a saída do processo em tempo real."
+      }
+    ],
+    "tips": [
+      "O `pm2 save` grava a lista atual para o startup restaurar.",
+      "O `pm2 monit` mostra CPU e memória de cada processo.",
+      "Rode o `pm2 startup` e depois o comando que ele imprime para registrar o serviço."
+    ]
+  },
+  "en": {
+    "purpose": "PM2 keeps Node.js processes running, restarts them when they fail and keeps their logs. SetupVibe can start it with the machine.",
+    "whatItDoes": "PM2 runs your processes in the background and follows each one by name. It restarts after a crash, keeps the log and shows CPU and memory. With startup configured, the list comes back when the machine boots.",
+    "howToUse": [
+      "Start a process with `pm2 start app.js --name app`.",
+      "See the list with `pm2 list`.",
+      "Follow the logs with `pm2 logs app`.",
+      "Save the list and set up autostart with `pm2 startup` and `pm2 save`.",
+      "Stop and remove with `pm2 delete app`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "pm2 --version",
+        "explain": "Shows the PM2 version."
+      },
+      {
+        "title": "Start a process",
+        "command": "pm2 start app.js --name app",
+        "explain": "Runs the process, keeps it alive and names it."
+      },
+      {
+        "title": "Follow the log",
+        "command": "pm2 logs app",
+        "explain": "Shows the process output in real time."
+      }
+    ],
+    "tips": [
+      "`pm2 save` writes the current list so startup can restore it.",
+      "`pm2 monit` shows CPU and memory of each process.",
+      "Run `pm2 startup` and then the command it prints to register the service."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://pm2.keymetrics.io/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/Unitech/pm2"
+    }
+  ]
+}

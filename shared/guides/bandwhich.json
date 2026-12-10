@@ -1,0 +1,86 @@
+{
+  "id": "bandwhich",
+  "pt-BR": {
+    "purpose": "O bandwhich mostra qual processo e qual conexão estão usando a rede neste instante. Ele responde à pergunta que o top não responde: quem está consumindo a banda.",
+    "whatItDoes": "Ele captura os pacotes da interface e cruza os endereços com a tabela de processos do sistema. A tela traz a banda por processo, por conexão e por endereço remoto, atualizada em tempo real. Como lê tráfego bruto, precisa de acesso elevado.",
+    "howToUse": [
+      "Rode com privilégio para ver todo o tráfego com `sudo bandwhich`.",
+      "Escolha a interface com `sudo bandwhich -i wlan0`.",
+      "Mostre só a tabela de processos com `sudo bandwhich -p`.",
+      "Desligue a resolução de nomes com `sudo bandwhich -n`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "bandwhich --version",
+        "explain": "A saída traz a versão do bandwhich instalada pelo mise."
+      },
+      {
+        "title": "Veja o tráfego",
+        "command": "sudo bandwhich",
+        "explain": "A tela abre com a banda por processo e por conexão, atualizada a cada instante."
+      },
+      {
+        "title": "Fixe a interface",
+        "command": "sudo bandwhich -i wlan0",
+        "explain": "A captura passa a olhar só a interface escolhida, o que evita misturar Wi-Fi e Ethernet."
+      },
+      {
+        "title": "Saída para script",
+        "command": "sudo bandwhich -r",
+        "explain": "O modo raw imprime uma linha por amostra, sem a tela interativa, útil em log."
+      }
+    ],
+    "tips": [
+      "A tela `q` encerra a captura; nada fica rodando depois disso.",
+      "Sem privilégio, o programa não consegue abrir a captura e encerra com erro.",
+      "`-p`, `-c` e `-a` alternam entre as tabelas de processos, conexões e endereços remotos."
+    ]
+  },
+  "en": {
+    "purpose": "bandwhich shows which process and which connection are using the network right now. It answers the question top does not: who is eating the bandwidth.",
+    "whatItDoes": "It captures packets on the interface and matches addresses against the system process table. The screen shows bandwidth per process, per connection and per remote address, refreshed in real time. Because it reads raw traffic, it needs elevated access.",
+    "howToUse": [
+      "Run it with privileges to see all traffic with `sudo bandwhich`.",
+      "Pick the interface with `sudo bandwhich -i wlan0`.",
+      "Show only the process table with `sudo bandwhich -p`.",
+      "Turn off name resolution with `sudo bandwhich -n`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "bandwhich --version",
+        "explain": "The output shows the bandwhich version installed by mise."
+      },
+      {
+        "title": "Watch the traffic",
+        "command": "sudo bandwhich",
+        "explain": "The screen opens with bandwidth per process and per connection, refreshed constantly."
+      },
+      {
+        "title": "Pin the interface",
+        "command": "sudo bandwhich -i wlan0",
+        "explain": "Capture looks only at the chosen interface, which avoids mixing Wi-Fi and Ethernet."
+      },
+      {
+        "title": "Output for scripts",
+        "command": "sudo bandwhich -r",
+        "explain": "Raw mode prints one line per sample, without the interactive screen, which suits logs."
+      }
+    ],
+    "tips": [
+      "`q` ends the capture; nothing keeps running after that.",
+      "Without privileges the program cannot open the capture and exits with an error.",
+      "`-p`, `-c` and `-a` switch between the process, connection and remote address tables."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/imsnif/bandwhich"
+    }
+  ]
+}

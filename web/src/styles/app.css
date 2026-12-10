@@ -181,7 +181,7 @@
   --dur-step: 45ms;
   --dur-stage: 560ms;
   --tick: 1s;
-  --sidebar: 15.5rem;
+  --sidebar: 17rem;
   --sidebar-collapsed: 4rem;
   --topbar: 3.5rem;
 }
@@ -5038,6 +5038,15 @@
 .tab-ink {
   transition: transform var(--dur-short) var(--ease-out), opacity var(--dur-micro) linear;
 }
+.tab-panel-in {
+  animation: sv-tab-panel var(--dur-short) var(--ease-out) backwards;
+}
+@keyframes sv-tab-panel {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
 .sub-in {
   animation: sub-in var(--dur-short) var(--ease-out) backwards;
 }
@@ -5103,10 +5112,11 @@
   .seg-in {
     animation: none;
   }
-  /* The views (spec 0046): the ink of the tabs sits under the open tab and the children of a module are simply there. */
+  /* The views (spec 0046 & 0071): the pill indicator sits under the open tab and the panel/children are simply there. */
   .tab-ink {
     transition: none;
   }
+  .tab-panel-in,
   .sub-in {
     animation: none;
   }

@@ -31,6 +31,7 @@ import { DropdownMenu, ErrorNote, Panel, PanelHeader } from "../../components/ui
 import { RowDetail } from "../../components/data/RowDetail.tsx";
 import { SummaryStrip } from "../../components/data/SummaryStrip.tsx";
 import { Distribution } from "../../components/viz/Distribution.tsx";
+import { conceptIcon } from "../../lib/icons.ts";
 import { ApiError } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
@@ -173,7 +174,7 @@ export function DockerPage() {
               label={t("strip.label", { name: t(`dk.${tab}`) })}
               style={enter(1)}
               className="enter-rise"
-              figures={[{ label: t(`dk.${tab}`), value: rows.length }, ...(summary?.figures ?? []).map(([label, value]) => ({ label, value }))]}
+              figures={[{ label: t(`dk.${tab}`), icon: collection.icon ?? conceptIcon("docker"), value: rows.length }, ...(summary?.figures ?? []).map(([label, value]) => ({ label, value }))]}
             >
               {summary ? <Distribution label={t("strip.label", { name: t(`dk.${tab}`) })} parts={summary.parts} /> : null}
             </SummaryStrip>

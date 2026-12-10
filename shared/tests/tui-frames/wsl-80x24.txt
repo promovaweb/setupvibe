@@ -1,4 +1,4 @@
- ╭─ Distros · 2/2 ──────────╮ ╭─ Detalhes · Debian-A ─────────────────────────╮
+ ╭─   Distros · 2/2 ───────╮ ╭─   Detalhes · Debian-A ──────────────────────╮
  │ ▌ Debian-A               │ │ [Tab] Ver ações                               │
  │   ● ativa · WSL 2        │ │ [u] Atualizar                                 │
  │   Debian-B               │ │ Instância       Debian-A                      │

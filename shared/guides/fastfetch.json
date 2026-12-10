@@ -1,0 +1,86 @@
+{
+  "id": "fastfetch",
+  "pt-BR": {
+    "purpose": "O fastfetch imprime um resumo da máquina no terminal: sistema, kernel, CPU, memória, discos e shell. É um sucessor mais rápido do neofetch.",
+    "whatItDoes": "Ele coleta as informações direto do sistema e monta um cartão com o logo da distribuição. Você escolhe quais módulos aparecem, na ordem que quiser, e pode gravar a escolha num arquivo de configuração.",
+    "howToUse": [
+      "Mostre o resumo padrão com `fastfetch`.",
+      "Esconda o logo com `fastfetch --logo none`.",
+      "Mostre só alguns módulos com `fastfetch -s cpu:memory:disk`.",
+      "Gere um arquivo de configuração com `fastfetch --gen-config`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "fastfetch --version",
+        "explain": "A saída traz a versão do fastfetch instalada pelo mise."
+      },
+      {
+        "title": "Veja o resumo",
+        "command": "fastfetch",
+        "explain": "O cartão mostra sistema, kernel, CPU, memória e shell com o logo da distribuição."
+      },
+      {
+        "title": "Sem logo",
+        "command": "fastfetch --logo none",
+        "explain": "A mesma informação aparece sem o desenho ao lado."
+      },
+      {
+        "title": "Crie sua configuração",
+        "command": "fastfetch --gen-config",
+        "explain": "O comando grava um config.jsonc com todos os módulos para você editar."
+      }
+    ],
+    "tips": [
+      "O arquivo gerado fica em `~/.config/fastfetch/config.jsonc`.",
+      "Coloque `fastfetch` no fim do `.zshrc` para ver o resumo a cada terminal novo.",
+      "O `-s` aceita nomes de módulo separados por dois-pontos e respeita a ordem escrita."
+    ]
+  },
+  "en": {
+    "purpose": "fastfetch prints a summary of the machine in the terminal: system, kernel, CPU, memory, disks and shell. It is a faster successor of neofetch.",
+    "whatItDoes": "It collects the information straight from the system and builds a card with the distribution logo. You choose which modules appear, in the order you want, and can save the choice in a configuration file.",
+    "howToUse": [
+      "Show the default summary with `fastfetch`.",
+      "Hide the logo with `fastfetch --logo none`.",
+      "Show only some modules with `fastfetch -s cpu:memory:disk`.",
+      "Generate a configuration file with `fastfetch --gen-config`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "fastfetch --version",
+        "explain": "The output shows the fastfetch version installed by mise."
+      },
+      {
+        "title": "See the summary",
+        "command": "fastfetch",
+        "explain": "The card shows system, kernel, CPU, memory and shell with the distribution logo."
+      },
+      {
+        "title": "Without the logo",
+        "command": "fastfetch --logo none",
+        "explain": "The same information appears without the drawing beside it."
+      },
+      {
+        "title": "Create your configuration",
+        "command": "fastfetch --gen-config",
+        "explain": "The command writes a config.jsonc with every module for you to edit."
+      }
+    ],
+    "tips": [
+      "The generated file lives at `~/.config/fastfetch/config.jsonc`.",
+      "Put `fastfetch` at the end of `.zshrc` to see the summary in every new terminal.",
+      "`-s` takes module names separated by colons and respects the written order."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/fastfetch-cli/fastfetch"
+    }
+  ]
+}

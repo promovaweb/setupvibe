@@ -10,8 +10,8 @@ const posts = (w: World) => callsTo(w, "POST", "/api/v1/operations").map((call) 
 /** Opens the install dialog of jq and waits for the plan. */
 async function openInstall(w: World) {
   w.ops.steps = [{ id: "jq", description: "Install jq 1.7.1" }];
-  const ui = mount("/inventory?item=jq", w);
-  fireEvent.click(within(await ui.findByRole("dialog", { name: "Jq" })).getByRole("button", { name: "Instalar" }));
+  const ui = mount("/inventory/jq", w);
+  fireEvent.click(await ui.findByRole("button", { name: "Instalar" }));
   const dialog = within(await ui.findByRole("dialog", { name: "Instalar jq" }));
   await dialog.findByText("Install jq 1.7.1");
   return { ui, dialog };

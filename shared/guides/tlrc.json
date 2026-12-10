@@ -1,0 +1,89 @@
+{
+  "id": "tlrc",
+  "pt-BR": {
+    "purpose": "O tlrc é o cliente oficial em Rust das páginas tldr. Ele mostra exemplos curtos e práticos dos comandos mais usados, direto no terminal.",
+    "whatItDoes": "As páginas tldr substituem o manual comprido por alguns exemplos do comando. O tlrc baixa o conjunto de páginas, guarda em cache e continua funcionando offline. Você pede o nome do comando e recebe os exemplos mais comuns.",
+    "howToUse": [
+      "Veja os exemplos de um comando com `tldr tar`.",
+      "Atualize o cache de páginas com `tldr --update`.",
+      "Busque páginas por assunto com `tldr --search arquivo`.",
+      "Force a página de outro sistema com `tldr -p windows diskpart`.",
+      "Liste os comandos disponíveis com `tldr --list`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "tldr --version",
+        "explain": "Mostra a versão do tlrc instalada."
+      },
+      {
+        "title": "Veja um comando",
+        "command": "tldr tar",
+        "explain": "Mostra os exemplos de empacotar, listar e extrair arquivos."
+      },
+      {
+        "title": "Atualize o cache",
+        "command": "tldr --update",
+        "explain": "Baixa as páginas novas e mostra o que mudou."
+      },
+      {
+        "title": "Veja a configuração",
+        "command": "tldr --config-path",
+        "explain": "Imprime o caminho do arquivo de configuração e cria a pasta se ela faltar."
+      }
+    ],
+    "tips": [
+      "O cache se atualiza sozinho quando fica velho; `--update` força na hora.",
+      "`tldr git checkout` equivale a `tldr git-checkout`, os argumentos viram o nome da página.",
+      "Use `--raw` para ver o Markdown da página, sem cor nem formatação."
+    ]
+  },
+  "en": {
+    "purpose": "tlrc is the official Rust client of the tldr pages. It shows short, practical examples of the most used commands, right in the terminal.",
+    "whatItDoes": "tldr pages replace the long manual with a few examples of the command. tlrc downloads the page set, caches it and keeps working offline. You ask for the command name and get the most common examples.",
+    "howToUse": [
+      "See the examples of a command with `tldr tar`.",
+      "Update the page cache with `tldr --update`.",
+      "Search pages by subject with `tldr --search archive`.",
+      "Force the page of another system with `tldr -p windows diskpart`.",
+      "List the available commands with `tldr --list`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "tldr --version",
+        "explain": "Shows the tlrc version installed."
+      },
+      {
+        "title": "See a command",
+        "command": "tldr tar",
+        "explain": "Shows the examples of packing, listing and extracting archives."
+      },
+      {
+        "title": "Update the cache",
+        "command": "tldr --update",
+        "explain": "Downloads the new pages and shows what changed."
+      },
+      {
+        "title": "See the configuration",
+        "command": "tldr --config-path",
+        "explain": "Prints the configuration file path and creates the folder when it is missing."
+      }
+    ],
+    "tips": [
+      "The cache updates by itself when it gets old; `--update` forces it right away.",
+      "`tldr git checkout` is the same as `tldr git-checkout`: the arguments become the page name.",
+      "Use `--raw` to see the page Markdown, without colour or formatting."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/tldr-pages/tlrc"
+    },
+    {
+      "label": { "pt-BR": "Manual", "en": "Manual" },
+      "url": "https://tldr.sh/tlrc"
+    }
+  ]
+}

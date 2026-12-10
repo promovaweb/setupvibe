@@ -1,0 +1,85 @@
+{
+  "id": "rails",
+  "pt-BR": {
+    "purpose": "O Ruby on Rails é o framework web do Ruby, com o comando `rails` para criar e rodar aplicações. Ele é instalado como gem sobre o Bundler.",
+    "whatItDoes": "O Rails organiza uma aplicação web em modelos, controladores e visões, com banco de dados e rotas. O `rails new` gera o projeto, o `rails server` sobe o servidor local e o `rails generate` cria as peças. Ele roda sobre o Ruby, que o SetupVibe instala pelo mise.",
+    "howToUse": [
+      "Crie uma aplicação com `rails new blog`.",
+      "Suba o servidor com `rails server`.",
+      "Gere um modelo com `rails generate model Post title:string`.",
+      "Rode as migrações com `rails db:migrate`.",
+      "Abra o console com `rails console`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "rails --version",
+        "explain": "Mostra a versão do Rails instalada como gem."
+      },
+      {
+        "title": "Crie uma aplicação",
+        "command": "rails new blog",
+        "explain": "Cria a aplicação na pasta `blog` com as gems e o banco preparados."
+      },
+      {
+        "title": "Suba o servidor",
+        "command": "cd blog && rails server",
+        "explain": "Abre a aplicação em `http://127.0.0.1:3000`."
+      }
+    ],
+    "tips": [
+      "O `bin/rails` usa a versão do projeto; o `rails` global serve para criar aplicações.",
+      "O `rails new` baixa as gems e prepara o banco.",
+      "O `bundle exec` garante a versão certa das gems."
+    ]
+  },
+  "en": {
+    "purpose": "Ruby on Rails is the web framework of Ruby, with the `rails` command to create and run applications. It is installed as a gem on top of Bundler.",
+    "whatItDoes": "Rails organizes a web application into models, controllers and views, with a database and routes. `rails new` generates the project, `rails server` starts the local server and `rails generate` creates the pieces. It runs on Ruby, which SetupVibe installs through mise.",
+    "howToUse": [
+      "Create an application with `rails new blog`.",
+      "Start the server with `rails server`.",
+      "Generate a model with `rails generate model Post title:string`.",
+      "Run the migrations with `rails db:migrate`.",
+      "Open the console with `rails console`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "rails --version",
+        "explain": "Shows the Rails version installed as a gem."
+      },
+      {
+        "title": "Create an application",
+        "command": "rails new blog",
+        "explain": "Creates the application in the `blog` folder with the gems and the database prepared."
+      },
+      {
+        "title": "Start the server",
+        "command": "cd blog && rails server",
+        "explain": "Opens the application at `http://127.0.0.1:3000`."
+      }
+    ],
+    "tips": [
+      "`bin/rails` uses the project version; the global `rails` creates applications.",
+      "`rails new` downloads the gems and prepares the database.",
+      "`bundle exec` guarantees the right gem versions."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://rubyonrails.org/"
+    },
+    {
+      "label": {
+        "pt-BR": "Guias",
+        "en": "Guides"
+      },
+      "url": "https://guides.rubyonrails.org/"
+    }
+  ]
+}

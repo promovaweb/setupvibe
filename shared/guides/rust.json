@@ -1,0 +1,89 @@
+{
+  "id": "rust",
+  "pt-BR": {
+    "purpose": "O Rust é a linguagem de programação com foco em desempenho e segurança de memória. O toolchain traz o compilador `rustc`, o gerenciador de projetos `cargo` e o `rustup`.",
+    "whatItDoes": "O `rustc` compila arquivos `.rs` e o `cargo` cuida do projeto inteiro: cria, compila, testa e publica. O `rustup` mantém o toolchain e permite trocar de versão sem reinstalar nada. O SetupVibe instala tudo pelo rustup gerenciado pelo mise, com a versão fixada.",
+    "howToUse": [
+      "Crie um projeto novo com `cargo new meu-app`.",
+      "Compile e rode com `cargo run`.",
+      "Rode os testes com `cargo test`.",
+      "Compile em modo otimizado com `cargo build --release`.",
+      "Adicione uma biblioteca com `cargo add serde`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "rustc --version",
+        "explain": "Mostra a versão do compilador, junto com o commit e a data do build."
+      },
+      {
+        "title": "Crie um projeto",
+        "command": "cargo new ola",
+        "explain": "Cria a pasta ola com o `Cargo.toml` e o `src/main.rs` prontos."
+      },
+      {
+        "title": "Rode o projeto",
+        "command": "cd ola && cargo run",
+        "explain": "O cargo compila o projeto e imprime Hello, world! no terminal."
+      },
+      {
+        "title": "Veja o toolchain",
+        "command": "rustup show",
+        "explain": "Lista o toolchain ativo, o alvo padrão e o que está instalado."
+      }
+    ],
+    "tips": [
+      "`cargo check` verifica o código sem gerar o binário e é bem mais rápido que `cargo build`.",
+      "`cargo fmt` formata o código e `cargo clippy` aponta melhorias, os dois já vêm com o toolchain.",
+      "`rustup update` atualiza o toolchain instalado para a versão estável mais nova."
+    ]
+  },
+  "en": {
+    "purpose": "Rust is the programming language focused on performance and memory safety. The toolchain brings the `rustc` compiler, the `cargo` project manager and `rustup`.",
+    "whatItDoes": "`rustc` compiles `.rs` files and `cargo` handles the whole project: create, build, test and publish. `rustup` keeps the toolchain and switches versions without reinstalling anything. SetupVibe installs it all through rustup managed by mise, with the version pinned.",
+    "howToUse": [
+      "Create a new project with `cargo new my-app`.",
+      "Build and run with `cargo run`.",
+      "Run the tests with `cargo test`.",
+      "Build in optimized mode with `cargo build --release`.",
+      "Add a library with `cargo add serde`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "rustc --version",
+        "explain": "Shows the compiler version, along with the commit and build date."
+      },
+      {
+        "title": "Create a project",
+        "command": "cargo new hello",
+        "explain": "Creates the hello folder with `Cargo.toml` and `src/main.rs` ready."
+      },
+      {
+        "title": "Run the project",
+        "command": "cd hello && cargo run",
+        "explain": "cargo builds the project and prints Hello, world! in the terminal."
+      },
+      {
+        "title": "See the toolchain",
+        "command": "rustup show",
+        "explain": "Lists the active toolchain, the default target and what is installed."
+      }
+    ],
+    "tips": [
+      "`cargo check` checks the code without producing the binary and is much faster than `cargo build`.",
+      "`cargo fmt` formats the code and `cargo clippy` points out improvements; both ship with the toolchain.",
+      "`rustup update` updates the installed toolchain to the newest stable version."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://www.rust-lang.org/"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://doc.rust-lang.org/book/"
+    }
+  ]
+}

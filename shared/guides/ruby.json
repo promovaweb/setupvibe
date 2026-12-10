@@ -1,0 +1,89 @@
+{
+  "id": "ruby",
+  "pt-BR": {
+    "purpose": "O Ruby é a linguagem de programação do Rails e de muitas ferramentas de linha de comando. O SetupVibe compila a versão pelo mise, com as dependências de compilação do sistema.",
+    "whatItDoes": "Com o Ruby instalado você roda arquivos `.rb`, testa código na hora pelo `irb` e instala bibliotecas com o `gem`. O `bundle` organiza as dependências de cada projeto pelo `Gemfile`. O mise mantém a versão fixada e a troca quando um projeto pede outra.",
+    "howToUse": [
+      "Rode um script com `ruby app.rb`.",
+      "Abra o console interativo com `irb`.",
+      "Instale uma biblioteca com `gem install rails`.",
+      "Instale as dependências do projeto com `bundle install`.",
+      "Veja onde as bibliotecas ficam com `gem env`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "ruby --version",
+        "explain": "A saída mostra a versão do Ruby, igual à que o SetupVibe fixou."
+      },
+      {
+        "title": "Rode um código",
+        "command": "ruby -e 'puts \"olá\"'",
+        "explain": "O Ruby executa o código passado em `-e` e imprime a saudação no terminal."
+      },
+      {
+        "title": "Abra o console",
+        "command": "irb",
+        "explain": "Abre o console interativo do Ruby; digite `1 + 1` e veja o resultado, e `exit` para sair."
+      },
+      {
+        "title": "Veja os caminhos",
+        "command": "gem env",
+        "explain": "Mostra as pastas onde o Ruby instala as bibliotecas e os caminhos que ele usa."
+      }
+    ],
+    "tips": [
+      "O `irb` aceita expressões como `[1, 2, 3].sum` e já mostra o resultado.",
+      "O `bundle` acompanha o Ruby, e `bundle init` cria um `Gemfile` num projeto novo.",
+      "O mise troca a versão do Ruby por projeto quando existe um `.ruby-version` ou um `.mise.toml`."
+    ]
+  },
+  "en": {
+    "purpose": "Ruby is the programming language of Rails and of many command-line tools. SetupVibe builds the version with mise, using the build dependencies of the system.",
+    "whatItDoes": "With Ruby installed you run `.rb` files, test code on the spot through `irb` and install libraries with `gem`. `bundle` organizes the dependencies of each project through the `Gemfile`. mise keeps the version pinned and switches it when a project asks for another one.",
+    "howToUse": [
+      "Run a script with `ruby app.rb`.",
+      "Open the interactive console with `irb`.",
+      "Install a library with `gem install rails`.",
+      "Install the project dependencies with `bundle install`.",
+      "See where the libraries live with `gem env`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "ruby --version",
+        "explain": "The output shows the Ruby version, the same one SetupVibe pinned."
+      },
+      {
+        "title": "Run some code",
+        "command": "ruby -e 'puts \"hello\"'",
+        "explain": "Ruby runs the code passed in `-e` and prints the greeting in the terminal."
+      },
+      {
+        "title": "Open the console",
+        "command": "irb",
+        "explain": "Opens the Ruby interactive console; type `1 + 1` to see the result and `exit` to leave."
+      },
+      {
+        "title": "See the paths",
+        "command": "gem env",
+        "explain": "Shows the folders where Ruby installs libraries and the paths it uses."
+      }
+    ],
+    "tips": [
+      "`irb` accepts expressions such as `[1, 2, 3].sum` and shows the result right away.",
+      "`bundle` ships with Ruby, and `bundle init` creates a `Gemfile` in a new project.",
+      "mise switches the Ruby version per project when a `.ruby-version` or a `.mise.toml` exists."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://www.ruby-lang.org/"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://www.ruby-lang.org/en/documentation/"
+    }
+  ]
+}

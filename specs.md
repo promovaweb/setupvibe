@@ -72,9 +72,10 @@
 | 65 | 0068-semver-self-updater | Complete | — |
 | 66 | 0069-mise-npm-trust-options | Complete | — |
 | 67 | 0070-omarchy-os-release-detection | Complete | — |
-| 68 | 0065-lmde-debian-detection | Draft | — |
-| 69 | 0066-optional-dotnet-sdk | Draft | — |
-| 70 | 0071-semantic-screen-icons | Implementing | — |
+| 68 | 0071-semantic-screen-icons | Complete | — |
+| 69 | 0072-item-detail-page | Complete | — |
+| 70 | 0065-lmde-debian-detection | Draft | — |
+| 71 | 0066-optional-dotnet-sdk | Draft | — |
 
 ## Marcos
 

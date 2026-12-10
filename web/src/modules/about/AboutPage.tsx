@@ -17,12 +17,13 @@ import { Button } from "../../components/ui/button.tsx";
 import { Panel, PanelHeader } from "../../components/ui/misc.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import about from "../../i18n/about.gen.json";
+import { conceptIcon } from "../../lib/icons.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 
 const STANDARDS = [
-  ["about.std.interface", ["about.std.opencli", "about.std.mcp", "about.std.exit"]],
-  ["about.std.data", ["about.std.settings", "about.std.credentials", "about.std.key"]],
+  ["about.std.interface", "api", ["about.std.opencli", "about.std.mcp", "about.std.exit"]],
+  ["about.std.data", "volumes", ["about.std.settings", "about.std.credentials", "about.std.key"]],
 ] as const;
 
 const External = ({ href }: { href: string }) => (
@@ -114,16 +115,22 @@ export function AboutPage() {
         <Panel aria-labelledby="sv-about-standards" style={enter(4)} className="enter-rise xl:col-span-5">
           <PanelHeader id="sv-about-standards" title={t("about.standards")} icon={BookOpenCheck} />
           <div className="grid gap-4 p-4 sm:grid-cols-2">
-            {STANDARDS.map(([title, lines]) => (
-              <div key={title} className="flex flex-col gap-1">
-                <p className="text-sm text-ink-2">{t(title)}</p>
-                <ul className="flex flex-col gap-1">
-                  {lines.map((line) => (
-                    <li key={line}>{t(line)}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            {STANDARDS.map(([title, concept, lines]) => {
+              const Icon = conceptIcon(concept);
+              return (
+                <div key={title} className="flex flex-col gap-1">
+                  <p className="flex items-center gap-1.5 text-sm font-medium text-ink-2">
+                    <Icon size={14} aria-hidden="true" className="shrink-0 text-muted" />
+                    {t(title)}
+                  </p>
+                  <ul className="flex flex-col gap-1">
+                    {lines.map((line) => (
+                      <li key={line}>{t(line)}</li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
         </Panel>
       </div>

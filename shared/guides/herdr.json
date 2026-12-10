@@ -1,0 +1,86 @@
+{
+  "id": "herdr",
+  "pt-BR": {
+    "purpose": "O Herdr é um multiplexador de terminal feito para agentes de código. Ele mantém uma sessão persistente com uma aba por agente, e as telas ficam legíveis por outros agentes.",
+    "whatItDoes": "O `herdr` abre ou anexa a sessão do servidor local, onde abas, painéis e espaços guardam os agentes em execução. A API de socket permite criar abas, iniciar agentes e ler a tela de um painel. O SetupVibe o instala pelo mise.",
+    "howToUse": [
+      "Abra ou anexe a sessão com `herdr`.",
+      "Veja o estado do cliente e do servidor com `herdr status`.",
+      "Crie uma aba sem tirar o foco com `herdr tab create --workspace <id> --no-focus`.",
+      "Atualize o binário com `herdr update`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "herdr --version",
+        "explain": "A saída traz a versão do binário instalada pelo mise."
+      },
+      {
+        "title": "Abra a sessão",
+        "command": "herdr",
+        "explain": "A sessão persistente abre; se já houver uma, o comando anexa nela."
+      },
+      {
+        "title": "Veja o estado",
+        "command": "herdr status",
+        "explain": "A saída mostra o cliente local e o servidor em execução."
+      },
+      {
+        "title": "Confira a API",
+        "command": "herdr api",
+        "explain": "A ajuda lista os comandos de inspeção do socket, como abas, painéis e espaços."
+      }
+    ],
+    "tips": [
+      "`--session <nome>` abre uma sessão separada, útil para projetos distintos.",
+      "Uma aba nova por agente evita que um processo atrapalhe a tela do outro.",
+      "`herdr server reload-config` aplica o config.toml sem reiniciar a sessão."
+    ]
+  },
+  "en": {
+    "purpose": "Herdr is a terminal multiplexer built for coding agents. It keeps a persistent session with one tab per agent, and the screens are readable by other agents.",
+    "whatItDoes": "`herdr` opens or attaches to the local server session, where tabs, panes and spaces hold the running agents. The socket API lets you create tabs, start agents and read a pane screen. SetupVibe installs it through mise.",
+    "howToUse": [
+      "Open or attach to the session with `herdr`.",
+      "See the client and server state with `herdr status`.",
+      "Create a tab without stealing focus with `herdr tab create --workspace <id> --no-focus`.",
+      "Update the binary with `herdr update`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "herdr --version",
+        "explain": "The output shows the binary version installed by mise."
+      },
+      {
+        "title": "Open the session",
+        "command": "herdr",
+        "explain": "The persistent session opens; if one already exists, the command attaches to it."
+      },
+      {
+        "title": "See the state",
+        "command": "herdr status",
+        "explain": "The output shows the local client and the running server."
+      },
+      {
+        "title": "Check the API",
+        "command": "herdr api",
+        "explain": "The help lists the socket inspection commands, such as tabs, panes and spaces."
+      }
+    ],
+    "tips": [
+      "`--session <name>` opens a separate session, useful for different projects.",
+      "A new tab per agent keeps one process from disturbing another's screen.",
+      "`herdr server reload-config` applies config.toml without restarting the session."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://herdr.dev/"
+    }
+  ]
+}

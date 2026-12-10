@@ -130,7 +130,7 @@ test("AC-004: clicking Detalhes opens /inventory/kit-<id> with Back button, head
   expect(jqRow.textContent).toContain("1.6");
   expect(jqRow.textContent).toContain("mise");
   const jqLink = within(jqRow).getByRole("link", { name: /jq/i });
-  expect(jqLink.getAttribute("href")).toBe("/inventory/jq");
+  expect(jqLink.getAttribute("href")).toBe("/inventory/jq?from=%2Finventory%2Fkit-base");
 });
 
 test("AC-004b: Laravel kit page shows real display names and non-empty descriptions for every tool", async () => {
@@ -175,13 +175,13 @@ test("AC-005: kit page supports status filter, excluding items via Switch, insta
   await dialog.findByText("Install composer");
   expect(operations(w)[0]).toEqual({ command: ["bundle", "install"], args: ["laravel"], options: { exclude: "pnpm" }, dry_run: true });
 
-  // /inventory/kit-go opens the Go kit, while /inventory/go still opens the Go item drawer (no collision).
+  // /inventory/kit-go opens the Go kit, while /inventory/go opens the dedicated Go tool page (no collision, spec 0072).
   reset();
   const uiKit = mount("/inventory/kit-go", world({ inventory: inventory(), bundles: bundles() }));
   await uiKit.findByRole("heading", { level: 1, name: "Go" });
   reset();
   mount("/inventory/go", world({ inventory: inventory(), bundles: bundles() }));
-  await waitFor(() => expect(location.pathname + location.search).toBe("/inventory?status=all&item=go"));
+  await waitFor(() => expect(location.pathname).toBe("/inventory/go"));
 });
 
 // SPECSFY: SPEC-0058 AC-006 US-002 FR-003 FR-004 NFR-001

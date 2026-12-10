@@ -1,8 +1,8 @@
 
-  This machine    Services   [Funnel]   Panel    Settings    Machines    Diagnosis
+   This machine    Services  [  Funnel ]   Panel    Settings    Machines    Diagnosis
  ● connected  ·  6 services · 1 on the internet · Funnel enabled
 
- ╭─   HTTPS addresses · 2 ──────────────────────────────────────────────────────────────────────────────────────────╮  ╭─   Funnel ─────────────────────────────────────────────────────────────────╮
+ ╭─   HTTPS addresses · 2 ──────────────────────────────────────────────────────────────────────────────────────────╮  ╭─   Funnel ─────────────────────────────────────────────────────────────────╮
  │ ▌ ○ :443  / /app                                                                           ○ tailnet only         │  │ ● Funnel enabled in the tailnet                                             │
  │   ● :8443  /                                                                               ● open to the internet │  │ Accepted ports 443, 8443, 10000                                             │
  │                                                                                                                   │  │                                                                             │

@@ -1,0 +1,79 @@
+{
+  "id": "rustscan",
+  "pt-BR": {
+    "purpose": "O RustScan encontra as portas abertas de um host em poucos segundos. Ele varre o intervalo, mostra o que está aberto e pode entregar as portas ao nmap.",
+    "whatItDoes": "Você aponta o RustScan para um endereço e ele testa as portas com muitos sockets em paralelo. Depois ele passa as portas abertas ao `nmap`, quando ele está instalado, para identificar o serviço de cada uma. O tempo, o lote e a lista de portas podem ser ajustados na linha de comando.",
+    "howToUse": [
+      "Varra um host com `rustscan -a 192.168.0.10`.",
+      "Varra só duas portas com `rustscan -a 192.168.0.10 -p 22,80`.",
+      "Varra um intervalo com `rustscan -a 192.168.0.10 -r 1-1000`.",
+      "Passe opções ao nmap depois do `--` com `rustscan -a 192.168.0.10 -- -sV`.",
+      "Mostre só as portas abertas com `rustscan -a 192.168.0.10 -g`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "rustscan --version",
+        "explain": "Mostra a versão do RustScan instalada."
+      },
+      {
+        "title": "Varra a própria máquina",
+        "command": "rustscan -a 127.0.0.1",
+        "explain": "Testa as portas padrão do endereço local e lista as que estão abertas."
+      },
+      {
+        "title": "Varra duas portas",
+        "command": "rustscan -a 127.0.0.1 -p 80,443",
+        "explain": "Testa apenas essas duas portas e responde em segundos."
+      }
+    ],
+    "tips": [
+      "Faça varreduras só em máquinas que você administra ou tem autorização para testar.",
+      "O `-g` imprime só as portas abertas, o que facilita usar a saída num script.",
+      "A identificação do serviço de cada porta é feita pelo `nmap`, que precisa estar instalado para essa parte."
+    ]
+  },
+  "en": {
+    "purpose": "RustScan finds the open ports of a host in a few seconds. It scans the range, shows what is open and can hand the ports to nmap.",
+    "whatItDoes": "You point RustScan at an address and it tests the ports with many sockets in parallel. Then it hands the open ports to `nmap`, when it is installed, to identify the service of each one. The timing, the batch and the port list can be adjusted on the command line.",
+    "howToUse": [
+      "Scan a host with `rustscan -a 192.168.0.10`.",
+      "Scan only two ports with `rustscan -a 192.168.0.10 -p 22,80`.",
+      "Scan a range with `rustscan -a 192.168.0.10 -r 1-1000`.",
+      "Pass options to nmap after `--` with `rustscan -a 192.168.0.10 -- -sV`.",
+      "Show only the open ports with `rustscan -a 192.168.0.10 -g`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "rustscan --version",
+        "explain": "Shows the RustScan version installed."
+      },
+      {
+        "title": "Scan the local machine",
+        "command": "rustscan -a 127.0.0.1",
+        "explain": "Tests the default ports of the local address and lists the ones that are open."
+      },
+      {
+        "title": "Scan two ports",
+        "command": "rustscan -a 127.0.0.1 -p 80,443",
+        "explain": "Tests only these two ports and answers in seconds."
+      }
+    ],
+    "tips": [
+      "Scan only machines you administer or are allowed to test.",
+      "`-g` prints only the open ports, which makes the output easy to use in a script.",
+      "The service of each port is identified by `nmap`, which has to be installed for that part."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/bee-san/RustScan"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://github.com/bee-san/RustScan/wiki"
+    }
+  ]
+}

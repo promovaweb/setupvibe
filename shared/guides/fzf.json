@@ -1,0 +1,95 @@
+{
+  "id": "fzf",
+  "pt-BR": {
+    "purpose": "O fzf é um filtro difuso para qualquer lista no terminal. Ele transforma arquivos, histórico, branches e processos numa busca interativa.",
+    "whatItDoes": "Você joga uma lista no `fzf` e digita parte do texto: ele filtra enquanto você escreve e devolve a escolha na saída. O plugin do Oh My Zsh, ligado pelo SetupVibe, ativa os atalhos dele, como Ctrl+R para o histórico, e o comando aceita prévia ao lado da lista.",
+    "howToUse": [
+      "Busque no histórico com Ctrl+R, ligado pelo plugin do Oh My Zsh.",
+      "Escolha um arquivo do projeto com `fd | fzf`.",
+      "Escolha uma branch com `git branch | fzf`.",
+      "Veja a prévia do arquivo com `fd | fzf --preview 'bat --color=always {}'`.",
+      "Selecione várias linhas com `fzf --multi`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "fzf --version",
+        "explain": "A saída traz a versão do fzf instalada pelo mise."
+      },
+      {
+        "title": "Filtre o histórico",
+        "command": "history | fzf",
+        "explain": "A tela abre com o histórico e filtra enquanto você digita; Enter devolve a linha escolhida."
+      },
+      {
+        "title": "Escolha um arquivo",
+        "command": "fd | fzf",
+        "explain": "A lista de arquivos aparece e a escolha vai para a saída do comando."
+      },
+      {
+        "title": "Com prévia",
+        "command": "fd | fzf --preview 'bat --color=always {}'",
+        "explain": "A tela mostra o conteúdo do arquivo em destaque ao lado da lista."
+      }
+    ],
+    "tips": [
+      "A escolha sai em stdout, então `arquivo=$(fd | fzf)` funciona em script.",
+      "`--multi` com Tab seleciona várias linhas de uma vez.",
+      "`FZF_DEFAULT_COMMAND` troca a fonte padrão da lista, por exemplo para usar o fd."
+    ]
+  },
+  "en": {
+    "purpose": "fzf is a fuzzy filter for any list in the terminal. It turns files, history, branches and processes into an interactive search.",
+    "whatItDoes": "You feed a list into `fzf` and type part of the text: it filters as you write and returns the choice on stdout. The Oh My Zsh plugin, enabled by SetupVibe, binds its shortcuts, such as Ctrl+R for the history, and the command accepts a preview beside the list.",
+    "howToUse": [
+      "Search the history with Ctrl+R, bound by the Oh My Zsh plugin.",
+      "Pick a project file with `fd | fzf`.",
+      "Pick a branch with `git branch | fzf`.",
+      "See the file preview with `fd | fzf --preview 'bat --color=always {}'`.",
+      "Select several lines with `fzf --multi`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "fzf --version",
+        "explain": "The output shows the fzf version installed by mise."
+      },
+      {
+        "title": "Filter the history",
+        "command": "history | fzf",
+        "explain": "The screen opens with the history and filters as you type; Enter returns the chosen line."
+      },
+      {
+        "title": "Pick a file",
+        "command": "fd | fzf",
+        "explain": "The file list appears and the choice goes to the command output."
+      },
+      {
+        "title": "With a preview",
+        "command": "fd | fzf --preview 'bat --color=always {}'",
+        "explain": "The screen shows the file content highlighted beside the list."
+      }
+    ],
+    "tips": [
+      "The choice comes out on stdout, so `file=$(fd | fzf)` works in a script.",
+      "`--multi` with Tab selects several lines at once.",
+      "`FZF_DEFAULT_COMMAND` changes the default list source, for example to use fd."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://junegunn.github.io/fzf/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/junegunn/fzf"
+    }
+  ]
+}

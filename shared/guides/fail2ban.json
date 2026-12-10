@@ -1,0 +1,93 @@
+{
+  "id": "fail2ban",
+  "pt-BR": {
+    "purpose": "O fail2ban acompanha os logs do SSH e bane por um tempo os endereços que erram o login muitas vezes. Ele corta os robôs que tentam adivinhar senha.",
+    "whatItDoes": "O serviço lê os logs do sshd, conta as tentativas que falharam numa janela de tempo e aplica uma regra de firewall contra o endereço reincidente. O ban expira sozinho ao fim do tempo configurado, e as regras ficam em arquivos como `/etc/fail2ban/jail.local`.",
+    "howToUse": [
+      "Confira se o serviço responde com `fail2ban-client ping`.",
+      "Veja as jails ativas com `sudo fail2ban-client status`.",
+      "Veja os endereços banidos do sshd com `sudo fail2ban-client status sshd`.",
+      "Libere um endereço com `sudo fail2ban-client set sshd unbanip 203.0.113.10`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "fail2ban-client ping",
+        "explain": "O cliente devolve `Server replied: pong`, o que confirma o serviço no ar."
+      },
+      {
+        "title": "Liste as jails",
+        "command": "sudo fail2ban-client status",
+        "explain": "A saída mostra as jails ativas e quantos bans cada uma aplicou."
+      },
+      {
+        "title": "Veja o sshd",
+        "command": "sudo fail2ban-client status sshd",
+        "explain": "A saída lista os endereços banidos agora e o total de falhas contadas."
+      },
+      {
+        "title": "Leia o tempo de ban",
+        "command": "sudo fail2ban-client get sshd bantime",
+        "explain": "O comando devolve o tempo de ban da jail do sshd."
+      }
+    ],
+    "tips": [
+      "A jail precisa de `enabled = true` no arquivo de configuração local para entrar em ação.",
+      "O fail2ban depende do log do sshd; se a origem do log estiver errada, a jail não conta nada.",
+      "Depois de mudar a configuração, aplique com `sudo fail2ban-client reload`."
+    ]
+  },
+  "en": {
+    "purpose": "fail2ban watches the SSH logs and bans for a while the addresses that fail to log in many times. It cuts down the bots that try to guess passwords.",
+    "whatItDoes": "The service reads the sshd logs, counts the failed attempts within a time window and applies a firewall rule against the repeat offender. The ban expires on its own at the end of the configured time, and the rules live in files such as `/etc/fail2ban/jail.local`.",
+    "howToUse": [
+      "Check that the service answers with `fail2ban-client ping`.",
+      "See the active jails with `sudo fail2ban-client status`.",
+      "See the addresses banned from sshd with `sudo fail2ban-client status sshd`.",
+      "Release an address with `sudo fail2ban-client set sshd unbanip 203.0.113.10`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "fail2ban-client ping",
+        "explain": "The client replies `Server replied: pong`, which confirms the service is up."
+      },
+      {
+        "title": "List the jails",
+        "command": "sudo fail2ban-client status",
+        "explain": "The output shows the active jails and how many bans each one applied."
+      },
+      {
+        "title": "See sshd",
+        "command": "sudo fail2ban-client status sshd",
+        "explain": "The output lists the addresses banned right now and the total failures counted."
+      },
+      {
+        "title": "Read the ban time",
+        "command": "sudo fail2ban-client get sshd bantime",
+        "explain": "The command returns the ban time of the sshd jail."
+      }
+    ],
+    "tips": [
+      "The jail needs `enabled = true` in the local configuration file to take action.",
+      "fail2ban depends on the sshd log; if the log source is wrong, the jail counts nothing.",
+      "After changing the configuration, apply it with `sudo fail2ban-client reload`."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "SetupVibe",
+        "en": "SetupVibe"
+      },
+      "url": "https://github.com/promovaweb/setupvibe"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório do fail2ban",
+        "en": "fail2ban repository"
+      },
+      "url": "https://github.com/fail2ban/fail2ban"
+    }
+  ]
+}

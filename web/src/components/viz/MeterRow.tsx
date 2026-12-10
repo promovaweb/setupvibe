@@ -4,11 +4,14 @@
  * the `meter`; the number is text, so the bar is never read alone.
  */
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "../../lib/cn.ts";
 import { Meter, toneOf, type MeterTone } from "../ui/misc.tsx";
 
 interface MeterRowProps {
   label: string;
+  /** Optional semantic icon beside the label. */
+  icon?: LucideIcon;
   /** Accessible name of the meter, when it differs from the visible label. */
   meterLabel?: string;
   /** The amount in its own unit, such as "6,1 GB de 16 GB". */
@@ -22,12 +25,15 @@ interface MeterRowProps {
   className?: string;
 }
 
-export function MeterRow({ label, meterLabel, value, percent, tone, bare, className }: MeterRowProps) {
+export function MeterRow({ label, icon: Icon, meterLabel, value, percent, tone, bare, className }: MeterRowProps) {
   const share = Math.max(0, Math.min(100, percent));
   return (
     <div data-meter-row="" className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
-        <span className="font-medium">{label}</span>
+        <span className="inline-flex items-center gap-1.5 font-medium">
+          {Icon ? <Icon size={14} aria-hidden="true" className="shrink-0 text-muted" /> : null}
+          {label}
+        </span>
         <span className="num text-ink-2">
           {value ? <span className="font-medium text-ink">{value}</span> : null}
           {bare ? null : <span className={value ? "ml-2" : undefined}>{Math.round(share)}%</span>}

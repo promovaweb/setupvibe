@@ -1,0 +1,76 @@
+{
+  "id": "kimi",
+  "pt-BR": {
+    "purpose": "O Kimi Code é o agente de código da Moonshot AI para o terminal. Ele conversa com você, lê os arquivos do projeto e executa comandos a partir de um pedido em linguagem natural.",
+    "whatItDoes": "Você abre o Kimi Code na pasta do projeto e descreve o que precisa. O agente lê o código, propõe alterações e roda comandos no terminal com a sua confirmação. O SetupVibe instala o pacote npm do Kimi Code pelo mise sobre o Node.js.",
+    "howToUse": [
+      "Abra o agente na pasta do projeto com `kimi`.",
+      "Veja as opções de linha de comando com `kimi --help`.",
+      "Confira a versão instalada com `kimi --version`.",
+      "Autentique com a conta da Moonshot no primeiro uso, pelo fluxo que o agente abre."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "kimi --version",
+        "explain": "Mostra a versão do agente instalada pelo mise."
+      },
+      {
+        "title": "Abra na pasta do projeto",
+        "command": "kimi",
+        "explain": "Inicia o agente e usa a pasta atual como contexto."
+      },
+      {
+        "title": "Veja os comandos",
+        "command": "kimi --help",
+        "explain": "Lista as opções e os modos de uso do agente."
+      }
+    ],
+    "tips": [
+      "Rode o agente dentro da pasta do projeto para ele enxergar os arquivos certos.",
+      "Revise as alterações antes de aceitar, como em qualquer agente de código.",
+      "Feche a sessão quando terminar para liberar o contexto."
+    ]
+  },
+  "en": {
+    "purpose": "Kimi Code is the Moonshot AI coding agent for the terminal. It talks to you, reads the project files and runs commands from a request in plain language.",
+    "whatItDoes": "You open Kimi Code in the project folder and describe what you need. The agent reads the code, proposes changes and runs commands in the terminal with your confirmation. SetupVibe installs the Kimi Code npm package through mise on top of Node.js.",
+    "howToUse": [
+      "Open the agent in the project folder with `kimi`.",
+      "See the command-line options with `kimi --help`.",
+      "Check the installed version with `kimi --version`.",
+      "Sign in with the Moonshot account on first use, through the flow the agent opens."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "kimi --version",
+        "explain": "Shows the agent version installed by mise."
+      },
+      {
+        "title": "Open it in the project folder",
+        "command": "kimi",
+        "explain": "Starts the agent and uses the current folder as context."
+      },
+      {
+        "title": "See the commands",
+        "command": "kimi --help",
+        "explain": "Lists the options and ways to use the agent."
+      }
+    ],
+    "tips": [
+      "Run the agent inside the project folder so it sees the right files.",
+      "Review the changes before accepting, as with any coding agent.",
+      "Close the session when you are done to free the context."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/MoonshotAI/kimi-code"
+    }
+  ]
+}

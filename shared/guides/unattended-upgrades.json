@@ -1,0 +1,89 @@
+{
+  "id": "unattended-upgrades",
+  "pt-BR": {
+    "purpose": "O unattended-upgrades instala as atualizações de segurança do sistema todo dia, sem perguntar. A máquina continua corrigida mesmo sem ninguém entrar nela.",
+    "whatItDoes": "O serviço roda pelo systemd, baixa os pacotes de segurança e aplica sozinho na janela configurada. Ele usa os repositórios que já estão no APT e registra o que fez no log. O SetupVibe o instala e o deixa ligado nas máquinas expostas.",
+    "howToUse": [
+      "Veja se o serviço está ligado com `systemctl is-enabled unattended-upgrades`.",
+      "Simule uma execução com `sudo unattended-upgrade --dry-run -d`.",
+      "Leia o histórico com `sudo journalctl -u unattended-upgrades`.",
+      "Confira a frequência com `cat /etc/apt/apt.conf.d/20auto-upgrades`.",
+      "Veja as origens permitidas em `sudo less /etc/apt/apt.conf.d/50unattended-upgrades`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira o serviço",
+        "command": "systemctl is-enabled unattended-upgrades",
+        "explain": "A saída `enabled` confirma que o serviço sobe junto com o sistema."
+      },
+      {
+        "title": "Veja a configuração",
+        "command": "cat /etc/apt/apt.conf.d/20auto-upgrades",
+        "explain": "Mostra se a atualização automática está ligada e com qual intervalo."
+      },
+      {
+        "title": "Simule uma execução",
+        "command": "sudo unattended-upgrade --dry-run -d",
+        "explain": "Mostra o que seria atualizado, sem instalar nada."
+      },
+      {
+        "title": "Leia o log",
+        "command": "sudo tail -n 20 /var/log/unattended-upgrades/unattended-upgrades.log",
+        "explain": "Traz as últimas execuções e os pacotes aplicados."
+      }
+    ],
+    "tips": [
+      "O serviço não reinicia a máquina sozinho por padrão; um kernel novo só vale depois do reboot.",
+      "A presença de `/var/run/reboot-required` indica que existe atualização esperando reinício.",
+      "As origens que recebem atualização automática ficam em `50unattended-upgrades`."
+    ]
+  },
+  "en": {
+    "purpose": "unattended-upgrades installs the security updates of the system every day, without asking. The machine stays patched even when nobody logs in.",
+    "whatItDoes": "The service runs through systemd, downloads the security packages and applies them on its own inside the configured window. It uses the repositories already in APT and records what it did in the log. SetupVibe installs it and leaves it on for exposed machines.",
+    "howToUse": [
+      "See whether the service is on with `systemctl is-enabled unattended-upgrades`.",
+      "Simulate a run with `sudo unattended-upgrade --dry-run -d`.",
+      "Read the history with `sudo journalctl -u unattended-upgrades`.",
+      "Check the frequency with `cat /etc/apt/apt.conf.d/20auto-upgrades`.",
+      "See the allowed origins in `sudo less /etc/apt/apt.conf.d/50unattended-upgrades`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the service",
+        "command": "systemctl is-enabled unattended-upgrades",
+        "explain": "The `enabled` output confirms that the service comes up with the system."
+      },
+      {
+        "title": "See the configuration",
+        "command": "cat /etc/apt/apt.conf.d/20auto-upgrades",
+        "explain": "Shows whether the automatic update is on and with which interval."
+      },
+      {
+        "title": "Simulate a run",
+        "command": "sudo unattended-upgrade --dry-run -d",
+        "explain": "Shows what would be updated, without installing anything."
+      },
+      {
+        "title": "Read the log",
+        "command": "sudo tail -n 20 /var/log/unattended-upgrades/unattended-upgrades.log",
+        "explain": "Brings the latest runs and the packages applied."
+      }
+    ],
+    "tips": [
+      "The service does not reboot the machine on its own by default; a new kernel only takes effect after a reboot.",
+      "The presence of `/var/run/reboot-required` means an update is waiting for a reboot.",
+      "The origins that receive automatic updates live in `50unattended-upgrades`."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/promovaweb/setupvibe"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://wiki.debian.org/UnattendedUpgrades"
+    }
+  ]
+}

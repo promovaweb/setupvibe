@@ -33,7 +33,7 @@ export function ViewTabs() {
       controls="sv-content"
       label={t(item.labelKey)}
       value={view?.id ?? item.views[0]!.id}
-      items={item.views.map((entry) => ({ id: entry.id, label: t(entry.labelKey), href: entry.route }))}
+      items={item.views.map((entry) => ({ id: entry.id, label: t(entry.labelKey), href: entry.route, icon: entry.icon }))}
       className={cn("-mt-2", !collapsed && "lg:hidden")}
     />
   );

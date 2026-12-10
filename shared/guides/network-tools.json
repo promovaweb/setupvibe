@@ -1,0 +1,78 @@
+{
+  "id": "network-tools",
+  "pt-BR": {
+    "purpose": "Este item reúne ferramentas de monitoramento e diagnóstico de rede: htop, btop, glances, nmap, mtr, tcpdump, iftop, nload, iotop, sysstat e utilitários de DNS. Elas vêm do gerenciador de pacotes do sistema.",
+    "whatItDoes": "As ferramentas mostram consumo de CPU e memória, tráfego por interface, latência por salto e pacotes em trânsito. Você usa para entender o que a máquina está fazendo e por onde a rede anda. Cada uma é um programa separado, com o próprio comando.",
+    "howToUse": [
+      "Acompanhe CPU e memória com `htop` ou `btop`.",
+      "Meça a rota até um host com `mtr exemplo.com`.",
+      "Veja o tráfego por conexão com `sudo iftop`.",
+      "Capture pacotes com `sudo tcpdump -i any port 443`.",
+      "Consulte DNS com `dig exemplo.com`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "nmap --version",
+        "explain": "Mostra a versão do nmap, que confirma o conjunto instalado."
+      },
+      {
+        "title": "Abra o monitor",
+        "command": "htop",
+        "explain": "Mostra CPU, memória e processos; saia com `q`."
+      },
+      {
+        "title": "Meça a rota",
+        "command": "mtr -rw exemplo.com",
+        "explain": "Mostra os saltos em modo texto e termina sozinho."
+      }
+    ],
+    "tips": [
+      "O `tcpdump` e o `iftop` pedem root para ler as interfaces.",
+      "O `glances` reúne CPU, memória, disco e rede numa tela só.",
+      "O `sar` do sysstat guarda histórico; veja com `sar -u 1 5`."
+    ]
+  },
+  "en": {
+    "purpose": "This item gathers network monitoring and diagnosis tools: htop, btop, glances, nmap, mtr, tcpdump, iftop, nload, iotop, sysstat and DNS utilities. They come from the package manager of the system.",
+    "whatItDoes": "The tools show CPU and memory usage, traffic per interface, latency per hop and packets in transit. You use them to understand what the machine is doing and where the network goes. Each one is a separate program with its own command.",
+    "howToUse": [
+      "Follow CPU and memory with `htop` or `btop`.",
+      "Measure the route to a host with `mtr example.com`.",
+      "See traffic per connection with `sudo iftop`.",
+      "Capture packets with `sudo tcpdump -i any port 443`.",
+      "Query DNS with `dig example.com`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "nmap --version",
+        "explain": "Shows the nmap version, which confirms the installed set."
+      },
+      {
+        "title": "Open the monitor",
+        "command": "htop",
+        "explain": "Shows CPU, memory and processes; quit with `q`."
+      },
+      {
+        "title": "Measure the route",
+        "command": "mtr -rw exemplo.com",
+        "explain": "Shows the hops in text mode and finishes on its own."
+      }
+    ],
+    "tips": [
+      "`tcpdump` and `iftop` need root to read the interfaces.",
+      "`glances` brings CPU, memory, disk and network into one screen.",
+      "The sysstat `sar` keeps history; check it with `sar -u 1 5`."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório do SetupVibe",
+        "en": "SetupVibe repository"
+      },
+      "url": "https://github.com/promovaweb/setupvibe"
+    }
+  ]
+}

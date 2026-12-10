@@ -1,0 +1,76 @@
+{
+  "id": "poppler",
+  "pt-BR": {
+    "purpose": "O Poppler traz as ferramentas de PDF de linha de comando: pdftocairo, pdfunite, pdftoppm e pdffonts. Elas extraem páginas como imagem, juntam arquivos e listam as fontes de um PDF.",
+    "whatItDoes": "Os utilitários leem PDFs e gravam imagens, texto ou arquivos novos. Você converte páginas em PNG, junta vários PDFs num só e confere quais fontes entraram. As automações de documento usam esses comandos para renderizar e conferir PDFs.",
+    "howToUse": [
+      "Converta páginas em PNG com `pdftoppm -png arquivo.pdf pagina`.",
+      "Junte PDFs com `pdfunite a.pdf b.pdf saida.pdf`.",
+      "Liste as fontes com `pdffonts arquivo.pdf`.",
+      "Extraia o texto com `pdftotext arquivo.pdf -`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "pdftocairo -v && pdfunite -v && pdftoppm -v && pdffonts -v",
+        "explain": "Mostra a versão de cada uma das quatro ferramentas."
+      },
+      {
+        "title": "Gere a primeira página",
+        "command": "pdftoppm -png -f 1 -l 1 arquivo.pdf capa",
+        "explain": "Grava a primeira página como `capa-1.png`."
+      },
+      {
+        "title": "Veja as fontes",
+        "command": "pdffonts arquivo.pdf",
+        "explain": "Lista as fontes usadas no documento."
+      }
+    ],
+    "tips": [
+      "O `pdftocairo` gera vetor em SVG; o `pdftoppm` gera imagem raster.",
+      "O `-r 150` ajusta a resolução da imagem gerada.",
+      "O `pdfinfo` mostra páginas, tamanho e metadados."
+    ]
+  },
+  "en": {
+    "purpose": "Poppler brings the command-line PDF tools: pdftocairo, pdfunite, pdftoppm and pdffonts. They extract pages as images, join files and list the fonts of a PDF.",
+    "whatItDoes": "The utilities read PDFs and write images, text or new files. You convert pages to PNG, join several PDFs into one and check which fonts went in. The document automations use these commands to render and check PDFs.",
+    "howToUse": [
+      "Convert pages to PNG with `pdftoppm -png file.pdf page`.",
+      "Join PDFs with `pdfunite a.pdf b.pdf output.pdf`.",
+      "List the fonts with `pdffonts file.pdf`.",
+      "Extract the text with `pdftotext file.pdf -`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "pdftocairo -v && pdfunite -v && pdftoppm -v && pdffonts -v",
+        "explain": "Shows the version of each of the four tools."
+      },
+      {
+        "title": "Render the first page",
+        "command": "pdftoppm -png -f 1 -l 1 file.pdf cover",
+        "explain": "Writes the first page as `cover-1.png`."
+      },
+      {
+        "title": "See the fonts",
+        "command": "pdffonts file.pdf",
+        "explain": "Lists the fonts used in the document."
+      }
+    ],
+    "tips": [
+      "`pdftocairo` produces SVG vector; `pdftoppm` produces a raster image.",
+      "`-r 150` adjusts the resolution of the generated image.",
+      "`pdfinfo` shows pages, size and metadata."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://poppler.freedesktop.org/"
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 {
-  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type. Spec 0058 added GET /bundles/:id for the Kits detail drawer. Spec 0059 added GET /stats/forecast, GET /stats/items and telemetry history reads for the Machine module.",
+  "note": "Routes and client files of version 2.0.0-dev.65, frozen by spec 0044 (AC-024, AC-025); spec 0048 added GET /migration, the read of the Migration page. Spec 0051 added GET /bundles, the read of the Bundles tab of the Inventory, and its types. Spec 0052 added GET /inventory/:id, the sheet of the item drawer, and its type. Spec 0058 added GET /bundles/:id for the Kits detail drawer. Spec 0059 added GET /stats/forecast, GET /stats/items and telemetry history reads for the Machine module. Spec 0072 added guide and verify to ItemInfo for the dedicated tool detail page.",
   "files": {
     "lib/api.ts": "8d11e06c0fe0904b53d5a35aa15256c1cfb9da6d3b33fc1bdfb37c28f9743549",
     "lib/operations.ts": "dffe1db6d3ab24ce8960c0307010dafedf6450eef30aa4edf0b16b3bc882fcfb",
-    "lib/types.ts": "aa67041375def9af664196c1740d6eb5c112e982ba79d128dfcf2f7a04943c5b"
+    "lib/types.ts": "61071e459ce3697d735dc75f500d91a004c2f12b66f493916f10fb978af20c65"
   },
   "routes": [
     "DELETE /settings/api-key",

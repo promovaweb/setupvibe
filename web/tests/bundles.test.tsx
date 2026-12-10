@@ -35,8 +35,8 @@ test("AC-014: Bundles is the first tab of /inventory and the old tabs keep their
   await waitFor(() => expect(location.pathname + location.search).toBe("/inventory"));
   await waitFor(() => expect(document.querySelector("[data-bundle-grid]")).not.toBeNull());
   reset();
-  // The old addresses open the list as before.
-  for (const path of ["/inventory?status=installed", "/inventory?category=devops", "/inventory?item=docker", "/inventory?status=all"]) {
+  // The old list addresses open the list as before (while ?item= redirects to /inventory/<id> per spec 0072).
+  for (const path of ["/inventory?status=installed", "/inventory?category=devops", "/inventory?status=all"]) {
     ui = mount(path, world({ inventory: inventory(), bundles: bundles() }));
     await ui.findByRole("grid", { name: "Itens" });
     expect(document.querySelector("[data-bundle-grid]")).toBeNull();

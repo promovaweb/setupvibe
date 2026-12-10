@@ -9,7 +9,8 @@
  * with the pending mark and the key `M`, outside the numbering, so the keys
  * 1 to 9 and 0 never move.
  */
-import { ArrowRightLeft, Box, Braces, Container, Cpu, Info, LayoutDashboard, MonitorCog, Network, Package, ScrollText, Settings, Stethoscope, Users, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { conceptIcon } from "../lib/icons.ts";
 import { keyForIndex } from "../lib/shortcuts.ts";
 import type { ModuleEntry } from "../lib/types.ts";
 
@@ -41,6 +42,7 @@ export interface NavView {
   id: string;
   route: string;
   labelKey: string;
+  icon: LucideIcon;
 }
 
 /**
@@ -48,21 +50,44 @@ export interface NavView {
  * (spec 0046, DEC-001): Tailscale, Machine, Docker and Settings. Sibling
  * views that are short stay as tabs inside the page.
  */
-const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string]>> = {
-  tailscale: [["", "view.tailscale.self"], ["peers", "view.tailscale.peers"], ["check", "view.tailscale.check"]],
-  // Spec 0049: the editions that manage Tailscale add Services, Funnel and Settings, in the order of the TUI.
-  "tailscale-manager": [["", "view.tailscale.self"], ["services", "view.tailscale.services"], ["funnel", "view.tailscale.funnel"], ["panel", "view.tailscale.panel"], ["settings", "view.tailscale.settings"], ["peers", "view.tailscale.peers"], ["check", "view.tailscale.check"]],
-  machine: [
-    ["", "view.machine.summary"],
-    ["cpu", "view.machine.cpu"],
-    ["memory", "view.machine.memory"],
-    ["storage", "view.machine.storage"],
-    ["network", "view.machine.network"],
-    ["containers", "view.machine.containers"],
-    ["processes", "view.machine.processes"],
+const VIEWS: Record<string, ReadonlyArray<readonly [id: string, labelKey: string, concept: string]>> = {
+  tailscale: [
+    ["", "view.tailscale.self", "self"],
+    ["peers", "view.tailscale.peers", "peers"],
+    ["check", "view.tailscale.check", "health"],
   ],
-  docker: [["", "dk.containers"], ["services", "dk.services"], ["networks", "dk.networks"], ["volumes", "dk.volumes"], ["images", "dk.images"]],
-  settings: [["", "view.settings.access"], ["secrets", "view.settings.secrets"], ["edition", "view.settings.edition"], ["appearance", "view.settings.appearance"]],
+  // Spec 0049: the editions that manage Tailscale add Services, Funnel and Settings, in the order of the TUI.
+  "tailscale-manager": [
+    ["", "view.tailscale.self", "self"],
+    ["services", "view.tailscale.services", "services"],
+    ["funnel", "view.tailscale.funnel", "funnel"],
+    ["panel", "view.tailscale.panel", "panel"],
+    ["settings", "view.tailscale.settings", "settings"],
+    ["peers", "view.tailscale.peers", "peers"],
+    ["check", "view.tailscale.check", "health"],
+  ],
+  machine: [
+    ["", "view.machine.summary", "host"],
+    ["cpu", "view.machine.cpu", "cpu"],
+    ["memory", "view.machine.memory", "memory"],
+    ["storage", "view.machine.storage", "storage"],
+    ["network", "view.machine.network", "network"],
+    ["containers", "view.machine.containers", "containers"],
+    ["processes", "view.machine.processes", "processes"],
+  ],
+  docker: [
+    ["", "dk.containers", "containers"],
+    ["services", "dk.services", "services"],
+    ["networks", "dk.networks", "networks"],
+    ["volumes", "dk.volumes", "volumes"],
+    ["images", "dk.images", "images"],
+  ],
+  settings: [
+    ["", "view.settings.access", "security"],
+    ["secrets", "view.settings.secrets", "secrets"],
+    ["edition", "view.settings.edition", "edition"],
+    ["appearance", "view.settings.appearance", "appearance"],
+  ],
 };
 
 /** Editions that manage Tailscale (capability `tailscale-serve`, spec 0049): Remote, Server, Linux and Omarchy. */
@@ -71,7 +96,7 @@ export const TAILSCALE_MANAGERS: ReadonlySet<string> = new Set(["remote", "serve
 /** The views of a module at its route, or none; `edition` picks the Tailscale views of a manager edition. */
 export function viewsOf(id: string, route: string, edition?: string): NavView[] | undefined {
   const key = id === "tailscale" && edition && TAILSCALE_MANAGERS.has(edition) ? "tailscale-manager" : id;
-  return VIEWS[key]?.map(([view, labelKey]) => ({ id: view || "main", route: view ? `${route}/${view}` : route, labelKey }));
+  return VIEWS[key]?.map(([view, labelKey, concept]) => ({ id: view || "main", route: view ? `${route}/${view}` : route, labelKey, icon: conceptIcon(concept) }));
 }
 
 /** The view of a path inside an item: the exact route of a child, or the first view. */
@@ -118,20 +143,6 @@ export function groupNav(items: readonly NavItem[]): Array<{ group: NavGroup; it
   return groups;
 }
 
-const ICONS: Record<string, LucideIcon> = {
-  inventory: Package,
-  user: Users,
-  doctor: Stethoscope,
-  logs: ScrollText,
-  tailscale: Network,
-  machine: Cpu,
-  about: Info,
-  // A screen with a cog: virtual machines, not the box of Inventory or the container of Docker (finish review of spec 0041).
-  qemu: MonitorCog,
-  wsl: Box,
-  docker: Container,
-};
-
 /**
  * Address of each module in the web. `GET /api/v1/modules` names the read
  * route of the API (`/api/v1/users`), which is not a page: the page of a
@@ -148,19 +159,19 @@ export function pageOf(id: string): string {
 export function navItems(modules: readonly ModuleEntry[], dockerEnabled: boolean, migration = false, edition?: string): NavItem[] {
   const numbered: Array<Omit<NavItem, "key" | "group">> = modules
     .filter((module) => module.id !== "docker" && module.id !== "service")
-    .map((module) => ({ id: module.id, route: pageOf(module.id), labelKey: `tab.${module.id}`, subKey: `sub.${module.id}`, icon: ICONS[module.id] ?? Box }));
-  numbered.push({ id: "docker", route: "/docker", labelKey: "nav.docker", subKey: "sub.docker", icon: Container, disabled: !dockerEnabled });
-  numbered.push({ id: "settings", route: "/settings", labelKey: "nav.settings", subKey: "settings.sub", icon: Settings });
+    .map((module) => ({ id: module.id, route: pageOf(module.id), labelKey: `tab.${module.id}`, subKey: `sub.${module.id}`, icon: conceptIcon(module.id) }));
+  numbered.push({ id: "docker", route: "/docker", labelKey: "nav.docker", subKey: "sub.docker", icon: conceptIcon("docker"), disabled: !dockerEnabled });
+  numbered.push({ id: "settings", route: "/settings", labelKey: "nav.settings", subKey: "settings.sub", icon: conceptIcon("settings") });
   let group: NavGroup = "env";
   return [
-    { id: "dashboard", route: "/", labelKey: "nav.dashboard", subKey: "dash.sub", icon: LayoutDashboard, key: "Esc", group: "home" },
-    ...(migration ? [{ id: "migrate", route: "/migrate", labelKey: "mig.title", subKey: "migp.sub", icon: ArrowRightLeft, key: "M", group: "home" as const, pending: true }] : []),
+    { id: "dashboard", route: "/", labelKey: "nav.dashboard", subKey: "dash.sub", icon: conceptIcon("dashboard"), key: "Esc", group: "home" },
+    ...(migration ? [{ id: "migrate", route: "/migrate", labelKey: "mig.title", subKey: "migp.sub", icon: conceptIcon("migrate"), key: "M", group: "home" as const, pending: true }] : []),
     ...numbered.map((item, index) => {
       group = GROUPS[item.id] ?? group;
       return { ...item, key: keyForIndex(index) ?? "", group, views: viewsOf(item.id, item.route, edition) };
     }),
     // The API explorer (spec 0050, DEC-001): last of the Service group, without a number key, so the keys 1-9 of the modules stay as they were.
-    { id: "api", route: "/api-docs", labelKey: "nav.api", subKey: "api.sub", icon: Braces, key: "", group: "service" },
+    { id: "api", route: "/api-docs", labelKey: "nav.api", subKey: "api.sub", icon: conceptIcon("api"), key: "", group: "service" },
   ];
 }
 

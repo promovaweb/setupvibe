@@ -146,7 +146,10 @@ export function LogsPage() {
                   aria-current={run.file === current ? "true" : undefined}
                   className={cn("flex flex-col gap-0.5 rounded-md px-3 py-2 text-sm text-ink no-underline transition-colors duration-(--dur-micro) hover:bg-well active:bg-paper-2", run.file === current && "bg-accent-soft font-semibold hover:bg-accent-soft")}
                 >
-                  <span className="num">{run.at ? dateTime(run.at, language) : run.file}</span>
+                  <span className="num flex items-center gap-1.5">
+                    <FileClock size={13} aria-hidden="true" className="shrink-0 text-muted" />
+                    <span className="truncate">{run.at ? dateTime(run.at, language) : run.file}</span>
+                  </span>
                   <span className="font-mono text-xs font-normal text-ink-2">{run.command}</span>
                 </Link>
               ))}

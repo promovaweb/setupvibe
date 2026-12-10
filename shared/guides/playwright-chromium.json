@@ -1,0 +1,83 @@
+{
+  "id": "playwright-chromium",
+  "pt-BR": {
+    "purpose": "Este item instala um Chromium controlado pelo Playwright que roda sem janela. As ferramentas de documento o usam para gerar capas e páginas em PDF.",
+    "whatItDoes": "O navegador fica em `~/.setupvibe/playwright` e é chamado por scripts Node. Ele abre páginas, aplica CSS e imprime PDF ou capturas sem abrir uma janela. É a peça que transforma HTML em PDF nas automações de ebook.",
+    "howToUse": [
+      "Confira a pasta com `ls ~/.setupvibe/playwright`.",
+      "Abra o navegador num script com `chromium.launch()`.",
+      "Gere um PDF com `page.pdf()` depois de abrir a página.",
+      "Reinstale pelo próprio SetupVibe quando o navegador faltar."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "node -e \"const p=require('path').join(require('os').homedir(),'.setupvibe','playwright','node_modules','playwright');require(p).chromium.launch().then(async b=>{try{await (await b.newPage()).pdf()}finally{await b.close()}}).then(()=>console.log(require(p+'/package.json').version)).catch(e=>{console.error(e);process.exit(1)})\"",
+        "explain": "Abre o Chromium sem janela, gera um PDF de teste e imprime a versão do pacote."
+      },
+      {
+        "title": "Veja a pasta",
+        "command": "ls ~/.setupvibe/playwright",
+        "explain": "Mostra o pacote e os arquivos instalados para as ferramentas de documento."
+      },
+      {
+        "title": "Abra o navegador num teste",
+        "command": "node -e \"require(require('os').homedir()+'/.setupvibe/playwright/node_modules/playwright').chromium.launch().then(async b=>{console.log('ok');await b.close()})\"",
+        "explain": "Abre e fecha o Chromium e imprime `ok` quando funciona."
+      }
+    ],
+    "tips": [
+      "O navegador não abre janela; ele só renderiza.",
+      "O PDF sai do método `page.pdf()` do Playwright.",
+      "Se o comando de verificação falhar, reinstale o item pelo SetupVibe."
+    ]
+  },
+  "en": {
+    "purpose": "This item installs a Chromium driven by Playwright that runs without a window. The document tools use it to render covers and pages to PDF.",
+    "whatItDoes": "The browser lives in `~/.setupvibe/playwright` and is called by Node scripts. It opens pages, applies CSS and prints PDF or screenshots without opening a window. It is the piece that turns HTML into PDF in the ebook automations.",
+    "howToUse": [
+      "Check the folder with `ls ~/.setupvibe/playwright`.",
+      "Launch the browser in a script with `chromium.launch()`.",
+      "Generate a PDF with `page.pdf()` after opening the page.",
+      "Reinstall through SetupVibe itself when the browser is missing."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "node -e \"const p=require('path').join(require('os').homedir(),'.setupvibe','playwright','node_modules','playwright');require(p).chromium.launch().then(async b=>{try{await (await b.newPage()).pdf()}finally{await b.close()}}).then(()=>console.log(require(p+'/package.json').version)).catch(e=>{console.error(e);process.exit(1)})\"",
+        "explain": "Opens Chromium without a window, prints a test PDF and shows the package version."
+      },
+      {
+        "title": "See the folder",
+        "command": "ls ~/.setupvibe/playwright",
+        "explain": "Shows the package and files installed for the document tools."
+      },
+      {
+        "title": "Launch the browser in a test",
+        "command": "node -e \"require(require('os').homedir()+'/.setupvibe/playwright/node_modules/playwright').chromium.launch().then(async b=>{console.log('ok');await b.close()})\"",
+        "explain": "Opens and closes Chromium and prints `ok` when it works."
+      }
+    ],
+    "tips": [
+      "The browser opens no window; it only renders.",
+      "The PDF comes from the Playwright `page.pdf()` method.",
+      "If the check command fails, reinstall the item through SetupVibe."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://playwright.dev/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/microsoft/playwright"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "lazydocker",
+  "pt-BR": {
+    "purpose": "O lazydocker é uma interface de terminal para Docker e Docker Compose. Ele mostra contêineres, imagens, volumes e logs num painel e deixa você agir com uma tecla.",
+    "whatItDoes": "Ao abrir, o lazydocker lê o estado do Docker da máquina e desenha contêineres, imagens e volumes em colunas. Você acompanha logs e estatísticas, reinicia, para e remove recursos sem decorar comandos. Ele é do mesmo autor do lazygit.",
+    "howToUse": [
+      "Abra o painel com `lazydocker`.",
+      "Veja as opções com `lazydocker --help`.",
+      "Suba a stack com `docker compose up -d` e depois abra o `lazydocker` para acompanhar.",
+      "Use a tecla `?` dentro do painel para ver os atalhos da tela atual."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "lazydocker --version",
+        "explain": "Mostra a versão instalada."
+      },
+      {
+        "title": "Abra o painel",
+        "command": "lazydocker",
+        "explain": "Desenha o estado do Docker e aceita as teclas de ação."
+      },
+      {
+        "title": "Confira os contêineres no Docker",
+        "command": "docker ps",
+        "explain": "Mostra os mesmos contêineres que o painel lê."
+      }
+    ],
+    "tips": [
+      "A tecla `?` lista todos os atalhos do painel atual.",
+      "O lazydocker respeita o `DOCKER_HOST`, então funciona também contra um host remoto configurado.",
+      "Use as setas para trocar de painel e o rodapé mostra a ação de cada tecla."
+    ]
+  },
+  "en": {
+    "purpose": "lazydocker is a terminal interface for Docker and Docker Compose. It shows containers, images, volumes and logs in one panel and lets you act with a single key.",
+    "whatItDoes": "On start, lazydocker reads the Docker state of the machine and draws containers, images and volumes in columns. You follow logs and stats, restart, stop and remove resources without memorizing commands. It comes from the author of lazygit.",
+    "howToUse": [
+      "Open the panel with `lazydocker`.",
+      "See the options with `lazydocker --help`.",
+      "Bring the stack up with `docker compose up -d` and then open `lazydocker` to follow it.",
+      "Press `?` inside the panel to see the shortcuts of the current screen."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "lazydocker --version",
+        "explain": "Shows the installed version."
+      },
+      {
+        "title": "Open the panel",
+        "command": "lazydocker",
+        "explain": "Draws the Docker state and accepts the action keys."
+      },
+      {
+        "title": "Check the containers in Docker",
+        "command": "docker ps",
+        "explain": "Shows the same containers the panel reads."
+      }
+    ],
+    "tips": [
+      "The `?` key lists every shortcut of the current panel.",
+      "lazydocker respects `DOCKER_HOST`, so it also works against a configured remote host.",
+      "Use the arrows to switch panels; the footer shows what each key does."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/jesseduffield/lazydocker"
+    }
+  ]
+}

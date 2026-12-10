@@ -1,0 +1,86 @@
+{
+  "id": "bundler",
+  "pt-BR": {
+    "purpose": "O Bundler instala as gems que um projeto Ruby declara no Gemfile, nas versões exatas do Gemfile.lock. Ele é a base de qualquer projeto Rails.",
+    "whatItDoes": "O `bundle install` lê o Gemfile, resolve as dependências e grava o Gemfile.lock com as versões exatas. O `bundle exec` roda um comando com as gems do projeto, sem misturar com as do sistema. O SetupVibe instala o bundler como gem do Ruby.",
+    "howToUse": [
+      "Instale as gems do projeto com `bundle install`.",
+      "Rode um comando dentro do bundle com `bundle exec rails server`.",
+      "Atualize uma gem com `bundle update rails`.",
+      "Veja as gems instaladas com `bundle list`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "bundle --version",
+        "explain": "A saída traz a versão do Bundler instalada para o Ruby."
+      },
+      {
+        "title": "Crie um Gemfile",
+        "command": "bundle init",
+        "explain": "O comando cria um Gemfile com a fonte rubygems e um exemplo comentado."
+      },
+      {
+        "title": "Adicione uma gem",
+        "command": "bundle add rake",
+        "explain": "A gem entra no Gemfile e no Gemfile.lock já resolvido."
+      },
+      {
+        "title": "Confira o lock",
+        "command": "bundle check",
+        "explain": "O comando diz se todas as gems do Gemfile.lock estão instaladas."
+      }
+    ],
+    "tips": [
+      "Versione o Gemfile.lock para todos usarem as mesmas versões.",
+      "`bundle exec` evita o erro clássico de rodar a gem global em vez da versão do projeto.",
+      "Se o `bundle install` falhar numa gem nativa, faltam as build dependencies do sistema."
+    ]
+  },
+  "en": {
+    "purpose": "Bundler installs the gems a Ruby project declares in its Gemfile, at the exact versions in Gemfile.lock. It is the base of any Rails project.",
+    "whatItDoes": "`bundle install` reads the Gemfile, resolves dependencies and writes Gemfile.lock with the exact versions. `bundle exec` runs a command with the project gems, without mixing them with the system ones. SetupVibe installs bundler as a Ruby gem.",
+    "howToUse": [
+      "Install the project gems with `bundle install`.",
+      "Run a command inside the bundle with `bundle exec rails server`.",
+      "Update a gem with `bundle update rails`.",
+      "See the installed gems with `bundle list`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "bundle --version",
+        "explain": "The output shows the version of the Bundler installed for Ruby."
+      },
+      {
+        "title": "Create a Gemfile",
+        "command": "bundle init",
+        "explain": "The command creates a Gemfile with the rubygems source and a commented example."
+      },
+      {
+        "title": "Add a gem",
+        "command": "bundle add rake",
+        "explain": "The gem goes into the Gemfile and into a resolved Gemfile.lock."
+      },
+      {
+        "title": "Check the lock",
+        "command": "bundle check",
+        "explain": "The command tells whether every gem in Gemfile.lock is installed."
+      }
+    ],
+    "tips": [
+      "Commit Gemfile.lock so everyone uses the same versions.",
+      "`bundle exec` prevents the classic mistake of running the global gem instead of the project version.",
+      "If `bundle install` fails on a native gem, the system build dependencies are missing."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://bundler.io/"
+    }
+  ]
+}

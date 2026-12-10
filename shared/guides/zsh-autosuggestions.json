@@ -1,0 +1,85 @@
+{
+  "id": "zsh-autosuggestions",
+  "pt-BR": {
+    "purpose": "Este plugin do Oh My Zsh sugere o resto do comando enquanto você digita, com base no seu histórico. A sugestão aparece em cinza.",
+    "whatItDoes": "O plugin lê o histórico do ZSH e mostra a continuação provável do que você começou a digitar. A seta para a direita aceita a sugestão inteira, e digitar segue ignorando. Com o histórico compartilhado entre terminais, ele também aproveita o que você rodou em outra janela.",
+    "howToUse": [
+      "Ative o plugin em `~/.zshrc` com `plugins=(... zsh-autosuggestions)`.",
+      "Aceite a sugestão com a seta para a direita.",
+      "Aceite uma palavra por vez com `Ctrl` e a seta para a direita.",
+      "Recarregue o shell com `exec zsh`.",
+      "Veja os plugins ativos com `echo $plugins`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "test -d ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions",
+        "explain": "Sem saída e com código 0, a pasta do plugin existe."
+      },
+      {
+        "title": "Confira o plugin ativo",
+        "command": "echo $plugins",
+        "explain": "A lista precisa conter `zsh-autosuggestions`."
+      },
+      {
+        "title": "Recarregue o shell",
+        "command": "exec zsh",
+        "explain": "Relê o `~/.zshrc` e liga o plugin na sessão atual."
+      },
+      {
+        "title": "Teste a sugestão",
+        "command": "git st",
+        "explain": "O resto do comando aparece em cinza se já estiver no histórico, e a seta para a direita aceita."
+      }
+    ],
+    "tips": [
+      "A cor da sugestão vem de `ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE`.",
+      "Se a sugestão não aparece, confira se o plugin está na lista `plugins=()` do `~/.zshrc`.",
+      "O histórico compartilhado entre terminais melhora as sugestões com o tempo."
+    ]
+  },
+  "en": {
+    "purpose": "This Oh My Zsh plugin suggests the rest of the command as you type, based on your history. The suggestion shows up in grey.",
+    "whatItDoes": "The plugin reads the ZSH history and shows the likely continuation of what you started typing. The right arrow accepts the whole suggestion, and typing goes on ignoring it. With the history shared between terminals, it also uses what you ran in another window.",
+    "howToUse": [
+      "Enable the plugin in `~/.zshrc` with `plugins=(... zsh-autosuggestions)`.",
+      "Accept the suggestion with the right arrow.",
+      "Accept one word at a time with `Ctrl` and the right arrow.",
+      "Reload the shell with `exec zsh`.",
+      "See the active plugins with `echo $plugins`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "test -d ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions",
+        "explain": "With no output and exit code 0, the plugin folder exists."
+      },
+      {
+        "title": "Check the active plugin",
+        "command": "echo $plugins",
+        "explain": "The list has to contain `zsh-autosuggestions`."
+      },
+      {
+        "title": "Reload the shell",
+        "command": "exec zsh",
+        "explain": "Reads `~/.zshrc` again and turns the plugin on in the current session."
+      },
+      {
+        "title": "Test the suggestion",
+        "command": "git st",
+        "explain": "The rest of the command shows in grey if it is already in the history, and the right arrow accepts it."
+      }
+    ],
+    "tips": [
+      "The suggestion colour comes from `ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE`.",
+      "If the suggestion does not show, check whether the plugin is in the `plugins=()` list of `~/.zshrc`.",
+      "A history shared between terminals improves the suggestions over time."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/zsh-users/zsh-autosuggestions"
+    }
+  ]
+}

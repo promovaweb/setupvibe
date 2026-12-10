@@ -1,0 +1,85 @@
+{
+  "id": "unzip",
+  "pt-BR": {
+    "purpose": "O UnZip lista e extrai arquivos ZIP, e um EPUB é um ZIP por dentro. As conferências de ebook usam ele para olhar o conteúdo do pacote.",
+    "whatItDoes": "Você lista o que tem dentro de um ZIP sem extrair nada, extrai tudo ou só um arquivo. Como o EPUB é um ZIP, o `unzip` abre o pacote e mostra `META-INF`, o conteúdo e as imagens. As validações de ebook usam isso para conferir os arquivos internos.",
+    "howToUse": [
+      "Liste o conteúdo com `unzip -l arquivo.zip`.",
+      "Extraia tudo numa pasta com `unzip arquivo.zip -d destino`.",
+      "Veja o conteúdo de um EPUB com `unzip -l livro.epub`.",
+      "Imprima um arquivo de dentro com `unzip -p livro.epub META-INF/container.xml`.",
+      "Sobrescreva sem perguntar com `unzip -o arquivo.zip`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "unzip -v",
+        "explain": "Mostra a versão e a data de compilação do programa."
+      },
+      {
+        "title": "Liste um ZIP",
+        "command": "unzip -l arquivo.zip",
+        "explain": "Mostra tamanho, data e nome de cada arquivo, sem extrair."
+      },
+      {
+        "title": "Extraia numa pasta",
+        "command": "unzip arquivo.zip -d pasta",
+        "explain": "Cria a pasta e coloca os arquivos lá dentro."
+      },
+      {
+        "title": "Olhe um EPUB",
+        "command": "unzip -l livro.epub",
+        "explain": "Lista as partes do pacote do ebook, como `META-INF` e o conteúdo."
+      }
+    ],
+    "tips": [
+      "`-q` esconde a lista de arquivos durante a extração e deixa só os erros.",
+      "Para extrair um arquivo só, passe o caminho depois do nome do ZIP.",
+      "Se o `unzip` abre o EPUB, a estrutura básica do pacote está inteira."
+    ]
+  },
+  "en": {
+    "purpose": "UnZip lists and extracts ZIP archives, and an EPUB is a ZIP inside. The ebook checks use it to look into the package contents.",
+    "whatItDoes": "You list what is inside a ZIP without extracting anything, extract everything or just one file. Since an EPUB is a ZIP, `unzip` opens the package and shows `META-INF`, the content and the images. The ebook validations use it to check the internal files.",
+    "howToUse": [
+      "List the contents with `unzip -l archive.zip`.",
+      "Extract everything into a folder with `unzip archive.zip -d target`.",
+      "See the contents of an EPUB with `unzip -l book.epub`.",
+      "Print a file from inside with `unzip -p book.epub META-INF/container.xml`.",
+      "Overwrite without asking with `unzip -o archive.zip`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "unzip -v",
+        "explain": "Shows the version and the compilation date of the program."
+      },
+      {
+        "title": "List a ZIP",
+        "command": "unzip -l archive.zip",
+        "explain": "Shows the size, date and name of each file, without extracting."
+      },
+      {
+        "title": "Extract into a folder",
+        "command": "unzip archive.zip -d folder",
+        "explain": "Creates the folder and places the files inside it."
+      },
+      {
+        "title": "Look inside an EPUB",
+        "command": "unzip -l book.epub",
+        "explain": "Lists the parts of the ebook package, such as `META-INF` and the content."
+      }
+    ],
+    "tips": [
+      "`-q` hides the file list during extraction and leaves only the errors.",
+      "To extract a single file, pass its path after the ZIP name.",
+      "If `unzip` opens the EPUB, the basic structure of the package is whole."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://infozip.sourceforge.net/"
+    }
+  ]
+}

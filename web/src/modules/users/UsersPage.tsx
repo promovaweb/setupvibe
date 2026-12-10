@@ -18,6 +18,7 @@ import { Button } from "../../components/ui/button.tsx";
 import { Skeleton } from "../../components/ui/misc.tsx";
 import { TabPanel, Tabs, useTabsId } from "../../components/ui/tabs.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
+import { conceptIcon } from "../../lib/icons.ts";
 import { api } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
@@ -122,8 +123,8 @@ export function UsersPage() {
           label={t("tab.user")}
           value={tab}
           items={[
-            { id: "accounts", label: t("users.accounts"), href: url.href({ tab: null }), count: accounts.length },
-            { id: "check", label: t("users.t.check"), href: url.href({ tab: "check" }), count: pending || undefined },
+            { id: "accounts", label: t("users.accounts"), icon: conceptIcon("accounts"), href: url.href({ tab: null }), count: accounts.length },
+            { id: "check", label: t("users.t.check"), icon: conceptIcon("checklist"), href: url.href({ tab: "check" }), count: pending || undefined },
           ]}
           className="-mt-2"
         />

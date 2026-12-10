@@ -114,7 +114,7 @@ todas as operações (`install`, `update`, `check` e `remove`), evitando o estad
 | --- | --- |
 | item | uma ferramenta da lista embutida, com id, versão, método e verificação |
 | Pacote | um grupo nomeado de itens que se instalam juntos, como `laravel` ou `ai`, mostrado na visão Pacotes do Inventário e em `bundle list` |
-| ficha do item | o que se sabe de um item num lugar só: descrição, status, versões, data de instalação, método, binário, links, dependências, pacotes e o comando; aparece em `show <item>`, na tela do item da TUI e no drawer da web (`?item=<id>`) |
+| ficha do item | o que se sabe de um item num lugar só: descrição, guia de uso embutido, status, versões, data de instalação, método, binário, verificação, links, dependências, kits e o comando; aparece em `show <item>`, na tela do item da TUI e na página própria da web (`/inventory/<id>`) |
 | seleção | o conjunto de itens escolhidos, gravado em `selection.json` |
 | perfil | um recorte nomeado da lista, como `essencial` e `remoto` |
 | versão fixada | a versão que o binário instala e confere, não a última do fornecedor |

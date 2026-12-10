@@ -1,0 +1,95 @@
+{
+  "id": "go",
+  "pt-BR": {
+    "purpose": "O Go compila programas em um binário único, sem dependências externas para rodar. O toolchain traz o compilador, o gerenciador de módulos e o executor de testes.",
+    "whatItDoes": "O `go build` gera um executável para a plataforma atual, e o `go test` roda os testes do pacote. Os módulos ficam no go.mod e no go.sum, com as versões presas. O SetupVibe fixa a versão do toolchain pelo mise.",
+    "howToUse": [
+      "Crie um módulo com `go mod init exemplo`.",
+      "Rode o programa com `go run .`.",
+      "Compile com `go build`.",
+      "Rode os testes com `go test ./...`.",
+      "Baixe as dependências do go.mod com `go mod tidy`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "go version",
+        "explain": "A saída traz a versão do toolchain e a plataforma."
+      },
+      {
+        "title": "Crie um módulo",
+        "command": "go mod init exemplo",
+        "explain": "O comando cria o go.mod com o nome do módulo e a versão do Go."
+      },
+      {
+        "title": "Rode os testes",
+        "command": "go test ./...",
+        "explain": "O Go compila e executa os testes de todos os pacotes do módulo."
+      },
+      {
+        "title": "Compile",
+        "command": "go build .",
+        "explain": "O binário da pasta atual fica ao lado do código, pronto para rodar."
+      }
+    ],
+    "tips": [
+      "O binário gerado não precisa de runtime instalado no destino.",
+      "`go env GOPATH` mostra onde ficam o cache e os módulos baixados.",
+      "`go vet ./...` aponta erros comuns antes de rodar os testes."
+    ]
+  },
+  "en": {
+    "purpose": "Go compiles programs into a single binary, with no external dependencies to run. The toolchain brings the compiler, the module manager and the test runner.",
+    "whatItDoes": "`go build` produces an executable for the current platform, and `go test` runs the package tests. Modules live in go.mod and go.sum, with pinned versions. SetupVibe pins the toolchain version through mise.",
+    "howToUse": [
+      "Create a module with `go mod init example`.",
+      "Run the program with `go run .`.",
+      "Compile with `go build`.",
+      "Run the tests with `go test ./...`.",
+      "Download the go.mod dependencies with `go mod tidy`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the installation",
+        "command": "go version",
+        "explain": "The output shows the toolchain version and the platform."
+      },
+      {
+        "title": "Create a module",
+        "command": "go mod init example",
+        "explain": "The command creates go.mod with the module name and the Go version."
+      },
+      {
+        "title": "Run the tests",
+        "command": "go test ./...",
+        "explain": "Go compiles and runs the tests of every package in the module."
+      },
+      {
+        "title": "Compile",
+        "command": "go build .",
+        "explain": "The binary for the current folder lands beside the code, ready to run."
+      }
+    ],
+    "tips": [
+      "The generated binary needs no runtime installed on the destination.",
+      "`go env GOPATH` shows where the cache and downloaded modules live.",
+      "`go vet ./...` points out common mistakes before you run the tests."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://go.dev/"
+    },
+    {
+      "label": {
+        "pt-BR": "Documentação",
+        "en": "Documentation"
+      },
+      "url": "https://go.dev/doc/"
+    }
+  ]
+}

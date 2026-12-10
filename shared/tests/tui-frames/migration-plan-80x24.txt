@@ -1,5 +1,5 @@
 
- ╭─ Found ─────────────────────╮  ╭─ What changes ────────────────────────────╮
+ ╭─   Found ──────────────────╮  ╭─   What changes ─────────────────────────╮
  │ SetupVibe 1 (desktop) →     │  │ ✓ Backs up each file before changing it.  │
  │ SetupVibe 2 linux edition   │  │ ✓ Keeps your lines in ~/.zshrc.local, ~/. │
  │                             │  │ tmux.conf.local and writes the SetupVibe  │
@@ -10,7 +10,7 @@
  │ ssh_copy_id                 │  │ ▸ ○ go ~/.local/go                        │
  ╰─────────────────────────────╯  ╰───────────────────────────────────────────╯
 
- ╭─ Plan ─────────────────────────────────────────────────────────────────────╮
+ ╭─   Plan ──────────────────────────────────────────────────────────────────╮
  │ • Move ~/.zshrc from SetupVibe 1 to the SetupVibe 2 block, keeping your    │
  │ lines in ~/.zshrc.local                                                    │
  │ • Move ~/.tmux.conf from SetupVibe 1 to the SetupVibe 2 block, keeping     │

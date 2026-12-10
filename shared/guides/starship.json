@@ -1,0 +1,89 @@
+{
+  "id": "starship",
+  "pt-BR": {
+    "purpose": "O Starship desenha o prompt do shell com a pasta, o branch do Git e a versão da linguagem do projeto. Ele funciona em qualquer shell e o SetupVibe já o configura com o preset gruvbox-rainbow.",
+    "whatItDoes": "A cada prompt novo, o Starship lê o diretório, o estado do Git e os arquivos do projeto e monta a linha. Ele mostra só os módulos que fazem sentido naquele contexto, como o Node de um `package.json` ou o Python de um `pyproject.toml`. A configuração fica num arquivo TOML.",
+    "howToUse": [
+      "Veja os módulos do prompt na pasta atual com `starship explain`.",
+      "Aplique um preset com `starship preset gruvbox-rainbow -o ~/.config/starship.toml`.",
+      "Liste os presets com `starship preset --list`.",
+      "Teste um módulo isolado com `starship module git_branch`.",
+      "Imprima o prompt montado com `starship prompt`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "starship --version",
+        "explain": "Mostra a versão do Starship e a versão do shell que o gerou."
+      },
+      {
+        "title": "Veja os módulos",
+        "command": "starship explain",
+        "explain": "Descreve cada parte do prompt atual e por que ela apareceu."
+      },
+      {
+        "title": "Aplique um preset",
+        "command": "starship preset gruvbox-rainbow -o ~/.config/starship.toml",
+        "explain": "Grava o preset gruvbox-rainbow no arquivo de configuração do Starship."
+      },
+      {
+        "title": "Confira o visual",
+        "command": "starship prompt",
+        "explain": "Imprime o prompt como ele sairia na pasta atual."
+      }
+    ],
+    "tips": [
+      "O arquivo de configuração é o `~/.config/starship.toml`; abra um shell novo para ver a mudança.",
+      "Para desligar um módulo, marque `disabled = true` na seção dele do arquivo TOML.",
+      "O Starship é uma camada por cima do shell e não troca o seu `~/.zshrc`."
+    ]
+  },
+  "en": {
+    "purpose": "Starship draws the shell prompt with the folder, the Git branch and the version of the project language. It works in any shell, and SetupVibe already configures it with the gruvbox-rainbow preset.",
+    "whatItDoes": "On every new prompt, Starship reads the directory, the Git state and the project files and builds the line. It shows only the modules that make sense in that context, such as the Node of a `package.json` or the Python of a `pyproject.toml`. The configuration lives in a TOML file.",
+    "howToUse": [
+      "See the prompt modules of the current folder with `starship explain`.",
+      "Apply a preset with `starship preset gruvbox-rainbow -o ~/.config/starship.toml`.",
+      "List the presets with `starship preset --list`.",
+      "Test one module in isolation with `starship module git_branch`.",
+      "Print the built prompt with `starship prompt`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "starship --version",
+        "explain": "Shows the Starship version and the shell version that generated it."
+      },
+      {
+        "title": "See the modules",
+        "command": "starship explain",
+        "explain": "Describes each part of the current prompt and why it showed up."
+      },
+      {
+        "title": "Apply a preset",
+        "command": "starship preset gruvbox-rainbow -o ~/.config/starship.toml",
+        "explain": "Writes the gruvbox-rainbow preset into the Starship configuration file."
+      },
+      {
+        "title": "Check the look",
+        "command": "starship prompt",
+        "explain": "Prints the prompt as it would come out in the current folder."
+      }
+    ],
+    "tips": [
+      "The configuration file is `~/.config/starship.toml`; open a new shell to see the change.",
+      "To turn a module off, set `disabled = true` in its section of the TOML file.",
+      "Starship is a layer on top of the shell and does not replace your `~/.zshrc`."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://starship.rs/"
+    },
+    {
+      "label": { "pt-BR": "Documentação", "en": "Documentation" },
+      "url": "https://starship.rs/config/"
+    }
+  ]
+}

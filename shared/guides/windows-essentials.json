@@ -1,0 +1,93 @@
+{
+  "id": "windows-essentials",
+  "pt-BR": {
+    "purpose": "Este item instala três programas base do Windows: 7-Zip, PowerShell 7 e Windows Terminal. Eles são a base que a edição Windows espera antes das outras ferramentas.",
+    "whatItDoes": "O Windows Terminal é o terminal moderno, com abas e perfis de shell. O PowerShell 7 é a versão nova do shell e convive com o Windows PowerShell antigo. O 7-Zip abre e cria arquivos compactados em vários formatos. O winget instala os três de uma vez.",
+    "howToUse": [
+      "Confira o PowerShell 7 com `pwsh --version`.",
+      "Instale o 7-Zip pelo winget com `winget install --id 7zip.7zip`.",
+      "Veja o que está instalado com `winget list`.",
+      "Procure um pacote com `winget search terminal`.",
+      "Atualize um pacote com `winget upgrade --id 7zip.7zip`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira o PowerShell 7",
+        "command": "pwsh --version",
+        "explain": "Mostra a versão do PowerShell 7, separada da versão antiga do Windows."
+      },
+      {
+        "title": "Veja o Windows Terminal",
+        "command": "winget list --id Microsoft.WindowsTerminal",
+        "explain": "Mostra a versão instalada do terminal."
+      },
+      {
+        "title": "Veja o 7-Zip",
+        "command": "winget list --id 7zip.7zip",
+        "explain": "Confirma o 7-Zip instalado e a versão."
+      },
+      {
+        "title": "Instale o que faltar",
+        "command": "winget install --id 7zip.7zip",
+        "explain": "Instala o 7-Zip pela fonte do winget."
+      }
+    ],
+    "tips": [
+      "O PowerShell 7 é chamado de `pwsh`; o `powershell` continua sendo a versão antiga.",
+      "O winget precisa de acesso à internet para buscar e baixar os pacotes.",
+      "O Windows Terminal vira o terminal padrão quando você o escolhe nas configurações do Windows."
+    ]
+  },
+  "en": {
+    "purpose": "This item installs three base Windows programs: 7-Zip, PowerShell 7 and Windows Terminal. They are the base the Windows edition expects before the other tools.",
+    "whatItDoes": "Windows Terminal is the modern terminal, with tabs and shell profiles. PowerShell 7 is the new shell version and lives alongside the old Windows PowerShell. 7-Zip opens and creates archives in many formats. winget installs the three at once.",
+    "howToUse": [
+      "Check PowerShell 7 with `pwsh --version`.",
+      "Install 7-Zip through winget with `winget install --id 7zip.7zip`.",
+      "See what is installed with `winget list`.",
+      "Search for a package with `winget search terminal`.",
+      "Update a package with `winget upgrade --id 7zip.7zip`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check PowerShell 7",
+        "command": "pwsh --version",
+        "explain": "Shows the PowerShell 7 version, separate from the old Windows version."
+      },
+      {
+        "title": "See Windows Terminal",
+        "command": "winget list --id Microsoft.WindowsTerminal",
+        "explain": "Shows the installed version of the terminal."
+      },
+      {
+        "title": "See 7-Zip",
+        "command": "winget list --id 7zip.7zip",
+        "explain": "Confirms the installed 7-Zip and its version."
+      },
+      {
+        "title": "Install what is missing",
+        "command": "winget install --id 7zip.7zip",
+        "explain": "Installs 7-Zip from the winget source."
+      }
+    ],
+    "tips": [
+      "PowerShell 7 is called `pwsh`; `powershell` remains the old version.",
+      "winget needs internet access to search and download the packages.",
+      "Windows Terminal becomes the default terminal when you pick it in the Windows settings."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://learn.microsoft.com/windows/terminal/"
+    },
+    {
+      "label": { "pt-BR": "PowerShell", "en": "PowerShell" },
+      "url": "https://microsoft.com/powershell"
+    },
+    {
+      "label": { "pt-BR": "7-Zip", "en": "7-Zip" },
+      "url": "https://www.7-zip.org/"
+    }
+  ]
+}

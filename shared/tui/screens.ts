@@ -530,9 +530,10 @@ export const inventoryScreen: Screen = (() => {
       itemBox.visible = false;
       const itemText = new TextRenderable(renderer, { content: "", wrapMode: "word", flexShrink: 0 });
       const itemActions = new BoxRenderable(renderer, { flexDirection: "row", gap: 2, height: 1, flexShrink: 0, marginTop: 1 });
+      itemActions.visible = false;
       itemBox.add(itemText);
-      itemBox.add(itemActions);
       right.add(itemBox);
+      right.add(itemActions);
       scrollItem = (delta) => itemBox.scrollBy(delta);
       let itemDrawn = "";
       const setItemActions = (verbs: InventoryVerb[]) => {
@@ -629,6 +630,7 @@ export const inventoryScreen: Screen = (() => {
         list.visible = !legend && !itemOpen;
         legendBox.visible = legend && !itemOpen;
         itemBox.visible = itemOpen;
+        itemActions.visible = itemOpen;
         summaryRow.visible = !itemOpen;
         listTools.visible = !legend;
         // While the item is open the panel below gives its room, unless a plan or a run needs it.
@@ -641,25 +643,70 @@ export const inventoryScreen: Screen = (() => {
           const info = sheetOf(open.item.id);
           const none = fg(theme.textDim)(tr("inv.none"));
           const names = (entries: Array<{ id: string }>) => (entries.length ? fg(theme.text)(entries.map((e) => e.id).join(", ")) : none);
-          // Spec 0052: the long description, the facts of the machine, the documentation, the relations, the bundles and the command.
+          // Spec 0052 / spec 0072: the long description, embedded guide sections, facts of the machine, verify, documentation, relations, bundles and command.
+          const lang = tuiLanguage();
+          const guide = info?.guide?.[lang] ?? info?.guide?.en;
+          const guideParts: Array<Parameters<typeof joinStyled>[number]> = [];
+          if (guide) {
+            guideParts.push(
+              t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.purpose")))}\n`,
+              codeChunks(guide.purpose, theme.text, theme.accent),
+              t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.whatItDoes")))}\n`,
+              codeChunks(guide.whatItDoes, theme.text, theme.accent),
+            );
+            if (guide.howToUse.length) {
+              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.howToUse")))}`);
+              for (const entry of guide.howToUse) {
+                guideParts.push(t`\n  • `, codeChunks(entry, theme.text, theme.accent));
+              }
+            }
+            if (guide.quickStart.length) {
+              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.quickStart")))}`);
+              guide.quickStart.forEach((step, idx) => {
+                guideParts.push(
+                  t`\n  ${bold(fg(theme.textStrong)(`${idx + 1}. ${step.title}`))}\n     ${fg(theme.accent)(step.command)}\n     `,
+                  codeChunks(step.explain, theme.textDim, theme.accent),
+                );
+              });
+            }
+            if (guide.tips.length) {
+              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.tips")))}`);
+              for (const tip of guide.tips) {
+                guideParts.push(t`\n  • `, codeChunks(tip, theme.text, theme.accent));
+              }
+            }
+            if (info?.guide?.links.length) {
+              guideParts.push(t`\n\n${bold(fg(theme.textStrong)(tr("inv.guide.links")))}`);
+              for (const link of info.guide.links) {
+                guideParts.push(t`\n  • ${fg(theme.text)(link.label[lang] || link.label.en)}: ${fg(theme.accentSecondary)(link.url)}`);
+              }
+            }
+          }
           const sheetText = info
             ? t`
 ${k("inv.installedOn")}${fg(info.installedAt ? theme.text : theme.textDim)(info.installedAt ? info.installedAt.slice(0, 16).replace("T", " ") : tr("inv.notRecorded"))}
-${k("inv.binary")}${fg(info.binary ? theme.text : theme.textDim)(info.binary ?? tr("inv.noBinary"))}${info.docs ? "\n" : ""}${info.docs ? k("inv.docs") : ""}${info.docs ? fg(theme.accentSecondary)(info.docs) : ""}
+${k("inv.binary")}${fg(info.binary ? theme.text : theme.textDim)(info.binary ?? tr("inv.noBinary"))}
+${k("inv.verify")}${fg(theme.text)(info.verify)}${info.docs ? "\n" : ""}${info.docs ? k("inv.docs") : ""}${info.docs ? fg(theme.accentSecondary)(info.docs) : ""}
 ${k("inv.requires")}${names(info.requires)}
 ${k("inv.requiredBy")}${names(info.requiredBy)}
 ${k("inv.bundles")}${names(info.bundles)}
 ${k("inv.command")}${fg(theme.accent)(info.command)}`
             : t``;
-          itemText.content = joinStyled(t`${bold(fg(theme.textStrong)(open.item.name))}   ${dim(open.item.id)}
+          itemText.content = joinStyled(
+            t`${bold(fg(theme.textStrong)(open.item.name))}   ${dim(open.item.id)}
 
-`, codeChunks((open.item.details ?? open.item.description)[tuiLanguage()], theme.text, theme.accent), t`${note}
+`,
+            codeChunks((open.item.details ?? open.item.description)[lang], theme.text, theme.accent),
+            t`${note}
 
 ${fg(statusColor(theme, open.status))(`${STATUS_GLYPH[open.status] ?? ""} ${statusText(open.status)}`)}${fg(theme.textDim)(`: ${tr(`legend.${open.status}` as TextKey)}`)}
 
 ${k("inv.pinned")}${fg(theme.text)(`${open.item.version} (${open.item.versionPolicy})`)}
 ${k("inv.installedVersion")}${fg(open.installed ? theme.ok : theme.textDim)(open.installed ?? "-")}
-${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${" ".repeat(14)}${how}`) : ""}${open.item.homepage ? "\n" : ""}${open.item.homepage ? k("inv.site") : ""}${open.item.homepage ? fg(theme.accentSecondary)(open.item.homepage) : ""}${open.elsewhere ? "\n" : ""}${open.elsewhere ? k("inv.elsewhere") : ""}${open.elsewhere ? fg(theme.warn)(open.elsewhere) : ""}`, sheetText);
+${k("inv.method")}${fg(theme.text)(open.method)}${how ? fg(theme.textDim)(`\n${" ".repeat(14)}${how}`) : ""}${open.item.homepage ? "\n" : ""}${open.item.homepage ? k("inv.site") : ""}${open.item.homepage ? fg(theme.accentSecondary)(open.item.homepage) : ""}${open.elsewhere ? "\n" : ""}${open.elsewhere ? k("inv.elsewhere") : ""}${open.elsewhere ? fg(theme.warn)(open.elsewhere) : ""}`,
+            sheetText,
+            ...guideParts,
+          );
           setItemActions(actionsFor(open.status));
         }
         if (legend) {
@@ -955,7 +1002,7 @@ export const userScreen: Screen = (() => {
         identity.add(whoText);
       }
 
-      const checks = panel(renderer, theme, { title: "Checklist", flexGrow: 1 });
+      const checks = panel(renderer, theme, { title: `${icon("checklist")}  Checklist`, flexGrow: 1 });
       const checksBody = scrollBox(renderer, theme);
       checks.add(checksBody);
       root.add(summaryPanel);
@@ -1139,7 +1186,7 @@ export const logsScreen: Screen = (() => {
       const runList = scrollBox(renderer, theme);
       left.add(gap(renderer));
       left.add(runList);
-      const right = panel(renderer, theme, { title: tr("logs.events"), flexGrow: 1 });
+      const right = panel(renderer, theme, { title: `${icon("events")}  ${tr("logs.events")}`, flexGrow: 1 });
       const events = scrollBox(renderer, theme);
       right.add(gap(renderer));
       right.add(events);

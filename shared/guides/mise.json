@@ -1,0 +1,85 @@
+{
+  "id": "mise",
+  "pt-BR": {
+    "purpose": "O mise instala e alterna versões de linguagens e ferramentas de linha de comando por usuário, sem root. O SetupVibe fixa a maior parte do inventário por ele, e cada item fica na versão exata do inventário.",
+    "whatItDoes": "O mise baixa runtimes como Node.js, Python, PHP e Ruby e ferramentas como jq, lazygit e neovim na pasta do seu usuário. Cada projeto pode fixar as próprias versões num arquivo de configuração. Ele também ativa a versão certa ao entrar na pasta.",
+    "howToUse": [
+      "Veja o que está instalado com `mise ls`.",
+      "Instale uma versão global com `mise use -g node@24`.",
+      "Fixe a versão no projeto com `mise use node@24`, que grava o arquivo local.",
+      "Descubra o caminho de um binário com `mise which node`.",
+      "Liste as versões disponíveis com `mise ls-remote python`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "mise --version",
+        "explain": "Mostra a versão do mise."
+      },
+      {
+        "title": "Veja o que está instalado",
+        "command": "mise ls",
+        "explain": "Lista as ferramentas e a origem de cada versão."
+      },
+      {
+        "title": "Instale uma ferramenta",
+        "command": "mise use -g jq@latest",
+        "explain": "Instala o jq e o deixa disponível em qualquer pasta."
+      }
+    ],
+    "tips": [
+      "O `mise doctor` mostra falhas na configuração e no PATH.",
+      "O arquivo `~/.config/mise/config.toml` guarda as versões globais.",
+      "O `mise exec` roda um comando com a versão do projeto sem depender do shell."
+    ]
+  },
+  "en": {
+    "purpose": "mise installs and switches versions of languages and command-line tools per user, without root. SetupVibe pins most of the inventory through it, and every item stays on the exact version in the inventory.",
+    "whatItDoes": "mise downloads runtimes such as Node.js, Python, PHP and Ruby and tools such as jq, lazygit and neovim into your home folder. Each project can pin its own versions in a configuration file. It also activates the right version when you enter a folder.",
+    "howToUse": [
+      "See what is installed with `mise ls`.",
+      "Install a global version with `mise use -g node@24`.",
+      "Pin the version in the project with `mise use node@24`, which writes the local file.",
+      "Find the path of a binary with `mise which node`.",
+      "List the available versions with `mise ls-remote python`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "mise --version",
+        "explain": "Shows the mise version."
+      },
+      {
+        "title": "See what is installed",
+        "command": "mise ls",
+        "explain": "Lists the tools and the source of each version."
+      },
+      {
+        "title": "Install a tool",
+        "command": "mise use -g jq@latest",
+        "explain": "Installs jq and makes it available in every folder."
+      }
+    ],
+    "tips": [
+      "`mise doctor` shows failures in the configuration and in PATH.",
+      "The `~/.config/mise/config.toml` file holds the global versions.",
+      "`mise exec` runs a command with the project version without depending on the shell."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://mise.jdx.dev/"
+    },
+    {
+      "label": {
+        "pt-BR": "Repositório",
+        "en": "Repository"
+      },
+      "url": "https://github.com/jdx/mise"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "id": "skills",
+  "pt-BR": {
+    "purpose": "O Skills CLI instala skills de agentes de código a partir de repositórios Git. Ele grava cada skill nas pastas que o agente lê, como `.claude/skills` e `.agents/skills`.",
+    "whatItDoes": "Você aponta o repositório e escolhe a skill e o agente; o CLI copia os arquivos para a pasta certa de cada agente. O projeto ganha um `skills-lock.json` com a origem e a versão de cada skill, e `skills install` restaura tudo em outra máquina. O `setupvibe skill` chama esse CLI por baixo.",
+    "howToUse": [
+      "Instale as skills de um repositório com `skills add vercel-labs/agent-skills`.",
+      "Liste o que já está instalado com `skills list`.",
+      "Procure skills por assunto com `skills find docker`.",
+      "Atualize as skills instaladas com `skills update`.",
+      "Remova uma skill com `skills remove nome-da-skill`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "skills --version",
+        "explain": "Mostra a versão do CLI instalada pelo mise."
+      },
+      {
+        "title": "Procure uma skill",
+        "command": "skills find git",
+        "explain": "Abre a busca e lista skills publicadas sobre Git, com o repositório de origem."
+      },
+      {
+        "title": "Instale as skills",
+        "command": "skills add vercel-labs/agent-skills",
+        "explain": "Pergunta quais skills e quais agentes, e grava os arquivos nas pastas escolhidas."
+      },
+      {
+        "title": "Veja o que está instalado",
+        "command": "skills list",
+        "explain": "Mostra as skills do projeto e o agente de cada uma."
+      }
+    ],
+    "tips": [
+      "Use `-g` para instalar para todos os projetos da máquina, não só para o projeto atual.",
+      "O `skills-lock.json` guarda a origem e a versão de cada skill; comite esse arquivo no projeto.",
+      "`skills install` restaura as skills a partir do lock, o que ajuda em outra máquina e no CI."
+    ]
+  },
+  "en": {
+    "purpose": "The Skills CLI installs coding agent skills from Git repositories. It writes each skill into the folders the agent reads, such as `.claude/skills` and `.agents/skills`.",
+    "whatItDoes": "You point the repository and choose the skill and the agent; the CLI copies the files into the right folder of each agent. The project gets a `skills-lock.json` with the origin and the version of every skill, and `skills install` restores everything on another machine. `setupvibe skill` calls this CLI behind the scenes.",
+    "howToUse": [
+      "Install the skills of a repository with `skills add vercel-labs/agent-skills`.",
+      "List what is already installed with `skills list`.",
+      "Search skills by subject with `skills find docker`.",
+      "Update the installed skills with `skills update`.",
+      "Remove a skill with `skills remove skill-name`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "skills --version",
+        "explain": "Shows the CLI version installed by mise."
+      },
+      {
+        "title": "Search a skill",
+        "command": "skills find git",
+        "explain": "Opens the search and lists published skills about Git, with the source repository."
+      },
+      {
+        "title": "Install the skills",
+        "command": "skills add vercel-labs/agent-skills",
+        "explain": "Asks which skills and which agents, and writes the files into the chosen folders."
+      },
+      {
+        "title": "See what is installed",
+        "command": "skills list",
+        "explain": "Shows the project skills and the agent of each one."
+      }
+    ],
+    "tips": [
+      "Use `-g` to install for every project on the machine, not only the current one.",
+      "`skills-lock.json` holds the origin and the version of each skill; commit that file in the project.",
+      "`skills install` restores the skills from the lock, which helps on another machine and in CI."
+    ]
+  },
+  "links": [
+    {
+      "label": { "pt-BR": "Site oficial", "en": "Official site" },
+      "url": "https://github.com/vercel-labs/skills"
+    }
+  ]
+}

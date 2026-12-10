@@ -1,0 +1,85 @@
+{
+  "id": "pandoc",
+  "pt-BR": {
+    "purpose": "O Pandoc converte documentos entre formatos, como Markdown para HTML, EPUB ou Word. Ele é a base da produção de ebooks do pacote Documentos.",
+    "whatItDoes": "O Pandoc lê um arquivo de um formato e grava em outro, com regras para títulos, listas, tabelas e código. Ele usa modelos para dar forma ao resultado e aceita filtros para ajustar o conteúdo. A mesma fonte Markdown vira site, livro ou documento de escritório.",
+    "howToUse": [
+      "Converta para HTML com `pandoc livro.md -o livro.html`.",
+      "Gere um EPUB com `pandoc livro.md -o livro.epub`.",
+      "Gere um DOCX com `pandoc livro.md -o livro.docx`.",
+      "Use um modelo com `pandoc livro.md --template=modelo.html -o livro.html`.",
+      "Liste os formatos com `pandoc --list-input-formats`."
+    ],
+    "quickStart": [
+      {
+        "title": "Confira a instalação",
+        "command": "pandoc --version",
+        "explain": "Mostra a versão e as features compiladas."
+      },
+      {
+        "title": "Veja os formatos de saída",
+        "command": "pandoc --list-output-formats | head",
+        "explain": "Lista os primeiros formatos para os quais o Pandoc grava."
+      },
+      {
+        "title": "Converta um título",
+        "command": "echo \"# Ola\" | pandoc -f markdown -t html",
+        "explain": "Transforma um título Markdown em HTML."
+      }
+    ],
+    "tips": [
+      "O `--standalone` inclui cabeçalho e rodapé no HTML; sem ele sai só o fragmento.",
+      "O `--toc` gera o sumário automático.",
+      "O EPUB usa o mesmo Markdown do site, com os metadados no cabeçalho YAML."
+    ]
+  },
+  "en": {
+    "purpose": "Pandoc converts documents between formats, such as Markdown to HTML, EPUB or Word. It is the base of the ebook production of the Documents bundle.",
+    "whatItDoes": "Pandoc reads a file in one format and writes it in another, with rules for headings, lists, tables and code. It uses templates to shape the result and accepts filters to adjust the content. The same Markdown source becomes a site, a book or an office document.",
+    "howToUse": [
+      "Convert to HTML with `pandoc book.md -o book.html`.",
+      "Build an EPUB with `pandoc book.md -o book.epub`.",
+      "Build a DOCX with `pandoc book.md -o book.docx`.",
+      "Use a template with `pandoc book.md --template=template.html -o book.html`.",
+      "List the formats with `pandoc --list-input-formats`."
+    ],
+    "quickStart": [
+      {
+        "title": "Check the install",
+        "command": "pandoc --version",
+        "explain": "Shows the version and the compiled features."
+      },
+      {
+        "title": "See the output formats",
+        "command": "pandoc --list-output-formats | head",
+        "explain": "Lists the first formats Pandoc writes to."
+      },
+      {
+        "title": "Convert a heading",
+        "command": "echo \"# Hello\" | pandoc -f markdown -t html",
+        "explain": "Turns a Markdown heading into HTML."
+      }
+    ],
+    "tips": [
+      "`--standalone` includes header and footer in the HTML; without it you get only the fragment.",
+      "`--toc` builds the automatic table of contents.",
+      "The EPUB uses the same Markdown as the site, with the metadata in the YAML header."
+    ]
+  },
+  "links": [
+    {
+      "label": {
+        "pt-BR": "Site oficial",
+        "en": "Official site"
+      },
+      "url": "https://pandoc.org/"
+    },
+    {
+      "label": {
+        "pt-BR": "Manual",
+        "en": "Manual"
+      },
+      "url": "https://pandoc.org/MANUAL.html"
+    }
+  ]
+}

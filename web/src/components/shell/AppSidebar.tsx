@@ -270,6 +270,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                     <ul key={`${item.id}-views`} data-sub={item.id} aria-label={t(item.labelKey)} className="sub-in relative ml-5 flex flex-col gap-0.5 border-l border-side-rule py-1 pl-2.5">
                       {item.views!.map((entry) => {
                         const current = entry.route === view?.route;
+                        const ViewIcon = entry.icon;
                         return (
                           <li key={entry.id}>
                             <Link
@@ -291,6 +292,7 @@ export function AppSidebar({ items, counts = {}, collapsed = false, marker = "ic
                               {current && marker === "typo-prompt" ? (
                                 <span data-sub-mark="" aria-hidden="true" className="inline-block h-2.5 w-1 shrink-0 bg-side-signal" />
                               ) : null}
+                              <ViewIcon size={14} aria-hidden="true" className={cn("shrink-0", current ? "text-side-signal" : "text-side-muted")} />
                               <span className="min-w-0 flex-1 truncate">{t(entry.labelKey)}</span>
                               {current && marker === "cutout-tab" ? (
                                 <span data-sub-mark="" aria-hidden="true" className="flex shrink-0 items-center text-side-signal">

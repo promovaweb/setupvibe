@@ -14,11 +14,11 @@ afterEach(reset);
 
 const gen = (generated as Record<string, Record<string, string>>)["pt-BR"]!;
 const operations = (w: ReturnType<typeof world>) => callsTo(w, "POST", "/api/v1/operations").map((call) => call.body);
-/** The drawer once its sheet is read. */
+/** The dedicated tool page once its sheet is read (spec 0072). */
 async function sheet(ui: ReturnType<typeof mount>, name: string) {
-  const drawer = await ui.findByRole("dialog", { name });
-  await waitFor(() => expect(drawer.querySelector("[data-item-details]")).toBeTruthy());
-  return drawer;
+  await ui.findByRole("heading", { level: 1, name });
+  await waitFor(() => expect(document.querySelector("[data-tool-page]")).toBeTruthy());
+  return document.querySelector<HTMLElement>("main") ?? document.body;
 }
 
 // SPECSFY: SPEC-0042 AC-010 US-003 FR-003 FR-005
@@ -35,7 +35,7 @@ test("AC-010 (0042): the drawer shows the category icon, name, id, explained sta
   expect(badge.querySelector("svg")).not.toBeNull();
   d.getByText(gen["method.mise"]!);
   d.getByText("24.1.0");
-  d.getByText("22.9.0");
+  expect(d.getAllByText("22.9.0").length).toBeGreaterThan(0);
   const site = d.getByRole("link", { name: /Site oficial/ });
   expect([site.getAttribute("href"), site.getAttribute("target"), site.getAttribute("rel")]).toEqual(["https://nodejs.org/", "_blank", "noopener noreferrer"]);
   const actions = within(drawer.querySelector("[data-item-actions]") as HTMLElement);
@@ -88,11 +88,10 @@ test("AC-011 (0042): the plan comes only from the button, lists the steps, shows
 });
 
 // SPECSFY: SPEC-0042 AC-012 US-003 FR-005 FR-007
-test("AC-012 (0042): an unknown id says the item is not in this edition, over the list", async () => {
+test("AC-012 (0042): an unknown id says the item is not in this edition, on the item page", async () => {
   const ui = mount("/inventory/nao-existe", world({ inventory: inventory() }));
-  const drawer = await ui.findByRole("dialog", { name: "nao-existe" });
-  await within(drawer).findByText("Item não encontrado");
-  expect(location.search).toBe("?status=all&item=nao-existe");
+  await ui.findByText("Item não encontrado");
+  expect(location.pathname).toBe("/inventory/nao-existe");
 });
 
 import { matchesRoute } from "../../src/app/modules.ts";

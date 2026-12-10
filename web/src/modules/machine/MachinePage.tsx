@@ -32,6 +32,7 @@ import { RegionState } from "../../components/state/RegionState.tsx";
 import { Meter, Panel, PanelHeader, Segmented, Skeleton, toneOf } from "../../components/ui/misc.tsx";
 import { Bars } from "../../components/viz/Bars.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
+import { conceptIcon } from "../../lib/icons.ts";
 import { api } from "../../lib/api.ts";
 import { bytes, percent, rate } from "../../lib/format.ts";
 import { useI18n, type Language } from "../../lib/i18n.tsx";
@@ -192,12 +193,12 @@ export function MachinePage() {
   const strip = (figures: StripFigure[]) => <SummaryStrip label={t("strip.label", { name: t("tab.machine") })} style={enter(1)} className="enter-rise" figures={figures} />;
   const readings: Record<string, StripFigure> | undefined = live
     ? {
-        cpu: { label: t("mc.cpu"), value: percent(live.cpu), tone: tone(live.cpu) },
-        load: { label: t("mc.load"), value: decimal(live.load[0], 2, language), detail: t("mc.c.loadRest", { five: decimal(live.load[1], 2, language), fifteen: decimal(live.load[2], 2, language) }) },
-        memory: { label: t("mc.memory"), value: bytes(live.mem.used, language), detail: t("mc.c.of", { total: bytes(live.mem.total, language) }), tone: tone(part(live.mem.used, live.mem.total)) },
-        swap: { label: t("mc.swap"), value: bytes(live.swap.used, language), detail: t("mc.c.of", { total: bytes(live.swap.total, language) }) },
-        temp: { label: t("mc.c.temp"), value: temp === undefined ? "—" : `${Math.round(temp)} °C`, detail: temp === undefined ? t("mc.noTemp") : undefined },
-        uptime: { label: t("mc.uptime"), value: uptime(live.uptime_sec ?? info?.uptimeSec ?? 0) },
+        cpu: { label: t("mc.cpu"), icon: conceptIcon("cpu"), value: percent(live.cpu), tone: tone(live.cpu) },
+        load: { label: t("mc.load"), icon: conceptIcon("load"), value: decimal(live.load[0], 2, language), detail: t("mc.c.loadRest", { five: decimal(live.load[1], 2, language), fifteen: decimal(live.load[2], 2, language) }) },
+        memory: { label: t("mc.memory"), icon: conceptIcon("memory"), value: bytes(live.mem.used, language), detail: t("mc.c.of", { total: bytes(live.mem.total, language) }), tone: tone(part(live.mem.used, live.mem.total)) },
+        swap: { label: t("mc.swap"), icon: conceptIcon("swap"), value: bytes(live.swap.used, language), detail: t("mc.c.of", { total: bytes(live.swap.total, language) }) },
+        temp: { label: t("mc.c.temp"), icon: conceptIcon("temp"), value: temp === undefined ? "—" : `${Math.round(temp)} °C`, detail: temp === undefined ? t("mc.noTemp") : undefined },
+        uptime: { label: t("mc.uptime"), icon: conceptIcon("uptime"), value: uptime(live.uptime_sec ?? info?.uptimeSec ?? 0) },
       }
     : undefined;
 
@@ -267,8 +268,8 @@ export function MachinePage() {
                   value={cpuMetric}
                   onChange={(value) => setCpuMetric(value as CpuMetric)}
                   options={[
-                    { value: "cpu", label: t("mc.cpu.metric.cpu") },
-                    { value: "load1", label: t("mc.cpu.metric.load1") },
+                    { value: "cpu", label: t("mc.cpu.metric.cpu"), icon: conceptIcon("cpu") },
+                    { value: "load1", label: t("mc.cpu.metric.load1"), icon: conceptIcon("load") },
                     { value: "load5", label: t("mc.cpu.metric.load5") },
                     { value: "load15", label: t("mc.cpu.metric.load15") },
                   ]}
@@ -309,8 +310,8 @@ export function MachinePage() {
                   value={memMetric}
                   onChange={(value) => setMemMetric(value as MemMetric)}
                   options={[
-                    { value: "mem_used", label: t("mc.mem.metric.ram") },
-                    { value: "swap_used", label: t("mc.mem.metric.swap") },
+                    { value: "mem_used", label: t("mc.mem.metric.ram"), icon: conceptIcon("memory") },
+                    { value: "swap_used", label: t("mc.mem.metric.swap"), icon: conceptIcon("swap") },
                   ]}
                 />
               }
@@ -416,8 +417,12 @@ export function MachinePage() {
                       <button
                         type="button"
                         onClick={() => navigate("/settings")}
-                        className="inline-flex h-9 items-center rounded-md bg-accent-fill px-3.5 text-sm font-semibold text-accent-ink"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent-fill px-3.5 text-sm font-semibold text-accent-ink"
                       >
+                        {(() => {
+                          const SettingsIcon = conceptIcon("settings");
+                          return <SettingsIcon size={15} aria-hidden="true" />;
+                        })()}
                         {t("mc.ct.openSettings")}
                       </button>
                     }
