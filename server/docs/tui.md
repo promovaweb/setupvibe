@@ -134,7 +134,7 @@ Com os ícones desligados e `TERM=dumb`, os ícones dos módulos usam ASCII.
 | Tailscale | `n` | roda o teste de rede (`netcheck`) |
 | Tailscale | `u` | recarrega o estado do cliente local |
 | Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
-| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h |
+| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h, com pontos de dados marcados (`•` no histórico, `◦` na projeção) e resumo último, mínimo e máximo por item (na web, tooltip por mouse e teclado) |
 | Máquina | `u` | recarrega a leitura do sistema |
 | Sobre | `U` | atualiza o binário pelo `SEMVER` da branch `v2` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |

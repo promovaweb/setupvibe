@@ -131,7 +131,7 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | Tailscale | `n` | run the network check (`netcheck`) |
 | Tailscale | `u` | reload the local client state |
 | Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
-| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast |
+| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast, with data points marked (`•` for history, `◦` for forecast) and per-item last, min and max summary (interactive tooltip on the web) |
 | Machine | `u` | reload the system reading |
 | About | `U` | upgrades the binary from the `SEMVER` file on branch `v2` (`--dry-run` plan, `s` confirmation, progress and result) |
 | About | `u` | refreshes the version check from the `SEMVER` file |

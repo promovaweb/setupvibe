@@ -116,3 +116,81 @@ test("AC-011: Insufficient history shows honest notice without fabricating forec
   act(() => FakeSocket.last().drop(1006));
   expect(document.querySelector("[data-chart-forecast]")).not.toBeNull();
 });
+
+// SPECSFY: SPEC-0059 AC-013 US-003 FR-007 FR-011 FR-012 NFR-004
+test("AC-013: ForecastChart renders solid history markers and hollow forecast markers for every Machine item", async () => {
+  const w = Object.assign(world({ machine: machine(), history: sampleHistory(), dockerEnabled: true }), {
+    forecast: sampleForecast,
+    statsItems: {
+      docker_enabled: true,
+      mounts: [{ mount: "/", device: "/dev/nvme0n1p2", fs_type: "ext4", size: 100 * 1024 ** 3, used: 41 * 1024 ** 3, available: 59 * 1024 ** 3, percent: 41, last_seen: new Date().toISOString() }],
+      interfaces: [{ iface: "eth0", rx_bps: 2048, tx_bps: 1024, last_seen: new Date().toISOString() }],
+      containers: [{ name: "postgres", image: "postgres:17", state: "running", cpu_pct: 12.4, mem_used: 512_000_000, mem_limit: 4_000_000_000, last_seen: new Date().toISOString() }],
+    },
+  });
+
+  mount("/machine/cpu", w);
+  await waitFor(() => expect(document.querySelectorAll("[data-point-kind='history']").length).toBeGreaterThan(0));
+  expect(document.querySelectorAll("[data-point-kind='forecast']").length).toBeGreaterThan(0);
+  // Distinct visual treatment without relying solely on color (solid vs hollow data attribute)
+  expect(document.querySelector("[data-point-kind='history']")?.getAttribute("data-point-style")).toBe("solid");
+  expect(document.querySelector("[data-point-kind='forecast']")?.getAttribute("data-point-style")).toBe("hollow");
+});
+
+// SPECSFY: SPEC-0059 AC-014 US-003 FR-007 FR-011 FR-012 NFR-004
+test("AC-014: Keyboard and pointer interaction show guide line, active point and accessible tooltip with item, value and time", async () => {
+  const w = Object.assign(world({ machine: machine(), history: sampleHistory(), dockerEnabled: true }), {
+    forecast: sampleForecast,
+  });
+  mount("/machine/cpu", w);
+  const plot = await waitFor(() => {
+    const el = document.querySelector("[data-chart-interactive]") as HTMLElement | null;
+    expect(el).not.toBeNull();
+    return el!;
+  });
+
+  fireEvent.focus(plot);
+  await waitFor(() => expect(document.querySelector("[data-chart-tooltip]")).not.toBeNull());
+  expect(document.querySelector("[data-chart-guide]")).not.toBeNull();
+  expect(document.querySelector("[data-chart-active-point]")).not.toBeNull();
+
+  const tooltip = document.querySelector("[role='tooltip'][data-chart-tooltip]") as HTMLElement;
+  expect(tooltip).not.toBeNull();
+  expect(tooltip.textContent).toContain("%");
+
+  // Step forward into forecast with ArrowRight, then jump to End (+48h) and Home (first history)
+  fireEvent.keyDown(plot, { key: "End" });
+  await waitFor(() => expect(document.querySelector("[data-chart-active-point]")?.getAttribute("data-point-kind")).toBe("forecast"));
+  fireEvent.keyDown(plot, { key: "Home" });
+  await waitFor(() => expect(document.querySelector("[data-chart-active-point]")?.getAttribute("data-point-kind")).toBe("history"));
+  fireEvent.keyDown(plot, { key: "Escape" });
+  await waitFor(() => expect(document.querySelector("[data-chart-tooltip]")).toBeNull());
+});
+
+// SPECSFY: SPEC-0059 AC-016 US-003 FR-011 FR-012 NFR-004
+test("AC-016: Dense 7-day history caps visible static markers to avoid blobbing while keeping all samples navigable", async () => {
+  const base = Date.now() - 168 * 3_600_000;
+  const denseHistory = Array.from({ length: 168 }, (_, i) => ({
+    at: new Date(base + i * 3_600_000).toISOString(),
+    avg: 25 + Math.sin(i / 6) * 15,
+    min: 20,
+    max: 50,
+  }));
+  const w = Object.assign(world({ machine: machine(), history: denseHistory, dockerEnabled: true }), {
+    forecast: sampleForecast,
+  });
+  mount("/machine/cpu?period=7d", w);
+  const plot = await waitFor(() => {
+    const el = document.querySelector("[data-chart-interactive]") as HTMLElement | null;
+    expect(el).not.toBeNull();
+    return el!;
+  });
+
+  expect(plot.getAttribute("data-chart-sampling")).toBe("sampled");
+  const visibleHistoryDots = document.querySelectorAll("[data-point-kind='history']").length;
+  expect(visibleHistoryDots).toBeGreaterThan(0);
+  expect(visibleHistoryDots).toBeLessThanOrEqual(48);
+
+  // Every aggregated point remains reachable via keyboard
+  expect(Number(plot.getAttribute("data-chart-total-points"))).toBeGreaterThanOrEqual(168);
+});

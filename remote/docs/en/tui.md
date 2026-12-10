@@ -83,7 +83,7 @@ With the help open, only `?`, `Esc` and `Backspace`, which close it, and `q` act
 | Logs | `j` `k`, `↓` `↑` | switch the run shown |
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `space`, `e` | switch the view (This machine, Services, Funnel, Panel, Settings, Machines and Diagnosis); choose the item; run `netcheck`; reload; `l` login with a QR, `c` connect, `d` disconnect, `o` sign out; `a` publish and `x` remove a service; `f` open or close the address to the internet; `space` toggle and `e` edit a setting |
 | Machine | `[` `]` | switch section (Overview, CPU and load, Memory, Disk, Network, Containers) |
-| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast |
+| Machine | `p` | cycle history period (24 h, 48 h, 72 h, Week) and 48 h forecast, with data points marked (`•` for history, `◦` for forecast) and per-item last, min and max summary (interactive tooltip on the web) |
 | Machine | `u` | read the system again |
 | About | `U` | upgrades the binary from the root `SEMVER` file (`--dry-run` plan, `s` confirmation, progress and result) |
 | About | `u` | refreshes the version check from the `SEMVER` file |

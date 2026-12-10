@@ -109,3 +109,25 @@ test("AC-011: memory, disk and network ask the history by the names the service 
   // The chart is named: the mark of the brand in the shell is an image with a name too (spec 0044).
   await waitFor(() => expect(ui.getByRole("img", { name: /^Memória nas últimas/ }).getAttribute("aria-label")).toContain("50%"));
 });
+
+// SPECSFY: SPEC-0059 AC-013 AC-014 US-003 FR-011 FR-012 NFR-004
+test("AC-013/AC-014: Home HistoryChart marks data points and shows guide line and tooltip on keyboard focus", async () => {
+  const start = Date.parse("2026-12-06T06:00:00.000Z");
+  const history = Array.from({ length: 12 }, (_, i) => ({
+    at: new Date(start + i * 300_000).toISOString(),
+    avg: 20 + i * 2,
+    min: 15 + i * 2,
+    max: 25 + i * 2,
+  }));
+  const w = world({ history, stats: stats() });
+  mount("/?tab=history", w);
+  const plot = await waitFor(() => {
+    const el = document.querySelector("[data-chart-history] [data-chart-interactive]") as HTMLElement | null;
+    expect(el).not.toBeNull();
+    return el!;
+  });
+  expect(document.querySelectorAll("[data-chart-history] [data-point-kind='history']").length).toBe(12);
+  fireEvent.focus(plot);
+  await waitFor(() => expect(document.querySelector("[data-chart-history] [role='tooltip'][data-chart-tooltip]")).not.toBeNull());
+  expect(document.querySelector("[data-chart-history] [data-chart-guide]")).not.toBeNull();
+});

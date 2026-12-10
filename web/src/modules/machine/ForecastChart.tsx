@@ -16,6 +16,7 @@ import { useEffect, useId, useMemo, type CSSProperties, type ReactNode } from "r
 import { AlertTriangle, ChartLine, Hourglass } from "lucide-react";
 import { EmptyState } from "../../components/state/EmptyState.tsx";
 import { ErrorNote, Panel, PanelHeader, Segmented, Skeleton } from "../../components/ui/misc.tsx";
+import { SeriesPoints, type ChartDataPoint } from "../../components/viz/SeriesPoints.tsx";
 import { useResource } from "../../features/dashboard/useResource.ts";
 import { api } from "../../lib/api.ts";
 import { bytes, clock, dayMonth, percent, rate } from "../../lib/format.ts";
@@ -29,6 +30,8 @@ export type ValueFormat = "percent" | "load" | "rate" | "bytes";
 export interface ForecastChartProps {
   headingId: string;
   title: string;
+  /** Human-readable label of the plotted item/series shown in tooltips (e.g. "CPU %", "/ (Disco)", "eth0 · RX"). */
+  seriesLabel?: string;
   /** Metric name accepted by `/api/v1/stats/history` and `/api/v1/stats/forecast`. */
   metric: string | undefined;
   period: MachinePeriod;
@@ -83,6 +86,15 @@ interface ChartGeometry {
   maxText: string;
   nowText: string;
   projectedText?: string;
+  dataPoints: ChartDataPoint[];
+}
+
+function formatTooltipTime(ms: number, period: MachinePeriod, language: Language): string {
+  const date = new Date(ms);
+  if (period === "24h") {
+    return date.toLocaleString(language, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+  return date.toLocaleString(language, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 export function buildForecastGeometry(
@@ -93,15 +105,24 @@ export function buildForecastGeometry(
   language: Language,
   scaleTotal?: number,
   liveValue?: number,
+  seriesLabel = "",
 ): ChartGeometry | undefined {
-  const histPts = history.map((p) => ({ t: Date.parse(p.at), v: scale(p.avg, scaleTotal) })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v));
+  const histPts = history
+    .map((p) => ({
+      t: Date.parse(p.at),
+      v: scale(p.avg, scaleTotal),
+      min: p.min !== undefined ? scale(p.min, scaleTotal) : undefined,
+      max: p.max !== undefined ? scale(p.max, scaleTotal) : undefined,
+    }))
+    .filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v));
   if (liveValue !== undefined && Number.isFinite(liveValue)) {
     const nowTs = Date.now();
     const lastTs = histPts.at(-1)?.t ?? 0;
     if (histPts.length && nowTs - lastTs < 90_000) {
-      histPts[histPts.length - 1] = { t: Math.max(lastTs, nowTs), v: liveValue };
+      const prev = histPts[histPts.length - 1]!;
+      histPts[histPts.length - 1] = { t: Math.max(lastTs, nowTs), v: liveValue, min: prev.min, max: prev.max };
     } else if (histPts.length) {
-      histPts.push({ t: Math.max(lastTs + 60_000, nowTs), v: liveValue });
+      histPts.push({ t: Math.max(lastTs + 60_000, nowTs), v: liveValue, min: undefined, max: undefined });
     }
   }
   if (histPts.length < 2) return undefined;
@@ -163,6 +184,33 @@ export function buildForecastGeometry(
     : [0, 0.5, 1].map((part) => labelTime(startT + (nowT - startT) * part)).map((text, idx, arr) => (idx && arr[idx - 1] === text ? "" : text));
 
   const histValues = histPts.map((p) => p.v);
+  const dataPoints: ChartDataPoint[] = [
+    ...histPts.map((p) => {
+      const rangeText =
+        p.min !== undefined && p.max !== undefined && Math.abs(p.max - p.min) > 0.01
+          ? `${formatValue(p.min, format, language)} – ${formatValue(p.max, format, language)}`
+          : undefined;
+      return {
+        x: x(p.t),
+        y: y(p.v),
+        valueText: formatValue(p.v, format, language),
+        rangeText,
+        timeText: formatTooltipTime(p.t, period, language),
+        seriesLabel,
+        kind: "history" as const,
+      };
+    }),
+    ...fcPts.map((p) => ({
+      x: x(p.t),
+      y: y(p.v),
+      valueText: formatValue(p.v, format, language),
+      rangeText: `${formatValue(p.low, format, language)} – ${formatValue(p.high, format, language)}`,
+      timeText: formatTooltipTime(p.t, period, language),
+      seriesLabel,
+      kind: "forecast" as const,
+    })),
+  ];
+
   return {
     historyPath,
     historyArea,
@@ -177,12 +225,14 @@ export function buildForecastGeometry(
     maxText: formatValue(Math.max(...histValues), format, language),
     nowText: formatValue(histPts[histPts.length - 1]!.v, format, language),
     projectedText: fcPts.length ? formatValue(fcPts[fcPts.length - 1]!.v, format, language) : undefined,
+    dataPoints,
   };
 }
 
 export function ForecastChart({
   headingId,
   title,
+  seriesLabel,
   metric,
   period,
   onPeriodChange,
@@ -217,9 +267,10 @@ export function ForecastChart({
   const forecast = resource.data?.forecast;
   const forecastPoints = forecast?.status === "ok" ? forecast.points : [];
 
+  const itemLabel = seriesLabel ?? title;
   const geometry = useMemo(
-    () => buildForecastGeometry(history, forecastPoints, period, format, language, scaleTotal, liveValue),
-    [history, forecastPoints, period, format, language, scaleTotal, liveValue],
+    () => buildForecastGeometry(history, forecastPoints, period, format, language, scaleTotal, liveValue, itemLabel),
+    [history, forecastPoints, period, format, language, scaleTotal, liveValue, itemLabel],
   );
 
   const loading = resource.loading && !resource.data;
@@ -291,25 +342,33 @@ export function ForecastChart({
                   </span>
                 ))}
               </div>
-              <svg key={`${metric}-${period}`} viewBox={`0 0 ${BOX_W} ${BOX_H}`} preserveAspectRatio="none" aria-hidden="true" className="spark-in h-48 w-full overflow-visible lg:h-60">
-                {[0, 25, 50, 75, 100].map((line) => (
-                  <line key={line} data-grid-line="" x1="0" x2={BOX_W} y1={line} y2={line} className="stroke-chart-grid" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                ))}
-                <clipPath id={clipId}>
-                  <rect data-draw="" x="-2" y="-6" width={BOX_W + 4} height={BOX_H + 12} className="draw-in" />
-                </clipPath>
-                <g clipPath={`url(#${clipId})`}>
-                  <path data-area={metric} d={geometry.historyArea} className="fill-chart-1" opacity="0.1" />
-                  <path data-series={metric} d={geometry.historyPath} fill="none" className="stroke-chart-1" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                  {geometry.forecastBand ? <path data-forecast-band={metric} d={geometry.forecastBand} className="fill-chart-2 mc-forecast-band" /> : null}
-                  {geometry.forecastPath ? (
-                    <path data-forecast-series={metric} d={geometry.forecastPath} fill="none" className="stroke-chart-2 mc-forecast-line" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <SeriesPoints
+                points={geometry.dataPoints}
+                ariaLabel={t("mc.chart.pointsAria", { title: itemLabel })}
+                historyLabel={t("mc.chart.history")}
+                forecastLabel={t("mc.chart.forecast")}
+                className="h-48 w-full lg:h-60"
+              >
+                <svg key={`${metric}-${period}`} viewBox={`0 0 ${BOX_W} ${BOX_H}`} preserveAspectRatio="none" aria-hidden="true" className="spark-in h-full w-full overflow-visible">
+                  {[0, 25, 50, 75, 100].map((line) => (
+                    <line key={line} data-grid-line="" x1="0" x2={BOX_W} y1={line} y2={line} className="stroke-chart-grid" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                  ))}
+                  <clipPath id={clipId}>
+                    <rect data-draw="" x="-2" y="-6" width={BOX_W + 4} height={BOX_H + 12} className="draw-in" />
+                  </clipPath>
+                  <g clipPath={`url(#${clipId})`}>
+                    <path data-area={metric} d={geometry.historyArea} className="fill-chart-1" opacity="0.1" />
+                    <path data-series={metric} d={geometry.historyPath} fill="none" className="stroke-chart-1" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                    {geometry.forecastBand ? <path data-forecast-band={metric} d={geometry.forecastBand} className="fill-chart-2 mc-forecast-band" /> : null}
+                    {geometry.forecastPath ? (
+                      <path data-forecast-series={metric} d={geometry.forecastPath} fill="none" className="stroke-chart-2 mc-forecast-line" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                    ) : null}
+                  </g>
+                  {geometry.nowX !== undefined ? (
+                    <line data-now-divider="" x1={geometry.nowX} x2={geometry.nowX} y1="0" y2={BOX_H} className="stroke-rule-strong mc-now-line" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                   ) : null}
-                </g>
-                {geometry.nowX !== undefined ? (
-                  <line data-now-divider="" x1={geometry.nowX} x2={geometry.nowX} y1="0" y2={BOX_H} className="stroke-rule-strong mc-now-line" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                ) : null}
-              </svg>
+                </svg>
+              </SeriesPoints>
               <div className="col-start-2 flex justify-between leading-none">
                 {geometry.ticksX.map((label, idx) => (
                   <span key={idx}>{label}</span>
@@ -320,13 +379,19 @@ export function ForecastChart({
             <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-rule pt-3 text-xs text-ink-2">
               <div className="flex flex-wrap items-center gap-4">
                 <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded-full bg-chart-1" />
+                  <span aria-hidden="true" className="inline-flex items-center">
+                    <span className="inline-block h-0.5 w-3 rounded-full bg-chart-1" />
+                    <span className="-ml-1 inline-block size-2 rounded-full border border-raised bg-chart-1" />
+                  </span>
                   {t("mc.chart.history")}
                 </span>
                 {forecast?.status === "ok" ? (
                   <>
                     <span className="inline-flex items-center gap-1.5">
-                      <span aria-hidden="true" className="inline-block h-0.5 w-4 border-t-2 border-dashed border-chart-2" />
+                      <span aria-hidden="true" className="inline-flex items-center">
+                        <span className="inline-block h-0.5 w-3 border-t-2 border-dashed border-chart-2" />
+                        <span className="-ml-1 inline-block size-2 rounded-full border-[1.5px] border-chart-2 bg-raised" />
+                      </span>
                       {t("mc.chart.forecast")}
                     </span>
                     <span className="inline-flex items-center gap-1.5">

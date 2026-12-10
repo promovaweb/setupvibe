@@ -82,7 +82,7 @@ Com a ajuda aberta, só `?`, `Esc` e `Backspace`, que a fecham, e `q` agem.
 | Logs | `j` `k`, `↓` `↑` | troca a execução mostrada |
 | Tailscale | `Tab`, `j` `k`, `↓` `↑`, `n`, `u`, `l`, `c`, `d`, `o`, `a`, `x`, `f`, `espaço`, `e` | troca a visão (Esta máquina, Serviços, Funnel, Painel, Configurações, Máquinas e Diagnóstico); escolhe o item; roda o `netcheck`; relê; `l` login com QR, `c` conecta, `d` desconecta, `o` sai da tailnet; `a` publica e `x` remove um serviço; `f` abre ou fecha o endereço na internet; `espaço` liga ou desliga e `e` edita uma configuração |
 | Máquina | `[` `]` | alterna a seção (Visão geral, CPU e load, Memória, Disco, Rede, Contêineres) |
-| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h |
+| Máquina | `p` | alterna o período do histórico (24 h, 48 h, 72 h, Semana) e a projeção de 48 h, com pontos de dados marcados (`•` no histórico, `◦` na projeção) e resumo último, mínimo e máximo por item (na web, tooltip por mouse e teclado) |
 | Máquina | `u` | relê o sistema |
 | Sobre | `U` | atualiza o binário pelo arquivo `SEMVER` (plano `--dry-run`, confirmação `s`, progresso e resultado) |
 | Sobre | `u` | refaz a verificação de versão pelo arquivo `SEMVER` |

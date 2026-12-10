@@ -43,6 +43,50 @@ export const MACHINE_SECTIONS = ["overview", "cpu", "memory", "disk", "network",
 export type MachineSection = (typeof MACHINE_SECTIONS)[number];
 export const MACHINE_PERIODS: readonly HistoryPeriodKey[] = ["24h", "48h", "72h", "7d"];
 
+/** Per-item period summary shown in TUI in place of a hover tooltip (spec 0059, DEC-007). */
+export interface SeriesStatsSummary {
+  last: string;
+  min: string;
+  max: string;
+  count: number;
+}
+
+/** Computes last, min, max and sample count for a numeric series. */
+export function formatSeriesStats(values: readonly number[], fmt: (value: number) => string): SeriesStatsSummary | undefined {
+  if (!values.length) return undefined;
+  let min = values[0]!;
+  let max = values[0]!;
+  for (let i = 1; i < values.length; i++) {
+    const v = values[i]!;
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return {
+    last: fmt(values[values.length - 1]!),
+    min: fmt(min),
+    max: fmt(max),
+    count: values.length,
+  };
+}
+
+/** Character sparkline ending with a point marker (`•` solid for history, `◦` hollow for forecast). */
+export function formatPointBar(values: number[], width: number, max = 100, marker: "•" | "◦" = "•"): string {
+  if (!values.length) return "";
+  const barWidth = Math.max(1, width - 1);
+  return `${sparkline(values, barWidth, max)}${marker}`;
+}
+
+/** Compact last/min/max summary line adapted to 80, 100 and 130+ column terminals. */
+export function formatSeriesRangeText(values: readonly number[], fmt: (value: number) => string, width: number): string {
+  const stats = formatSeriesStats(values, fmt);
+  if (!stats) return tr("mc.historyNoData");
+  const base = `${tr("mc.statLast")} ${stats.last} · ${tr("mc.statMin")} ${stats.min} · ${tr("mc.statMax")} ${stats.max}`;
+  if (width >= 95) {
+    return `${base} · ${tr("mc.statPts", { n: stats.count })}`;
+  }
+  return base;
+}
+
 /** A panel body made of one text line per entry, rewritten on each refresh. */
 function lines(renderer: CliRenderer, parent: BoxRenderable, color: Theme["text"]) {
   const box = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, minHeight: 0 });
@@ -356,14 +400,34 @@ export const machineScreen: Screen = (() => {
 
         // Detailed section view (CPU & load, Memory, Disk, Network, Containers)
         if (!detailLines) detailLines = renderDetail();
-        const chartW = Math.max(16, Math.min(44, renderer.width - 42));
+        const chartW = Math.max(14, Math.min(42, renderer.width - 44));
         const fcW = Math.max(8, Math.floor(chartW / 3));
-        const chartLine = (label: string, histVals: number[], fc: ForecastResult | undefined, suffix: string, scale = 1) => {
-          const histPart = histVals.length ? fg(theme.accent)(sparkline(histVals, chartW)) : dim(tr("mc.historyNoData"));
-          if (!fc || fc.status !== "ok") return t`${dim(fit(label, 14))}${histPart}  ${dim("│")}  ${dim(tr("mc.forecastInsufficient"))}`;
+        const chartBlock = (
+          label: string,
+          histVals: number[],
+          fc: ForecastResult | undefined,
+          fmt: (v: number) => string,
+          suffix: string,
+          scale = 1,
+          maxScale = 100,
+        ): StyledText[] => {
+          const effectiveMax = maxScale > 0 ? maxScale : Math.max(1, ...histVals);
+          const histPart = histVals.length ? fg(theme.accent)(formatPointBar(histVals, chartW, effectiveMax, "•")) : dim(tr("mc.historyNoData"));
+          const rangeText = formatSeriesRangeText(histVals, fmt, renderer.width);
+          const summaryLine = t`${dim(" ".repeat(14))}${dim(rangeText)}`;
+          if (!fc || fc.status !== "ok") {
+            return [
+              t`${dim(fit(label, 14))}${histPart}  ${dim("│")}  ${dim(tr("mc.forecastInsufficient"))}`,
+              summaryLine,
+            ];
+          }
           const fcVals = fc.points.map((p) => (scale > 0 ? Math.round((p.value / scale) * 100) : p.value));
+          const fcMax = maxScale > 0 ? maxScale : Math.max(1, ...fcVals);
           const endVal = fcVals.at(-1) ?? 0;
-          return t`${dim(fit(label, 14))}${histPart} ${dim("│")} ${fg(theme.accentSecondary)(sparkline(fcVals, fcW))} ${dim(`+48h ${endVal}${suffix}`)}`;
+          return [
+            t`${dim(fit(label, 14))}${histPart} ${dim("│")} ${fg(theme.accentSecondary)(formatPointBar(fcVals, fcW, fcMax, "◦"))} ${dim(`+48h ${fmt(endVal)}${suffix}`)}`,
+            summaryLine,
+          ];
         };
 
         if (!sectionSnap) {
@@ -379,8 +443,8 @@ export const machineScreen: Screen = (() => {
           detailLines([
             t`${k("mc.cpu", 14)}${cpuOn}${cpuOff} ${bold(fg(usageColor(theme, l.cpu))(`${l.cpu}%`))}   ${dim("load:")} ${strong(l.load.map((x) => x.toFixed(2)).join(" · "))}`,
             "",
-            chartLine(tr("mc.cpu"), sectionSnap.cpu, sectionSnap.cpuForecast, "%", 0),
-            chartLine(tr("mc.load"), sectionSnap.load1.map((v) => Math.round(v * 100)), sectionSnap.load1Forecast, "", 0),
+            ...chartBlock(tr("mc.cpu"), sectionSnap.cpu, sectionSnap.cpuForecast, (v) => `${Math.round(v)}%`, "", 0, 100),
+            ...chartBlock(tr("mc.load"), sectionSnap.load1, sectionSnap.load1Forecast, (v) => v.toFixed(2), "", 0, 0),
           ]);
         } else if (section === "memory") {
           const memPct = l.memTotal ? Math.round((l.memUsed / l.memTotal) * 100) : 0;
@@ -388,7 +452,7 @@ export const machineScreen: Screen = (() => {
           detailLines([
             t`${k("mc.ram", 14)}${mOn}${mOff} ${bold(fg(usageColor(theme, memPct))(`${memPct}%`))}  ${dim(`${formatBytes(l.memUsed)} / ${formatBytes(l.memTotal)}`)}`,
             "",
-            chartLine(tr("mc.ram"), sectionSnap.mem, sectionSnap.memForecast, "%", l.memTotal),
+            ...chartBlock(tr("mc.ram"), sectionSnap.mem, sectionSnap.memForecast, (v) => `${Math.round(v)}%`, "", l.memTotal, 100),
           ]);
         } else if (section === "disk") {
           const fc = sectionSnap.diskForecast;
@@ -402,25 +466,32 @@ export const machineScreen: Screen = (() => {
               return t`${strong(fit(d.mount, 14))}${on}${off} ${pct(d.percent)}  ${dim(`${formatBytes(d.availKb * 1024)} ${tr("mc.free").toLowerCase()}`)}`;
             }),
             "",
-            chartLine(sectionSnap.diskMount ?? "/", sectionSnap.diskUsed, fc, "%", fc?.capacity ?? 0),
+            ...chartBlock(sectionSnap.diskMount ?? "/", sectionSnap.diskUsed, fc, (v) => `${Math.round(v)}%`, "", fc?.capacity ?? 0, 100),
             etaLine,
           ]);
         } else if (section === "network") {
           detailLines([
             ...l.net.slice(0, 4).map((n) => t`${strong(fit(n.name, 14))}${fg(theme.ok)(`↓ ${fit(rate(n.rxPerSec), 12)}`)}${fg(theme.accent)(`↑ ${fit(rate(n.txPerSec), 12)}`)}`),
             "",
-            chartLine(`${sectionSnap.netIface ?? "eth0"} RX`, sectionSnap.netRx.map(Math.round), sectionSnap.netRxForecast, " B/s", 0),
+            ...chartBlock(`${sectionSnap.netIface ?? "eth0"} RX`, sectionSnap.netRx, sectionSnap.netRxForecast, (v) => rate(v), "", 0, 0),
           ]);
         } else if (section === "containers") {
           if (!sectionSnap.containers.length) {
             detailLines([t`${dim(tr("mc.containersEmpty"))}`]);
           } else {
+            const wide = renderer.width >= 100;
             detailLines([
-              t`${dim(`${fit("CONTAINER", 18)}${fit("STATE", 10)}${fit("CPU", 8)}${fit("RAM", 12)}${tr("mc.history")} │ ${tr("mc.forecast")}`)}`,
-              ...sectionSnap.containers.map((c) => {
-                const histSpark = c.history.length ? fg(theme.accent)(sparkline(c.history, 16)) : dim("-");
-                const fcSpark = c.forecast.status === "ok" ? fg(theme.accentSecondary)(sparkline(c.forecast.points.map((p) => p.value), 8)) : dim("-");
-                return t`${strong(fit(c.name, 18))}${fg(c.state === "running" ? theme.ok : theme.textDim)(fit(c.state, 10))}${fit(`${c.cpu_pct.toFixed(1)}%`, 8)}${fit(formatBytes(c.mem_used), 12)}${histSpark} ${dim("│")} ${fcSpark}`;
+              t`${dim(`${fit("CONTAINER", 16)}${fit("STATE", 9)}${fit("CPU", 7)}${fit("RAM", 11)}${tr("mc.history")}• │ ${tr("mc.forecast")}◦`)}`,
+              ...sectionSnap.containers.flatMap((c) => {
+                const histSpark = c.history.length ? fg(theme.accent)(formatPointBar(c.history, wide ? 16 : 12, 100, "•")) : dim("-");
+                const fcSpark = c.forecast.status === "ok" ? fg(theme.accentSecondary)(formatPointBar(c.forecast.points.map((p) => p.value), 8, 100, "◦")) : dim("-");
+                const stats = formatSeriesStats(c.history, (v) => `${Math.round(v)}%`);
+                const rangeSuffix = wide && stats ? dim(`  ${tr("mc.statMin")} ${stats.min} ${tr("mc.statMax")} ${stats.max}`) : "";
+                const main = t`${strong(fit(c.name, 16))}${fg(c.state === "running" ? theme.ok : theme.textDim)(fit(c.state, 9))}${fit(`${c.cpu_pct.toFixed(1)}%`, 7)}${fit(formatBytes(c.mem_used), 11)}${histSpark} ${dim("│")} ${fcSpark}${rangeSuffix}`;
+                if (!wide && stats) {
+                  return [main, t`${dim(" ".repeat(16))}${dim(`${tr("mc.statLast")} ${stats.last} · ${tr("mc.statMin")} ${stats.min} · ${tr("mc.statMax")} ${stats.max}`)}`];
+                }
+                return [main];
               }),
             ]);
           }

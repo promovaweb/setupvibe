@@ -28,6 +28,7 @@ import type { CSSProperties } from "react";
 import { ChartLine, Hourglass } from "lucide-react";
 import { EmptyState } from "../../components/state/EmptyState.tsx";
 import { ErrorNote, Panel, PanelHeader, Segmented, Skeleton } from "../../components/ui/misc.tsx";
+import { SeriesPoints, type ChartDataPoint } from "../../components/viz/SeriesPoints.tsx";
 import { api } from "../../lib/api.ts";
 import { clock, dayMonth, percent, rate } from "../../lib/format.ts";
 import { useI18n, type Language } from "../../lib/i18n.tsx";
@@ -75,10 +76,12 @@ interface Drawn {
   last: string;
   /** When the last point is from, in the words of the axis. */
   lastAt: string;
+  /** Interactive data points for markers and tooltips (spec 0059). */
+  dataPoints: ChartDataPoint[];
 }
 
 /** Geometry and labels of the chart for a series. */
-export function drawSeries(points: readonly HistoryPoint[], metric: HistoryMetric, period: HistoryPeriod, language: Language): Drawn {
+export function drawSeries(points: readonly HistoryPoint[], metric: HistoryMetric, period: HistoryPeriod, language: Language, seriesLabel = ""): Drawn {
   const values = points.map((point) => point.avg);
   const format = (value: number) => (metric === "net" ? rate(value, language) : percent(value));
   const top = metric === "net" ? Math.max(1024, ...values) : 100;
@@ -89,8 +92,26 @@ export function drawSeries(points: readonly HistoryPoint[], metric: HistoryMetri
   const y = (value: number) => (1 - Math.min(value, top) / top) * BOX;
   const path = points.map((point, index) => `${index ? "L" : "M"}${x(times[index]!).toFixed(2)} ${y(point.avg).toFixed(2)}`).join(" ");
   const label = (time: number) => (period === "7d" ? dayMonth(time, language) : clock(time, language));
+  const tipTime = (time: number) =>
+    new Date(time).toLocaleString(language, period === "7d" ? { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const firstX = x(times[0] ?? 0).toFixed(2);
   const lastX = x(times.at(-1) ?? 0).toFixed(2);
+  const dataPoints: ChartDataPoint[] = points.map((point, index) => {
+    const time = times[index]!;
+    const rangeText =
+      point.min !== undefined && point.max !== undefined && Math.abs(point.max - point.min) > 0.01
+        ? `${format(point.min)} – ${format(point.max)}`
+        : undefined;
+    return {
+      x: x(time),
+      y: y(point.avg),
+      valueText: format(point.avg),
+      rangeText,
+      timeText: tipTime(time),
+      seriesLabel,
+      kind: "history" as const,
+    };
+  });
   return {
     path,
     area: `${path} L${lastX} ${BOX} L${firstX} ${BOX} Z`,
@@ -101,6 +122,7 @@ export function drawSeries(points: readonly HistoryPoint[], metric: HistoryMetri
     max: format(Math.max(...values)),
     last: format(values.at(-1) ?? 0),
     lastAt: label(times.at(-1) ?? 0),
+    dataPoints,
   };
 }
 
@@ -140,7 +162,8 @@ export function HistoryChart({ headingId, className, style }: { headingId: strin
   }, [reload]);
 
   const points = series.data?.points ?? [];
-  const drawn = useMemo(() => (points.length > 1 ? drawSeries(points, metric, period, language) : undefined), [points, metric, period, language]);
+  const metricLabel = t(`dash.metric.${metric}`);
+  const drawn = useMemo(() => (points.length > 1 ? drawSeries(points, metric, period, language, metricLabel) : undefined), [points, metric, period, language, metricLabel]);
   const first = pending || (series.loading && !series.data);
   const clipId = `sv-draw-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
@@ -183,19 +206,27 @@ export function HistoryChart({ headingId, className, style }: { headingId: strin
                 </span>
               ))}
             </div>
-            <svg key={`${metric}-${period}`} viewBox={`0 0 ${BOX} ${BOX}`} preserveAspectRatio="none" aria-hidden="true" className="spark-in h-48 w-full overflow-visible lg:h-64">
-              {[0, 25, 50, 75, 100].map((line) => (
-                <line key={line} data-grid-line="" x1="0" x2={BOX} y1={line} y2={line} className="stroke-chart-grid" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-              ))}
-              {/* The line draws from the left once: the clip that reveals it scales, the line itself is whole from the start (spec 0045, FR-008). */}
-              <clipPath id={clipId}>
-                <rect data-draw="" x="-2" y="-6" width={BOX + 4} height={BOX + 12} className="draw-in" />
-              </clipPath>
-              <g clipPath={`url(#${clipId})`}>
-                <path data-area={metric} d={drawn.area} className="fill-chart-1" opacity="0.1" />
-                <path data-series={metric} d={drawn.path} fill="none" className="stroke-chart-1" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-              </g>
-            </svg>
+            <SeriesPoints
+              points={drawn.dataPoints}
+              ariaLabel={t("mc.chart.pointsAria", { title: metricLabel })}
+              historyLabel={t("mc.chart.history")}
+              forecastLabel={t("mc.chart.forecast")}
+              className="h-48 w-full lg:h-64"
+            >
+              <svg key={`${metric}-${period}`} viewBox={`0 0 ${BOX} ${BOX}`} preserveAspectRatio="none" aria-hidden="true" className="spark-in h-full w-full overflow-visible">
+                {[0, 25, 50, 75, 100].map((line) => (
+                  <line key={line} data-grid-line="" x1="0" x2={BOX} y1={line} y2={line} className="stroke-chart-grid" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                ))}
+                {/* The line draws from the left once: the clip that reveals it scales, the line itself is whole from the start (spec 0045, FR-008). */}
+                <clipPath id={clipId}>
+                  <rect data-draw="" x="-2" y="-6" width={BOX + 4} height={BOX + 12} className="draw-in" />
+                </clipPath>
+                <g clipPath={`url(#${clipId})`}>
+                  <path data-area={metric} d={drawn.area} className="fill-chart-1" opacity="0.1" />
+                  <path data-series={metric} d={drawn.path} fill="none" className="stroke-chart-1" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                </g>
+              </svg>
+            </SeriesPoints>
             <div className="col-start-2 flex justify-between leading-none">
               {drawn.ticksX.map((label, index) => (
                 <span key={index}>{label}</span>

@@ -280,4 +280,37 @@ describe("Spec 0059: Machine history & 48h forecast", () => {
     expect(res.points[0]!.high - res.points[0]!.low).toBeGreaterThan(0);
     expect(res.points[47]!.high - res.points[47]!.low).toBeGreaterThan(res.points[0]!.high - res.points[0]!.low);
   });
+
+  // SPECSFY: SPEC-0059 AC-009 AC-015 US-004 FR-009 FR-013 NFR-005
+  test("AC-015: TUI Machine exposes per-item last, min, max summary and solid/hollow point markers", async () => {
+    const mod = await import("../tui/machine.ts");
+    const summary = mod.formatSeriesStats([18, 42, 67, 35], (v) => `${v}%`);
+    expect(summary).toEqual({ last: "35%", min: "18%", max: "67%", count: 4 });
+    const line = mod.formatPointBar([18, 42, 67, 35], 12, 100, "•");
+    expect(line).toContain("•");
+    const fcLine = mod.formatPointBar([40, 45, 50], 8, 100, "◦");
+    expect(fcLine).toContain("◦");
+  });
+
+  // SPECSFY: SPEC-0059 AC-017 US-004 FR-009 FR-013 NFR-005
+  test("AC-017: TUI Machine series summary fits narrow and wide terminal widths (80, 100, 130)", async () => {
+    const mod = await import("../tui/machine.ts");
+    for (const width of [80, 100, 130]) {
+      const compact = mod.formatSeriesRangeText([12, 55, 88, 41], (v) => `${v}%`, width);
+      expect(compact).toContain("41%");
+      expect(compact).toContain("12%");
+      expect(compact).toContain("88%");
+      expect(compact.length).toBeLessThan(width - 4);
+    }
+  });
+
+  // SPECSFY: SPEC-0059 AC-018 US-004 FR-010 FR-013 NFR-005
+  test("AC-018: Edition manuals (pt-BR and en) document data points on web charts and last/min/max on TUI", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const ptManual = readFileSync(join(process.cwd(), "linux/docs/tui.md"), "utf8");
+    const enManual = readFileSync(join(process.cwd(), "linux/docs/en/tui.md"), "utf8");
+    expect(ptManual.toLowerCase()).toContain("pontos de dados");
+    expect(enManual.toLowerCase()).toContain("data points");
+  });
 });

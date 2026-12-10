@@ -5149,6 +5149,19 @@
   opacity: 0.28;
   stroke-opacity: 0.5;
 }
+.chart-tooltip {
+  box-shadow: var(--shadow-overlay);
+}
+.chart-active-point,
+.chart-tooltip {
+  transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-active-point,
+  .chart-tooltip {
+    transition: none;
+  }
+}
 
 
 /* spec 0060: Users dashboard cards and radio option surfaces, tokens only. */

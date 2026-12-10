@@ -253,6 +253,7 @@ export function MachinePage() {
             <ForecastChart
               headingId="sv-mc-cpu-history"
               title={t("mc.cpu.historyTitle")}
+              seriesLabel={t(`mc.cpu.metric.${cpuMetric}`)}
               metric={cpuMetric}
               period={period}
               onPeriodChange={setPeriod}
@@ -293,6 +294,7 @@ export function MachinePage() {
             <ForecastChart
               headingId="sv-mc-mem-history"
               title={t("mc.mem.historyTitle")}
+              seriesLabel={memMetric === "mem_used" ? t("mc.mem.metric.ram") : t("mc.mem.metric.swap")}
               metric={memMetric}
               period={period}
               onPeriodChange={setPeriod}
@@ -319,6 +321,7 @@ export function MachinePage() {
             <ForecastChart
               headingId="sv-mc-disk-history"
               title={t("mc.disk.historyTitle")}
+              seriesLabel={activeMount ? `${t("view.machine.storage")} ${activeMount.mount}` : t("view.machine.storage")}
               metric={activeMount ? `disk_used:${activeMount.mount}` : undefined}
               period={period}
               onPeriodChange={setPeriod}
@@ -355,6 +358,7 @@ export function MachinePage() {
             <ForecastChart
               headingId="sv-mc-net-history"
               title={t("mc.net.historyTitle")}
+              seriesLabel={activeIface ? `${activeIface} · ${netMetric === "net_rx" ? t("mc.net.metric.rx") : t("mc.net.metric.tx")}` : t("mc.network")}
               metric={activeIface ? `${netMetric}:${activeIface}` : undefined}
               period={period}
               onPeriodChange={setPeriod}
@@ -432,6 +436,7 @@ export function MachinePage() {
                 <ForecastChart
                   headingId="sv-mc-ct-history"
                   title={t("mc.ct.historyTitle")}
+                  seriesLabel={activeContainer ? `${activeContainer.name} · ${containerMetric === "container_cpu" ? t("mc.ct.metric.cpu") : t("mc.ct.metric.mem")}` : t("view.machine.containers")}
                   metric={activeContainer ? `${containerMetric}:${activeContainer.name}` : undefined}
                   period={period}
                   onPeriodChange={setPeriod}

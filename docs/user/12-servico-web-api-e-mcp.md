@@ -837,8 +837,11 @@ montagens, interfaces e contêineres Docker pelo nome já registrados. Na web, a
 página Máquina organiza essas visões em submenus na barra lateral (`/machine`,
 `/machine/cpu`, `/machine/memory`, `/machine/storage`, `/machine/network`,
 `/machine/containers` e `/machine/processes`), com seletor de período (24 h,
-48 h, 72 h e Semana), projeção tracejada após "Agora" e atualização ao vivo pelo
-WebSocket `stats`.
+48 h, 72 h e Semana), projeção tracejada após "Agora", atualização ao vivo pelo
+WebSocket `stats` e pontos de dados marcados por amostra exibida (sólidos no
+histórico e vazados na projeção, com linha guia vertical e tooltip por mouse ou
+teclado, também presentes no gráfico de Histórico da Home). Na TUI, cada item
+mostra o último valor, mínimo e máximo do período com marcadores `•` e `◦`.
 
 ```bash
 curl -s -H "Authorization: Bearer $SV_KEY" "$SV/api/v1/stats/history?metric=cpu&step=60"

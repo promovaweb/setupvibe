@@ -4,6 +4,19 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.83] - 2026-12-09
+
+### Corrigido
+
+Pontos de dados em cada gráfico de série da Máquina e da Home, com interação por mouse e teclado na web e resumo por item na TUI (spec 0059).
+
+- **Marcadores por série (spec 0059):** `SeriesPoints` (`web/src/components/viz/SeriesPoints.tsx`) é uma camada nova de pontos posicionados por porcentagem sobre o `<svg preserveAspectRatio="none">`, sem distorção elíptica em 390, 1366 e 1920 px. O histórico usa marcador sólido (`data-point-kind="history"`, `data-point-style="solid"`) e a projeção de 48 h usa marcador vazado (`data-point-kind="forecast"`, `data-point-style="hollow"`), distinguível sem depender só de cor, e a legenda passa a mostrar os mesmos símbolos. A camada cobre CPU, load 1/5/15 min, memória, swap, cada montagem de disco, cada interface de rede RX/TX e cada contêiner Docker CPU/memória em `ForecastChart` (`web/src/modules/machine/ForecastChart.tsx`), `HistoryChart` (`web/src/features/dashboard/HistoryChart.tsx`) e `Sparkline` (`web/src/components/viz/Sparkline.tsx`).
+- **Densidade:** acima de 60 amostras por série, o gráfico exibe até 48 marcadores estáticos, e até 24 na projeção, com primeiro, último, mínimo e máximo sempre presentes e `data-chart-sampling="sampled"` na série reduzida, o que mantém 24 h, 48 h, 72 h, Semana e 6 h legíveis sem mancha. Todas as amostras continuam alcançáveis por mouse e teclado.
+- **Interação e acessibilidade:** ponteiro (`onPointerMove`/`onPointerDown`) e teclado (`ArrowLeft`, `ArrowRight`, `PageUp`, `PageDown`, `Home`, `End` e `Escape`) andam entre os pontos, com foco visível (`outline-focus`), linha guia vertical (`data-chart-guide`), anel no ponto ativo (`data-chart-active-point`) e tooltip (`role="tooltip"`, `data-chart-tooltip`) com item, valor e unidade, faixa de mínimo e máximo ou de incerteza e horário. Uma região `aria-live="polite"` anuncia o ponto ativo, as cores saem só dos tokens dos 21 temas nos dois modos de brilho, e o movimento respeita `prefers-reduced-motion`.
+- **Sparkline:** os marcadores aparecem por amostra exibida, com amostragem acima de 20 pontos e destaque no último, nos cards da Home e da Máquina.
+- **TUI (spec 0059):** `formatSeriesStats`, `formatPointBar` e `formatSeriesRangeText` (`shared/tui/machine.ts`, `shared/tui/i18n.ts`) mostram `últ ... · mín ... · máx ...` por item em CPU, Load, RAM, Disco, Rede e Contêineres, acrescentam a contagem de amostras a partir de 95 colunas e marcam `•` no histórico e `◦` na projeção. Os gráficos de caracteres seguem inteiros em 80×24, 100×30 e 130×40.
+- **Validação:** 7 testes novos falharam antes da implementação e passaram depois, em `web/tests/modules/machine-history.test.tsx`, `web/tests/dashboard.test.tsx` e `shared/tests/machine-history-forecast.test.ts`; `bun run validate` fechou com 1662 testes passando, 9 ignorados, 0 falhas e o `dist/setupvibe` compilado; `bun run screenshots` gerou 390 quadros; `bun run docs:coverage` ficou em 100% nas sete edições, em português e inglês. `INTERFACE.md`, `docs/user/12-servico-web-api-e-mcp.md` e os manuais TUI das edições Linux, Server, Omarchy e Remote descrevem os pontos e o resumo.
+
 ## [v2.0.0-dev.82] - 2026-12-09
 
 ### Corrigido

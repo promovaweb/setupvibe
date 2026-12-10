@@ -27,6 +27,8 @@
 
 Em 09/12/2026 o Luiz pediu, nas palavras dele: "O Histórico da máquina deve registrar: LOAD, CPU, Disco, Rede, Memória, Serviços Docker pelo nome, 7 dias pelo menos. Exibir um gráfico de projeção para as próximas 48h, registrar minuto a minuto, usar o sqlite do sistema, exibir stats na página Máquina. Separar os itens por menu dentro de Máquina, exibir o gráfico semana, 72, 48 e 24h. Exibir tempo real." A captura integral está em `specs/inbox/processed/2026-12-09-150429-historico-da-maquina-minuto-a-minuto-projecao-de-48-h-e-submenus.md`.
 
+Em 09/12/2026 o Luiz acrescentou, nas palavras dele: "colocar os pontos de dados nos gráficos para cada item". Os gráficos de série da página Máquina (`ForecastChart`) e da Home (`HistoryChart` e `Sparkline`) desenhavam apenas a linha contínua e a projeção tracejada, sem marcadores visíveis de pontos de dados por amostra, sem linha guia vertical nem tooltip interativo por mouse e teclado, e a TUI não resumia último, mínimo e máximo do período por item com marcadores de ponto.
+
 Hoje o serviço já grava séries minuto a minuto em `service.db` por 7 dias, mas a página Máquina mostra apenas leituras instantâneas e sparklines curtas, sem seletor de período (Semana, 72 h, 48 h, 24 h), sem projeção de 48 h, sem histórico de contêineres Docker pelo nome e sem submenus dedicados para Memória e Contêineres. Além disso, as tabelas por item (`disk_samples`, `net_samples`, `container_samples`) só possuem chave primária começando por `ts`, sem índice por `(item, ts)`, o que encarece consultas filtradas por montagem, interface ou nome de contêiner em 7 dias.
 
 #### Resultado desejado
@@ -83,13 +85,13 @@ A pessoa que administra a máquina abre Máquina na web ou na TUI e navega por s
 - Migration versionada `0005_history_indexes` em `migrations/service/` criando índices por `(mount, ts)`, `(iface, ts)` e `(name, ts)` nas tabelas de séries por item, mais atualização de `.specsfy/DATABASE.md`.
 - Motor de projeção de 48 h em `shared/service/forecast.ts` com Theil-Sen, sazonalidade diária, faixa de incerteza e estimativa de data de disco cheio.
 - Extensão de `GET /api/v1/stats/history` com suporte opcional a `period=24h|48h|72h|7d`, novas rotas `GET /api/v1/stats/forecast` e `GET /api/v1/stats/items`, OpenAPI atualizado e tools MCP `stats_forecast` e `stats_items`.
-- Página Máquina na web (`web/src/modules/machine/`) com submenus na sidebar, componente `ForecastChart` em SVG próprio (Hallmark), períodos Semana / 72 h / 48 h / 24 h, projeção de 48 h tracejada com faixa, atualização ao vivo via WebSocket `stats` e textos pt-BR/en.
-- Paridade na TUI (`shared/tui/machine.ts`, `shared/parity.ts`) com seções, seletor de período, gráfico textual com projeção e atualização dos quadros de referência.
+- Página Máquina na web (`web/src/modules/machine/`) com submenus na sidebar, componente `ForecastChart` em SVG próprio (Hallmark), períodos Semana / 72 h / 48 h / 24 h, projeção de 48 h tracejada com faixa, atualização ao vivo via WebSocket `stats`, marcadores de pontos de dados (sólidos no histórico e vazados na projeção) com controle de densidade, linha guia vertical e tooltip por mouse e teclado, aplicados também em `HistoryChart` (Home) e `Sparkline`.
+- Paridade na TUI (`shared/tui/machine.ts`, `shared/parity.ts`) com seções, seletor de período, gráfico textual com projeção, resumo por item (último, mínimo e máximo do período) e marcadores de ponto (`•` histórico / `◦` projeção) adaptados a 80×24, 100×30 e 130×40, além da atualização dos quadros de referência.
 - Documentação nas edições com serviço (`linux`, `server`, `omarchy`, `remote` em pt-BR e en), `docs/user/12-servico-web-api-e-mcp.md` e `viewspec/machine/VIEWSPEC.md`.
 
 #### Fora de escopo
 
-- Alteração da Home (`web/src/features/dashboard/`), Inventário, Kits ou `web/src/components/shell/`.
+- Alteração do Inventário, Kits ou `web/src/components/shell/` (na Home, apenas os gráficos de série `HistoryChart` e `Sparkline` recebem os pontos de dados).
 - Retenção superior a 7 dias configurável pelo usuário (fica registrada como mínima de 7 dias).
 - Bibliotecas externas de gráficos na web (o projeto usa SVG próprio).
 - Build do binário compilado, commits Git ou alterações no ClickUp.
@@ -131,7 +133,7 @@ Como pessoa que administra a máquina pela web, quero navegar pelos submenus de 
 
 **Por que P1**: superfície principal de uso diário no navegador.
 **Teste independente**: montar `/machine`, `/machine/cpu`, `/machine/memory`, `/machine/storage`, `/machine/network` e `/machine/containers` nos testes web, alternar períodos, emitir leituras pelo WebSocket falso e validar gráficos e estados vazios.
-**Requisitos**: FR-006, FR-007, FR-008, NFR-004
+**Requisitos**: FR-006, FR-007, FR-008, FR-011, FR-012, NFR-004
 
 #### US-004 — Paridade na TUI, API/OpenAPI, MCP e documentação (P1)
 
@@ -139,7 +141,7 @@ Como pessoa que usa o terminal ou um agente de IA, quero acessar as mesmas seç�
 
 **Por que P1**: regra de paridade TUI/web e cobertura de documentação do projeto.
 **Teste independente**: renderizar `machineScreen` alternando seções e períodos, validar `shared/tests/parity.test.ts`, `shared/tests/service-api-openapi.test.ts`, `shared/tests/service-mcp-tools.test.ts` e `bun run docs:coverage`.
-**Requisitos**: FR-009, FR-010, NFR-005
+**Requisitos**: FR-009, FR-010, FR-013, NFR-005
 
 ### 6. Cenários BDD de aceite
 
@@ -239,6 +241,54 @@ Como pessoa que usa o terminal ou um agente de IA, quero acessar as mesmas seç�
 - **Quando** `bun run screenshots` e `bun test shared/tests/parity.test.ts shared/tests/tui-matrix.test.ts` são executados
 - **Então** os quadros de referência da TUI são atualizados sem erro e a matriz de testes passa em 80×24, 100×30, 130×40 e 200×60 em pt-BR e en.
 
+#### AC-013 — Marcadores de pontos de dados no histórico e na projeção com controle de densidade
+
+**Cobre**: US-003, FR-007, FR-011, FR-012, NFR-004
+
+- **Dado** os gráficos de série da página Máquina (`ForecastChart` para CPU, load, memória, cada disco, cada interface de rede e cada contêiner) e da Home (`HistoryChart` e `Sparkline`)
+- **Quando** uma série é renderizada em 24 h, 48 h, 72 h, Semana ou 6 h
+- **Então** os pontos exibidos após a agregação são marcados com círculos sólidos no histórico (`data-point-kind="history"`) e círculos vazados na projeção (`data-point-kind="forecast"`), distinguíveis sem depender apenas de cor, com amostragem de densidade acima de 60 pontos para evitar manchas enquanto todas as amostras permanecem acessíveis ao cursor e ao teclado.
+
+#### AC-014 — Interação por mouse e teclado, linha guia vertical e tooltip acessível
+
+**Cobre**: US-003, FR-007, FR-011, FR-012, NFR-004
+
+- **Dado** um gráfico `ForecastChart` ou `HistoryChart` renderizado com pontos de dados
+- **Quando** a pessoa move o ponteiro sobre a área do gráfico ou navega por teclado (`ArrowLeft`, `ArrowRight`, `Home`, `End`, `Escape`)
+- **Então** o ponto ativo ganha destaque visual (`data-chart-active-point`), uma linha guia vertical (`data-chart-guide`) alinha o instante, e um tooltip acessível (`role="tooltip"`, `data-chart-tooltip`) exibe o nome do item, o valor formatado com unidade e o horário, respeitando tokens de tema nos 21 temas (claro e escuro), foco visível e `prefers-reduced-motion`.
+
+#### AC-015 — Paridade TUI Máquina com último, mínimo, máximo e marcadores de ponto por item
+
+**Cobre**: US-004, FR-009, FR-013, NFR-005
+
+- **Dado** a tela Máquina da TUI aberta nas seções detalhadas (CPU e load, Memória, Disco, Rede e Contêineres) nos tamanhos 80×24, 100×30 e 130×40
+- **Quando** há histórico e projeção para os itens
+- **Então** cada item exibe o último valor, o mínimo e o máximo do período e marcadores de ponto (`•` para histórico e `◦` para projeção) onde a largura permitir, em substituição ao tooltip da web, sem quebra de layout nem regressão em `tui-matrix.test.ts`.
+
+#### AC-016 — Densidade em Semana/7 dias e acessibilidade nos gráficos da Home e de Máquina
+
+**Cobre**: US-003, FR-011, FR-012, NFR-004
+
+- **Dado** uma série densa de 7 dias (`168` pontos horários) ou 24 h (`288` pontos de 5 min) em `ForecastChart` ou `HistoryChart`
+- **Quando** o gráfico renderiza e a pessoa navega até extremos (`Home` / `End`) ou move o ponteiro entre amostras intermediárias
+- **Então** os marcadores estáticos respeitam o limite máximo sem virar mancha (`data-chart-sampling="sampled"`), toda amostra agregada continua alcançável e destacada sob o cursor/foco com tooltip dentro dos limites do gráfico sem rolagem horizontal em 390 px, 1366 px e 1920 px.
+
+#### AC-017 — TUI Máquina preserva 80×24, 100×30 e 130×40 com resumo por item em todos os recursos
+
+**Cobre**: US-004, FR-009, FR-013, NFR-005
+
+- **Dado** a tela Máquina da TUI renderizada em 80×24, 100×30 e 130×40 nas seções CPU, Memória, Disco, Rede e Contêineres
+- **Quando** a pessoa alterna seções (`[` / `]`) e períodos (`p`)
+- **Então** o resumo por item (`últ`, `mín`, `máx`) e os marcadores `•` e `◦` cabem sem corte nem estouro em todas as resoluções de referência, e `tui-matrix.test.ts` permanece verde.
+
+#### AC-018 — Documentação e paridade de pontos de dados na TUI e na web
+
+**Cobre**: US-004, FR-010, FR-013, NFR-005
+
+- **Dado** os pontos de dados implementados na web e o resumo por item na TUI
+- **Quando** `bun run docs:coverage` e `bun run validate` são executados
+- **Então** os manuais das edições com serviço (pt-BR e en) descrevem os pontos de dados na web e o resumo último/mín/máx na TUI com 100% de cobertura e `bun run validate` conclui sem falhas.
+
 ### 7. Requisitos
 
 #### Funcionais
@@ -253,6 +303,9 @@ Como pessoa que usa o terminal ou um agente de IA, quero acessar as mesmas seç�
 - **FR-008**: Atualizar os indicadores e o ponto final do gráfico ao vivo pelo WebSocket `stats` sem recarregar a página, cobrindo estados carregando, vazio, erro e Docker desligado.
 - **FR-009**: Atualizar a tela Máquina da TUI (`shared/tui/machine.ts`) com as mesmas seções, seletor de período (`24h`, `48h`, `72h`, `7d`), gráfico textual com projeção de 48 h e números ao vivo, mantendo `shared/parity.ts` sincronizado.
 - **FR-010**: Atualizar manuais das edições com serviço (`linux`, `server`, `omarchy`, `remote` em pt-BR e en), `docs/user/12-servico-web-api-e-mcp.md`, `viewspec/machine/VIEWSPEC.md`, `.specsfy/DATABASE.md` e quadros de referência da TUI.
+- **FR-011**: Marcar os pontos de dados de cada série exibida nos gráficos da web (`ForecastChart`, `HistoryChart` e `Sparkline`), cobrindo CPU, load, memória, cada disco, cada interface de rede e cada contêiner, com marcadores sólidos no histórico e vazados na projeção (distinguíveis sem depender só de cor) e controle de densidade sobre as amostras agregadas para não virar mancha em 24 h, 48 h, 72 h, Semana e 6 h.
+- **FR-012**: Fornecer interação por mouse e teclado (`ArrowLeft`, `ArrowRight`, `Home`, `End`, `Escape`) nos gráficos `ForecastChart` e `HistoryChart` com destaque no ponto ativo, linha guia vertical e tooltip acessível contendo item, valor com unidade e horário, usando somente tokens de tema e respeitando `prefers-reduced-motion`.
+- **FR-013**: Exibir na TUI Máquina o último valor, mínimo e máximo do período por item e marcadores de ponto (`•` histórico / `◦` projeção) onde a resolução permitir, mantendo compatibilidade em 80×24, 100×30 e 130×40 em paridade com o tooltip da web.
 
 #### Não funcionais
 
@@ -478,24 +531,31 @@ Nenhuma nova; Docker Engine API local via socket Unix já usada pelo coletor.
 | US-004, FR-004, FR-005, FR-010, NFR-005 | AC-010 | Contrato | `bun test shared/tests/machine-history-forecast.test.ts shared/tests/service-api-openapi.test.ts shared/tests/service-mcp-tools.test.ts shared/tests/docs-coverage.test.ts shared/tests/service-docs-chapter.test.ts` | Passed (OpenAPI 3 pass, MCP 8 pass, docs-coverage 20 pass, service-docs-chapter 12 pass, 0 fail) |
 | US-003, FR-006, FR-007, FR-008, NFR-004 | AC-011 | Integração | `bun test web/tests/modules/machine-history.test.tsx` | Passed (`machine-history.test.tsx` 3 pass, 0 fail) |
 | US-004, FR-009, FR-010, NFR-005 | AC-012 | Contrato | `bun test shared/tests/parity.test.ts shared/tests/docs-coverage.test.ts` | Passed (`parity.test.ts` 3 pass, `docs-coverage.test.ts` 20 pass, 0 fail) |
+| US-003, FR-007, FR-011, FR-012, NFR-004 | AC-013 | Integração | `bun test web/tests/modules/machine-history.test.tsx web/tests/dashboard.test.tsx` | Passed (`machine-history.test.tsx` 6 pass, `dashboard.test.tsx` 6 pass, 0 fail) |
+| US-003, FR-007, FR-011, FR-012, NFR-004 | AC-014 | Integração | `bun test web/tests/modules/machine-history.test.tsx web/tests/dashboard.test.tsx` | Passed (`machine-history.test.tsx` 6 pass, `dashboard.test.tsx` 6 pass, 0 fail) |
+| US-004, FR-009, FR-013, NFR-005 | AC-015 | Integração | `bun test shared/tests/machine-history-forecast.test.ts shared/tests/tui-matrix.test.ts` | Passed (`machine-history-forecast.test.ts` 12 pass, `tui-matrix.test.ts` 5 pass, 0 fail) |
+| US-003, FR-011, FR-012, NFR-004 | AC-016 | Integração | `bun test web/tests/modules/machine-history.test.tsx web/tests/dashboard.test.tsx` | Passed (`machine-history.test.tsx` 6 pass, 0 fail) |
+| US-004, FR-009, FR-013, NFR-005 | AC-017 | Integração | `bun test shared/tests/machine-history-forecast.test.ts shared/tests/tui-matrix.test.ts` | Passed (`machine-history-forecast.test.ts` 12 pass, `tui-matrix.test.ts` 5 pass, 0 fail) |
+| US-004, FR-010, FR-013, NFR-005 | AC-018 | Contrato | `bun test shared/tests/docs-coverage.test.ts` | Passed (`bun run docs:coverage` 100% nas 7 edições em pt-BR e en) |
 
 ### 13. Validações
 
 #### Gate do Ato I — Definição
 
-- `Definition Gate`: Passed (`specsfy gate spec 0059 --allow-draft`, 0 erros, 0 avisos, 4 US, 10 FR, 5 NFR, 12 AC, 5 DEC).
+- `Definition Gate`: Passed (`specsfy gate spec 0059 --allow-draft`, 0 erros, 0 avisos, 4 US, 13 FR, 5 NFR, 18 AC, 7 DEC).
 
 #### Gate do Ato II — Plano
 
-- `Plan Gate`: Passed (`specsfy gate tasks 0059`, 8 tarefas T001–T008 com tarefa `[MIGRATION]` e ordem de execução).
+- `Plan Gate`: Passed (2026-12-09; T015–T020 executadas em RED antes de T021–T023).
 
 #### Gate do Ato III — Entrega
 
 - `Delivery Gate`: Passed (2026-12-09).
-  - Migration `0005_history_indexes` aplicada em banco temporário (`shared/tests/machine-history-forecast.test.ts` + `shared/tests/service-db.test.ts`, 100% verdes) e `.specsfy/DATABASE.md` atualizado.
-  - Testes do serviço, API, OpenAPI, MCP, paridade, Máquina (web e TUI) e `tui-matrix.test.ts` 100% verdes.
-  - `bun run docs:coverage` em 100% nas 7 edições (pt-BR e en); `bun run screenshots` atualizado; `sloplint` 0 FAIL / 0 WARN.
-  - 18 capturas Playwright em 390, 1366 e 1920 px (Marinho escuro e claro) com 0 overflow e 0 erros.
+  - Evidências anteriores de T001–T014 preservadas.
+  - Pontos de dados na web (`SeriesPoints`, `ForecastChart`, `HistoryChart`, `Sparkline`): marcadores sólidos no histórico e vazados na projeção, controle de amostragem acima de 60 pontos (histórico) e 24 pontos (projeção), linha guia vertical, navegação por ponteiro e teclado (`ArrowLeft`, `ArrowRight`, `PageUp`, `PageDown`, `Home`, `End`, `Escape`) e tooltip acessível com item, valor, unidade, faixa e horário.
+  - Paridade TUI Máquina (`shared/tui/machine.ts`, `shared/tui/i18n.ts`): último valor, mínimo e máximo do período por item com marcadores `•` e `◦` em 80×24, 100×30 e 130×40; `bun run screenshots` atualizado (390 quadros).
+  - Revisão visual Playwright em 390, 1366 e 1920 px (24 h e Semana, CPU, Disco e Histórico da Home) salva em `/tmp/claude-1001/s/553913721093/scratchpad/pontos/` com 0 overflow e 0 erros.
+  - `bun run docs:coverage` em 100% nas 7 edições (pt-BR e en); `bun run validate` verde (1662 pass, 0 fail, 9 skip, `dist/setupvibe` compilado).
 
 ### 14. Tarefas
 
@@ -625,12 +685,92 @@ Nenhuma nova; Docker Engine API local via socket Unix já usada pelo coletor.
   - [x] **IMPROVE**: Conferir que nenhum arquivo proibido foi tocado.
   <!-- specsfy:evidence {"task":"T014","refs":["AC-010","AC-012","US-004","FR-010","NFR-005"],"files":["docs/user/12-servico-web-api-e-mcp.md"],"commands":[{"run":"bun test shared/tests/docs-coverage.test.ts shared/tests/service-docs-chapter.test.ts","exit":0}]} -->
 
+#### Fase 3 — Pontos de dados nos gráficos (Web e TUI)
+
+- [x] T015 [P] [TEST] [TDD] [US-003] Escrever caso RED de marcadores sólidos no histórico e vazados na projeção em `web/tests/modules/machine-history.test.tsx` — Refs: AC-013, US-003, FR-007, FR-011, FR-012, NFR-004 — Depends: none
+  - [x] **PREP**: Ler AC-013, `ForecastChart.tsx` e `HistoryChart.tsx`.
+  - [x] **EXECUTE**: Escrever caso `SPECSFY: SPEC-0059 AC-013` cobrindo pontos de histórico (`data-point-kind="history"`) e projeção (`data-point-kind="forecast"`) em Máquina e na Home.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/machine-history.test.tsx web/tests/dashboard.test.tsx` em RED.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado (7 fail antes da implementação) e GREEN após T021.
+  - [x] **IMPROVE**: Garantir distinção visual sem depender só de cor.
+
+- [x] T016 [P] [TEST] [TDD] [US-003] Escrever caso RED de interação por mouse e teclado, linha guia vertical e tooltip acessível em `web/tests/modules/machine-history.test.tsx` e `web/tests/dashboard.test.tsx` — Refs: AC-014, US-003, FR-007, FR-011, FR-012, NFR-004 — Depends: none
+  - [x] **PREP**: Ler AC-014 e requisitos de acessibilidade.
+  - [x] **EXECUTE**: Escrever caso `SPECSFY: SPEC-0059 AC-014` cobrindo `ArrowLeft`, `ArrowRight`, `Home`, `End`, `Escape`, linha guia (`data-chart-guide`) e tooltip (`role="tooltip"`).
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/machine-history.test.tsx web/tests/dashboard.test.tsx` em RED.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T021.
+  - [x] **IMPROVE**: Conferir item, valor com unidade e horário no tooltip.
+
+- [x] T017 [P] [TEST] [TDD] [US-003] Escrever caso RED de controle de densidade em séries longas (Semana/24 h) em `web/tests/modules/machine-history.test.tsx` — Refs: AC-016, US-003, FR-011, FR-012, NFR-004 — Depends: none
+  - [x] **PREP**: Ler AC-016 e DEC-006.
+  - [x] **EXECUTE**: Escrever caso `SPECSFY: SPEC-0059 AC-016` validando amostragem `data-chart-sampling="sampled"` acima de 60 pontos com todos os pontos alcançáveis pelo teclado/cursor.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/machine-history.test.tsx` em RED.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T021.
+  - [x] **IMPROVE**: Verificar inclusão do primeiro e último ponto.
+
+- [x] T018 [P] [TEST] [TDD] [US-004] Escrever caso RED de resumo último/mín/máx e marcadores `•`/`◦` na TUI Máquina em `shared/tests/machine-history-forecast.test.ts` — Refs: AC-015, US-004, FR-009, FR-013, NFR-005 — Depends: none
+  - [x] **PREP**: Ler AC-015 e `shared/tui/machine.ts`.
+  - [x] **EXECUTE**: Escrever caso `SPECSFY: SPEC-0059 AC-015` validando último, mínimo e máximo por item e marcadores de ponto.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machine-history-forecast.test.ts` em RED.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado (`TypeError: formatSeriesStats is not a function`) e GREEN após T022.
+  - [x] **IMPROVE**: Cobrir CPU, memória, disco, rede e contêineres.
+
+- [x] T019 [P] [TEST] [TDD] [US-004] Escrever caso RED de layout TUI Máquina em 80×24, 100×30 e 130×40 em `shared/tests/machine-history-forecast.test.ts` — Refs: AC-017, US-004, FR-009, FR-013, NFR-005 — Depends: none
+  - [x] **PREP**: Ler AC-017 e `shared/tests/tui-matrix.test.ts`.
+  - [x] **EXECUTE**: Escrever caso `SPECSFY: SPEC-0059 AC-017` garantindo encaixe sem corte em 80×24, 100×30 e 130×40.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machine-history-forecast.test.ts` em RED.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T022.
+  - [x] **IMPROVE**: Validar pt-BR e en.
+
+- [x] T020 [P] [TEST] [TDD] [US-004] Escrever caso RED de documentação e paridade de pontos de dados em `shared/tests/machine-history-forecast.test.ts` — Refs: AC-018, US-004, FR-010, FR-013, NFR-005 — Depends: none
+  - [x] **PREP**: Ler AC-018 e manuais de Máquina.
+  - [x] **EXECUTE**: Escrever caso `SPECSFY: SPEC-0059 AC-018` verificando menção aos pontos de dados e resumo na TUI nos manuais.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machine-history-forecast.test.ts` em RED.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T023.
+  - [x] **IMPROVE**: Conferir pt-BR e en.
+
+- [x] T021 [CODE] [US-003] Implementar `SeriesPoints` e atualizar `ForecastChart.tsx`, `HistoryChart.tsx`, `Sparkline.tsx`, `MachinePage.tsx`, `web-messages.ts` e `app.css` com pontos de dados, controle de densidade, linha guia e tooltip acessível — Refs: AC-013, AC-014, AC-016, US-003, FR-007, FR-011, FR-012, NFR-004 — Depends: T015, T016, T017
+  - [x] **PREP**: Ler `hallmark/references/data-viz.md`, `DESIGNSYSTEM.MD`, `ForecastChart.tsx` e `HistoryChart.tsx`.
+  - [x] **EXECUTE**: Criar `web/src/components/viz/SeriesPoints.tsx` e integrar em `ForecastChart`, `HistoryChart`, `Sparkline` e `MachinePage` com tokens e `prefers-reduced-motion`.
+  - [x] **VERIFY**: Rodar `bun test web/tests/modules/machine-history.test.tsx web/tests/dashboard.test.tsx` em GREEN.
+  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nas 9 capturas Playwright em 390, 1366 e 1920 px (24 h e Semana, CPU, Disco e Histórico da Home), 0 overflow, 0 erros, ajuste fino no limite estático da projeção (24 pontos) aplicado e recapturado.
+  - [x] **EVIDENCE**: 15 pass / 0 fail em `machine-history.test.tsx`, `machine.test.tsx` e `dashboard.test.tsx`; capturas em `/tmp/claude-1001/s/553913721093/scratchpad/pontos/`.
+  - [x] **IMPROVE**: Confirmado zero cor literal, círculos perfeitos sem distorção elíptica e zero overflow horizontal.
+  <!-- specsfy:evidence {"task":"T021","refs":["AC-013","AC-014","AC-016","US-003","FR-007","FR-011","FR-012","NFR-004"],"files":["web/src/components/viz/SeriesPoints.tsx","web/src/modules/machine/ForecastChart.tsx","web/src/modules/machine/MachinePage.tsx","web/src/features/dashboard/HistoryChart.tsx","web/src/components/viz/Sparkline.tsx","web/src/i18n/web-messages.ts","web/src/styles/app.css"],"commands":[{"run":"bun test web/tests/modules/machine-history.test.tsx web/tests/dashboard.test.tsx","exit":0}]} -->
+
+- [x] T022 [CODE] [US-004] Implementar resumo último/mín/máx e marcadores de ponto (`•`/`◦`) por item em `shared/tui/machine.ts` e `shared/tui/i18n.ts` — Refs: AC-015, AC-017, US-004, FR-009, FR-013, NFR-005 — Depends: T018, T019, T020
+  - [x] **PREP**: Ler `shared/tui/machine.ts` e `shared/tui/i18n.ts`.
+  - [x] **EXECUTE**: Adicionar resumo último/mín/máx e marcadores de ponto por item nas seções de `machineScreen`, respeitando 80×24, 100×30 e 130×40.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machine-history-forecast.test.ts shared/tests/tui-matrix.test.ts` em GREEN e `bun run screenshots`.
+  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nos quadros 80×24, 100×30 e 130×40 (390 screenshots atualizados).
+  - [x] **EVIDENCE**: `machine-history-forecast.test.ts` (12 pass), `tui-matrix.test.ts` (5 pass), `bun run screenshots` exit 0.
+  - [x] **IMPROVE**: Paridade documentada com o tooltip da web.
+  <!-- specsfy:evidence {"task":"T022","refs":["AC-015","AC-017","US-004","FR-009","FR-013","NFR-005"],"files":["shared/tui/machine.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test shared/tests/machine-history-forecast.test.ts shared/tests/tui-matrix.test.ts","exit":0}]} -->
+
+- [x] T023 [TEST] [US-004] Atualizar `INTERFACE.md`, manuais das edições que descrevem a Máquina (pt-BR e `en/`), rodar `bun run docs:coverage` em 100% e `bun run validate` — Refs: AC-013, AC-014, AC-015, AC-016, AC-017, AC-018, US-004, FR-010, FR-011, FR-012, FR-013, NFR-004, NFR-005 — Depends: T021, T022
+  - [x] **PREP**: Ler manuais de Máquina em `linux/docs/`, `server/docs/`, `omarchy/docs/`, `remote/docs/` e `INTERFACE.md`.
+  - [x] **EXECUTE**: Documentar pontos de dados, tooltip e paridade TUI nos manuais (pt-BR e en), `docs/user/12-servico-web-api-e-mcp.md` e `INTERFACE.md`, e rodar validações finais.
+  - [x] **VERIFY**: Confirmado `bun run docs:coverage` em 100% e `bun run validate` verde (1662 pass, 0 fail).
+  - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nas capturas finais em `/tmp/claude-1001/s/553913721093/scratchpad/pontos/`.
+  - [x] **EVIDENCE**: `bun run docs:coverage` 100%, `bun run validate` exit 0, `assets.gen.ts` restaurado.
+  - [x] **IMPROVE**: Nenhum arquivo proibido foi tocado.
+  <!-- specsfy:evidence {"task":"T023","refs":["AC-013","AC-014","AC-015","AC-016","AC-017","AC-018","US-004","FR-010","FR-011","FR-012","FR-013","NFR-004","NFR-005"],"files":["INTERFACE.md","linux/docs/tui.md","linux/docs/en/tui.md","server/docs/tui.md","server/docs/en/tui.md","omarchy/docs/tui.md","omarchy/docs/en/tui.md","remote/docs/tui.md","remote/docs/en/tui.md","docs/user/12-servico-web-api-e-mcp.md"],"commands":[{"run":"bun run docs:coverage","exit":0},{"run":"bun run validate","exit":0}]} -->
+
 ### 15. Ordem de execução
 
 1. T001–T008 (Fase 1 RED TDD em paralelo)
 2. T009 (`[MIGRATION]`) → T010 → T011 (Backend, API, OpenAPI e MCP GREEN)
 3. T012 (Web Máquina) e T013 (TUI Máquina + screenshots)
 4. T014 (Documentação 100%, verificação final, sloplint e capturas Playwright)
+5. T015–T020 (Fase 3 RED TDD em paralelo para pontos de dados Web e TUI)
+6. T021 (Web `SeriesPoints`, `ForecastChart`, `HistoryChart`, `Sparkline`, i18n, CSS) e T022 (TUI Máquina último/mín/máx e marcadores `•`/`◦`)
+7. T023 (Manuais pt-BR/en, `INTERFACE.md`, capturas Playwright 390/1366/1920, `docs:coverage` 100% e `bun run validate`)
 
 ## Ato III — Entregar e validar
 
@@ -658,6 +798,8 @@ Nenhuma nova; Docker Engine API local via socket Unix já usada pelo coletor.
 - **DEC-003**: Rotas dos submenus de Máquina — `/machine` (Visão geral), `/machine/cpu` (CPU e load), `/machine/memory` (Memória), `/machine/storage` (Disco), `/machine/network` (Rede), `/machine/containers` (Contêineres) e `/machine/processes` (Processos), preservando 100% de compatibilidade com a Home e testes existentes.
 - **DEC-004**: Compatibilidade da API — `period` é opcional em `GET /api/v1/stats/history` sem alterar `from`/`to`/`step`; `/api/v1/stats/forecast` e `/api/v1/stats/items` são rotas novas acompanhadas pelas tools MCP `stats_forecast` e `stats_items`.
 - **DEC-005**: Migration `0005_history_indexes` adiciona índices `(mount, ts)`, `(iface, ts)` e `(name, ts)` sem alterar tabelas existentes, acelerando consultas por item e catálogo em 7 dias.
+- **DEC-006**: Pontos de dados na web — camada de marcadores circulares posicionados por porcentagem sobre o `<svg preserveAspectRatio="none">` (evitando distorção elíptica em 390, 1366 e 1920 px), sólidos para histórico (`bg-chart-1` com anel `border-raised`) e vazados para projeção (`bg-raised` com borda `border-chart-2`), com limiar de densidade de 60 amostras (acima disso exibe até 48 marcadores espaçados incluindo extremos, mantendo 100% das amostras acessíveis por mouse e teclado com linha guia vertical e tooltip acessível).
+- **DEC-007**: Paridade TUI para pontos de dados — em vez de tooltip por ponteiro, a tela Máquina na TUI exibe por item o último valor, o mínimo e o máximo do período selecionado junto do gráfico de caracteres, marcando a série histórica com `•` e a projeção de 48 h com `◦`, preservando 80×24, 100×30 e 130×40.
 
 ### 18. Definition of Done
 

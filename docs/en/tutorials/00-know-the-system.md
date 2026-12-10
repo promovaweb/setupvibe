@@ -30,7 +30,7 @@ machine still holds what was agreed.
 
 The lists travel inside the binary. The machine that runs does not need access
 to the repository to know what to install, and the binary and the lists carry
-the same version. A `2.0.0-dev.82` binary installs exactly what that version
+the same version. A `2.0.0-dev.83` binary installs exactly what that version
 knows.
 
 Check the installed version:
@@ -40,7 +40,7 @@ setupvibe --version
 ```
 
 ```text
-setupvibe 2.0.0-dev.82
+setupvibe 2.0.0-dev.83
 ```
 
 The version follows the release you installed. The number in the example is
