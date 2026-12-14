@@ -42,7 +42,7 @@ itens, os módulos da TUI e as tools do MCP daquela execução.
 | Windows | `setupvibe windows` | Windows cliente x64, build 22621 ou mais recente |
 | WSL | `setupvibe wsl` | o mesmo Windows, administrando o WSL 2 e as distros |
 | Omarchy | `setupvibe omarchy` | Omarchy x64, como camada complementar |
-| Linux | `setupvibe linux` | Linux com interface gráfica: Ubuntu, Debian, Mint e Zorin |
+| Linux | `setupvibe linux` | Linux com interface gráfica: Ubuntu, Debian, Mint, LMDE, Zorin, Arch Linux e derivados, e Bluefin, Aurora e Bazzite |
 | Server | `setupvibe server` | servidor de aplicações em Ubuntu e Debian, com Docker Swarm |
 
 A TUI sugere uma edição no primeiro uso e grava a escolha em

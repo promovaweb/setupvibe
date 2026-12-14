@@ -45,7 +45,7 @@ coisas diferentes em cada edição, e alguns commands só existem em uma delas.
 | Windows | `setupvibe windows` | Windows cliente x64, build 22621 ou mais recente | o kit nativo: PowerShell, cliente OpenSSH, Git, Node.js LTS, TypeScript e Tailscale, mais os CLIs da Promovaweb com versão para Windows |
 | WSL | `setupvibe wsl` | o mesmo Windows cliente | nenhum item instalável: administra o WSL 2 e as distros do usuário |
 | Omarchy | `setupvibe omarchy` | Omarchy x64 (`/usr/share/omarchy`) | a lista própria, que preserva o que a distribuição já entrega |
-| Linux | `setupvibe linux` | Linux com interface gráfica: Ubuntu, Debian, Mint e Zorin | a lista de desenvolvimento completa, com os itens gráficos e o módulo de segurança |
+| Linux | `setupvibe linux` | Linux com interface gráfica: Ubuntu, Debian, Mint, LMDE, Zorin, Arch Linux e derivados, e Bluefin, Aurora e Bazzite | a lista de desenvolvimento completa, com os itens gráficos e o módulo de segurança |
 | Server | `setupvibe server` | Ubuntu e Debian | a lista de operação, com Docker Swarm e módulo de segurança |
 
 ![Escolha de edição aberta com a tecla E, com a edição Linux sugerida](../images/tui/linux-edicao.png)

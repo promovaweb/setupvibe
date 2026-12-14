@@ -58,7 +58,7 @@ the item list, the TUI screens and the MCP tools of that run.
 | `windows` | Windows 11 client x64, build 22621+ | you want the native kit on Windows |
 | `wsl` | the same Windows host, managing WSL 2 | you want a Debian in WSL 2 with the Remote environment |
 | `omarchy` | Omarchy on Arch Linux x64 | you use Omarchy and want the SetupVibe layer |
-| `linux` | Linux with a graphical session: Ubuntu, Debian, Mint and Zorin | you develop on your own Linux PC |
+| `linux` | Linux with a graphical session: Ubuntu, Debian, Mint, LMDE, Zorin, Arch Linux and its derivatives, and Bluefin, Aurora and Bazzite | you develop on your own Linux PC |
 | `server` | Ubuntu 24.04+ and Debian 12+ | you prepare an application server or a Docker Swarm node |
 
 The edition written in the command holds for that run only. Without it, the

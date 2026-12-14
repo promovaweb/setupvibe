@@ -58,7 +58,7 @@ a lista de itens, as telas da TUI e as tools do MCP daquela execução.
 | `windows` | Windows 11 cliente x64, build 22621+ | você quer o kit nativo no Windows |
 | `wsl` | o mesmo host Windows, administrando o WSL 2 | você quer um Debian no WSL 2 com o ambiente da Remote |
 | `omarchy` | Omarchy sobre Arch Linux x64 | você usa o Omarchy e quer a camada do SetupVibe |
-| `linux` | Linux com interface gráfica: Ubuntu, Debian, Mint e Zorin | você desenvolve no próprio PC com Linux |
+| `linux` | Linux com interface gráfica: Ubuntu, Debian, Mint, LMDE, Zorin, Arch Linux e derivados, e Bluefin, Aurora e Bazzite | você desenvolve no próprio PC com Linux |
 | `server` | Ubuntu 24.04+ e Debian 12+ | você prepara um servidor de aplicações ou um nó do Docker Swarm |
 
 A edição escrita no comando vale só para aquela execução. Sem ela, o binário

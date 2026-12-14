@@ -3,8 +3,8 @@
   "version": "2.0.0-dev.94",
   "edition": "v2.0.0-dev.94",
   "design_system": "1.0.0",
-  "generated_at": "2026-12-14T19:33:34Z",
-  "source_sha256": "4f53d8230700181ffc143882acf9bb0bc7296a59054097a099c771524e36930b",
+  "generated_at": "2026-12-14T19:37:58Z",
+  "source_sha256": "8a7eb161a3e80399de6f8b06cb24cb2a970e5514faeb8ea57f705d4e9d689845",
   "sources": [
     ".ebook/assets/logo.png",
     ".ebook/build-ebook.mjs",
@@ -96,11 +96,11 @@
   "artifacts": {
     "pdf": {
       "file": "SetupVibe-Guia-v2.0.0-dev.94.pdf",
-      "sha256": "575949f4c57617876617d78f764ad1bba5f3a8ac8991524628fcd576e99cc4a9"
+      "sha256": "a8a56c417fcd8083e15c6cda05245baea71dfded38ae354826aa79f1289c2bde"
     },
     "epub": {
       "file": "SetupVibe-Guia-v2.0.0-dev.94.epub",
-      "sha256": "aadb70c979f4a44eb1f55069cd422bdaac6e335063589bf2eeabdc01af3748e2"
+      "sha256": "d2592cc6d42cbb9f810d4017decc887effbf7dbb8a292a8dd09ee6fde0059796"
     }
   }
 }
