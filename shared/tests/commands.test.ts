@@ -238,7 +238,7 @@ describe("plans in dry-run", () => {
         }
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }
-  });
+  }, 30_000); // spawns the CLI several times; 5 s timed out on the CI runner (v2.0.0-dev.93)
 
   // SPECSFY: SPEC-0011 AC-009 US-003 FR-003
   test("self uninstall --dry-run keeps backups; doctor --repair-windows plans DISM and sfc", async () => {

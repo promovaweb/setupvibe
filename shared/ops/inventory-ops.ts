@@ -182,7 +182,7 @@ function nativeRemoveCmds(entry: NonNullable<ReturnType<typeof resolveInstall>>,
   }
   if (usesApt(system)) return [{ argv: ["apt-get", "remove", "-y", ...packages], sudo: true }];
   if (system === "arch") return [{ argv: ["pacman", "-R", "--noconfirm", ...packages], sudo: true }];
-  if (system === "macos") return [{ argv: ["brew", "uninstall", ...packages] }];
+  if (system === "macos" || system === "bluefin") return [{ argv: ["brew", "uninstall", ...packages] }];
   return [];
 }
 

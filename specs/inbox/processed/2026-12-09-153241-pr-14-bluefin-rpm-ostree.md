@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-09T20:32:41Z |
 | Slug | pr-14-bluefin-rpm-ostree |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `2a4ba5ed971d3a51ed688872c3f14b6dd8ebd163d89955e90cb577ec1e579760` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0079: specs/completed/0079-universal-blue-linux-edition/spec.md |
+| Processada em | 2026-12-14T19:32:39Z |
 
 ## Texto original
 

@@ -10,7 +10,7 @@ as options, a saída e os exit codes.
 ## Requisitos
 
 - Ubuntu 24.04+ ou Debian 12+, x64 ou arm64; LMDE 6+, Linux Mint 22+, Zorin 18+ ou a família Arch
-  (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda), x64.
+  (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) ou Bluefin, Aurora e Bazzite, x64.
 - Uma sessão gráfica. Numa máquina sem tela, use a `remote` (Debian ou Ubuntu)
   ou a `server`.
 - Uma conta comum. A edição recusa root.

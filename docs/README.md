@@ -85,7 +85,7 @@ qualquer edição que não seja a Server, com 12 (`ROOT`).
 | `windows` | Windows 11 cliente x64, build 22621+ | quem usa o Windows para acessar servidores e precisa de um kit nativo pequeno | `setupvibe windows init --dry-run` | [Windows](guias/windows.md) | [platforms/windows/docs](../platforms/windows/docs/README.md) |
 | `wsl` | o mesmo host Windows da edição `windows` | quem quer um Debian no WSL 2 com o ambiente da Remote | `setupvibe wsl init --dry-run` | [WSL](guias/wsl.md) | [platforms/wsl/docs](../platforms/wsl/docs/README.md) |
 | `omarchy` | Omarchy sobre Arch Linux x64 | quem usa o Omarchy e quer as ferramentas do SetupVibe, o pack da Promovaweb e VMs Debian no QEMU | `setupvibe omarchy init --dry-run` | [Omarchy](guias/omarchy.md) | [omarchy/docs](../omarchy/docs/README.md) |
-| `linux` | Linux com interface gráfica: Ubuntu 24.04+ e Debian 12+, x64 e arm64; LMDE 6+, Mint 22+, Zorin 18+ e a família Arch (pacman), x64 | quem desenvolve no próprio PC com Linux e área de trabalho | `setupvibe linux init --dry-run` | [Linux](guias/linux.md) | [linux/docs](../linux/docs/README.md) |
+| `linux` | Linux com interface gráfica: Ubuntu 24.04+ e Debian 12+, x64 e arm64; LMDE 6+, Mint 22+, Zorin 18+, a família Arch (pacman) e Bluefin, Aurora e Bazzite (Homebrew), x64 | quem desenvolve no próprio PC com Linux e área de trabalho | `setupvibe linux init --dry-run` | [Linux](guias/linux.md) | [linux/docs](../linux/docs/README.md) |
 | `server` | Ubuntu 24.04+ e Debian 12+, x64 e arm64 | quem prepara um servidor de aplicações ou um nó do Docker Swarm | `setupvibe server init --dry-run` | [Server](guias/server.md) | [server/docs](../server/docs/README.md) |
 
 Para comparar as edições e saber o que cada uma recusa, leia

@@ -88,7 +88,7 @@ test("the Linux edition runs on Linux and points macOS, Windows, Omarchy and WSL
   expect(editionRefusal("linux", { ...debian, id: "arch", system: "omarchy", unsupportedReason: "omarchy is not supported by this edition." }, "linux")).toContain("setupvibe omarchy");
   expect(editionRefusal("linux", { ...debian, system: "wsl", wsl: true }, "linux")).toContain("setupvibe remote");
   expect(editionRefusal("linux", { ...debian, unsupportedReason: "debian 11 is older than the minimum 12." }, "linux")).toContain("older");
-  expect((edition("linux").inventory as Inventory).systems).toEqual(["ubuntu", "debian", "mint", "zorin", "arch"]);
+  expect((edition("linux").inventory as Inventory).systems).toEqual(["ubuntu", "debian", "mint", "zorin", "arch", "bluefin"]);
 });
 
 test("filtered inventories only reference available items", () => {

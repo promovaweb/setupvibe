@@ -69,6 +69,15 @@ if [ "$arch_family" = true ] && [ ! -d /usr/share/omarchy ]; then
     server | remote | omarchy) echo "setupvibe: Arch Linux and its derivatives run only the linux edition; use setupvibe linux" >&2; exit 11 ;;
   esac
 fi
+# Universal Blue images (Bluefin, Aurora, Bazzite) are immutable Fedora
+# systems that run only the linux edition, with Homebrew (spec 0079).
+if [ "$os" = linux ] && [ -r "$os_release_file" ]; then
+  ublue_id=$(. "$os_release_file"; printf %s "${ID:-}" | tr "A-Z" "a-z")
+  case "$ublue_id:$edition" in
+    bluefin:server | bluefin:remote | bluefin:omarchy | aurora:server | aurora:remote | aurora:omarchy | bazzite:server | bazzite:remote | bazzite:omarchy)
+      echo "setupvibe: Bluefin, Aurora and Bazzite run only the linux edition; use setupvibe linux" >&2; exit 11 ;;
+  esac
+fi
 
 # Remote needs Debian 12+ or Ubuntu 24.04+; Omarchy needs its marker folder.
 if [ "$edition" = remote ] || [ "$edition" = omarchy ]; then

@@ -59,6 +59,7 @@ export const SUPPORTED_ARCHES: Record<System, Arch[]> = {
   zorin: ["x64"],
   arch: ["x64"],
   omarchy: ["x64"],
+  bluefin: ["x64"],
   macos: ["x64", "arm64"],
   windows: ["x64"],
   wsl: ["x64", "arm64"],
@@ -155,17 +156,27 @@ export function linuxNameFromOsRelease(fields: Record<string, string>): string {
  * ID_LIKE containing arch) and takes precedence over the Arch family. Without
  * the marker, Arch Linux and its derivatives (CachyOS, EndeavourOS, Manjaro,
  * BigLinux, Garuda) are the `arch` system (spec 0075). LMDE is Debian
- * (spec 0065).
+ * (spec 0065). Universal Blue images (Bluefin, Aurora, Bazzite) are the
+ * immutable `bluefin` system (spec 0079); plain Fedora stays unsupported.
  */
 export function linuxSystemFromOsRelease(fields: Record<string, string>, flags: { wsl: boolean; omarchy: boolean }): System | undefined {
   const id = (fields.ID ?? "").toLowerCase();
   if (flags.wsl && (id === "ubuntu" || id === "debian")) return "wsl";
   if (flags.omarchy && isArchOsRelease(fields)) return "omarchy";
   if (isArchOsRelease(fields)) return "arch";
+  if (isUniversalBlueOsRelease(fields)) return "bluefin";
   if (isLmdeOsRelease(fields)) return "debian";
   if (id === "linuxmint") return "mint";
   if (["ubuntu", "debian", "zorin"].includes(id)) return id as System;
   return undefined;
+}
+
+/** Universal Blue image ids: Fedora atomic images that ship Homebrew (spec 0079). */
+export const UNIVERSAL_BLUE_IDS = ["bluefin", "aurora", "bazzite"] as const;
+
+/** True when /etc/os-release names a Universal Blue image (Bluefin, Aurora or Bazzite). */
+export function isUniversalBlueOsRelease(fields: Record<string, string>): boolean {
+  return (UNIVERSAL_BLUE_IDS as readonly string[]).includes((fields.ID ?? "").toLowerCase());
 }
 
 /** True when a running Linux kernel belongs to WSL. */
@@ -256,6 +267,9 @@ export function unsupportedReason(system: System | undefined, version: string, a
 /** Refusal of the Arch family outside the linux edition (spec 0075). */
 export const ARCH_ONLY_LINUX = "Arch Linux and its derivatives run only the Linux edition: use setupvibe linux.";
 
+/** Refusal of the Universal Blue images outside the linux edition (spec 0079). */
+export const BLUEFIN_ONLY_LINUX = "Bluefin, Aurora and Bazzite run only the Linux edition: use setupvibe linux.";
+
 /**
  * Reason a detected Linux system is not supported, including the Arch family
  * outside the linux edition and WSL distro minimums.
@@ -268,6 +282,7 @@ export function linuxUnsupportedReason(
   allowed: readonly System[],
 ): string | undefined {
   if (system === "arch" && !allowed.includes("arch")) return ARCH_ONLY_LINUX;
+  if (system === "bluefin" && !allowed.includes("bluefin")) return BLUEFIN_ONLY_LINUX;
   const id = (fields.ID ?? "").toLowerCase();
   return unsupportedReason(system, version, arch, allowed)
     ?? (system === "wsl" ? unsupportedReason(id as System, version, arch, ["debian", "ubuntu"]) : undefined);

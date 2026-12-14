@@ -30,7 +30,7 @@ servidor MCP. O perfil `essencial` reúne os itens padrão de cada edição.
 | Windows | Windows 11 |
 | WSL | base do WSL 2 no Windows 11 |
 | Omarchy | Omarchy em Arch Linux x64 |
-| Linux | Debian, Ubuntu, LMDE, Linux Mint e Zorin com interface gráfica, e Arch Linux e derivados com pacman |
+| Linux | Debian, Ubuntu, LMDE, Linux Mint e Zorin com interface gráfica, Arch Linux e derivados com pacman, e Bluefin, Aurora e Bazzite com Homebrew |
 | Server | Debian e Ubuntu |
 
 ![Tela Início da edição Linux com os sete módulos e o próximo passo](docs/images/tui/linux-inicio.png)
@@ -78,7 +78,7 @@ setupvibe windows auto --profile essencial
 setupvibe windows check
 ```
 
-No Linux com interface gráfica (Debian, Ubuntu, LMDE, Linux Mint e Zorin) e no Arch Linux e derivados:
+No Linux com interface gráfica (Debian, Ubuntu, LMDE, Linux Mint e Zorin), no Arch Linux e derivados e no Bluefin, Aurora e Bazzite:
 
 ```bash
 setupvibe linux auto --profile essencial --dry-run

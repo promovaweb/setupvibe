@@ -9,6 +9,7 @@
     "mint",
     "zorin",
     "arch",
+    "bluefin",
     "macos",
     "windows",
     "wsl"
@@ -271,6 +272,26 @@
             "llvm"
           ]
         },
+        "bluefin": {
+          "method": "brew",
+          "formula": [
+            "gcc",
+            "make",
+            "pkgconf",
+            "autoconf",
+            "bison",
+            "openssl@3",
+            "zlib",
+            "bzip2",
+            "readline",
+            "sqlite",
+            "ncurses",
+            "libffi",
+            "libyaml",
+            "libxml2",
+            "xz"
+          ]
+        },
         "macos": {
           "method": "native",
           "packages": [
@@ -345,6 +366,10 @@
           "packages": [
             "sshpass"
           ]
+        },
+        "bluefin": {
+          "method": "brew",
+          "formula": "sshpass"
         },
         "macos": {
           "method": "brew",
@@ -512,6 +537,36 @@
             "sqlite",
             "zlib",
             "postgresql-libs"
+          ]
+        },
+        "bluefin": {
+          "method": "brew",
+          "formula": [
+            "autoconf",
+            "bison",
+            "re2c",
+            "pkg-config",
+            "libxml2",
+            "openssl@3",
+            "icu4c",
+            "krb5",
+            "libedit",
+            "zlib",
+            "libzip",
+            "oniguruma",
+            "sqlite",
+            "curl",
+            "freetype",
+            "jpeg-turbo",
+            "libpng",
+            "webp",
+            "gd",
+            "gmp",
+            "libsodium",
+            "gettext",
+            "readline",
+            "bzip2",
+            "libpq"
           ]
         },
         "macos": {
@@ -1361,6 +1416,10 @@
             "zsh"
           ]
         },
+        "bluefin": {
+          "method": "preinstalled",
+          "note": "Universal Blue images include zsh; SetupVibe never layers packages with rpm-ostree."
+        },
         "macos": {
           "method": "preinstalled"
         },
@@ -1400,6 +1459,11 @@
           "path": "~/.oh-my-zsh"
         },
         "arch": {
+          "method": "git",
+          "repo": "https://github.com/ohmyzsh/ohmyzsh",
+          "path": "~/.oh-my-zsh"
+        },
+        "bluefin": {
           "method": "git",
           "repo": "https://github.com/ohmyzsh/ohmyzsh",
           "path": "~/.oh-my-zsh"
@@ -1515,6 +1579,10 @@
           "packages": [
             "tmux"
           ]
+        },
+        "bluefin": {
+          "method": "brew",
+          "formula": "tmux"
         },
         "macos": {
           "method": "brew",
@@ -1670,6 +1738,10 @@
           "method": "mise",
           "tool": "conda:imagemagick@7.1.2_31"
         },
+        "bluefin": {
+          "method": "brew",
+          "formula": "imagemagick"
+        },
         "macos": {
           "method": "brew",
           "formula": "imagemagick"
@@ -1712,6 +1784,10 @@
           "packages": [
             "pandoc-cli"
           ]
+        },
+        "bluefin": {
+          "method": "brew",
+          "formula": "pandoc"
         },
         "macos": {
           "method": "brew",
@@ -1759,6 +1835,10 @@
             "python-weasyprint"
           ]
         },
+        "bluefin": {
+          "method": "brew",
+          "formula": "weasyprint"
+        },
         "macos": {
           "method": "brew",
           "formula": "weasyprint"
@@ -1800,6 +1880,10 @@
           "packages": [
             "poppler"
           ]
+        },
+        "bluefin": {
+          "method": "brew",
+          "formula": "poppler"
         },
         "macos": {
           "method": "brew",
@@ -1847,6 +1931,10 @@
             "libxml2"
           ]
         },
+        "bluefin": {
+          "method": "preinstalled",
+          "note": "Included in the Fedora base image as /usr/bin/xmllint."
+        },
         "macos": {
           "method": "preinstalled",
           "note": "Included in macOS as /usr/bin/xmllint."
@@ -1892,6 +1980,10 @@
             "fontconfig"
           ]
         },
+        "bluefin": {
+          "method": "preinstalled",
+          "note": "Included in the Fedora base image (fc-list, fc-cache)."
+        },
         "macos": {
           "method": "brew",
           "formula": "fontconfig"
@@ -1933,6 +2025,10 @@
           "packages": [
             "unzip"
           ]
+        },
+        "bluefin": {
+          "method": "preinstalled",
+          "note": "Included in the Fedora base image as /usr/bin/unzip."
         },
         "macos": {
           "method": "preinstalled",
@@ -1976,6 +2072,10 @@
           "packages": [
             "calibre"
           ]
+        },
+        "bluefin": {
+          "method": "unsupported",
+          "reason": "Install Calibre from Flathub (com.calibre_ebook.calibre) in Bazaar or the software center; Homebrew casks are macOS only."
         },
         "macos": {
           "method": "brew",
@@ -2048,6 +2148,12 @@
         "arch": {
           "method": "native",
           "packages": [
+            "ffmpeg"
+          ]
+        },
+        "bluefin": {
+          "method": "brew",
+          "formula": [
             "ffmpeg"
           ]
         },
@@ -2232,6 +2338,10 @@
           "services": [
             "docker.service"
           ]
+        },
+        "bluefin": {
+          "method": "preinstalled",
+          "note": "Docker ships on the developer images (Bluefin DX, Aurora DX, Bazzite DX); on the others, run ujust devmode and reboot."
         },
         "wsl": {
           "method": "native",
@@ -2529,6 +2639,20 @@
             "speedtest-cli"
           ]
         },
+        "bluefin": {
+          "method": "brew",
+          "formula": [
+            "htop",
+            "btop",
+            "glances",
+            "nmap",
+            "mtr",
+            "iftop",
+            "nload",
+            "whois",
+            "speedtest-cli"
+          ]
+        },
         "macos": {
           "method": "brew",
           "formula": [
@@ -2710,6 +2834,10 @@
             "tailscaled.service"
           ]
         },
+        "bluefin": {
+          "method": "preinstalled",
+          "note": "Universal Blue images ship Tailscale; enable it with sudo systemctl enable --now tailscaled."
+        },
         "wsl": {
           "method": "unsupported",
           "reason": "Tailscale runs on the Windows host."
@@ -2768,6 +2896,10 @@
             "sshd.service"
           ]
         },
+        "bluefin": {
+          "method": "preinstalled",
+          "note": "Fedora atomic images ship OpenSSH; enable the server with sudo systemctl enable --now sshd."
+        },
         "wsl": {
           "method": "unsupported",
           "reason": "Use the Windows OpenSSH server."
@@ -2814,6 +2946,10 @@
           "packages": [
             "mosh"
           ]
+        },
+        "bluefin": {
+          "method": "brew",
+          "formula": "mosh"
         },
         "macos": {
           "method": "brew",
@@ -3218,6 +3354,10 @@
             "ufw"
           ]
         },
+        "bluefin": {
+          "method": "unsupported",
+          "reason": "Fedora uses firewalld, which is active on the image; ufw would need rpm-ostree layering."
+        },
         "wsl": {
           "method": "unsupported",
           "reason": "The Windows host handles security for WSL."
@@ -3269,6 +3409,10 @@
             "fail2ban"
           ]
         },
+        "bluefin": {
+          "method": "unsupported",
+          "reason": "fail2ban would need rpm-ostree layering; SetupVibe never layers packages on Universal Blue images."
+        },
         "wsl": {
           "method": "unsupported",
           "reason": "The Windows host handles security for WSL."
@@ -3317,6 +3461,10 @@
         "arch": {
           "method": "unsupported",
           "reason": "Arch updates the whole system with pacman -Syu; unattended-upgrades is a Debian and Ubuntu tool."
+        },
+        "bluefin": {
+          "method": "unsupported",
+          "reason": "The image updates itself and swaps atomically on reboot; unattended-upgrades is a Debian and Ubuntu tool."
         },
         "wsl": {
           "method": "unsupported",

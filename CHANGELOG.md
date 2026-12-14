@@ -4,9 +4,21 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.94] - 2026-12-14
+
+Bluefin, Aurora e Bazzite entram na edição `linux` pelo Homebrew, sem mexer na imagem (spec 0079, PR #14). A tag `v2.0.0-dev.93` ficou sem release: um teste estourou o tempo no CI. As mudanças dela saem nesta.
+
+### Adicionado
+
+- **Imagens Universal Blue na edição `linux` (spec 0079):** o Bluefin, o Aurora e o Bazzite (`ID` do `/etc/os-release`), em x64, são o sistema `bluefin`. Por ser imutável, o SetupVibe nunca usa `rpm-ostree install`: as ferramentas vêm do Homebrew que a imagem traz (`brew install`, e `brew uninstall` no remove) e do mise. O zsh, o Tailscale, o OpenSSH e o Docker das imagens DX aparecem como já instalados, com a nota de como ativar (nas imagens sem DX, `ujust devmode`). O Calibre vem do Flathub, e ufw, fail2ban e unattended-upgrades ficam indisponíveis com o motivo. As edições `server`, `remote` e `omarchy` recusam essas imagens e indicam `setupvibe linux`, também no `install.sh`. O Fedora comum segue sem suporte.
+
+### Corrigido
+
+- **CI:** o teste de contas do CLI, que abre o binário várias vezes, ganhou 30 segundos de limite; com 5 segundos ele estourou no runner e segurou a release da dev.93.
+
 ## [v2.0.0-dev.93] - 2026-12-14
 
-A troca da chave SSH fixada das VMs e as recusas da mídia Debian fecham as pendências do QEMU da spec 0023 (spec 0078), e o CI da release passa a instalar no macOS Apple Silicon. As tags `v2.0.0-dev.90`, `v2.0.0-dev.91` e `v2.0.0-dev.92` ficaram sem release: o job de macOS Intel travava em compilações do Homebrew. As mudanças dessas versões saem nesta.
+Sem release: as mudanças saem na dev.94. A troca da chave SSH fixada das VMs e as recusas da mídia Debian fecham as pendências do QEMU da spec 0023 (spec 0078), e o CI da release passa a instalar no macOS Apple Silicon. As tags `v2.0.0-dev.90`, `v2.0.0-dev.91` e `v2.0.0-dev.92` ficaram sem release: o job de macOS Intel travava em compilações do Homebrew. As mudanças dessas versões saem nesta.
 
 ### Adicionado
 

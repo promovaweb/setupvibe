@@ -304,7 +304,7 @@ The `install.sh` script reads these variables before downloading the binary:
 | `SETUPVIBE_VERSION` | exact version to install, instead of the latest of the channel |
 | `SETUPVIBE_INSTALL_DIR` | binary folder; default `~/.local/bin`, or `/usr/local/bin` as root |
 | `SETUPVIBE_INSTALL_DRY_RUN` | `1` shows what the installer would do, without downloading or writing |
-| `SETUPVIBE_OS_RELEASE` | read by `install.sh`: path of another `os-release` file used instead of `/etc/os-release`, for installer tests; on the Arch family (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) the installer accepts only the `linux` edition |
+| `SETUPVIBE_OS_RELEASE` | read by `install.sh`: path of another `os-release` file used instead of `/etc/os-release`, for installer tests; on the Arch family (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) and on Bluefin, Aurora and Bazzite the installer accepts only the `linux` edition |
 
 ### Internal and system variables
 

@@ -82,6 +82,7 @@
 | 75 | 0076-tmux-sessionx-removed | Complete | — |
 | 76 | 0077-language-version-choice | Complete | — |
 | 77 | 0078-qemu-rekey-iso-refusals | Complete | — |
+| 78 | 0079-universal-blue-linux-edition | Complete | — |
 
 ## Marcos
 

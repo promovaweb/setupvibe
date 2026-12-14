@@ -10,8 +10,14 @@ Debian release it is based on. On the Arch family, packages come from pacman
 (no AUR): the plan shows `pacman -Syu` before the confirmation, because Arch
 does not support partial upgrades, and an item without an official package is
 shown as unavailable with the reason. The other editions refuse the Arch
-family and point to `setupvibe linux`. The official list of what it installs
-is the inventory embedded in the binary.
+family and point to `setupvibe linux`. On the Universal Blue images (Bluefin,
+Aurora, Bazzite, on x64) the system is immutable: SetupVibe never runs
+`rpm-ostree install`, installs with the Homebrew the image ships and with
+mise, and treats zsh, Tailscale, OpenSSH and the Docker of the DX images (on
+the others, `ujust devmode`) as already installed. Calibre comes from
+Flathub, and ufw, fail2ban and unattended-upgrades are unavailable with the
+reason. The other editions refuse these images too. The official list of what
+it installs is the inventory embedded in the binary.
 
 The edition refuses anything outside that group with `UNSUPPORTED_SYSTEM`
 (11) and points to the right edition: on a Mac, use `setupvibe macos`; on

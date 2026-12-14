@@ -109,7 +109,8 @@ distro é preparado pela `remote`, dentro dela.
 
 - **Sistema:** Linux com interface gráfica: Ubuntu 24.04+ e Debian 12+, x64
   e arm64; LMDE 6+, Linux Mint 22+, Zorin 18+ e a família Arch (Arch,
-  CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda, com pacman), x64.
+  CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda, com pacman) e as imagens
+  Universal Blue (Bluefin, Aurora, Bazzite, com Homebrew), x64.
 - **O que faz:** `init` instala as dependências de compilação e o mise.
   Depois você instala o catálogo completo de desenvolvimento, inclusive os
   itens gráficos, com perfis como `essencial`, aplica o shell, administra

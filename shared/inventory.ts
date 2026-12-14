@@ -9,7 +9,7 @@ import type { EditionId } from "./core/app/edition.ts";
  */
 
 /** Systems a SetupVibe edition can run on. */
-export type System = "ubuntu" | "debian" | "mint" | "zorin" | "arch" | "omarchy" | "macos" | "windows" | "wsl";
+export type System = "ubuntu" | "debian" | "mint" | "zorin" | "arch" | "omarchy" | "bluefin" | "macos" | "windows" | "wsl";
 
 /** Keys accepted in an item's `install` map, from specific to general. */
 export type InstallKey = System | "debian-family" | "arch-family" | "linux" | "unix" | "all";
@@ -131,7 +131,7 @@ export interface Inventory {
   items: Item[];
 }
 
-export const ALL_SYSTEMS: readonly System[] = ["ubuntu", "debian", "mint", "zorin", "arch", "omarchy", "macos", "windows", "wsl"];
+export const ALL_SYSTEMS: readonly System[] = ["ubuntu", "debian", "mint", "zorin", "arch", "omarchy", "bluefin", "macos", "windows", "wsl"];
 
 const DEBIAN_FAMILY: readonly System[] = ["ubuntu", "debian", "mint", "zorin", "wsl"];
 const ARCH_FAMILY: readonly System[] = ["arch", "omarchy"];

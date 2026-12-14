@@ -119,7 +119,7 @@ Na WSL, os downloads do host são o `SHA256SUMS` do `distro provision` e o biná
 | `SETUPVIBE_CHANNEL` | canal do `install.ps1`: `stable` (padrão) ou `beta` |
 | `SETUPVIBE_VERSION` | versão exata a instalar, no lugar da mais nova do canal |
 | `SETUPVIBE_INSTALL_DRY_RUN` | `1` mostra o que o `install.ps1` faria e sai sem baixar |
-| `SETUPVIBE_OS_RELEASE` | lida pelo `install.sh`: caminho de outro arquivo `os-release` no lugar de `/etc/os-release`, usado nos testes do instalador; na família Arch (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) o instalador só aceita a edição `linux` |
+| `SETUPVIBE_OS_RELEASE` | lida pelo `install.sh`: caminho de outro arquivo `os-release` no lugar de `/etc/os-release`, usado nos testes do instalador; na família Arch (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) e no Bluefin, Aurora e Bazzite o instalador só aceita a edição `linux` |
 | `SETUPVIBE_INSTALL_DIR` | pasta de destino do `install.sh`, o instalador de Linux e macOS; com a edição `wsl`, o `install.sh` recusa com 11 e indica o `install.ps1` |
 
 O `install.ps1` exige um Windows cliente x64 com build 22621 ou mais novo, instala em `%LOCALAPPDATA%\Programs\SetupVibe\setupvibe.exe` e acrescenta a pasta ao PATH do usuário.

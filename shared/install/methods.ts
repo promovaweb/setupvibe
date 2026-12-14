@@ -46,6 +46,8 @@ export function nativeInstallCmd(system: System, packages: string[]): Cmd[] {
   if (system === "omarchy") return [{ argv: ["omarchy", "pkg", "add", ...packages] }];
   if (system === "arch") return [{ argv: ["pacman", "-S", "--needed", "--noconfirm", ...packages], sudo: true, retries: 3 }];
   if (system === "macos") return [{ argv: ["brew", "install", ...packages], env: { HOMEBREW_NO_AUTO_UPDATE: "1" }, retries: 3 }];
+  // Universal Blue images never layer packages with rpm-ostree; Homebrew ships with the image (spec 0079).
+  if (system === "bluefin") return [{ argv: ["brew", "install", ...packages], env: { HOMEBREW_NO_AUTO_UPDATE: "1", NONINTERACTIVE: "1" }, retries: 3 }];
   throw new Error(`No native package manager for ${system}.`);
 }
 

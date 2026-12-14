@@ -9,8 +9,14 @@ Zorin e a família Arch, em x64. O LMDE usa os repositórios do Debian em que se
 baseia. Na família Arch, os pacotes vêm do pacman (sem AUR): o plano mostra
 `pacman -Syu` antes da confirmação, porque o Arch não aceita atualização
 parcial, e o item sem pacote oficial aparece indisponível com o motivo. As
-outras edições recusam a família Arch e indicam `setupvibe linux`. A lista
-oficial do que ele instala é o inventário embutido no binário.
+outras edições recusam a família Arch e indicam `setupvibe linux`. Nas imagens
+Universal Blue (Bluefin, Aurora, Bazzite, em x64), o sistema é imutável: o
+SetupVibe nunca usa `rpm-ostree install`, instala pelo Homebrew que a imagem
+já traz e pelo mise, e trata como já instalados o zsh, o Tailscale, o OpenSSH
+e o Docker das imagens DX (nas outras, `ujust devmode`). O Calibre vem do
+Flathub, e ufw, fail2ban e unattended-upgrades ficam indisponíveis com o
+motivo. As outras edições também recusam essas imagens. A lista oficial do que
+ele instala é o inventário embutido no binário.
 
 A edição recusa com `UNSUPPORTED_SYSTEM` (11) o que não é desse grupo e
 indica a edição certa: no Mac, use `setupvibe macos`; no Windows,

@@ -4,7 +4,7 @@ import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Command } from "../core/cli/registry.ts";
 import { readState, writeState } from "../state/store.ts";
 import { ALL_SYSTEMS, type Inventory } from "../inventory.ts";
-import { ARCH_ONLY_LINUX, detectSystem, hasGraphicalSession, unsupportedReason, type DetectedSystem } from "../system/detect.ts";
+import { ARCH_ONLY_LINUX, BLUEFIN_ONLY_LINUX, detectSystem, hasGraphicalSession, unsupportedReason, type DetectedSystem } from "../system/detect.ts";
 import { isRoot } from "../exec/runner.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
@@ -44,7 +44,7 @@ export function suggestedEdition(system?: DetectedSystem, platform = process.pla
   if (native) return native;
   const detected = system ?? detectSystem(ALL_SYSTEMS);
   if (detected.system === "omarchy") return "omarchy";
-  if (detected.system === "arch") return "linux";
+  if (detected.system === "arch" || detected.system === "bluefin") return "linux";
   const graphical = !detected.headless || (!system && platform === "linux" && hasGraphicalSession());
   if (platform !== "linux" || graphical) return "linux";
   return editionRefusal("remote", detected, platform) ? "server" : "remote";
@@ -69,6 +69,7 @@ export function editionRefusal(id: EditionId, system: DetectedSystem, platform =
     if (system.system === "wsl") return "The Linux edition does not run inside WSL. Use setupvibe remote inside the distribution.";
   }
   if (system.system === "arch" && (id === "remote" || id === "server")) return ARCH_ONLY_LINUX;
+  if (system.system === "bluefin" && (id === "remote" || id === "server" || id === "omarchy")) return BLUEFIN_ONLY_LINUX;
   if (id === "remote" && (platform !== "linux" || !["debian", "ubuntu"].includes(system.id))) return `The Remote edition requires Debian or Ubuntu. Found: ${host}.`;
   if (id === "omarchy" && system.system === "arch") return "The Omarchy edition requires Omarchy (/usr/share/omarchy). On Arch Linux and its derivatives, use setupvibe linux.";
   if (id === "omarchy" && system.system !== "omarchy") return "The Omarchy edition requires Omarchy (/usr/share/omarchy).";

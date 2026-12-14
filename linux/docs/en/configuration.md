@@ -281,7 +281,7 @@ response.
 | `SETUPVIBE_VERSION` | exact version to download, instead of the channel version |
 | `SETUPVIBE_INSTALL_DIR` | binary folder; the default is `~/.local/bin`, or `/usr/local/bin` as root |
 | `SETUPVIBE_INSTALL_DRY_RUN` | `1` prints the version, the URLs and the target and exits without downloading |
-| `SETUPVIBE_OS_RELEASE` | read by `install.sh`: path of another `os-release` file used instead of `/etc/os-release`, for installer tests; on the Arch family (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) the installer accepts only the `linux` edition |
+| `SETUPVIBE_OS_RELEASE` | read by `install.sh`: path of another `os-release` file used instead of `/etc/os-release`, for installer tests; on the Arch family (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) and on Bluefin, Aurora and Bazzite the installer accepts only the `linux` edition |
 
 ### `auto` answers
 

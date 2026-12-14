@@ -142,8 +142,8 @@ describe("plan", () => {
         const commands = plan.steps.find((step) => step.id === browser.id)?.commands;
         expect(commands?.some((cmd) => cmd.argv.includes("playwright@" + browser.version))).toBe(true);
         expect(commands?.at(-1)?.argv.at(-1)).toBe("chromium");
-        // --with-deps only knows APT; Omarchy and the Arch family (spec 0075) bring the libraries with chromium from pacman.
-        expect(commands?.at(-1)?.argv.includes("--with-deps")).toBe(!["macos", "windows", "omarchy", "arch"].includes(system));
+        // --with-deps only knows APT; Omarchy and the Arch family (spec 0075) bring the libraries with chromium from pacman, and the Universal Blue desktop images already carry them (spec 0079).
+        expect(commands?.at(-1)?.argv.includes("--with-deps")).toBe(!["macos", "windows", "omarchy", "arch", "bluefin"].includes(system));
         expect(commands?.some((cmd) => cmd.argv[0] === "omarchy")).toBe(system === "omarchy");
         expect(commands?.some((cmd) => cmd.argv.join(" ") === "pacman -S --needed --noconfirm chromium")).toBe(system === "arch");
       }
