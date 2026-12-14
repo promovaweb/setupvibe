@@ -23,7 +23,8 @@ import { findExistingAptSource, readAptSources } from "./apt.ts";
 import { agentlyticsNativeStep, ansibleEnvStep, installFromManifest, rustscanExtractStep } from "./items.ts";
 
 const DEBIAN_FAMILY: System[] = ["ubuntu", "debian", "mint", "zorin", "wsl"];
-const ARCH_FAMILY: System[] = ["omarchy"];
+/** Systems that install with pacman: the Arch family (spec 0075) and Omarchy, which wraps pacman in `omarchy pkg add`. */
+const ARCH_FAMILY: System[] = ["arch", "omarchy"];
 
 /** Expands `~/` inside an argument such as `--install-dir=~/.local/bin`. */
 export function expandArg(arg: string, home = homedir()): string {
@@ -43,14 +44,25 @@ export function nativeInstallCmd(system: System, packages: string[]): Cmd[] {
     return [{ argv: ["apt-get", "install", "-y", "-o", "DPkg::Lock::Timeout=600", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", ...packages], sudo: true, retries: 3 }];
   }
   if (system === "omarchy") return [{ argv: ["omarchy", "pkg", "add", ...packages] }];
+  if (system === "arch") return [{ argv: ["pacman", "-S", "--needed", "--noconfirm", ...packages], sudo: true, retries: 3 }];
   if (system === "macos") return [{ argv: ["brew", "install", ...packages], env: { HOMEBREW_NO_AUTO_UPDATE: "1" }, retries: 3 }];
   throw new Error(`No native package manager for ${system}.`);
 }
 
-/** Refreshes the package index once before native installs. */
+/**
+ * Refreshes the package index once before native installs. On the Arch
+ * family it is a full upgrade (`pacman -Syu`): Arch does not support partial
+ * upgrades, so the plan shows it before the confirmation (spec 0075).
+ */
 export function nativeRefreshCmd(system: System): Cmd | undefined {
   if (DEBIAN_FAMILY.includes(system)) return { argv: ["apt-get", "-o", "DPkg::Lock::Timeout=600", "update"], sudo: true, retries: 3 };
+  if (system === "arch") return { argv: ["pacman", "-Syu", "--noconfirm"], sudo: true, retries: 3 };
   return undefined;
+}
+
+/** Description of the package-index step: names the full upgrade on the Arch family so the plan shows it. */
+export function nativeRefreshDescription(system: System): string {
+  return system === "arch" ? "Upgrade the whole system with pacman -Syu (Arch does not support partial upgrades)" : "Refresh the package index";
 }
 
 /** Distro and codename placeholders used by repository URLs. */
@@ -353,6 +365,19 @@ export function miseShims(home: string, windows = process.platform === "win32"):
  */
 export function itemSteps(item: Item, system: System, ctx: { arch: string; inventory: Inventory; distro?: DistroInfo; home?: string }): Step[] {
   const entry: InstallEntry | undefined = resolveInstall(item, system);
+  if (entry && entry.method !== "native" && (entry.systemPackages?.length || entry.services?.length)) {
+    // System packages and services an item needs before its own method (cronie on Arch, spec 0075).
+    const { systemPackages = [], services = [], ...own } = entry;
+    const before: Step = {
+      id: `${item.id}:system`,
+      description: `Install ${systemPackages.join(", ")} with the system package manager for ${item.name}`,
+      commands: [
+        ...(systemPackages.length ? nativeInstallCmd(system, systemPackages) : []),
+        ...services.map((unit) => ({ argv: ["systemctl", "enable", "--now", unit], sudo: true }) satisfies Cmd),
+      ],
+    };
+    return [before, ...itemSteps({ ...item, install: { [system]: own } }, system, ctx)];
+  }
   const home = ctx.home ?? homedir();
   if (!entry) throw new Error(`${item.id} has no install entry for ${system}.`);
   const id = item.id;
@@ -392,6 +417,7 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
           ...(conflicts.length && DEBIAN_FAMILY.includes(system) ? [{ argv: ["apt-get", "remove", "-y", ...conflicts], sudo: true, optional: true } satisfies Cmd] : []),
           ...nativeInstallCmd(system, packages),
           ...(entry.optional?.length ? nativeInstallCmd(system, entry.optional).map((c) => ({ ...c, optional: true })) : []),
+          ...(entry.services ?? []).map((unit) => ({ argv: ["systemctl", "enable", "--now", unit], sudo: true }) satisfies Cmd),
         ],
       });
       return steps;
@@ -584,11 +610,12 @@ export function verifyOutputMatches(item: Item, output: string): boolean {
   return output.includes(expect);
 }
 
-/** True when `system` uses APT or pacman. */
+/** True when `system` uses APT. */
 export function usesApt(system: System): boolean {
   return DEBIAN_FAMILY.includes(system);
 }
 
+/** True when `system` installs with pacman (Arch family and Omarchy). */
 export function usesPacman(system: System): boolean {
   return ARCH_FAMILY.includes(system);
 }

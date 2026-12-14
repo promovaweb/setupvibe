@@ -3,7 +3,7 @@
 | Metainformação | Valor |
 | --- | --- |
 | ID | BACKLOG-0001 |
-| Status | Ready |
+| Status | Promoted |
 | Produto | SetupVibe 2 |
 | Épico | Interfaces TUI e web |
 | Funcionalidade | Migração do SetupVibe 1 |

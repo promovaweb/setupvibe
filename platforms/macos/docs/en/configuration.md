@@ -154,6 +154,7 @@ The encryption protects against casual reading and backup copies, such as Time M
 | `SETUPVIBE_VERSION` | exact version to download |
 | `SETUPVIBE_INSTALL_DIR` | binary folder; default `~/.local/bin`, or `/usr/local/bin` as root |
 | `SETUPVIBE_INSTALL_DRY_RUN` | `1` prints version, URLs and destination and exits without downloading |
+| `SETUPVIBE_OS_RELEASE` | read by `install.sh`: path of another `os-release` file used instead of `/etc/os-release`, for installer tests; on the Arch family (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) the installer accepts only the `linux` edition |
 
 ```bash
 curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh | sh -s -- macos

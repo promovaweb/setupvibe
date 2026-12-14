@@ -181,6 +181,7 @@ function nativeRemoveCmds(entry: NonNullable<ReturnType<typeof resolveInstall>>,
     return ids.map((id) => ({ argv: ["winget", "uninstall", "--exact", "--id", id, "--silent", "--disable-interactivity"] }));
   }
   if (usesApt(system)) return [{ argv: ["apt-get", "remove", "-y", ...packages], sudo: true }];
+  if (system === "arch") return [{ argv: ["pacman", "-R", "--noconfirm", ...packages], sudo: true }];
   if (system === "macos") return [{ argv: ["brew", "uninstall", ...packages] }];
   return [];
 }

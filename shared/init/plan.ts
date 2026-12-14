@@ -8,7 +8,7 @@
  */
 import type { Inventory, System } from "../inventory.ts";
 import type { Step } from "../exec/runner.ts";
-import { itemSteps, miseSteps, nativeRefreshCmd, type DistroInfo } from "../install/methods.ts";
+import { itemSteps, miseSteps, nativeRefreshCmd, nativeRefreshDescription, type DistroInfo } from "../install/methods.ts";
 
 export interface InitContext {
   inventory: Inventory;
@@ -22,7 +22,7 @@ export interface InitContext {
 export function initPlan(ctx: InitContext): Step[] {
   const steps: Step[] = [];
   const refresh = nativeRefreshCmd(ctx.system);
-  if (refresh) steps.push({ id: "package-index", description: "Refresh the package index", commands: [refresh] });
+  if (refresh) steps.push({ id: "package-index", description: nativeRefreshDescription(ctx.system), commands: [refresh] });
   for (const item of ctx.inventory.items.filter((i) => i.initOnly)) {
     if (item.id === "mise") steps.push(...miseSteps(item, ctx.system, ctx.arch, ctx.home));
     else steps.push(...itemSteps(item, ctx.system, { arch: ctx.arch, inventory: ctx.inventory, distro: ctx.distro, home: ctx.home }));

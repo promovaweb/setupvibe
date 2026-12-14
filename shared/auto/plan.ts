@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { Inventory, Item, System } from "../inventory.ts";
 import { resolveInstall } from "../inventory.ts";
 import type { Step } from "../exec/runner.ts";
-import { itemSteps, miseCmd, misePlatform, nativeInstallCmd, nativeRefreshCmd, usesApt, type DistroInfo } from "../install/methods.ts";
+import { itemSteps, miseCmd, misePlatform, nativeInstallCmd, nativeRefreshCmd, nativeRefreshDescription, usesApt, type DistroInfo } from "../install/methods.ts";
 import { initPlan } from "../init/plan.ts";
 import { securityPlan } from "../security/plan.ts";
 import { removeNopasswdStep } from "../users/create.ts";
@@ -77,7 +77,8 @@ function configSteps(item: Item, ctx: AutoContext): Step[] {
       description: "Instalar o Chromium do Playwright para gerar capas e PDFs",
       actionSudo: apt,
       commands: [
-        ...(ctx.system === "omarchy" ? nativeInstallCmd("omarchy", ["chromium"]) : []),
+        // Omarchy and the Arch family install the Chromium libraries from pacman; Playwright's --with-deps only knows APT.
+        ...(ctx.system === "omarchy" || ctx.system === "arch" ? nativeInstallCmd(ctx.system, ["chromium"]) : []),
         { argv: [mise, "exec", "--", "npm", "install", "--prefix", prefix, "--no-audit", "--no-fund", "--no-save", "playwright@" + item.version], retries: 2 },
         { argv: [mise, "exec", "--", "node", cli, "install", ...(apt ? ["--with-deps"] : []), "chromium"], retries: 2 },
       ],
@@ -193,7 +194,7 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
   if (!ctx.initDone) steps.push(...initPlan({ inventory: ctx.inventory, system: ctx.system, arch: ctx.arch, distro: ctx.distro, home }));
   else if (ctx.edition !== "remote" || ctx.selection.items.some(item => resolveInstall(item, ctx.system)?.method === "native")) {
     const refresh = nativeRefreshCmd(ctx.system);
-    if (refresh) steps.push({ id: "package-index", description: "Refresh the package index", commands: [refresh] });
+    if (refresh) steps.push({ id: "package-index", description: nativeRefreshDescription(ctx.system), commands: [refresh] });
   }
 
   for (const item of ctx.selection.items) {

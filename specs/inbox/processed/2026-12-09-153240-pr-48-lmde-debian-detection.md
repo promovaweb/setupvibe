@@ -1,21 +1,22 @@
-# Inbox: Usar fontes do Google Fonts na web
+# Inbox: PR #48: suporte ao LMDE (Linux Mint Debian Edition) na detecção de sistema
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
-| Capturada em | 2026-12-08T09:46:08Z |
-| Slug | usar-google-fonts |
+| Status | Processada |
+| Capturada em | 2026-12-09T20:32:40Z |
+| Slug | pr-48-lmde-debian-detection |
 | Origem | Input do usuário |
 | Processamento | Análise inicial sem perguntas |
 | Sessão de descoberta | Captura avulsa. |
 | Turno da conversa | Não se aplica. |
-| Integridade do original | SHA-256 `6d806919519cd5aeeea71913f7f7ced992cab70d460791e65d468f50c68a1fba` |
+| Integridade do original | SHA-256 `7e67a4e1fb9a4b4837a69fc6bacd78f6db65610c75254a27f8801a8840ca7145` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0065: specs/completed/0065-lmde-debian-detection/spec.md |
+| Processada em | 2026-12-14T18:21:11Z |
 
 ## Texto original
 
-usar google fontes
+https://github.com/promovaweb/setupvibe/pull/48 (autor: ednildo-ferreira, base main) — Detectar LMDE (ID_LIKE=debian sem UBUNTU_CODENAME ou NAME=LMDE) como derivado Debian (DEBIAN_CODENAME) em vez de Ubuntu para repositórios APT. Parte do trippy (binário trip) já está resolvida na v2.
 
 ## Contexto consultado
 
@@ -23,7 +24,7 @@ Nenhuma fonte contextual consultada.
 
 ## Resumo processado
 
-**Inferência:** As fontes da web vêm do Google Fonts.
+**Inferência:** Diferenciar LMDE de Linux Mint baseado em Ubuntu em shared/system/detect.ts.
 
 ## Análise inicial
 

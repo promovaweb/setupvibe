@@ -25,7 +25,7 @@
 
 #### Problema
 
-Em 09/12/2026 o Luiz pediu, nas palavras dele: "Usuários deve ter um Dashboard dos Usuários, listar em grid, criar uma página de detalhes do usuário com todas as ações. A tela de novo usuário deve ter página própria, tela inteira, 2 colunas, uma pro form e outra de FAQ." A captura integral está em `specs/inbox/2026-12-09-150653-users-dashboard-pages.md`.
+Em 09/12/2026 o Luiz pediu, nas palavras dele: "Usuários deve ter um Dashboard dos Usuários, listar em grid, criar uma página de detalhes do usuário com todas as ações. A tela de novo usuário deve ter página própria, tela inteira, 2 colunas, uma pro form e outra de FAQ." A captura integral está em `specs/inbox/processed/2026-12-09-150653-users-dashboard-pages.md`.
 
 Hoje o módulo Usuários na web (specs 0034 e 0046) mostra duas abas (Conferência primeiro, Contas depois) sem faixa de resumo operacional no topo, lista contas em uma tabela `DataGrid`, abre a ficha da conta em um painel lateral estreito (`?item=<login>`) com apenas a ação "Conceder sudo", e abre a criação de usuário em um diálogo lateral (`?new=1`) sem FAQ nem explicação das consequências de cada opção. Na TUI (`shared/tui/screens.ts`, `accounts.ts`, `account-details-dialog.ts`, `create-user-dialog.ts`), a tela não exibe barra de resumo de contas e pendências, o detalhe da conta é somente leitura sem ações e o diálogo de novo usuário não oferece ajuda contextual ao lado do formulário.
 

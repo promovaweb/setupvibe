@@ -1,0 +1,14 @@
+# systemd test image for the Arch family (spec 0075): Arch Linux with systemd
+# as PID 1, a normal user with passwordless sudo, no SetupVibe preinstalled.
+ARG BASE=archlinux:latest
+FROM ${BASE}
+ENV container=docker
+RUN pacman -Syu --noconfirm --needed ca-certificates curl dbus systemd sudo \
+    && sed -i 's/^#\(en_US.UTF-8\)/\1/' /etc/locale.gen && locale-gen \
+    && pacman -Scc --noconfirm
+ENV LANG=en_US.UTF-8
+RUN useradd --create-home --shell /bin/bash tester \
+    && printf '%s\n' 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/tester \
+    && chmod 0440 /etc/sudoers.d/tester
+STOPSIGNAL SIGRTMIN+3
+CMD ["/usr/lib/systemd/systemd"]

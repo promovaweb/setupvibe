@@ -43,8 +43,10 @@ Ubuntu usam a `remote` e os outros Linux usam a `server`.
 | --- | --- | --- | --- |
 | Ubuntu | 24.04 | x64, arm64 | `remote`, `linux`, `server` |
 | Debian | 12 | x64, arm64 | `remote`, `linux`, `server` |
+| LMDE (Debian do codinome base) | 6 | x64 | `linux`, `server` |
 | Mint | 22 | x64 | `linux` |
 | Zorin | 18 | x64 | `linux` |
+| Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda (pacman) | sem mínima | x64 | `linux` |
 | Omarchy | 4 | x64 | `omarchy` |
 | macOS | 12 | x64, arm64 | `macos` |
 | Windows cliente | build 22621 | x64 | `windows`, `wsl` |

@@ -39,7 +39,8 @@ describe("os-release", () => {
     expect(linuxSystemFromOsRelease(osRelease("debian", "12"), plain)).toBe("debian");
     expect(linuxSystemFromOsRelease(osRelease("linuxmint", "22"), plain)).toBe("mint");
     expect(linuxSystemFromOsRelease(osRelease("zorin", "18"), plain)).toBe("zorin");
-    expect(linuxSystemFromOsRelease(osRelease("arch"), plain)).toBeUndefined();
+    // Pure Arch became the arch system of the linux edition in spec 0075.
+    expect(linuxSystemFromOsRelease(osRelease("arch"), plain)).toBe("arch");
   });
 
   // SPECSFY: SPEC-0001 AC-002 US-001 FR-001
@@ -206,13 +207,15 @@ describe("Omarchy 4.6+ os-release detection (issue #77)", () => {
   });
 
   // SPECSFY: SPEC-0070 AC-003 US-001 FR-001 FR-002 NFR-001
-  test("rejects pure Arch and Arch/Omarchy os-release without /usr/share/omarchy", () => {
+  // Since spec 0075 the Arch family without /usr/share/omarchy runs the linux
+  // edition and every other edition refuses it, naming setupvibe linux.
+  test("treats Arch/Omarchy os-release without /usr/share/omarchy as the Arch family of the linux edition", () => {
     for (const fields of [pureArch, omarchy461, archDerivative]) {
-      expect(linuxSystemFromOsRelease(fields, plain)).toBeUndefined();
-      expect(linuxUnsupportedReason(fields, undefined, "", "x64", linuxSystems)).toBe("Arch Linux without Omarchy is not supported.");
-      expect(linuxUnsupportedReason(fields, undefined, "", "x64", serverSystems)).toBe("Arch Linux without Omarchy is not supported.");
+      expect(linuxSystemFromOsRelease(fields, plain)).toBe("arch");
+      expect(linuxUnsupportedReason(fields, "arch", "", "x64", linuxSystems)).toBeUndefined();
+      expect(linuxUnsupportedReason(fields, "arch", "", "x64", serverSystems)).toBe("Arch Linux and its derivatives run only the Linux edition: use setupvibe linux.");
       const detected = detectedFrom(fields, false, omarchySystems);
-      expect(editionRefusal("omarchy", detected, "linux")).toBe("The Omarchy edition requires Omarchy (/usr/share/omarchy).");
+      expect(editionRefusal("omarchy", detected, "linux")).toBe("The Omarchy edition requires Omarchy (/usr/share/omarchy). On Arch Linux and its derivatives, use setupvibe linux.");
     }
 
     const fedora = osRelease("fedora", "41");

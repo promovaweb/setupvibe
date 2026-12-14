@@ -2,9 +2,16 @@
 
 `{{bin}}` installs and maintains a development environment with pinned
 versions on Linux with a graphical session: Ubuntu 24.04 or newer, Debian 12
-or newer, Linux Mint 22 or newer and Zorin OS 18 or newer. Ubuntu and Debian
-run on x64 and arm64; Mint and Zorin, on x64. The official list of what it
-installs is the inventory embedded in the binary.
+or newer, LMDE 6 or newer, Linux Mint 22 or newer and Zorin OS 18 or newer.
+It also runs on Arch Linux and its pacman derivatives (CachyOS, EndeavourOS,
+Manjaro, BigLinux, Garuda). Ubuntu and Debian run on x64 and arm64; LMDE,
+Mint, Zorin and the Arch family, on x64. LMDE uses the repositories of the
+Debian release it is based on. On the Arch family, packages come from pacman
+(no AUR): the plan shows `pacman -Syu` before the confirmation, because Arch
+does not support partial upgrades, and an item without an official package is
+shown as unavailable with the reason. The other editions refuse the Arch
+family and point to `setupvibe linux`. The official list of what it installs
+is the inventory embedded in the binary.
 
 The edition refuses anything outside that group with `UNSUPPORTED_SYSTEM`
 (11) and points to the right edition: on a Mac, use `setupvibe macos`; on

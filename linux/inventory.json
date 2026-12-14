@@ -8,6 +8,7 @@
     "debian",
     "mint",
     "zorin",
+    "arch",
     "macos",
     "windows",
     "wsl"
@@ -241,6 +242,35 @@
             "llvm"
           ]
         },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "base-devel",
+            "git",
+            "curl",
+            "wget",
+            "unzip",
+            "xz",
+            "file",
+            "procps-ng",
+            "ca-certificates",
+            "gnupg",
+            "openssl",
+            "zlib",
+            "bzip2",
+            "readline",
+            "sqlite",
+            "ncurses",
+            "libffi",
+            "libyaml",
+            "libxml2",
+            "xmlsec",
+            "tk",
+            "autoconf",
+            "bison",
+            "llvm"
+          ]
+        },
         "macos": {
           "method": "native",
           "packages": [
@@ -305,6 +335,12 @@
       "default": true,
       "install": {
         "debian-family": {
+          "method": "native",
+          "packages": [
+            "sshpass"
+          ]
+        },
+        "arch": {
           "method": "native",
           "packages": [
             "sshpass"
@@ -450,6 +486,32 @@
             "libsqlite3-dev",
             "zlib1g-dev",
             "libpq-dev"
+          ]
+        },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "autoconf",
+            "bison",
+            "re2c",
+            "pkgconf",
+            "libxml2",
+            "openssl",
+            "icu",
+            "libzip",
+            "oniguruma",
+            "curl",
+            "libpng",
+            "libjpeg-turbo",
+            "freetype2",
+            "libwebp",
+            "gmp",
+            "libsodium",
+            "readline",
+            "bzip2",
+            "sqlite",
+            "zlib",
+            "postgresql-libs"
           ]
         },
         "macos": {
@@ -1247,6 +1309,12 @@
             "zsh"
           ]
         },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "zsh"
+          ]
+        },
         "macos": {
           "method": "preinstalled"
         },
@@ -1281,6 +1349,11 @@
       ],
       "install": {
         "debian-family": {
+          "method": "git",
+          "repo": "https://github.com/ohmyzsh/ohmyzsh",
+          "path": "~/.oh-my-zsh"
+        },
+        "arch": {
           "method": "git",
           "repo": "https://github.com/ohmyzsh/ohmyzsh",
           "path": "~/.oh-my-zsh"
@@ -1386,6 +1459,12 @@
       "default": true,
       "install": {
         "debian-family": {
+          "method": "native",
+          "packages": [
+            "tmux"
+          ]
+        },
+        "arch": {
           "method": "native",
           "packages": [
             "tmux"
@@ -1542,6 +1621,10 @@
           "method": "mise",
           "tool": "conda:imagemagick@7.1.2_31"
         },
+        "arch": {
+          "method": "mise",
+          "tool": "conda:imagemagick@7.1.2_31"
+        },
         "macos": {
           "method": "brew",
           "formula": "imagemagick"
@@ -1577,6 +1660,12 @@
           "method": "native",
           "packages": [
             "pandoc"
+          ]
+        },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "pandoc-cli"
           ]
         },
         "macos": {
@@ -1619,6 +1708,12 @@
             "weasyprint"
           ]
         },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "python-weasyprint"
+          ]
+        },
         "macos": {
           "method": "brew",
           "formula": "weasyprint"
@@ -1653,6 +1748,12 @@
           "method": "native",
           "packages": [
             "poppler-utils"
+          ]
+        },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "poppler"
           ]
         },
         "macos": {
@@ -1695,6 +1796,12 @@
             "libxml2-utils"
           ]
         },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "libxml2"
+          ]
+        },
         "macos": {
           "method": "preinstalled",
           "note": "Included in macOS as /usr/bin/xmllint."
@@ -1729,6 +1836,12 @@
       ],
       "install": {
         "debian-family": {
+          "method": "native",
+          "packages": [
+            "fontconfig"
+          ]
+        },
+        "arch": {
           "method": "native",
           "packages": [
             "fontconfig"
@@ -1770,6 +1883,12 @@
             "unzip"
           ]
         },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "unzip"
+          ]
+        },
         "macos": {
           "method": "preinstalled",
           "note": "Included in macOS as /usr/bin/unzip."
@@ -1802,6 +1921,12 @@
       "default": true,
       "install": {
         "debian-family": {
+          "method": "native",
+          "packages": [
+            "calibre"
+          ]
+        },
+        "arch": {
           "method": "native",
           "packages": [
             "calibre"
@@ -1870,6 +1995,12 @@
       "default": false,
       "install": {
         "debian-family": {
+          "method": "native",
+          "packages": [
+            "ffmpeg"
+          ]
+        },
+        "arch": {
           "method": "native",
           "packages": [
             "ffmpeg"
@@ -1952,6 +2083,16 @@
         "uv"
       ],
       "install": {
+        "arch": {
+          "method": "mise",
+          "tool": "pipx:cronboard",
+          "systemPackages": [
+            "cronie"
+          ],
+          "services": [
+            "cronie.service"
+          ]
+        },
         "unix": {
           "method": "mise",
           "tool": "pipx:cronboard"
@@ -1962,7 +2103,7 @@
         }
       },
       "verify": {
-        "command": "cronboard --version",
+        "command": "mise where pipx:cronboard",
         "expect": "1.2.1"
       }
     },
@@ -2034,6 +2175,17 @@
             "podman-docker",
             "containerd",
             "runc"
+          ]
+        },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "docker",
+            "docker-compose",
+            "docker-buildx"
+          ],
+          "services": [
+            "docker.service"
           ]
         },
         "wsl": {
@@ -2311,6 +2463,27 @@
             "speedtest-cli"
           ]
         },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "htop",
+            "btop",
+            "glances",
+            "nmap",
+            "mtr",
+            "tcpdump",
+            "iftop",
+            "nload",
+            "iotop",
+            "sysstat",
+            "rsync",
+            "net-tools",
+            "bind",
+            "whois",
+            "iputils",
+            "speedtest-cli"
+          ]
+        },
         "macos": {
           "method": "brew",
           "formula": [
@@ -2483,6 +2656,15 @@
             "tailscale"
           ]
         },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "tailscale"
+          ],
+          "services": [
+            "tailscaled.service"
+          ]
+        },
         "wsl": {
           "method": "unsupported",
           "reason": "Tailscale runs on the Windows host."
@@ -2532,6 +2714,15 @@
             "openssh-client"
           ]
         },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "openssh"
+          ],
+          "services": [
+            "sshd.service"
+          ]
+        },
         "wsl": {
           "method": "unsupported",
           "reason": "Use the Windows OpenSSH server."
@@ -2568,6 +2759,12 @@
       "default": false,
       "install": {
         "debian-family": {
+          "method": "native",
+          "packages": [
+            "mosh"
+          ]
+        },
+        "arch": {
           "method": "native",
           "packages": [
             "mosh"
@@ -2970,6 +3167,12 @@
             "ufw"
           ]
         },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "ufw"
+          ]
+        },
         "wsl": {
           "method": "unsupported",
           "reason": "The Windows host handles security for WSL."
@@ -3010,6 +3213,12 @@
       "default": false,
       "install": {
         "debian-family": {
+          "method": "native",
+          "packages": [
+            "fail2ban"
+          ]
+        },
+        "arch": {
           "method": "native",
           "packages": [
             "fail2ban"
@@ -3059,6 +3268,10 @@
           "packages": [
             "unattended-upgrades"
           ]
+        },
+        "arch": {
+          "method": "unsupported",
+          "reason": "Arch updates the whole system with pacman -Syu; unattended-upgrades is a Debian and Ubuntu tool."
         },
         "wsl": {
           "method": "unsupported",

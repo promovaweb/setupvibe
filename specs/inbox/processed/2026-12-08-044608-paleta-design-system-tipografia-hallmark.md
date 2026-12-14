@@ -1,21 +1,22 @@
-# Inbox: Módulo Usuários com dashboard, grade, página do usuário e página de novo usuário
+# Inbox: Paleta, design system e tipografia da web com a Hallmark
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
-| Capturada em | 2026-12-09T20:06:53Z |
-| Slug | users-dashboard-pages |
+| Status | Processada |
+| Capturada em | 2026-12-08T09:46:08Z |
+| Slug | paleta-design-system-tipografia-hallmark |
 | Origem | Input do usuário |
 | Processamento | Análise inicial sem perguntas |
 | Sessão de descoberta | Captura avulsa. |
 | Turno da conversa | Não se aplica. |
-| Integridade do original | SHA-256 `c1253b4a5e19e24b8b8cc52ce8cbb82f30d59a926385474bc7843b6015977ff2` |
+| Integridade do original | SHA-256 `133119b98985277b130ef24f3b89d6e7aeef1488f553dac1835e6b1b10c11a2e` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0044: specs/completed/0044-web-redesign-hallmark/spec.md, SPEC-0045: specs/completed/0045-web-refine-hallmark/spec.md, SPEC-0047: specs/completed/0047-web-palette-petroleo/spec.md |
+| Processada em | 2026-12-14T17:39:16Z |
 
 ## Texto original
 
-Usuários deve ter um Dashboard dos Usuários, listar em grid, criar uma página de detalhes do usuário com todas as ações. A tela de novo usuário deve ter página própria, tela inteira, 2 colunas, uma pro form e outra de FAQ.
+ajustar paleta de cores, ajudar design system e tipografia com /hallmark
 
 ## Contexto consultado
 
@@ -23,7 +24,7 @@ Nenhuma fonte contextual consultada.
 
 ## Resumo processado
 
-**Inferência:** Redesenho do módulo Usuários com dashboard de indicadores, grade de cartões (até 3 colunas), página dedicada de detalhes do usuário (/users/<login>) com todas as ações e página própria de novo usuário (/users/new) em duas colunas com formulário e FAQ, com paridade na TUI.
+**Inferência:** Revisar paleta, design system e tipografia da web autenticada com a skill Hallmark.
 
 ## Análise inicial
 

@@ -9,7 +9,7 @@ import type { EditionId } from "./core/app/edition.ts";
  */
 
 /** Systems a SetupVibe edition can run on. */
-export type System = "ubuntu" | "debian" | "mint" | "zorin" | "omarchy" | "macos" | "windows" | "wsl";
+export type System = "ubuntu" | "debian" | "mint" | "zorin" | "arch" | "omarchy" | "macos" | "windows" | "wsl";
 
 /** Keys accepted in an item's `install` map, from specific to general. */
 export type InstallKey = System | "debian-family" | "arch-family" | "linux" | "unix" | "all";
@@ -31,6 +31,18 @@ export interface InstallEntry {
   packages?: string[];
   optional?: string[];
   conflicts?: string[];
+  /**
+   * systemd units enabled with `systemctl enable --now` after a native
+   * install, for systems whose packages do not start them (Arch family,
+   * spec 0075).
+   */
+  services?: string[];
+  /**
+   * Native packages the item needs from the system package manager before
+   * its own method runs, such as cronie for cronboard on the Arch family,
+   * where cron is not installed by default (spec 0075).
+   */
+  systemPackages?: string[];
   repository?: string;
   formula?: string | string[];
   cask?: string;
@@ -119,10 +131,10 @@ export interface Inventory {
   items: Item[];
 }
 
-export const ALL_SYSTEMS: readonly System[] = ["ubuntu", "debian", "mint", "zorin", "omarchy", "macos", "windows", "wsl"];
+export const ALL_SYSTEMS: readonly System[] = ["ubuntu", "debian", "mint", "zorin", "arch", "omarchy", "macos", "windows", "wsl"];
 
 const DEBIAN_FAMILY: readonly System[] = ["ubuntu", "debian", "mint", "zorin", "wsl"];
-const ARCH_FAMILY: readonly System[] = ["omarchy"];
+const ARCH_FAMILY: readonly System[] = ["arch", "omarchy"];
 
 /**
  * Install keys that apply to a system, from the most specific to the most

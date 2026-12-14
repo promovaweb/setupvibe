@@ -1,21 +1,22 @@
-# Inbox: PRs #17 e #50: suporte futuro a Arch Linux fora da Omarchy
+# Inbox: Módulo Usuários com dashboard, grade, página do usuário e página de novo usuário
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
-| Capturada em | 2026-12-09T20:32:41Z |
-| Slug | prs-17-50-arch-linux-pacman |
+| Status | Processada |
+| Capturada em | 2026-12-09T20:06:53Z |
+| Slug | users-dashboard-pages |
 | Origem | Input do usuário |
 | Processamento | Análise inicial sem perguntas |
 | Sessão de descoberta | Captura avulsa. |
 | Turno da conversa | Não se aplica. |
-| Integridade do original | SHA-256 `b23290cdd3eff802e39e9326998491017d54d85bc46c70612a686aea1f401757` |
+| Integridade do original | SHA-256 `c1253b4a5e19e24b8b8cc52ce8cbb82f30d59a926385474bc7843b6015977ff2` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0060: specs/completed/0060-users-dashboard-pages/spec.md |
+| Processada em | 2026-12-14T17:39:16Z |
 
 ## Texto original
 
-https://github.com/promovaweb/setupvibe/pull/17 (autor: Carlosredoan, base main) e https://github.com/promovaweb/setupvibe/pull/50 (autor: luizoliveira1970, base main) — Suporte a Arch Linux e derivados (CachyOS, BigLinux) com pacman e cronie fora da Omarchy. Hoje a v2 suporta apenas a edição Omarchy.
+Usuários deve ter um Dashboard dos Usuários, listar em grid, criar uma página de detalhes do usuário com todas as ações. A tela de novo usuário deve ter página própria, tela inteira, 2 colunas, uma pro form e outra de FAQ.
 
 ## Contexto consultado
 
@@ -23,7 +24,7 @@ Nenhuma fonte contextual consultada.
 
 ## Resumo processado
 
-**Inferência:** Avaliar suporte futuro a Arch Linux genérico além da edição Omarchy.
+**Inferência:** Redesenho do módulo Usuários com dashboard de indicadores, grade de cartões (até 3 colunas), página dedicada de detalhes do usuário (/users/<login>) com todas as ações e página própria de novo usuário (/users/new) em duas colunas com formulário e FAQ, com paridade na TUI.
 
 ## Análise inicial
 

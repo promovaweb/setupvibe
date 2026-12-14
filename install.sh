@@ -12,7 +12,7 @@
 #
 # Environment: SETUPVIBE_EDITION (remote|macos|windows|wsl|omarchy|linux|server), SETUPVIBE_CHANNEL
 # (stable|beta), SETUPVIBE_VERSION (versão exata), SETUPVIBE_INSTALL_DIR, SETUPVIBE_INSTALL_DRY_RUN=1 (print the
-# URLs and exit).
+# URLs and exit), SETUPVIBE_OS_RELEASE (os-release file read instead of /etc/os-release, for tests).
 set -eu
 
 RAW_BASE="https://raw.githubusercontent.com/promovaweb/setupvibe/v2"
@@ -53,9 +53,26 @@ case "$edition:$os" in
   remote:darwin | server:darwin | omarchy:darwin) echo "setupvibe: the $edition edition runs on Linux only" >&2; exit 11 ;;
 esac
 
+# The Arch family (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda and
+# any ID_LIKE=arch) runs only the linux edition (spec 0075); Omarchy keeps its
+# own edition. SETUPVIBE_OS_RELEASE points at another os-release file in tests.
+os_release_file="${SETUPVIBE_OS_RELEASE:-/etc/os-release}"
+arch_family=false
+if [ "$os" = linux ] && [ -r "$os_release_file" ]; then
+  arch_ids=$(. "$os_release_file"; printf ' %s %s ' "${ID:-}" "${ID_LIKE:-}" | tr 'A-Z' 'a-z')
+  case "$arch_ids" in
+    *" arch "*) arch_family=true ;;
+  esac
+fi
+if [ "$arch_family" = true ] && [ ! -d /usr/share/omarchy ]; then
+  case "$edition" in
+    server | remote | omarchy) echo "setupvibe: Arch Linux and its derivatives run only the linux edition; use setupvibe linux" >&2; exit 11 ;;
+  esac
+fi
+
 # Remote needs Debian 12+ or Ubuntu 24.04+; Omarchy needs its marker folder.
 if [ "$edition" = remote ] || [ "$edition" = omarchy ]; then
-  os_release=$(if [ -r /etc/os-release ]; then . /etc/os-release; printf '%s %s' "${ID:-}" "${VERSION_ID:-}"; fi)
+  os_release=$(if [ -r "$os_release_file" ]; then . "$os_release_file"; printf '%s %s' "${ID:-}" "${VERSION_ID:-}"; fi)
   distro=${os_release%% *}
   version_id=${os_release#* }
   case "$edition:$distro" in

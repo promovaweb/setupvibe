@@ -106,7 +106,8 @@ The Linux stack of the distribution is prepared by `remote`, inside it.
 ### Linux
 
 - **System:** Linux with a graphical session: Ubuntu 24.04+ and Debian 12+,
-  x64 and arm64; Linux Mint 22+ and Zorin 18+, x64.
+  x64 and arm64; LMDE 6+, Linux Mint 22+, Zorin 18+ and the Arch family (Arch,
+  CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda, with pacman), x64.
 - **What it does:** `init` installs the build dependencies and mise. Then
   you install the full development catalog, graphical items included, with
   profiles such as `essencial`, apply the shell, manage Linux accounts,

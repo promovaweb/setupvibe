@@ -1,21 +1,22 @@
-# Inbox: Cartão de kit clicável e página do kit com texto completo
+# Inbox: Usar fontes do Google Fonts na web
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
-| Capturada em | 2026-12-09T21:31:52Z |
-| Slug | kit-detail-content |
+| Status | Processada |
+| Capturada em | 2026-12-08T09:46:08Z |
+| Slug | usar-google-fonts |
 | Origem | Input do usuário |
 | Processamento | Análise inicial sem perguntas |
 | Sessão de descoberta | Captura avulsa. |
 | Turno da conversa | Não se aplica. |
-| Integridade do original | SHA-256 `70a0092918ba85907e96f0c92500cf508d9856ef52d9abc2f72847e83cd769a4` |
+| Integridade do original | SHA-256 `6d806919519cd5aeeea71913f7f7ced992cab70d460791e65d468f50c68a1fba` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0056: specs/completed/0056-sidebar-typography/spec.md |
+| Processada em | 2026-12-14T17:39:16Z |
 
 ## Texto original
 
-1. o card tem que ser clicavel no inventario, o instalar é um link diferente, mas o card e o detalhes vao para o mesmo lugar. 2. quero mais detalhes, mais texto, para que serve, o que faz, etc na pagina de detalhes.
+usar google fontes
 
 ## Contexto consultado
 
@@ -23,7 +24,7 @@ Nenhuma fonte contextual consultada.
 
 ## Resumo processado
 
-**Inferência:** Tornar o cartão de kit inteiro clicável no Inventário (separado da ação Instalar) e adicionar conteúdo completo bilíngue sobre cada um dos 13 kits na página /inventory/kit-<id>, TUI, API e MCP.
+**Inferência:** As fontes da web vêm do Google Fonts.
 
 ## Análise inicial
 

@@ -4,7 +4,7 @@ import { ExitCode } from "../core/app/exit-codes.ts";
 import type { Command } from "../core/cli/registry.ts";
 import { readState, writeState } from "../state/store.ts";
 import { ALL_SYSTEMS, type Inventory } from "../inventory.ts";
-import { detectSystem, hasGraphicalSession, unsupportedReason, type DetectedSystem } from "../system/detect.ts";
+import { ARCH_ONLY_LINUX, detectSystem, hasGraphicalSession, unsupportedReason, type DetectedSystem } from "../system/detect.ts";
 import { isRoot } from "../exec/runner.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
@@ -33,7 +33,8 @@ export function savedEdition(readOnly = false): EditionId | undefined {
 
 /**
  * Edition offered on the first run: macOS on a Mac, Windows on Windows,
- * Omarchy on Omarchy, Linux on a Linux machine with a graphical session,
+ * Omarchy on Omarchy, Linux on the Arch family (graphical or not, spec 0075)
+ * and on a Linux machine with a graphical session,
  * Remote on headless Debian or Ubuntu and Server on any other headless Linux.
  * A suggestion the host refuses (Windows Server, an unsupported distribution)
  * still names the closest edition, whose refusal then explains the limit.
@@ -43,6 +44,7 @@ export function suggestedEdition(system?: DetectedSystem, platform = process.pla
   if (native) return native;
   const detected = system ?? detectSystem(ALL_SYSTEMS);
   if (detected.system === "omarchy") return "omarchy";
+  if (detected.system === "arch") return "linux";
   const graphical = !detected.headless || (!system && platform === "linux" && hasGraphicalSession());
   if (platform !== "linux" || graphical) return "linux";
   return editionRefusal("remote", detected, platform) ? "server" : "remote";
@@ -62,11 +64,13 @@ export function editionRefusal(id: EditionId, system: DetectedSystem, platform =
   if (id === "linux") {
     if (platform === "darwin") return `The Linux edition runs on Linux with a graphical session. On a Mac, use setupvibe macos. Found: ${host}.`;
     if (platform === "win32") return `The Linux edition runs on Linux with a graphical session. On Windows, use setupvibe windows. Found: ${host}.`;
-    if (platform !== "linux") return `The Linux edition requires Debian, Ubuntu, Linux Mint or Zorin. Found: ${host}.`;
+    if (platform !== "linux") return `The Linux edition requires Debian, Ubuntu, Linux Mint, Zorin or the Arch family. Found: ${host}.`;
     if (system.system === "omarchy") return "Omarchy detected. The Linux edition does not run on Omarchy: use setupvibe omarchy or setupvibe edition set omarchy.";
     if (system.system === "wsl") return "The Linux edition does not run inside WSL. Use setupvibe remote inside the distribution.";
   }
+  if (system.system === "arch" && (id === "remote" || id === "server")) return ARCH_ONLY_LINUX;
   if (id === "remote" && (platform !== "linux" || !["debian", "ubuntu"].includes(system.id))) return `The Remote edition requires Debian or Ubuntu. Found: ${host}.`;
+  if (id === "omarchy" && system.system === "arch") return "The Omarchy edition requires Omarchy (/usr/share/omarchy). On Arch Linux and its derivatives, use setupvibe linux.";
   if (id === "omarchy" && system.system !== "omarchy") return "The Omarchy edition requires Omarchy (/usr/share/omarchy).";
   if (id === "server" && platform !== "linux") return "The Server edition runs on Linux only.";
   return system.unsupportedReason;

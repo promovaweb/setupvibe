@@ -11,12 +11,22 @@
  * 3. on the Linux edition, exercises install, check, update and remove;
  * 4. runs `check` on the selection.
  *
+ * Images whose name starts with `archlinux` use tests/containers/Dockerfile.arch
+ * and run only the linux edition (spec 0075). `--light` skips the phases that
+ * need the whole profile (SetupVibe 1 footprint and inventory commands), for
+ * runs with `-- --only <items>` on a host with little free disk.
+ * `--home-tmpfs <size>` mounts the test user's home on a tmpfs of that size
+ * (for example 12g): the disk preflight of `auto` reads the free space of the
+ * home folder, so a host below the minimum can still run the test. Only what
+ * is written to the home uses memory; system packages go to the image layer.
+ *
  * Exit code 0 means every phase passed. The container is removed at the end
  * unless `--keep` is given.
  *
  * Usage:
  *   bun run scripts/container-test.ts --system debian:13 [--edition linux|server]
- *     [--profile essencial] [--as-root] [--keep] [-- <extra auto args>]
+ *     [--profile essencial] [--as-root] [--keep] [--light] [--home-tmpfs 12g] [-- <extra auto args>]
+ *   bun run scripts/container-test.ts --system archlinux:latest --light --profile none --home-tmpfs 12g -- --only zsh,tmux,docker,tailscale,openssh-server,cronboard,node
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -35,10 +45,18 @@ const edition = value("--edition", "linux");
 const profile = value("--profile", "essencial");
 const asRoot = own.includes("--as-root");
 const keep = own.includes("--keep");
-if (!["linux", "server"].includes(edition) || (asRoot && edition !== "server") || system.startsWith("archlinux")) {
-  console.error("Use a Debian-family test image with linux or server (only server allows --as-root).");
+const light = own.includes("--light");
+const homeTmpfs = own.includes("--home-tmpfs") ? value("--home-tmpfs", "12g") : undefined;
+if (homeTmpfs && !/^\d+[kmg]$/.test(homeTmpfs)) {
+  console.error("--home-tmpfs takes a size such as 12g.");
   process.exit(2);
 }
+const arch = system.startsWith("archlinux");
+if (!["linux", "server"].includes(edition) || (asRoot && edition !== "server") || (arch && edition !== "linux")) {
+  console.error("Use a Debian-family test image with linux or server, or an archlinux image with linux (only server allows --as-root).");
+  process.exit(2);
+}
+const dockerfile = arch ? "tests/containers/Dockerfile.arch" : "tests/containers/Dockerfile.apt";
 const bin = "setupvibe";
 const cli = [bin, edition];
 const binary = join("dist", bin);
@@ -67,10 +85,10 @@ if (!existsSync(binary)) {
 let failed = false;
 try {
   phase(`build image ${tag}`);
-  await sh(["docker", "build", "-q", "-t", tag, "-f", "tests/containers/Dockerfile.apt", "--build-arg", `BASE=${system}`, "tests/containers"], { quiet: true });
+  await sh(["docker", "build", "-q", "-t", tag, "-f", dockerfile, "--build-arg", `BASE=${system}`, "tests/containers"], { quiet: true });
 
   phase(`start ${name}`);
-  await sh(["docker", "run", "-d", "--name", name, "--privileged", "--security-opt", "label=disable", "--tmpfs", "/run", "--tmpfs", "/run/lock", tag], { quiet: true });
+  await sh(["docker", "run", "-d", "--name", name, "--privileged", "--security-opt", "label=disable", "--tmpfs", "/run", "--tmpfs", "/run/lock", ...(homeTmpfs ? ["--tmpfs", `/home/tester:rw,exec,size=${homeTmpfs},uid=1000,gid=1000,mode=0755`] : []), tag], { quiet: true });
   await sh(["docker", "exec", name, "sh", "-c", "for i in $(seq 1 30); do systemctl is-system-running 2>/dev/null | grep -qE 'running|degraded' && exit 0; sleep 1; done; exit 0"], { quiet: true });
   await sh(["docker", "cp", binary, `${name}:/usr/local/bin/${bin}`], { quiet: true });
 
@@ -87,7 +105,7 @@ try {
   const user = asRoot ? [] : ["--user", "tester"];
   const first = asRoot ? [...cli, ...autoArgs, "--user", "deploy", "--password-stdin", "--git-name", "Test", "--git-email", "test@example.com"] : [...cli, ...autoArgs];
 
-  if (edition === "linux" && !asRoot) {
+  if (edition === "linux" && !asRoot && !light) {
     // A machine set up by SetupVibe 1: its .zshrc and .tmux.conf with a personal line,
     // the old ssh_copy_id and a Go in ~/.local/go. auto must convert the files first.
     phase("SetupVibe 1 footprint");
@@ -121,7 +139,25 @@ try {
   console.error(`exit code ${r2.code}, ${events.length} events, ${bad.length} failures`);
   if (r2.code !== 0 || bad.length) failed = true;
 
-  if (edition === "linux" && !asRoot) {
+  if (edition === "linux" && !asRoot && light) {
+    phase("Arch family checks");
+    const steps: [string, string[]][] = arch ? [
+      ["the system is detected as arch", ["sh", "-c", `${cli.join(" ")} system --no-update-check --json | grep -q '"system": *"arch"'`]],
+      ["packages came from pacman", ["sh", "-c", "pacman -Q zsh tmux docker docker-compose docker-buildx tailscale openssh cronie >/dev/null"]],
+      ["services are enabled", ["sh", "-c", "systemctl is-enabled docker.service tailscaled.service sshd.service cronie.service"]],
+      ["no APT on the machine", ["sh", "-c", "! command -v apt-get"]],
+    ] : [];
+    for (const [label, cmd] of steps) {
+      const r = await sh(["docker", "exec", ...runAs, name, ...cmd], { quiet: true, allowFail: true });
+      console.error(`${r.code === 0 ? "✓" : "✗"} ${label} (exit ${r.code})`);
+      if (r.code !== 0) {
+        failed = true;
+        console.error([r.out, r.err].map((stream) => stream.trimEnd().split("\n").slice(-5).join("\n")).join("\n"));
+      }
+    }
+  }
+
+  if (edition === "linux" && !asRoot && !light) {
     phase("inventory commands");
     const steps: [string, string[]][] = [
       ["SetupVibe 1 .zshrc converted, personal line kept", ["sh", "-c", "grep -q '>>> setupvibe >>>' ~/.zshrc && ! grep -q 'PATH CONFIGURATION (Must come first' ~/.zshrc && grep -q 'alias mine=' ~/.zshrc.local && ls ~/.setupvibe/backups/.zshrc.first"]],

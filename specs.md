@@ -68,16 +68,17 @@
 | 61 | 0062-inventory-item-fixes | Complete | — |
 | 62 | 0063-apt-sources-conflict | Complete | — |
 | 63 | 0064-service-path-selection-sync | Complete | — |
-| 64 | 0067-kit-detail-content | Complete | — |
-| 65 | 0068-semver-self-updater | Complete | — |
-| 66 | 0069-mise-npm-trust-options | Complete | — |
-| 67 | 0070-omarchy-os-release-detection | Complete | — |
-| 68 | 0071-semantic-screen-icons | Complete | — |
-| 69 | 0072-item-detail-page | Complete | — |
-| 70 | 0073-edition-pill-breadcrumb | Complete | — |
-| 71 | 0074-inventory-status-legend-popover | Complete | — |
-| 72 | 0065-lmde-debian-detection | Draft | — |
-| 73 | 0066-optional-dotnet-sdk | Draft | — |
+| 64 | 0065-lmde-debian-detection | Complete | — |
+| 65 | 0067-kit-detail-content | Complete | — |
+| 66 | 0068-semver-self-updater | Complete | — |
+| 67 | 0069-mise-npm-trust-options | Complete | — |
+| 68 | 0070-omarchy-os-release-detection | Complete | — |
+| 69 | 0071-semantic-screen-icons | Complete | — |
+| 70 | 0072-item-detail-page | Complete | — |
+| 71 | 0073-edition-pill-breadcrumb | Complete | — |
+| 72 | 0074-inventory-status-legend-popover | Complete | — |
+| 73 | 0075-arch-family-linux-edition | Complete | — |
+| 74 | 0066-optional-dotnet-sdk | Draft | — |
 
 ## Marcos
 

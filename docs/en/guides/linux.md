@@ -10,7 +10,8 @@ output and the exit codes.
 
 ## Requirements
 
-- Ubuntu 24.04+ or Debian 12+, x64 or arm64; Linux Mint 22+ or Zorin 18+, x64.
+- Ubuntu 24.04+ or Debian 12+, x64 or arm64; LMDE 6+, Linux Mint 22+, Zorin 18+ or the Arch family
+  (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda), x64.
 - A graphical session. On a machine without a display, use `remote` (Debian
   or Ubuntu) or `server`.
 - A regular account. The edition refuses root.

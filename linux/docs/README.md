@@ -2,9 +2,15 @@
 
 O `{{bin}}` instala e mantém um ambiente de desenvolvimento com versões fixadas
 num Linux com sessão gráfica: Ubuntu 24.04 ou mais novo, Debian 12 ou mais
-novo, Linux Mint 22 ou mais novo e Zorin OS 18 ou mais novo. Ubuntu e Debian
-rodam em x64 e arm64; Mint e Zorin, em x64. A lista oficial do que ele instala
-é o inventário embutido no binário.
+novo, LMDE 6 ou mais novo, Linux Mint 22 ou mais novo e Zorin OS 18 ou mais
+novo, além do Arch Linux e dos derivados com pacman (CachyOS, EndeavourOS,
+Manjaro, BigLinux, Garuda). Ubuntu e Debian rodam em x64 e arm64; LMDE, Mint,
+Zorin e a família Arch, em x64. O LMDE usa os repositórios do Debian em que se
+baseia. Na família Arch, os pacotes vêm do pacman (sem AUR): o plano mostra
+`pacman -Syu` antes da confirmação, porque o Arch não aceita atualização
+parcial, e o item sem pacote oficial aparece indisponível com o motivo. As
+outras edições recusam a família Arch e indicam `setupvibe linux`. A lista
+oficial do que ele instala é o inventário embutido no binário.
 
 A edição recusa com `UNSUPPORTED_SYSTEM` (11) o que não é desse grupo e
 indica a edição certa: no Mac, use `setupvibe macos`; no Windows,

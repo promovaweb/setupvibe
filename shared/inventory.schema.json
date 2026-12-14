@@ -165,6 +165,7 @@
         "debian",
         "mint",
         "zorin",
+        "arch",
         "omarchy",
         "macos",
         "windows",
@@ -178,6 +179,7 @@
         "debian",
         "mint",
         "zorin",
+        "arch",
         "omarchy",
         "macos",
         "windows",
@@ -259,6 +261,21 @@
           }
         },
         "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "services": {
+          "description": "systemd units enabled and started with systemctl enable --now after a native install, for systems whose packages do not start them (Arch family, spec 0075).",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9@_.-]+\\.(service|socket|timer)$"
+          }
+        },
+        "systemPackages": {
+          "description": "Native packages installed with the system package manager before the item's own method (cronie for cronboard on the Arch family, spec 0075).",
           "type": "array",
           "items": {
             "type": "string"

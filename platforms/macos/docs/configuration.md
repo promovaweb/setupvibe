@@ -154,6 +154,7 @@ O `install.sh` lê estas variáveis antes de baixar o binário. No Mac, ele recu
 | `SETUPVIBE_VERSION` | versão exata a baixar |
 | `SETUPVIBE_INSTALL_DIR` | pasta do binário; padrão `~/.local/bin`, ou `/usr/local/bin` como root |
 | `SETUPVIBE_INSTALL_DRY_RUN` | `1` imprime versão, URLs e destino e sai sem baixar |
+| `SETUPVIBE_OS_RELEASE` | lida pelo `install.sh`: caminho de outro arquivo `os-release` no lugar de `/etc/os-release`, usado nos testes do instalador; na família Arch (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) o instalador só aceita a edição `linux` |
 
 ```bash
 curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/promovaweb/setupvibe/v2/install.sh | sh -s -- macos

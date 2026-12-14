@@ -281,6 +281,7 @@ O `install.sh` lê estas variáveis antes de baixar o binário.
 | `SETUPVIBE_VERSION` | versão exata a baixar, no lugar da versão do canal |
 | `SETUPVIBE_INSTALL_DIR` | pasta do binário; o padrão é `~/.local/bin`, ou `/usr/local/bin` como root |
 | `SETUPVIBE_INSTALL_DRY_RUN` | `1` imprime a versão, as URLs e o destino e sai sem baixar |
+| `SETUPVIBE_OS_RELEASE` | lida pelo `install.sh`: caminho de outro arquivo `os-release` no lugar de `/etc/os-release`, usado nos testes do instalador; na família Arch (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) o instalador só aceita a edição `linux` |
 
 ### Respostas do `auto`
 

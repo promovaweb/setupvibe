@@ -119,6 +119,7 @@ In WSL, the host downloads are the `distro provision` `SHA256SUMS` and the `upgr
 | `SETUPVIBE_CHANNEL` | `install.ps1` channel: `stable` (default) or `beta` |
 | `SETUPVIBE_VERSION` | exact version to install, instead of the newest in the channel |
 | `SETUPVIBE_INSTALL_DRY_RUN` | `1` shows what `install.ps1` would do and exits without downloading |
+| `SETUPVIBE_OS_RELEASE` | read by `install.sh`: path of another `os-release` file used instead of `/etc/os-release`, for installer tests; on the Arch family (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda) the installer accepts only the `linux` edition |
 | `SETUPVIBE_INSTALL_DIR` | target folder of `install.sh`, the Linux and macOS installer; with the `wsl` edition, `install.sh` refuses with 11 and points to `install.ps1` |
 
 `install.ps1` needs a Windows x64 client with build 22621 or newer, installs to `%LOCALAPPDATA%\Programs\SetupVibe\setupvibe.exe` and adds the folder to the user PATH.

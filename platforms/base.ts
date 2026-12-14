@@ -22,7 +22,7 @@ import inventory from "../linux/inventory.json" with { type: "json" };
 export const DEVELOPMENT_INVENTORY = inventory as unknown as Inventory;
 
 /** Systems of the `linux` edition: Debian, Ubuntu, Linux Mint and Zorin with a graphical session. */
-export const LINUX_SYSTEMS: readonly System[] = ["ubuntu", "debian", "mint", "zorin"];
+export const LINUX_SYSTEMS: readonly System[] = ["ubuntu", "debian", "mint", "zorin", "arch"];
 
 /** Base items the native Windows kit is built from (`windowsNativeCatalog` replaces their install entries). */
 const WINDOWS_KIT = new Set(["build-deps", "node", "tailscale"]);

@@ -1,21 +1,22 @@
-# Inbox: Paleta, design system e tipografia da web com a Hallmark
+# Inbox: Design tech, terminal moderno, limpo e escuro na web
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-08T09:46:08Z |
-| Slug | paleta-design-system-tipografia-hallmark |
+| Slug | design-tech-terminal-escuro |
 | Origem | Input do usuário |
 | Processamento | Análise inicial sem perguntas |
 | Sessão de descoberta | Captura avulsa. |
 | Turno da conversa | Não se aplica. |
-| Integridade do original | SHA-256 `133119b98985277b130ef24f3b89d6e7aeef1488f553dac1835e6b1b10c11a2e` |
+| Integridade do original | SHA-256 `6f08a8d35172bafdc600f7a9170062086f6673a067cfd568dd707ecda51832ba` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0044: specs/completed/0044-web-redesign-hallmark/spec.md, SPEC-0045: specs/completed/0045-web-refine-hallmark/spec.md |
+| Processada em | 2026-12-14T17:39:16Z |
 
 ## Texto original
 
-ajustar paleta de cores, ajudar design system e tipografia com /hallmark
+quero um design tech, terminal moderno, limpo, escuro ...
 
 ## Contexto consultado
 
@@ -23,7 +24,7 @@ Nenhuma fonte contextual consultada.
 
 ## Resumo processado
 
-**Inferência:** Revisar paleta, design system e tipografia da web autenticada com a skill Hallmark.
+**Inferência:** Direção visual da web: tech, terminal moderno, limpo, escuro como padrão.
 
 ## Análise inicial
 

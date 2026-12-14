@@ -57,6 +57,7 @@ export const SUPPORTED_ARCHES: Record<System, Arch[]> = {
   debian: ["x64", "arm64"],
   mint: ["x64"],
   zorin: ["x64"],
+  arch: ["x64"],
   omarchy: ["x64"],
   macos: ["x64", "arm64"],
   windows: ["x64"],
@@ -107,17 +108,61 @@ export function isArchOsRelease(fields: Record<string, string>): boolean {
   return like.includes("arch");
 }
 
+/** Debian release number of each Debian codename an LMDE release is built on. */
+const DEBIAN_RELEASES: Record<string, string> = { buster: "10", bullseye: "11", bookworm: "12", trixie: "13", forky: "14" };
+
+/**
+ * True when /etc/os-release is LMDE (Linux Mint Debian Edition): ID=linuxmint
+ * without UBUNTU_CODENAME, and ID_LIKE with the token debian or a NAME or
+ * PRETTY_NAME that says LMDE (spec 0065).
+ */
+export function isLmdeOsRelease(fields: Record<string, string>): boolean {
+  if ((fields.ID ?? "").toLowerCase() !== "linuxmint" || fields.UBUNTU_CODENAME) return false;
+  const like = (fields.ID_LIKE ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  return like.includes("debian") || /\bLMDE\b/i.test(`${fields.NAME ?? ""} ${fields.PRETTY_NAME ?? ""}`);
+}
+
+/** Debian codename of an LMDE os-release: DEBIAN_CODENAME, else VERSION_CODENAME. */
+function lmdeCodename(fields: Record<string, string>): string {
+  return fields.DEBIAN_CODENAME || fields.VERSION_CODENAME || "";
+}
+
+/**
+ * Version checked against the minimums. LMDE answers with the Debian release
+ * of its base codename (LMDE 6 bookworm is 12, LMDE 7 trixie is 13), or its
+ * own number plus 6 for a codename not in the table; every other system
+ * answers VERSION_ID.
+ */
+export function linuxVersionFromOsRelease(fields: Record<string, string>): string {
+  if (!isLmdeOsRelease(fields)) return fields.VERSION_ID ?? "";
+  const known = DEBIAN_RELEASES[lmdeCodename(fields).toLowerCase()];
+  if (known) return known;
+  const own = Number.parseInt(fields.VERSION_ID ?? "", 10);
+  return Number.isNaN(own) ? "" : String(own + 6);
+}
+
+/** Name shown by the TUI, the web and doctor: "LMDE 7 (Debian trixie)" on LMDE, PRETTY_NAME elsewhere. */
+export function linuxNameFromOsRelease(fields: Record<string, string>): string {
+  if (isLmdeOsRelease(fields)) return `LMDE ${fields.VERSION_ID ?? ""} (Debian ${lmdeCodename(fields)})`.replace("LMDE  (", "LMDE (");
+  return fields.PRETTY_NAME ?? "Linux";
+}
+
 /**
  * Maps os-release fields to a supported Linux system.
  *
  * Omarchy is recognized by its own marker (`omarchy` flag) on Arch-based
  * os-release files (ID=omarchy on 4.6+, ID=arch on earlier versions, or
- * ID_LIKE containing arch).
+ * ID_LIKE containing arch) and takes precedence over the Arch family. Without
+ * the marker, Arch Linux and its derivatives (CachyOS, EndeavourOS, Manjaro,
+ * BigLinux, Garuda) are the `arch` system (spec 0075). LMDE is Debian
+ * (spec 0065).
  */
 export function linuxSystemFromOsRelease(fields: Record<string, string>, flags: { wsl: boolean; omarchy: boolean }): System | undefined {
   const id = (fields.ID ?? "").toLowerCase();
   if (flags.wsl && (id === "ubuntu" || id === "debian")) return "wsl";
   if (flags.omarchy && isArchOsRelease(fields)) return "omarchy";
+  if (isArchOsRelease(fields)) return "arch";
+  if (isLmdeOsRelease(fields)) return "debian";
   if (id === "linuxmint") return "mint";
   if (["ubuntu", "debian", "zorin"].includes(id)) return id as System;
   return undefined;
@@ -177,9 +222,11 @@ export function isPublicAddress(address: string): boolean {
 
 /**
  * Distribution info for APT repositories. Mint and Zorin use the Ubuntu
- * repositories of their base release.
+ * repositories of their base release; LMDE uses the Debian repositories of
+ * its base codename (spec 0065).
  */
 export function distroInfoFromOsRelease(fields: Record<string, string>): { distro: string; codename: string; ubuntuCodename?: string } {
+  if (isLmdeOsRelease(fields)) return { distro: "debian", codename: lmdeCodename(fields) };
   const id = (fields.ID ?? "").toLowerCase();
   const ubuntuCodename = fields.UBUNTU_CODENAME;
   const ubuntuBased = id === "linuxmint" || id === "zorin";
@@ -206,9 +253,12 @@ export function unsupportedReason(system: System | undefined, version: string, a
   return undefined;
 }
 
+/** Refusal of the Arch family outside the linux edition (spec 0075). */
+export const ARCH_ONLY_LINUX = "Arch Linux and its derivatives run only the Linux edition: use setupvibe linux.";
+
 /**
- * Reason a detected Linux system is not supported, including Arch/Omarchy
- * hosts without the `/usr/share/omarchy` marker and WSL distro minimums.
+ * Reason a detected Linux system is not supported, including the Arch family
+ * outside the linux edition and WSL distro minimums.
  */
 export function linuxUnsupportedReason(
   fields: Record<string, string>,
@@ -217,7 +267,7 @@ export function linuxUnsupportedReason(
   arch: string,
   allowed: readonly System[],
 ): string | undefined {
-  if (!system && isArchOsRelease(fields)) return "Arch Linux without Omarchy is not supported.";
+  if (system === "arch" && !allowed.includes("arch")) return ARCH_ONLY_LINUX;
   const id = (fields.ID ?? "").toLowerCase();
   return unsupportedReason(system, version, arch, allowed)
     ?? (system === "wsl" ? unsupportedReason(id as System, version, arch, ["debian", "ubuntu"]) : undefined);
@@ -283,8 +333,8 @@ export function detectSystem(allowed: readonly System[]): DetectedSystem {
     const omarchy = statSync("/usr/share/omarchy", { throwIfNoEntry: false })?.isDirectory() ?? false;
     system = linuxSystemFromOsRelease(fields, { wsl, omarchy });
     id = fields.ID ?? "linux";
-    name = fields.PRETTY_NAME ?? "Linux";
-    version = fields.VERSION_ID ?? "";
+    name = linuxNameFromOsRelease(fields);
+    version = linuxVersionFromOsRelease(fields);
     distro = distroInfoFromOsRelease(fields);
   } else if (platform === "darwin") {
     system = "macos";

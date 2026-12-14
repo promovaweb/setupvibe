@@ -30,7 +30,7 @@ Em 09/12/2026 o Luiz pediu, nas palavras dele:
 1. "o card tem que ser clicavel no inventario, o instalar é um link diferente, mas o card e o detalhes vao para o mesmo lugar."
 2. "quero mais detalhes, mais texto, para que serve, o que faz, etc na pagina de detalhes."
 
-A captura integral está em `specs/inbox/2026-12-09-163152-kit-detail-content.md`.
+A captura integral está em `specs/inbox/processed/2026-12-09-163152-kit-detail-content.md`.
 
 Hoje, após a spec 0058 (`specs/completed/0058-inventory-kit-grid/spec.md`), na grade de kits da aba Pacotes (`/inventory`), apenas o título do cartão e o botão **Detalhes** levam a `/inventory/kit-<id>` — clicar na área do cartão (ícone, descrição, tags ou espaço interno) não abre a página do kit. Além disso, a página `/inventory/kit-<id>` exibe apenas a descrição curta de uma linha no cabeçalho e a tabela de ferramentas, sem explicar em profundidade para que o kit serve, o que faz na máquina, para quem é indicado, o que vem incluído por papel, o que o SetupVibe configura e quais são os primeiros passos depois da instalação. Na TUI (`shared/tui/bundles.ts`), a ficha aberta do kit também mostra só a descrição curta e a lista de itens.
 
@@ -58,7 +58,7 @@ Hoje, após a spec 0058 (`specs/completed/0058-inventory-kit-grid/spec.md`), na 
 #### Fontes e contexto consultados
 
 - `AGENTS.md`, `V2.md`, `/home/luizeof/hub/TUI.md`, `DESIGNSYSTEM.MD`, `INTERFACE.md`, `.specsfy/Spec.md`.
-- `specs/completed/0058-inventory-kit-grid/spec.md`, `specs/inbox/2026-12-09-163152-kit-detail-content.md`.
+- `specs/completed/0058-inventory-kit-grid/spec.md`, `specs/inbox/processed/2026-12-09-163152-kit-detail-content.md`.
 - `shared/bundles.json`, `shared/bundles.schema.json`, `shared/bundles.ts`, `shared/commands/bundle.ts`, `shared/mcp/tools.ts`, `shared/service/api/routes/modules.ts`, `shared/service/api/openapi.ts`, `shared/tui/bundles.ts`, `shared/tui/i18n.ts`.
 - `linux/inventory.json`, `server/inventory.json`, `omarchy/inventory.json`, `shared/ecosystem/catalog.ts`.
 - `web/src/modules/inventory/BundleBento.tsx`, `web/src/modules/inventory/BundlePage.tsx`, `web/src/lib/types.ts`, `web/src/i18n/web-messages.ts`, `web/tests/modules/fixtures.ts`.

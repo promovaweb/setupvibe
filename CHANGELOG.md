@@ -4,6 +4,27 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.90] - 2026-12-14
+
+### Adicionado
+
+A edição `linux` passa a rodar no Arch Linux e nos derivados com pacman, e o LMDE é reconhecido como derivado do Debian (specs 0075 e 0065).
+
+- **Família Arch na edição linux (spec 0075, PRs #17 e #50):** `shared/system/detect.ts` classifica como sistema `arch` o `ID=arch` e todo `ID_LIKE` com o token `arch` (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda), em x64 e sem versão mínima. A Omarchy, com `/usr/share/omarchy`, continua com a edição própria. `shared/install/methods.ts` instala com `pacman -S --needed --noconfirm`, abre o plano com `pacman -Syu --noconfirm` (descrito antes da confirmação, porque o Arch não aceita atualização parcial) e `shared/ops/inventory-ops.ts` remove com `pacman -R --noconfirm`. Não há AUR.
+- **Inventário no Arch (spec 0075):** `linux/inventory.json` lista `arch` e ganha uma entrada `arch` em cada item com `debian-family`, com os nomes oficiais (`base-devel`, `pandoc-cli`, `python-weasyprint`, `libxml2`, `openssh`, `docker`, `docker-compose`, `docker-buildx`, `bind`, `mtr`). Os campos novos `services` e `systemPackages` de `shared/inventory.schema.json` habilitam `docker.service`, `tailscaled.service`, `sshd.service` e `cronie.service` com `systemctl enable --now` e instalam o `cronie` antes do `cronboard`. `unattended-upgrades` fica indisponível no Arch, com o motivo. O Chromium do Playwright vem do pacman, sem `--with-deps`.
+- **LMDE como Debian (spec 0065, PR #48):** `/etc/os-release` com `ID=linuxmint` sem `UBUNTU_CODENAME` vira o sistema `debian`, com os repositórios APT e a versão do Debian do codinome base (LMDE 6 → 12, LMDE 7 → 13) e o nome "LMDE 7 (Debian trixie)" na TUI, na web e no `doctor`. O LMDE 5 continua recusado pela mínima do Debian, e o Mint baseado em Ubuntu segue igual.
+- **Contêiner Arch no teste de integração (spec 0075):** `scripts/container-test.ts` aceita imagens `archlinux` com `tests/containers/Dockerfile.arch` e ganha `--light` (pula as fases que pedem o perfil inteiro e confere sistema, pacotes, serviços e ausência de APT) e `--home-tmpfs <tamanho>` (home do usuário de teste em tmpfs, para máquinas abaixo do mínimo de disco do preflight).
+
+### Corrigido
+
+- **Verificação do cronboard (spec 0075):** o cronboard 1.2.1 não tem a opção `--version` e abre a TUI, e a verificação `cronboard --version` do `linux/inventory.json` ficava parada no `check` e no `auto`. A verificação passa a ser `mise where pipx:cronboard`, que devolve o caminho com a versão instalada e falha quando o item não está instalado. O defeito apareceu no teste em contêiner do Arch e valia para todos os sistemas.
+
+### Alterado
+
+- **Edições na família Arch (spec 0075):** `server`, `remote` e `omarchy` recusam o Arch e os derivados com o código 11 e a mensagem que indica `setupvibe linux`, e a primeira execução sugere a edição `linux`, com sessão gráfica ou sem ela. A mensagem antiga "Arch Linux without Omarchy is not supported." saiu.
+- **`install.sh` (spec 0075):** recusa `server`, `remote` e `omarchy` na família Arch com a saída 11 e lê `SETUPVIBE_OS_RELEASE`, caminho de outro `os-release` usado nos testes do instalador.
+- **Manuais:** a família Arch e o LMDE 6+ entram nas tabelas de sistemas de `docs/` e `linux/docs/`, em pt-BR e en, e `SETUPVIBE_OS_RELEASE` entra nas configurações de todas as edições. O LMDE aparece com as edições `linux` e `server`.
+
 ## [v2.0.0-dev.89] - 2026-12-10
 
 O canal estável passa a apontar para a versão mais recente da v2.
