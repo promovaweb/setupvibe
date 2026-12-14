@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-09T20:32:40Z |
 | Slug | pr-19-optional-dotnet-sdk |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `3388ec46f6d012ef8cb5291be574ccffced2a361ade4404a83fa567624f7c680` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0066: specs/completed/0066-optional-dotnet-sdk/spec.md |
+| Processada em | 2026-12-14T18:40:32Z |
 
 ## Texto original
 

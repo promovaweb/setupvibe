@@ -8,6 +8,7 @@
  * | `openssh-client` | `OpenSSH.Client` Windows capability |
  * | `git`, `node`, `tailscale` | WinGet, or Chocolatey when WinGet is missing |
  * | `typescript` | npm of the session (`npm install --global typescript@<version>`) |
+ * | `dotnet` | optional, WinGet `Microsoft.DotNet.SDK.10` (the current LTS line), or Chocolatey (spec 0066) |
  *
  * The public Promovaweb CLIs with a Windows asset join as optional items,
  * installed by the npm of the session.
@@ -20,6 +21,7 @@ export const windowsPackages = {
   git: ["Git.Git", "git"],
   node: ["OpenJS.NodeJS.LTS", "nodejs-lts"],
   tailscale: ["Tailscale.Tailscale", "tailscale"],
+  dotnet: ["Microsoft.DotNet.SDK.10", "dotnet-10.0-sdk"],
 } as const;
 
 export const windowsIds = ["powershell", "openssh-client", "git", "node", "typescript", "tailscale"] as const;
@@ -68,6 +70,9 @@ export function windowsNativeCatalog(base: Inventory): Inventory {
       install: { windows: { method: "winget", id: windowsPackages.node[0] } } },
     { ...TYPESCRIPT_ITEM },
     { ...definition("tailscale"), default: true },
+    // Spec 0066: optional .NET SDK; WinGet installs the newest patch of the LTS line, so the check takes the line.
+    { ...definition("dotnet"), default: false, versionPolicy: "repository", verify: { command: "dotnet --version", expect: "10.0." },
+      install: { windows: { method: "winget", id: windowsPackages.dotnet[0] } } },
   ] satisfies Item[];
   const kit = withEcosystemInventory({ ...base, edition: "windows", systems: ["windows"], repositories: {}, items,
     categories: base.categories.filter((category) => items.some((item) => item.category === category.id)),

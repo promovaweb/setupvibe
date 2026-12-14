@@ -1,9 +1,9 @@
 ────────────────────────────────────────────────────────────────────────────────
- ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 13 ───────────────────────╮
- │ ▌   System        0/2 █ │  │  ↑ 1  ○ 12      a  Mark visible   s  Filter  │
+ ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 14 ───────────────────────╮
+ │ ▌   System        0/2 █ │  │  ↑ 1  ○ 13      a  Mark visible   s  Filter  │
  │ ▌ ───────────────────  █ │  │ ▌ 󰄱  Node.js                   ↑ outdated  █ │
- │ ▌   Languages    1/13 █ │  │ ▌    JavaScript runtime…  1.0.0 → 24.22.3  █ │
- │ ▌ ━──────────────────  █ │  │   󰄱  Python                   ○ available  █ │
+ │ ▌   Languages    1/14 █ │  │ ▌    JavaScript runtime…  1.0.0 → 24.22.3  █ │
+ │ ▌ ━──────────────────  █ │  │   󰄱  Python                   ○ available  ▀ │
  │ ▌   Terminal to… 0/25 █ │  │      Python with prebuilt binar…  3.14.10    │
  │ ▌ ───────────────────  ▀ │  │   󰄱  uv                       ○ available    │
  │ ▌   Shell         0/8   │  │      Python package and tool man…  0.13.7    │
@@ -18,5 +18,5 @@
  │ Update to the pinned one.                  Status      ↑ outdated          │
  │  U Update   r Remove   Enter Details       Site        https://nodejs.org/ │
  ╰────────────────────────────────────────────────────────────────────────────╯
-  ● 0 installed    ↑ 1 outdated    ○ 78 available    ◐ 0 from another manager
+  ● 0 installed    ↑ 1 outdated    ○ 79 available    ◐ 0 from another manager
   v  kits   c  categories   f  tools   j/k  item  │   ?  help   q  quit

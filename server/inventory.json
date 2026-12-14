@@ -344,6 +344,41 @@
       }
     },
     {
+      "id": "dotnet",
+      "name": ".NET SDK",
+      "category": "languages",
+      "description": {
+        "en": ".NET SDK for C# and F#, LTS line.",
+        "pt-BR": "SDK do .NET para C# e F#, linha LTS."
+      },
+      "details": {
+        "en": "The .NET SDK brings the `dotnet` command, which creates, builds, tests and publishes C# and F# projects. SetupVibe installs the current LTS line through mise, which also sets DOTNET_ROOT and the PATH; on Windows it comes from WinGet.",
+        "pt-BR": "O SDK do .NET traz o comando `dotnet`, que cria, compila, testa e publica projetos em C# e F#. O SetupVibe instala a linha LTS atual pelo mise, que também define o DOTNET_ROOT e o PATH; no Windows ele vem do WinGet."
+      },
+      "homepage": "https://dotnet.microsoft.com/",
+      "docs": "https://learn.microsoft.com/dotnet/",
+      "version": "10.0.405",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "debian-family": {
+          "method": "mise",
+          "tool": "dotnet",
+          "systemPackages": [
+            "libicu-dev"
+          ]
+        },
+        "all": {
+          "method": "mise",
+          "tool": "dotnet"
+        }
+      },
+      "verify": {
+        "command": "dotnet --version",
+        "expect": "10.0.405"
+      }
+    },
+    {
       "id": "bat",
       "name": "bat",
       "category": "terminal",
@@ -707,7 +742,6 @@
         "wfxr/tmux-fzf-url": "7c4838e95fde660b7f2aaf514323ac8498e0d4f4",
         "tmux-plugins/tmux-resurrect": "cff343cf9e81983d3da0c8562b01616f12e8d548",
         "tmux-plugins/tmux-continuum": "0698e8f4b17d6454c71bf5212895ec055c578da0",
-        "omerxx/tmux-sessionx": "8df6df56639acedb5343a6db02cf58120ff09ef7",
         "sainnhe/tmux-fzf": "2839d6bd0e13b7c5e385e131e4c217917fa73555",
         "anghootys/tmux-ip-address": "3e1566827d016fa53ae2c76454afac3b6b169c52",
         "tmux-plugins/tmux-prefix-highlight": "06cbb4ecd3a0a918ce355c70dc56d79debd455c7",

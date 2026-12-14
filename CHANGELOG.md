@@ -4,6 +4,18 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.91] - 2026-12-14
+
+O SDK do .NET entra como item opcional e o plugin `tmux-sessionx`, apagado do GitHub, sai dos plugins do tmux (specs 0066 e 0076). A tag `v2.0.0-dev.90` ficou sem release: os testes em contêiner do CI pararam no clone do `tmux-sessionx`. As mudanças da dev.90 saem nesta versão.
+
+### Adicionado
+
+- **.NET SDK opcional (spec 0066, PR #19):** item `dotnet` na categoria de linguagens das edições `linux`, `remote`, `server`, `omarchy`, `macos` e `windows`, fora de todo perfil. O SDK `10.0.405`, o mais novo da linha LTS 10.0, vem do mise (`dotnet@10.0.405`) no Linux, no macOS, no WSL e na família Arch, do mise com o diretório do SetupVibe na Omarchy e do WinGet (`Microsoft.DotNet.SDK.10`, com Chocolatey de reserva) no Windows. Antes do mise, o Debian, o Ubuntu e o WSL recebem a `libicu-dev` e o Arch, o `icu`, sem os quais o `dotnet` não abre. O `check` roda `dotnet --version`; no Windows aceita qualquer patch da linha 10.0, que o WinGet atualiza.
+
+### Corrigido
+
+- **Plugin tmux-sessionx (spec 0076):** o repositório `omerxx/tmux-sessionx` saiu do GitHub e o clone do item `tpm` falhava com exit 10 no `auto` das edições `linux` e `server`. O plugin sai dos pins de `linux/inventory.json` e `server/inventory.json` e o `@plugin` e o `@sessionx-bind` saem dos `tmux.conf` gerenciados. A pasta já clonada em `~/.tmux/plugins/tmux-sessionx` fica, sem carregamento; o seletor de sessões do tmux continua em `prefix + s`.
+
 ## [v2.0.0-dev.90] - 2026-12-14
 
 ### Adicionado

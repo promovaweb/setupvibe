@@ -351,6 +351,34 @@
       }
     },
     {
+      "id": "dotnet",
+      "name": ".NET SDK",
+      "category": "languages",
+      "description": {
+        "en": ".NET SDK for C# and F#, LTS line.",
+        "pt-BR": "SDK do .NET para C# e F#, linha LTS."
+      },
+      "details": {
+        "en": "The .NET SDK brings the `dotnet` command, which creates, builds, tests and publishes C# and F# projects. SetupVibe installs the current LTS line through mise, which also sets DOTNET_ROOT and the PATH; on Windows it comes from WinGet.",
+        "pt-BR": "O SDK do .NET traz o comando `dotnet`, que cria, compila, testa e publica projetos em C# e F#. O SetupVibe instala a linha LTS atual pelo mise, que também define o DOTNET_ROOT e o PATH; no Windows ele vem do WinGet."
+      },
+      "homepage": "https://dotnet.microsoft.com/",
+      "docs": "https://learn.microsoft.com/dotnet/",
+      "version": "10.0.405",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "omarchy": {
+          "method": "mise",
+          "tool": "dotnet@{version}"
+        }
+      },
+      "verify": {
+        "command": "\"$HOME/.setupvibe/omarchy/mise/dotnet-root/dotnet\" --version",
+        "expect": "10.0.405"
+      }
+    },
+    {
       "id": "bat",
       "name": "bat",
       "category": "terminal",

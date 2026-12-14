@@ -68,7 +68,7 @@ describe("catalog", () => {
         else seen.set(item.id, item.details);
       }
     }
-    expect(seen.size).toBe(84);
+    expect(seen.size).toBe(85); // spec 0066 adds dotnet
   });
 
   // SPECSFY: SPEC-0052 AC-002 FR-001 NFR-002 US-002

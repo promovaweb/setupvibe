@@ -144,9 +144,23 @@ function cachedBinary(host: Host, id: string, version: string): string {
   return host.env[key + "_BINARY_PATH"] || join(cache, name);
 }
 
-/** npm installs only the public launchers whose Windows asset the catalog confirms. */
+/** The optional .NET SDK (spec 0066): WinGet or Chocolatey, checked against the LTS line of the catalog. */
+function dotnetUnit(host: Host): Unit[] {
+  const item = host.inventory.items.find((i) => i.id === "dotnet");
+  if (!item) return [];
+  return [{
+    id: "dotnet", remedy: `Install or repair ${windowsPackages.dotnet[0]} with WinGet or Chocolatey.`,
+    async inspect() {
+      const observed = await probe(host, "dotnet");
+      return { ...observed, ok: observed.ok && verifyOutputMatches(item, observed.detail) };
+    },
+    repair: () => installPackage(host, "dotnet"),
+  }];
+}
+
+/** npm installs only the public launchers whose Windows asset the catalog confirms; the .NET SDK comes from WinGet. */
 export function optionalWindowsUnits(host: Host): Unit[] {
-  return toolCatalog.filter((tool) => tool.nativeWindows).map((tool) => ({
+  return [...dotnetUnit(host), ...toolCatalog.filter((tool) => tool.nativeWindows).map((tool): Unit => ({
     id: tool.id, requires: ["node"], remedy: `Install ${tool.package}@${tool.version} with the npm of the session.`,
     async inspect(apply) {
       const item = host.inventory.items.find((i) => i.id === tool.id)!;
@@ -175,7 +189,7 @@ export function optionalWindowsUnits(host: Host): Unit[] {
       await checked(host, [host.which("node")!, npm, "install", "--global", "--registry=https://registry.npmjs.org", `${tool.package}@${tool.version}`]);
       host.refresh();
     },
-  }));
+  }))];
 }
 
 /** Adds the personal dependencies of each item without widening the request to the whole kit. */

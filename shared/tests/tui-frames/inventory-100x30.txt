@@ -1,15 +1,15 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 13 ───────────────────────────────────────────╮
- │ ▌   System        0/2 █ │  │  ↑ 1  ○ 12                          a  Mark visible   s  Filter  │
+ ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 14 ───────────────────────────────────────────╮
+ │ ▌   System        0/2 █ │  │  ↑ 1  ○ 13                          a  Mark visible   s  Filter  │
  │ ▌ ───────────────────  █ │  │ ▌ 󰄱  Node.js                                       ↑ outdated  █ │
- │ ▌   Languages    1/13 █ │  │ ▌    JavaScript runtime, LTS line.            1.0.0 → 24.22.3  █ │
+ │ ▌   Languages    1/14 █ │  │ ▌    JavaScript runtime, LTS line.            1.0.0 → 24.22.3  █ │
  │ ▌ ━──────────────────  █ │  │   󰄱  Python                                       ○ available  █ │
  │ ▌   Terminal to… 0/25 █ │  │      Python with prebuilt binaries, independent fro…  3.14.10  █ │
  │ ▌ ───────────────────  █ │  │   󰄱  uv                                           ○ available  █ │
  │ ▌   Shell         0/8 █ │  │      Python package and tool manager. It downloads i…  0.13.7  █ │
  │ ▌ ───────────────────  █ │  │   󰄱  PHP                                          ○ available  █ │
  │ ▌   DevOps        0/7 █ │  │      PHP built by mise from the official source, with…  8.6.0  █ │
- │ ▌ ───────────────────  █ │  │   󰄱  Composer                                     ○ available  ▀ │
+ │ ▌ ───────────────────  █ │  │   󰄱  Composer                                     ○ available    │
  │ ▌   Network and … 0/8 █ │  │      PHP dependency manager, from the official insta…  2.11.2    │
  │ ▌ ───────────────────  █ │  │   󰄱  Laravel Installer                            ○ available    │
  │ ▌ 󰚩  AI agents   0/11  █ │  │      laravel new command.                              5.33.0    │
@@ -24,5 +24,5 @@
  │ Update to the pinned one.                        Status      ↑ outdated                        │
  │  U  Update    r  Remove    Enter  Details        Site        https://nodejs.org/               │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ● 0 installed    ↑ 1 outdated    ○ 78 available    ◐ 0 from another manager
+  ● 0 installed    ↑ 1 outdated    ○ 79 available    ◐ 0 from another manager
   v  kits   c  categories   f  tools   j/k  item   e  explain  │   ?  help   q  quit

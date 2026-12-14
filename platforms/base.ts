@@ -25,7 +25,7 @@ export const DEVELOPMENT_INVENTORY = inventory as unknown as Inventory;
 export const LINUX_SYSTEMS: readonly System[] = ["ubuntu", "debian", "mint", "zorin", "arch"];
 
 /** Base items the native Windows kit is built from (`windowsNativeCatalog` replaces their install entries). */
-const WINDOWS_KIT = new Set(["build-deps", "node", "tailscale"]);
+const WINDOWS_KIT = new Set(["build-deps", "node", "tailscale", "dotnet"]);
 
 /**
  * The base for one edition with every item and install entry as stored, so
