@@ -1,6 +1,6 @@
 # Servidor MCP
 
-`{{bin}} mcp` sobe um servidor Model Context Protocol por stdio. Na edição macOS, o catálogo tem 22 tools, 6 resources e 1 prompt, listados por `{{bin}} mcp --list --json`. `{{bin}} mcp install` registra o servidor no Claude Code, no Codex e no OpenCode. O comando gravado leva a edição ativa, como `setupvibe macos mcp`.
+`{{bin}} mcp` sobe um servidor Model Context Protocol por stdio. Na edição macOS, o catálogo tem 24 tools, 6 resources e 1 prompt, listados por `{{bin}} mcp --list --json`. `{{bin}} mcp install` registra o servidor no Claude Code, no Codex e no OpenCode. O comando gravado leva a edição ativa, como `setupvibe macos mcp`.
 
 ## Configuração do cliente
 

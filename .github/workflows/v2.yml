@@ -5,7 +5,8 @@
 # - containers: `setupvibe auto` for real in systemd containers, run twice to
 #   prove idempotency, then `check`: `linux` on Debian, Ubuntu and Mint,
 #   `server` as root.
-# - macos: the macos edition installs the essencial profile on a real runner.
+# - macos: the macos edition installs the essencial profile on a real Apple
+#   Silicon runner.
 # - windows: the hosted runner is Windows Server, which the windows and wsl
 #   editions refuse (exit 11); the job checks the installer preview, the
 #   refusal and the PowerShell completion.
@@ -73,10 +74,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Apple Silicon runners are not assigned to this repository; their jobs
-        # were cancelled before starting, so the real run uses Intel.
-        runner: [macos-15-intel]
+        # Apple Silicon: Homebrew builds from source on Intel, and a source
+        # build of cmake or the PHP dependencies held the release for up to six
+        # hours (dev.88 to dev.91). Intel stays in v2-edicoes.yml (init) and in
+        # the weekly v2-full.yml.
+        runner: [macos-15]
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

@@ -185,6 +185,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       op("stop", undefined, ["qemu", "vm", "stop"]),
       { label: "console", command: ["qemu", "vm", "console"], changes: false, terminalOnly: true },
       op("provision", undefined, ["qemu", "vm", "provision"]),
+      op("replace host key", undefined, ["qemu", "vm", "rekey"]),
       op("eject ISO", undefined, ["qemu", "vm", "eject"]),
       op("remove", undefined, ["qemu", "vm", "remove"]),
       op("create VM", undefined, ["qemu", "vm", "create"]),

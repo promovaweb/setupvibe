@@ -1,6 +1,6 @@
 # MCP server
 
-`{{bin}} mcp` starts a Model Context Protocol server over stdio. In the macOS edition the catalog has 22 tools, 6 resources and 1 prompt, listed by `{{bin}} mcp --list --json`. `{{bin}} mcp install` registers the server in Claude Code, Codex and OpenCode. The recorded command carries the active edition, such as `setupvibe macos mcp`.
+`{{bin}} mcp` starts a Model Context Protocol server over stdio. In the macOS edition the catalog has 24 tools, 6 resources and 1 prompt, listed by `{{bin}} mcp --list --json`. `{{bin}} mcp install` registers the server in Claude Code, Codex and OpenCode. The recorded command carries the active edition, such as `setupvibe macos mcp`.
 
 ## Client configuration
 

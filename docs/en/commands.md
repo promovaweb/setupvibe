@@ -154,6 +154,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`qemu vm eject`](#qemu-vm-eject) | – | – | – | – | ✓ | – | – |
 | [`qemu vm console`](#qemu-vm-console) | – | – | – | – | ✓ | – | – |
 | [`qemu vm provision`](#qemu-vm-provision) | – | – | – | – | ✓ | – | – |
+| [`qemu vm rekey`](#qemu-vm-rekey) | – | – | – | – | ✓ | – | – |
 | [`qemu vm remove`](#qemu-vm-remove) | – | – | – | – | ✓ | – | – |
 | [`pack`](#pack) | – | – | – | – | ✓ | – | – |
 | [`pack list`](#pack-list) | – | – | – | – | ✓ | – | – |
@@ -1874,6 +1875,36 @@ Exit codes `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `10`, `11`, `12`, `13`, `30`,
 
 ```bash
 setupvibe omarchy qemu vm provision dev --user ana --host-key ~/dev-host.pub
+```
+
+### `qemu vm rekey`
+
+Replace the SSH host key pinned for a VM, after showing the old and the new fingerprint (spec 0078).
+
+```bash
+setupvibe <edition> qemu vm rekey <name> --host-key <key> --confirm <name> [options]
+```
+
+#### Positional arguments
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--host-key` `<key>` | – | text or path | – | yes | O | New host public key, read on the VM console, or the path of its `.pub` file. |
+| `--confirm` `<name>` | – | text | – | yes | O | Exact VM name. |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `12`, `30`.
+
+#### Example
+
+```bash
+setupvibe omarchy qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev --dry-run
 ```
 
 ### `qemu vm remove`

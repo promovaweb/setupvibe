@@ -81,7 +81,7 @@ test("every command declares exit codes, required options and --dry-run on its w
   expect(find(qemuCommand.subcommands!, "vm provision").exitCodes).toContain(4);
   expect(find(wslCommands, "init").exitCodes).toContain(20);
   expect(find(qemuCommand.subcommands!, "vm console").interactive).toBe(true);
-  expect(Object.keys(VIRTUAL_ACTIONS.qemu)).toHaveLength(13);
+  expect(Object.keys(VIRTUAL_ACTIONS.qemu)).toHaveLength(14); // spec 0078 adds vm rekey
 });
 
 // SPECSFY: SPEC-0023 AC-012 US-004 FR-004 NFR-002
@@ -326,7 +326,7 @@ test("the ISO cache checks the signature and the bytes, retries an interrupted d
     writeFileSync(path, path.endsWith("SHA256SUMS") ? digest("netinst") + "  " + iso + ".iso\n" : "netinst"); return ok();
   };
   await expect(fetchIso(h)).rejects.toThrow("signature");
-  trusted = true; await expect(fetchIso(h)).rejects.toThrow("curl");
+  trusted = true; await expect(fetchIso(h)).rejects.toMatchObject({ code: 5, message: expect.stringContaining("Could not download") }); // spec 0078: network failure
   expect((await call(h, "qemu", "iso list")).data).toEqual({ items: [] });
   interrupted = false; expect(await fetchIso(h)).toMatchObject({ name: iso, cached: false });
   expect(await fetchIso(h)).toMatchObject({ cached: true });

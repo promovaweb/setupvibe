@@ -154,6 +154,7 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`qemu vm eject`](#qemu-vm-eject) | – | – | – | – | ✓ | – | – |
 | [`qemu vm console`](#qemu-vm-console) | – | – | – | – | ✓ | – | – |
 | [`qemu vm provision`](#qemu-vm-provision) | – | – | – | – | ✓ | – | – |
+| [`qemu vm rekey`](#qemu-vm-rekey) | – | – | – | – | ✓ | – | – |
 | [`qemu vm remove`](#qemu-vm-remove) | – | – | – | – | ✓ | – | – |
 | [`pack`](#pack) | – | – | – | – | ✓ | – | – |
 | [`pack list`](#pack-list) | – | – | – | – | ✓ | – | – |
@@ -1874,6 +1875,36 @@ Códigos de saída `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `10`, `11`, `12`, `13
 
 ```bash
 setupvibe omarchy qemu vm provision dev --user ana --host-key ~/dev-host.pub
+```
+
+### `qemu vm rekey`
+
+Troque a chave SSH do host fixada para uma VM, depois de ver a impressão digital antiga e a nova (spec 0078).
+
+```bash
+setupvibe <edição> qemu vm rekey <name> --host-key <key> --confirm <name> [options]
+```
+
+#### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--host-key` `<key>` | – | texto ou caminho | – | sim | O | Nova chave pública do host, lida no console da VM, ou o caminho do arquivo `.pub`. |
+| `--confirm` `<name>` | – | texto | – | sim | O | Nome exato da VM. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `12`, `30`.
+
+#### Exemplo
+
+```bash
+setupvibe omarchy qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev --dry-run
 ```
 
 ### `qemu vm remove`

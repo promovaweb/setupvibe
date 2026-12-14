@@ -87,6 +87,8 @@ export const qemuOperation = z.discriminatedUnion("action", [
   obj({ action: z.enum(["start", "stop", "eject"]), name: nameVm, ...mode }),
   obj({ action: action("provision"), name: nameVm, user, host_key_file: unixPath.optional().describe("SSH host public key file read on the VM console."),
     identity_file: unixPath.optional(), ...mode }),
+  obj({ action: action("rekey"), name: nameVm, host_key_file: unixPath.describe("New SSH host public key file read on the VM console."),
+    confirm_name: nameVm.optional().describe("Repeat the exact name to replace the pinned key."), ...mode }),
   obj({ action: action("remove"), name: nameVm, confirm_name: nameVm.optional().describe("Repeat the exact name to remove it."),
     delete_disk: z.boolean().default(false), ...mode }),
 ]);
@@ -159,6 +161,9 @@ export function qemuPlan(op: Op<typeof qemuOperation>, confirmed = false): Opera
       ...(op.ssh_port ? ["--ssh-port=" + op.ssh_port] : [])], op.name);
     case "provision": return virtualPlan("qemu", "vm provision", ["qemu", "vm", "provision", op.name, "--user=" + op.user,
       ...(op.host_key_file ? ["--host-key=" + op.host_key_file] : []), ...(op.identity_file ? ["--identity=" + op.identity_file] : [])], op.name);
+    // The dry run shows the old and the new fingerprint; the real call passes the confirmed name.
+    case "rekey": return virtualPlan("qemu", "vm rekey", ["qemu", "vm", "rekey", op.name, "--host-key=" + op.host_key_file,
+      "--confirm=" + (confirmed ? op.confirm_name! : op.name)], op.name);
     case "remove": return virtualPlan("qemu", "vm remove", ["qemu", "vm", "remove", op.name,
       "--confirm=" + (confirmed ? op.confirm_name! : op.name), ...(op.delete_disk ? ["--delete-disk"] : [])], op.name);
     default: return virtualPlan("qemu", "vm " + op.action, ["qemu", "vm", op.action, op.name], op.name);
@@ -282,8 +287,8 @@ export function registerEditionOperations(
         if (apply) {
           if (!operation.confirm) return failure(ExitCode.USAGE, "Show the dry-run plan to the user and send confirm: true to apply.", { edition: id });
           const named = operation as { name?: string; confirm_name?: string };
-          if (spec.named && operation.action === "remove" && named.confirm_name !== named.name) {
-            return failure(ExitCode.USAGE, "To remove, repeat the exact name in confirm_name.", { edition: id });
+          if (spec.named && (operation.action === "remove" || operation.action === "rekey") && named.confirm_name !== named.name) {
+            return failure(ExitCode.USAGE, "To " + (operation.action === "rekey" ? "replace the pinned key" : "remove") + ", repeat the exact name in confirm_name.", { edition: id });
           }
         }
         const plan = spec.plan(operation, apply);
@@ -315,7 +320,7 @@ export function registerEditionOperations(
   register({ name: "wsl_distro", title: "WSL distributions", editions: ["windows", "wsl"], cli: "wsl", operation: wslOperation, plan: wslPlan, named: true,
     description: "WSL 2 on the Windows host: doctor, init and the distro actions. Writes start from a dry run; remove also needs confirm_name." });
   register({ name: "omarchy_qemu", title: "QEMU on Omarchy", editions: ["omarchy"], operation: qemuOperation, plan: qemuPlan, named: true,
-    description: "QEMU on Omarchy: doctor, init, Debian media and VMs. Writes start from a dry run; remove also needs confirm_name." });
+    description: "QEMU on Omarchy: doctor, init, Debian media and VMs. Writes start from a dry run; remove and rekey also need confirm_name." });
   register({ name: "omarchy_pack", title: "Omarchy pack", editions: ["omarchy"], operation: packOperation, plan: packPlan, keepFailedData: true,
     description: "Promovaweb pack on Omarchy: list, show, install, update and remove components. Writes start from a dry run." });
   register({ name: "edition_skills", title: "Catalog skills", editions: DEV_EDITIONS, operation: skillOperation, plan: skillPlan, keepFailedData: true,

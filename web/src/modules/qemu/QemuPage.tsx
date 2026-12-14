@@ -2,7 +2,8 @@
  * QEMU of the web, on the Omarchy edition (spec 0034, US-007): the state of
  * the host, the virtual machines with a text filter (`?q=`), the detail of
  * the open one (`?vm=`) and the actions of the TUI: start, stop, prepare
- * the Remote, eject the ISO, remove with or without the disk, create a
+ * the Remote, eject the ISO, replace the pinned SSH host key (spec 0078,
+ * FR-003), remove with or without the disk, create a
  * machine, prepare the host and fetch the Debian ISO. Each action runs its
  * `qemu` command through the operation dialog. The console is interactive:
  * the web shows its command to copy and runs nothing.
@@ -10,7 +11,7 @@
  * Keys: `/` filters, `n` creates a machine and `u` reads again.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, CircleStop, Disc3, Download, Ellipsis, FilterX, HardDriveDownload, MonitorCog, MonitorOff, MonitorPlay, Play, Plus, RefreshCw, SearchX, Server, SquareTerminal, Trash2, UserCog } from "lucide-react";
+import { ChevronDown, CircleStop, Disc3, KeyRound, Download, Ellipsis, FilterX, HardDriveDownload, MonitorCog, MonitorOff, MonitorPlay, Play, Plus, RefreshCw, SearchX, Server, SquareTerminal, Trash2, UserCog } from "lucide-react";
 import { useApp } from "../../app/state.tsx";
 import { DataGrid, type GridColumn } from "../../components/data/DataGrid.tsx";
 import { DetailPanel, Facts } from "../../components/data/DetailPanel.tsx";
@@ -114,11 +115,24 @@ export function QemuPage() {
       ],
       plan: (values) => ({ title: `${t("vm.a.provision")}: ${name}`, request: { command: ["qemu", "vm", "provision"], args: [name], options: values.options } }),
     });
+  // Replacing the pinned host key: the dialog shows the plan with the old and the new fingerprint before "Confirmar".
+  const rekey = (name: string) =>
+    setForm({
+      title: `${t("vm.a.rekey")}: ${name}`,
+      fields: [{ key: "host-key", label: t("vm.f.newHostKey") }],
+      plan: (values) => ({
+        title: `${t("vm.a.rekey")}: ${name}`,
+        request: { command: ["qemu", "vm", "rekey"], args: [name], options: { ...values.options, confirm: name } },
+        warning: t("vm.w.rekey"),
+        alert: true,
+      }),
+    });
   const actions = (vm: QemuVm) => [
     vm.state === "running" ? { label: t("vm.a.stop"), icon: CircleStop, onSelect: () => run(t("vm.a.stop"), "stop", vm.name) } : { label: t("vm.a.start.qemu"), icon: Play, onSelect: () => run(t("vm.a.start.qemu"), "start", vm.name) },
     { label: t("vm.a.console"), icon: SquareTerminal, onSelect: () => setConsoleOf(vm.name) },
     { label: t("vm.a.provision"), icon: UserCog, onSelect: () => provision(vm.name) },
     { label: t("vm.a.eject"), icon: Disc3, onSelect: () => run(t("vm.a.eject"), "eject", vm.name) },
+    { label: t("vm.a.rekey"), icon: KeyRound, onSelect: () => rekey(vm.name) },
     { label: t("vm.a.remove.qemu"), icon: Trash2, onSelect: () => setAsk(removal(`${t("vm.a.remove.qemu")}: ${vm.name}`, { command: ["qemu", "vm", "remove"], args: [vm.name], options: { confirm: vm.name } }, t("vm.w.remove.qemu"))) },
     { label: t("vm.a.removeDisk"), icon: Trash2, onSelect: () => setAsk(removal(`${t("vm.a.removeDisk")}: ${vm.name}`, { command: ["qemu", "vm", "remove"], args: [vm.name], options: { confirm: vm.name, "delete-disk": true } }, t("vm.w.removeDisk"))) },
   ];

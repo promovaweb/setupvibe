@@ -79,6 +79,9 @@ export function virtualActions(provider: Provider, name?: string): VirtualAction
           { key: "identity", title: text("vm.f.identity"), optional: true }],
       }),
       wsl ? target("export", text("vm.a.export"), "export", { fields: [file] }) : target("eject", text("vm.a.eject"), "eject"),
+      ...(wsl ? [] : [target("rekey", text("vm.a.rekey"), "rekey", {
+        fields: [{ key: "host-key", title: text("vm.f.newHostKey") }], options: { confirm: name! }, warning: text("vm.w.rekey"),
+      })]),
       target("remove", wsl ? text("vm.a.remove.wsl") : text("vm.a.remove.qemu"), "remove", {
         options: { confirm: name! }, warning: wsl ? text("vm.w.remove.wsl") : text("vm.w.remove.qemu"),
       }),

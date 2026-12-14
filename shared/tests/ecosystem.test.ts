@@ -4,6 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "../../linux/src/edition.ts";
+// The catalog commands resolve the active edition: register every edition (remote included) here so this file passes on its own (SPEC-0078 FR-004).
+import "../../main.ts";
 import developmentInventory from "../../linux/inventory.json" with { type: "json" };
 import { withEdition } from "../core/app/edition.ts";
 import { parse } from "../core/cli/parser.ts";

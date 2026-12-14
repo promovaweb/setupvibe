@@ -4915,6 +4915,76 @@ Depois da primeira vez, `--host-key` é opcional e precisa repetir a chave fixad
 {{bin}} qemu vm provision dev --user ana --json   # resultado em JSON
 ```
 
+### `{{bin}} qemu vm rekey`
+
+Troque a chave SSH do host fixada para uma VM, depois de ver a impressão digital antiga e a nova (spec 0078).
+
+#### Sintaxe
+
+```bash
+{{bin}} qemu vm rekey <name> --host-key <key> --confirm <name> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | texto | – | sim | O | Nome da VM: até 40 letras, dígitos, hífens ou sublinhados. |
+
+##### Opções
+
+| Nome | Alias | Tipo / valores | Padrão | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--host-key` `<key>` | – | texto ou caminho | – | sim | O | Nova chave pública do host, lida no console da VM, ou o caminho do arquivo `.pub`. |
+| `--confirm` `<name>` | – | texto | – | sim | O | Nome exato da VM. |
+| `--dry-run` | – | flag | `false` | não | O | Mostra o plano sem gravar nada. |
+
+#### Saída
+
+Com `--dry-run`, o texto mostra o plano numerado e `data` traz `dryRun`, `provider`, `action`, `target`, `steps`, `previous` e `next` (cada um com `fingerprint` no formato `SHA256:...` e `type`) e `changed`. Quando a chave nova é igual à fixada, `steps` vem vazio e `changed` é `false`. Na execução, `data` traz `name`, `previous`, `current` e `changed`.
+
+#### Efeitos persistentes
+
+Regrava `known_hosts` da VM com a chave nova, por troca atômica do arquivo. Nada muda quando a chave é a mesma.
+
+#### Permissões
+
+Nenhuma especial.
+
+#### Recusas e exit codes
+
+Fora da Omarchy x64: `UNSUPPORTED_SYSTEM` (11). `--confirm` ausente ou diferente do nome, ou chave pública inválida: `USAGE` (2). VM inexistente: `NOT_FOUND` (6). VM sem chave fixada: `CONFIG` (3); fixe a primeira com `qemu vm provision --host-key`. Outra operação de virtualização em andamento: `LOCKED` (30). Códigos de saída `0`, `1`, `2`, `3`, `6`, `11`, `30`. Consulte a [tabela de códigos](exit-codes.md).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora da Omarchy (sem `/usr/share/omarchy`) e com `ROOT` (12) quando o processo roda como root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Nada é aceito na primeira conexão: a chave nova vem da pessoa, lida no console da VM (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Use depois de reinstalar o convidado, quando o `provision` recusa a chave antiga.
+
+#### Exemplos
+
+```bash
+{{bin}} qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev --dry-run   # mostra as duas impressões digitais
+```
+
+```bash
+{{bin}} qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev   # troca a chave fixada
+```
+
+```bash
+{{bin}} qemu vm rekey dev --host-key "ssh-ed25519 AAAAC3Nza..." --confirm dev --dry-run   # chave colada do console
+```
+
+```bash
+{{bin}} qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev --json | jq '.data.current.fingerprint'   # impressão digital fixada
+```
+
+```bash
+{{bin}} qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev && {{bin}} qemu vm provision dev --user ana   # troca e prepara a Remote
+```
+
 ### `{{bin}} qemu vm remove`
 
 Remova a definição de uma VM; o disco fica, salvo com `--delete-disk`.

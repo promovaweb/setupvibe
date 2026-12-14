@@ -6,7 +6,7 @@
  * taking the lock or writing a file; the execution follows the same plan
  * under the exclusive lock.
  */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, rmdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { z } from "zod";
@@ -221,6 +221,35 @@ async function provision(h: VirtualHost, vm: VM, opt: Options) {
   return status(h, vm);
 }
 
+/** OpenSSH SHA-256 fingerprint (`SHA256:...`) of a `type base64` public key. */
+export function hostKeyFingerprint(key: string) {
+  const blob = Buffer.from(key.trim().split(" ")[1] ?? "", "base64");
+  return "SHA256:" + createHash("sha256").update(blob).digest("base64").replace(/=+$/, "");
+}
+
+/**
+ * Plan of `vm rekey`: replaces the SSH host key pinned for a VM, for example
+ * after the guest was reinstalled. The person reads the new key on the VM
+ * console, passes it with `--host-key` and repeats the VM name in `--confirm`.
+ * The plan names the old and the new fingerprint; nothing is trusted on first use.
+ */
+function planRekey(h: VirtualHost, vm: VM, name: string, opt: Options) {
+  if (opt.confirm !== name) throw error.usage("Confirm the VM name with --confirm NAME.");
+  const known = file(h, vm, "known_hosts");
+  if (!existsSync(known)) throw error.config("No SSH host key is pinned for this VM. Pin the first one with qemu vm provision --host-key.");
+  regular(known);
+  const pinned = readFileSync(known, "utf8").trim().split(" ").slice(1, 3).join(" ");
+  const key = publicKey(String(opt["host-key"] ?? ""))!.split(" ").slice(0, 2).join(" ");
+  const entry = "setupvibe-" + vm.uuid + " " + key + "\n";
+  const previous = { fingerprint: hostKeyFingerprint(pinned), type: pinned.split(" ")[0] };
+  const next = { fingerprint: hostKeyFingerprint(key), type: key.split(" ")[0] };
+  const changed = previous.fingerprint !== next.fingerprint;
+  const steps: PlanStep[] = changed
+    ? [{ id: "host-key", description: "Replace the pinned SSH host key " + previous.fingerprint + " with " + next.fingerprint }]
+    : [];
+  return { known, entry, previous, next, changed, steps };
+}
+
 /** Plan of `vm remove`: exact name, VM stopped, disk preserved unless `--delete-disk`. */
 async function planRemove(h: VirtualHost, vm: VM, name: string, opt: Options, running: boolean) {
   if (opt.confirm !== name) throw error.usage("Confirm the VM name with --confirm NAME. To delete the disk too, add --delete-disk.");
@@ -294,6 +323,11 @@ export async function qemuAction(h: VirtualHost, action: string, args: string[],
         if (pid) throw error.config("Shut the VM down before removing the medium.");
         vm.attached = false; writeVM(h, vm); break;
       case "vm provision": return provision(h, vm, opt);
+      case "vm rekey": {
+        const plan = planRekey(h, vm, name, opt);
+        if (plan.changed) atomicFile(plan.known, plan.entry);
+        return { name, previous: plan.previous, current: plan.next, changed: plan.changed };
+      }
       case "vm remove": {
         const { disk } = await planRemove(h, vm, name, opt, Boolean(pid));
         vm.retired = true; writeVM(h, vm);
@@ -326,6 +360,10 @@ async function planVm(h: VirtualHost, action: string, name: string, opt: Options
       if (running) throw error.config("Shut the VM down before removing the medium.");
       return preview("qemu", action, name, vm.attached ? [{ id: "eject", description: "Boot from the disk on the next start" }] : [], { current });
     case "vm provision": return preview("qemu", action, name, planProvision(h, vm, opt, running).steps, { current });
+    case "vm rekey": {
+      const plan = planRekey(h, vm, name, opt);
+      return preview("qemu", action, name, plan.steps, { current, previous: plan.previous, next: plan.next, changed: plan.changed });
+    }
     case "vm remove": return preview("qemu", action, name, (await planRemove(h, vm, name, opt, running)).steps, { current });
     default: throw error.usage("Unknown QEMU operation.");
   }

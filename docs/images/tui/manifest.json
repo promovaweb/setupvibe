@@ -677,7 +677,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "c93863af0317fdccbc1efdaf30ff84f0a81d177921c124eb5e7e4828afd56f29"
+    "hash": "c569572ec4b451f452663b315b0548cf3e78b3f8fef95ab702762120ca007cc3"
   },
   {
     "file": "en/omarchy-qemu-ajuda.png",
@@ -697,7 +697,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "33a887f4c104e6e66be286d731e728ffde3312bb5d6c3acec3ef9824b714852f"
+    "hash": "70afb56d710a3f62bb60ede9404d468f1a33a48d3707bca7179c2d1208bb7142"
   },
   {
     "file": "en/omarchy-qemu-criar.png",
@@ -707,7 +707,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "66408a008bb63c3263b06fe4a66d83d63807bfa45582e8afac5cd06515d4f7c9"
+    "hash": "b61b8d47e6d655ff509e626ec65260a146137e91b27407dee5a116e492583bb8"
   },
   {
     "file": "en/omarchy-qemu-erro.png",
@@ -737,7 +737,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0281b4206c4c4724e46a2538cd22d4444a60261e6475da7467fc22870bb232ca"
+    "hash": "0b3270f352020032b7d328b7f5619045dee9fbdaaa6ac88dafc0937dc3ef2d8f"
   },
   {
     "file": "en/omarchy-qemu-progresso.png",
@@ -747,7 +747,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "aacd25998152bca8355671e84d7cac30f190dc02195f0a7037650a59d9638d38"
+    "hash": "4f3e7ee5d39c15c897279bb87926e3b03c9db0464c40e0ed3b5ae6d8275d3901"
   },
   {
     "file": "en/omarchy-qemu-resultado.png",
@@ -757,7 +757,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "06521f069bd223f2ba406a0a695e30ff4c869669f5f5a5bf0b0c9781b5fe93b3"
+    "hash": "78d6de40b27595205366bea905ad91d31486be6176ba7d6632d93e3fbaf3a356"
   },
   {
     "file": "en/omarchy-qemu-vazio.png",
@@ -2487,7 +2487,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "fdcb410e6820183affc209e0cbd95f89e1854bdb20268ca675ea3d4b93ca73e0"
+    "hash": "fc1afc023290b4543ad168f51cf95539eae2c38e14f8bb6e18adaa83c3649007"
   },
   {
     "file": "omarchy-qemu-ajuda.png",
@@ -2507,7 +2507,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "2ccee9782e145e07c7ba5e8f9fcf4e523b30ec9ddc6c0db610c90763bed7ea28"
+    "hash": "6e9d20f2e8e092f5b6c69dfc4b0e8ea6b874f9cf30e8ad89f8d64b1a3678ed2d"
   },
   {
     "file": "omarchy-qemu-criar.png",
@@ -2517,7 +2517,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "66cb1c84fa7cb8a525e34e74ae957c538d665b815c616a3eaaf96a15d28151ab"
+    "hash": "dd5fd70b685a09d9d8086ecf43ad259a0df7bc8fc7a6563bcbc5c45571641c25"
   },
   {
     "file": "omarchy-qemu-erro.png",
@@ -2547,7 +2547,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ec80f96ebc168d2afab3557bf14afd98531bace55d079d68982a75f09004a051"
+    "hash": "303daeb5a641c8d153c878623f9f92138e99960fa5c1549359aed0fc8cb1c2f6"
   },
   {
     "file": "omarchy-qemu-progresso.png",
@@ -2557,7 +2557,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "80f5bea51602a3cfbbe1676111c0fb089a97af7f13b1a446b77dee3f8a564289"
+    "hash": "e32d050d0988b289f6d91d6b657ce8cfae9b48fc0816b94963f7b72601cafbab"
   },
   {
     "file": "omarchy-qemu-resultado.png",
@@ -2567,7 +2567,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f2ccc5edeac2a7be9fc75094cc33fa4d915596e4d02a54b6b5f9f0b1ca07be71"
+    "hash": "fd20f7305d15154614a78b3c293c510a340349a58f741609bfe9277f3480b757"
   },
   {
     "file": "omarchy-qemu-vazio.png",

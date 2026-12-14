@@ -4919,6 +4919,76 @@ After the first time, `--host-key` is optional and must repeat the pinned key. O
 {{bin}} qemu vm provision dev --user ana --json   # result as JSON
 ```
 
+### `{{bin}} qemu vm rekey`
+
+Replace the SSH host key pinned for a VM, after showing the old and the new fingerprint (spec 0078).
+
+#### Syntax
+
+```bash
+{{bin}} qemu vm rekey <name> --host-key <key> --confirm <name> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `name` | – | text | – | yes | O | VM name: up to 40 letters, digits, hyphens or underscores. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--host-key` `<key>` | – | text or path | – | yes | O | New host public key, read on the VM console, or the path of its `.pub` file. |
+| `--confirm` `<name>` | – | text | – | yes | O | Exact VM name. |
+| `--dry-run` | – | flag | `false` | no | O | Show the plan without writing anything. |
+
+#### Output
+
+With `--dry-run`, the text shows the numbered plan and `data` holds `dryRun`, `provider`, `action`, `target`, `steps`, `previous` and `next` (each with `fingerprint` in the `SHA256:...` form and `type`) and `changed`. When the new key equals the pinned one, `steps` is empty and `changed` is `false`. When it runs, `data` holds `name`, `previous`, `current` and `changed`.
+
+#### Persistent effects
+
+Rewrites the VM `known_hosts` with the new key, by an atomic file swap. Nothing changes when the key is the same.
+
+#### Permissions
+
+None in particular.
+
+#### Refusals and exit codes
+
+Outside Omarchy x64: `UNSUPPORTED_SYSTEM` (11). Missing `--confirm` or different from the name, or an invalid public key: `USAGE` (2). Missing VM: `NOT_FOUND` (6). VM without a pinned key: `CONFIG` (3); pin the first one with `qemu vm provision --host-key`. Another virtualization operation running: `LOCKED` (30). Exit codes `0`, `1`, `2`, `3`, `6`, `11`, `30`. See the [exit code table](exit-codes.md).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside Omarchy (no `/usr/share/omarchy`), and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Nothing is trusted on first use: the new key comes from the person, read on the VM console (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Use it after reinstalling the guest, when `provision` refuses the old key.
+
+#### Examples
+
+```bash
+{{bin}} qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev --dry-run   # shows both fingerprints
+```
+
+```bash
+{{bin}} qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev   # replaces the pinned key
+```
+
+```bash
+{{bin}} qemu vm rekey dev --host-key "ssh-ed25519 AAAAC3Nza..." --confirm dev --dry-run   # key pasted from the console
+```
+
+```bash
+{{bin}} qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev --json | jq '.data.current.fingerprint'   # pinned fingerprint
+```
+
+```bash
+{{bin}} qemu vm rekey dev --host-key /home/ana/dev_host.pub --confirm dev && {{bin}} qemu vm provision dev --user ana   # replace and provision
+```
+
 ### `{{bin}} qemu vm remove`
 
 Remove a VM definition; the disk stays unless `--delete-disk` is given.

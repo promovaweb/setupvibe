@@ -100,6 +100,12 @@ export function resultDetail(provider: Provider, result: Result): Detail {
     add("vm.d.reboot", data.reboot, data.reboot ? "warn" : undefined);
     add("vm.d.version", data.version ?? null);
     add("vm.d.state", data.status ?? null);
+  } else if ("previous" in data && "current" in data) {
+    // Result of qemu vm rekey: the old and the new fingerprint of the pinned SSH host key.
+    add("vm.d.instance", data.name);
+    add("vm.d.previousKey", record(data.previous).fingerprint ?? null);
+    add("vm.d.currentKey", record(data.current).fingerprint ?? null, "ok");
+    add("vm.d.keyChanged", data.changed, data.changed ? "ok" : "dim");
   } else if (data.removed === true) {
     add("vm.d.removed", data.name, "ok");
     if ("diskPreserved" in data) {

@@ -88,7 +88,7 @@ describe("wsl_distro", () => {
     const qemu = { doctor: { action: "doctor" }, init: { action: "init" }, "iso list": { action: "iso_list" }, "iso fetch": { action: "iso_fetch" },
       "vm list": { action: "vm_list" }, "vm status": { action: "status", name: "v" }, "vm create": { action: "create", name: "v" },
       "vm start": { action: "start", name: "v" }, "vm stop": { action: "stop", name: "v" }, "vm eject": { action: "eject", name: "v" },
-      "vm provision": { action: "provision", name: "v", user: "ana" }, "vm remove": { action: "remove", name: "v" } };
+      "vm provision": { action: "provision", name: "v", user: "ana" }, "vm rekey": { action: "rekey", name: "v", host_key_file: "/k.pub" }, "vm remove": { action: "remove", name: "v" } };
     for (const [path, op] of Object.entries(qemu)) expect([path, qemuPlan(op as never).dryRun]).toEqual([path, VIRTUAL_ACTIONS.qemu[path]!.dryRun === true]);
     // The shell and the console need a terminal and stay out of MCP.
     expect(Object.keys(VIRTUAL_ACTIONS.wsl).filter(k => !(k in wsl))).toEqual(["distro shell"]);

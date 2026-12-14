@@ -16,7 +16,7 @@ For a real Server `install` or `update` on a graphical Linux system, send
 
 `{{bin}} mcp` turns the process into a Model Context Protocol server over stdio. Nothing beyond the protocol is written to stdout; diagnostics go to stderr. The same executable carries the TUI, the CLI and the MCP server.
 
-On Omarchy, the server exposes 23 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
+On Omarchy, the server exposes 26 tools, 6 resources and 1 prompt. Tools that run the CLI return the same envelope as `--json`, so the agent sees what a person would see in the terminal. Tools that change the machine dry run by default; `remove` also requires `confirm: true`. Omarchy has no `migrate` command, so the `migrate` tool is not registered when the server is started by `setupvibe omarchy mcp`.
 
 ## How the server answers
 
@@ -801,6 +801,7 @@ Server, returns 11. None of these tools exists when the server starts with
 | `create` | `name`, `iso`, `cpus`, `memory_mib`, `disk_gib`, `ssh_port` | `--dry-run` |
 | `start`, `stop`, `eject` | `name` | `--dry-run` |
 | `provision` | `name`, `user`, `host_key_file`, `identity_file` | `--dry-run` |
+| `rekey` | `name`, `host_key_file`, `confirm_name` | `--dry-run` |
 | `remove` | `name`, `confirm_name`, `delete_disk` | `--dry-run` |
 
 | Field | Type | Required | Default | Actions | Effect |
@@ -812,9 +813,9 @@ Server, returns 11. None of these tools exists when the server starts with
 | `disk_gib` | integer from 2 to 65536 | no | `30` | `create` | Disk in GiB |
 | `ssh_port` | integer from 1024 to 65535 | no | first free port from `2222` | `create` | SSH port forwarded on the host |
 | `user` | string, Linux login up to 32 characters | yes in `provision` | – | `provision` | Personal account in the guest |
-| `host_key_file` | absolute path | no | – | `provision` | Host public key read on the VM console |
+| `host_key_file` | absolute path | no in `provision`, yes in `rekey` | – | `provision`, `rekey` | Host public key read on the VM console; in `rekey`, the new key |
 | `identity_file` | absolute path | no | – | `provision` | Private key used to log in to the VM |
-| `confirm_name` | string, same format as `name` | yes to apply `remove` | – | `remove` | Repeats the name to remove it |
+| `confirm_name` | string, same format as `name` | yes to apply `remove` and `rekey` | – | `remove`, `rekey` | Repeats the name to remove the VM or replace its pinned key |
 | `delete_disk` | boolean | no | `false` | `remove` | Also deletes the disk |
 | `dry_run` | boolean | no | `true` | writes | `true` returns the plan; `false` applies |
 | `confirm` | boolean | no | `false` | writes | The person saw the plan and confirmed |
@@ -823,7 +824,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 **Output.** `ok`, `edition`, `exitCode`, `dryRun` on writes and `data` with the plan (`{ dryRun, provider, action, target, steps[] }`) or the CLI result.
 
-**Effects and permissions.** The preview writes nothing and takes no lock. Applying needs `dry_run: false` and `confirm: true`; an applied `remove` also needs `confirm_name` equal to `name`, and the disk stays unless `delete_disk: true`.
+**Effects and permissions.** The preview writes nothing and takes no lock. Applying needs `dry_run: false` and `confirm: true`; an applied `remove` or `rekey` also needs `confirm_name` equal to `name`, and the disk stays unless `delete_disk: true`.
 
 **Refusals and limits.** An invalid name or an unknown field returns 2 before the CLI. A failure returns the message without `details`, because the guest diagnostic may carry private content. `vm console` needs a terminal and stays out of MCP.
 
@@ -833,6 +834,7 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Media preview:** `omarchy_qemu { "operation": { "action": "iso_fetch" } }` returns the download and signature steps without downloading.
 - **VM preview:** `omarchy_qemu { "operation": { "action": "create", "name": "dev", "memory_mib": 4096 } }` returns the steps without creating the disk.
 - **Prepare Remote:** `omarchy_qemu { "operation": { "action": "provision", "name": "dev", "user": "ana", "host_key_file": "/home/ana/dev_host.pub" } }` shows the key and binary checks.
+- **Replace the pinned key:** `omarchy_qemu { "operation": { "action": "rekey", "name": "dev", "host_key_file": "/home/ana/dev_host.pub" } }` shows the old and the new fingerprint before replacing it (spec 0078).
 - **Remove:** `omarchy_qemu { "operation": { "action": "remove", "name": "dev", "confirm_name": "dev", "dry_run": false, "confirm": true } }` removes the definition and keeps the disk.
 
 ### Tool `omarchy_pack`

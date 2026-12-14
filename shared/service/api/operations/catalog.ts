@@ -94,6 +94,7 @@ export const MACHINE_COMMANDS: readonly CatalogEntry[] = Object.freeze([
   { path: ["qemu", "vm", "stop"], tui: ["qemu"] },
   { path: ["qemu", "vm", "eject"], tui: ["qemu"] },
   { path: ["qemu", "vm", "provision"], tui: ["qemu"] },
+  { path: ["qemu", "vm", "rekey"], tui: ["qemu"] },
   { path: ["qemu", "vm", "remove"], tui: ["qemu"] },
 ]);
 

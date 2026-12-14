@@ -4,9 +4,24 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.93] - 2026-12-14
+
+A troca da chave SSH fixada das VMs e as recusas da mídia Debian fecham as pendências do QEMU da spec 0023 (spec 0078), e o CI da release passa a instalar no macOS Apple Silicon. As tags `v2.0.0-dev.90`, `v2.0.0-dev.91` e `v2.0.0-dev.92` ficaram sem release: o job de macOS Intel travava em compilações do Homebrew. As mudanças dessas versões saem nesta.
+
+### Adicionado
+
+- **`qemu vm rekey` (spec 0078):** troca a chave SSH de host fixada de uma VM da Omarchy, por exemplo depois de reinstalar o convidado. A pessoa lê a chave nova no console da VM e passa com `--host-key` (texto ou arquivo `.pub`) e o nome em `--confirm`; o `--dry-run` mostra as impressões digitais `SHA256:` antiga e nova, e a chave igual não muda nada. Nada é aceito na primeira conexão. A ação **Trocar a chave do host SSH** entra no menu da VM na TUI e na página QEMU da web, a operação entra na API e a tool `omarchy_qemu` ganha a ação `rekey`, que aplica só com `confirm_name`.
+
+### Corrigido
+
+- **Mídia Debian (spec 0078):** a recusa da assinatura de `SHA256SUMS` traz o motivo em `details.reason` (`expired-key`, `revoked-key`, `expired-signature`, `bad-signature`, `unverifiable`, `other-key`), decidido pelas linhas de status do gpg; uma chave Debian CD expirada não passa mais, mesmo com `VALIDSIG` e saída 0 do gpg. Download que falha sai com `NETWORK_OR_API` (5), a URL e o diagnóstico do curl, e não mais com 3; curl ausente sai com 6.
+- **CI da release:** o job `macos` de `.github/workflows/v2.yml` roda em `macos-15` (Apple Silicon), com limite de 60 minutos. No Intel, o Homebrew compila do código-fonte e o `auto` passava horas em `cmake` e nas dependências do PHP. O Intel segue em `v2-edicoes.yml` e no `v2-full.yml` semanal; `v2-macos-arm64.yml` sai, porque o job principal já cobre o Apple Silicon.
+- **Manuais do MCP:** as contagens de tools da introdução de `mcp.md` passam a contar as tools de linguagens da spec 0077 (23 no `linux` e no `server`, 24 no `macos` e 26 na `omarchy`).
+- **`ecosystem.test.ts`** registra todas as edições e passa rodado sozinho.
+
 ## [v2.0.0-dev.92] - 2026-12-14
 
-Cada linguagem instalada pelo mise passa a aceitar uma escolha de versão: a recomendada, a mais nova, uma linha ou uma versão exata (spec 0077, PR #1).
+Sem release: as mudanças saem na dev.93. Cada linguagem instalada pelo mise passa a aceitar uma escolha de versão: a recomendada, a mais nova, uma linha ou uma versão exata (spec 0077, PR #1).
 
 ### Adicionado
 

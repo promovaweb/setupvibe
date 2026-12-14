@@ -16,7 +16,7 @@ gráfica, envie `confirm_security: true` após a pessoa aprovar o plano.
 
 `{{bin}} mcp` transforma o processo em um servidor Model Context Protocol sobre stdio. Nada além do protocolo é escrito em stdout; diagnósticos vão para stderr. O mesmo executável reúne TUI, CLI e servidor MCP.
 
-Na Omarchy, o servidor expõe 23 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
+Na Omarchy, o servidor expõe 26 tools, 6 resources e 1 prompt. As tools que rodam o próprio CLI devolvem o mesmo envelope do `--json`, para o agente ver o que uma pessoa veria no terminal. Tools que alteram a máquina fazem dry run por padrão; `remove` também exige `confirm: true`. A Omarchy não tem o command `migrate`, então a tool `migrate` não é registrada com o servidor iniciado por `setupvibe omarchy mcp`.
 
 ## Como o servidor responde
 
@@ -800,6 +800,7 @@ Nenhuma dessas tools existe quando o servidor sobe com `linux` ou `server`.
 | `create` | `name`, `iso`, `cpus`, `memory_mib`, `disk_gib`, `ssh_port` | `--dry-run` |
 | `start`, `stop`, `eject` | `name` | `--dry-run` |
 | `provision` | `name`, `user`, `host_key_file`, `identity_file` | `--dry-run` |
+| `rekey` | `name`, `host_key_file`, `confirm_name` | `--dry-run` |
 | `remove` | `name`, `confirm_name`, `delete_disk` | `--dry-run` |
 
 | Campo | Tipo | Obrigatório | Padrão | Ações | Efeito |
@@ -811,9 +812,9 @@ Nenhuma dessas tools existe quando o servidor sobe com `linux` ou `server`.
 | `disk_gib` | inteiro de 2 a 65536 | não | `30` | `create` | Disco em GiB |
 | `ssh_port` | inteiro de 1024 a 65535 | não | primeira porta livre a partir de `2222` | `create` | Porta do SSH encaminhada no host |
 | `user` | string, login Linux de até 32 caracteres | sim em `provision` | – | `provision` | Conta pessoal no convidado |
-| `host_key_file` | caminho absoluto | não | – | `provision` | Chave pública de host lida no console da VM |
+| `host_key_file` | caminho absoluto | não em `provision`, sim em `rekey` | – | `provision`, `rekey` | Chave pública de host lida no console da VM; em `rekey`, a nova chave |
 | `identity_file` | caminho absoluto | não | – | `provision` | Chave privada usada para entrar na VM |
-| `confirm_name` | string, mesmo formato de `name` | sim para aplicar `remove` | – | `remove` | Repete o nome para remover |
+| `confirm_name` | string, mesmo formato de `name` | sim para aplicar `remove` e `rekey` | – | `remove`, `rekey` | Repete o nome para remover ou trocar a chave fixada |
 | `delete_disk` | boolean | não | `false` | `remove` | Apaga também o disco |
 | `dry_run` | boolean | não | `true` | escritas | `true` devolve o plano; `false` aplica |
 | `confirm` | boolean | não | `false` | escritas | A pessoa viu o plano e confirmou |
@@ -822,7 +823,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 **Saída.** `ok`, `edition`, `exitCode`, `dryRun` nas escritas e `data` com o plano (`{ dryRun, provider, action, target, steps[] }`) ou o resultado do CLI.
 
-**Efeitos e permissões.** A prévia não grava nada nem toma a trava. Aplicar exige `dry_run: false` e `confirm: true`; `remove` aplicado exige ainda `confirm_name` igual a `name`, e o disco fica, salvo com `delete_disk: true`.
+**Efeitos e permissões.** A prévia não grava nada nem toma a trava. Aplicar exige `dry_run: false` e `confirm: true`; `remove` e `rekey` aplicados exigem ainda `confirm_name` igual a `name`, e o disco fica, salvo com `delete_disk: true`.
 
 **Recusas e limites.** Nome inválido ou campo desconhecido saem com 2 antes do CLI. Uma falha devolve a mensagem sem `details`, porque o diagnóstico do convidado pode trazer conteúdo privado. `vm console` precisa de terminal e fica fora do MCP.
 
@@ -832,6 +833,7 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Prévia da mídia:** `omarchy_qemu { "operation": { "action": "iso_fetch" } }` devolve os passos de download e de assinatura sem baixar nada.
 - **Prévia da VM:** `omarchy_qemu { "operation": { "action": "create", "name": "dev", "memory_mib": 4096 } }` devolve os passos sem criar o disco.
 - **Preparar a Remote:** `omarchy_qemu { "operation": { "action": "provision", "name": "dev", "user": "ana", "host_key_file": "/home/ana/dev_host.pub" } }` mostra a conferência da chave e do binário.
+- **Trocar a chave fixada:** `omarchy_qemu { "operation": { "action": "rekey", "name": "dev", "host_key_file": "/home/ana/dev_host.pub" } }` mostra a impressão digital antiga e a nova antes de trocar (spec 0078).
 - **Remover:** `omarchy_qemu { "operation": { "action": "remove", "name": "dev", "confirm_name": "dev", "dry_run": false, "confirm": true } }` remove a definição e mantém o disco.
 
 ### Tool `omarchy_pack`

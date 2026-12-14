@@ -81,6 +81,7 @@
 | 74 | 0075-arch-family-linux-edition | Complete | — |
 | 75 | 0076-tmux-sessionx-removed | Complete | — |
 | 76 | 0077-language-version-choice | Complete | — |
+| 77 | 0078-qemu-rekey-iso-refusals | Complete | — |
 
 ## Marcos
 

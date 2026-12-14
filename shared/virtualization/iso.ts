@@ -67,22 +67,54 @@ export function fetchPreview(h: VirtualHost) {
   return preview("qemu", "iso fetch", "debian", fetchPlan(), { cached: listIso(h), origin });
 }
 
-/** Status lines of `gpg --status-fd` that make a signature unacceptable. */
-const rejected = /^\[GNUPG:\] (BADSIG|ERRSIG|REVKEYSIG|EXPKEYSIG|EXPSIG|NO_PUBKEY) /;
+/** Status keywords of `gpg --status-fd` that refuse a signature, with the reason each one reports. */
+const refusals: ReadonlyArray<[keyword: string, reason: SignatureRefusal]> = [
+  ["EXPKEYSIG", "expired-key"], ["REVKEYSIG", "revoked-key"], ["EXPSIG", "expired-signature"],
+  ["BADSIG", "bad-signature"], ["ERRSIG", "unverifiable"], ["NO_PUBKEY", "unverifiable"],
+];
+/** Why a manifest signature was refused. */
+export type SignatureRefusal = "expired-key" | "revoked-key" | "expired-signature" | "bad-signature" | "unverifiable" | "other-key";
+/** Message shown for each refusal; every one exits with CONFIG (3), the verification failure code. */
+const refusalMessages: Record<SignatureRefusal, string> = {
+  "expired-key": "The Debian CD signing key has expired. SetupVibe refuses a manifest signed by an expired key; update SetupVibe to get the current key.",
+  "revoked-key": "The Debian CD signing key was revoked. SetupVibe refuses a manifest signed by a revoked key.",
+  "expired-signature": "The SHA256SUMS signature has expired.",
+  "bad-signature": "The SHA256SUMS signature is invalid: the manifest was changed or damaged.",
+  "unverifiable": "The SHA256SUMS signature could not be checked with the Debian CD key.",
+  "other-key": "The medium signature does not come from the known Debian CD key.",
+};
 
-/** True when the status output holds a valid signature by the pinned primary key and no rejection. */
-export function signedByDebianCd(status: string) {
+/**
+ * Reads the `gpg --status-fd` output. Valid only with a VALIDSIG by the pinned
+ * primary key and no refusal line: gpg still prints VALIDSIG for an expired or
+ * revoked key and may exit with 0, so the status lines decide, not the exit code.
+ */
+export function signatureVerdict(status: string): { valid: true } | { valid: false; reason: SignatureRefusal; message: string } {
   const lines = status.split("\n").map(l => l.trim());
-  if (lines.some(l => rejected.test(l))) return false;
+  for (const [keyword, reason] of refusals) {
+    if (lines.some(l => l.startsWith("[GNUPG:] " + keyword + " "))) return { valid: false, reason, message: refusalMessages[reason] };
+  }
   // VALIDSIG ends with the primary key fingerprint, so a subkey signature still names the pinned key.
-  return lines.some(l => l.startsWith("[GNUPG:] VALIDSIG ") && l.split(" ").at(-1) === DEBIAN_CD_KEY);
+  if (lines.some(l => l.startsWith("[GNUPG:] VALIDSIG ") && l.split(" ").at(-1) === DEBIAN_CD_KEY)) return { valid: true };
+  return { valid: false, reason: "other-key", message: refusalMessages["other-key"] };
+}
+
+/** True when the status output holds a valid signature by the pinned primary key and no refusal. */
+export function signedByDebianCd(status: string) {
+  return signatureVerdict(status).valid;
 }
 
 /** Downloads, verifies and caches the current Debian netinst image. */
 export async function fetchIso(h: VirtualHost) {
   const dir = directory(cache(h)), tmp = mkdtempSync(join(dir, ".fetch-"));
-  const download = (url: string, dest: string) => checked(h, ["curl", "-q", "--fail", "--silent", "--show-error", "--location",
+  // A failed download is a network failure (NETWORK_OR_API, 5), with the curl diagnostic in the details.
+  const download = async (url: string, dest: string) => {
+    if (!h.which("curl")) throw error.notFound("Missing executable: curl");
+    const r = await h.run(["curl", "-q", "--fail", "--silent", "--show-error", "--location",
     "--proto", "=https", "--proto-redir", "=https", "--retry", "2", "--connect-timeout", "15", "-o", dest, url]);
+    if (r.code) throw error.network("Could not download " + url + ". Check the connection and try again.",
+      { exit: r.code, diagnostic: (r.stderr || r.stdout).trim().slice(-2000) });
+  };
   try {
     for (const name of ["SHA256SUMS", "SHA256SUMS.sign"]) await download(origin + name, join(tmp, name));
     const key = join(tmp, "key.asc");
@@ -90,8 +122,11 @@ export async function fetchIso(h: VirtualHost) {
     const gpg = ["gpg", "--no-options", "--homedir", tmp, "--batch", "--no-auto-key-retrieve"];
     await checked(h, [...gpg, "--import", key]);
     const sums = join(tmp, "SHA256SUMS");
-    const verification = await checked(h, [...gpg, "--status-fd", "1", "--verify", sums + ".sign", sums]);
-    if (!signedByDebianCd(verification)) throw error.config("The medium signature does not come from the known Debian CD key.");
+    // gpg exits non-zero for a bad or unverifiable signature; the status lines name the reason in every case.
+    const verification = await h.run([...gpg, "--status-fd", "1", "--verify", sums + ".sign", sums]);
+    const verdict = signatureVerdict(verification.stdout);
+    if (!verdict.valid) throw error.config(verdict.message, { reason: verdict.reason, key: DEBIAN_CD_KEY });
+    if (verification.code) throw error.config("gpg could not verify SHA256SUMS.", { exit: verification.code, diagnostic: verification.stderr.trim().slice(-2000) });
     const images = readFileSync(sums, "utf8").split(/\r?\n/).map(l => /^([a-f0-9]{64})\s+\*?(\S+)\.iso$/.exec(l))
       .filter(m => m !== null && isoPattern.test(m[2]!));
     if (images.length !== 1) throw error.config("The manifest must name exactly one stable Debian netinst image.");
