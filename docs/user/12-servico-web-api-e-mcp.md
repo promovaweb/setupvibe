@@ -490,6 +490,14 @@ instalação, método, binário, comando de verificação, kits, dependências, 
 depende dele, comando do terminal com **Copiar** e **Ver o plano** em dry-run) e
 os **Links** externos (abrem em nova aba com `rel="noopener"`).
 
+Nas linguagens que o mise instala (Node.js, Python, Go, .NET e as demais), o
+topo da coluna lateral traz o painel **Versão** (spec 0077): a escolha atual,
+a versão efetiva, a recomendada do inventário e o aviso quando a versão não
+tem hash fixado. **Escolher versão** consulta as linhas que o mise conhece e
+**Aplicar** grava a escolha pelo diálogo de operação, com `languages set`, a
+mesma ação da tecla `V` na tela do item da TUI. A escolha não instala nada:
+o `install` ou o `update` do item traz a versão.
+
 ![Página de detalhes do item no Inventário da web, com guia de uso, ficha técnica e links](../images/web/inventario-drawer.png)
 
 ### Ações, sudo e aviso de versão
@@ -660,6 +668,8 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/inventory/:id` | sessão ou chave | a ficha de um item: descrição longa, guia bilíngue embutido (`guide`, quando disponível), versões, data de instalação, método, programa, comando de verificação (`verify`), links, dependências, quem depende dele, pacotes e o comando; id desconhecido devolve 404 |
 | `GET /api/v1/bundles` | sessão ou chave | os pacotes de instalação da edição com instalados/total, estado e o que falta (404 em Windows e WSL) |
 | `GET /api/v1/bundles/:id` | sessão ou chave | um pacote com os itens na ordem e o status de cada um; id desconhecido devolve 404 |
+| `GET /api/v1/languages` | sessão ou chave | a escolha de versão de cada linguagem que o mise instala (spec 0077): escolha, versão recomendada, versão efetiva e se é fixada, como `languages list` |
+| `GET /api/v1/languages/:id` | sessão ou chave | uma linguagem com as linhas estáveis que o mise conhece, da mais nova para a mais antiga (`languages versions`); consulta o mise e precisa de rede; id fora das linguagens devolve 404 e falha do mise, 503 |
 | `GET /api/v1/doctor` | sessão ou chave | os achados do Doctor |
 | `GET /api/v1/migration` | sessão ou chave | o que o SetupVibe 1 deixou e se a migração é possível (`available`, `reason`), a leitura da página `/migrate` e da tool `migration_status` |
 | `GET /api/v1/tailscale` | sessão ou chave | cliente local do Tailscale: esta máquina, tailnet, pares, serve, `services` publicados e `funnel` |

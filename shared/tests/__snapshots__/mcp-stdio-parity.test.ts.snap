@@ -83,6 +83,18 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "name": "item",
     },
     {
+      "description": "Version choice of each language installed by mise: choice, recommended version, version this machine has or will get, pinned or not.",
+      "name": "languages",
+    },
+    {
+      "description": "Stable lines mise knows for one language, newest first, each with its newest patch.",
+      "name": "language_versions",
+    },
+    {
+      "description": "Stores the version choice of one language; installs nothing.",
+      "name": "language_set",
+    },
+    {
       "description": "Verifies installed items against their pinned versions.",
       "name": "check",
     },

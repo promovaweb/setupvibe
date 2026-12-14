@@ -34,6 +34,7 @@ export const API_ERROR_STATUS: Readonly<Record<string, number>> = Object.freeze(
   no_reading: 503,
   too_many_clients: 503,
   permission: 403,
+  network_or_api: 503,
   config: 500,
   generic_error: 500,
 });

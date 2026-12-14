@@ -1365,6 +1365,271 @@ pacotes da Omarchy.
 {{bin}} bundle install devops --dry-run --json | jq '.data.bundle.targets'   # itens que entrariam
 ```
 
+### `{{bin}} languages`
+
+Escolhe a versão das linguagens que o mise instala (Node.js, Python, Go, Ruby, PHP, Rust, .NET e as demais da categoria de linguagens). `list` mostra a escolha de cada uma, `versions` mostra as linhas que o mise conhece e `set` grava a escolha (spec 0077).
+
+#### Sintaxe
+
+```bash
+{{bin}} languages <list|versions|set> [options]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+Sem subcomando, a ajuda sai com código 2. Com `--json`, o help vem em `data.help`.
+
+#### Saída
+
+Depende do subcommand. Consulte as seções `languages list`, `languages versions` e `languages set`.
+
+#### Efeitos persistentes
+
+Só `languages set` grava, e só em `settings.json`. Nada é instalado: `install` ou `update` do item traz a versão escolhida.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Subcommand inválido: `USAGE` (2). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A escolha vale por edição. Só a escolha `recommended` mantém a versão fixada e testada no inventário; `latest`, uma linha ou uma versão exata instalam uma versão sem hash fixado, e o plano avisa.
+
+#### Exemplos
+
+```bash
+{{bin}} languages list   # mostra a escolha de cada linguagem
+```
+
+```bash
+{{bin}} languages versions node   # linhas estáveis do Node.js que o mise conhece
+```
+
+```bash
+{{bin}} languages set node line:22   # fica na linha 22 do Node.js
+```
+
+```bash
+{{bin}} languages set python exact:3.12.7   # fixa uma versão exata do Python
+```
+
+```bash
+{{bin}} languages set node recommended   # volta à versão fixada no inventário
+```
+
+### `{{bin}} languages list`
+
+Mostra cada linguagem instalada pelo mise com a escolha de versão, a versão recomendada do inventário e a versão que esta máquina tem ou vai receber.
+
+#### Sintaxe
+
+```bash
+{{bin}} languages list [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+Nenhum.
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: uma linha por linguagem, com o id, a escolha, a versão efetiva, a recomendada e o aviso `no pinned hash` quando a escolha não é `recommended`. `data.languages` traz, por linguagem, `id`, `name`, `tool`, `choice`, `policy`, `value`, `recommended`, `effective`, `installed` e `pinned`.
+
+#### Efeitos persistentes
+
+Nenhum. Lê o inventário, a seleção e o `settings.json`.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Não consulta a rede: com `latest` ou uma linha ainda não instalada, `effective` mostra `latest` ou a linha, e a versão aparece depois do `install`.
+
+#### Exemplos
+
+```bash
+{{bin}} languages list   # todas as linguagens com a escolha
+```
+
+```bash
+{{bin}} languages list --json   # as mesmas linhas em JSON
+```
+
+```bash
+{{bin}} languages list --json | jq -r '.data.languages[] | select(.pinned|not) | .id'   # escolhas sem hash fixado
+```
+
+```bash
+{{bin}} languages list --json | jq '.data.languages[] | {id, choice, effective}'   # só a escolha e a versão
+```
+
+```bash
+{{bin}} languages list | grep node   # só o Node.js
+```
+
+### `{{bin}} languages versions`
+
+Mostra as linhas estáveis que o mise conhece para uma linguagem, da mais nova para a mais antiga, cada uma com o patch mais novo.
+
+#### Sintaxe
+
+```bash
+{{bin}} languages versions <item> [--limit <n>] [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Obrigatório | Descrição |
+| --- | --- | --- |
+| `item` | sim | Id da linguagem, como `languages list` mostra. |
+
+##### Opções
+
+| Opção | Padrão | Descrição |
+| --- | --- | --- |
+| `--limit <n>` | 12 | Quantas linhas mostrar. |
+
+#### Saída
+
+Texto: o nome, a ferramenta do mise e a versão recomendada, depois uma linha `line:<linha>` com o patch mais novo. `data` traz `id`, `tool`, `recommended` e `lines`, cada uma com `line` e `latest`.
+
+#### Efeitos persistentes
+
+Nenhum.
+
+#### Permissões
+
+Nenhuma. Roda o `mise ls-remote` do SetupVibe.
+
+#### Recusas e exit codes
+
+Item que não é linguagem instalada pelo mise: `NOT_FOUND` (6). Falha do mise ou da rede: `NETWORK_OR_API` (5). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+Precisa de rede. Versões com letras ou traço (rc, beta, alpha, nightly) ficam fora. O Node.js e o .NET agrupam pela versão maior (`22`, `10`); as outras, por maior.menor (`3.12`).
+
+#### Exemplos
+
+```bash
+{{bin}} languages versions node   # linhas do Node.js
+```
+
+```bash
+{{bin}} languages versions python --limit 5   # as cinco linhas mais novas do Python
+```
+
+```bash
+{{bin}} languages versions dotnet   # linhas do SDK do .NET
+```
+
+```bash
+{{bin}} languages versions go --json | jq -r '.data.lines[0].latest'   # o Go mais novo
+```
+
+```bash
+{{bin}} languages versions ruby --json | jq -r '.data.lines[].line'   # só os nomes das linhas
+```
+
+### `{{bin}} languages set`
+
+Grava a escolha de versão de uma linguagem: `recommended`, `latest`, uma linha (`line:22`, `line:3.12`) ou uma versão exata (`exact:3.12.7`). Não instala nada; o resultado diz o `install` ou o `update` que traz a versão.
+
+#### Sintaxe
+
+```bash
+{{bin}} languages set <item> <choice> [--json]
+```
+
+#### Argumentos e options
+
+##### Argumentos posicionais
+
+| Nome | Obrigatório | Descrição |
+| --- | --- | --- |
+| `item` | sim | Id da linguagem, como `languages list` mostra. |
+| `choice` | sim | `recommended`, `latest`, `line:<linha>` ou `exact:<versão>`. |
+
+##### Opções
+
+Nenhuma.
+
+#### Saída
+
+Texto: a escolha, a versão que ela resolve e o próximo comando. `data` traz `id`, `choice`, `version`, `recommended`, `pinned`, `settings` (o arquivo gravado), `installed` e `next`.
+
+#### Efeitos persistentes
+
+Grava `languages.<edição>.<item>` em `settings.json`. `recommended` apaga a chave.
+
+#### Permissões
+
+Nenhuma.
+
+#### Recusas e exit codes
+
+Escolha fora das formas aceitas, linha sem versão estável ou versão exata que o mise não lista: `USAGE` (2). Item que não é linguagem instalada pelo mise: `NOT_FOUND` (6). Falha do mise ou da rede: `NETWORK_OR_API` (5). Sistema sem suporte: `UNSUPPORTED_SYSTEM` (11).
+
+Antes de rodar, a verificação de início recusa com `UNSUPPORTED_SYSTEM` (11) fora do Linux ou num sistema que o inventário da edição não aceita. A Server roda como root, então não há recusa por root. `--help` não passa por essa verificação.
+
+#### Limites
+
+A escolha é conferida com o mise antes de ser gravada, então precisa de rede, menos `recommended`. É a mesma ação da tecla `V` na tela do item da TUI e do painel Versão na página do item da web.
+
+#### Exemplos
+
+```bash
+{{bin}} languages set node line:22   # Node.js na linha 22
+```
+
+```bash
+{{bin}} languages set python exact:3.12.7   # Python numa versão exata
+```
+
+```bash
+{{bin}} languages set go latest   # Go sempre na versão mais nova
+```
+
+```bash
+{{bin}} languages set node recommended   # volta à versão fixada
+```
+
+```bash
+{{bin}} languages set node line:22 && {{bin}} update node   # escolhe e já atualiza
+```
+
 ### `{{bin}} shell`
 
 Agrupa a configuração do ambiente do terminal. `apply` escreve os blocos e

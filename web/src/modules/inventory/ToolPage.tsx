@@ -34,6 +34,7 @@ import type { InventoryItem, ItemInfo } from "../../lib/types.ts";
 import { kitHref } from "./bundles.ts";
 import { categoryIcon } from "./categoryIcon.tsx";
 import { ItemPlan } from "./ItemPlan.tsx";
+import { LanguageVersion } from "./LanguageVersion.tsx";
 import { MethodNote } from "./MethodNote.tsx";
 import { toneOf, VERBS, type Verb } from "./model.ts";
 
@@ -341,6 +342,13 @@ export function ToolPage({ id }: { id: string }) {
           </div>
 
           <div className="flex min-w-0 flex-col gap-gutter xl:col-span-4">
+            {item.language ? (
+              <LanguageVersion
+                key={`${item.id}-${item.language.choice}`}
+                language={item.language}
+                onChoose={(choice) => setAsk({ title: t("tool.langOp", { id: item.id, choice }), request: { command: ["languages", "set"], args: [item.id, choice] } })}
+              />
+            ) : null}
             <Panel data-item-specs="" aria-labelledby={specsId} style={enter(1)} className="enter-rise flex h-auto min-w-0 flex-col">
               <PanelHeader id={specsId} icon={SpecsIcon} title={t("tool.specs")} />
               <div className="flex flex-col gap-4 p-4">

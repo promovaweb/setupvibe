@@ -19,6 +19,8 @@ import type { InitRecord } from "../init/plan.ts";
 import { missingPrerequisites } from "../init/plan.ts";
 import { statePath } from "../state/store.ts";
 import { otherManagerPath } from "../ops/other-manager.ts";
+import { manifest } from "../core/app/manifest.ts";
+import { effectiveInventory } from "../languages.ts";
 
 export interface InventoryRow {
   item: Item;
@@ -59,6 +61,8 @@ export function inventoryModel(
   language: "en" | "pt-BR" = "pt-BR",
   other: (item: Item) => string | undefined = (item) => otherManagerPath(item, system),
 ): InventoryCategory[] {
+  // Spec 0077: a language with another version choice is judged by that version, not the recommended one.
+  inventory = effectiveInventory(inventory, manifest.edition, system, selection);
   return inventory.categories
     .map((c) => ({
       id: c.id,

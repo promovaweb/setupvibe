@@ -24,6 +24,7 @@ import type {
   DoctorData,
   InventoryData,
   ItemSheetData,
+  LanguageVersionsData,
   BundlesData,
   BundleDetailData,
   LogsData,
@@ -171,6 +172,8 @@ export const api = {
   inventory: () => request<InventoryData>("GET", "/inventory"),
   /** Sheet of one item (spec 0052); 404 for an id the inventory does not have. */
   item: (id: string) => request<ItemSheetData>("GET", `/inventory/${encodeURIComponent(id)}`),
+  /** Stable lines mise knows for one language (spec 0077); asks mise, so it needs the network. */
+  languageVersions: (id: string) => request<LanguageVersionsData>("GET", `/languages/${encodeURIComponent(id)}`),
   /** Install bundles (spec 0051); 404 where the edition offers none (Windows, WSL). */
   bundles: () => request<BundlesData>("GET", "/bundles"),
   /** One install bundle with its items (spec 0058); 404 for an unknown id. */

@@ -301,6 +301,78 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 - **Saber quando entrou:** `item { "id": "jq" }` devolve `installedAt` e `installedAtSource`.
 - **Montar o comando:** `item { "id": "claude-code" }` devolve `command` para a pessoa rodar no terminal.
 
+### Tool `languages`
+
+**Finalidade.** Mostra a escolha de versão de cada linguagem instalada pelo mise, como `languages list` (spec 0077).
+
+**Entrada.**
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+
+**Saída.** Envelope com `data.languages`, cada linha com `id`, `name`, `tool`, `choice`, `policy`, `value`, `recommended`, `effective`, `installed` e `pinned`.
+
+**Efeitos e permissões.** Só leitura. Não consulta a rede.
+
+**Recusas e limites.** Sistema sem suporte devolve exit code 11.
+
+**Exemplos.**
+
+- **Ver as escolhas:** `languages {}` devolve uma linha por linguagem.
+- **Achar versão sem hash fixado:** `languages {}` mostra `pinned: false` nas escolhas fora da recomendada.
+- **Saber a versão efetiva:** `languages {}` devolve `effective`, a versão que a máquina tem ou vai receber.
+- **Comparar com o inventário:** `languages {}` devolve `recommended` ao lado de `effective`.
+- **Antes de escolher:** `languages {}` dá os ids válidos para `language_versions` e `language_set`.
+
+### Tool `language_versions`
+
+**Finalidade.** Mostra as linhas estáveis que o mise conhece para uma linguagem, como `languages versions <id>`.
+
+**Entrada.**
+
+- `id`: string; obrigatório: sim; padrão: nenhum. Id da linguagem, como `node`, `python` ou `dotnet`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.id`, `data.tool`, `data.recommended` e `data.lines`, cada linha com `line` e `latest`, da mais nova para a mais antiga.
+
+**Efeitos e permissões.** Só leitura. Roda `mise ls-remote` e precisa de rede.
+
+**Recusas e limites.** Id que não é linguagem instalada pelo mise devolve exit code 6 (`NOT_FOUND`). Falha do mise ou da rede devolve 5 (`NETWORK_OR_API`).
+
+**Exemplos.**
+
+- **Linhas do Node.js:** `language_versions { "id": "node" }` devolve `26`, `25`, `24`... com o patch mais novo.
+- **Linhas do Python:** `language_versions { "id": "python" }` agrupa por maior.menor (`3.14`, `3.13`).
+- **SDK do .NET:** `language_versions { "id": "dotnet" }` devolve as linhas `10`, `9`, `8`.
+- **Escolher uma linha:** `language_versions { "id": "go" }` dá o `line` para usar em `language_set`.
+- **Conferir uma versão exata:** `language_versions { "id": "ruby" }` mostra o patch mais novo de cada linha.
+
+### Tool `language_set`
+
+**Finalidade.** Grava a escolha de versão de uma linguagem, como `languages set <id> <choice>`. Não instala nada.
+
+**Entrada.**
+
+- `id`: string; obrigatório: sim; padrão: nenhum. Id da linguagem, como `node`.
+- `choice`: string; obrigatório: sim; padrão: nenhum. `recommended`, `latest`, `line:<linha>` ou `exact:<versão>`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.id`, `data.choice`, `data.version`, `data.recommended`, `data.pinned`, `data.settings` e `data.next`, o comando que traz a versão.
+
+**Efeitos e permissões.** Grava `languages.<edição>.<id>` em `settings.json`. Só `recommended` mantém a versão fixada e testada. Confere a escolha com o mise antes de gravar.
+
+**Recusas e limites.** Escolha inválida, linha sem versão estável ou versão exata desconhecida devolvem exit code 2 (`USAGE`). Id fora das linguagens devolve 6. Falha do mise devolve 5.
+
+**Exemplos.**
+
+- **Ficar numa linha:** `language_set { "id": "node", "choice": "line:22" }` grava a linha e devolve `next`.
+- **Versão exata:** `language_set { "id": "python", "choice": "exact:3.12.7" }` confere a versão no mise e grava.
+- **Sempre a mais nova:** `language_set { "id": "go", "choice": "latest" }` resolve a mais nova estável.
+- **Voltar ao padrão:** `language_set { "id": "node", "choice": "recommended" }` apaga a escolha.
+- **Escolher e instalar:** `language_set` seguido da tool `install` com o mesmo id traz a versão.
+
 ### Tool `check`
 
 **Finalidade.** Confere itens instalados contra a versão fixada no inventário, rodando o check de cada um.

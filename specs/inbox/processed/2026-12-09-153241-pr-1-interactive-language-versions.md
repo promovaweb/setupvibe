@@ -2,7 +2,7 @@
 
 | Metadado | Valor |
 | --- | --- |
-| Status | Capturada |
+| Status | Processada |
 | Capturada em | 2026-12-09T20:32:41Z |
 | Slug | pr-1-interactive-language-versions |
 | Origem | Input do usuário |
@@ -11,7 +11,8 @@
 | Turno da conversa | Não se aplica. |
 | Integridade do original | SHA-256 `c3eb2061580fc3cd25212d2477bfcabf9103c4a502679272dbf31c1ba96fc5c1` |
 | Backlog derivado | Nenhum |
-| Spec derivada |  |
+| Spec derivada | SPEC-0077: specs/completed/0077-language-version-choice/spec.md |
+| Processada em | 2026-12-14T19:06:41Z |
 
 ## Texto original
 

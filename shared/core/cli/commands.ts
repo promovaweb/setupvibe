@@ -50,6 +50,7 @@ import { autoCommand } from "../../commands/auto.ts";
 import { checkCommand } from "../../commands/check.ts";
 import { inventoryCommands } from "../../commands/inventory.ts";
 import { bundleCommand } from "../../commands/bundle.ts";
+import { languagesCommand } from "../../commands/languages.ts";
 import { shellCommand } from "../../commands/shell.ts";
 import { swarmCommand } from "../../commands/swarm.ts";
 import { migrateCommand } from "../../commands/migrate.ts";
@@ -97,6 +98,8 @@ function editionCommands(): Command[] {
     ...(catalog ? catalogCommands(inventoryCommands()) : inventoryCommands()), checkCommand,
     // Spec 0051: install bundles where the inventory installs (not Windows nor WSL).
     ...[bundleCommand(id)].filter((cmd): cmd is Command => Boolean(cmd)),
+    // Spec 0077: version choice of the languages mise installs (not Windows, which installs no language through mise).
+    ...(id === "windows" ? [] : [languagesCommand]),
     ...(has("shell") ? [shellCommand] : []),
     ...(has("migrate") ? [migrateCommand] : []),
     upgradeCommand, catalogSkills ? ecosystemSkillCommand : skillCommand, reportCommand, selfCommand, sshCommand,

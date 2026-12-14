@@ -29,6 +29,7 @@ import type { Inventory, Item, Localized, System, VersionPolicy } from "./invent
 import { resolveInstall } from "./inventory.ts";
 import type { SelectedItem } from "./ops/inventory-ops.ts";
 import { statePath } from "./state/store.ts";
+import { effectiveInventory, languageRows, type LanguageRow } from "./languages.ts";
 
 /** An item linked to another one, with its status on this machine. */
 export interface ItemRelation {
@@ -42,6 +43,8 @@ export type ItemAction = "install" | "update" | "remove";
 
 export interface ItemInfo {
   id: string;
+  /** Spec 0077: the version choice of a language installed by mise (recommended, latest, line, exact). */
+  language?: LanguageRow;
   name: string;
   category: string;
   categoryName: Localized;
@@ -163,7 +166,10 @@ export function itemRelations(edition: EditionId, inventory: Inventory): (id: st
 }
 
 /** Sheet of one item of the edition; undefined when the inventory has no such id. */
-export function itemInfo(id: string, ctx: ItemInfoContext): ItemInfo | undefined {
+export function itemInfo(id: string, base: ItemInfoContext): ItemInfo | undefined {
+  // Spec 0077: the sheet shows and judges the version of the language choice.
+  const ctx = { ...base, inventory: effectiveInventory(base.inventory, base.edition, base.system, base.selection) };
+  const language = languageRows(base.inventory, base.edition, base.system, base.selection).find((row) => row.id === id);
   const item = ctx.inventory.items.find((entry) => entry.id === id);
   if (!item) return undefined;
   const { status, elsewhere } = statusWithOrigin(item, ctx.system, ctx.headless, ctx.selection);
@@ -190,6 +196,7 @@ export function itemInfo(id: string, ctx: ItemInfoContext): ItemInfo | undefined
     method,
     version: item.version,
     versionPolicy: item.versionPolicy,
+    ...(language ? { language } : {}),
     ...(selected ? { installed: selected.version } : {}),
     ...(elsewhere ? { elsewhere } : {}),
     installedAt: selected?.at ?? logged,

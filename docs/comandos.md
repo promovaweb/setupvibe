@@ -77,6 +77,10 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`bundle list`](#bundle-list) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`bundle show`](#bundle-show) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`bundle install`](#bundle-install) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`languages`](#languages) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`languages list`](#languages-list) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`languages versions`](#languages-versions) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
+| [`languages set`](#languages-set) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`shell`](#shell) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`shell apply`](#shell-apply) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
 | [`shell remove`](#shell-remove) | ✓ | ✓ | – | – | ✓ | ✓ | ✓ |
@@ -737,6 +741,54 @@ Códigos de saída `0`, `1`, `2`, `3`, `6`, `10`, `11`, `12`, `13`, `130`.
 ```bash
 setupvibe linux bundle install laravel --exclude pnpm --dry-run
 ```
+
+### `languages`
+
+Escolha a versão das linguagens que o mise instala (spec 0077).
+
+```bash
+setupvibe <edição> languages <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+### `languages list`
+
+Mostre a escolha de versão de cada linguagem, a recomendada e a efetiva.
+
+```bash
+setupvibe <edição> languages list [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `11`, `12`.
+
+### `languages versions`
+
+Mostre as linhas estáveis que o mise conhece para uma linguagem.
+
+```bash
+setupvibe <edição> languages versions <item> [--limit <n>] [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `5`, `6`, `11`, `12`.
+
+### `languages set`
+
+Grave a escolha de versão de uma linguagem: recommended, latest, line:<linha> ou exact:<versão>.
+
+```bash
+setupvibe <edição> languages set <item> <choice> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `11`, `12`.
 
 ### `shell`
 

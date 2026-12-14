@@ -89,7 +89,7 @@ const ROWS: readonly ParityRow[] = Object.freeze([
   },
   {
     tui: "inventory", kind: "module", web: "/inventory", editions: ALL,
-    data: ["categories with installed/total", "items with mark, id, name, status, versions, method, site and other copy", "filters all, actionable, installed, problems", "bundles with icon, name, description, installed/total, state and what is missing", "item sheet with long description, install date, program, documentation, requires, required by, bundles and command"],
+    data: ["categories with installed/total", "items with mark, id, name, status, versions, method, site and other copy", "filters all, actionable, installed, problems", "bundles with icon, name, description, installed/total, state and what is missing", "item sheet with long description, install date, program, documentation, requires, required by, bundles and command", "language version choice: recommended, latest, line or exact, with the recommended version and whether it is pinned"],
     actions: [
       read("list", undefined, "GET /api/v1/inventory"),
       // Spec 0052: the item sheet, the item screen of the TUI and the drawer of the web.
@@ -101,6 +101,9 @@ const ROWS: readonly ParityRow[] = Object.freeze([
       read("bundles", "v", "GET /api/v1/bundles"),
       read("open bundle", "enter", "GET /api/v1/bundles/:id"),
       op("install bundle", "i", ["bundle", "install"]),
+      // Spec 0077: version choice of a language installed by mise, on the item screen of the TUI and the item page of the web.
+      read("language versions", undefined, "GET /api/v1/languages/:id"),
+      op("language version", "V", ["languages", "set"]),
     ],
   },
   {

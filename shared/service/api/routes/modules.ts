@@ -42,6 +42,10 @@ import { apiError } from "../errors.ts";
 import { bundleViews } from "../../../commands/bundle.ts";
 import { BUNDLES, hasBundles } from "../../../bundles.ts";
 import { itemInfo } from "../../../item-info.ts";
+import { languageItems, languageRows, lineDepth, miseQuery, miseTool, versionLines } from "../../../languages.ts";
+import { miseCmd } from "../../../install/methods.ts";
+import { realRunner } from "../../../exec/runner.ts";
+import { currentUser } from "../../../system/user.ts";
 import type { SelectedItem } from "../../../ops/inventory-ops.ts";
 import type { ApiRoute, ApiRuntime } from "../runtime.ts";
 import { liveData } from "./stats.ts";
@@ -246,6 +250,33 @@ export function logsData(run?: string) {
   return { runs, run: file ?? null, events, failed: events.filter((e) => e.status === "fail").length };
 }
 
+/**
+ * Version choices of the languages installed by mise (spec 0077), as
+ * `languages list` answers them. Without an id, every language row; with an
+ * id, also the stable lines mise knows (`languages versions`), newest first.
+ * 404 for an id that is not a language installed by mise here.
+ */
+export async function languagesData(edition: EditionId, id?: string) {
+  const { inventory, system, selection } = withEdition(edition, () => {
+    const inventory = editionOf(edition).inventory as Inventory;
+    const detected = detectedSystem(edition);
+    const selection = readState<{ items?: SelectedItem[] }>("selection.json", {}, { readOnly: true }).items ?? [];
+    return { inventory, system: detected.system, selection };
+  });
+  if (!system) return { system: null, languages: [] };
+  const languages = languageRows(inventory, edition, system, selection);
+  if (id === undefined) return { system, languages };
+  const item = languageItems(inventory, system).find((i) => i.id === id);
+  if (!item) throw apiError("not_found", `Not a language item installed by mise here: ${id}.`, { field: "id", accepted: languages.map((l) => l.id) });
+  const tool = miseTool(item, system)!;
+  try {
+    const all = await miseQuery(realRunner(), miseCmd(currentUser().homedir, system)).lsRemote(tool);
+    return { system, language: languages.find((l) => l.id === id), tool, lines: versionLines(all, lineDepth(id)).slice(0, 12) };
+  } catch (e) {
+    throw apiError("network_or_api", (e as Error).message);
+  }
+}
+
 /** QEMU reads of Omarchy: definitions, cached media and the host check. */
 export async function qemuData(edition: EditionId) {
   const { executeVirtual } = await import("../../../commands/virtualization.ts");
@@ -298,6 +329,25 @@ export const moduleRoutes: ApiRoute[] = [
     data: any,
     errors: [404],
     handler: ({ runtime, params }) => itemData(runtime.edition, params.id ?? ""),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/languages",
+    summary: "Version choice of each language installed by mise (spec 0077): choice, recommended version, version this machine has or will get and whether it is pinned, as languages list answers it.",
+    tag: "modules",
+    available: has("inventory"),
+    data: any,
+    handler: ({ runtime }) => languagesData(runtime.edition),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/languages/:id",
+    summary: "One language with the stable lines mise knows for it, newest first (languages versions); asks mise, so it needs the network.",
+    tag: "modules",
+    available: has("inventory"),
+    data: any,
+    errors: [404, 503],
+    handler: ({ runtime, params }) => languagesData(runtime.edition, params.id ?? ""),
   },
   {
     method: "GET",

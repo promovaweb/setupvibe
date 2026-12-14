@@ -31,6 +31,8 @@ import { otherManagerPath } from "../ops/other-manager.ts";
 import { detectV1Here } from "../legacy/v1.ts";
 import { agentAliasesEnabled } from "../shell/config.ts";
 import { itemInfo, itemRelations, type ItemInfo } from "../item-info.ts";
+import { ChoiceError, effectiveInventory, formatChoice, miseQuery, resolveInventory, UNPINNED_NOTE, type MiseQuery, type ResolvedVersion } from "../languages.ts";
+import { miseCmd } from "../install/methods.ts";
 import {
   dependentsOf,
   dropFromSelection,
@@ -46,8 +48,11 @@ import {
   type SelectedItem,
 } from "../ops/inventory-ops.ts";
 
-interface Machine {
+export interface Machine {
+  /** The inventory with the language version choices of spec 0077 applied without network. */
   inventory: Inventory;
+  /** The inventory as shipped: the recommended versions. */
+  base: Inventory;
   detected: DetectedSystem;
   system: System;
   config: Record<string, unknown>;
@@ -55,7 +60,7 @@ interface Machine {
 }
 
 /** Detects the machine; returns a Result to print when it cannot continue. */
-function machine(needInit: boolean): Machine | Result {
+export function machine(needInit: boolean): Machine | Result {
   const inventory = edition().inventory as Inventory;
   const detected = detectSystem(inventory.systems);
   if (!detected.system || detected.unsupportedReason) {
@@ -67,10 +72,29 @@ function machine(needInit: boolean): Machine | Result {
     return { code: ExitCode.CONFIG, data: { init: false }, text: `✗ init has not been completed. Run: ${manifest.bin} ${manifest.edition} init` };
   }
   const selection = readState<{ items?: SelectedItem[] }>("selection.json", {}).items ?? [];
-  return { inventory, detected, system: detected.system, config, selection };
+  return { inventory: effectiveInventory(inventory, manifest.edition, detected.system, selection), base: inventory, detected, system: detected.system, config, selection };
 }
 
-const isResult = (m: Machine | Result): m is Result => "text" in m;
+/** Replaceable mise query (spec 0077): tests answer `mise ls-remote` without the network. */
+export const languageDeps: { query: (system: System) => MiseQuery } = {
+  query: (system) => miseQuery(realRunner(), miseCmd(currentUser().homedir, system)),
+};
+
+/**
+ * Resolves the language version choices (spec 0077) of the given items with
+ * mise: latest, a line or an exact version. Items with the recommended choice
+ * keep the inventory version and never ask mise.
+ */
+async function chosenVersions(m: Machine, ids: string[]): Promise<{ inventory: Inventory; chosen: ResolvedVersion[] } | Result> {
+  try {
+    return await resolveInventory(m.base, manifest.edition, m.system, ids, languageDeps.query(m.system));
+  } catch (e) {
+    const message = (e as Error).message;
+    return { code: e instanceof ChoiceError ? ExitCode.USAGE : ExitCode.NETWORK_OR_API, data: { error: message }, text: `✗ ${message} Change the choice with: ${manifest.bin} ${manifest.edition} languages set` };
+  }
+}
+
+const isResult = <T extends object>(m: T | Result): m is Result => "text" in m;
 
 /** Status of an item on this system, for `list` and the TUI. */
 export function itemStatus(item: Item, system: System, headless: boolean, selected: SelectedItem[]): string {
@@ -207,6 +231,14 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
   } catch (e) {
     return { code: ExitCode.USAGE, data: { error: String(e) }, text: `✗ ${(e as Error).message}` };
   }
+  // Spec 0077: the language items get the version of their choice before the check and the plan.
+  const resolved = await chosenVersions(m, selection.items.map((i) => i.id));
+  if (isResult(resolved)) return resolved;
+  const chosen = resolved.chosen;
+  if (chosen.length) {
+    selection = { ...selection, items: selection.items.map((i) => resolved.inventory.items.find((r) => r.id === i.id) ?? i) };
+    for (const c of chosen) if (!ctx.json) ctx.stderr(`! ${c.id}: ${c.version} from the choice ${c.choice.policy}${c.choice.value ? ` ${c.choice.value}` : ""} (recommended ${c.recommended}); no pinned hash in the inventory.`);
+  }
   const dryRun = Boolean(ctx.options["dry-run"]);
   if (!force && !dryRun) {
     const already = await checkItems(selection.items.filter((i) => !i.securityModule), realRunner());
@@ -244,7 +276,8 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
     agentAliases: agentAliasesEnabled(m.config),
     legacy: detectV1Here(user.homedir),
   });
-  const steps = selection.items.length ? plan.steps.filter((s) => s.id !== "git-identity") : [];
+  const unpinned = new Set(chosen.map((c) => c.id));
+  const steps = (selection.items.length ? plan.steps.filter((s) => s.id !== "git-identity") : []).map((s) => (unpinned.has(s.id) ? { ...s, description: `${s.description} (${UNPINNED_NOTE})` } : s));
   const securityRefusal = await confirmSecurity(ctx, m.detected, plan.security && steps.length > 0, dryRun);
   if (typeof securityRefusal !== "boolean") return securityRefusal;
   for (const s of selection.skipped) if (!ctx.json) ctx.stderr(`- ${s.id}: ${s.reason}`);
@@ -252,7 +285,8 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
     const elsewhere = otherManagerPath(i, m.system);
     if (elsewhere && !ctx.json) ctx.stderr(`! ${i.id}: another copy exists at ${elsewhere}; SetupVibe installs its own through mise and leaves that one in place. Check which comes first in PATH.`);
   }
-  const result = await executePlan(ctx, "install", steps, { items: selection.items.map((i) => i.id), skipped: selection.skipped });
+  const languages = chosen.map((c) => ({ id: c.id, choice: formatChoice(c.choice), version: c.version, recommended: c.recommended, pinned: c.pinned }));
+  const result = await executePlan(ctx, "install", steps, { items: selection.items.map((i) => i.id), skipped: selection.skipped, ...(languages.length ? { languages } : {}) });
   if (!dryRun && !result.results) return result;
   if (!dryRun && selection.items.length) {
     const checked = await checkItems(selection.items.filter((i) => !i.securityModule), realRunner());
@@ -377,7 +411,11 @@ const updateCommand: Command = {
   run: async (ctx) => {
     const m = machine(true);
     if (isResult(m)) return m;
-    const all = outdatedItems(m.selection, m.inventory);
+    // Spec 0077: latest and a line move with mise; resolve them before comparing.
+    const resolved = await chosenVersions(m, m.selection.map((s) => s.id));
+    if (isResult(resolved) && !ctx.json) ctx.stderr(`! ${(resolved.data as { error: string }).error}`);
+    const effective = isResult(resolved) ? m.inventory : { ...m.inventory, items: m.inventory.items.map((i) => resolved.inventory.items.find((r) => r.id === i.id && resolved.chosen.some((c) => c.id === i.id)) ?? i) };
+    const all = outdatedItems(m.selection, effective);
     const outdated = ctx.args.length ? all.filter((o) => ctx.args.includes(o.item.id)) : all;
     const current = ctx.args.filter((id) => !outdated.some((o) => o.item.id === id));
     if (current.length && !ctx.json) ctx.stderr(`${color.ok("✓")} Already matching the inventory or not selected: ${current.join(", ")}`);

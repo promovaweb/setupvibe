@@ -4,6 +4,16 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.92] - 2026-12-14
+
+Cada linguagem instalada pelo mise passa a aceitar uma escolha de versão: a recomendada, a mais nova, uma linha ou uma versão exata (spec 0077, PR #1).
+
+### Adicionado
+
+- **Escolha da versão das linguagens (spec 0077, PR #1):** Node.js, Python, Go, Ruby, PHP, Rust, .NET e as demais linguagens da categoria `languages` instaladas pelo mise aceitam `recommended` (a versão fixada e testada, padrão), `latest` (a estável mais nova; no Node.js, a LTS mais nova), `line:<linha>` (`line:22`, `line:3.12`) ou `exact:<versão>`. A escolha fica em `settings.json`, na chave `languages.<edição>.<item>`, e vale para `install`, `update`, `check`, `show`, a TUI e a web. Fora de `recommended`, o plano avisa que a versão não tem hash fixado. A edição `windows`, que usa o WinGet, fica de fora.
+- **Comando `languages`:** `languages list` mostra a escolha, a versão efetiva e a recomendada de cada linguagem; `languages versions <item> [--limit <n>]` lista as linhas estáveis que o mise conhece, da mais nova para a mais antiga; `languages set <item> <choice>` confere a escolha no mise, grava e diz o `install` ou o `update` que traz a versão. Pré-lançamentos (rc, beta, nightly) ficam fora; o Node.js e o .NET agrupam pela versão maior, as demais por maior.menor.
+- **TUI, web, API e MCP:** a tecla `V` na tela do item e o painel **Versão** na página `/inventory/<id>` da web rodam o mesmo `languages set`, pelo diálogo de operação. A API ganha `GET /api/v1/languages` e `GET /api/v1/languages/:id` (404 fora das linguagens, 503 quando o mise falha), e o MCP ganha as tools `languages`, `language_versions` e `language_set`. Manuais `cli.md` e `mcp.md` das cinco edições com mise, mapa de comandos e capítulo 12 atualizados.
+
 ## [v2.0.0-dev.91] - 2026-12-14
 
 O SDK do .NET entra como item opcional e o plugin `tmux-sessionx`, apagado do GitHub, sai dos plugins do tmux (specs 0066 e 0076). A tag `v2.0.0-dev.90` ficou sem release: os testes em contêiner do CI pararam no clone do `tmux-sessionx`. As mudanças da dev.90 saem nesta versão.

@@ -302,8 +302,32 @@ export interface ItemGuide {
 }
 
 /** Sheet of one item (spec 0052 / spec 0072), as GET /api/v1/inventory/:id answers it; the same shape as shared/item-info.ts. */
+/** Version choice of a language installed by mise (spec 0077), as languages list answers it. */
+export interface LanguageRow {
+  id: string;
+  name: string;
+  tool: string;
+  choice: string;
+  policy: "recommended" | "latest" | "line" | "exact";
+  value?: string;
+  recommended: string;
+  effective: string;
+  installed?: string;
+  pinned: boolean;
+}
+
+/** Answer of GET /api/v1/languages/:id: the row and the stable lines mise knows, newest first. */
+export interface LanguageVersionsData {
+  system: string | null;
+  language?: LanguageRow;
+  tool: string;
+  lines: Array<{ line: string; latest: string }>;
+}
+
 export interface ItemInfo {
   id: string;
+  /** Spec 0077: version choice, only for a language installed by mise. */
+  language?: LanguageRow;
   name: string;
   category: string;
   categoryName: { en: string; "pt-BR": string };

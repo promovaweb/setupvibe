@@ -139,6 +139,25 @@ async function runCli(args: string[]): Promise<{ code: number; out: string }> {
   return { code: await proc.exited, out };
 }
 
+/**
+ * Runs one registered command with --json (spec 0077) and returns its exit
+ * code, data and a one-line text: the error message, or for `languages set`
+ * the choice, the version and the next command.
+ */
+async function runRegistered(path: string[], args: string[]): Promise<{ code: number; data?: unknown; text: string }> {
+  const { code, out } = await runCli([...path, ...args, "--json"]);
+  let envelope: { ok?: boolean; data?: Record<string, unknown>; error?: { message?: string } } = {};
+  try {
+    envelope = JSON.parse(out);
+  } catch {
+    return { code: code || 1, text: out.trim().split("\n").pop() ?? `exit ${code}` };
+  }
+  if (!envelope.ok) return { code: code || 1, text: envelope.error?.message ?? `exit ${code}` };
+  const d = envelope.data ?? {};
+  const text = d.choice ? `${String(d.id)}: ${String(d.choice)} → ${String(d.version)}${d.next ? ` · ${String(d.next)}` : ""}` : "";
+  return { code, data: d, text };
+}
+
 /* ------------------------------------------------------------- Inventory */
 
 /** Status filters of the tool list, in the order s cycles them. */
@@ -346,6 +365,43 @@ export const inventoryScreen: Screen = (() => {
     refresh();
   };
 
+  /**
+   * Version choice of a language on its item screen (spec 0077): V opens the
+   * list (recommended, latest and the stable lines mise knows), j/k move,
+   * Enter runs the registered `languages set` and Esc closes the list.
+   */
+  let pick: { id: string; options: string[]; at: number; loading: boolean; error?: string } | undefined;
+  const resultText = (result: { text: unknown }) => String(typeof result.text === "function" ? (result.text as () => string)() : result.text).replace(/\x1b\[[0-9;]*m/g, "");
+  const openPick = (id: string, current: string) => {
+    const base = ["recommended", "latest"];
+    const options = base.includes(current) ? base : [...base, current];
+    pick = { id, options, at: Math.max(0, options.indexOf(current)), loading: true };
+    refresh();
+    void (async () => {
+      const result = (await runRegistered(["languages", "versions"], [id])) as { data?: { lines?: Array<{ line: string }> }; code?: number; text: unknown };
+      if (!pick || pick.id !== id) return;
+      if (result.code) pick = { ...pick, loading: false, error: resultText(result).split("\n")[0] };
+      else {
+        const lines = (result.data?.lines ?? []).slice(0, 8).map((l) => `line:${l.line}`);
+        const all = [...new Set([...pick.options, ...lines])];
+        pick = { ...pick, options: all, at: Math.max(0, all.indexOf(current)), loading: false };
+      }
+      refresh();
+    })();
+  };
+  const applyPick = () => {
+    if (!pick) return;
+    const { id } = pick;
+    const choice = pick.options[pick.at]!;
+    pick = undefined;
+    say(tr("inv.langSaving"));
+    void (async () => {
+      const result = (await runRegistered(["languages", "set"], [id, choice])) as { code?: number; text: unknown };
+      load();
+      say(resultText(result).split("\n").join(" · ").replace(/^[✓✗] /, ""), result.code ? "error" : "ok");
+    })();
+  };
+
   const run = (verb: InventoryVerb) => {
     if (busy) return;
     const current = shown(categories[cat])[row];
@@ -414,7 +470,9 @@ export const inventoryScreen: Screen = (() => {
       if (itemOpen) {
         const r = shown(categories[cat])[row];
         const verbs = r ? actionsFor(r.status) : [];
-        return [{ key: "esc", action: tr("key.backToList"), press: "escape" }, { key: "j/k", action: tr("key.scroll"), press: "j" }, ...verbs.map((verb) => ({ key: VERB_KEY[verb], action: tr(`key.${verb}` as TextKey), press: VERB_KEY[verb] }))];
+        if (pick) return [{ key: "esc", action: tr("key.backToList"), press: "escape" }, { key: "j/k", action: tr("key.item"), press: "j" }, { key: "enter", action: tr("key.langApply"), press: "enter" }];
+        const language = r ? sheetOf(r.item.id)?.language : undefined;
+        return [{ key: "esc", action: tr("key.backToList"), press: "escape" }, { key: "j/k", action: tr("key.scroll"), press: "j" }, ...verbs.map((verb) => ({ key: VERB_KEY[verb], action: tr(`key.${verb}` as TextKey), press: VERB_KEY[verb] })), ...(language ? [{ key: "V", action: tr("key.langVersion"), press: "V" }] : [])];
       }
       return [
         ...(bundles && editionHasBundles() ? [{ key: "v", action: tr("bundle.bundles"), press: "v" }] : []),
@@ -686,6 +744,17 @@ export const inventoryScreen: Screen = (() => {
               }
             }
           }
+          // Spec 0077: the version choice of a language and, while V is open, its list.
+          const languageLine = (i: ItemInfo) => {
+            if (!i.language) return "";
+            const L = i.language;
+            const pad = " ".repeat(14);
+            const head = `\n${fit(tr("inv.langChoice"), 14)}${L.choice} → ${L.effective}${L.pinned ? "" : ` · ${tr("inv.langUnpinned")}`}`;
+            const list = pick && pick.id === i.id
+              ? `${pick.loading ? `\n${pad}${tr("inv.langLoading")}` : ""}${pick.error ? `\n${pad}${pick.error}` : ""}${pick.options.map((o, idx) => `\n${pad}${idx === pick!.at ? "▸ " : "  "}${o}${o === "recommended" ? ` (${L.recommended})` : ""}`).join("")}`
+              : `   V: ${tr("key.langVersion")}`;
+            return fg(L.pinned && !pick ? theme.text : theme.warn)(head + list);
+          };
           const sheetText = info
             ? t`
 ${k("inv.installedOn")}${fg(info.installedAt ? theme.text : theme.textDim)(info.installedAt ? info.installedAt.slice(0, 16).replace("T", " ") : tr("inv.notRecorded"))}
@@ -694,7 +763,7 @@ ${k("inv.verify")}${fg(theme.text)(info.verify)}${info.docs ? "\n" : ""}${info.d
 ${k("inv.requires")}${names(info.requires)}
 ${k("inv.requiredBy")}${names(info.requiredBy)}
 ${k("inv.bundles")}${names(info.bundles)}
-${k("inv.command")}${fg(theme.accent)(info.command)}`
+${k("inv.command")}${fg(theme.accent)(info.command)}${languageLine(info)}`
             : t``;
           itemText.content = joinStyled(
             t`${bold(fg(theme.textStrong)(open.item.name))}   ${dim(open.item.id)}
@@ -834,6 +903,29 @@ ${fg(statusColor(theme, r.status))(`${STATUS_GLYPH[r.status] ?? ""} ${statusText
       const c = categories[cat];
       // A finished run stays on screen until the next key.
       if (progress && progress.done !== undefined) progress = undefined;
+      // Spec 0077: the version list of a language takes the keys while it is open.
+      if (itemOpen && pick) {
+        if (name === "return" || name === "enter") {
+          applyPick();
+          keysChanged();
+          return true;
+        }
+        if (name === "escape" || name === "backspace") pick = undefined;
+        else if (name === "j" || name === "down") pick.at = Math.min(pick.at + 1, pick.options.length - 1);
+        else if (name === "k" || name === "up") pick.at = Math.max(pick.at - 1, 0);
+        refresh();
+        keysChanged();
+        return true;
+      }
+      if (itemOpen && name === "V") {
+        const open = shown(c)[row];
+        const language = open ? sheetOf(open.item.id)?.language : undefined;
+        if (language) {
+          openPick(language.id, language.choice);
+          keysChanged();
+        }
+        return true;
+      }
       // Enter opens the selected item as a screen; Esc brings the list back with the same item (spec 0042, AC-014).
       if (itemOpen && (name === "escape" || name === "backspace")) {
         itemOpen = false;

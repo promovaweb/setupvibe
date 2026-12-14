@@ -22,6 +22,9 @@
  * | logs | last runs and the events of one (read from ~/.setupvibe/logs) |
  * | tailscale | local Tailscale client: this machine, tailnet, peers, serve |
  * | machine | system, CPU, memory, disks, network and top processes |
+ * | languages | `languages list`: version choice of each language mise installs (spec 0077) |
+ * | language_versions | `languages versions <id>`: stable lines mise knows |
+ * | language_set | `languages set <id> <choice>`: stores the choice, installs nothing |
  *
  * A tool that runs a command follows the command tree of the edition: with
  * an edition at startup (`setupvibe <edition> mcp`), it is registered only
@@ -247,6 +250,33 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
     input: { id: z.string().describe("Inventory item id, such as composer.") },
     annotations: { readOnlyHint: true },
     args: ({ id }) => ["show", String(id)],
+  });
+
+  // Spec 0077: version choice of the languages mise installs.
+  command({
+    name: "languages", path: ["languages", "list"], title: "Language versions",
+    summary: "Version choice of each language installed by mise: choice, recommended version, version this machine has or will get, pinned or not.",
+    description: "Runs languages list. Each row has the choice (recommended, latest, line:<line> or exact:<version>), the recommended version of the inventory, the effective version and pinned (true only for recommended). Read-only.",
+    input: {},
+    annotations: { readOnlyHint: true },
+    args: () => ["languages", "list"],
+  });
+
+  command({
+    name: "language_versions", path: ["languages", "versions"], title: "Language lines",
+    summary: "Stable lines mise knows for one language, newest first, each with its newest patch.",
+    description: "Runs languages versions <id>: asks mise ls-remote and returns the stable lines, newest first, with the newest patch of each one, to choose a line:<line> or exact:<version>. Read-only; needs the network.",
+    input: { id: z.string().describe("Language item id, such as node, python or dotnet.") },
+    annotations: { readOnlyHint: true },
+    args: ({ id }) => ["languages", "versions", String(id)],
+  });
+
+  command({
+    name: "language_set", path: ["languages", "set"], title: "Choose a language version",
+    summary: "Stores the version choice of one language; installs nothing.",
+    description: "Runs languages set <id> <choice>. The choice is recommended, latest, line:<line> (line:22, line:3.12) or exact:<version>; it is checked with mise before it is stored. Only recommended keeps the pinned and tested version. Installs nothing: the result names the install or update that brings the version.",
+    input: { id: z.string().describe("Language item id, such as node."), choice: z.string().describe("recommended, latest, line:<line> or exact:<version>.") },
+    args: ({ id, choice }) => ["languages", "set", String(id), String(choice)],
   });
 
   command({

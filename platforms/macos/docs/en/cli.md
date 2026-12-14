@@ -1194,6 +1194,271 @@ installs the Omarchy packages.
 {{bin}} bundle install devops --dry-run --json | jq '.data.bundle.targets'   # the items that would go in
 ```
 
+### `{{bin}} languages`
+
+Chooses the version of the languages mise installs (Node.js, Python, Go, Ruby, PHP, Rust, .NET and the others of the languages category). `list` shows the choice of each one, `versions` shows the lines mise knows and `set` stores the choice (spec 0077).
+
+#### Syntax
+
+```bash
+{{bin}} languages <list|versions|set> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+Without a subcommand, the help exits with code 2. With `--json`, the help comes in `data.help`.
+
+#### Output
+
+Depends on the subcommand. See the `languages list`, `languages versions` and `languages set` sections.
+
+#### Persistent effects
+
+Only `languages set` writes, and only to `settings.json`. Nothing is installed: `install` or `update` of the item brings the chosen version.
+
+#### Permissions
+
+None.
+
+#### Refusals and exit codes
+
+Invalid subcommand: `USAGE` (2). Unsupported system: `UNSUPPORTED_SYSTEM` (11).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside macOS 12 or later on Intel or Apple Silicon, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The choice is per edition. Only the `recommended` choice keeps the version pinned and tested in the inventory; `latest`, a line or an exact version install a version without a pinned hash, and the plan says so.
+
+#### Examples
+
+```bash
+{{bin}} languages list   # shows the choice of each language
+```
+
+```bash
+{{bin}} languages versions node   # stable Node.js lines mise knows
+```
+
+```bash
+{{bin}} languages set node line:22   # stays on the Node.js 22 line
+```
+
+```bash
+{{bin}} languages set python exact:3.12.7   # pins one exact Python version
+```
+
+```bash
+{{bin}} languages set node recommended   # back to the version pinned in the inventory
+```
+
+### `{{bin}} languages list`
+
+Shows each language installed by mise with its version choice, the recommended version of the inventory and the version this machine has or will get.
+
+#### Syntax
+
+```bash
+{{bin}} languages list [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Text: one line per language, with the id, the choice, the effective version, the recommended one and the `no pinned hash` notice when the choice is not `recommended`. `data.languages` has, per language, `id`, `name`, `tool`, `choice`, `policy`, `value`, `recommended`, `effective`, `installed` and `pinned`.
+
+#### Persistent effects
+
+None. Reads the inventory, the selection and `settings.json`.
+
+#### Permissions
+
+None.
+
+#### Refusals and exit codes
+
+Unsupported system: `UNSUPPORTED_SYSTEM` (11).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside macOS 12 or later on Intel or Apple Silicon, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+It does not use the network: with `latest` or a line not installed yet, `effective` shows `latest` or the line, and the version shows up after `install`.
+
+#### Examples
+
+```bash
+{{bin}} languages list   # every language with its choice
+```
+
+```bash
+{{bin}} languages list --json   # the same rows as JSON
+```
+
+```bash
+{{bin}} languages list --json | jq -r '.data.languages[] | select(.pinned|not) | .id'   # choices without a pinned hash
+```
+
+```bash
+{{bin}} languages list --json | jq '.data.languages[] | {id, choice, effective}'   # only the choice and the version
+```
+
+```bash
+{{bin}} languages list | grep node   # only Node.js
+```
+
+### `{{bin}} languages versions`
+
+Shows the stable lines mise knows for one language, newest first, each with its newest patch.
+
+#### Syntax
+
+```bash
+{{bin}} languages versions <item> [--limit <n>] [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Required | Description |
+| --- | --- | --- |
+| `item` | yes | Language id, as `languages list` shows it. |
+
+##### Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `--limit <n>` | 12 | Lines to show. |
+
+#### Output
+
+Text: the name, the mise tool and the recommended version, then one `line:<line>` row with the newest patch. `data` has `id`, `tool`, `recommended` and `lines`, each with `line` and `latest`.
+
+#### Persistent effects
+
+None.
+
+#### Permissions
+
+None. Runs the `mise ls-remote` of SetupVibe.
+
+#### Refusals and exit codes
+
+An item that is not a language installed by mise: `NOT_FOUND` (6). A mise or network failure: `NETWORK_OR_API` (5). Unsupported system: `UNSUPPORTED_SYSTEM` (11).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside macOS 12 or later on Intel or Apple Silicon, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Needs the network. Versions with letters or a dash (rc, beta, alpha, nightly) are left out. Node.js and .NET group by major version (`22`, `10`); the others by major.minor (`3.12`).
+
+#### Examples
+
+```bash
+{{bin}} languages versions node   # Node.js lines
+```
+
+```bash
+{{bin}} languages versions python --limit 5   # the five newest Python lines
+```
+
+```bash
+{{bin}} languages versions dotnet   # .NET SDK lines
+```
+
+```bash
+{{bin}} languages versions go --json | jq -r '.data.lines[0].latest'   # the newest Go
+```
+
+```bash
+{{bin}} languages versions ruby --json | jq -r '.data.lines[].line'   # only the line names
+```
+
+### `{{bin}} languages set`
+
+Stores the version choice of one language: `recommended`, `latest`, one line (`line:22`, `line:3.12`) or one exact version (`exact:3.12.7`). Installs nothing; the result names the `install` or `update` that brings the version.
+
+#### Syntax
+
+```bash
+{{bin}} languages set <item> <choice> [--json]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Required | Description |
+| --- | --- | --- |
+| `item` | yes | Language id, as `languages list` shows it. |
+| `choice` | yes | `recommended`, `latest`, `line:<line>` or `exact:<version>`. |
+
+##### Options
+
+None.
+
+#### Output
+
+Text: the choice, the version it resolves to and the next command. `data` has `id`, `choice`, `version`, `recommended`, `pinned`, `settings` (the file written), `installed` and `next`.
+
+#### Persistent effects
+
+Writes `languages.<edition>.<item>` to `settings.json`. `recommended` removes the key.
+
+#### Permissions
+
+None.
+
+#### Refusals and exit codes
+
+A choice outside the accepted forms, a line without a stable version or an exact version mise does not list: `USAGE` (2). An item that is not a language installed by mise: `NOT_FOUND` (6). A mise or network failure: `NETWORK_OR_API` (5). Unsupported system: `UNSUPPORTED_SYSTEM` (11).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside macOS 12 or later on Intel or Apple Silicon, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The choice is checked with mise before it is stored, so it needs the network, except `recommended`. It is the same action as the `V` key on the item screen of the TUI and the Version panel of the web item page.
+
+#### Examples
+
+```bash
+{{bin}} languages set node line:22   # Node.js on the 22 line
+```
+
+```bash
+{{bin}} languages set python exact:3.12.7   # Python at one exact version
+```
+
+```bash
+{{bin}} languages set go latest   # Go always at the newest version
+```
+
+```bash
+{{bin}} languages set node recommended   # back to the pinned version
+```
+
+```bash
+{{bin}} languages set node line:22 && {{bin}} update node   # choose and update right away
+```
+
 ### `{{bin}} shell`
 
 Groups the shell configuration: `apply` writes the SetupVibe blocks and `remove` takes them out.

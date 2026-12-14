@@ -312,6 +312,81 @@ Common field: `edition`, optional text with the edition of the request; without 
 - **Know when it came in:** `item { "id": "claude-code" }` returns `installedAt` and `installedAtSource`.
 - **Build the command:** `item { "id": "neovim" }` returns `command` for the person to run in the terminal.
 
+### Tool `languages`
+
+**Purpose.** Shows the version choice of each language installed by mise, as `languages list` does (spec 0077).
+
+**Input.**
+
+| Field | Type | Required | Default | Effect |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system |
+
+**Output.** Envelope with `data.languages`, each row with `id`, `name`, `tool`, `choice`, `policy`, `value`, `recommended`, `effective`, `installed` and `pinned`.
+
+**Effects and permissions.** Read-only. It does not use the network.
+
+**Refusals and limits.** An unsupported system returns exit code 11.
+
+**Examples.**
+
+- **See the choices:** `languages {}` returns one row per language.
+- **Find versions without a pinned hash:** `languages {}` shows `pinned: false` on choices other than recommended.
+- **Know the effective version:** `languages {}` returns `effective`, the version the machine has or will get.
+- **Compare with the inventory:** `languages {}` returns `recommended` beside `effective`.
+- **Before choosing:** `languages {}` gives the valid ids for `language_versions` and `language_set`.
+
+### Tool `language_versions`
+
+**Purpose.** Shows the stable lines mise knows for one language, as `languages versions <id>` does.
+
+**Input.**
+
+| Field | Type | Required | Default | Effect |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system |
+| `id` | string | yes | – | Language id, such as `node`, `python` or `dotnet` |
+
+**Output.** Envelope with `data.id`, `data.tool`, `data.recommended` and `data.lines`, each line with `line` and `latest`, newest first.
+
+**Effects and permissions.** Read-only. Runs `mise ls-remote` and needs the network.
+
+**Refusals and limits.** An id that is not a language installed by mise returns exit code 6 (`NOT_FOUND`). A mise or network failure returns 5 (`NETWORK_OR_API`).
+
+**Examples.**
+
+- **Node.js lines:** `language_versions { "id": "node" }` returns `26`, `25`, `24`... with the newest patch.
+- **Python lines:** `language_versions { "id": "python" }` groups by major.minor (`3.14`, `3.13`).
+- **.NET SDK:** `language_versions { "id": "dotnet" }` returns the `10`, `9` and `8` lines.
+- **Pick a line:** `language_versions { "id": "go" }` gives the `line` to use in `language_set`.
+- **Check an exact version:** `language_versions { "id": "ruby" }` shows the newest patch of each line.
+
+### Tool `language_set`
+
+**Purpose.** Stores the version choice of one language, as `languages set <id> <choice>` does. Installs nothing.
+
+**Input.**
+
+| Field | Type | Required | Default | Effect |
+| --- | --- | --- | --- | --- |
+| `edition` | enum | no | the `mcp` edition, then the saved one, then the native one | Edition for this call: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server`. Without the field, the edition chosen when starting `mcp` applies, then the saved one, then the native edition of the system |
+| `id` | string | yes | – | Language id, such as `node` |
+| `choice` | string | yes | – | `recommended`, `latest`, `line:<line>` or `exact:<version>` |
+
+**Output.** Envelope with `data.id`, `data.choice`, `data.version`, `data.recommended`, `data.pinned`, `data.settings` and `data.next`, the command that brings the version.
+
+**Effects and permissions.** Writes `languages.<edition>.<id>` to `settings.json`. Only `recommended` keeps the pinned and tested version. Checks the choice with mise before writing.
+
+**Refusals and limits.** An invalid choice, a line without a stable version or an unknown exact version return exit code 2 (`USAGE`). An id outside the languages returns 6. A mise failure returns 5.
+
+**Examples.**
+
+- **Stay on a line:** `language_set { "id": "node", "choice": "line:22" }` stores the line and returns `next`.
+- **Exact version:** `language_set { "id": "python", "choice": "exact:3.12.7" }` checks the version with mise and stores it.
+- **Always the newest:** `language_set { "id": "go", "choice": "latest" }` resolves the newest stable one.
+- **Back to the default:** `language_set { "id": "node", "choice": "recommended" }` removes the choice.
+- **Choose and install:** `language_set` followed by the `install` tool with the same id brings the version.
+
 ### Tool `check`
 
 **Purpose.** Checks installed items against the version pinned in the inventory, running each item check.
