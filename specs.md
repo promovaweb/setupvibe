@@ -84,7 +84,7 @@
 | 77 | 0078-qemu-rekey-iso-refusals | Complete | — |
 | 78 | 0079-universal-blue-linux-edition | Complete | — |
 | 79 | 0080-omarchy-path-laravel-kit | Complete | — |
-| 80 | 0081-laravel-cli | Reviewing | — |
+| 80 | 0081-laravel-cli | Complete | — |
 
 ## Marcos
 

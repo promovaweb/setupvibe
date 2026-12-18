@@ -4,6 +4,24 @@ All notable changes to **SetupVibe** are documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.0-dev.95] - 2026-12-18
+
+O Laravel CLI 0.5.5 substitui o instalador pelo Composer (spec 0081), a Omarchy liga os programas do mise isolado no `~/.local/bin` (spec 0080), e a bateria completa em contêiner (Debian 13, Ubuntu 24.04 e Arch na edição `linux`, `server` como root) e o inventário completo do macOS passam sem falhas.
+
+### Adicionado
+
+- **Laravel CLI (spec 0081):** o item `laravel-installer` passa a instalar o Laravel CLI 0.5.5 pelo mise (`github:laravel/cli-releases`), com checksum e atestação de origem do GitHub conferidos e registrados no `mise.lock`. Não precisa mais do PHP nem do Composer. Na migração, o pacote global `laravel/installer` do Composer é removido. Na Omarchy, o programa é ligado do mise isolado.
+- **Omarchy (spec 0080, issues #78 e #79):** os programas do mise isolado da Omarchy são ligados em `~/.local/bin`, e a preferência `omarchy.exposePhp` controla o PHP. O inventário da Omarchy ganha pnpm, Composer e Laravel CLI, e o kit Laravel passa a ter seis itens. O doctor aponta programa fora do PATH, e o check de `php-build-deps` diz qual pacote falta.
+
+### Corrigido
+
+- **Portainer e itens Compose:** os itens instalados por Docker Compose entram no plano depois do grupo `docker` e do `daemon.json`. O check deles repete com `sudo` quando a sessão ainda não tem o grupo `docker`. Antes, numa instalação nova, o Portainer aparecia reprovado no check do primeiro `auto`.
+- **Calibre no Arch:** os 20 executáveis do calibre usam `#!/usr/bin/env python3` e quebravam com o Python do mise na frente do PATH. Agora o SetupVibe grava wrappers marcados em `~/.local/bin` que usam o Python do sistema. Ele não toca em arquivo que não seja dele e apaga os wrappers junto com o item.
+- **Seleção:** um item que depende de outro indisponível é pulado com o motivo (`requires X`), por exemplo o Portainer no macOS sem Docker.
+- **Check do mise:** o `verify` dos itens do mise roda com `MISE_LOCKFILE=false` e não reprova mais cronboard e agentlytics quando há `mise.lock`.
+- **CI:** a tecla `V` foi documentada nos manuais da TUI, o teste das telas ficou isolado do sistema da máquina, e as capturas da Omarchy deixam de depender do PATH de quem as gera. O inventário completo do macOS passa a rodar na `v2` e no Apple Silicon.
+- **Teste em contêiner:** o Docker aninhado usa `vfs` sem o snapshotter do containerd, configurado só no `container-test` (DEBIAN.md).
+
 ## [v2.0.0-dev.94] - 2026-12-14
 
 Bluefin, Aurora e Bazzite entram na edição `linux` pelo Homebrew, sem mexer na imagem (spec 0079, PR #14). A tag `v2.0.0-dev.93` ficou sem release: um teste estourou o tempo no CI. As mudanças dela saem nesta.

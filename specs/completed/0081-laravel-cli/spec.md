@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0081 |
 | Slug | 0081-laravel-cli |
-| Status | Reviewing |
+| Status | Complete |
 | Effort | 4 |
 | Effort updated at | 2026-12-17 |
 | Effort rationale | Troca de método de um item em duas edições (linux com macOS, omarchy), migração do pacote global antigo, guia, kit, doctor, manuais pt/en e testes. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | In Progress |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim, sem tela nova. Ficha do item, kit Laravel, guia e doctor (TUI, web, CLI e MCP) passam a falar do Laravel CLI. |
 | Atualizada em | 2026-12-17 |
@@ -321,3 +321,11 @@ T001 → T002 → T003 → T004 → T005 → T006, num único lote do agy `gemin
 - T001–T006 marcadas, testes T-01 a T-10 verdes, `validate` e `docs:coverage` verdes.
 - Contêiner Debian 13 com `Laravel CLI 0.5.5` e sem `laravel/installer` no Composer.
 - Delivery Gate com a evidência registrada nesta spec.
+
+### 19. Evidência de entrega
+
+- `bun run validate`: 1834 testes passaram e nenhum falhou (18/12/2026, depois do commit f9dc5f6). `bun run docs:coverage` ficou em 100%. `laravel-cli.test.ts` teve 10 testes passando.
+- Contêiner Debian 13, lote 3: a instalação limpa deu `Laravel CLI 0.5.5`, e `which -a laravel` mostrou só o shim do mise. Na migração, o `laravel/installer` saiu do Composer. O mise confere o checksum pelo digest da API do GitHub e a atestação de artefato, e o `mise.lock` registra os dois.
+- Bateria completa da edição `linux` (83 itens): passou no Debian 13, no Ubuntu 24.04 e no `archlinux:latest`, este depois do lote 5 do calibre. A edição `server` como root (43 itens) também passou no Debian 13.
+- CI: o "SetupVibe 2" passou nos jobs validate, containers, remote e windows. O inventário completo do macOS Apple Silicon também passou, com o Laravel CLI e o Portainer pulado sem Docker.
+- Delivery Gate: Passed.

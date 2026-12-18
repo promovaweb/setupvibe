@@ -22,6 +22,12 @@
       "from": "in-progress",
       "to": "review",
       "by": "claude-code"
+    },
+    {
+      "at": "2026-12-18T10:44:39Z",
+      "from": "review",
+      "to": "completed",
+      "by": "claude-code"
     }
   ]
 }
