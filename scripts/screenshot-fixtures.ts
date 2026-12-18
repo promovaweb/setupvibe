@@ -178,7 +178,9 @@ export async function prepareMachine(id: EditionId, dir: string) {
   const maintenance = await import("../shared/ops/maintenance.ts");
   const home = system === "windows" ? "C:\\Users\\ana" : system === "macos" ? "/Users/ana" : "/home/ana";
   const findings = maintenance.setupvibeFindings({ inventory, init: { ...init, version: SAMPLE_VERSION }, selection, rcHasBlock: false,
-    supported: undefined, home, exists: path => path === home + "/.local/bin", variant: headless ? "remote-headless" : "local" });
+    supported: undefined, home, exists: path => path === home + "/.local/bin", variant: headless ? "remote-headless" : "local",
+    // Fixed PATH lookup and setting: the Omarchy PATH findings (spec 0080) must not depend on the host that draws the frames.
+    which: cmd => `${home}/.local/bin/${cmd}`, exposePhp: true });
   const commands = await import("../shared/commands/maintenance.ts");
   spyOn(commands, "machineFindings").mockReturnValue(findings);
   spyOn(commands, "doctorFindings").mockResolvedValue(findings);
