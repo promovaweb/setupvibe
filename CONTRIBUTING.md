@@ -32,6 +32,42 @@ changes in the TUI changes in the web in the same spec, and the other way
 around. The rules and the path map are in
 the Specs section of [V2.md](V2.md).
 
+### Storybook e mockup
+
+A interface web tem Storybook e mockup do Specsfy v2 (spec 0082), fora do
+binário e só com dados locais. Rode dentro de `setupvibe/`:
+
+```bash
+bun run storybook              # Storybook na porta 6006
+bun run storybook:build        # build estático em storybook-static/
+specsfy storybook scan         # componentes, histórias e aprovação
+specsfy mockup check           # rotas, páginas, dados e variantes
+specsfy serve --project .      # painel, mockup e Storybook pelo servers.json
+```
+
+Todo componente novo em `web/src/components/` ganha o seu `.stories.tsx`,
+e toda tela nova ganha a rota em `mockup/routes.json`, a página em
+`resources/js/pages/` e os dados em `mockup/data/`. O mapa completo está
+na seção Specs do [V2.md](V2.md).
+
+### Storybook and mockup
+
+The web interface has the Specsfy v2 Storybook and mockup (spec 0082),
+outside the binary and with local data only. Run inside `setupvibe/`:
+
+```bash
+bun run storybook              # Storybook on port 6006
+bun run storybook:build        # static build in storybook-static/
+specsfy storybook scan         # components, stories and approval
+specsfy mockup check           # routes, pages, data and variants
+specsfy serve --project .      # panel, mockup and Storybook from servers.json
+```
+
+Every new component in `web/src/components/` gets its `.stories.tsx`, and
+every new screen gets its route in `mockup/routes.json`, its page in
+`resources/js/pages/` and its data in `mockup/data/`. The full map is in
+the Specs section of [V2.md](V2.md).
+
 ## Desenvolvimento do CLI
 
 Esta seção reúne o conteúdo de desenvolvimento que antes ficava em

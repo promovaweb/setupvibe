@@ -1,0 +1,17 @@
+{
+  "schema": "specsfy.servers/1",
+  "host": "0.0.0.0",
+  "servers": {
+    "panel": {
+      "port": 4310
+    },
+    "mockup": {
+      "port": 4311,
+      "command": "bunx vite --config .specsfy/run/mockup/vite.config.ts --host {host} --port {port} --strictPort"
+    },
+    "storybook": {
+      "port": 4312,
+      "command": "bunx storybook dev -p {port} --host {host} --no-open --ci"
+    }
+  }
+}

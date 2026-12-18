@@ -107,4 +107,17 @@ describe("Storybook coverage (SPEC-0082)", () => {
     const gitignore = read(".gitignore");
     expect(gitignore).toMatch(/^storybook-static\/?$/m);
   });
+
+  // SPECSFY: SPEC-0082 AC-008 US-002 FR-002 FR-003
+  test("every component with a story has a recorded approval in .specsfy/storybook.json", () => {
+    const config = JSON.parse(read(".specsfy/storybook.json")) as { components?: Record<string, { story?: string; approvedAt?: string; approvedBy?: string; revokedAt?: string }> };
+    const components = config.components ?? {};
+    const missing: string[] = [];
+    for (const [file, entry] of Object.entries(components)) {
+      if (!entry.story) continue;
+      if (!entry.approvedAt || !entry.approvedBy || entry.revokedAt) missing.push(file);
+    }
+    expect(Object.keys(components).length).toBeGreaterThan(0);
+    expect(missing).toEqual([]);
+  });
 });

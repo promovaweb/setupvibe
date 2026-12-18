@@ -1,8 +1,5 @@
 /**
- * TDD contract for the Specsfy mockup of SetupVibe web screens (spec 0082, T003).
- *
- * Kept behind `SPECSFY_RED` until batch L4 (T008) delivers `mockup/routes.json`,
- * `mockup/data/`, `resources/js/pages/` and `.specsfy/servers.json`.
+ * TDD contract for the Specsfy mockup of SetupVibe web screens (spec 0082, T003/T008).
  */
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -64,7 +61,7 @@ function walkFiles(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
-describe.skipIf(!process.env.SPECSFY_RED)("Mockup coverage (SPEC-0082)", () => {
+describe("Mockup coverage (SPEC-0082)", () => {
   // SPECSFY: SPEC-0082 AC-004 US-003 FR-004 NFR-002
   test("mockup/routes.json defines one route per web screen including every module in web/src/modules", () => {
     const data = readRoutes();
@@ -151,5 +148,17 @@ describe.skipIf(!process.env.SPECSFY_RED)("Mockup coverage (SPEC-0082)", () => {
     expect(existsSync(file), ".specsfy/servers.json").toBe(true);
     const config = JSON.parse(readFileSync(file, "utf8")) as ServersFile;
     expect(config.servers?.storybook?.command?.trim(), "servers.storybook.command").toBeTruthy();
+  });
+
+  // SPECSFY: SPEC-0082 AC-010 US-003 FR-005 FR-006 NFR-001
+  test("the mockup approval is recorded and the development docs describe Storybook and the mockup", () => {
+    const project = JSON.parse(read(".specsfy/project.json")) as { mockup?: { approvedAt?: string | null } };
+    expect(project.mockup?.approvedAt, "mockup.approvedAt").toBeTruthy();
+    for (const doc of ["V2.md", "CONTRIBUTING.md"]) {
+      const text = read(doc);
+      for (const needle of ["specsfy serve", "specsfy mockup check", "specsfy storybook scan", "storybook:build"]) {
+        expect(text.includes(needle), `${doc} cites ${needle}`).toBe(true);
+      }
+    }
   });
 });

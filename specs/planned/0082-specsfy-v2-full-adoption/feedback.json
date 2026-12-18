@@ -1,0 +1,40 @@
+{
+  "schema": "specsfy.feedback/1",
+  "items": [
+    {
+      "id": "f-20261218-212833-aa",
+      "createdAt": "2026-12-18T21:28:33Z",
+      "author": "luizeof",
+      "source": "mockup",
+      "route": "/inventory",
+      "url": "/inventory?__variant=default&theme=night",
+      "variant": "default",
+      "viewport": {
+        "name": "notebook",
+        "width": 1440,
+        "height": 900
+      },
+      "kind": "other",
+      "verdict": "review",
+      "text": "Sugestao de teste automatizado do Lote 8 (mockup)",
+      "target": {
+        "component": null,
+        "file": null,
+        "selector": "#sv-content > div > div:nth-of-type(1) > div:nth-of-type(1) > h1",
+        "rect": {
+          "x": 296,
+          "y": 80,
+          "width": 332,
+          "height": 33
+        },
+        "line": null
+      },
+      "status": "dismissed",
+      "spec": "0082",
+      "task": null,
+      "resolution": "Sugestao de teste da barra flutuante no lote 8 descartada apos validacao",
+      "reviewTask": "R001",
+      "updatedAt": "2026-12-18T21:28:59Z"
+    }
+  ]
+}

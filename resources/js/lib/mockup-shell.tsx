@@ -1,0 +1,431 @@
+/**
+ * Shared Inertia wrapper for SetupVibe web screens in the Specsfy mockup (spec 0082, T008).
+ *
+ * Reads `world` from Inertia page props (`usePage().props`), installs an in-memory
+ * interceptor for `/api/v1/*` and `/api/v1/live` (leaving Vite HMR and `/__specsfy/*`
+ * untouched), applies the requested theme/language, and mounts the real SetupVibe
+ * providers (`I18nProvider`, `AppProvider`, `Router`, and optionally `AppShell`).
+ */
+import { usePage } from "@inertiajs/react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Router } from "wouter";
+import { AppProvider, useApp } from "../../../web/src/app/state.tsx";
+import { AppShell } from "../../../web/src/components/shell/AppShell.tsx";
+import { I18nProvider, useI18n, type Language } from "../../../web/src/lib/i18n.tsx";
+import { live } from "../../../web/src/lib/live.ts";
+import {
+  applyPalette,
+  applyTheme,
+  DEFAULT_PALETTE,
+  isPaletteId,
+  THEME_KEY,
+  themeFromTui,
+} from "../../../web/src/lib/theme.ts";
+import type { ItemInfo } from "../../../web/src/lib/types.ts";
+import type { MockupWorldData } from "../../../mockup/lib/world.ts";
+
+interface Originals {
+  fetch: typeof globalThis.fetch;
+  WebSocket: typeof globalThis.WebSocket;
+}
+
+const ORIGINALS_KEY = Symbol.for("setupvibe.mockup.originals");
+
+function getOriginals(): Originals {
+  const g = globalThis as unknown as Record<symbol, Originals | undefined>;
+  if (!g[ORIGINALS_KEY]) {
+    g[ORIGINALS_KEY] = {
+      fetch: globalThis.fetch.bind(globalThis),
+      WebSocket: globalThis.WebSocket,
+    };
+  }
+  return g[ORIGINALS_KEY]!;
+}
+
+let activeWorld: MockupWorldData | null = null;
+let activeOverrides: { theme?: "night" | "day" | "terminal"; lang?: Language } = {};
+
+const jsonResponse = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...headers },
+  });
+
+const ok = (data: unknown, status = 200) => jsonResponse(status, { ok: true, data });
+
+const fail = (status: number, code: string, headers: Record<string, string> = {}, details?: Record<string, unknown>) =>
+  jsonResponse(status, { ok: false, error: { code, message: code, ...(details ? { details } : {}) } }, headers);
+
+function deriveItemSheet(w: MockupWorldData, id: string): Response {
+  const direct = w.items[id];
+  if (direct) return ok({ system: w.inventory?.system ?? "debian", item: direct });
+  for (const category of w.inventory?.categories ?? []) {
+    const row = category.items.find((entry) => entry.id === id);
+    if (!row) continue;
+    const description = typeof row.description === "string" ? { en: row.description, "pt-BR": row.description } : row.description;
+    const actions = [
+      ...(["available", "failed", "other"].includes(row.status) ? ["install"] : []),
+      ...(row.status === "outdated" ? ["update"] : []),
+      ...(["installed", "outdated", "failed"].includes(row.status) ? ["remove"] : []),
+    ];
+    const item: ItemInfo = {
+      id: row.id,
+      name: row.name,
+      category: category.id,
+      categoryName: { en: category.title, "pt-BR": category.title },
+      description,
+      details: { en: description.en, "pt-BR": description["pt-BR"] },
+      homepage: row.homepage ?? "",
+      status: row.status,
+      method: row.method,
+      version: row.version,
+      versionPolicy: "exact",
+      ...(row.installed ? { installed: row.installed } : {}),
+      ...(row.elsewhere ? { elsewhere: row.elsewhere } : {}),
+      installedAt: null,
+      installedAtSource: null,
+      binary: null,
+      requires: [],
+      requiredBy: [],
+      bundles: [],
+      actions,
+      command: `setupvibe ${w.edition} ${actions[0] ?? "show"} ${row.id}`,
+    };
+    return ok({ system: w.inventory?.system ?? "debian", item });
+  }
+  return fail(404, "not_found");
+}
+
+function answerApi(w: MockupWorldData, method: string, pathname: string, query: URLSearchParams, body: Record<string, unknown>): Response {
+  if (w.errorEndpoints.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    return fail(503, "generic_error");
+  }
+
+  const route = `${method} ${pathname}`;
+  switch (route) {
+    case "GET /api/v1/auth/session":
+      return ok(w.session);
+    case "POST /api/v1/setup":
+      if (w.setupErrorKey) return fail(403, "invalid_setup_code");
+      return ok(w.settings, 201);
+    case "POST /api/v1/auth/login":
+      return ok({ expiresAt: "2026-12-19T12:00:00.000Z" });
+    case "POST /api/v1/auth/logout":
+      return new Response(null, { status: 204 });
+    case "GET /api/v1/system":
+      return ok({
+        ...w.system,
+        tui: {
+          ...w.system.tui,
+          ...(activeOverrides.theme ? { theme: activeOverrides.theme } : {}),
+          ...(activeOverrides.lang ? { language: activeOverrides.lang } : {}),
+        },
+      });
+    case "GET /api/v1/modules":
+      return ok(w.modules);
+    case "GET /api/v1/settings":
+      return ok(w.settings);
+    case "PATCH /api/v1/settings": {
+      if (typeof body.apiEnabled === "boolean") w.settings.apiEnabled = body.apiEnabled;
+      if (typeof body.dockerEnabled === "boolean") w.settings.dockerEnabled = body.dockerEnabled;
+      if (typeof body.palette === "string" && isPaletteId(body.palette)) w.settings.palette = body.palette;
+      return ok(w.settings);
+    }
+    case "POST /api/v1/settings/pin":
+      return ok({ sessionsRevoked: 0 });
+    case "POST /api/v1/settings/api-key":
+      w.settings.apiKey = { exists: true, prefix: "svk_mockup01", createdAt: "2026-12-18T12:00:00.000Z" };
+      return ok({ key: "svk_mockup01_simulated_key_only", prefix: "svk_mockup01", createdAt: "2026-12-18T12:00:00.000Z" }, 201);
+    case "DELETE /api/v1/settings/api-key":
+      w.settings.apiKey = { exists: false };
+      return new Response(null, { status: 204 });
+    case "POST /api/v1/settings/mcp-url":
+      w.settings.mcpUrl = { exists: true, prefix: "svm_mockup01", createdAt: "2026-12-18T12:00:00.000Z" };
+      return ok({ url: "/mcp/svm_mockup01", prefix: "svm_mockup01", createdAt: "2026-12-18T12:00:00.000Z" }, 201);
+    case "DELETE /api/v1/settings/mcp-url":
+      w.settings.mcpUrl = { exists: false };
+      return new Response(null, { status: 204 });
+    case "GET /api/v1/stats/live":
+      return w.stats ? ok(w.stats) : fail(503, "no_reading", { "Retry-After": "2" });
+    case "GET /api/v1/disks":
+      return w.disks ? ok(w.disks) : fail(503, "no_reading");
+    case "GET /api/v1/stats/history":
+      return ok({ metric: query.get("metric") ?? "cpu", step: 1800, points: w.history });
+    case "GET /api/v1/stats/forecast":
+      return w.forecast
+        ? ok({ ...w.forecast, metric: query.get("metric") ?? w.forecast.metric })
+        : fail(503, "no_reading");
+    case "GET /api/v1/stats/items":
+      return w.statsItems ? ok(w.statsItems) : fail(503, "no_reading");
+    case "GET /api/v1/overview":
+      return w.overview ? ok(w.overview) : fail(503, "no_reading");
+    case "GET /api/v1/inventory":
+      return w.inventory ? ok(w.inventory) : fail(500, "generic_error");
+    case "GET /api/v1/bundles":
+      return w.bundles ? ok(w.bundles) : fail(404, "not_found");
+    case "GET /api/v1/users":
+      return w.users ? ok(w.users) : fail(500, "generic_error");
+    case "GET /api/v1/migration":
+      return w.migration ? ok(w.migration) : fail(500, "generic_error");
+    case "GET /api/v1/doctor":
+      return w.doctor ? ok(w.doctor) : fail(500, "generic_error");
+    case "GET /api/v1/logs": {
+      if (!w.logs) return fail(500, "generic_error");
+      const run = query.get("run") ?? w.logs.runs[0] ?? null;
+      const events = run ? (w.logs.events[run] ?? []) : [];
+      return ok({ runs: w.logs.runs, run, events, failed: events.filter((e) => e.status === "fail").length });
+    }
+    case "GET /api/v1/tailscale":
+      return w.tailscale ? ok(w.tailscale) : fail(500, "generic_error");
+    case "GET /api/v1/tailscale/prefs":
+      return w.tailscalePrefs ? ok(w.tailscalePrefs) : fail(503, "generic_error");
+    case "GET /api/v1/tailscale/panel":
+      return w.tailscalePanel ? ok(w.tailscalePanel) : fail(503, "generic_error");
+    case "GET /api/v1/tailscale/netcheck":
+      return w.netcheck ? ok(w.netcheck) : fail(503, "generic_error");
+    case "GET /api/v1/machine":
+      return w.machine ? ok(w.machine) : fail(500, "generic_error");
+    case "GET /api/v1/qemu":
+      return w.qemu ? ok(w.qemu) : fail(500, "generic_error");
+    case "POST /api/v1/operations": {
+      const command = Array.isArray(body.command) ? body.command.join(" ") : "action";
+      const args = Array.isArray(body.args) ? body.args.join(" ") : "";
+      const summary = `${command} ${args}`.trim();
+      if (body.dry_run) {
+        return ok(
+          {
+            id: "op-mockup-1",
+            status: "planned",
+            plan: {
+              preview: true,
+              data: {
+                dryRun: true,
+                steps: [
+                  { id: "check", description: `Check prerequisites for ${summary}` },
+                  { id: "apply", description: `Apply ${summary} (simulated)` },
+                ],
+              },
+            },
+            expires_at: "2026-12-18T12:10:00.000Z",
+          },
+          201,
+        );
+      }
+      return ok({ id: "op-mockup-1", mode: "run", status: "succeeded", exit_code: 0, events: [] }, 202);
+    }
+  }
+
+  if (method === "GET" && pathname.startsWith("/api/v1/operations/")) {
+    return ok({
+      id: decodeURIComponent(pathname.slice("/api/v1/operations/".length)),
+      status: "succeeded",
+      exit_code: 0,
+      events: [{ seq: 1, at: "2026-12-18T12:00:01.000Z", event: { item: "apply", action: "run", status: "ok" } }],
+      result: { ok: true, data: { results: [{ id: "apply", status: "ok" }] } },
+    });
+  }
+
+  if (method === "GET" && pathname.startsWith("/api/v1/docker/")) {
+    if (!w.settings.dockerEnabled) return fail(403, "docker_disabled");
+    if (w.dockerCause) return fail(503, "docker_unavailable", {}, { cause: w.dockerCause });
+    const kind = pathname.slice("/api/v1/docker/".length) as keyof NonNullable<MockupWorldData["docker"]>;
+    const collection = w.docker?.[kind];
+    return collection ? ok(collection) : fail(404, "not_found");
+  }
+
+  if (method === "GET" && pathname.startsWith("/api/v1/inventory/")) {
+    return deriveItemSheet(w, decodeURIComponent(pathname.slice("/api/v1/inventory/".length)));
+  }
+
+  if (method === "GET" && pathname.startsWith("/api/v1/bundles/")) {
+    const id = decodeURIComponent(pathname.slice("/api/v1/bundles/".length));
+    const found = w.bundles?.bundles.find((b) => b.id === id);
+    return found ? ok({ system: w.bundles?.system ?? "debian", bundle: found }) : fail(404, "not_found");
+  }
+
+  if (method === "GET" && pathname.startsWith("/api/v1/users/")) {
+    const login = decodeURIComponent(pathname.slice("/api/v1/users/".length));
+    const details = w.accountDetails[login];
+    return details ? ok(details) : fail(404, "not_found");
+  }
+
+  return fail(404, "not_found");
+}
+
+function installInterceptors(): void {
+  const originals = getOriginals();
+
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const base = typeof window !== "undefined" && window.location?.origin && window.location.origin !== "null" ? window.location.origin : "http://mockup.local";
+    const parsed = new URL(rawUrl, base);
+
+    if (parsed.pathname.startsWith("/api/v1/") && activeWorld) {
+      const method = (init?.method ?? (typeof input !== "string" && !(input instanceof URL) ? input.method : "GET")).toUpperCase();
+      let parsedBody: Record<string, unknown> = {};
+      if (init?.body && typeof init.body === "string") {
+        try {
+          parsedBody = JSON.parse(init.body) as Record<string, unknown>;
+        } catch {
+          parsedBody = {};
+        }
+      }
+      return answerApi(activeWorld, method, parsed.pathname, parsed.searchParams, parsedBody);
+    }
+
+    return originals.fetch(input, init);
+  }) as typeof globalThis.fetch;
+
+  const MockWebSocket = class {
+    readyState = 0;
+    onopen: ((event: Event) => void) | null = null;
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    onclose: ((event: CloseEvent) => void) | null = null;
+    onerror: ((event: Event) => void) | null = null;
+
+    constructor(url: string | URL, protocols?: string | string[]) {
+      const href = String(url);
+      if (!href.includes("/api/v1/live")) {
+        return new originals.WebSocket(url, protocols) as unknown as typeof this;
+      }
+      queueMicrotask(() => {
+        if (this.readyState !== 0) return;
+        this.readyState = 1;
+        this.onopen?.({} as Event);
+        if (activeWorld?.stats) {
+          this.onmessage?.({
+            data: JSON.stringify({
+              topic: "stats",
+              at: activeWorld.stats.measured_at,
+              data: activeWorld.stats,
+            }),
+          } as MessageEvent);
+        }
+      });
+    }
+
+    send(_data: string): void {
+      // Subscriptions are handled passively in the mockup.
+    }
+
+    close(): void {
+      this.readyState = 3;
+    }
+  };
+
+  globalThis.WebSocket = MockWebSocket as unknown as typeof globalThis.WebSocket;
+}
+
+function readQueryOverrides(): { theme?: "night" | "day" | "terminal"; lang?: Language } {
+  if (typeof window === "undefined") return {};
+  const params = new URLSearchParams(window.location.search);
+  const rawTheme = params.get("theme");
+  const theme =
+    rawTheme === "day" || rawTheme === "light"
+      ? "day"
+      : rawTheme === "terminal" || rawTheme === "system"
+        ? "terminal"
+        : rawTheme === "night" || rawTheme === "dark"
+          ? "night"
+          : undefined;
+  const rawLang = params.get("lang");
+  const lang: Language | undefined = rawLang === "en" ? "en" : rawLang === "pt-BR" ? "pt-BR" : undefined;
+  return { theme, lang };
+}
+
+function AppearanceSync({ noticeKey }: { noticeKey?: string }) {
+  const { setLanguage } = useI18n();
+  const { setTheme, setNotice } = useApp();
+
+  useEffect(() => {
+    const overrides = readQueryOverrides();
+    if (overrides.theme) {
+      const resolved = themeFromTui(overrides.theme);
+      setTheme(resolved);
+      applyTheme(resolved);
+    } else {
+      applyTheme(themeFromTui("night"));
+    }
+    applyPalette(DEFAULT_PALETTE);
+    if (overrides.lang) {
+      setLanguage(overrides.lang);
+    }
+  }, [setLanguage, setTheme]);
+
+  useEffect(() => {
+    if (noticeKey) setNotice(noticeKey);
+  }, [noticeKey, setNotice]);
+
+  return null;
+}
+
+/**
+ * Mounts a real SetupVibe screen inside the Inertia mockup with simulated API data
+ * driven by `usePage().props.world`.
+ */
+export function MockupScreen({
+  chrome = "shell",
+  children,
+}: {
+  chrome?: "shell" | "auth";
+  children: ReactNode;
+}) {
+  const page = usePage<{ world?: MockupWorldData }>();
+  const world = page.props.world;
+
+  if (!world) {
+    throw new Error("MockupScreen expects `world` in Inertia page props.");
+  }
+
+  // Update interceptor world synchronously before child effects run.
+  const overrides = readQueryOverrides();
+  activeOverrides = overrides;
+  activeWorld = world;
+  if (typeof window !== "undefined" && overrides.theme) {
+    try {
+      window.localStorage.setItem(THEME_KEY, themeFromTui(overrides.theme));
+    } catch {
+      // ignore storage errors
+    }
+  }
+  installInterceptors();
+
+  const [location, setLocation] = useState(world.route);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    setLocation(world.route);
+    setSearch("");
+    return () => {
+      live.disconnect();
+    };
+  }, [world.route, world.variant, world.screen]);
+
+  const useMemoryLocation = useMemo(
+    () => () =>
+      [
+        location,
+        (next: string) => {
+          const [nextPath, nextSearch = ""] = next.split("?");
+          setLocation(nextPath || "/");
+          setSearch(nextSearch);
+        },
+      ] as [string, (to: string, options?: { replace?: boolean }) => void],
+    [location],
+  );
+
+  const useMemorySearch = useMemo(() => () => search, [search]);
+
+  const content = chrome === "shell" ? <AppShell>{children}</AppShell> : children;
+
+  return (
+    <I18nProvider>
+      <AppProvider key={`${world.screen}:${world.variant}:${world.edition}`}>
+        <AppearanceSync noticeKey={world.noticeKey} />
+        <Router hook={useMemoryLocation} searchHook={useMemorySearch}>
+          {content}
+        </Router>
+      </AppProvider>
+    </I18nProvider>
+  );
+}

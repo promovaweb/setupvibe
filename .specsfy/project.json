@@ -15,9 +15,28 @@
     "completedAt": null
   },
   "mockup": {
-    "approvedAt": null,
-    "approvedBy": null,
-    "note": null
+    "approvedAt": "2026-12-18T21:36:57Z",
+    "approvedBy": "claude-code (revisão do orquestrador)",
+    "note": "Mockup das 15 telas da web aprovado na spec 0082",
+    "rounds": [
+      {
+        "at": "2026-12-18T21:36:57Z",
+        "by": "claude-code (revisão do orquestrador)",
+        "note": "15 rotas com default, empty e error conferidas no navegador: dados, estados de erro e vazio reais e barra de sugestões",
+        "specs": [
+          "0082"
+        ]
+      },
+      {
+        "at": "2026-12-18T21:36:57Z",
+        "by": "claude-code (revisão do orquestrador)",
+        "note": "Mockup das 15 telas da web aprovado na spec 0082",
+        "specs": []
+      }
+    ],
+    "specs": [
+      "0082"
+    ]
   },
   "history": []
 }

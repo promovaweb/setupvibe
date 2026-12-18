@@ -440,81 +440,139 @@ Passed em 2026-12-18 (lote 6): `specsfy-adoption.test.ts` com os casos de T001 v
 
 ### 14. Tarefas
 
-- [x] T001 [TEST] [TDD] [US-001] Testes de adoção em shared/tests/specsfy-adoption.test.ts: marcadores do changelog, extração das notas da release e exclusão de .storybook/, mockup/ e resources/js/ do binário — Refs: US-001, FR-001, FR-006, NFR-001, AC-001, AC-006, AC-007 — Depends: none
+- [x] T001 [TEST] [TDD] [US-001] Testes de adoção em shared/tests/specsfy-adoption.test.ts — Refs: US-001, FR-001, FR-006, NFR-001, AC-001, AC-006, AC-007 — Depends: none
   - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
   - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
   - [x] **VERIFY**: Executar a verificação focal adequada.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **EVIDENCE**: Casos verdes; RED não se aplica porque T004 e T005 vieram antes (lote 6).
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
-- [x] T002 [TEST] [TDD] [US-002] Testes do Storybook em web/tests/storybook-coverage.test.ts: storybook.json, uma história por componente com os nomes mínimos e build fora de dist/ — Refs: US-002, FR-002, FR-003, FR-005, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: none
+  <!-- specsfy:evidence {"task":"T001","refs":["US-001","FR-001","FR-006","NFR-001","AC-001","AC-006","AC-007"],"files":["shared/tests/specsfy-adoption.test.ts"],"commands":[{"run":"bun test shared/tests/specsfy-adoption.test.ts","exit":0}]} -->
+
+- [x] T002 [TEST] [TDD] [US-002] Testes de cobertura do Storybook em web/tests/storybook-coverage.test.ts — Refs: US-002, FR-002, FR-003, FR-005, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: none
   - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
   - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
   - [x] **VERIFY**: Executar a verificação focal adequada.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **EVIDENCE**: RED observado no lote 6 (SPECSFY_RED=1) e GREEN no lote 7.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
-- [x] T003 [TEST] [TDD] [US-003] Testes do mockup em web/tests/mockup-coverage.test.ts: uma rota por tela, variantes default/empty/error, páginas que importam o componente real e servers.json — Refs: US-003, FR-004, FR-005, NFR-002, NFR-003, AC-004, AC-005, AC-009, AC-010 — Depends: none
+  <!-- specsfy:evidence {"task":"T002","refs":["US-002","FR-002","FR-003","FR-005","NFR-001","NFR-003","AC-002","AC-003","AC-008"],"files":["web/tests/storybook-coverage.test.ts"],"commands":[{"run":"bun test web/tests/storybook-coverage.test.ts","exit":0}]} -->
+
+- [x] T003 [TEST] [TDD] [US-003] Testes de cobertura do mockup em web/tests/mockup-coverage.test.ts — Refs: US-003, FR-004, FR-005, NFR-002, NFR-003, AC-004, AC-005, AC-009, AC-010 — Depends: none
   - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
   - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
   - [x] **VERIFY**: Executar a verificação focal adequada.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **EVIDENCE**: RED observado no lote 6 (SPECSFY_RED=1) e GREEN no lote 8.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+
+  <!-- specsfy:evidence {"task":"T003","refs":["US-003","FR-004","FR-005","NFR-002","NFR-003","AC-004","AC-005","AC-009","AC-010"],"files":["web/tests/mockup-coverage.test.ts"],"commands":[{"run":"bun test web/tests/mockup-coverage.test.ts","exit":0}]} -->
+
+- [x] T010 [TEST] [TDD] [US-002] Renderização de todas as histórias em web/tests/storybook-render.test.tsx — Refs: US-002, FR-002, FR-003, NFR-003, AC-002, AC-008 — Depends: T002
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Escrito no lote 7 antes das histórias e verde com as 45 histórias.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+
+  <!-- specsfy:evidence {"task":"T010","refs":["US-002","FR-002","FR-003","NFR-003","AC-002","AC-008"],"files":["web/tests/storybook-render.test.tsx"],"commands":[{"run":"bun test web/tests/storybook-render.test.tsx","exit":0}]} -->
+
+- [x] T011 [TEST] [TDD] [US-003] Renderização de cada rota e variante do mockup em web/tests/mockup-render.test.tsx — Refs: US-003, FR-004, NFR-002, NFR-003, AC-004, AC-005, AC-010 — Depends: T003
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Escrito no lote 8 e verde nas 15 rotas com 3 variantes.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+
+  <!-- specsfy:evidence {"task":"T011","refs":["US-003","FR-004","NFR-002","NFR-003","AC-004","AC-005","AC-010"],"files":["web/tests/mockup-render.test.tsx"],"commands":[{"run":"bun test web/tests/mockup-render.test.tsx","exit":0}]} -->
+
+- [x] T012 [TEST] [TDD] [US-002] Aprovação registrada de cada componente em web/tests/storybook-coverage.test.ts — Refs: US-002, FR-002, FR-003, AC-008 — Depends: T002
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Não aplicável: a tarefa só materializa teste.
+  - [x] **EVIDENCE**: Caso escrito depois da aprovação dos 45 componentes; verde.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+
+  <!-- specsfy:evidence {"task":"T012","refs":["US-002","FR-002","FR-003","AC-008"],"files":["web/tests/storybook-coverage.test.ts"],"commands":[{"run":"bun test web/tests/storybook-coverage.test.ts","exit":0}]} -->
+
+- [x] T013 [TEST] [TDD] [US-003] Aprovação do mockup e comandos documentados em web/tests/mockup-coverage.test.ts — Refs: US-003, FR-005, FR-006, NFR-001, AC-010 — Depends: T003
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Não aplicável: a tarefa só materializa teste.
+  - [x] **EVIDENCE**: RED observado: V2.md e CONTRIBUTING.md ainda não citam os comandos.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+
+  <!-- specsfy:evidence {"task":"T013","refs":["US-003","FR-005","FR-006","NFR-001","AC-010"],"files":["web/tests/mockup-coverage.test.ts"],"commands":[{"run":"bun test web/tests/mockup-coverage.test.ts","exit":0}]} -->
 
 - [x] T004 [OPS] [US-001] Skills do framework, links em .claude/skills/, papéis em .specsfy/agents.json e changelog importado em .specsfy/changelog.json — Refs: US-001, FR-001, AC-001, AC-007 — Depends: none
   - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
   - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
   - [x] **VERIFY**: Executar a verificação focal adequada.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **EVIDENCE**: Commit 0bb8944.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
-- [x] T005 [CODE] [US-001] Extração das notas nos dois formatos de título em .github/workflows/v2.yml — Refs: US-001, FR-001, FR-006, AC-007 — Depends: none
+  <!-- specsfy:evidence {"task":"T004","refs":["US-001","FR-001","AC-001","AC-007"],"files":[".specsfy/agents.json",".specsfy/changelog.json"],"commands":[{"run":"/home/luizeof/hub/specsfy-cli/dist/specsfy changelog check","exit":0}]} -->
+
+- [x] T005 [CODE] [US-001] Extração das notas nos dois formatos de título em .github/workflows/v2.yml — Refs: US-001, FR-001, FR-006, AC-007 — Depends: T001
   - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
   - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
   - [x] **VERIFY**: Executar a verificação focal adequada.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **EVIDENCE**: Commit 0bb8944; o awk extraiu as notas da 2.0.0-dev.95.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+
+  <!-- specsfy:evidence {"task":"T005","refs":["US-001","FR-001","FR-006","AC-007"],"files":[".github/workflows/v2.yml"],"commands":[{"run":"bun test shared/tests/specsfy-adoption.test.ts","exit":0}]} -->
 
 - [x] T006 [DOC] [US-001] Registros de evidência, research, rastreabilidade e cabeçalho das specs apontadas pelo verify em specs/completed/ — Refs: US-001, FR-001, FR-006, AC-001, AC-006 — Depends: T001
   - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
   - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
   - [x] **VERIFY**: Executar a verificação focal adequada.
   - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **EVIDENCE**: Commit d18c96a; verify PASSED nas 22 specs.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
-- [x] T007 [CODE] [US-002] Storybook em .storybook/main.ts, .storybook/preview.tsx, .specsfy/storybook.json e histórias em web/src/components/ — Refs: US-002, FR-002, FR-003, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: T002
+  <!-- specsfy:evidence {"task":"T006","refs":["US-001","FR-001","FR-006","AC-001","AC-006"],"files":["specs.md"],"commands":[{"run":"/home/luizeof/hub/specsfy-cli/dist/specsfy verify --project .","exit":0}]} -->
+
+- [x] T007 [CODE] [US-002] Storybook em .storybook/main.ts, .storybook/preview.tsx, .specsfy/storybook.json e histórias em web/src/components/ — Refs: US-002, FR-002, FR-003, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: T001, T002, T010
   - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
   - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
   - [x] **VERIFY**: Executar a verificação focal adequada.
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia das histórias e rotas nos temas night, day e terminal, em 1440 px e 390 px.
+  - [x] **EVIDENCE**: Commit 63384e7; 45 componentes aprovados e gate storybook aprovado; 32 capturas revisadas.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+
+  <!-- specsfy:evidence {"task":"T007","refs":["US-002","FR-002","FR-003","NFR-001","NFR-003","AC-002","AC-003","AC-008"],"files":[".storybook/main.ts",".storybook/preview.tsx",".specsfy/storybook.json"],"commands":[{"run":"bun run storybook:build","exit":0}]} -->
+
+- [x] T008 [CODE] [US-003] Mockup em mockup/routes.json, mockup/data/, resources/js/pages/ e .specsfy/servers.json — Refs: US-003, FR-004, FR-005, NFR-002, NFR-003, AC-004, AC-005, AC-009, AC-010 — Depends: T001, T003, T011
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia das histórias e rotas nos temas night, day e terminal, em 1440 px e 390 px.
+  - [x] **EVIDENCE**: mockup check com 15 rotas, gate mockup aprovado, serve com os três servidores, capturas conferidas e mockup aprovado.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+
+  <!-- specsfy:evidence {"task":"T008","refs":["US-003","FR-004","FR-005","NFR-002","NFR-003","AC-004","AC-005","AC-009","AC-010"],"files":["mockup/routes.json",".specsfy/servers.json","resources/js/app.tsx"],"commands":[{"run":"/home/luizeof/hub/specsfy-cli/dist/specsfy gate mockup 0082","exit":0}]} -->
+
+- [x] T009 [DOC] [US-001] Comandos do Storybook e do mockup em V2.md e CONTRIBUTING.md — Refs: US-001, FR-006, AC-010 — Depends: T007, T008, T013
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
   - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
-- [ ] T008 [CODE] [US-003] Mockup em mockup/routes.json, mockup/data/, resources/js/pages/ e .specsfy/servers.json — Refs: US-003, FR-004, FR-005, NFR-002, NFR-003, AC-004, AC-005, AC-009, AC-010 — Depends: T003
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega no caminho declarado.
-  - [ ] **VERIFY**: Executar a verificação focal adequada.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia das histórias e rotas nos temas night, day e terminal, em 1440 px e 390 px.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
-  - [ ] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
-
-- [ ] T009 [DOC] [US-001] Comandos do Storybook e do mockup em V2.md e CONTRIBUTING.md — Refs: US-001, FR-006, AC-010 — Depends: T007, T008
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega no caminho declarado.
-  - [ ] **VERIFY**: Executar a verificação focal adequada.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
-  - [ ] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+  <!-- specsfy:evidence {"task":"T009","refs":["US-001","FR-006","AC-010"],"files":["V2.md","CONTRIBUTING.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
 
 ### 15. Ordem de execução
 
-T004 e T005 (orquestrador, feitas). L2: T001 → T006. L3: T002 → T007. L4: T003 → T008. L5: T009 e aprovações. Um lote por vez.
+T004 e T005 (orquestrador). L2: T001, T002, T003 e T006. L3: T010 e T007. L4: T011 e T008. L5: T009 e aprovações. Um lote por vez.
 
 ## Ato III — Entregar e validar
 
@@ -532,3 +590,7 @@ T004 e T005 (orquestrador, feitas). L2: T001 → T006. L3: T002 → T007. L4: T0
 ### 18. Definition of Done
 
 - T001 a T008 marcadas, as validações da seção 13 verdes, aprovações do Storybook e do mockup gravadas, Delivery Gate com a evidência.
+
+### 19. Comentários e revisão
+
+- [x] R001 [sugestão f-20261218-212833-aa] Sugestao de teste automatizado do Lote 8 (mockup) — rota /inventory, notebook 1440x900 (descartado: Sugestao de teste da barra flutuante no lote 8 descartada apos validacao)

@@ -36,6 +36,26 @@
       "status": "done",
       "agent": "claude-code",
       "updatedAt": "2026-12-18T21:17:22Z"
+    },
+    "R001": {
+      "status": "done",
+      "role": "review",
+      "updatedAt": "2026-12-18T21:28:59Z"
+    },
+    "T008": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-18T21:36:56Z"
+    },
+    "T013": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-18T21:41:05Z"
+    },
+    "T009": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-18T21:41:05Z"
     }
   },
   "stages": {},

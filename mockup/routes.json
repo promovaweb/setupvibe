@@ -1,0 +1,232 @@
+{
+  "schema": "specsfy.mockup/1",
+  "seed": 20261206,
+  "routes": [
+    {
+      "path": "/",
+      "page": "dashboard",
+      "data": "dashboard.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/setup",
+      "page": "setup",
+      "data": "setup.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "post",
+          "path": "/setup",
+          "redirect": "/",
+          "flash": { "success": "Initial setup completed (simulated)." }
+        }
+      ]
+    },
+    {
+      "path": "/login",
+      "page": "login",
+      "data": "login.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "post",
+          "path": "/login",
+          "redirect": "/",
+          "flash": { "success": "Signed in (simulated)." }
+        }
+      ]
+    },
+    {
+      "path": "/settings",
+      "page": "settings",
+      "data": "settings.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "patch",
+          "path": "/settings",
+          "redirect": "/settings",
+          "flash": { "success": "Settings saved (simulated)." }
+        },
+        {
+          "method": "post",
+          "path": "/settings/pin",
+          "redirect": "/settings",
+          "flash": { "success": "PIN updated (simulated)." }
+        },
+        {
+          "method": "post",
+          "path": "/settings/api-key",
+          "redirect": "/settings",
+          "flash": { "success": "API key generated (simulated)." }
+        },
+        {
+          "method": "delete",
+          "path": "/settings/api-key",
+          "redirect": "/settings",
+          "flash": { "success": "API key revoked (simulated)." }
+        }
+      ]
+    },
+    {
+      "path": "/api-docs",
+      "page": "api",
+      "data": "api.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/about",
+      "page": "about",
+      "data": "about.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "post",
+          "path": "/about/upgrade",
+          "redirect": "/about",
+          "flash": { "success": "Upgrade plan generated (simulated)." }
+        }
+      ]
+    },
+    {
+      "path": "/docker",
+      "page": "docker",
+      "data": "docker.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/doctor",
+      "page": "doctor",
+      "data": "doctor.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "post",
+          "path": "/doctor/fix",
+          "redirect": "/doctor",
+          "flash": { "success": "Safe fixes applied (simulated)." }
+        }
+      ]
+    },
+    {
+      "path": "/inventory",
+      "page": "inventory",
+      "data": "inventory.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "post",
+          "path": "/inventory/install",
+          "redirect": "/inventory",
+          "flash": { "success": "Install plan generated (simulated)." }
+        },
+        {
+          "method": "delete",
+          "path": "/inventory/remove",
+          "redirect": "/inventory",
+          "flash": { "success": "Removal plan generated (simulated)." }
+        }
+      ]
+    },
+    {
+      "path": "/logs",
+      "page": "logs",
+      "data": "logs.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/machine",
+      "page": "machine",
+      "data": "machine.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
+      "path": "/migrate",
+      "page": "migrate",
+      "data": "migrate.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "post",
+          "path": "/migrate",
+          "redirect": "/migrate",
+          "flash": { "success": "Migration plan generated (simulated)." }
+        }
+      ]
+    },
+    {
+      "path": "/qemu",
+      "page": "qemu",
+      "data": "qemu.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "post",
+          "path": "/qemu/vms",
+          "redirect": "/qemu",
+          "flash": { "success": "VM creation plan generated (simulated)." }
+        },
+        {
+          "method": "delete",
+          "path": "/qemu/vms/:name",
+          "redirect": "/qemu",
+          "flash": { "success": "VM removal plan generated (simulated)." }
+        }
+      ]
+    },
+    {
+      "path": "/tailscale",
+      "page": "tailscale",
+      "data": "tailscale.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "patch",
+          "path": "/tailscale/settings",
+          "redirect": "/tailscale",
+          "flash": { "success": "Tailscale settings saved (simulated)." }
+        }
+      ]
+    },
+    {
+      "path": "/users",
+      "page": "users",
+      "data": "users.index",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": [
+        {
+          "method": "post",
+          "path": "/users",
+          "redirect": "/users",
+          "flash": { "success": "User creation plan generated (simulated)." }
+        },
+        {
+          "method": "delete",
+          "path": "/users/:login",
+          "redirect": "/users",
+          "flash": { "success": "User removal plan generated (simulated)." }
+        }
+      ]
+    }
+  ]
+}
