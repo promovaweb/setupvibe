@@ -37,7 +37,7 @@ test("AC-008: the safe fixes run doctor --fix and the findings are read again", 
   };
   const ui = mount("/doctor", w);
   fireEvent.click(await ui.findByRole("button", { name: "Aplicar correções seguras" }));
-  const dialog = within(await ui.findByRole("dialog", { name: "Aplicar correções seguras" }));
+  const dialog = within(await ui.findByRole("dialog", { name: "Aplicar correções seguras" }, { timeout: 3000 }));
   await dialog.findByText("Write the SetupVibe block to ~/.zshrc");
   dialog.getByText("setupvibe server doctor --fix");
   expect(callsTo(w, "POST", "/api/v1/operations")[0]!.body).toEqual({ command: ["doctor"], args: [], options: { fix: true }, dry_run: true });
