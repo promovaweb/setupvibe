@@ -197,10 +197,13 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
     if (refresh) steps.push({ id: "package-index", description: nativeRefreshDescription(ctx.system), commands: [refresh] });
   }
 
+  const composeItems: Item[] = [];
   for (const item of ctx.selection.items) {
     if (item.securityModule) continue;
     const entry = resolveInstall(item, ctx.system);
-    if (entry?.method === "config" || entry?.method === "compose") steps.push(...configSteps(item, ctx));
+    // Compose items (e.g. Portainer) need the Docker daemon enabled and configured first.
+    if (entry?.method === "compose") composeItems.push(item);
+    else if (entry?.method === "config") steps.push(...configSteps(item, ctx));
     else steps.push(...itemSteps(item, ctx.system, { arch: ctx.arch, inventory: ctx.inventory, distro: ctx.distro, home }));
   }
 
@@ -226,6 +229,8 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
 
   const dockerItem = ctx.selection.items.find((i) => i.id === "docker");
   if (dockerItem && resolveInstall(dockerItem, ctx.system)?.method === "native") steps.push(dockerDaemonStep(ctx.edition, ctx.variant));
+
+  for (const item of composeItems) steps.push(...configSteps(item, ctx));
 
   const pm2Item = ctx.selection.items.find((i) => i.id === "pm2");
   if (pm2Item && ctx.answers.pm2Autostart && !["windows", "macos"].includes(ctx.system)) {

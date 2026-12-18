@@ -7,11 +7,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import developmentJson from "../../linux/inventory.json";
 import serverJson from "../../server/inventory.json";
-import type { Inventory } from "../inventory";
-import { describeCmd } from "../exec/runner";
+import type { Inventory, Item } from "../inventory";
+import { describeCmd, type Cmd, type Runner } from "../exec/runner";
 import { readAnswersFile, resolveAnswers } from "../auto/answers";
+import { checkItems, isComposeItem } from "../auto/check";
 import { orderByRequirements, selectItems } from "../auto/selection";
-import { autoPlan, PORTAINER_TAKEOVER, securityApplies, swapSizeGb, swarmSteps, type AutoContext } from "../auto/plan";
+import { autoPlan, daemonSettings, PORTAINER_TAKEOVER, securityApplies, swapSizeGb, swarmSteps, type AutoContext } from "../auto/plan";
 import { childArgs, selfArgv } from "../commands/auto";
 import { acquireLock, processAlive } from "../state/lock";
 import { HOME_VARIABLE } from "../core/config/paths";
@@ -433,4 +434,135 @@ test("auto excludes Promovaweb tools unless explicitly requested", () => {
   expect(selectItems(input)).toEqual(selectItems({ ...input, inventory: development }));
   expect(ids(selectItems({ ...input, only: ["catalog-test"] }).items)).toContain("catalog-test");
   expect(ids(selectItems({ ...input, ids: ["catalog-test"] }).items)).toEqual(["catalog-test"]);
+});
+
+describe("compose items: plan order and same-session check", () => {
+  test("compose items run after docker-group and docker-daemon so the daemon is active and configured", () => {
+    const linuxSelection = selectItems({ inventory: development, system: "debian", headless: true, profile: "none", only: ["portainer"] });
+    const linuxIds = autoPlan(ctx({ selection: linuxSelection })).steps.map((s) => s.id);
+    expect(linuxIds.indexOf("docker")).toBeLessThan(linuxIds.indexOf("docker-group"));
+    expect(linuxIds.indexOf("docker-group")).toBeLessThan(linuxIds.indexOf("docker-daemon"));
+    expect(linuxIds.indexOf("docker-daemon")).toBeLessThan(linuxIds.indexOf("portainer"));
+
+    const serverSelection = selectItems({ inventory: server, system: "debian", headless: true, profile: "none", only: ["portainer"] });
+    const serverIds = autoPlan(ctx({ inventory: server, edition: "server", system: "debian", selection: serverSelection })).steps.map((s) => s.id);
+    expect(serverIds.indexOf("docker-group")).toBeLessThan(serverIds.indexOf("docker-daemon"));
+    expect(serverIds.indexOf("docker-daemon")).toBeLessThan(serverIds.indexOf("portainer"));
+  });
+
+  test("daemonSettings preserves nested-container vfs and containerd-snapshotter keys when merging", () => {
+    const preseeded = { features: { "containerd-snapshotter": false }, "storage-driver": "vfs" };
+    const linux = daemonSettings("linux", preseeded, "local");
+    expect(linux["storage-driver"]).toBe("vfs");
+    expect(linux.features).toEqual({ "containerd-snapshotter": false });
+    expect(linux["log-driver"]).toBe("json-file");
+    expect(linux["live-restore"]).toBe(true);
+
+    const srv = daemonSettings("server", preseeded, "remote-exposed");
+    expect(srv["storage-driver"]).toBe("vfs");
+    expect(srv.features).toEqual({ "containerd-snapshotter": false });
+    expect(srv["live-restore"]).toBeUndefined();
+  });
+
+  test("checkItems retries any compose item with sudo when the session lacks the docker group yet", async () => {
+    const portainer = development.items.find((i) => i.id === "portainer")!;
+    const customCompose: Item = {
+      ...portainer,
+      id: "custom-compose",
+      name: "Custom Compose",
+      verify: { command: "docker inspect custom-compose", expect: "running" },
+    };
+    expect(isComposeItem(portainer)).toBe(true);
+    expect(isComposeItem(customCompose)).toBe(true);
+
+    const calls: Cmd[] = [];
+    const runner: Runner = {
+      dryRun: false,
+      async exec(cmd) {
+        calls.push(cmd);
+        if (!cmd.sudo) {
+          return { code: 1, stdout: "", stderr: "permission denied while trying to connect to the docker API at unix:///var/run/docker.sock\n" };
+        }
+        const script = cmd.argv[cmd.argv.length - 1] ?? "";
+        if (script.includes("custom-compose")) return { code: 0, stdout: "running\n", stderr: "" };
+        return { code: 0, stdout: `portainer/portainer-ce:${portainer.version}|portainer\n`, stderr: "" };
+      },
+    };
+
+    const results = await checkItems([portainer, customCompose], runner, "/home/tester");
+    expect(results.map((r) => ({ id: r.id, status: r.status }))).toEqual([
+      { id: "portainer", status: "ok" },
+      { id: "custom-compose", status: "ok" },
+    ]);
+    expect(calls.map((c) => Boolean(c.sudo))).toEqual([false, true, false, true]);
+  });
+
+  test("checkItems skips sudo when compose verify already succeeds or fails for a non-permission error", async () => {
+    const portainer = server.items.find((i) => i.id === "portainer")!;
+    const calls: Cmd[] = [];
+    const okRunner: Runner = {
+      dryRun: false,
+      async exec(cmd) {
+        calls.push(cmd);
+        return { code: 0, stdout: "[{}]\n", stderr: "" };
+      },
+    };
+    expect((await checkItems([portainer], okRunner, "/home/tester"))[0]!.status).toBe("ok");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.sudo).toBeUndefined();
+
+    calls.length = 0;
+    const missingRunner: Runner = {
+      dryRun: false,
+      async exec(cmd) {
+        calls.push(cmd);
+        return { code: 1, stdout: "", stderr: "Error: No such object: portainer\n" };
+      },
+    };
+    const missing = await checkItems([portainer], missingRunner, "/home/tester");
+    expect(missing[0]!.status).toBe("fail");
+    expect(missing[0]!.output).toContain("No such object: portainer");
+    expect(calls).toHaveLength(1);
+  });
+
+  test("checkItems keeps docker error from sudo fallback, or original permission error when sudo needs a password", async () => {
+    const portainer = development.items.find((i) => i.id === "portainer")!;
+    const missingAfterSudo: Runner = {
+      dryRun: false,
+      async exec(cmd) {
+        if (!cmd.sudo) return { code: 1, stdout: "", stderr: "permission denied while trying to connect to the docker API at unix:///var/run/docker.sock\n" };
+        return { code: 1, stdout: "", stderr: "Error: No such object: portainer\n" };
+      },
+    };
+    const r1 = await checkItems([portainer], missingAfterSudo, "/home/tester");
+    expect(r1[0]!.status).toBe("fail");
+    expect(r1[0]!.output).toContain("No such object: portainer");
+
+    const passwordNeeded: Runner = {
+      dryRun: false,
+      async exec(cmd) {
+        if (!cmd.sudo) return { code: 1, stdout: "", stderr: "permission denied while trying to connect to the docker API at unix:///var/run/docker.sock\n" };
+        return { code: 1, stdout: "", stderr: "sudo: a password is required\n" };
+      },
+    };
+    const r2 = await checkItems([portainer], passwordNeeded, "/home/tester");
+    expect(r2[0]!.status).toBe("fail");
+    expect(r2[0]!.output).toContain("permission denied");
+  });
+
+  test("checkItems never retries non-compose items with sudo on permission denied", async () => {
+    const docker = development.items.find((i) => i.id === "docker")!;
+    expect(isComposeItem(docker)).toBe(false);
+    const calls: Cmd[] = [];
+    const runner: Runner = {
+      dryRun: false,
+      async exec(cmd) {
+        calls.push(cmd);
+        return { code: 1, stdout: "", stderr: "permission denied\n" };
+      },
+    };
+    const res = await checkItems([docker], runner, "/home/tester");
+    expect(res[0]!.status).toBe("fail");
+    expect(calls).toHaveLength(1);
+  });
 });

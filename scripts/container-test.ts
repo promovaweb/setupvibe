@@ -92,6 +92,15 @@ try {
   await sh(["docker", "exec", name, "sh", "-c", "for i in $(seq 1 30); do systemctl is-system-running 2>/dev/null | grep -qE 'running|degraded' && exit 0; sleep 1; done; exit 0"], { quiet: true });
   await sh(["docker", "cp", binary, `${name}:/usr/local/bin/${bin}`], { quiet: true });
 
+  // Nested Docker in a systemd container cannot use overlay2 or containerd's
+  // overlayfs snapshotter on top of the outer overlay filesystem (DEBIAN.md).
+  // Pre-seeding daemon.json here keeps this test-only: SetupVibe's docker-daemon
+  // step merges its own log-rotation and live-restore keys without dropping these.
+  await sh(["docker", "exec", name, "sh", "-c", [
+    "install -d -m 0755 /etc/docker",
+    'printf \'%s\\n\' \'{"features":{"containerd-snapshotter":false},"storage-driver":"vfs"}\' > /etc/docker/daemon.json',
+  ].join(" && ")], { quiet: true });
+
   if (edition === "server") {
     phase("legacy Server link and root guard");
     await sh(["docker", "exec", name, "ln", "-s", bin, "/usr/local/bin/setupvibe-server"]);
