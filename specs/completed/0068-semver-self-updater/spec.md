@@ -705,6 +705,7 @@ web/tests/semver-updater.test.tsx
   - [x] **VISUAL**: Não aplicável porque a tarefa altera apenas arquivo de versão e lógica de verificação.
   - [x] **EVIDENCE**: Registrar GREEN e arquivos alterados.
   - [x] **IMPROVE**: Revisar cobertura e compatibilidade com testes existentes.
+  <!-- specsfy:evidence {"task":"T013","refs":["US-001","FR-001","FR-002","NFR-001","NFR-002","NFR-003","AC-001","AC-002","AC-003","AC-004"],"files":["SEMVER","shared/repo.ts","shared/state/update.ts"],"commands":[{"run":"bun test shared/tests/semver-updater.test.ts","exit":0}]} -->
 
 #### Fase 3 — US-002 Comando upgrade com --dry-run e validação
 
@@ -718,6 +719,7 @@ web/tests/semver-updater.test.tsx
   - [x] **VISUAL**: Não aplicável porque a tarefa altera apenas o comando CLI.
   - [x] **EVIDENCE**: Registrar GREEN e arquivos alterados.
   - [x] **IMPROVE**: Revisar clareza das mensagens e códigos de saída.
+  <!-- specsfy:evidence {"task":"T014","refs":["US-002","FR-003","NFR-001","AC-005","AC-006","AC-007"],"files":["shared/commands/maintenance.ts"],"commands":[{"run":"bun test shared/tests/semver-updater.test.ts","exit":0}]} -->
 
 #### Fase 4 — US-003 Paridade serviço, web, TUI e MCP
 
@@ -731,6 +733,7 @@ web/tests/semver-updater.test.tsx
   - [x] **VISUAL**: Não aplicável porque a tarefa altera API, paridade e MCP.
   - [x] **EVIDENCE**: Registrar GREEN e arquivos alterados.
   - [x] **IMPROVE**: Conferir ausência de regressões em `parity.test.ts` e `mcp-tools.test.ts`.
+  <!-- specsfy:evidence {"task":"T015","refs":["US-003","FR-004","FR-005","NFR-002","NFR-003","AC-008","AC-009","AC-012"],"files":["shared/service/api/routes/system.ts","shared/service/api/routes.ts","shared/parity.ts","shared/service/api/operations/catalog.ts","shared/service/api/operations/index.ts","shared/mcp/tools.ts"],"commands":[{"run":"bun test shared/tests/semver-updater.test.ts","exit":0}]} -->
 
 - [x] T016 [CODE] [US-003] Implementar botão e ação para consultar detalhe da atualização e atualizar na web e na TUI em web/src/lib/update.ts, web/src/components/update/UpdateBanner.tsx, web/src/modules/about/AboutPage.tsx, shared/tui/home.ts, shared/core/tui/screens/about.ts e shared/tui/i18n.ts — Refs: US-003, FR-004, FR-005, NFR-003, AC-010, AC-011 — Depends: T010, T011, T015
   - [x] **PREP**: Confirmar RED de T010 e T011.
@@ -739,6 +742,7 @@ web/tests/semver-updater.test.tsx
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em `UpdateBanner`, `AboutPage` e tela Sobre da TUI.
   - [x] **EVIDENCE**: Registrar GREEN, revisão visual e arquivos alterados.
   - [x] **IMPROVE**: Conferir paridade visual e de atalhos entre TUI e web.
+  <!-- specsfy:evidence {"task":"T016","refs":["US-003","FR-004","FR-005","NFR-003","AC-010","AC-011"],"files":["web/src/lib/update.ts","web/src/components/update/UpdateBanner.tsx","web/src/modules/about/AboutPage.tsx","shared/tui/home.ts","shared/core/tui/screens/about.ts","shared/tui/i18n.ts"],"commands":[{"run":"bun test web/tests/semver-updater.test.tsx shared/tests/semver-updater.test.ts","exit":0}]} -->
 
 #### Fase final — Documentação e qualidade
 

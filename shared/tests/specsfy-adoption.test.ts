@@ -171,3 +171,80 @@ describe("TUI and web parity rule", () => {
     );
   });
 });
+
+/** Recursively collects regular files under a directory, returning paths relative to the repository root. */
+function walkFiles(dir: string, acc: string[] = []): string[] {
+  if (!existsSync(dir)) return acc;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, acc);
+    else if (entry.isFile()) acc.push(full.slice(root.length + 1));
+  }
+  return acc;
+}
+
+describe("Specsfy v2 full adoption (SPEC-0082)", () => {
+  // SPECSFY: SPEC-0082 AC-007 US-001 FR-001 FR-006
+  test("CHANGELOG.md has Specsfy markers, no separator bullet items and standard release headings", () => {
+    const changelog = read("CHANGELOG.md");
+    const startIdx = changelog.indexOf("<!-- specsfy:changelog:start -->");
+    const endIdx = changelog.indexOf("<!-- specsfy:changelog:end -->");
+    expect(startIdx).toBeGreaterThanOrEqual(0);
+    expect(endIdx).toBeGreaterThan(startIdx);
+    expect(changelog).not.toMatch(/^\s*-\s+---\s*$/m);
+    const devHeadings = changelog.match(/^## \[2\.0\.0-dev\.\d+\] - \d{4}-\d{2}-\d{2}$/gm) ?? [];
+    expect(devHeadings.length).toBeGreaterThan(0);
+    expect(changelog).toMatch(/^## \[2\.0\.0-dev\.95\] - \d{4}-\d{2}-\d{2}$/m);
+  });
+
+  // SPECSFY: SPEC-0082 AC-007 US-001 FR-001 FR-006
+  test("v2.yml release awk extracts 2.0.0-dev.95 notes and stops before 2.0.0-dev.94", () => {
+    const workflow = read(".github/workflows/v2.yml");
+    const awkLine = workflow
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line.startsWith("awk ") && line.includes("CHANGELOG.md"));
+    expect(awkLine).toBeDefined();
+
+    // Extract the awk command before redirection (`> notes.md`) and run it with GITHUB_REF_NAME=v2.0.0-dev.95.
+    const cmd = awkLine!.replace(/\s*>\s*\S+\s*$/, "");
+    const proc = Bun.spawnSync(["bash", "-c", cmd], {
+      cwd: root,
+      env: { ...process.env, GITHUB_REF_NAME: "v2.0.0-dev.95" },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(proc.exitCode).toBe(0);
+    const notes = new TextDecoder().decode(proc.stdout);
+    expect(notes).toContain("Laravel CLI 0.5.5");
+    expect(notes).toContain("Omarchy (spec 0080");
+    expect(notes).not.toContain("2.0.0-dev.94");
+    expect(notes).not.toContain("Bluefin, Aurora e Bazzite");
+  });
+
+  // SPECSFY: SPEC-0082 AC-006 US-001 FR-001 NFR-001
+  test("web/src keeps Storybook and mockup out of the bundle and build-web starts from web/src/main.tsx", () => {
+    const forbidden = /(?:from\s+["'][^"']*(?:\.stories|mockup\/|resources\/js\/|\.storybook\/)|import\s*\(\s*["'][^"']*(?:\.stories|mockup\/|resources\/js\/|\.storybook\/))/;
+    const offenders = walkFiles(join(root, "web/src"))
+      .filter((path) => /\.(tsx?|jsx?|mjs|cjs)$/.test(path) && !path.endsWith(".stories.tsx"))
+      .filter((path) => forbidden.test(read(path)));
+    expect(offenders).toEqual([]);
+
+    const buildWeb = read("scripts/build-web.ts");
+    expect(buildWeb).toContain('join(WEB, "index.html")');
+    expect(read("web/index.html")).toContain('src="./src/main.tsx"');
+    expect(buildWeb).not.toContain(".storybook");
+    expect(buildWeb).not.toContain("mockup/");
+    expect(buildWeb).not.toContain("resources/js/");
+  });
+
+  // SPECSFY: SPEC-0082 AC-001 US-001 FR-001 FR-006 NFR-001
+  test(".specsfy/agents.json assigns code, interface, documentation and tests to antigravity-cli", () => {
+    const agents = JSON.parse(read(".specsfy/agents.json")) as {
+      roles: Record<string, { agent: string; model?: string; effort?: string }>;
+    };
+    for (const role of ["code", "interface", "documentation", "tests"]) {
+      expect(agents.roles[role]?.agent, `roles.${role}.agent`).toBe("antigravity-cli");
+    }
+  });
+});

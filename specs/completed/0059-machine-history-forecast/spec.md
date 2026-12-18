@@ -627,16 +627,16 @@ Nenhuma nova; Docker Engine API local via socket Unix já usada pelo coletor.
 
 #### Fase 2 — US-001 e US-002 Banco, projeção, API e MCP (P1)
 
-- [x] T009 [CODE] [MIGRATION] [US-001] Criar `migrations/service/0005_history_indexes.ts`, registrar em `migrations/service/index.ts`, aplicar em banco de teste e atualizar `.specsfy/DATABASE.md` — Refs: AC-001, AC-002, US-001, FR-001, NFR-001, NFR-002 — Depends: T001, T002
+- [x] T009 [CODE] [MIGRATION] [US-001] Criar `migrations/service/0005_history_indexes.ts`, registrar em `migrations/service/index.ts`, aplicar em banco de teste e atualizar `.specsfy/DATABASE.md` — Refs: AC-001, AC-002, US-001, FR-001, NFR-001, NFR-002 — Depends: T001, T002, T005
   - [x] **PREP**: Ler `migrations/service/index.ts` e `.specsfy/DATABASE.md`.
   - [x] **EXECUTE**: Implementar `0005_history_indexes.ts` com os 3 índices compostos, aplicar em banco de teste e atualizar `.specsfy/DATABASE.md`.
   - [x] **VERIFY**: Rodar `bun test shared/tests/service-db.test.ts shared/tests/machine-history-forecast.test.ts`.
   - [x] **VISUAL**: Não aplicável: tarefa de esquema SQLite.
   - [x] **EVIDENCE**: Registrar consulta `sqlite_master` dos índices no banco de teste.
   - [x] **IMPROVE**: Confirmar zero toque no `service.db` real.
-  <!-- specsfy:evidence {"task":"T009","refs":["AC-001","AC-002","US-001","FR-001","NFR-001","NFR-002"],"files":["migrations/service/0005_history_indexes.ts","migrations/service/index.ts",".specsfy/DATABASE.md"],"commands":[{"run":"bun test shared/tests/service-db.test.ts shared/tests/machine-history-forecast.test.ts","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T009","refs":["AC-001","AC-002","US-001","FR-001","NFR-001","NFR-002"],"files":["migrations/service/0005_history_indexes.ts","migrations/service/index.ts",".specsfy/DATABASE.md"],"commands":[{"run":"bun test shared/tests/service-db.test.ts shared/tests/machine-history-forecast.test.ts","exit":0},{"run":"SETUPVIBE_HOME=node_modules/.tmp-m0059 bun main.ts server service status --json","exit":0}]} -->
 
-- [x] T010 [CODE] [US-002] Implementar motor de projeção de 48 h em `shared/service/forecast.ts` — Refs: AC-003, AC-004, US-002, FR-003, NFR-003 — Depends: T003, T004
+- [x] T010 [CODE] [US-002] Implementar motor de projeção de 48 h em `shared/service/forecast.ts` — Refs: AC-003, AC-004, US-002, FR-003, NFR-003 — Depends: T003, T004, T005
   - [x] **PREP**: Ler DEC-001 e DEC-002.
   - [x] **EXECUTE**: Implementar `computeForecast` com Theil-Sen, sazonalidade diária 24 h, banda MAD e estimativa `full_at`.
   - [x] **VERIFY**: Rodar testes de projeção em GREEN.
@@ -665,7 +665,7 @@ Nenhuma nova; Docker Engine API local via socket Unix já usada pelo coletor.
   - [x] **IMPROVE**: Garantir zero cor literal e zero overflow horizontal.
   <!-- specsfy:evidence {"task":"T012","refs":["AC-007","AC-008","AC-011","US-003","FR-006","FR-007","FR-008","NFR-004"],"files":["web/src/modules/machine/ForecastChart.tsx","web/src/modules/machine/MachinePage.tsx","web/src/app/modules.ts","web/src/lib/api.ts","web/src/lib/types.ts","web/src/i18n/web-messages.ts","web/src/styles/app.css","web/dev/preview.ts"],"commands":[{"run":"bun test web/tests/modules/machine.test.tsx web/tests/modules/machine-history.test.tsx","exit":0}]} -->
 
-- [x] T013 [CODE] [US-004] Implementar paridade na TUI em `shared/tui/machine.ts`, `shared/tui/i18n.ts` e `shared/parity.ts` e atualizar quadros de referência — Refs: AC-009, AC-012, US-004, FR-009, NFR-005 — Depends: T008, T011
+- [x] T013 [CODE] [US-004] Implementar paridade na TUI em `shared/tui/machine.ts`, `shared/tui/i18n.ts` e `shared/parity.ts` e atualizar quadros de referência — Refs: AC-009, AC-012, US-004, FR-009, NFR-005 — Depends: T008, T011, T018, T019, T024
   - [x] **PREP**: Ler `/home/luizeof/hub/TUI.md` e `shared/tui/machine.ts`.
   - [x] **EXECUTE**: Adicionar seções, seletor de período, gráfico textual com projeção 48 h e atualizar `shared/parity.ts`.
   - [x] **VERIFY**: Rodar `bun test shared/tests/tailscale-machine.test.ts shared/tests/parity.test.ts shared/tests/tui-matrix.test.ts` e `bun run screenshots`.
@@ -735,6 +735,15 @@ Nenhuma nova; Docker Engine API local via socket Unix já usada pelo coletor.
   - [x] **EVIDENCE**: RED observado e GREEN após T023.
   - [x] **IMPROVE**: Conferir pt-BR e en.
 
+- [x] T024 [P] [TEST] [TDD] [US-004] Escrever caso TDD de quadros de referência da TUI e paridade sem regressão em `shared/tests/machine-history-forecast.test.ts` — Refs: AC-012, US-004, FR-009, FR-010, NFR-005 — Depends: none
+  - [x] **PREP**: Ler AC-012 e os quadros de referência da TUI em `shared/tests/machine-history-forecast.test.ts`.
+  - [x] **EXECUTE**: Garantir marcador `SPECSFY: SPEC-0059 AC-012` no caso de paridade e quadros da TUI em `shared/tests/machine-history-forecast.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/machine-history-forecast.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: Registrado GREEN após T013.
+  - [x] **IMPROVE**: Manter paridade entre TUI e web coberta por teste.
+  <!-- specsfy:evidence {"task":"T024","refs":["AC-012","US-004","FR-009","FR-010","NFR-005"],"files":["shared/tests/machine-history-forecast.test.ts"],"commands":[{"run":"bun test shared/tests/machine-history-forecast.test.ts","exit":0}]} -->
+
 - [x] T021 [CODE] [US-003] Implementar `SeriesPoints` e atualizar `ForecastChart.tsx`, `HistoryChart.tsx`, `Sparkline.tsx`, `MachinePage.tsx`, `web-messages.ts` e `app.css` com pontos de dados, controle de densidade, linha guia e tooltip acessível — Refs: AC-013, AC-014, AC-016, US-003, FR-007, FR-011, FR-012, NFR-004 — Depends: T015, T016, T017
   - [x] **PREP**: Ler `hallmark/references/data-viz.md`, `DESIGNSYSTEM.MD`, `ForecastChart.tsx` e `HistoryChart.tsx`.
   - [x] **EXECUTE**: Criar `web/src/components/viz/SeriesPoints.tsx` e integrar em `ForecastChart`, `HistoryChart`, `Sparkline` e `MachinePage` com tokens e `prefers-reduced-motion`.
@@ -742,7 +751,7 @@ Nenhuma nova; Docker Engine API local via socket Unix já usada pelo coletor.
   - [x] **VISUAL**: Conferidas bordas, espaçamentos, margens, padding e tipografia nas 9 capturas Playwright em 390, 1366 e 1920 px (24 h e Semana, CPU, Disco e Histórico da Home), 0 overflow, 0 erros, ajuste fino no limite estático da projeção (24 pontos) aplicado e recapturado.
   - [x] **EVIDENCE**: 15 pass / 0 fail em `machine-history.test.tsx`, `machine.test.tsx` e `dashboard.test.tsx`; capturas em `/tmp/claude-1001/s/553913721093/scratchpad/pontos/`.
   - [x] **IMPROVE**: Confirmado zero cor literal, círculos perfeitos sem distorção elíptica e zero overflow horizontal.
-  <!-- specsfy:evidence {"task":"T021","refs":["AC-013","AC-014","AC-016","US-003","FR-007","FR-011","FR-012","NFR-004"],"files":["web/src/components/viz/SeriesPoints.tsx","web/src/modules/machine/ForecastChart.tsx","web/src/modules/machine/MachinePage.tsx","web/src/features/dashboard/HistoryChart.tsx","web/src/components/viz/Sparkline.tsx","web/src/i18n/web-messages.ts","web/src/styles/app.css"],"commands":[{"run":"bun test web/tests/modules/machine-history.test.tsx web/tests/dashboard.test.tsx","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T021","refs":["AC-013","AC-014","AC-016","US-003","FR-007","FR-011","FR-012","NFR-004"],"files":["web/src/components/viz/SeriesPoints.tsx","web/src/modules/machine/ForecastChart.tsx","web/src/modules/machine/MachinePage.tsx","web/src/components/viz/Sparkline.tsx","web/src/i18n/web-messages.ts","web/src/styles/app.css"],"commands":[{"run":"bun test web/tests/modules/machine-history.test.tsx web/tests/dashboard.test.tsx","exit":0}]} -->
 
 - [x] T022 [CODE] [US-004] Implementar resumo último/mín/máx e marcadores de ponto (`•`/`◦`) por item em `shared/tui/machine.ts` e `shared/tui/i18n.ts` — Refs: AC-015, AC-017, US-004, FR-009, FR-013, NFR-005 — Depends: T018, T019, T020
   - [x] **PREP**: Ler `shared/tui/machine.ts` e `shared/tui/i18n.ts`.

@@ -1262,7 +1262,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa não muda superfície visual (núcleo, contrato, documentos ou regressão).
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13. Registrado nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; revisar `PROJECT.md` (o módulo Tailscale passa a gerir Serve, Funnel, configurações e sessão).
-  <!-- specsfy:evidence {"task":"T036","refs":["AC-001","AC-016","AC-020","AC-023","AC-028","NFR-001","NFR-002","NFR-003","NFR-004"],"files":["specs/in-progress/0049-tailscale-manager/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T036","refs":["AC-001","AC-016","AC-020","AC-023","AC-028","NFR-001","NFR-002","NFR-003","NFR-004"],"files":["specs/completed/0049-tailscale-manager/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
 
 ### 15. Ordem de execução
 

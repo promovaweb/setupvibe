@@ -47,6 +47,7 @@ test("AC-001: /users shows the Users Dashboard strip and uniform card grid with 
 });
 
 // SPECSFY: SPEC-0060 AC-002 US-001 FR-001 FR-002 NFR-001
+// SPECSFY: SPEC-0034 AC-004 US-002 FR-003 FR-004 NFR-003 NFR-004
 test("AC-002: /users filters cards by ?q= and switches to the working user checklist tab", async () => {
   const w = world({ users: users(), accountDetails: accountDetails() });
   const ui = mount("/users?q=ana", w);
@@ -74,6 +75,7 @@ test("AC-003: empty filter result shows EmptyState with Clear filter recovery", 
 });
 
 // SPECSFY: SPEC-0060 AC-004 US-002 FR-003 FR-004 NFR-002
+// SPECSFY: SPEC-0034 AC-006 US-002 FR-003 FR-004 NFR-001
 test("AC-004: /users/:login shows all account details and runs user sudo through OperationDialog", async () => {
   const w = world({ users: users(), accountDetails: accountDetails() });
   w.ops.steps = [{ id: "sudo-nopasswd", description: "Allow ana to use sudo without a password" }];
@@ -142,6 +144,7 @@ test("AC-006: unknown login shows 404 empty state with back link and root blocks
 });
 
 // SPECSFY: SPEC-0060 AC-007 US-003 FR-005 FR-006 NFR-001 NFR-002
+// SPECSFY: SPEC-0034 AC-005 US-002 FR-003 FR-004 FR-017 NFR-001
 test("AC-007: /users/new renders full-page 2 columns (form + FAQ), sends stdin_secret and navigates to /users/<login>", async () => {
   const w = world({ users: users(), accountDetails: accountDetails() });
   w.ops.steps = [{ id: "user", description: "Create the account deploy" }, { id: "ssh-key", description: "Install the SSH key" }];

@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0082 |
 | Slug | 0082-specsfy-v2-full-adoption |
-| Status | Defined |
+| Status | Planned |
 | Effort | 7 |
 | Effort updated at | 2026-12-18 |
 | Effort rationale | Toca 22 specs antigas, a configuração do Storybook com histórias para os componentes da web e um mockup Inertia que embrulha uma SPA que não é Inertia. |
@@ -13,7 +13,7 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending |
+| Plan Gate | Passed |
 | Delivery Gate | Pending |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim: ferramentas de desenvolvimento (Storybook e mockup das telas da web), sem tela nova no produto |
@@ -430,35 +430,39 @@ Os gates do Specsfy são os testes desta spec: `verify`, `storybook scan`, `mock
 
 Passed em 2026-12-18: pedido do Luiz registrado na seção 1, estado conferido pelos comandos da seção 2, AC-001 a AC-010 cobrindo cada US, FR e NFR.
 
+#### Gate do Ato II — Plano
+
+Passed em 2026-12-18 (lote 6): `specsfy-adoption.test.ts` com os casos de T001 verdes (T004 e T005 vieram antes do teste, então o RED não se aplica); `storybook-coverage.test.ts` e `mockup-coverage.test.ts` com 10 casos em RED válido (`SPECSFY_RED=1 bun test ...`: 0 pass, 10 fail, por falta de `.storybook/`, `storybook.json`, `mockup/` e `servers.json`); `gate trace 0082` aprovado; `specsfy verify` PASSED depois da correção dos registros das 22 specs (T006); `bun run validate` com 1838 testes passando e nenhuma falha.
+
 #### Comandos
 
 `bun run validate`, `bun run docs:coverage`, `specsfy verify`, `specsfy storybook scan`, `specsfy mockup check`, `specsfy gate mockup 0082`, `specsfy changelog check`.
 
 ### 14. Tarefas
 
-- [ ] T001 [TEST] [TDD] [US-001] Testes de adoção em shared/tests/specsfy-adoption.test.ts: marcadores do changelog, extração das notas da release e exclusão de .storybook/, mockup/ e resources/js/ do binário — Refs: US-001, FR-001, FR-006, NFR-001, AC-001, AC-006, AC-007 — Depends: none
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega no caminho declarado.
-  - [ ] **VERIFY**: Executar a verificação focal adequada.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
-  - [ ] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+- [x] T001 [TEST] [TDD] [US-001] Testes de adoção em shared/tests/specsfy-adoption.test.ts: marcadores do changelog, extração das notas da release e exclusão de .storybook/, mockup/ e resources/js/ do binário — Refs: US-001, FR-001, FR-006, NFR-001, AC-001, AC-006, AC-007 — Depends: none
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
-- [ ] T002 [TEST] [TDD] [US-002] Testes do Storybook em web/tests/storybook-coverage.test.ts: storybook.json, uma história por componente com os nomes mínimos e build fora de dist/ — Refs: US-002, FR-002, FR-003, FR-005, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: none
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega no caminho declarado.
-  - [ ] **VERIFY**: Executar a verificação focal adequada.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
-  - [ ] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+- [x] T002 [TEST] [TDD] [US-002] Testes do Storybook em web/tests/storybook-coverage.test.ts: storybook.json, uma história por componente com os nomes mínimos e build fora de dist/ — Refs: US-002, FR-002, FR-003, FR-005, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: none
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
-- [ ] T003 [TEST] [TDD] [US-003] Testes do mockup em web/tests/mockup-coverage.test.ts: uma rota por tela, variantes default/empty/error, páginas que importam o componente real e servers.json — Refs: US-003, FR-004, FR-005, NFR-002, NFR-003, AC-004, AC-005, AC-009, AC-010 — Depends: none
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega no caminho declarado.
-  - [ ] **VERIFY**: Executar a verificação focal adequada.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
-  - [ ] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+- [x] T003 [TEST] [TDD] [US-003] Testes do mockup em web/tests/mockup-coverage.test.ts: uma rota por tela, variantes default/empty/error, páginas que importam o componente real e servers.json — Refs: US-003, FR-004, FR-005, NFR-002, NFR-003, AC-004, AC-005, AC-009, AC-010 — Depends: none
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
 - [x] T004 [OPS] [US-001] Skills do framework, links em .claude/skills/, papéis em .specsfy/agents.json e changelog importado em .specsfy/changelog.json — Refs: US-001, FR-001, AC-001, AC-007 — Depends: none
   - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
@@ -476,13 +480,13 @@ Passed em 2026-12-18: pedido do Luiz registrado na seção 1, estado conferido p
   - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
-- [ ] T006 [DOC] [US-001] Registros de evidência, research, rastreabilidade e cabeçalho das specs apontadas pelo verify em specs/completed/ — Refs: US-001, FR-001, FR-006, AC-001, AC-006 — Depends: T001
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega no caminho declarado.
-  - [ ] **VERIFY**: Executar a verificação focal adequada.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
-  - [ ] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+- [x] T006 [DOC] [US-001] Registros de evidência, research, rastreabilidade e cabeçalho das specs apontadas pelo verify em specs/completed/ — Refs: US-001, FR-001, FR-006, AC-001, AC-006 — Depends: T001
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual.
+  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
 - [ ] T007 [CODE] [US-002] Storybook em .storybook/main.ts, .storybook/preview.tsx, .specsfy/storybook.json e histórias em web/src/components/ — Refs: US-002, FR-002, FR-003, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: T002
   - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.

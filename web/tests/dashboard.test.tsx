@@ -4,7 +4,7 @@ import { act, FakeSocket, fireEvent, mount, overviewWithFailures, reset, stats, 
 
 afterEach(reset);
 
-// SPECSFY: SPEC-0033 AC-010 US-004 FR-007 FR-009 NFR-002
+// SPECSFY: SPEC-0033 AC-010 US-004 FR-007 FR-008 FR-009 NFR-002
 test("AC-010: the gauges follow the stats topic and the other regions load with a skeleton", async () => {
   const w = world({ overview: overviewWithFailures(0) });
   const ui = mount("/", w);
@@ -38,6 +38,7 @@ test("AC-010: the gauges follow the stats topic and the other regions load with 
 });
 
 // SPECSFY: SPEC-0057 AC-006 US-001 FR-004
+// SPECSFY: SPEC-0033 AC-011 US-004 FR-007 FR-008 FR-009 NFR-002
 test("AC-006: legacy /?tab=history link opens the single-view Painel without tabs or error", async () => {
   const ui = mount("/?tab=history", world({ overview: overviewWithFailures(0), stats: stats() }));
   await ui.findByRole("heading", { level: 1, name: "Painel" });
@@ -47,7 +48,7 @@ test("AC-006: legacy /?tab=history link opens the single-view Painel without tab
   expect(document.querySelectorAll("[data-chart-history]").length).toBe(0);
 });
 
-// SPECSFY: SPEC-0033 AC-012 US-004 FR-007 FR-009 NFR-002
+// SPECSFY: SPEC-0033 AC-012 US-004 FR-007 FR-008 FR-009 NFR-002
 test("AC-012: the cards and the next step come from the overview and follow its topic", async () => {
   const w = world({ overview: overviewWithFailures(2) });
   const ui = mount("/", w);

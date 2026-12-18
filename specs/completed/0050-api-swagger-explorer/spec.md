@@ -1009,7 +1009,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa não muda superfície visual (documento, build, documentos ou regressão).
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; revisar `PROJECT.md` (a web ganha a tela API).
-  <!-- specsfy:evidence {"task":"T028","refs":["AC-010","AC-011","AC-018","AC-019","NFR-001","NFR-002","NFR-003"],"files":["specs/in-progress/0050-api-swagger-explorer/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T028","refs":["AC-010","AC-011","AC-018","AC-019","NFR-001","NFR-002","NFR-003"],"files":["specs/completed/0050-api-swagger-explorer/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
 
 ### 15. Ordem de execução
 

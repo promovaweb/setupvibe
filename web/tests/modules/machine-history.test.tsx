@@ -47,7 +47,7 @@ function sampleForecast(metric: string) {
   };
 }
 
-// SPECSFY: SPEC-0059 AC-007
+// SPECSFY: SPEC-0059 AC-007 US-003 FR-006 FR-007 FR-008 NFR-004
 test("AC-007: Machine submenus render history, period selector (24h/48h/72h/Semana), 48h forecast and disk full ETA", async () => {
   const w = Object.assign(world({ machine: machine(), history: sampleHistory(), dockerEnabled: true }), {
     forecast: sampleForecast,
@@ -93,7 +93,7 @@ test("AC-007: Machine submenus render history, period selector (24h/48h/72h/Sema
   grid.getByText("postgres");
 });
 
-// SPECSFY: SPEC-0059 AC-008
+// SPECSFY: SPEC-0059 AC-008 US-003 FR-006 FR-007 FR-008 NFR-004
 test("AC-008: Containers view shows honest EmptyState when Docker access is disabled", async () => {
   const w = Object.assign(world({ machine: machine(), history: sampleHistory(), dockerEnabled: false }), {
     statsItems: { docker_enabled: false, mounts: [], interfaces: [], containers: [] },
@@ -103,7 +103,7 @@ test("AC-008: Containers view shows honest EmptyState when Docker access is disa
   ui.getByRole("button", { name: "Abrir Configurações" });
 });
 
-// SPECSFY: SPEC-0059 AC-011
+// SPECSFY: SPEC-0059 AC-011 US-003 FR-006 FR-007 FR-008 NFR-004
 test("AC-011: Insufficient history shows honest notice without fabricating forecast and keeps chart visible when socket drops", async () => {
   const ui = mount("/machine/cpu", world({ machine: machine(), history: sampleHistory() }));
   await waitFor(() => expect(document.querySelector("[data-forecast-notice]")).not.toBeNull());

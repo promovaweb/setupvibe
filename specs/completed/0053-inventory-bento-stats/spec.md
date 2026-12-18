@@ -742,7 +742,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa não muda superfície visual (documentos ou regressão).
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; revisar `PROJECT.md` (os pacotes deixam de mostrar progresso no cartão).
-  <!-- specsfy:evidence {"task":"T017","refs":["AC-001","AC-006","AC-008","AC-010","AC-011","AC-012","US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002"],"files":["specs/in-progress/0053-inventory-bento-stats/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T017","refs":["AC-001","AC-006","AC-008","AC-010","AC-011","AC-012","US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002"],"files":["specs/completed/0053-inventory-bento-stats/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
 
 ### 15. Ordem de execução
 

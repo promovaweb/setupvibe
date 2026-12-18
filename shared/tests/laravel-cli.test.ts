@@ -23,7 +23,7 @@ function tmpHome(prefix: string): string {
 }
 
 describe("SPEC-0081 Laravel CLI", () => {
-  // SPECSFY: SPEC-0081 T-01
+  // SPECSFY: SPEC-0081 AC-001 US-001 FR-001 FR-006 NFR-001 NFR-002
   test("T-01: unix and omarchy use mise with github:laravel/cli-releases@0.5.5", () => {
     const linuxItem = laravelOf("linux");
     const omarchyItem = laravelOf("omarchy");
@@ -60,7 +60,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     expect(omarchyInstall!.commands[0]?.env).toMatchObject(omarchyMiseEnv(HOME));
   });
 
-  // SPECSFY: SPEC-0081 T-02
+  // SPECSFY: SPEC-0081 AC-001 US-001 FR-001 FR-002 NFR-001 NFR-002
   test("T-02: verify runs laravel --version and expects Laravel CLI 0.5.5 (isolated mise on Omarchy)", () => {
     const linuxItem = laravelOf("linux");
     expect(verifyCmd(linuxItem, HOME, false).argv).toEqual(["sh", "-c", "laravel --version"]);
@@ -78,7 +78,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     expect(verifyOutputMatches(omarchyItem, "Laravel Installer 5.33.0\n")).toBe(false);
   });
 
-  // SPECSFY: SPEC-0081 T-03
+  // SPECSFY: SPEC-0081 AC-002 US-002 FR-003 NFR-002
   test("T-03: cleanup step runs before mise install with skipIf on composer global show and optional remove", () => {
     for (const [editionId, system] of [
       ["linux", "debian"],
@@ -101,7 +101,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     }
   });
 
-  // SPECSFY: SPEC-0081 T-04
+  // SPECSFY: SPEC-0081 AC-002 US-002 FR-003 NFR-002
   test("T-04: when Composer is absent, cleanup step is skipped and install proceeds without failing", async () => {
     const item = laravelOf("linux");
     const steps = itemSteps(item, "debian", { arch: "x64", inventory: inventoryOf("linux"), home: HOME });
@@ -134,7 +134,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     }
   });
 
-  // SPECSFY: SPEC-0081 T-05
+  // SPECSFY: SPEC-0081 AC-004 US-002 FR-004 NFR-002
   test("T-05: remove uninstalls the mise binary and, on Omarchy, removes only managed ~/.local/bin/laravel links", async () => {
     const linuxItem = laravelOf("linux");
     const linuxRemove = removePlan([linuxItem], "debian", { home: HOME });
@@ -181,7 +181,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     }
   });
 
-  // SPECSFY: SPEC-0081 T-06
+  // SPECSFY: SPEC-0081 AC-001 US-001 FR-001 FR-004 NFR-002
   test("T-06: on Omarchy, exposePhp=true creates laravel-installer:link and exposePhp=false creates laravel-installer:unlink", () => {
     const omarchyItem = laravelOf("omarchy");
     const onSteps = omarchyPathSteps(omarchyItem, "omarchy", { home: HOME, exposePhp: true });
@@ -197,7 +197,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     expect(installOff.map((s) => s.id)).toEqual(["laravel-installer:composer-cleanup", "laravel-installer", "laravel-installer:unlink"]);
   });
 
-  // SPECSFY: SPEC-0081 T-07
+  // SPECSFY: SPEC-0081 AC-002 US-002 FR-003 FR-004 NFR-002
   test("T-07: on Omarchy, legacy symlink to Composer vendor/bin is replaced and a regular file is preserved", async () => {
     const omarchyItem = laravelOf("omarchy");
     const home = tmpHome("omarchy-link");
@@ -242,7 +242,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     }
   });
 
-  // SPECSFY: SPEC-0081 T-08
+  // SPECSFY: SPEC-0081 AC-005 US-001 FR-005 NFR-002
   test("T-08: Laravel kit and guide describe Laravel CLI without calling it a global Composer package", () => {
     const guide = JSON.parse(readFileSync(join(process.cwd(), "shared/guides/laravel-installer.json"), "utf8"));
     const guidePt = JSON.stringify(guide["pt-BR"]);
@@ -264,7 +264,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     }
   });
 
-  // SPECSFY: SPEC-0081 T-09
+  // SPECSFY: SPEC-0081 AC-003 US-001 FR-002 FR-005 FR-006 NFR-001 NFR-002
   test("T-09: a verified Laravel CLI item passes checkItems and needs no reinstall on a second run", async () => {
     const linuxItem = laravelOf("linux");
     const runner = dryRunner({
@@ -281,7 +281,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     ]);
   });
 
-  // SPECSFY: SPEC-0081 T-10
+  // SPECSFY: SPEC-0081 AC-005 US-001 FR-002 FR-005 FR-006 NFR-001 NFR-002
   test("T-10: inventory:bump recognizes laravel-installer as a mise item with github:laravel/cli-releases", () => {
     const linuxItem = laravelOf("linux");
     expect(bumpTool(linuxItem)).toBe("github:laravel/cli-releases");

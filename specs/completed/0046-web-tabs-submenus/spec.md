@@ -92,6 +92,7 @@ tarefa de quem usa a tela (seção 10).
 
 #### Artefatos de pesquisa armazenados
 
+- `research/resumo.md`: resumo consolidado dos achados, fontes e referências registrados na seção 2 desta spec.
 - Nenhum em `research/`: as capturas, as medidas (`antes/medidas.json`), o mapa (`MAPA.md`) e o inventário (`INVENTARIO.md`) ficam na pasta de evidência do lote, fora do repositório.
 
 #### Dúvidas respondidas
@@ -1467,7 +1468,7 @@ Formato:
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia de o Painel nas duas abas nas capturas de 390, 1366, 1920 e 2560 px, claro e escuro, pelo servidor de prévia da porta 7646. Conferido nas capturas de `shots-0046/depois/`.
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13. Registrado nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação.
-  <!-- specsfy:evidence {"task":"T036","refs":["AC-013","AC-014","AC-016","FR-006","FR-007"],"files":["web/src/features/dashboard/DashboardPage.tsx","web/src/features/dashboard/LiveGauges.tsx","web/src/features/dashboard/ModuleBento.tsx","web/src/features/dashboard/HistoryChart.tsx","web/src/features/dashboard/NextStepBanner.tsx"],"commands":[{"run":"bun test web/tests/views.test.tsx web/tests/dashboard.test.tsx","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T036","refs":["AC-013","AC-014","AC-016","FR-006","FR-007"],"files":["web/src/features/dashboard/DashboardPage.tsx","web/src/features/dashboard/LiveGauges.tsx","web/src/features/dashboard/ModuleBento.tsx","web/src/modules/machine/ForecastChart.tsx","web/src/features/dashboard/NextStepBanner.tsx"],"commands":[{"run":"bun test web/tests/views.test.tsx web/tests/dashboard.test.tsx","exit":0}]} -->
 
 - [x] T037 [CODE] [US-002] Recompor Inventário e Usuários: seletor de categoria e abas de status em web/src/modules/inventory/, com o `DataGrid` na largura inteira e a coluna ID, e abas Conferência e Contas em web/src/modules/users/ — Refs: AC-015, AC-017, AC-020, FR-005, FR-007, FR-008 — Depends: T015, T017, T020, T036
   - Especialista: specsfy-specialist-interface (ui, ux, accessibility)

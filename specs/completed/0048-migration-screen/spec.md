@@ -76,6 +76,7 @@ próximo passo muda e a execução fica em Logs.
 
 #### Artefatos de pesquisa armazenados
 
+- `research/resumo.md`: resumo consolidado dos achados, fontes e referências registrados na seção 2 desta spec.
 - Nenhum artefato em `research/`; as capturas de evidência ficam na pasta do lote, fora do repositório (`shots-0048/`).
 
 #### Dúvidas respondidas
@@ -989,7 +990,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa não muda superfície visual (núcleo, contrato, documentos ou regressão).
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13. Registrado nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; revisar `PROJECT.md` (a TUI e a web ganham a tela Migração).
-  <!-- specsfy:evidence {"task":"T028","refs":["AC-001","AC-011","AC-017","AC-019","NFR-001","NFR-002","NFR-003"],"files":["specs/in-progress/0048-migration-screen/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T028","refs":["AC-001","AC-011","AC-017","AC-019","NFR-001","NFR-002","NFR-003"],"files":["specs/completed/0048-migration-screen/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
 
 ### 15. Ordem de execução
 

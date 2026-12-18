@@ -421,32 +421,32 @@ Listar, criar, editar e apagar não se aplicam a esta spec.
 
 #### Fase 1 — RED TDD informado pelo BDD
 
-- [x] T001 [TEST] [TDD] [US-001] Derivar do AC-001 o teste de sidebar sem edição e pill no início do breadcrumb em web/tests/edition-pill.test.tsx — Refs: US-001, FR-001, FR-002, FR-003, NFR-001, NFR-002, AC-001 — Depends: none
+- [x] T001 [TEST] [TDD] [US-001] Derivar do AC-001 o teste de sidebar sem edição e pill no início do breadcrumb em web/tests/edition-pill.test.tsx — Refs: US-001, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001 — Depends: none
   - [x] **PREP**: Ler AC-001 e confirmar seletores, ícone `edition` e ausência de duplicação `sr-only`.
   - [x] **EXECUTE**: Escrever caso TDD com marcador `SPECSFY:` em `web/tests/edition-pill.test.tsx`.
   - [x] **VERIFY**: Executar `bun test web/tests/edition-pill.test.tsx` e observar RED válido (exit 1).
   - [x] **VISUAL**: Não aplicável — tarefa materializa apenas teste TDD.
   - [x] **EVIDENCE**: Registrado RED na seção 11 (`SetupVibelinux` encontrado sob a marca).
   - [x] **IMPROVE**: Asserções cobrem marca, ordem do `<ol>`, ícone, link e unicidade.
-  <!-- specsfy:evidence {"task":"T001","refs":["US-001","FR-001","FR-002","FR-003","NFR-001","NFR-002","AC-001"],"files":["web/tests/edition-pill.test.tsx"],"commands":[{"run":"bun test web/tests/edition-pill.test.tsx","exit":1}]} -->
+  <!-- specsfy:evidence {"task":"T001","refs":["US-001","FR-001","FR-002","FR-003","FR-004","FR-005","NFR-001","NFR-002","AC-001"],"files":["web/tests/edition-pill.test.tsx"],"commands":[{"run":"bun test web/tests/edition-pill.test.tsx","exit":1}]} -->
 
-- [x] T002 [TEST] [TDD] [US-001] Derivar do AC-002 o teste de navegação da pill para /settings/edition e sidebar recolhida em web/tests/edition-pill.test.tsx — Refs: US-001, FR-001, FR-002, FR-003, NFR-001, NFR-002, AC-002 — Depends: none
+- [x] T002 [TEST] [TDD] [US-001] Derivar do AC-002 o teste de navegação da pill para /settings/edition e sidebar recolhida em web/tests/edition-pill.test.tsx — Refs: US-001, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-002 — Depends: none
   - [x] **PREP**: Ler AC-002 e confirmar rota `/settings/edition` e comportamento de `collapsed`.
   - [x] **EXECUTE**: Escrever caso TDD com marcador `SPECSFY:` em `web/tests/edition-pill.test.tsx`.
   - [x] **VERIFY**: Executar `bun test web/tests/edition-pill.test.tsx` e observar RED válido (exit 1).
   - [x] **VISUAL**: Não aplicável — tarefa materializa apenas teste TDD.
   - [x] **EVIDENCE**: Registrado RED na seção 11 (`SetupVibeserver` encontrado sob a marca recolhida).
   - [x] **IMPROVE**: Coberta classe `focus-visible:` e navegação completa para `/settings/edition`.
-  <!-- specsfy:evidence {"task":"T002","refs":["US-001","FR-001","FR-002","FR-003","NFR-001","NFR-002","AC-002"],"files":["web/tests/edition-pill.test.tsx"],"commands":[{"run":"bun test web/tests/edition-pill.test.tsx","exit":1}]} -->
+  <!-- specsfy:evidence {"task":"T002","refs":["US-001","FR-001","FR-002","FR-003","FR-004","FR-005","NFR-001","NFR-002","AC-002"],"files":["web/tests/edition-pill.test.tsx"],"commands":[{"run":"bun test web/tests/edition-pill.test.tsx","exit":1}]} -->
 
-- [x] T003 [TEST] [TDD] [US-001] Derivar do AC-003 o teste de contraste AA nos 21 temas, truncamento em 390 px e separadores sem barra pendurada em web/tests/edition-pill.test.tsx — Refs: US-001, FR-001, FR-002, FR-003, NFR-001, NFR-002, AC-003 — Depends: none
+- [x] T003 [TEST] [TDD] [US-001] Derivar do AC-003 o teste de contraste AA nos 21 temas, truncamento em 390 px e separadores sem barra pendurada em web/tests/edition-pill.test.tsx — Refs: US-001, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-003 — Depends: none
   - [x] **PREP**: Ler AC-003 e confirmar pares de tokens nas 42 combinações de tema.
   - [x] **EXECUTE**: Escrever caso TDD com marcador `SPECSFY:` em `web/tests/edition-pill.test.tsx`.
   - [x] **VERIFY**: Executar `bun test web/tests/edition-pill.test.tsx` e observar RED válido (exit 1).
   - [x] **VISUAL**: Não aplicável — tarefa materializa apenas teste TDD.
   - [x] **EVIDENCE**: Registrado RED na seção 11 (`TopBar.tsx` ainda sem `conceptIcon("edition")`).
   - [x] **IMPROVE**: Garantida verificação de zero cores literais e contraste nas 42 combinações.
-  <!-- specsfy:evidence {"task":"T003","refs":["US-001","FR-001","FR-002","FR-003","NFR-001","NFR-002","AC-003"],"files":["web/tests/edition-pill.test.tsx"],"commands":[{"run":"bun test web/tests/edition-pill.test.tsx","exit":1}]} -->
+  <!-- specsfy:evidence {"task":"T003","refs":["US-001","FR-001","FR-002","FR-003","FR-004","FR-005","NFR-001","NFR-002","AC-003"],"files":["web/tests/edition-pill.test.tsx"],"commands":[{"run":"bun test web/tests/edition-pill.test.tsx","exit":1}]} -->
 
 #### Fase 2 — US-001 Marca limpa na sidebar e pill da edição no breadcrumb (P1)
 

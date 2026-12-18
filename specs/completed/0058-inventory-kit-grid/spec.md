@@ -787,7 +787,7 @@ shared/tests/
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia em `PageHeader`, `DataGrid flush`, colunas sem overflow, foco visível e estados vazio/erro/404.
   - [x] **EVIDENCE**: Registrar arquivos alterados e resultado dos testes.
   - [x] **IMPROVE**: Garantir paridade de exclusão de itens via `Switch`.
-  <!-- specsfy:evidence {"task":"T005","refs":["US-002","FR-003","FR-004","NFR-001","NFR-002","NFR-003","AC-004","AC-005","AC-006"],"files":["web/src/modules/inventory/BundlePage.tsx","web/src/app/App.tsx","web/src/lib/api.ts","web/src/lib/types.ts","web/src/modules/inventory/ItemDrawer.tsx"],"commands":[{"run":"bun test web/tests/kit-grid.test.tsx web/tests/item-drawer.test.tsx web/tests/modules/inventory.test.tsx","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T005","refs":["US-002","FR-003","FR-004","NFR-001","NFR-002","NFR-003","AC-004","AC-005","AC-006"],"files":["web/src/modules/inventory/BundlePage.tsx","web/src/app/App.tsx","web/src/lib/api.ts","web/src/lib/types.ts","web/src/modules/inventory/ToolPage.tsx"],"commands":[{"run":"bun test web/tests/kit-grid.test.tsx web/tests/item-drawer.test.tsx web/tests/modules/inventory.test.tsx","exit":0}]} -->
 
 #### Fase 3 — Paridade TUI, documentação e verificação final
 

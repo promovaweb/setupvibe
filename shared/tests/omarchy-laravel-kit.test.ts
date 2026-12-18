@@ -49,7 +49,7 @@ function fakePacmanDir(scriptBody: string): string {
 }
 
 describe("Omarchy Laravel kit inventory and edition details", () => {
-  // SPECSFY: SPEC-0080 AC-004 US-002 FR-005 FR-009
+  // SPECSFY: SPEC-0080 AC-004 US-002 FR-005 FR-008 FR-009 NFR-001 NFR-002 NFR-003
   test("AC-004: Omarchy inventory includes composer, laravel-installer and pnpm, and Laravel kit has all 6 items with Omarchy details", () => {
     const byId = new Map(omarchyInv.items.map((item) => [item.id, item]));
     const php = byId.get("php");
@@ -128,7 +128,7 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
     expect(linuxView.details!.configures).not.toContain("omarchy.exposePhp");
   });
 
-  // SPECSFY: SPEC-0080 FR-009
+  // SPECSFY: SPEC-0080 AC-004 US-002 FR-005 FR-009 NFR-002 NFR-003
   test("bundleProblems validates editionDetails keys and localized sections", () => {
     const inventories: Partial<Record<EditionId, Inventory>> = {
       linux: edition("linux").inventory as Inventory,
@@ -157,7 +157,7 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
     }
   });
 
-  // SPECSFY: SPEC-0080 AC-004 FR-009
+  // SPECSFY: SPEC-0080 AC-004 US-002 FR-005 FR-009 NFR-001 NFR-002 NFR-003
   test("GET /api/v1/bundles/laravel on Omarchy returns editionDetails.omarchy", async () => {
     moduleDeps.detect = () => ({ system: "omarchy", headless: false } as ReturnType<typeof origDetect>);
     fx = await startApiFixture({ edition: "omarchy" });
@@ -174,7 +174,7 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
 });
 
 describe("Item sheet fixes", () => {
-  // SPECSFY: SPEC-0080 AC-005 US-003 FR-006
+  // SPECSFY: SPEC-0080 AC-005 US-002 US-003 FR-006 FR-007 NFR-001 NFR-002 NFR-003
   test("AC-005: mise method replaces {version} placeholder across editions", () => {
     const php = itemInfo("php", {
       edition: "omarchy",
@@ -208,7 +208,7 @@ describe("Item sheet fixes", () => {
     }
   });
 
-  // SPECSFY: SPEC-0080 AC-006 US-003 FR-007
+  // SPECSFY: SPEC-0080 AC-006 US-003 FR-006 FR-007 FR-008 NFR-001 NFR-002 NFR-003
   test("AC-006: preinstalled items resolve their program in PATH", () => {
     itemInfoDeps.which = (name) => (name === "node" ? "/usr/bin/node" : null);
     const node = itemInfo("node", {
@@ -233,7 +233,7 @@ describe("Item sheet fixes", () => {
 });
 
 describe("Omarchy php-build-deps pacman -T check", () => {
-  // SPECSFY: SPEC-0080 AC-008 FR-008
+  // SPECSFY: SPEC-0080 AC-008 US-002 US-003 FR-004 FR-006 FR-007 FR-008 NFR-001 NFR-002 NFR-003
   test("AC-008: php-build-deps verify uses pacman -T with the exact packages list and names missing packages", () => {
     const item = omarchyInv.items.find((i) => i.id === "php-build-deps")!;
     const packages = item.install.omarchy?.packages ?? [];

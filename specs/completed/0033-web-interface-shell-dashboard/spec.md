@@ -1630,7 +1630,7 @@ Hallmark no escopo "app screens" (seção 10).
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia contra os tokens de `brand/` em 390 px e 1440 px, nos temas claro e escuro e nos quatro estados (carregando, vazio, erro, cheio), e rodar `node ~/.claude/skills/hallmark/scripts/sloplint.mjs <arquivos> --render --scope app` até ficar limpo.
   - [x] **EVIDENCE**: Registrar GREEN, arquivos alterados e o comentário `specsfy:evidence` desta tarefa.
   - [x] **IMPROVE**: Aplicar uma melhoria de código ou de processo encontrada, ou justificar nenhuma; revisar `PROJECT.md`.
-  <!-- specsfy:evidence {"task":"T031","refs":["AC-001","US-001","FR-001","FR-002","NFR-003","AC-002","AC-003","NFR-001"],"files":["web/src/features/setup/SetupPage.tsx","web/src/features/setup/SetupForm.tsx","web/src/features/auth/AuthLayout.tsx","web/src/features/auth/PasswordInput.tsx"],"commands":[{"run":"bun test web/tests/setup.test.tsx","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T031","refs":["AC-001","US-001","FR-001","FR-002","NFR-003","AC-002","AC-003","NFR-001"],"files":["web/src/features/setup/SetupPage.tsx","web/src/features/setup/SetupForm.tsx","web/src/features/auth/AuthLayout.tsx","web/src/components/ui/input.tsx"],"commands":[{"run":"bun test web/tests/setup.test.tsx","exit":0}]} -->
 
 - [x] T032 [CODE] [US-002] Implementar a tela de login, a saída e a sessão expirada em web/src/features/auth/LoginPage.tsx, LoginForm.tsx e useSession.ts — Refs: AC-004, US-002, FR-003, FR-004, AC-005, NFR-001, AC-006 — Depends: T004, T005, T006, T022, T026
   - Especialista: specsfy-specialist-ui-components (components)
@@ -1652,7 +1652,7 @@ Hallmark no escopo "app screens" (seção 10).
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia contra os tokens de `brand/` em 390 px e 1440 px, nos temas claro e escuro e nos quatro estados (carregando, vazio, erro, cheio), e rodar `node ~/.claude/skills/hallmark/scripts/sloplint.mjs <arquivos> --render --scope app` até ficar limpo.
   - [x] **EVIDENCE**: Registrar GREEN, arquivos alterados e o comentário `specsfy:evidence` desta tarefa.
   - [x] **IMPROVE**: Aplicar uma melhoria de código ou de processo encontrada, ou justificar nenhuma; revisar `PROJECT.md`.
-  <!-- specsfy:evidence {"task":"T033","refs":["AC-010","US-004","FR-007","FR-008","FR-009","NFR-002","AC-011","AC-012"],"files":["web/src/features/dashboard/DashboardPage.tsx","web/src/features/dashboard/LiveGauges.tsx","web/src/features/dashboard/HistoryChart.tsx","web/src/features/dashboard/ModuleCards.tsx","web/src/features/dashboard/NextStepBanner.tsx","web/src/features/dashboard/useResource.ts"],"commands":[{"run":"bun test web/tests/dashboard.test.tsx","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T033","refs":["AC-010","US-004","FR-007","FR-008","FR-009","NFR-002","AC-011","AC-012"],"files":["web/src/features/dashboard/DashboardPage.tsx","web/src/features/dashboard/LiveGauges.tsx","web/src/modules/machine/ForecastChart.tsx","web/src/features/dashboard/ModuleBento.tsx","web/src/features/dashboard/NextStepBanner.tsx","web/src/features/dashboard/useResource.ts"],"commands":[{"run":"bun test web/tests/dashboard.test.tsx","exit":0}]} -->
 
 - [x] T034 [CODE] [US-005] Implementar a tela de consulta do detalhe de Configurações em web/src/features/settings/SettingsPage.tsx e SecretCard.tsx — Refs: AC-013, US-005, FR-010, FR-011, FR-012, FR-013, NFR-001, AC-014, AC-015 — Depends: T013, T014, T015, T022, T030
   - Especialista: specsfy-specialist-ui-components (components)
@@ -1695,7 +1695,7 @@ Hallmark no escopo "app screens" (seção 10).
   - [x] **EVIDENCE**: Registrar contagens, comandos e IDs cobertos nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar retrospectiva curta do processo.
 
-  <!-- specsfy:evidence {"task":"T037","refs":["AC-001","US-001","FR-001","FR-002","NFR-003","AC-004","US-002","FR-003","FR-004","AC-010","US-004","FR-007","FR-008","FR-009","NFR-002","AC-013","US-005","FR-010","FR-011","FR-012","FR-013","NFR-001"],"files":["web/e2e/first-run.e2e.ts","web/e2e/dashboard.e2e.ts","web/e2e/settings.e2e.ts","web/e2e/harness.ts","web/e2e/run.ts","web/playwright.config.ts","shared/service/server.ts","web/src/lib/api.ts","web/src/features/dashboard/HistoryChart.tsx"],"commands":[{"run":"bun run web/e2e/run.ts","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T037","refs":["AC-001","US-001","FR-001","FR-002","NFR-003","AC-004","US-002","FR-003","FR-004","AC-010","US-004","FR-007","FR-008","FR-009","NFR-002","AC-013","US-005","FR-010","FR-011","FR-012","FR-013","NFR-001"],"files":["web/e2e/first-run.e2e.ts","web/e2e/dashboard.e2e.ts","web/e2e/settings.e2e.ts","web/e2e/harness.ts","web/e2e/run.ts","web/playwright.config.ts","shared/service/server.ts","web/src/lib/api.ts","web/src/modules/machine/ForecastChart.tsx"],"commands":[{"run":"bun run web/e2e/run.ts","exit":0}]} -->
 
 - [x] T038 [TEST] Rodar acessibilidade e capturas em web/e2e/a11y.e2e.ts e web/e2e/visual.e2e.ts — Refs: AC-007, US-003, FR-005, FR-006, NFR-003, NFR-004, AC-008, AC-009 — Depends: T037
   - [x] **PREP**: Identificar suites, servidor de teste com `SETUPVIBE_HOME` temporário e gates necessários.

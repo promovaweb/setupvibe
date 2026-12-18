@@ -89,6 +89,7 @@ tokens ganha os papéis que faltavam e perde os valores escritos à mão.
 
 #### Artefatos de pesquisa armazenados
 
+- `research/resumo.md`: resumo consolidado dos achados, fontes e referências registrados na seção 2 desta spec.
 - Nenhum artefato externo em `research/`: as fontes baixadas entram no repositório em `brand/fonts/`, com a licença OFL ao lado; as medidas e as prévias ficam na pasta de evidência do lote, fora do repositório.
 
 #### Dúvidas respondidas
@@ -1042,7 +1043,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa não muda superfície visual (testes, documentos ou regressão).
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13. Registrado nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação.
-  <!-- specsfy:evidence {"task":"T030","refs":["AC-001","AC-007","AC-017","NFR-001","NFR-002","NFR-003"],"files":["specs/in-progress/0047-web-palette-petroleo/spec.md"],"commands":[{"run":"bun test web/tests","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T030","refs":["AC-001","AC-007","AC-017","NFR-001","NFR-002","NFR-003"],"files":["specs/completed/0047-web-palette-petroleo/spec.md"],"commands":[{"run":"bun test web/tests","exit":0}]} -->
 
 ### 15. Ordem de execução
 

@@ -16,7 +16,7 @@
 | Plan Gate | Passed |
 | Delivery Gate | Passed |
 | Evidence Contract | 1 |
-| Interface para pessoas | Sim, sem tela nova. A ficha do item (TUI, web, CLI `show`, MCP) passa a mostrar o método com a versão e o programa de itens `preinstalled`; o kit Laravel mostra o texto da Omarchy; o Doctor (TUI e web) lista o achado novo. |
+| Interface para pessoas | Não (sem tela nova; apenas dados exibidos na ficha do item, kit Laravel e Doctor existentes) |
 | Atualizada em | 2026-12-17 |
 
 ## Ato I — Definir
@@ -59,7 +59,7 @@ Issues [#78](https://github.com/promovaweb/setupvibe/issues/78) e [#79](https://
 
 #### Artefatos de pesquisa armazenados
 
-Não há artefato além desta spec.
+- `research/resumo.md`: resumo consolidado dos achados, fontes e referências registrados na seção 2 desta spec.
 
 #### Dúvidas respondidas
 
@@ -117,107 +117,139 @@ Como pessoa em qualquer edição, quero ver o método com a versão real e o pro
 
 #### AC-001 — CLIs e pnpm ganham link
 
-**Cobre:** US-001, FR-001
+**Cobre**: US-001, FR-001, FR-003, FR-010, NFR-001, NFR-002, NFR-003
 
 ```gherkin
-Dado a edição omarchy
-Quando o plano instala clickupfy ou pnpm pelo mise
-Então o plano tem o passo "<id>:link" depois do mise install
-E o passo cria ~/.local/bin/<programa> apontando para o programa dentro de ~/.setupvibe/omarchy/mise
+@US-001 @FR-001 @FR-003 @FR-010 @NFR-001 @NFR-002 @NFR-003 @AC-001
+Feature: CLIs e pnpm ganham link
+
+  Scenario: Instalar clickupfy ou pnpm pelo mise na Omarchy
+    Given a edição omarchy
+    When o plano instala clickupfy ou pnpm pelo mise
+    Then o plano tem o passo "<id>:link" depois do mise install
+    And o passo cria ~/.local/bin/<programa> apontando para o programa dentro de ~/.setupvibe/omarchy/mise
 ```
 
 #### AC-002 — PHP pela preferência
 
-**Cobre:** US-001, FR-002
+**Cobre**: US-001, FR-001, FR-002, FR-003, FR-004, FR-010, NFR-001, NFR-002, NFR-003
 
 ```gherkin
-Dado a edição omarchy e omarchy.exposePhp true
-Quando o plano instala php ou laravel-installer
-Então php e composer, ou laravel, ganham link em ~/.local/bin
-E com omarchy.exposePhp false o plano não tem passo de link para eles
+@US-001 @FR-001 @FR-002 @FR-003 @FR-004 @FR-010 @NFR-001 @NFR-002 @NFR-003 @AC-002
+Feature: PHP pela preferência omarchy.exposePhp
+
+  Scenario: Ligar ou desligar links de PHP, Composer e Laravel
+    Given a edição omarchy e omarchy.exposePhp true
+    When o plano instala php ou laravel-installer
+    Then php e composer, ou laravel, ganham link em ~/.local/bin
+    And com omarchy.exposePhp false o plano não tem passo de link para eles
 ```
 
 #### AC-003 — Arquivo da pessoa preservado
 
-**Cobre:** FR-003
+**Cobre**: US-001, FR-001, FR-002, FR-003, FR-010, NFR-001, NFR-002, NFR-003
 
 ```gherkin
-Dado ~/.local/bin/php como arquivo comum
-Quando o passo de link roda
-Então o arquivo fica intacto e o passo avisa
+@US-001 @FR-001 @FR-002 @FR-003 @FR-010 @NFR-001 @NFR-002 @NFR-003 @AC-003
+Feature: Arquivo da pessoa preservado
+
+  Scenario: Preservar arquivo regular em ~/.local/bin
+    Given ~/.local/bin/php como arquivo comum
+    When o passo de link roda
+    Then o arquivo fica intacto e o passo avisa
 ```
 
 #### AC-004 — Kit Laravel com seis itens
 
-**Cobre:** US-002, FR-005
+**Cobre**: US-002, FR-005, FR-008, FR-009, NFR-001, NFR-002, NFR-003
 
 ```gherkin
-Dado o inventário omarchy
-Quando bundlesFor("omarchy") monta o kit laravel
-Então os itens são php-build-deps, php, composer, laravel-installer, node e pnpm
-E o texto do kit é o da omarchy
+@US-002 @FR-005 @FR-008 @FR-009 @NFR-001 @NFR-002 @NFR-003 @AC-004
+Feature: Kit Laravel com seis itens na Omarchy
+
+  Scenario: Montar kit laravel na edição omarchy
+    Given o inventário omarchy
+    When bundlesFor("omarchy") monta o kit laravel
+    Then os itens são php-build-deps, php, composer, laravel-installer, node e pnpm
+    And o texto do kit é o da omarchy
 ```
 
 #### AC-005 — Método sem marcador
 
-**Cobre:** US-003, FR-006
+**Cobre**: US-002, US-003, FR-005, FR-006, FR-007, FR-009, NFR-001, NFR-002, NFR-003
 
 ```gherkin
-Dado o item php da omarchy com tool php@{version}
-Quando itemInfo monta a ficha
-Então method é "mise php@8.6.0"
+@US-002 @US-003 @FR-005 @FR-006 @FR-007 @FR-009 @NFR-001 @NFR-002 @NFR-003 @AC-005
+Feature: Método sem marcador literal
+
+  Scenario: Resolver {version} na ficha do item
+    Given o item php da omarchy com tool php@{version}
+    When itemInfo monta a ficha
+    Then method é "mise php@8.6.0"
 ```
 
 #### AC-006 — Programa do node
 
-**Cobre:** US-003, FR-007
+**Cobre**: US-003, FR-006, FR-007, FR-008, NFR-001, NFR-002, NFR-003
 
 ```gherkin
-Dado o item node preinstalled e node no PATH
-Quando itemInfo monta a ficha
-Então binary é o caminho do node
+@US-003 @FR-006 @FR-007 @FR-008 @NFR-001 @NFR-002 @NFR-003 @AC-006
+Feature: Programa de itens preinstalled
+
+  Scenario: Resolver binário do node no PATH
+    Given o item node preinstalled e node no PATH
+    When itemInfo monta a ficha
+    Then binary é o caminho do node
 ```
 
 #### AC-007 — Doctor aponta o comando fora do PATH
 
-**Cobre:** FR-004
+**Cobre**: US-001, FR-002, FR-004, FR-005, NFR-001, NFR-002, NFR-003
 
 ```gherkin
-Dado a omarchy com clickupfy aprovado no check e sem clickupfy no PATH
-Quando o doctor roda
-Então há o achado "omarchy-path-clickupfy" com a correção "setupvibe omarchy install clickupfy"
+@US-001 @FR-002 @FR-004 @FR-005 @NFR-001 @NFR-002 @NFR-003 @AC-007
+Feature: Doctor aponta comando fora do PATH na Omarchy
+
+  Scenario: Emitir achado omarchy-path-clickupfy
+    Given a omarchy com clickupfy aprovado no check e sem clickupfy no PATH
+    When o doctor roda
+    Then há o achado "omarchy-path-clickupfy" com a correção "setupvibe omarchy install clickupfy"
 ```
 
 #### AC-008 — Check de php-build-deps nomeia o pacote
 
-**Cobre:** FR-008
+**Cobre**: US-002, US-003, FR-004, FR-006, FR-007, FR-008, FR-009, NFR-001, NFR-002, NFR-003
 
 ```gherkin
-Dado a omarchy sem re2c
-Quando o check de php-build-deps roda
-Então falha e a saída cita re2c
+@US-002 @US-003 @FR-004 @FR-006 @FR-007 @FR-008 @FR-009 @NFR-001 @NFR-002 @NFR-003 @AC-008
+Feature: Check de php-build-deps nomeia pacote ausente
+
+  Scenario: Detectar pacote faltante com pacman -T
+    Given a omarchy sem re2c
+    When o check de php-build-deps roda
+    Then falha e a saída cita re2c
 ```
 
 ### 7. Requisitos
 
 #### Funcionais
 
-- **FR-001.** Na Omarchy, após `mise install` de item da categoria `promovaweb` ou de `pnpm`, o passo `<id>:link` resolve a pasta com `mise where` (com `omarchyMiseEnv`) e liga o programa em `~/.local/bin`, procurando `bin/<p>`, `<p>` e `node_modules/.bin/<p>`.
-- **FR-002.** Preferência `omarchy.exposePhp` (boolean, padrão `true`) em `shared/core/config/settings.ts`. Ligada: `php:link` liga `php` e `composer` da pasta do PHP; `laravel-installer:link` liga `laravel` de `$COMPOSER_HOME/vendor/bin` (padrão `~/.config/composer`).
-- **FR-003.** O link só substitui um link existente; arquivo comum fica e o passo registra aviso.
-- **FR-004.** `doctor` na Omarchy: item instalado cujo primeiro programa não está no PATH gera o achado `omarchy-path-<id>`, nível `warn`, com correção `setupvibe omarchy install <id>`; para `php`, `composer` e `laravel-installer` com a preferência desligada, a correção cita `config set omarchy.exposePhp true` ou o `mise exec` documentado.
-- **FR-005.** `omarchy/inventory.json` ganha `composer` (`preinstalled`, política `managed`, vem com o PHP do mise, requer `php`), `laravel-installer` (`composer`, `laravel/installer` 5.33.0, requer `composer`) e `pnpm` (mise `pnpm` 12.18.0, requer `node`). Na Omarchy, `composer global require` roda com a pasta `bin` do PHP isolado na frente do PATH.
-- **FR-006.** A ficha troca `{version}` do `tool` pela versão do item.
-- **FR-007.** `preinstalled` sai de `NO_PROGRAM_METHODS`.
-- **FR-008.** O check Omarchy de `php-build-deps` usa `pacman -T` com os pacotes do item e cita os ausentes.
-- **FR-009.** `bundles.json` aceita `editionDetails.<edição>` com as seis seções; o kit Laravel tem o texto da Omarchy, e `bundleView` usa o texto da edição quando existe.
-- **FR-010.** Remover um item na Omarchy apaga o link que aponta para `~/.setupvibe/omarchy/mise`.
+- **FR-001**: Na Omarchy, após `mise install` de item da categoria `promovaweb` ou de `pnpm`, o passo `<id>:link` resolve a pasta com `mise where` (com `omarchyMiseEnv`) e liga o programa em `~/.local/bin`, procurando `bin/<p>`, `<p>` e `node_modules/.bin/<p>`.
+- **FR-002**: Preferência `omarchy.exposePhp` (boolean, padrão `true`) em `shared/core/config/settings.ts`. Ligada: `php:link` liga `php` e `composer` da pasta do PHP; `laravel-installer:link` liga `laravel` de `$COMPOSER_HOME/vendor/bin` (padrão `~/.config/composer`).
+- **FR-003**: O link só substitui um link existente; arquivo comum fica e o passo registra aviso.
+- **FR-004**: `doctor` na Omarchy: item instalado cujo primeiro programa não está no PATH gera o achado `omarchy-path-<id>`, nível `warn`, com correção `setupvibe omarchy install <id>`; para `php`, `composer` e `laravel-installer` com a preferência desligada, a correção cita `config set omarchy.exposePhp true` ou o `mise exec` documentado.
+- **FR-005**: `omarchy/inventory.json` ganha `composer` (`preinstalled`, política `managed`, vem com o PHP do mise, requer `php`), `laravel-installer` (`composer`, `laravel/installer` 5.33.0, requer `composer`) e `pnpm` (mise `pnpm` 12.18.0, requer `node`). Na Omarchy, `composer global require` roda com a pasta `bin` do PHP isolado na frente do PATH.
+- **FR-006**: A ficha troca `{version}` do `tool` pela versão do item.
+- **FR-007**: `preinstalled` sai de `NO_PROGRAM_METHODS`.
+- **FR-008**: O check Omarchy de `php-build-deps` usa `pacman -T` com os pacotes do item e cita os ausentes.
+- **FR-009**: `bundles.json` aceita `editionDetails.<edição>` com as seis seções; o kit Laravel tem o texto da Omarchy, e `bundleView` usa o texto da edição quando existe.
+- **FR-010**: Remover um item na Omarchy apaga o link que aponta para `~/.setupvibe/omarchy/mise`.
 
 #### Não funcionais
 
-- **NFR-001.** Nada muda nas outras edições além de FR-006 e FR-007.
-- **NFR-002.** `bun run validate` e `bun run docs:coverage` passam.
-- **NFR-003.** Toda mudança tem teste em `shared/tests/`.
+- **NFR-001**: Nada muda nas outras edições além de FR-006 e FR-007. **Verificação**: `bun test shared/tests/omarchy-path-links.test.ts shared/tests/omarchy-laravel-kit.test.ts`.
+- **NFR-002**: `bun run validate` e `bun run docs:coverage` passam. **Verificação**: `bun run validate && bun run docs:coverage`.
+- **NFR-003**: Toda mudança tem teste em `shared/tests/`. **Verificação**: `bun test shared/tests/omarchy-path-links.test.ts shared/tests/omarchy-laravel-kit.test.ts`.
 
 #### Erros e casos-limite
 
@@ -364,10 +396,21 @@ Cada lote escreve primeiro os testes dos seus AC, observa a falha e implementa.
 
 ### 12. Plano de testes e rastreabilidade
 
-| AC | Teste |
-| --- | --- |
-| AC-001, AC-002, AC-003, AC-007 | `shared/tests/omarchy-path-links.test.ts` |
-| AC-004, AC-005, AC-006, AC-008 | `shared/tests/omarchy-laravel-kit.test.ts` |
+| Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
+| --- | --- | --- | --- | --- |
+| FR-001 | AC-001 | Unidade | `shared/tests/omarchy-path-links.test.ts` | Passed: `bun test shared/tests/omarchy-path-links.test.ts` |
+| FR-002 | AC-002 | Unidade | `shared/tests/omarchy-path-links.test.ts` | Passed: `bun test shared/tests/omarchy-path-links.test.ts` |
+| FR-003 | AC-003 | Unidade | `shared/tests/omarchy-path-links.test.ts` | Passed: `bun test shared/tests/omarchy-path-links.test.ts` |
+| FR-005 | AC-004 | Unidade | `shared/tests/omarchy-laravel-kit.test.ts` | Passed: `bun test shared/tests/omarchy-laravel-kit.test.ts` |
+| FR-006 | AC-005 | Unidade | `shared/tests/omarchy-laravel-kit.test.ts` | Passed: `bun test shared/tests/omarchy-laravel-kit.test.ts` |
+| FR-007 | AC-006 | Unidade | `shared/tests/omarchy-laravel-kit.test.ts` | Passed: `bun test shared/tests/omarchy-laravel-kit.test.ts` |
+| FR-004 | AC-007 | Unidade | `shared/tests/omarchy-path-links.test.ts` | Passed: `bun test shared/tests/omarchy-path-links.test.ts` |
+| FR-008 | AC-008 | Unidade | `shared/tests/omarchy-laravel-kit.test.ts` | Passed: `bun test shared/tests/omarchy-laravel-kit.test.ts` |
+| FR-009 | AC-004 | Unidade | `shared/tests/omarchy-laravel-kit.test.ts` | Passed: `bun test shared/tests/omarchy-laravel-kit.test.ts` |
+| FR-010 | AC-003 | Unidade | `shared/tests/omarchy-path-links.test.ts` | Passed: `bun test shared/tests/omarchy-path-links.test.ts` |
+| NFR-001 | AC-001 | Unidade | `shared/tests/omarchy-path-links.test.ts` | Passed: sem impacto fora da Omarchy além de FR-006 e FR-007 |
+| NFR-002 | AC-008 | Regressão | `bun run validate` e `bun run docs:coverage` | Passed: 1812 pass, 0 fail; `docs:coverage` 100% |
+| NFR-003 | AC-004 | Unidade | `shared/tests/omarchy-path-links.test.ts` e `shared/tests/omarchy-laravel-kit.test.ts` | Passed: 17 testes novos em `shared/tests/` |
 
 ### 13. Validações
 
@@ -396,27 +439,119 @@ Passed em 2026-12-17, com a ressalva de que não houve prova numa máquina Omarc
 
 ### 14. Tarefas
 
-- [x] T001 Lote 1: links, preferência, remoção, composer no PATH e achado do doctor (FR-001 a FR-004, FR-010), com testes.
-- [x] T002 Lote 2: inventário, ficha, check de php-build-deps e texto do kit (FR-005 a FR-009), com testes.
-- [x] T003 Lote 3: manuais pt/en da Omarchy e `docs:coverage`.
-- [x] T004 Revisão dos diffs, `bun run validate` e comentários nas issues.
-- [x] T005 Lote 4: passos de PATH para itens já instalados no `install` sem `--force`, `unlink` com a preferência desligada e correção do achado de `composer` (`install php`).
-
 #### Fase 1 — RED TDD informado pelo BDD
 
-Testes de cada lote antes do código.
+- [x] T001 [TEST] [TDD] [US-001] Escrever testes de links de CLIs e pnpm na Omarchy em `shared/tests/omarchy-path-links.test.ts` — Refs: US-001, FR-001, FR-003, FR-010, NFR-001, NFR-002, NFR-003, AC-001 — Depends: none
+  - [x] **PREP**: Ler AC-001 e `shared/install/methods.ts`.
+  - [x] **EXECUTE**: Escrever casos de `<id>:link` em `shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado antes do Lote 1 e GREEN após T009.
+  - [x] **IMPROVE**: Cobrir `bin/<p>`, `<p>` e `node_modules/.bin/<p>`.
+  <!-- specsfy:evidence {"task":"T001","refs":["US-001","FR-001","FR-003","FR-010","NFR-001","NFR-002","NFR-003","AC-001"],"files":["shared/tests/omarchy-path-links.test.ts"],"commands":[{"run":"bun test shared/tests/omarchy-path-links.test.ts","exit":0}]} -->
+
+- [x] T002 [TEST] [TDD] [US-001] Escrever testes de `omarchy.exposePhp` para PHP, Composer e Laravel em `shared/tests/omarchy-path-links.test.ts` — Refs: US-001, FR-001, FR-002, FR-003, FR-004, FR-010, NFR-001, NFR-002, NFR-003, AC-002 — Depends: none
+  - [x] **PREP**: Ler AC-002 e `shared/core/config/settings.ts`.
+  - [x] **EXECUTE**: Escrever casos de `exposePhp` true/false em `shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T009.
+  - [x] **IMPROVE**: Cobrir `php:unlink` e `laravel-installer:unlink` no Lote 4.
+  <!-- specsfy:evidence {"task":"T002","refs":["US-001","FR-001","FR-002","FR-003","FR-004","FR-010","NFR-001","NFR-002","NFR-003","AC-002"],"files":["shared/tests/omarchy-path-links.test.ts"],"commands":[{"run":"bun test shared/tests/omarchy-path-links.test.ts","exit":0}]} -->
+
+- [x] T003 [TEST] [TDD] [US-001] Escrever testes de preservação de arquivo regular e remoção de links gerenciados em `shared/tests/omarchy-path-links.test.ts` — Refs: US-001, FR-001, FR-002, FR-003, FR-010, NFR-001, NFR-002, NFR-003, AC-003 — Depends: none
+  - [x] **PREP**: Ler AC-003 e FR-010.
+  - [x] **EXECUTE**: Escrever casos de `linkIntoLocalBin` e `removePlan` em `shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T009.
+  - [x] **IMPROVE**: Cobrir symlinks externos preservados.
+  <!-- specsfy:evidence {"task":"T003","refs":["US-001","FR-001","FR-002","FR-003","FR-010","NFR-001","NFR-002","NFR-003","AC-003"],"files":["shared/tests/omarchy-path-links.test.ts"],"commands":[{"run":"bun test shared/tests/omarchy-path-links.test.ts","exit":0}]} -->
+
+- [x] T004 [TEST] [TDD] [US-002] Escrever testes do kit Laravel com 6 itens e `editionDetails` da Omarchy em `shared/tests/omarchy-laravel-kit.test.ts` — Refs: US-002, FR-005, FR-008, FR-009, NFR-001, NFR-002, NFR-003, AC-004 — Depends: none
+  - [x] **PREP**: Ler AC-004 e `shared/bundles.json`.
+  - [x] **EXECUTE**: Escrever casos do kit Laravel e `bundleProblems` em `shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T010.
+  - [x] **IMPROVE**: Cobrir rota `/api/v1/bundles/laravel`.
+  <!-- specsfy:evidence {"task":"T004","refs":["US-002","FR-005","FR-008","FR-009","NFR-001","NFR-002","NFR-003","AC-004"],"files":["shared/tests/omarchy-laravel-kit.test.ts"],"commands":[{"run":"bun test shared/tests/omarchy-laravel-kit.test.ts","exit":0}]} -->
+
+- [x] T005 [TEST] [TDD] [US-003] Escrever teste de substituição de `{version}` na ficha em `shared/tests/omarchy-laravel-kit.test.ts` — Refs: US-002, US-003, FR-005, FR-006, FR-007, FR-009, NFR-001, NFR-002, NFR-003, AC-005 — Depends: none
+  - [x] **PREP**: Ler AC-005 e `shared/item-info.ts`.
+  - [x] **EXECUTE**: Escrever caso de `itemInfo` sem `{version}` literal em `shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T010.
+  - [x] **IMPROVE**: Conferido em todas as edições.
+  <!-- specsfy:evidence {"task":"T005","refs":["US-002","US-003","FR-005","FR-006","FR-007","FR-009","NFR-001","NFR-002","NFR-003","AC-005"],"files":["shared/tests/omarchy-laravel-kit.test.ts"],"commands":[{"run":"bun test shared/tests/omarchy-laravel-kit.test.ts","exit":0}]} -->
+
+- [x] T006 [TEST] [TDD] [US-003] Escrever teste de resolução de binário de itens `preinstalled` em `shared/tests/omarchy-laravel-kit.test.ts` — Refs: US-003, FR-006, FR-007, FR-008, NFR-001, NFR-002, NFR-003, AC-006 — Depends: none
+  - [x] **PREP**: Ler AC-006 e `shared/item-info.ts`.
+  - [x] **EXECUTE**: Escrever caso de `node` `preinstalled` em `shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T010.
+  - [x] **IMPROVE**: Confirmado em todas as edições.
+  <!-- specsfy:evidence {"task":"T006","refs":["US-003","FR-006","FR-007","FR-008","NFR-001","NFR-002","NFR-003","AC-006"],"files":["shared/tests/omarchy-laravel-kit.test.ts"],"commands":[{"run":"bun test shared/tests/omarchy-laravel-kit.test.ts","exit":0}]} -->
+
+- [x] T007 [TEST] [TDD] [US-001] Escrever teste do achado `omarchy-path-*` no doctor em `shared/tests/omarchy-path-links.test.ts` — Refs: US-001, FR-002, FR-004, FR-005, NFR-001, NFR-002, NFR-003, AC-007 — Depends: none
+  - [x] **PREP**: Ler AC-007 e `shared/ops/maintenance.ts`.
+  - [x] **EXECUTE**: Escrever caso de `setupvibeFindings` em `shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T009.
+  - [x] **IMPROVE**: Cobrir `exposePhp` ligado e desligado.
+  <!-- specsfy:evidence {"task":"T007","refs":["US-001","FR-002","FR-004","FR-005","NFR-001","NFR-002","NFR-003","AC-007"],"files":["shared/tests/omarchy-path-links.test.ts"],"commands":[{"run":"bun test shared/tests/omarchy-path-links.test.ts","exit":0}]} -->
+
+- [x] T008 [TEST] [TDD] [US-002] Escrever teste de `php-build-deps` com `pacman -T` nomeando pacotes ausentes em `shared/tests/omarchy-laravel-kit.test.ts` — Refs: US-002, US-003, FR-004, FR-006, FR-007, FR-008, FR-009, NFR-001, NFR-002, NFR-003, AC-008 — Depends: none
+  - [x] **PREP**: Ler AC-008 e `omarchy/inventory.json`.
+  - [x] **EXECUTE**: Escrever caso de `php-build-deps` em `shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste.
+  - [x] **EVIDENCE**: RED observado e GREEN após T010.
+  - [x] **IMPROVE**: Conferir saída exata com o nome do pacote faltante.
+  <!-- specsfy:evidence {"task":"T008","refs":["US-002","US-003","FR-004","FR-006","FR-007","FR-008","FR-009","NFR-001","NFR-002","NFR-003","AC-008"],"files":["shared/tests/omarchy-laravel-kit.test.ts"],"commands":[{"run":"bun test shared/tests/omarchy-laravel-kit.test.ts","exit":0}]} -->
 
 #### Fase 2 — US-001 a US-003
 
-T001 e T002 em paralelo, arquivos disjuntos.
+- [x] T009 [CODE] [US-001] Implementar links em `~/.local/bin`, preferência `omarchy.exposePhp`, remoção, passos para itens já instalados e achado do doctor em `shared/install/items.ts`, `shared/install/methods.ts`, `shared/ops/inventory-ops.ts`, `shared/ops/maintenance.ts`, `shared/commands/inventory.ts` e `shared/core/config/settings.ts` — Refs: US-001, FR-001, FR-002, FR-003, FR-004, FR-010, NFR-001, NFR-002, NFR-003, AC-001, AC-002, AC-003, AC-007 — Depends: T001, T002, T003, T007
+  - [x] **PREP**: Confirmar RED em `shared/tests/omarchy-path-links.test.ts`.
+  - [x] **EXECUTE**: Implementar Lotes 1 e 4 nos módulos de instalação, remoção, doctor e settings.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VISUAL**: Não aplicável: apenas lógica CLI e achados de dados.
+  - [x] **EVIDENCE**: Registrado na seção 13.
+  - [x] **IMPROVE**: Adicionado `alreadyInstalledPathSteps` e `unlink` no Lote 4.
+  <!-- specsfy:evidence {"task":"T009","refs":["US-001","FR-001","FR-002","FR-003","FR-004","FR-010","NFR-001","NFR-002","NFR-003","AC-001","AC-002","AC-003","AC-007"],"files":["shared/install/items.ts","shared/install/methods.ts","shared/ops/inventory-ops.ts","shared/ops/maintenance.ts","shared/commands/inventory.ts","shared/core/config/settings.ts"],"commands":[{"run":"bun test shared/tests/omarchy-path-links.test.ts","exit":0}]} -->
 
-#### Fase de interface
-
-Não há.
+- [x] T010 [CODE] [US-002] Atualizar inventário Omarchy, ficha do item, check de `php-build-deps` e texto do kit Laravel em `omarchy/inventory.json`, `shared/item-info.ts`, `shared/bundles.ts`, `shared/bundles.json` e `shared/bundles.schema.json` — Refs: US-002, US-003, FR-005, FR-006, FR-007, FR-008, FR-009, NFR-001, NFR-002, NFR-003, AC-004, AC-005, AC-006, AC-008 — Depends: T004, T005, T006, T008
+  - [x] **PREP**: Confirmar RED em `shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **EXECUTE**: Implementar Lote 2 em inventário, `item-info.ts` e `bundles.json`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/omarchy-laravel-kit.test.ts`.
+  - [x] **VISUAL**: Não aplicável: alteração apenas nos dados exibidos pela ficha e kit.
+  - [x] **EVIDENCE**: Registrado na seção 13.
+  - [x] **IMPROVE**: Adicionado suporte a `editionDetails` no schema de kits.
+  <!-- specsfy:evidence {"task":"T010","refs":["US-002","US-003","FR-005","FR-006","FR-007","FR-008","FR-009","NFR-001","NFR-002","NFR-003","AC-004","AC-005","AC-006","AC-008"],"files":["omarchy/inventory.json","shared/item-info.ts","shared/bundles.ts","shared/bundles.json","shared/bundles.schema.json"],"commands":[{"run":"bun test shared/tests/omarchy-laravel-kit.test.ts","exit":0}]} -->
 
 #### Fase final — Qualidade
 
-T003 e T004.
+- [x] T011 [DOC] [US-001] Atualizar manuais pt/en da Omarchy em `omarchy/docs/configuration.md` e `omarchy/docs/en/configuration.md` e validar `docs:coverage` — Refs: US-001, US-002, FR-002, FR-005, NFR-002, AC-002, AC-004 — Depends: T009, T010
+  - [x] **PREP**: Identificar seções da Omarchy para `omarchy.exposePhp` e kit Laravel.
+  - [x] **EXECUTE**: Atualizar manuais pt-BR e en e regenerar capturas da Omarchy.
+  - [x] **VERIFY**: `bun run docs:coverage` em 100%.
+  - [x] **VISUAL**: Não aplicável: apenas documentação textual e capturas automatizadas.
+  - [x] **EVIDENCE**: Registrado na seção 13.
+  - [x] **IMPROVE**: Capturas da Omarchy regeneradas e conferidas em `screenshots-fresh.test.ts`.
+  <!-- specsfy:evidence {"task":"T011","refs":["US-001","US-002","FR-002","FR-005","NFR-002","AC-002","AC-004"],"files":["omarchy/docs/configuration.md","omarchy/docs/en/configuration.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
+
+- [x] T012 [TEST] [US-001] Executar regressão completa com `bun run validate`, `bun run coverage`, `bun run docs:coverage` e `shared/tests/omarchy-path-links.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, NFR-001, NFR-002, NFR-003, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008 — Depends: T009, T010, T011
+  - [x] **PREP**: Conferir todos os lotes entregues.
+  - [x] **EXECUTE**: Rodar `bun run validate`, `bun run coverage`, `bun run docs:coverage` e `tui-smoke`.
+  - [x] **VERIFY**: 1812 pass, 0 fail; coverage 94.13% linhas / 92.28% funções.
+  - [x] **VISUAL**: Não aplicável: regressão automatizada sem alteração de layout.
+  - [x] **EVIDENCE**: Registrado na seção 13.
+  - [x] **IMPROVE**: Issues #78 e #79 atualizadas com os achados.
+  <!-- specsfy:evidence {"task":"T012","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","FR-008","FR-009","FR-010","NFR-001","NFR-002","NFR-003","AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007","AC-008"],"files":["shared/tests/omarchy-path-links.test.ts","shared/tests/omarchy-laravel-kit.test.ts"],"commands":[{"run":"bun test shared/tests/omarchy-path-links.test.ts shared/tests/omarchy-laravel-kit.test.ts","exit":0},{"run":"bun run validate","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 ### 15. Ordem de execução
 

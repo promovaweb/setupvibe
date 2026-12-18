@@ -69,7 +69,7 @@ describe("SPEC-0050 Swagger UI embutido", () => {
 });
 
 describe("SPEC-0050 jornada da tela API", () => {
-  // SPECSFY: SPEC-0050 AC-018 US-001 US-002 FR-002 FR-004 NFR-001 NFR-002
+  // SPECSFY: SPEC-0050 AC-018 US-001 US-002 FR-002 FR-003 FR-004 NFR-001 NFR-002
   test("AC-018 a jornada api roda no runner do e2e e vigia host, CSP, Swagger sob demanda e o Experimentar", () => {
     const root = new URL("../..", import.meta.url).pathname;
     const runner = readFileSync(join(root, "web/e2e/run.ts"), "utf8");

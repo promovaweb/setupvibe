@@ -1,0 +1,52 @@
+{
+  "schema": "specsfy.spec/1",
+  "spec": "0082",
+  "tasks": {
+    "T004": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-18T21:00:16Z"
+    },
+    "T005": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-18T21:00:17Z"
+    },
+    "T001": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-18T21:00:17Z"
+    },
+    "T002": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-18T21:00:17Z"
+    },
+    "T003": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-18T21:00:17Z"
+    },
+    "T006": {
+      "status": "done",
+      "agent": "claude-code",
+      "updatedAt": "2026-12-18T21:00:17Z"
+    }
+  },
+  "stages": {},
+  "reviews": [],
+  "history": [
+    {
+      "at": "2026-12-18T20:40:24Z",
+      "from": "draft",
+      "to": "defined",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-18T21:00:17Z",
+      "from": "defined",
+      "to": "planned",
+      "by": "claude-code"
+    }
+  ]
+}

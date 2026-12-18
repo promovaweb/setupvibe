@@ -875,7 +875,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa não muda superfície visual (núcleo, contratos, documentos ou regressão).
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; revisar `PROJECT.md` (o Tailscale ganha o Painel).
-  <!-- specsfy:evidence {"task":"T022","refs":["AC-001","AC-008","AC-009","AC-012","AC-013","AC-014","US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002"],"files":["specs/in-progress/0054-tailscale-panel/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T022","refs":["AC-001","AC-008","AC-009","AC-012","AC-013","AC-014","US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002"],"files":["specs/completed/0054-tailscale-panel/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
 
 ### 15. Ordem de execução
 

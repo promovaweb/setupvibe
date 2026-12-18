@@ -22,7 +22,7 @@ async function grid() {
   return { ui, w };
 }
 
-// SPECSFY: SPEC-0053 AC-001 US-001 FR-002 FR-003 NFR-002
+// SPECSFY: SPEC-0053 AC-001 AC-002 US-001 US-002 FR-002 FR-003 FR-004 NFR-001 NFR-002
 test("AC-001: each card shows icon, name, description, tool tags, summarized count, Details and main action without meter", async () => {
   await grid();
   for (const id of ["base", "laravel", "go", "javascript"]) {
@@ -44,7 +44,7 @@ test("AC-001: each card shows icon, name, description, tool tags, summarized cou
   expect(cell("go").querySelector("[data-more]")?.textContent).toBe("+7");
 });
 
-// SPECSFY: SPEC-0053 AC-003 US-001 FR-001 NFR-002
+// SPECSFY: SPEC-0053 AC-003 AC-004 US-001 FR-001 FR-002 FR-003 NFR-002
 test("AC-003: the action says Instalar or Atualizar and installs the bundle", async () => {
   const { w } = await grid();
   const install = within(cell("laravel")).getByRole("button", { name: "Instalar" });
@@ -59,7 +59,7 @@ test("AC-003: the action says Instalar or Atualizar and installs the bundle", as
   expect(main().textContent).not.toMatch(/o que falta/i);
 });
 
-// SPECSFY: SPEC-0053 AC-006 US-002 FR-004 NFR-001
+// SPECSFY: SPEC-0053 AC-006 AC-005 AC-011 US-001 US-002 FR-002 FR-003 FR-004 FR-006 NFR-001
 test("AC-006: the top of the Inventory shows figures, without a bar, in every tab", async () => {
   for (const path of ["/inventory", "/inventory?status=all", "/inventory?status=installed"]) {
     mount(path, world({ inventory: inventory(), bundles: bundles() }));
@@ -81,7 +81,7 @@ test("AC-006: the top of the Inventory shows figures, without a bar, in every ta
   }
 });
 
-// SPECSFY: SPEC-0053 AC-007 US-002 FR-004 NFR-002
+// SPECSFY: SPEC-0053 AC-007 US-002 FR-004 NFR-001 NFR-002
 test("AC-007: the explanation of the statuses and the badge of the system stay; without bundles the strip has five figures", async () => {
   const data = inventory();
   data.categories[0]!.items.push({ id: "git", name: "Git", description: { en: "git", "pt-BR": "git" }, version: "2", status: "system", method: "preinstalled" });

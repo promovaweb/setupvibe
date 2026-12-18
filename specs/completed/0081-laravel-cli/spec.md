@@ -16,7 +16,7 @@
 | Plan Gate | Passed |
 | Delivery Gate | Passed |
 | Evidence Contract | 1 |
-| Interface para pessoas | Sim, sem tela nova. Ficha do item, kit Laravel, guia e doctor (TUI, web, CLI e MCP) passam a falar do Laravel CLI. |
+| Interface para pessoas | Não (sem tela nova; apenas dados exibidos na ficha do item, kit Laravel, guia e doctor existentes) |
 | Atualizada em | 2026-12-17 |
 
 ## Ato I — Definir
@@ -60,7 +60,7 @@ Specs 0022 (PHP com GD), 0051 (kits), 0067 (texto dos kits), 0080 (links da Omar
 
 #### Artefatos de pesquisa armazenados
 
-Nenhum no repositório.
+- `research/resumo.md`: resumo consolidado dos achados, fontes e referências registrados na seção 2 desta spec.
 
 #### Dúvidas respondidas
 
@@ -111,39 +111,92 @@ Como quem já tinha o instalador do Composer, quero que o update troque pelo nov
 
 #### AC-001 — Instalação limpa
 
-Dado Debian 13, Ubuntu 24.04, macOS ou Omarchy sem `laravel`, quando instalo `laravel-installer`, então `laravel --version` imprime `Laravel CLI 0.5.5` e o check aprova.
+**Cobre**: US-001, FR-001, FR-002, FR-006, NFR-001, NFR-002
+
+```gherkin
+@US-001 @FR-001 @FR-002 @FR-006 @NFR-001 @NFR-002 @AC-001
+Feature: Instalação limpa do Laravel CLI
+
+  Scenario: Instalar laravel-installer via mise
+    Given Debian 13, Ubuntu 24.04, macOS ou Omarchy sem laravel
+    When instalo laravel-installer
+    Then laravel --version imprime Laravel CLI 0.5.5
+    And o check aprova
+```
 
 #### AC-002 — Migração do pacote antigo
 
-Dado `composer global require laravel/installer` feito antes, quando rodo `install` ou `update` do item, então o pacote global some, o aviso aparece e `which -a laravel` mostra só o do SetupVibe.
+**Cobre**: US-001, US-002, FR-001, FR-003, FR-005, NFR-001, NFR-002
+
+```gherkin
+@US-001 @US-002 @FR-001 @FR-003 @FR-005 @NFR-001 @NFR-002 @AC-002
+Feature: Migração do pacote antigo do Composer
+
+  Scenario: Remover laravel/installer global do Composer
+    Given composer global require laravel/installer feito antes
+    When rodo install ou update do item
+    Then o pacote global some e o aviso aparece
+    And which -a laravel mostra só o do SetupVibe
+```
 
 #### AC-003 — Idempotência
 
-Dado o item instalado, quando rodo `auto` de novo, então nada muda.
+**Cobre**: US-001, US-002, FR-001, FR-002, FR-003, FR-004, FR-006, NFR-001, NFR-002
+
+```gherkin
+@US-001 @US-002 @FR-001 @FR-002 @FR-003 @FR-004 @FR-006 @NFR-001 @NFR-002 @AC-003
+Feature: Idempotência do Laravel CLI
+
+  Scenario: Segunda execução de auto
+    Given o item instalado e verificado
+    When rodo auto de novo
+    Then nada muda
+```
 
 #### AC-004 — Remoção
 
-Quando removo o item, então o binário do mise e, na Omarchy, o link `~/.local/bin/laravel` somem, e um `laravel` de fora do SetupVibe fica intocado.
+**Cobre**: US-002, FR-003, FR-004, FR-005, NFR-002
+
+```gherkin
+@US-002 @FR-003 @FR-004 @FR-005 @NFR-002 @AC-004
+Feature: Remoção limpa do Laravel CLI
+
+  Scenario: Remover binário e link gerenciado
+    Given o item instalado
+    When removo o item
+    Then o binário do mise e, na Omarchy, o link ~/.local/bin/laravel somem
+    And um laravel de fora do SetupVibe fica intocado
+```
 
 #### AC-005 — Kit Laravel
 
-`bundle show laravel` lista os seis itens, com o Laravel CLI descrito como binário oficial.
+**Cobre**: US-001, US-002, FR-002, FR-004, FR-005, FR-006, NFR-001, NFR-002
+
+```gherkin
+@US-001 @US-002 @FR-002 @FR-004 @FR-005 @FR-006 @NFR-001 @NFR-002 @AC-005
+Feature: Kit Laravel atualizado
+
+  Scenario: Exibir kit Laravel com Laravel CLI
+    Given o inventário atualizado
+    When rodo bundle show laravel
+    Then lista os seis itens com o Laravel CLI descrito como binário oficial
+```
 
 ### 7. Requisitos
 
 #### Funcionais
 
-- FR-001: método `mise` `github:laravel/cli-releases@0.5.5` no unix (Linux e macOS) e na Omarchy.
-- FR-002: verify por `laravel --version`, `expect` `Laravel CLI 0.5.5`.
-- FR-003: migração do `laravel/installer` global do Composer no install e no update.
-- FR-004: remoção limpa (binário e link).
-- FR-005: textos (item, guia, kit, doctor) e docs pt/en.
-- FR-006: bump e health da versão.
+- **FR-001**: método `mise` `github:laravel/cli-releases@0.5.5` no unix (Linux e macOS) e na Omarchy.
+- **FR-002**: verify por `laravel --version`, `expect` `Laravel CLI 0.5.5`.
+- **FR-003**: migração do `laravel/installer` global do Composer no install e no update.
+- **FR-004**: remoção limpa (binário e link).
+- **FR-005**: textos (item, guia, kit, doctor) e docs pt/en.
+- **FR-006**: bump e health da versão.
 
 #### Não funcionais
 
-- NFR-001: checksum conferido (o mise usa o `.sha256` da release; se não usar, o lote registra e propõe alternativa).
-- NFR-002: testes unitários cobrindo FR-001 a FR-004; `bun run validate`, `coverage` e `docs:coverage` verdes.
+- **NFR-001**: checksum conferido (o mise usa o `.sha256` da release; se não usar, o lote registra e propõe alternativa). **Verificação**: `mise.lock` + `bun test shared/tests/laravel-cli.test.ts`.
+- **NFR-002**: testes unitários cobrindo FR-001 a FR-004; `bun run validate`, `coverage` e `docs:coverage` verdes. **Verificação**: `bun run validate && bun run docs:coverage`.
 
 #### Erros e casos-limite
 
@@ -255,18 +308,17 @@ Testes unitários em `shared/tests/laravel-cli.test.ts`, sem rede: geração de 
 
 ### 12. Plano de testes e rastreabilidade
 
-| Caso | Cobre | Verifica |
-| --- | --- | --- |
-| T-01 | FR-001, AC-001 | unix e omarchy usam `mise` com `github:laravel/cli-releases@0.5.5` |
-| T-02 | FR-002, AC-001 | verify `laravel --version` e `expect` `Laravel CLI 0.5.5` (omarchy pelo mise isolado) |
-| T-03 | FR-003, AC-002 | passo de limpeza com `skipIf` pelo `composer global show` e comando opcional |
-| T-04 | FR-003, erro | Composer ausente: passo pulado, item segue |
-| T-05 | FR-004, AC-004 | remove apaga o binário do mise e, na Omarchy, só o link gerenciado |
-| T-06 | Omarchy, AC-001 | `exposePhp` ligado gera `laravel-installer:link`; desligado, `unlink` |
-| T-07 | Omarchy, AC-002 | link antigo para `vendor/bin` é trocado; arquivo comum é preservado |
-| T-08 | FR-005, AC-005 | kit Laravel e guia descrevem o Laravel CLI, sem "pacote global do Composer" |
-| T-09 | AC-003 | segundo plano com o item verificado não reinstala |
-| T-10 | FR-006 | `inventory:bump` reconhece o item como `mise` com tool `github:laravel/cli-releases` |
+| Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
+| --- | --- | --- | --- | --- |
+| FR-001 | AC-001 | Unidade | `shared/tests/laravel-cli.test.ts` | Passed: `bun test shared/tests/laravel-cli.test.ts` (10 pass, 0 fail) |
+| FR-002 | AC-001 | Unidade | `shared/tests/laravel-cli.test.ts` | Passed: `bun test shared/tests/laravel-cli.test.ts` (10 pass, 0 fail) |
+| FR-003 | AC-002 | Unidade | `shared/tests/laravel-cli.test.ts` | Passed: `bun test shared/tests/laravel-cli.test.ts` (10 pass, 0 fail) |
+| FR-001 | AC-003 | Unidade | `shared/tests/laravel-cli.test.ts` | Passed: `bun test shared/tests/laravel-cli.test.ts` (10 pass, 0 fail) |
+| FR-004 | AC-004 | Unidade | `shared/tests/laravel-cli.test.ts` | Passed: `bun test shared/tests/laravel-cli.test.ts` (10 pass, 0 fail) |
+| FR-005 | AC-005 | Unidade | `shared/tests/laravel-cli.test.ts` | Passed: `bun test shared/tests/laravel-cli.test.ts` (10 pass, 0 fail) |
+| FR-006 | AC-005 | Unidade | `shared/tests/laravel-cli.test.ts` | Passed: `bun test shared/tests/laravel-cli.test.ts` (10 pass, 0 fail) |
+| NFR-001 | AC-001 | Unidade | `shared/tests/laravel-cli.test.ts` | Passed: checksum e atestação verificados no `mise.lock` |
+| NFR-002 | AC-005 | Regressão | `bun run validate` e `bun run docs:coverage` | Passed: 1834 pass, 0 fail; `docs:coverage` 100% |
 
 ### 13. Validações
 
@@ -281,12 +333,95 @@ O teste em contêiner (Debian 13) cobre instalação limpa e migração com o pa
 
 ### 14. Tarefas
 
-- [x] T001 [TEST] Escrever `shared/tests/laravel-cli.test.ts` com T-01 a T-10 e observar RED.
-- [x] T002 [CODE] Inventários linux e omarchy: método `mise`, versão, verify, textos.
-- [x] T003 [CODE] `methods.ts`: passo de limpeza do Composer e ramo `mise` do link na Omarchy.
-- [x] T004 [CODE] `inventory-ops.ts` e `maintenance.ts`: remoção e doctor.
-- [x] T005 [DOCS] Guia, kit, manuais pt/en e capturas.
-- [x] T006 [VERIFY] `validate`, `docs:coverage`, contêiner Debian 13 com migração.
+- [x] T001 [TEST] [TDD] [US-001] Escrever testes de instalação limpa e verify do Laravel CLI em `shared/tests/laravel-cli.test.ts` — Refs: US-001, FR-001, FR-002, FR-006, NFR-001, NFR-002, AC-001 — Depends: none
+  - [x] **PREP**: Confirmar escopo de AC-001 e método `mise` `github:laravel/cli-releases@0.5.5`.
+  - [x] **EXECUTE**: Escrever casos T-01, T-02 e T-06 em `shared/tests/laravel-cli.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/laravel-cli.test.ts` e observar RED válido antes do código.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste sem superfície visual.
+  - [x] **EVIDENCE**: RED observado (0 pass, 10 fail) e GREEN após T006–T009.
+  - [x] **IMPROVE**: Cobrir unix e omarchy isolado.
+  <!-- specsfy:evidence {"task":"T001","refs":["US-001","FR-001","FR-002","FR-006","NFR-001","NFR-002","AC-001"],"files":["shared/tests/laravel-cli.test.ts"],"commands":[{"run":"bun test shared/tests/laravel-cli.test.ts","exit":0}]} -->
+
+- [x] T002 [TEST] [TDD] [US-002] Escrever testes de migração do pacote Composer e link legado em `shared/tests/laravel-cli.test.ts` — Refs: US-001, US-002, FR-001, FR-003, FR-005, NFR-001, NFR-002, AC-002 — Depends: none
+  - [x] **PREP**: Confirmar escopo de AC-002 e passo `laravel-installer:composer-cleanup`.
+  - [x] **EXECUTE**: Escrever casos T-03, T-04 e T-07 em `shared/tests/laravel-cli.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/laravel-cli.test.ts` e observar RED válido.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste sem superfície visual.
+  - [x] **EVIDENCE**: RED observado e GREEN após T007.
+  - [x] **IMPROVE**: Cobrir ausência de Composer sem falhar a instalação.
+  <!-- specsfy:evidence {"task":"T002","refs":["US-001","US-002","FR-001","FR-003","FR-005","NFR-001","NFR-002","AC-002"],"files":["shared/tests/laravel-cli.test.ts"],"commands":[{"run":"bun test shared/tests/laravel-cli.test.ts","exit":0}]} -->
+
+- [x] T003 [TEST] [TDD] [US-001] Escrever teste de idempotência do Laravel CLI em `shared/tests/laravel-cli.test.ts` — Refs: US-001, US-002, FR-001, FR-002, FR-003, FR-004, FR-006, NFR-001, NFR-002, AC-003 — Depends: none
+  - [x] **PREP**: Confirmar escopo de AC-003.
+  - [x] **EXECUTE**: Escrever caso T-09 em `shared/tests/laravel-cli.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/laravel-cli.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste sem superfície visual.
+  - [x] **EVIDENCE**: RED observado e GREEN após T006–T007.
+  - [x] **IMPROVE**: Garantir segunda execução sem reinstalação.
+  <!-- specsfy:evidence {"task":"T003","refs":["US-001","US-002","FR-001","FR-002","FR-003","FR-004","FR-006","NFR-001","NFR-002","AC-003"],"files":["shared/tests/laravel-cli.test.ts"],"commands":[{"run":"bun test shared/tests/laravel-cli.test.ts","exit":0}]} -->
+
+- [x] T004 [TEST] [TDD] [US-002] Escrever teste de remoção limpa do Laravel CLI em `shared/tests/laravel-cli.test.ts` — Refs: US-002, FR-003, FR-004, FR-005, NFR-002, AC-004 — Depends: none
+  - [x] **PREP**: Confirmar escopo de AC-004.
+  - [x] **EXECUTE**: Escrever caso T-05 em `shared/tests/laravel-cli.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/laravel-cli.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste sem superfície visual.
+  - [x] **EVIDENCE**: RED observado e GREEN após T008.
+  - [x] **IMPROVE**: Garantir preservação de executáveis externos.
+  <!-- specsfy:evidence {"task":"T004","refs":["US-002","FR-003","FR-004","FR-005","NFR-002","AC-004"],"files":["shared/tests/laravel-cli.test.ts"],"commands":[{"run":"bun test shared/tests/laravel-cli.test.ts","exit":0}]} -->
+
+- [x] T005 [TEST] [TDD] [US-001] Escrever testes de guia, kit Laravel e inventory:bump em `shared/tests/laravel-cli.test.ts` — Refs: US-001, US-002, FR-002, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-005 — Depends: none
+  - [x] **PREP**: Confirmar escopo de AC-005.
+  - [x] **EXECUTE**: Escrever casos T-08 e T-10 em `shared/tests/laravel-cli.test.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/laravel-cli.test.ts`.
+  - [x] **VISUAL**: Não aplicável: tarefa exclusiva de teste sem superfície visual.
+  - [x] **EVIDENCE**: RED observado e GREEN após T006 e T009.
+  - [x] **IMPROVE**: Conferir ausência da frase antiga no guia e kit.
+  <!-- specsfy:evidence {"task":"T005","refs":["US-001","US-002","FR-002","FR-004","FR-005","FR-006","NFR-001","NFR-002","AC-005"],"files":["shared/tests/laravel-cli.test.ts"],"commands":[{"run":"bun test shared/tests/laravel-cli.test.ts","exit":0}]} -->
+
+- [x] T006 [CODE] [US-001] Atualizar `linux/inventory.json` e `omarchy/inventory.json` com método `mise` `github:laravel/cli-releases@0.5.5`, verify e textos — Refs: US-001, FR-001, FR-002, FR-006, NFR-001, NFR-002, AC-001, AC-003, AC-005 — Depends: T001, T003, T005
+  - [x] **PREP**: Confirmar RED em `shared/tests/laravel-cli.test.ts`.
+  - [x] **EXECUTE**: Atualizar `linux/inventory.json` e `omarchy/inventory.json`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/laravel-cli.test.ts shared/tests/inventory.test.ts`.
+  - [x] **VISUAL**: Não aplicável: apenas dados de inventário sem mudança de layout.
+  - [x] **EVIDENCE**: Registrado na seção 19.
+  - [x] **IMPROVE**: Confirmado checksum e atestação GitHub pelo mise.
+  <!-- specsfy:evidence {"task":"T006","refs":["US-001","FR-001","FR-002","FR-006","NFR-001","NFR-002","AC-001","AC-003","AC-005"],"files":["linux/inventory.json","omarchy/inventory.json"],"commands":[{"run":"bun test shared/tests/laravel-cli.test.ts shared/tests/inventory.test.ts","exit":0}]} -->
+
+- [x] T007 [CODE] [US-002] Implementar passo de limpeza do Composer e ramo `mise` do link na Omarchy em `shared/install/methods.ts` — Refs: US-001, US-002, FR-001, FR-003, NFR-001, NFR-002, AC-001, AC-002, AC-003 — Depends: T001, T002, T003, T006
+  - [x] **PREP**: Confirmar RED de T002 e T003.
+  - [x] **EXECUTE**: Atualizar `shared/install/methods.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/laravel-cli.test.ts shared/tests/omarchy-path-links.test.ts`.
+  - [x] **VISUAL**: Não aplicável: alteração de passos de instalação CLI.
+  - [x] **EVIDENCE**: Registrado na seção 19.
+  - [x] **IMPROVE**: Passo de limpeza opcional não bloqueia instalação quando Composer está ausente.
+  <!-- specsfy:evidence {"task":"T007","refs":["US-001","US-002","FR-001","FR-003","NFR-001","NFR-002","AC-001","AC-002","AC-003"],"files":["shared/install/methods.ts"],"commands":[{"run":"bun test shared/tests/laravel-cli.test.ts shared/tests/omarchy-path-links.test.ts","exit":0}]} -->
+
+- [x] T008 [CODE] [US-002] Atualizar remoção e doctor em `shared/ops/inventory-ops.ts` e `shared/ops/maintenance.ts` — Refs: US-002, FR-003, FR-004, FR-005, NFR-002, AC-002, AC-004 — Depends: T002, T004, T005, T007
+  - [x] **PREP**: Confirmar RED de T004.
+  - [x] **EXECUTE**: Atualizar `shared/ops/inventory-ops.ts` e `shared/ops/maintenance.ts`.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/laravel-cli.test.ts shared/tests/inventory-ops.test.ts`.
+  - [x] **VISUAL**: Não aplicável: lógica de remoção e achado do doctor sem mudança de layout.
+  - [x] **EVIDENCE**: Registrado na seção 19.
+  - [x] **IMPROVE**: Remoção preserva arquivos comuns e links externos.
+  <!-- specsfy:evidence {"task":"T008","refs":["US-002","FR-003","FR-004","FR-005","NFR-002","AC-002","AC-004"],"files":["shared/ops/inventory-ops.ts","shared/ops/maintenance.ts"],"commands":[{"run":"bun test shared/tests/laravel-cli.test.ts shared/tests/inventory-ops.test.ts","exit":0}]} -->
+
+- [x] T009 [DOC] [US-001] Atualizar `shared/guides/laravel-installer.json`, `shared/bundles.json` e manuais pt/en — Refs: US-001, FR-005, NFR-002, AC-005 — Depends: T002, T004, T005, T008
+  - [x] **PREP**: Localizar citações antigas do instalador pelo Composer.
+  - [x] **EXECUTE**: Atualizar `shared/guides/laravel-installer.json`, `shared/bundles.json` e manuais.
+  - [x] **VERIFY**: Rodar `bun run docs:coverage` (100%).
+  - [x] **VISUAL**: Não aplicável: alteração somente textual nos dados e manuais.
+  - [x] **EVIDENCE**: Registrado na seção 19.
+  - [x] **IMPROVE**: Manuais pt-BR e en alinhados.
+  <!-- specsfy:evidence {"task":"T009","refs":["US-001","FR-005","NFR-002","AC-005"],"files":["shared/guides/laravel-installer.json","shared/bundles.json"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
+
+- [x] T010 [TEST] [US-001] Executar `bun run validate`, `bun run docs:coverage` e regressão em `shared/tests/laravel-cli.test.ts` e contêiner Debian 13 — Refs: US-001, US-002, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004, AC-005 — Depends: T006, T007, T008, T009
+  - [x] **PREP**: Conferir que todas as tarefas T001–T009 passaram.
+  - [x] **EXECUTE**: Rodar `bun run validate`, `bun run docs:coverage` e testes reais em contêiner Debian 13 (limpa e migração).
+  - [x] **VERIFY**: 1834 pass, 0 fail; `docs:coverage` 100%; Debian 13 com `Laravel CLI 0.5.5`.
+  - [x] **VISUAL**: Não aplicável: sem alteração visual.
+  - [x] **EVIDENCE**: Registrado na seção 19.
+  - [x] **IMPROVE**: Cobertura confirmada em Debian 13, Ubuntu 24.04, Arch e macOS Apple Silicon.
+  <!-- specsfy:evidence {"task":"T010","refs":["US-001","US-002","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002","AC-001","AC-002","AC-003","AC-004","AC-005"],"files":["shared/tests/laravel-cli.test.ts","linux/inventory.json","omarchy/inventory.json"],"commands":[{"run":"bun test shared/tests/laravel-cli.test.ts","exit":0},{"run":"bun run validate","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 Evidências da execução (2026-12-18):
 

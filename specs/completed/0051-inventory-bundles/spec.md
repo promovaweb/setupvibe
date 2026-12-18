@@ -1284,7 +1284,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa não muda superfície visual (dados, commands, API, documentos ou regressão).
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; revisar `PROJECT.md` (o Inventário ganha os pacotes).
-  <!-- specsfy:evidence {"task":"T037","refs":["AC-012","US-004","FR-004","NFR-003","AC-014","US-001","FR-006","AC-018","US-003","FR-007","AC-021","FR-008","AC-024","FR-001"],"files":["specs/in-progress/0051-inventory-bundles/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T037","refs":["AC-012","US-004","FR-004","NFR-003","AC-014","US-001","FR-006","AC-018","US-003","FR-007","AC-021","FR-008","AC-024","FR-001"],"files":["specs/completed/0051-inventory-bundles/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
 
 ### 15. Ordem de execução
 

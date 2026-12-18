@@ -105,7 +105,7 @@ function seedDays(db: ReturnType<typeof openServiceDb>, nowSec: number, hours: n
 }
 
 describe("Spec 0059: Machine history & 48h forecast", () => {
-  // SPECSFY: SPEC-0059 AC-001
+  // SPECSFY: SPEC-0059 AC-001 US-001 FR-001 NFR-001 NFR-002
   test("AC-001: migration 0005 adds composite item+ts indexes without losing existing rows", () => {
     const path = tempDbPath();
     const v4 = openServiceDb({ path, migrations: SERVICE_MIGRATIONS.slice(0, 4) });
@@ -130,7 +130,7 @@ describe("Spec 0059: Machine history & 48h forecast", () => {
     }
   });
 
-  // SPECSFY: SPEC-0059 AC-002
+  // SPECSFY: SPEC-0059 AC-002 US-001 FR-001 FR-002 NFR-002
   test("AC-002: minute-by-minute collection stores all metrics and enforces 7-day retention", () => {
     expect(CYCLE_MS).toBe(60_000);
     expect(RETENTION_SECONDS).toBe(7 * 86_400);
@@ -159,7 +159,7 @@ describe("Spec 0059: Machine history & 48h forecast", () => {
     }
   });
 
-  // SPECSFY: SPEC-0059 AC-003
+  // SPECSFY: SPEC-0059 AC-003 US-002 FR-003 FR-004 FR-005 NFR-003
   test("AC-003: 48h forecast computes robust trend, seasonality, uncertainty band and disk full ETA", () => {
     const db = openServiceDb({ path: tempDbPath() });
     try {
@@ -194,7 +194,7 @@ describe("Spec 0059: Machine history & 48h forecast", () => {
     }
   });
 
-  // SPECSFY: SPEC-0059 AC-004
+  // SPECSFY: SPEC-0059 AC-004 US-002 FR-003 FR-004 NFR-003
   test("AC-004: forecast returns insufficient_data without fabricating points when history < 6h", () => {
     const db = openServiceDb({ path: tempDbPath() });
     try {
@@ -211,7 +211,7 @@ describe("Spec 0059: Machine history & 48h forecast", () => {
     }
   });
 
-  // SPECSFY: SPEC-0059 AC-005
+  // SPECSFY: SPEC-0059 AC-005 US-001 US-002 FR-001 FR-002 FR-003 FR-004 NFR-001 NFR-002 NFR-003
   test("AC-005: statsHistory supports period=24h|48h|72h|7d and rejects invalid periods", () => {
     const db = openServiceDb({ path: tempDbPath() });
     try {
@@ -229,7 +229,7 @@ describe("Spec 0059: Machine history & 48h forecast", () => {
     }
   });
 
-  // SPECSFY: SPEC-0059 AC-006
+  // SPECSFY: SPEC-0059 AC-006 US-001 US-002 FR-002 FR-005 NFR-001
   test("AC-006: statsItems lists tracked mounts, interfaces and Docker containers by name", () => {
     const db = openServiceDb({ path: tempDbPath() });
     try {
@@ -250,7 +250,7 @@ describe("Spec 0059: Machine history & 48h forecast", () => {
     }
   });
 
-  // SPECSFY: SPEC-0059 AC-010
+  // SPECSFY: SPEC-0059 AC-010 US-004 FR-004 FR-005 FR-009 FR-010 NFR-005
   test("AC-010: OpenAPI exposes /api/v1/stats/forecast and /api/v1/stats/items", () => {
     const doc = buildOpenApi(editionRoutes("linux"), "linux") as { paths: Record<string, unknown> };
     expect(doc.paths["/api/v1/stats/forecast"]).toBeDefined();
@@ -281,7 +281,7 @@ describe("Spec 0059: Machine history & 48h forecast", () => {
     expect(res.points[47]!.high - res.points[47]!.low).toBeGreaterThan(res.points[0]!.high - res.points[0]!.low);
   });
 
-  // SPECSFY: SPEC-0059 AC-009 AC-015 US-004 FR-009 FR-013 NFR-005
+  // SPECSFY: SPEC-0059 AC-009 AC-012 AC-015 US-004 FR-009 FR-010 FR-013 NFR-005
   test("AC-015: TUI Machine exposes per-item last, min, max summary and solid/hollow point markers", async () => {
     const mod = await import("../tui/machine.ts");
     const summary = mod.formatSeriesStats([18, 42, 67, 35], (v) => `${v}%`);
@@ -292,7 +292,7 @@ describe("Spec 0059: Machine history & 48h forecast", () => {
     expect(fcLine).toContain("◦");
   });
 
-  // SPECSFY: SPEC-0059 AC-017 US-004 FR-009 FR-013 NFR-005
+  // SPECSFY: SPEC-0059 AC-012 AC-017 US-004 FR-009 FR-010 FR-013 NFR-005
   test("AC-017: TUI Machine series summary fits narrow and wide terminal widths (80, 100, 130)", async () => {
     const mod = await import("../tui/machine.ts");
     for (const width of [80, 100, 130]) {

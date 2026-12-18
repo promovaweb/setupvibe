@@ -178,7 +178,7 @@ function makeInventory(edition: Inventory["edition"] = "omarchy", items: Item[] 
 }
 
 describe("SPEC-0080 Lote 1 — omarchy.exposePhp setting", () => {
-  // SPECSFY: SPEC-0080 AC-002 US-001 FR-002
+  // SPECSFY: SPEC-0080 AC-002 US-001 FR-002 FR-004 NFR-001 NFR-002 NFR-003
   test("omarchy.exposePhp is registered as boolean default true with a reader helper", () => {
     const def = SETTINGS_SCHEMA.find((d) => d.key === "omarchy.exposePhp");
     expect(def).toBeDefined();
@@ -201,7 +201,7 @@ describe("SPEC-0080 Lote 1 — omarchy.exposePhp setting", () => {
 });
 
 describe("SPEC-0080 Lote 1 — Omarchy mise PATH links (AC-001, AC-002, AC-003)", () => {
-  // SPECSFY: SPEC-0080 AC-001 US-001 FR-001
+  // SPECSFY: SPEC-0080 AC-001 US-001 FR-001 FR-003 FR-010 NFR-001 NFR-002 NFR-003
   test("AC-001: promovaweb CLIs and pnpm get <id>:link after mise install on Omarchy and search bin/, root, node_modules/.bin", async () => {
     const home = makeTemp();
     const inv = makeInventory("omarchy");
@@ -258,7 +258,7 @@ describe("SPEC-0080 Lote 1 — Omarchy mise PATH links (AC-001, AC-002, AC-003)"
     expect(itemSteps(pnpmItem, "debian", { arch: "x64", inventory: debianInv, home }).map((s) => s.id)).toEqual(["pnpm"]);
   });
 
-  // SPECSFY: SPEC-0080 AC-001 US-001 FR-001
+  // SPECSFY: SPEC-0080 AC-001 US-001 FR-001 NFR-001 NFR-002 NFR-003
   test("link step fails with an error listing all tried paths when executable is missing", async () => {
     const home = makeTemp();
     const emptyDir = join(home, ".setupvibe", "omarchy", "mise", "installs", "pnpm", "12.18.0");
@@ -278,7 +278,7 @@ describe("SPEC-0080 Lote 1 — Omarchy mise PATH links (AC-001, AC-002, AC-003)"
     expect(caught!.message).toContain(join(emptyDir, "node_modules", ".bin", "pnpm"));
   });
 
-  // SPECSFY: SPEC-0080 AC-002 US-001 FR-002
+  // SPECSFY: SPEC-0080 AC-002 US-001 FR-002 FR-010 NFR-001 NFR-002 NFR-003
   test("AC-002: php links php and composer when omarchy.exposePhp is true, and unlinks them when false", async () => {
     const home = makeTemp();
     const inv = makeInventory("omarchy");
@@ -342,7 +342,7 @@ describe("SPEC-0080 Lote 1 — Omarchy mise PATH links (AC-001, AC-002, AC-003)"
     expect(stepsOff.map((s) => s.id)).toEqual(["laravel-installer:composer-cleanup", "laravel-installer", "laravel-installer:unlink"]);
   });
 
-  // SPECSFY: SPEC-0080 AC-003 US-001 FR-003
+  // SPECSFY: SPEC-0080 AC-003 US-001 FR-003 FR-010 NFR-001 NFR-002 NFR-003
   test("AC-003: linkIntoLocalBin preserves existing regular files and emits a warning, while replacing symlinks", () => {
     const home = makeTemp();
     const target = join(home, ".setupvibe", "omarchy", "mise", "installs", "php", "8.6.0", "bin", "php");
@@ -372,7 +372,7 @@ describe("SPEC-0080 Lote 1 — Omarchy mise PATH links (AC-001, AC-002, AC-003)"
 });
 
 describe("SPEC-0080 Lote 1 — Omarchy removal of managed symlinks (FR-010)", () => {
-  // SPECSFY: SPEC-0080 FR-010
+  // SPECSFY: SPEC-0080 AC-003 US-001 FR-003 FR-010 NFR-001 NFR-002 NFR-003
   test("removePlan removes managed symlinks in ~/.local/bin and never deletes regular files or foreign symlinks", async () => {
     const home = makeTemp();
     const localBin = join(home, ".local", "bin");
@@ -419,7 +419,7 @@ describe("SPEC-0080 Lote 1 — Omarchy removal of managed symlinks (FR-010)", ()
 });
 
 describe("SPEC-0080 Lote 1 — Omarchy doctor findings (AC-007, FR-004)", () => {
-  // SPECSFY: SPEC-0080 AC-007 US-001 FR-004
+  // SPECSFY: SPEC-0080 AC-007 US-001 FR-004 NFR-001 NFR-002 NFR-003
   test("AC-007: doctor warns for installed Omarchy items whose program is not in PATH", () => {
     const inv = makeInventory("omarchy");
     const selection = [

@@ -156,6 +156,7 @@ larguras de 390, 1366, 1920 e 2560 px, e sobre o serviço de ensaio da porta
 
 #### Artefatos de pesquisa armazenados
 
+- `research/resumo.md`: resumo consolidado dos achados, fontes e referências registrados na seção 2 desta spec.
 - Nenhum artefato no repositório: crítica, capturas, pranchas e vídeos ficam
   em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0045/` e o registro da Hallmark em `.hallmark/` (ignorado pelo
   Git).
@@ -1586,7 +1587,7 @@ Formato:
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia de o Painel nas capturas de 390, 1366, 1920 e 2560 px, claro e escuro, pelo serviço de ensaio da porta 7644 e pelo servidor de prévia; resultado em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0045/depois/`. Conferido nas capturas de 390, 1366, 1920 e 2560 px, tema claro e escuro, em /tmp/claude-1001/s/309843408393/scratchpad/shots-0045/depois/ e nas pranchas de antes e depois: bordas, espaços, margens, padding, tipografia, alinhamento, overflow e foco.
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13. Registrado nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação.
-  <!-- specsfy:evidence {"task":"T038","refs":["AC-008","AC-019","AC-021","AC-030","US-001","FR-004","FR-001","US-003","FR-008","FR-009","US-004","NFR-003"],"files":["web/src/features/dashboard/DashboardPage.tsx","web/src/features/dashboard/ModuleCards.tsx","web/src/features/dashboard/LiveGauges.tsx","web/src/features/dashboard/HistoryChart.tsx","web/src/features/dashboard/NextStepBanner.tsx"],"commands":[{"run":"bun test web/tests/refine.test.tsx","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T038","refs":["AC-008","AC-019","AC-021","AC-030","US-001","FR-004","FR-001","US-003","FR-008","FR-009","US-004","NFR-003"],"files":["web/src/features/dashboard/DashboardPage.tsx","web/src/features/dashboard/ModuleBento.tsx","web/src/features/dashboard/LiveGauges.tsx","web/src/modules/machine/ForecastChart.tsx","web/src/features/dashboard/NextStepBanner.tsx"],"commands":[{"run":"bun test web/tests/refine.test.tsx","exit":0}]} -->
 
 - [x] T039 [CODE] [US-002] Consultar um item com acesso ao detalhe pela linha inteira e pelo link de ícone, no refino do Inventário em web/src/modules/inventory/, dos Usuários em web/src/modules/users/ e dos Logs em web/src/modules/logs/ — Refs: AC-009, AC-011, AC-012, AC-035, US-002, FR-004, FR-006, NFR-004, US-004, NFR-003 — Depends: T009, T011, T012, T035, T036, T037
   - Especialista: specsfy-specialist-interface (ui, ux, accessibility)
@@ -1685,7 +1686,7 @@ Formato:
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia nas capturas de 1366 × 768 do tema claro gravadas em `docs/images/web/`, com `maquina-exemplo` e `ana` no lugar do hostname e do usuário. Conferido: quatro imagens de 1366 × 768, tema claro, PNG indexado, com `maquina-exemplo` e `ana`.
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13. Registrado nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; `PROJECT.md` sem impacto material porque as capacidades da web não mudam, só a apresentação.
-  <!-- specsfy:evidence {"task":"T048","refs":["US-001","US-002","FR-001","FR-004","FR-006"],"files":["docs/images/web/dashboard.png","docs/images/web/inventario.png","docs/images/web/inventario-item.png","docs/images/web/configuracoes.png","docs/user/12-servico-web-api-e-mcp.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T048","refs":["US-001","US-002","FR-001","FR-004","FR-006"],"files":["docs/images/web/dashboard.png","docs/images/web/inventario.png","docs/images/web/inventario-drawer.png","docs/images/web/configuracoes.png","docs/user/12-servico-web-api-e-mcp.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
 
 - [x] T049 [TEST] Executar a regressão (bun run validate, docs:coverage, screenshots, markdownlint), as jornadas de web/e2e/, as capturas finais de todas as telas e as pranchas de antes e depois — Refs: AC-001, AC-032, AC-033, US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, NFR-001, NFR-002, NFR-003, NFR-004, NFR-005 — Depends: T044, T045, T046, T047, T048
   - [x] **PREP**: Confirmar as tarefas T044, T045, T046, T047, T048 e as fontes citadas na seção 2. A skill `specsfy-documentator` não roda aqui: `docs/` é o manual das edições, mantido pela skill `setupvibe-docs`.

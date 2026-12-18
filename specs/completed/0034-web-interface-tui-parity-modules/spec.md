@@ -1694,7 +1694,7 @@ Hallmark no escopo "app screens" (seção 10).
 
 - [x] T038 [CODE] [US-001] Implementar o detalhe do item, aberto pela linha como link, com as ações de instalar e atualizar em web/src/modules/inventory/ItemDetail.tsx — Refs: AC-001, US-001, FR-001, FR-002, NFR-003, NFR-004, AC-002, FR-017, NFR-002, AC-003, NFR-001 — Depends: T001, T002, T003, T037
 
-  <!-- specsfy:evidence {"task":"T038","refs":["AC-001","US-001","FR-001","FR-002","NFR-003","NFR-004","AC-002","FR-017","NFR-002","AC-003","NFR-001"],"files":["web/src/modules/inventory/ItemDetail.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory.test.tsx","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T038","refs":["AC-001","US-001","FR-001","FR-002","NFR-003","NFR-004","AC-002","FR-017","NFR-002","AC-003","NFR-001"],"files":["web/src/modules/inventory/ToolPage.tsx"],"commands":[{"run":"bun test web/tests/modules/inventory.test.tsx","exit":0},{"run":"bunx tsc --noEmit -p web","exit":0}]} -->
   - Especialista: specsfy-specialist-ui-components (components)
   - Agente: Claude Fable 5.2 (`claude-fable-5-2`), aberto pelo orquestrador com a skill `herdrfy`
   - [x] **PREP**: Confirmar o RED de T001, T002, T003, T037, ler os contratos da seção 10 e reconstruir `docs/` com a skill `specsfy-documentator` antes de editar.

@@ -990,7 +990,7 @@ Formato:
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia do drawer em 390, 1366 e 1920 px, escuro e claro, com item instalado, não instalado e com falha, pelo ensaio da porta 7650.
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; revisar `PROJECT.md` (o Inventário ganha a ficha do item).
-  <!-- specsfy:evidence {"task":"T025","refs":["AC-012","US-001","FR-006","NFR-001","AC-013","NFR-003","AC-014","NFR-002","AC-015","AC-016","AC-017","AC-018"],"files":["web/src/modules/inventory/ItemDrawer.tsx","web/src/modules/inventory/InventoryPage.tsx","web/src/modules/inventory/InventoryGrid.tsx","web/src/modules/inventory/RowActions.tsx","web/src/modules/inventory/BundleDetail.tsx","web/src/modules/inventory/ItemPage.tsx","web/src/components/ui/dialog.tsx","web/src/styles/app.css","web/src/lib/api.ts","web/src/lib/types.ts","web/src/i18n/web-messages.ts","web/src/i18n/messages.gen.json"],"commands":[{"run":"bun test web/tests/item-drawer.test.tsx","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T025","refs":["AC-012","US-001","FR-006","NFR-001","AC-013","NFR-003","AC-014","NFR-002","AC-015","AC-016","AC-017","AC-018"],"files":["web/src/modules/inventory/ToolPage.tsx","web/src/modules/inventory/InventoryPage.tsx","web/src/modules/inventory/InventoryGrid.tsx","web/src/modules/inventory/RowActions.tsx","web/src/modules/inventory/BundleDetail.tsx","web/src/modules/inventory/ItemPage.tsx","web/src/components/ui/dialog.tsx","web/src/styles/app.css","web/src/lib/api.ts","web/src/lib/types.ts","web/src/i18n/web-messages.ts","web/src/i18n/messages.gen.json"],"commands":[{"run":"bun test web/tests/item-drawer.test.tsx","exit":0}]} -->
 
 - [x] T026 [CODE] [US-002] Mostrar a ficha na tela do item da TUI em shared/tui/screens.ts e shared/tui/i18n.ts, com os quadros de referência — Refs: AC-010, US-002, FR-005, NFR-002, AC-011, FR-007 — Depends: T023, T010, T011
   - Especialista: specsfy-specialist-interface (ui, accessibility)
@@ -1040,7 +1040,7 @@ Formato:
   - [x] **VISUAL**: Não aplicável: a tarefa não muda superfície visual (dados, commands, API, documentos ou regressão).
   - [x] **EVIDENCE**: Registrar comando, resultado e arquivos nas seções 11 a 13.
   - [x] **IMPROVE**: Registrar na seção 17 o que a tarefa ensinar; revisar `PROJECT.md` (o Inventário ganha a ficha do item).
-  <!-- specsfy:evidence {"task":"T030","refs":["AC-007","US-003","FR-003","FR-004","NFR-002","AC-009","NFR-003","AC-012","US-001","FR-006","NFR-001","AC-020","US-002","FR-007"],"files":["specs/in-progress/0052-inventory-item-drawer/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
+  <!-- specsfy:evidence {"task":"T030","refs":["AC-007","US-003","FR-003","FR-004","NFR-002","AC-009","NFR-003","AC-012","US-001","FR-006","NFR-001","AC-020","US-002","FR-007"],"files":["specs/completed/0052-inventory-item-drawer/spec.md"],"commands":[{"run":"bun run validate","exit":0}]} -->
 
 ### 15. Ordem de execução
 

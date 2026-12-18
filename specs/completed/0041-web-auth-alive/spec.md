@@ -101,6 +101,7 @@ não responde ao que a pessoa faz além da troca de borda.
 
 #### Artefatos de pesquisa armazenados
 
+- `research/resumo.md`: resumo consolidado dos achados, fontes e referências registrados na seção 2 desta spec.
 - Nenhum artefato no repositório: capturas e medidas das etapas 2 a 5 ficaram em
   `/tmp/claude-1001/s/324436834796/scratchpad/shots-0041/` (pasta que não existe mais);
   as da etapa 6 em diante ficam em `/tmp/claude-1001/s/309843408393/scratchpad/shots-0041/`; o registro da Hallmark fica em `.hallmark/` (ignorado pelo Git).

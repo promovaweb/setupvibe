@@ -59,7 +59,7 @@ test("AC-013: the item page shows the whole sheet, with safe links, relations, k
   expect(page()!.textContent).toContain("laravel-installer");
 });
 
-// SPECSFY: SPEC-0052 AC-014 US-001 FR-006 NFR-002
+// SPECSFY: SPEC-0052 AC-014 AC-019 US-001 FR-006 FR-007 NFR-001 NFR-002
 test("AC-014: the actions follow the status and open the operation dialog with the terminal command", async () => {
   for (const [id, labels, absent] of [
     ["jq", ["Instalar"], ["Atualizar", "Remover"]],
