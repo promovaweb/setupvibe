@@ -103,13 +103,17 @@ export function selectItems(input: SelectionInput): Selection {
   }
 
   const skipped: Selection["skipped"] = [];
+  /** Items skipped because they cannot be installed here (not preinstalled or already provided). */
+  const unavailable = new Map<string, string>();
   const chosen: Item[] = [];
   for (const item of inventory.items) {
     if (!wanted.has(item.id)) continue;
     if (item.initOnly) continue;
     const entry = resolveInstall(item, system);
     if (!entry || entry.method === "unsupported") {
-      skipped.push({ id: item.id, reason: entry?.reason ?? `not available on ${system}` });
+      const reason = entry?.reason ?? `not available on ${system}`;
+      skipped.push({ id: item.id, reason });
+      unavailable.set(item.id, reason);
       continue;
     }
     if (entry.method === "preinstalled") {
@@ -117,7 +121,9 @@ export function selectItems(input: SelectionInput): Selection {
       continue;
     }
     if (headless && flagsFor(item, system).includes("gui")) {
-      skipped.push({ id: item.id, reason: item.id === "nerd-fonts" ? "graphical item on a headless machine; install the fonts on the computer you connect from" : "graphical item on a headless machine" });
+      const reason = item.id === "nerd-fonts" ? "graphical item on a headless machine; install the fonts on the computer you connect from" : "graphical item on a headless machine";
+      skipped.push({ id: item.id, reason });
+      unavailable.set(item.id, reason);
       continue;
     }
     if (system === "wsl") {
@@ -127,11 +133,32 @@ export function selectItems(input: SelectionInput): Selection {
         continue;
       }
       if (!probes.systemd && (item.flags ?? []).includes("service")) {
-        skipped.push({ id: item.id, reason: "needs systemd, which is off in this WSL distribution; set systemd=true under [boot] in /etc/wsl.conf and restart WSL" });
+        const reason = "needs systemd, which is off in this WSL distribution; set systemd=true under [boot] in /etc/wsl.conf and restart WSL";
+        skipped.push({ id: item.id, reason });
+        unavailable.set(item.id, reason);
         continue;
       }
     }
     chosen.push(item);
   }
-  return { items: orderByRequirements(chosen, byId), skipped };
+  // Drop items whose requirements were skipped as unavailable (e.g. Portainer on headless macOS without Docker).
+  let remaining = chosen;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const next: Item[] = [];
+    for (const item of remaining) {
+      const missingReq = (item.requires ?? []).find((req) => unavailable.has(req));
+      if (missingReq) {
+        const reason = `requires ${missingReq} (${unavailable.get(missingReq)})`;
+        skipped.push({ id: item.id, reason });
+        unavailable.set(item.id, reason);
+        changed = true;
+      } else {
+        next.push(item);
+      }
+    }
+    remaining = next;
+  }
+  return { items: orderByRequirements(remaining, byId), skipped };
 }

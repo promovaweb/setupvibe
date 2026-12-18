@@ -80,6 +80,7 @@ With the help open, only `?`, `esc`, `Backspace` and `q` act.
 | Inventory | `s` | cycles the filter between all, to install, installed and with problems |
 | Inventory | `e` | show or hide the status legend in place of the tool list: symbol, word, what each status means and what to do; `j` `k` scroll it |
 | Inventory | `Enter` | open the item detail screen in place of the tool list, with the long description, explained status, versions, install date (Installed on), method, program (Binary), Verify, site, Documentation, Requires, Required by, Kits, Command, embedded guide sections (What it is for, What it does, How to use, Quick start guide, Tips and Links) and allowed actions (specs 0052 and 0072); `j` `k` scroll and `Esc` or `Backspace` return to the list on the same item |
+| Inventory | `V` | on the detail screen of a language installed by mise, opens the version choice list (`recommended`, `latest`, line or exact version) and saves it to `settings.json` (`languages set <item> <choice>`, spec 0077); `j` `k` move, `Enter` applies and `Esc` or `Backspace` cancel |
 | Inventory | `i` | installs the marked items, or the current one |
 | Inventory | `r` | removes the marked items, or the current one |
 | Inventory | `U` | updates the marked items, or the current item, with `update <ids>`; the first press builds the plan with `--dry-run` and the second runs it |

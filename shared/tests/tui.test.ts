@@ -1,7 +1,7 @@
 import omarchyJson from "../../omarchy/inventory.json";
 /** SetupVibe TUI: inventory model, checklist, doctor and the rendered screens (spec section 10). */
 import "../../linux/src/edition.ts";
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +13,9 @@ import { findingFix, findingText, tailscaleState, tr } from "../tui/i18n";
 import { inventoryModel, markable, planFromEnvelope, rowLabel, userChecklist } from "../tui/model";
 import { HOME_VARIABLE } from "../core/config/paths";
 import { mountTui } from "../core/tui/index";
+import * as detection from "../system/detect";
+import type { DetectedSystem } from "../system/detect";
+import * as otherManager from "../ops/other-manager";
 
 const development = developmentJson as Inventory;
 
@@ -108,12 +111,28 @@ describe("doctor", () => {
   });
 });
 
+const DEBIAN: DetectedSystem = {
+  system: "debian",
+  id: "debian",
+  name: "Debian GNU/Linux 13 (trixie)",
+  version: "13",
+  arch: "x64",
+  wsl: false,
+  headless: true,
+  publicIp: false,
+  variant: "remote-headless",
+  distro: { distro: "debian", codename: "trixie" },
+};
+
 describe("screens", () => {
   let dir: string;
   let setup: TestRendererSetup;
   let closed: Promise<void>;
 
   beforeAll(async () => {
+    // Isolate from host PATH/system probes so mounting the Home bento stays fast and deterministic in CI.
+    spyOn(detection, "detectSystem").mockReturnValue(DEBIAN);
+    spyOn(otherManager, "otherManagerPath").mockReturnValue(undefined);
     dir = mkdtempSync(join(tmpdir(), "sv-tui-"));
     process.env[HOME_VARIABLE] = dir;
     process.env.SETUPVIBE_LANG = "en";
@@ -122,10 +141,11 @@ describe("screens", () => {
     setup = await createTestRenderer({ width: 140, height: 36 });
     closed = mountTui(setup.renderer, {});
     await setup.renderOnce();
-  });
+  }, 15_000);
   afterAll(async () => {
     setup.renderer.destroy();
     await closed.catch(() => undefined);
+    mock.restore();
     rmSync(dir, { recursive: true, force: true });
     delete process.env[HOME_VARIABLE];
     delete process.env.SETUPVIBE_LANG;

@@ -503,6 +503,7 @@ export const inventoryScreen: Screen = (() => {
       filter = "all";
       legend = false;
       itemOpen = false;
+      pick = undefined;
       progress = undefined;
       load();
       const short = renderer.height < 32;

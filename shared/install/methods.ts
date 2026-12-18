@@ -686,12 +686,17 @@ export function registryPath(): string {
  * Comando que confere um item a partir de `verify.command`, executado por um shell.
  * No Windows, o comando vai entre aspas para `cmd /d /s /c` com argumentos literais:
  * o `/s` remove só o primeiro e o último par, e as aspas internas chegam intactas.
+ * Passa `MISE_LOCKFILE=false` (como `miseEnv` e `resolveMiseInstallDir`) para que
+ * `mise where` em itens `pipx:` e `npm:` (ex.: `cronboard`, `agentlytics`) continue
+ * encontrando a instalação depois que `mise-lock` gera `~/.config/mise/mise.lock`.
  */
 export function verifyCmd(item: Item, home = homedir(), windows = process.platform === "win32"): Cmd {
   const sep = windows ? ";" : ":";
   const path = [join(home, ".local", "bin"), miseShims(home, windows), process.env.PATH ?? process.env.Path ?? "", ...(windows ? [registryPath()] : [])].filter(Boolean).join(sep);
   const command = withVersion(item.verify.command, item);
-  return windows ? { argv: ["cmd", "/d", "/s", "/c", `"${command}"`], verbatim: true, env: { PATH: path, Path: path } } : { argv: ["sh", "-c", command], env: { PATH: path } };
+  return windows
+    ? { argv: ["cmd", "/d", "/s", "/c", `"${command}"`], verbatim: true, env: { PATH: path, Path: path, MISE_LOCKFILE: "false" } }
+    : { argv: ["sh", "-c", command], env: { PATH: path, MISE_LOCKFILE: "false" } };
 }
 
 /** True when an item's verify output satisfies `verify.expect`. */

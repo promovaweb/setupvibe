@@ -417,6 +417,14 @@ test("the Unix check keeps both managed folders even without an inherited PATH",
   expect(verifyCmd(item("go"), dir.home, false).env!.PATH).toBe([...prefix, "/bin"].join(":"));
 });
 
+test("verifyCmd disables MISE_LOCKFILE so mise where finds pipx and npm tools after mise-lock", () => {
+  using dir = profile();
+  for (const id of ["cronboard", "agentlytics"]) {
+    expect(verifyCmd(item(id), dir.home, false).env!.MISE_LOCKFILE).toBe("false");
+    expect(verifyCmd(item(id), dir.home, true).env!.MISE_LOCKFILE).toBe("false");
+  }
+});
+
 test("a file without its own target goes to the shared folder", () => {
   using dir = profile();
   const fonts = item("nerd-fonts");

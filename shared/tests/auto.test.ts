@@ -77,6 +77,21 @@ describe("selection", () => {
     expect(s.skipped.find((x) => x.id === "nerd-fonts")?.reason).toContain("headless");
   });
 
+  test("headless macOS skips items that require Docker when Docker Desktop is skipped, while keeping preinstalled dependents", () => {
+    const s = selectItems({ inventory: development, system: "macos", headless: true });
+    expect(ids(s.items)).not.toContain("docker");
+    expect(ids(s.items)).not.toContain("portainer");
+    expect(s.skipped.find((x) => x.id === "portainer")?.reason).toContain("requires docker");
+    // zsh is preinstalled on macOS, so oh-my-zsh still installs.
+    expect(ids(s.items)).toContain("oh-my-zsh");
+  });
+
+  test("WSL with Docker Desktop integration keeps Portainer even though docker install is skipped", () => {
+    const s = selectItems({ inventory: development, system: "wsl", headless: true, wsl: { systemd: true, dockerDesktop: true } });
+    expect(ids(s.items)).not.toContain("docker");
+    expect(ids(s.items)).toContain("portainer");
+  });
+
   // SPECSFY: SPEC-0016 AC-007 US-003 FR-003
   test("Omarchy skips what it already ships", () => {
     const s = selectItems({ inventory: omarchyJson as Inventory, system: "omarchy", headless: false });
