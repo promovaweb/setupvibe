@@ -20,6 +20,7 @@ O Laravel CLI 0.5.5 substitui o instalador pelo Composer (spec 0081), a Omarchy 
 - **Seleção:** um item que depende de outro indisponível é pulado com o motivo (`requires X`), por exemplo o Portainer no macOS sem Docker.
 - **Check do mise:** o `verify` dos itens do mise roda com `MISE_LOCKFILE=false` e não reprova mais cronboard e agentlytics quando há `mise.lock`.
 - **CI:** a tecla `V` foi documentada nos manuais da TUI, o teste das telas ficou isolado do sistema da máquina, e as capturas da Omarchy deixam de depender do PATH de quem as gera. O inventário completo do macOS passa a rodar na `v2` e no Apple Silicon.
+- **Canal stable:** o `version.json` apontava o canal `stable`, padrão do `install.sh`, para a `2.0.0-dev.88`, que ficou sem release (o CI da tag falhou), e a instalação padrão terminava em 404. O canal passa para a `2.0.0-dev.95`.
 - **Teste em contêiner:** o Docker aninhado usa `vfs` sem o snapshotter do containerd, configurado só no `container-test` (DEBIAN.md).
 
 ## [v2.0.0-dev.94] - 2026-12-14
