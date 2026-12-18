@@ -72,6 +72,25 @@
       "from": "defined",
       "to": "planned",
       "by": "claude-code"
+    },
+    {
+      "at": "2026-12-18T21:43:35Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-18T21:43:35Z",
+      "from": "in-progress",
+      "to": "review",
+      "by": "claude-code"
+    },
+    {
+      "at": "2026-12-18T21:44:23Z",
+      "from": "review",
+      "to": "completed",
+      "by": "claude-code"
     }
-  ]
+  ],
+  "release": "2.0.0-dev.96"
 }

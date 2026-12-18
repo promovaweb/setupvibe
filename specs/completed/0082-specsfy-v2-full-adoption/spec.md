@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0082 |
 | Slug | 0082-specsfy-v2-full-adoption |
-| Status | Planned |
+| Status | Complete |
 | Effort | 7 |
 | Effort updated at | 2026-12-18 |
 | Effort rationale | Toca 22 specs antigas, a configuração do Storybook com histórias para os componentes da web e um mockup Inertia que embrulha uma SPA que não é Inertia. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | Pending |
+| Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim: ferramentas de desenvolvimento (Storybook e mockup das telas da web), sem tela nova no produto |
 | Atualizada em | 2026-12-18 |
@@ -424,6 +424,19 @@ Os gates do Specsfy são os testes desta spec: `verify`, `storybook scan`, `mock
 - T-09 (AC-009): `specsfy servers list` com os três servidores no ar.
 - T-10 (AC-010): `project show` com `mockup.approvedAt` e a leitura dos manuais.
 
+| Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
+| --- | --- | --- | --- | --- |
+| US-001, FR-001, FR-006, NFR-001 | AC-001 | Contrato | `shared/tests/specsfy-adoption.test.ts`; `specsfy verify --project .` | Passed: verify PASSED (2026-12-18) |
+| US-002, FR-002, FR-003 | AC-002 | Integração | `web/tests/storybook-coverage.test.ts`, `web/tests/storybook-render.test.tsx` | Passed: 51 pass, 0 fail; 45 componentes com história (2026-12-18) |
+| US-002, FR-002, FR-005, NFR-001 | AC-003 | Integração | `bun run storybook:build` | Passed: build sem erro em storybook-static/ (2026-12-18) |
+| US-003, FR-004, NFR-002 | AC-004 | Integração | `web/tests/mockup-coverage.test.ts`; `specsfy mockup check` | Passed: 15 rotas válidas (2026-12-18) |
+| US-003, FR-004, NFR-003 | AC-005 | Integração | `web/tests/mockup-render.test.tsx`; `specsfy gate mockup 0082` | Passed: 15 rotas com default, empty e error (2026-12-18) |
+| US-001, FR-001, NFR-001 | AC-006 | Regressão | `bun run validate`; `bun run docs:coverage` | Passed: 1941 pass, 0 fail; binário 148310192 bytes inalterado; cobertura 100% (2026-12-18) |
+| US-001, FR-001, FR-006 | AC-007 | Contrato | `shared/tests/specsfy-adoption.test.ts`; `specsfy changelog check` | Passed: changelog confere com o changelog.json (2026-12-18) |
+| US-002, FR-002, FR-003 | AC-008 | Contrato | `web/tests/storybook-coverage.test.ts`; `specsfy gate storybook 0082` | Passed: 45 componentes aprovados (2026-12-18) |
+| US-003, FR-005, FR-006 | AC-009 | Manual e contrato | `web/tests/mockup-coverage.test.ts`; `specsfy serve` e `servers list` | Passed: painel, mockup e Storybook responderam 200; barra de sugestões gravou e descartou R001 (2026-12-18) |
+| US-003, FR-005, FR-006, NFR-001 | AC-010 | Contrato | `web/tests/mockup-coverage.test.ts`; `specsfy mockup approve` | Passed: mockup aprovado em 2026-12-18T21:36:57Z e manuais com os comandos (2026-12-18) |
+
 ### 13. Validações
 
 #### Gate do Ato I — Definição
@@ -437,6 +450,17 @@ Passed em 2026-12-18 (lote 6): `specsfy-adoption.test.ts` com os casos de T001 v
 #### Comandos
 
 `bun run validate`, `bun run docs:coverage`, `specsfy verify`, `specsfy storybook scan`, `specsfy mockup check`, `specsfy gate mockup 0082`, `specsfy changelog check`.
+
+#### Gate do Ato III — Entrega
+
+- **Resultado**: Passed (2026-12-18)
+- **Comando**: `specsfy gate spec|tasks|interface|trace|acceptance|findings|mockup|storybook 0082`, `specsfy gate evidence 0082 --delivery`, `specsfy verify --spec 0082`, `bun run validate` e `bun run docs:coverage`
+- **Achados**:
+  - todos os gates aprovados; acceptance com AC-001 a AC-010 em Passed;
+  - `bun run validate`: 1941 pass, 0 fail; binário `dist/setupvibe` com 148310192 bytes, igual ao de antes do Storybook e do mockup;
+  - Storybook: 45 componentes com história e aprovação, `storybook:build` sem erro;
+  - mockup: 15 rotas com default, empty e error, `specsfy serve` com painel, mockup e Storybook no ar, capturas de `/`, `/inventory` (default e error) e `/users` (empty) conferidas pelo orquestrador, mockup aprovado;
+  - commits na branch v2: 0bb8944 (L1), d18c96a (L2), 63384e7 (L3), 81d68e7 (teste intermitente do doctor), 8e4c7c7 (L4 e docs).
 
 ### 14. Tarefas
 
@@ -540,6 +564,10 @@ Passed em 2026-12-18 (lote 6): `specsfy-adoption.test.ts` com os casos de T001 v
 
   <!-- specsfy:evidence {"task":"T006","refs":["US-001","FR-001","FR-006","AC-001","AC-006"],"files":["specs.md"],"commands":[{"run":"/home/luizeof/hub/specsfy-cli/dist/specsfy verify --project .","exit":0}]} -->
 
+#### Fase de interface
+
+As tarefas T007 e T008 entregam as superfícies de interface desta spec: as histórias dos 45 componentes da web e as 15 telas do mockup com dados falsos. `INTERFACE.md` não muda: os componentes e as telas são os existentes, só ganharam história e rota.
+
 - [x] T007 [CODE] [US-002] Storybook em .storybook/main.ts, .storybook/preview.tsx, .specsfy/storybook.json e histórias em web/src/components/ — Refs: US-002, FR-002, FR-003, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: T001, T002, T010
   - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
   - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
@@ -547,6 +575,7 @@ Passed em 2026-12-18 (lote 6): `specsfy-adoption.test.ts` com os casos de T001 v
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia das histórias e rotas nos temas night, day e terminal, em 1440 px e 390 px.
   - [x] **EVIDENCE**: Commit 63384e7; 45 componentes aprovados e gate storybook aprovado; 32 capturas revisadas.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+  - Especialista: specsfy-specialist-ui-components (components)
 
   <!-- specsfy:evidence {"task":"T007","refs":["US-002","FR-002","FR-003","NFR-001","NFR-003","AC-002","AC-003","AC-008"],"files":[".storybook/main.ts",".storybook/preview.tsx",".specsfy/storybook.json"],"commands":[{"run":"bun run storybook:build","exit":0}]} -->
 
@@ -557,6 +586,7 @@ Passed em 2026-12-18 (lote 6): `specsfy-adoption.test.ts` com os casos de T001 v
   - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia das histórias e rotas nos temas night, day e terminal, em 1440 px e 390 px.
   - [x] **EVIDENCE**: mockup check com 15 rotas, gate mockup aprovado, serve com os três servidores, capturas conferidas e mockup aprovado.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+  - Especialista: specsfy-specialist-ui-components (components)
 
   <!-- specsfy:evidence {"task":"T008","refs":["US-003","FR-004","FR-005","NFR-002","NFR-003","AC-004","AC-005","AC-009","AC-010"],"files":["mockup/routes.json",".specsfy/servers.json","resources/js/app.tsx"],"commands":[{"run":"/home/luizeof/hub/specsfy-cli/dist/specsfy gate mockup 0082","exit":0}]} -->
 

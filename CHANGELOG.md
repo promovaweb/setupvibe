@@ -4,6 +4,23 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.96] - 2026-12-18
+
+Storybook dos 45 componentes e mockup das 15 telas da web pelo Specsfy v2 (spec 0082)
+
+### Adicionado
+
+- Storybook da interface web: uma história para cada um dos 45 componentes, nos temas night, day e terminal e em pt-BR e en, com build estático por bun run storybook:build.
+- Mockup das 15 telas da web com dados falsos e as variantes default, empty e error, servido por specsfy serve junto do painel e do Storybook.
+
+### Alterado
+
+- O CHANGELOG.md passa a ser gerado do .specsfy/changelog.json pelo Specsfy v2, e a release extrai as notas nos dois formatos de título.
+
+### Corrigido
+
+- Os registros de evidência das specs concluídas foram completados e o specsfy verify passa sem falhas.
+
 ## [2.0.0-dev.95] - 2026-12-18
 
 O Laravel CLI 0.5.5 substitui o instalador pelo Composer (spec 0081), a Omarchy liga os programas do mise isolado no `~/.local/bin` (spec 0080), e a bateria completa em contêiner (Debian 13, Ubuntu 24.04 e Arch na edição `linux`, `server` como root) e o inventário completo do macOS passam sem falhas.

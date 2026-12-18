@@ -12,6 +12,54 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.96",
+      "status": "released",
+      "date": "2026-12-18",
+      "target": null,
+      "summary": "Storybook dos 45 componentes e mockup das 15 telas da web pelo Specsfy v2 (spec 0082)",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0082-01",
+          "type": "added",
+          "text": "Storybook da interface web: uma história para cada um dos 45 componentes, nos temas night, day e terminal e em pt-BR e en, com build estático por bun run storybook:build.",
+          "spec": "0082",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-18T21:44:49Z"
+        },
+        {
+          "id": "i-0082-02",
+          "type": "added",
+          "text": "Mockup das 15 telas da web com dados falsos e as variantes default, empty e error, servido por specsfy serve junto do painel e do Storybook.",
+          "spec": "0082",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-18T21:44:50Z"
+        },
+        {
+          "id": "i-0082-03",
+          "type": "changed",
+          "text": "O CHANGELOG.md passa a ser gerado do .specsfy/changelog.json pelo Specsfy v2, e a release extrai as notas nos dois formatos de título.",
+          "spec": "0082",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-18T21:44:50Z"
+        },
+        {
+          "id": "i-0082-04",
+          "type": "fixed",
+          "text": "Os registros de evidência das specs concluídas foram completados e o specsfy verify passa sem falhas.",
+          "spec": "0082",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-18T21:44:50Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-18T21:44:54Z"
+    },
+    {
       "version": "2.0.0-dev.95",
       "status": "released",
       "date": "2026-12-18",
