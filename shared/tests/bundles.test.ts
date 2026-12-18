@@ -45,7 +45,7 @@ describe("catalog", () => {
     expect(schema.$defs.bundle.properties.editions.items.enum).toEqual([...BUNDLE_EDITIONS]);
     expect(schema.$defs.bundle.properties.icon.enum).toEqual([...BUNDLE_ICONS]);
     expect(schema.$defs.bundle.properties.id.pattern).toBe("^[a-z][a-z0-9-]{1,31}$");
-    expect(Object.keys(schema.$defs.bundle.properties).sort()).toEqual(["description", "details", "editions", "icon", "id", "items", "name"]);
+    expect(Object.keys(schema.$defs.bundle.properties).sort()).toEqual(["description", "details", "editionDetails", "editions", "icon", "id", "items", "name"]);
     expect(BUNDLES.$schema).toBe("./bundles.schema.json");
     const before = process.env.SETUPVIBE_ICONS;
     for (const value of ["1", "0"]) {
@@ -64,7 +64,7 @@ describe("bundles of an edition", () => {
   // SPECSFY: SPEC-0051 AC-002 US-001 FR-001 FR-002
   test("AC-002: each edition keeps only its items and drops a bundle without any", () => {
     const omarchy = bundlesFor("omarchy", inventories.omarchy);
-    expect(omarchy.find((b) => b.id === "laravel")?.items).toEqual(["php-build-deps", "php", "node"]);
+    expect(omarchy.find((b) => b.id === "laravel")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
     for (const id of ["go", "rust", "python", "security"]) expect(omarchy.some((b) => b.id === id)).toBe(false);
     expect(bundlesFor("linux", inventories.linux).find((b) => b.id === "laravel")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
     expect(bundlesFor("server", inventories.server).some((b) => b.id === "laravel")).toBe(false);

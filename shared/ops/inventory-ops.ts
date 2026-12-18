@@ -21,7 +21,10 @@ import { join } from "node:path";
 import type { Inventory, Item, System } from "../inventory.ts";
 import { resolveInstall, withVersion } from "../inventory.ts";
 import type { Cmd, Step } from "../exec/runner.ts";
+import { unlinkManagedLocalBins } from "../install/items.ts";
 import { omarchyMiseEnv, expandHome, miseCmd, miseToolSpec, usesApt } from "../install/methods.ts";
+
+export { unlinkManagedLocalBins };
 
 /** One entry of selection.json. */
 export interface SelectedItem {
@@ -104,6 +107,12 @@ export interface RemovePlan {
   refused: { id: string; reason: string }[];
 }
 
+function omarchyMiseLinkNames(item: Item): string[] {
+  if (item.category === "promovaweb" || item.id === "pnpm") return [item.id];
+  if (item.id === "php") return ["php", "composer"];
+  return [];
+}
+
 /**
  * Steps that remove items from one system.
  *
@@ -130,7 +139,20 @@ export function removePlan(items: Item[], system: System, options: { includeNati
       case "mise": {
         if (system === "omarchy") {
           const spec = miseToolSpec(entry, item);
-          steps.push({ id: item.id, description: `Remove ${spec} from SetupVibe’s mise directory`, commands: [{ argv: ["mise", "uninstall", spec], env: omarchyMiseEnv(home) }] });
+          const links = omarchyMiseLinkNames(item);
+          steps.push({
+            id: item.id,
+            description: `Remove ${spec} from SetupVibe’s mise directory`,
+            commands: [{ argv: ["mise", "uninstall", spec], env: omarchyMiseEnv(home) }],
+            ...(links.length
+              ? {
+                  actionDescription: `remove ~/.local/bin/${links.join(", ")} symlinks pointing into ~/.setupvibe/omarchy/mise`,
+                  action: async () => {
+                    unlinkManagedLocalBins(home, links, [join(home, ".setupvibe", "omarchy", "mise")]);
+                  },
+                }
+              : {}),
+          });
           break;
         }
         const tool = miseToolSpec(entry, item, { includeVersion: false });
@@ -143,9 +165,25 @@ export function removePlan(items: Item[], system: System, options: { includeNati
         steps.push({ id: item.id, description: `Remove ${paths.length === 1 ? paths[0] : `${entry.path} and its plugins`}`, commands: [{ argv: ["rm", "-rf", ...paths] }] });
         break;
       }
-      case "composer":
-        steps.push({ id: item.id, description: `Remove ${entry.package} from Composer`, commands: [{ argv: ["composer", "global", "remove", "--no-interaction", entry.package ?? item.id] }] });
+      case "composer": {
+        const composerLinkAction =
+          system === "omarchy" && item.id === "laravel-installer"
+            ? {
+                actionDescription: "remove ~/.local/bin/laravel symlink pointing into Composer vendor/bin",
+                action: async () => {
+                  const composerHome = process.env.COMPOSER_HOME || join(home, ".config", "composer");
+                  unlinkManagedLocalBins(home, ["laravel"], [join(composerHome, "vendor", "bin"), join(home, ".config", "composer", "vendor", "bin")]);
+                },
+              }
+            : {};
+        steps.push({
+          id: item.id,
+          description: `Remove ${entry.package} from Composer`,
+          commands: [{ argv: ["composer", "global", "remove", "--no-interaction", entry.package ?? item.id] }],
+          ...composerLinkAction,
+        });
         break;
+      }
       case "gem":
         steps.push({ id: item.id, description: `Remove the ${entry.gem} gem`, commands: [{ argv: [miseCmd(home, system), "exec", "--", "gem", "uninstall", entry.gem ?? item.id, "--all", "--executables", "--ignore-dependencies"] }] });
         break;

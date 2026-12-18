@@ -28,6 +28,7 @@ O `<GUID>` do recibo é o identificador do registro da distro em `HKCU:\Software
 | `tui.icons` | `boolean` | `true` | `true`, `false` | ícones Nerd Font na TUI |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | clique e rolagem do mouse na TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | sem efeito no host: a edição WSL não escreve configuração de shell; vale para a Remote dentro da distro |
+| `omarchy.exposePhp` | `boolean` | `true` | `true`, `false` | só age na edição Omarchy, onde liga os links de `php`, `composer` e `laravel` em `~/.local/bin`; sem efeito nesta edição |
 | `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | modo de brilho da TUI, independente de `tui.palette` |
 | `tui.palette` | `enum` | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | tema de cores da máquina em truecolor na TUI, independente de `tui.theme`; `marinho` é o padrão e `petroleo` preserva o tema anterior |
 | `service.host` | `string` | `0.0.0.0` | endereço IP ou nome de host | endereço de `service run`; `127.0.0.1` deixa o serviço só local, sem TLS próprio. Só as edições Remote, Omarchy, Linux e Server usam. |

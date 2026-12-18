@@ -121,6 +121,12 @@ têm pacotes. Os itens desatualizados de um pacote ficam para `update`.
 
 As letras das edições: R (Remote), M (macOS), O (Omarchy), L (Linux) e S (Server).
 
+Na Omarchy, o pacote `laravel` tem os seis itens e um texto próprio da edição:
+`php-build-deps`, `php` (8.6.0 compilado pelo mise no diretório do SetupVibe),
+`composer` (vem com esse PHP), `laravel-installer` (pacote global do
+Composer), `node` (do sistema, gerenciado pela Omarchy) e `pnpm` (pelo mise do
+SetupVibe).
+
 ## Remover
 
 `remove` tira o que foi instalado no espaço do usuário e atualiza a seleção.
@@ -206,10 +212,12 @@ setupvibe remote show docker --json | jq .data.item.binary
 A mesma ficha aparece no `Enter` sobre um item no Inventário da TUI, na página
 própria `/inventory/<id>` ao clicar no nome da ferramenta no Inventário da web e
 na tool `item` do MCP, acompanhada do guia bilíngue embutido (para que serve, o
-que faz, como usar, guia rápido de primeiro uso, dicas e links). A data de
-instalação vem de `selection.json` ou, para itens instalados antes desse
-registro, do último evento do item nos logs; sem os dois, a ficha diz que ela
-não foi registrada.
+que faz, como usar, guia rápido de primeiro uso, dicas e links). O método
+mostra a versão resolvida do item, como `mise php@8.6.0`, e itens que vêm do
+sistema (`preinstalled`), como o `node` da Omarchy, mostram o programa
+encontrado no `PATH`. A data de instalação vem de `selection.json` ou, para
+itens instalados antes desse registro, do último evento do item nos logs; sem
+os dois, a ficha diz que ela não foi registrada.
 
 ![Página de detalhes do item no Inventário da web, com a descrição, o guia de uso, as versões, a data de instalação, o programa e os links](../images/web/inventario-drawer.png)
 
@@ -225,6 +233,21 @@ Quatro itens ganham um passo próprio depois que o método principal termina, pa
 | `antigravity` | Resolve `{os}` e `{arch}` no endereço do manifesto, confere o SHA-512 do pacote e instala `~/.local/bin/agy`. |
 
 O `check` confere o `agentlytics` pelo `package.json` instalado, sem abrir o painel; `ansible`, `rustscan` e `antigravity` continuam conferidos pelo comando do próprio item.
+
+Na Omarchy, os itens instalados pelo mise ganham um passo de link em
+`~/.local/bin`: os CLIs da categoria `promovaweb` e o `pnpm` sempre; `php` e
+`composer` (da pasta do PHP do SetupVibe) e `laravel` (do Laravel Installer)
+quando `omarchy.exposePhp` está ligada (padrão `true`). O bloco do `~/.bashrc`
+põe `~/.local/bin` na frente do `PATH`, um arquivo comum já existente nunca é
+sobrescrito (o passo avisa e mantém o arquivo) e o `remove` apaga o link que
+aponta para a pasta do SetupVibe (`~/.setupvibe/omarchy/mise`) e o link
+`laravel` do diretório global do Composer. Para preservar
+outro PHP, rode `setupvibe omarchy config set omarchy.exposePhp false` e refaça
+os links com `setupvibe omarchy install php` e
+`setupvibe omarchy install laravel-installer`; o PHP do SetupVibe continua por
+`MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --version`.
+Se um item passa no `check` mas o comando não está no `PATH`, o `doctor` aponta
+o achado `omarchy-path-<id>`.
 
 ## Ferramenta fora da lista
 

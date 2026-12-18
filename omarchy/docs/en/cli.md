@@ -709,7 +709,7 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-The install date comes from the record in `selection.json`; without it, from the last successful event of the item in the logs; without both, it shows as not recorded. `binary` is the path of the program in `PATH`, also searched in the mise folders and in `~/.local/bin`; a configuration item or one without its own program returns `null`.
+The install date comes from the record in `selection.json`; without it, from the last successful event of the item in the logs; without both, it shows as not recorded. `binary` is the path of the program in `PATH`, also searched in the mise folders and in `~/.local/bin`; a configuration item or one without its own program returns `null`. The method shows the resolved version, such as `mise php@8.6.0`; `preinstalled` items, such as Omarchy's `node`, show the program found in `PATH`.
 
 #### Examples
 
@@ -775,6 +775,14 @@ Installs through the inventory method (APT, pacman,
 Homebrew, mise, Git, verified archive, official installer, Composer or gem).
 Updates `selection.json` with the version and status.
 
+On Omarchy, items in the `promovaweb` category and `pnpm` always get a link in
+`~/.local/bin` pointing into the SetupVibe mise folder
+(`~/.setupvibe/omarchy/mise`); with `omarchy.exposePhp` on (the default),
+`php` and `composer` are linked from the SetupVibe PHP folder, and
+`laravel-installer` links `laravel` from `~/.config/composer/vendor/bin`. A
+regular file already in `~/.local/bin` is never overwritten: the step warns
+and keeps the file.
+
 #### Permissions
 
 Uses sudo when the method requires it. Requires a completed
@@ -796,6 +804,10 @@ Dependencies come in even when not named. A copy installed by another manager
 is preserved and the warning shows its path. Use the distribution’s mise installation for tools outside the inventory.
 
 The CLIs in the `promovaweb` category have an exact version and are installed through mise, with the `node` item as a dependency. The catalog checks do not apply with `--external`.
+
+On Omarchy, after changing `omarchy.exposePhp`, run `{{bin}} install php` and
+`{{bin}} install laravel-installer` to rebuild or stop creating the links in
+`~/.local/bin`.
 
 #### Examples
 
@@ -821,6 +833,10 @@ The CLIs in the `promovaweb` category have an exact version and are installed th
 
 ```bash
 {{bin}} install clickupfy specsfy --dry-run   # two catalog CLIs
+```
+
+```bash
+{{bin}} install composer laravel-installer pnpm --dry-run   # Omarchy Laravel kit items
 ```
 
 ### `{{bin}} remove`
@@ -859,6 +875,9 @@ carries `dryRun` and `refused` in the plan; `log` and `results` in the run.
 
 Removes what was installed in the user space and
 updates `selection.json`. Native packages leave only with `--include-native`.
+On Omarchy, it also removes the link in `~/.local/bin` that points into
+`~/.setupvibe/omarchy/mise` and the `laravel` link that points into the global
+Composer directory.
 
 #### Permissions
 
@@ -1247,7 +1266,9 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 
 #### Limits
 
-Shows only the items the edition installs on this system.
+Shows only the items the edition installs on this system. On Omarchy, the
+`laravel` bundle shows six items: `php-build-deps`, `php`, `composer`,
+`laravel-installer`, `node` and `pnpm`. The bundle text is the edition's own.
 
 #### Examples
 
@@ -8135,6 +8156,10 @@ tell a stored value from a default; for that, read the file or use
 {{bin}} config get shell.agentAliases   # checks whether agent aliases are on
 ```
 
+```bash
+{{bin}} config get omarchy.exposePhp   # true on Omarchy
+```
+
 ### `{{bin}} config set`
 
 Writes a value to `settings.json`, converting the type according to the
@@ -8182,7 +8207,9 @@ Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside
 #### Limits
 
 It does not validate the effect of the preference on other files.
-After changing `shell.agentAliases`, run `shell apply`. `output.format = json`
+After changing `shell.agentAliases`, run `shell apply`. After changing
+`omarchy.exposePhp`, run `{{bin}} install php` and `{{bin}} install laravel-installer`
+to rebuild or stop creating the links in `~/.local/bin`. `output.format = json`
 changes the default format of every command.
 
 #### Examples
@@ -8205,6 +8232,10 @@ changes the default format of every command.
 
 ```bash
 {{bin}} config set my.key value --json   # key outside the schema, stored as text
+```
+
+```bash
+{{bin}} config set omarchy.exposePhp false   # on Omarchy, no links for php, composer and laravel
 ```
 
 ### `{{bin}} config unset`
@@ -8260,6 +8291,10 @@ To return to the default, remove the key instead of writing the default value.
 
 ```bash
 {{bin}} config unset telemetry.enabled   # returns to the default
+```
+
+```bash
+{{bin}} config unset omarchy.exposePhp   # the preference goes back to the default true
 ```
 
 ```bash
@@ -9400,6 +9435,12 @@ A missing TTY and files not yet created produce `warn`, not `fail`. It points
 out containers publishing a port on every interface, an item resolved by
 another manager and a pending restart. It does not fix a failing item; that is
 `install --force`.
+
+On Omarchy, an installed item that passes its check but whose command is not
+in `PATH` produces the `omarchy-path-<id>` finding, level `warn`, with the fix
+`{{bin}} install <id>`. For `php`, `composer` and `laravel-installer` with
+`omarchy.exposePhp` off, the fix points to
+`{{bin}} config set omarchy.exposePhp true` or the `mise exec` form.
 
 Use `doctor --fix --dry-run` to review the repair steps. In JSON, `data.steps` lists the planned actions.
 

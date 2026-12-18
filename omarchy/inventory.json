@@ -69,8 +69,10 @@
         "mise",
         "sshpass",
         "node",
+        "pnpm",
         "php-build-deps",
         "php",
+        "composer",
         "bat",
         "eza",
         "zoxide",
@@ -237,6 +239,37 @@
       }
     },
     {
+      "id": "pnpm",
+      "name": "pnpm",
+      "category": "languages",
+      "description": {
+        "en": "Fast Node.js package manager, installed through SetupVibe's isolated mise.",
+        "pt-BR": "Gerenciador de pacotes Node.js rápido, instalado pelo mise isolado do SetupVibe."
+      },
+      "details": {
+        "en": "pnpm installs Node.js packages into one shared store on disk and links them into each project, which saves space and time. It is the package manager of the Laravel bundle.",
+        "pt-BR": "O pnpm instala pacotes do Node.js num repositório único no disco e os liga a cada projeto, o que economiza espaço e tempo. Ele é o gerenciador de pacotes do pacote Laravel."
+      },
+      "homepage": "https://pnpm.io/",
+      "docs": "https://pnpm.io/motivation",
+      "version": "12.18.0",
+      "versionPolicy": "exact",
+      "default": true,
+      "requires": [
+        "node"
+      ],
+      "install": {
+        "omarchy": {
+          "method": "mise",
+          "tool": "pnpm"
+        }
+      },
+      "verify": {
+        "command": "MISE_DATA_DIR=\"$HOME/.setupvibe/omarchy/mise\" MISE_AUTO_INSTALL=false MISE_LOCKFILE=false mise exec 'pnpm@12.18.0' -- pnpm --version",
+        "expect": "12.18.0"
+      }
+    },
+    {
       "id": "php-build-deps",
       "name": "PHP build dependencies",
       "category": "system",
@@ -285,7 +318,7 @@
         }
       },
       "verify": {
-        "command": "command -v re2c >/dev/null && { [ \"$(uname)\" = Darwin ] || pkg-config --exists libcurl oniguruma libzip icu-i18n libsodium; } && echo ok",
+        "command": "m=$(pacman -T base-devel autoconf bison re2c pkgconf libxml2 openssl icu libzip oniguruma curl libpng libjpeg-turbo freetype2 libwebp gmp libsodium readline bzip2 sqlite zlib postgresql-libs); [ -z \"$m\" ] && echo ok || { echo \"missing: $m\" >&2; exit 1; }",
         "expect": "ok"
       }
     },
@@ -323,6 +356,67 @@
         "build-deps",
         "php-build-deps"
       ]
+    },
+    {
+      "id": "composer",
+      "name": "Composer",
+      "category": "languages",
+      "description": {
+        "en": "PHP dependency manager bundled with SetupVibe's isolated mise PHP.",
+        "pt-BR": "Gerenciador de dependências do PHP que vem com o PHP do mise isolado do SetupVibe."
+      },
+      "details": {
+        "en": "Composer is the dependency manager of PHP. It reads the composer.json of a project and installs its packages; SetupVibe installs it with the official installer, on top of the PHP item.",
+        "pt-BR": "O Composer é o gerenciador de dependências do PHP. Ele lê o composer.json de um projeto e instala os seus pacotes; o SetupVibe o instala pelo instalador oficial, sobre o item PHP."
+      },
+      "homepage": "https://getcomposer.org/",
+      "docs": "https://getcomposer.org/doc/",
+      "version": "bundled",
+      "versionPolicy": "managed",
+      "default": true,
+      "requires": [
+        "php"
+      ],
+      "install": {
+        "omarchy": {
+          "method": "preinstalled",
+          "note": "Bundled with the PHP compiled by SetupVibe through mise (vfox-php) in ~/.setupvibe/omarchy/mise/installs/php/<version>/bin."
+        }
+      },
+      "verify": {
+        "command": "p=\"$HOME/.setupvibe/omarchy/mise/installs/php/8.6.0/bin\"; PATH=\"$p:$PATH\" \"$p/composer\" --version",
+        "expect": "Composer version"
+      }
+    },
+    {
+      "id": "laravel-installer",
+      "name": "Laravel Installer",
+      "category": "languages",
+      "description": {
+        "en": "`laravel new` command, installed globally with Composer on SetupVibe's isolated PHP.",
+        "pt-BR": "Comando `laravel new`, instalado globalmente pelo Composer sobre o PHP isolado do SetupVibe."
+      },
+      "details": {
+        "en": "The Laravel installer adds the `laravel new` command, which creates a Laravel application from a starter kit. It is installed as a global Composer package.",
+        "pt-BR": "O instalador do Laravel traz o comando `laravel new`, que cria uma aplicação Laravel a partir de um starter kit. Ele é instalado como pacote global do Composer."
+      },
+      "homepage": "https://laravel.com/docs/installation",
+      "version": "5.33.0",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "composer"
+      ],
+      "install": {
+        "omarchy": {
+          "method": "composer",
+          "package": "laravel/installer"
+        }
+      },
+      "verify": {
+        "command": "PATH=\"$HOME/.setupvibe/omarchy/mise/installs/php/8.6.0/bin:$PATH\" \"${COMPOSER_HOME:-$HOME/.config/composer}/vendor/bin/laravel\" --version",
+        "expect": "5.33.0"
+      }
     },
     {
       "id": "ruby",

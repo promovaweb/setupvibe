@@ -99,6 +99,12 @@ export const SETTINGS_SCHEMA: readonly SettingDefinition[] = Object.freeze([
     description: "Write the agent aliases (cco, cxo, oco, cx, oc) that skip the permission prompts. Run shell apply after changing it.",
   },
   {
+    key: "omarchy.exposePhp",
+    type: "boolean",
+    default: true,
+    description: "Link php, composer and laravel from SetupVibe's mise directory into ~/.local/bin on Omarchy. Set to false to preserve another PHP installation. Run setupvibe omarchy install php after changing it.",
+  },
+  {
     key: "tui.theme",
     type: "enum",
     default: "night",
@@ -246,6 +252,22 @@ export function removePath(object: Settings, key: string): boolean {
 /** Finds the schema definition of a key. */
 export function definitionOf(key: string): SettingDefinition | undefined {
   return SETTINGS_SCHEMA.find((def) => def.key === key);
+}
+
+/**
+ * Whether PHP, Composer and Laravel from SetupVibe's Omarchy mise directory
+ * are linked into `~/.local/bin` (`omarchy.exposePhp`, default `true`).
+ */
+export function omarchyExposePhpEnabled(settingValue: () => unknown = omarchyExposePhpSetting): boolean {
+  return settingValue() !== false;
+}
+
+function omarchyExposePhpSetting(): unknown {
+  try {
+    return getPath(readSettings(), "omarchy.exposePhp");
+  } catch {
+    return undefined;
+  }
 }
 
 /**

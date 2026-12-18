@@ -18,9 +18,18 @@ import { resolveInstall, withVersion } from "../inventory.ts";
 import type { Cmd, Step } from "../exec/runner.ts";
 import { findInChecksumList, verify } from "../state/checksum.ts";
 import { downloadCacheDir } from "../exec/network.ts";
-import { phpIniStep } from "./php.ts";
+import { phpIniStep, phpInstallDir } from "./php.ts";
 import { findExistingAptSource, readAptSources } from "./apt.ts";
-import { agentlyticsNativeStep, ansibleEnvStep, installFromManifest, rustscanExtractStep } from "./items.ts";
+import {
+  agentlyticsNativeStep,
+  ansibleEnvStep,
+  installFromManifest,
+  omarchyComposerLinkStep,
+  omarchyLinkStep,
+  omarchyUnlinkStep,
+  rustscanExtractStep,
+} from "./items.ts";
+import { omarchyExposePhpEnabled } from "../core/config/settings.ts";
 
 const DEBIAN_FAMILY: System[] = ["ubuntu", "debian", "mint", "zorin", "wsl"];
 /** Systems that install with pacman: the Arch family (spec 0075) and Omarchy, which wraps pacman in `omarchy pkg add`. */
@@ -360,12 +369,64 @@ export function miseShims(home: string, windows = process.platform === "win32"):
 }
 
 /**
+ * PATH link or unlink steps for one Omarchy item (spec 0080, issue #78).
+ *
+ * - `promovaweb` items and `pnpm`: always `<id>:link`.
+ * - `php`: `php:link` (`php`, `composer`) when `omarchy.exposePhp` is enabled,
+ *   or `php:unlink` (removing only symlinks into `~/.setupvibe/omarchy/mise`)
+ *   when disabled.
+ * - `laravel-installer`: `laravel-installer:link` when `omarchy.exposePhp` is
+ *   enabled, or `laravel-installer:unlink` (removing only symlinks into
+ *   `$COMPOSER_HOME/vendor/bin` or `~/.config/composer/vendor/bin`) when
+ *   disabled.
+ * - Other systems and items: empty list.
+ */
+export function omarchyPathSteps(
+  item: Item,
+  system: System,
+  ctx: { home?: string; exposePhp?: boolean; env?: Record<string, string | undefined> } = {},
+): Step[] {
+  if (system !== "omarchy") return [];
+  const entry = resolveInstall(item, system);
+  if (!entry) return [];
+  const home = ctx.home ?? homedir();
+  if (entry.method === "mise") {
+    const spec = miseToolSpec(entry, item);
+    if (item.category === "promovaweb" || item.id === "pnpm") {
+      return [omarchyLinkStep(item, spec, home, [item.id])];
+    }
+    if (item.id === "php") {
+      const exposePhp = ctx.exposePhp ?? omarchyExposePhpEnabled();
+      return exposePhp
+        ? [omarchyLinkStep(item, spec, home, ["php", "composer"])]
+        : [omarchyUnlinkStep(item.id, ["php", "composer"], [join(home, ".setupvibe", "omarchy", "mise")], home)];
+    }
+    return [];
+  }
+  if (entry.method === "composer" && item.id === "laravel-installer") {
+    const exposePhp = ctx.exposePhp ?? omarchyExposePhpEnabled();
+    const env = ctx.env ?? process.env;
+    if (exposePhp) return [omarchyComposerLinkStep(item.id, "laravel", home, env)];
+    const composerHome = env.COMPOSER_HOME || join(home, ".config", "composer");
+    return [
+      omarchyUnlinkStep(
+        item.id,
+        ["laravel"],
+        [join(composerHome, "vendor", "bin"), join(home, ".config", "composer", "vendor", "bin")],
+        home,
+      ),
+    ];
+  }
+  return [];
+}
+
+/**
  * Steps that install one item on one system.
  *
  * @returns an empty list when the item is preinstalled, unsupported or
  *   handled by a dedicated module.
  */
-export function itemSteps(item: Item, system: System, ctx: { arch: string; inventory: Inventory; distro?: DistroInfo; home?: string }): Step[] {
+export function itemSteps(item: Item, system: System, ctx: { arch: string; inventory: Inventory; distro?: DistroInfo; home?: string; exposePhp?: boolean }): Step[] {
   const entry: InstallEntry | undefined = resolveInstall(item, system);
   if (entry && entry.method !== "native" && (entry.systemPackages?.length || entry.services?.length)) {
     // System packages and services an item needs before its own method (cronie on Arch, spec 0075).
@@ -449,6 +510,7 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
       if (id === "rustscan" && system !== "windows") after.push(rustscanExtractStep(home, system, v));
       if (id === "agentlytics") after.push(agentlyticsNativeStep(home, system, v));
       if (system === "omarchy") {
+        after.push(...omarchyPathSteps(item, system, { home, exposePhp: ctx.exposePhp }));
         return [{ id, description: `Install ${spec} with mise in SetupVibe's directory${envNote(entry)}`, commands: [{ argv: ["mise", "install", "--yes", spec], env: miseEnv(entry, system, home), retries: 3 }] }, ...after];
       }
       // MISE_LOCKFILE=false: an older lockfile that lists other platforms makes
@@ -483,8 +545,47 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
       }
       return steps;
     }
-    case "composer":
+    case "composer": {
+      if (system === "omarchy") {
+        const phpItem = ctx.inventory.items.find((i) => i.id === "php");
+        const steps: Step[] = [];
+        if (phpItem) {
+          const phpBin = join(phpInstallDir(home, "omarchy", phpItem.version), "bin");
+          const envPath = [phpBin, process.env.PATH ?? ""].filter(Boolean).join(":");
+          steps.push({
+            id,
+            description: `Install ${entry.package}:${v} with Composer`,
+            commands: [{ argv: [join(phpBin, "composer"), "global", "require", "--no-interaction", `${entry.package}:${v}`], env: { PATH: envPath } }],
+          });
+        } else {
+          steps.push({
+            id,
+            description: `Install ${entry.package}:${v} with Composer`,
+            commands: [],
+            actionDescription: `resolve Omarchy PHP bin with mise where and run composer global require --no-interaction ${entry.package}:${v}`,
+            action: async (runner) => {
+              const where = await runner.exec({ argv: ["mise", "where", "php"], env: omarchyMiseEnv(home) });
+              const phpDir = where.code === 0 ? where.stdout.trim() : "";
+              if (!phpDir) {
+                throw new Error("Could not locate Omarchy PHP installation with `mise where php`.");
+              }
+              const phpBin = join(phpDir, "bin");
+              const envPath = [phpBin, process.env.PATH ?? ""].filter(Boolean).join(":");
+              const res = await runner.exec({
+                argv: [join(phpBin, "composer"), "global", "require", "--no-interaction", `${entry.package}:${v}`],
+                env: { PATH: envPath },
+              });
+              if (res.code !== 0) {
+                throw new Error(`composer global require failed: ${(res.stderr || res.stdout).trim()}`);
+              }
+            },
+          });
+        }
+        steps.push(...omarchyPathSteps(item, system, { home, exposePhp: ctx.exposePhp }));
+        return steps;
+      }
       return [{ id, description: `Install ${entry.package}:${v} with Composer`, commands: [{ argv: ["composer", "global", "require", "--no-interaction", `${entry.package}:${v}`] }] }];
+    }
     case "gem":
       return [{ id, description: `Install the ${entry.gem} gem ${v}`, commands: [{ argv: [miseCmd(home, system), "exec", "--", "gem", "install", entry.gem ?? id, "-v", v, "--no-document"] }] }];
     case "archive": {

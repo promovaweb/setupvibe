@@ -75,6 +75,34 @@
           "en": "Verify installed tools with `php -v`, `composer --version`, `laravel --version` and `pnpm -v`, then scaffold a starter project with `laravel new my-app`."
         }
       },
+      "editionDetails": {
+        "omarchy": {
+          "purpose": {
+            "pt-BR": "Entrega a stack completa de PHP e Laravel na Omarchy mantendo o PHP isolado do sistema e preservando os padrões da distribuição.",
+            "en": "Delivers the full PHP and Laravel stack on Omarchy while keeping PHP isolated from the system and preserving distribution defaults."
+          },
+          "whatItDoes": {
+            "pt-BR": "Instala os pacotes nativos de compilação do PHP, compila o PHP 8.6.0 pelo mise no diretório isolado do SetupVibe (`~/.setupvibe/omarchy/mise`), aproveita o Composer que vem com esse PHP, instala o Laravel Installer globalmente pelo Composer, usa o Node.js da Omarchy e instala o pnpm pelo mise do SetupVibe.",
+            "en": "Installs native PHP build packages, builds PHP 8.6.0 via mise in SetupVibe's isolated directory (`~/.setupvibe/omarchy/mise`), uses the Composer bundled with that PHP, installs the Laravel Installer globally via Composer, uses Omarchy's system Node.js and installs pnpm via SetupVibe's mise."
+          },
+          "audience": {
+            "pt-BR": "Feito para quem desenvolve aplicações web, APIs ou painéis em PHP e Laravel na Omarchy sem interferir na configuração da distribuição ou em outro PHP já instalado.",
+            "en": "Made for developers building web apps, APIs or admin panels with PHP and Laravel on Omarchy without disturbing distribution settings or another PHP installation."
+          },
+          "included": {
+            "pt-BR": "Dependências nativas: php-build-deps. Linguagens: php (8.6.0 compilado pelo mise em `~/.setupvibe/omarchy/mise`) e node (do sistema, gerenciado pela Omarchy). Gerenciadores e ferramentas: composer (embutido no PHP do mise), laravel-installer (pacote global do Composer) e pnpm (pelo mise do SetupVibe).",
+            "en": "Native dependencies: php-build-deps. Languages: php (8.6.0 built by mise in `~/.setupvibe/omarchy/mise`) and node (system runtime managed by Omarchy). Managers and tools: composer (bundled with the mise PHP), laravel-installer (global Composer package) and pnpm (installed via SetupVibe's mise)."
+          },
+          "configures": {
+            "pt-BR": "Mantém o PHP 8.6.0 separado de outro PHP em `~/.setupvibe/omarchy/mise`, cria sempre o link de `pnpm` em `~/.local/bin` e cria os links de `php`, `composer` e `laravel` em `~/.local/bin` quando a preferência `omarchy.exposePhp` está ligada (padrão), sem sobrescrever arquivos comuns da pessoa.",
+            "en": "Keeps PHP 8.6.0 separate from any other PHP inside `~/.setupvibe/omarchy/mise`, always links `pnpm` into `~/.local/bin` and links `php`, `composer` and `laravel` into `~/.local/bin` while the `omarchy.exposePhp` setting is enabled (default), without overwriting user files."
+          },
+          "firstSteps": {
+            "pt-BR": "Confira as ferramentas com `php -v`, `composer --version`, `laravel --version` e `pnpm -v`, e crie um projeto com `laravel new meu-app`. Se quiser preservar outro PHP no PATH, rode `setupvibe config set omarchy.exposePhp false`.",
+            "en": "Verify the tools with `php -v`, `composer --version`, `laravel --version` and `pnpm -v`, then scaffold a project with `laravel new my-app`. To preserve another PHP on PATH, run `setupvibe config set omarchy.exposePhp false`."
+          }
+        }
+      },
       "icon": "php",
       "editions": ["linux", "remote", "macos", "omarchy"],
       "items": ["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]

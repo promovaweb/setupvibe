@@ -40,7 +40,7 @@ import { currentGroups, inventoryModel, logEvents, logFiles, statusCounts, sudoW
 import { listAccounts, readAccountDetails } from "../../../users/accounts.ts";
 import { apiError } from "../errors.ts";
 import { bundleViews } from "../../../commands/bundle.ts";
-import { BUNDLES, hasBundles } from "../../../bundles.ts";
+import { bundlesFor, hasBundles } from "../../../bundles.ts";
 import { itemInfo } from "../../../item-info.ts";
 import { languageItems, languageRows, lineDepth, miseQuery, miseTool, versionLines } from "../../../languages.ts";
 import { miseCmd } from "../../../install/methods.ts";
@@ -56,6 +56,7 @@ export const moduleDeps = {
   netcheck: () => runNetcheck(),
   listAccounts: () => listAccounts(),
   accountDetails: (name: string, signal: AbortSignal) => readAccountDetails(name, signal),
+  detect: (edition: EditionId) => detectedSystem(edition),
 };
 
 /** Shape of a Linux account name accepted by the details route. */
@@ -172,12 +173,13 @@ export function itemData(edition: EditionId, id: string) {
 export function bundlesData(edition: EditionId, id?: string) {
   return withEdition(edition, () => {
     const inventory = editionOf(edition).inventory as Inventory;
-    const detected = detectedSystem(edition);
+    const detected = moduleDeps.detect(edition);
     const selection = readState<{ items?: Parameters<typeof inventoryModel>[3] }>("selection.json", {}, { readOnly: true }).items ?? [];
     const views = detected.system ? bundleViews(edition, inventory, detected.system, detected.headless, selection, "en") : [];
     const itemById = new Map(inventory.items.map((item) => [item.id, item]));
+    const sources = new Map(bundlesFor(edition, inventory).map((b) => [b.id, b]));
     const localized = views.map((view) => {
-      const source = BUNDLES.bundles.find((b) => b.id === view.id)!;
+      const source = sources.get(view.id)!;
       const items = view.items.map((item) => {
         const meta = itemById.get(item.id);
         return {

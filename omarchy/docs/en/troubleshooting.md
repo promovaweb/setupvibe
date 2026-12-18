@@ -14,6 +14,8 @@ cause, the command and the exit code involved.
 | `github.com unreachable` or the clock is off | [Network and clock](#network-and-clock) |
 | `10 GB needed` or `5 GB needed` | [Disk](#disk) |
 | a tool with status `other` and a different version | [Tool from another manager](#tool-from-another-manager) |
+| an item passes its check but the command is not found by name, or finding `omarchy-path-<id>` | [Command outside PATH](#command-outside-path) |
+| `php-build-deps` fails its check on Omarchy | [php-build-deps check](#php-build-deps-check) |
 | `N of M steps failed` | [Partial failure](#partial-failure) |
 | `SetupVibe 1 found` | [SetupVibe 1 on the machine](#setupvibe-1-on-omarchy) |
 | `! Restart needed` at the end of `auto` | [Pending restart](#pending-restart) |
@@ -365,6 +367,64 @@ and reports it on stderr. Edition commands exit with code 15
 (`EDITION_REQUIRED`) if neither is available. Without a saved edition, Windows uses the `windows` edition and macOS uses `macos`. Run
 `setupvibe edition set <edition>` to save a choice. In the TUI, press `E` to
 open the edition menu. Omarchy requires Omarchy and Server requires Linux.
+
+## Command outside PATH
+
+**Symptom.** An item passes `check`, but the command is not found by name in a
+new terminal. `doctor` shows the `omarchy-path-<id>` finding, warning level,
+with the fix `{{bin}} install <id>`.
+
+**Cause.** On Omarchy, the SetupVibe mise writes items to
+`~/.setupvibe/omarchy/mise`, outside `PATH`. The CLIs of the `promovaweb`
+category and `pnpm` answer through the links created in `~/.local/bin`, which
+the `~/.bashrc` block puts ahead of `PATH`. `php`, `composer` and `laravel` are
+linked only while `omarchy.exposePhp` is on (default `true`). A regular file in
+`~/.local/bin` is not overwritten: the step warns and keeps the file.
+
+**Command.** Rebuild the item links, turn the setting on for the three PHP
+items and open a new shell:
+
+```bash
+{{bin}} doctor
+{{bin}} install clickupfy
+{{bin}} config set omarchy.exposePhp true
+{{bin}} install php
+{{bin}} install laravel-installer
+exec $SHELL -l
+```
+
+To preserve another PHP, turn the setting off and run the SetupVibe PHP through
+`mise exec`:
+
+```bash
+{{bin}} config set omarchy.exposePhp false
+{{bin}} install php
+MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --version
+```
+
+**Exit code.** 0 when the link is created or the item passes; 10 (`PARTIAL`)
+when a step fails.
+
+## `php-build-deps` check
+
+**Symptom.** `{{bin}} check php-build-deps` fails on Omarchy and the output
+names the missing packages, such as `re2c`.
+
+**Cause.** The item check uses `pacman -T` with the PHP build package list.
+Missing packages are named in the output; installed ones do not appear.
+
+**Command.** Review the item list, install the named packages with
+`omarchy pkg add` or repeat the item through SetupVibe, and run `doctor`:
+
+```bash
+{{bin}} show php-build-deps
+{{bin}} check php-build-deps
+{{bin}} install php-build-deps
+{{bin}} doctor
+```
+
+**Exit code.** 10 (`PARTIAL`) from `check` while a package is missing; 0 when
+every package is installed.
 
 ## PATH and the shell block
 

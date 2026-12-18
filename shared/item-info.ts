@@ -90,7 +90,7 @@ const NOT_A_PROGRAM = new Set(["test", "command", "systemctl", "loginctl", "swap
 /** Items whose check calls a program of another package (build-deps checks git). */
 const CHECKED_BY_ANOTHER = new Set(["build-deps"]);
 /** Methods that install no program of their own. */
-const NO_PROGRAM_METHODS = new Set(["config", "compose", "preinstalled", "unsupported"]);
+const NO_PROGRAM_METHODS = new Set(["config", "compose", "unsupported"]);
 
 /** Folders searched besides PATH: the service may start with a shorter PATH than the shell of the person. */
 function searchPath(): string {
@@ -174,7 +174,7 @@ export function itemInfo(id: string, base: ItemInfoContext): ItemInfo | undefine
   if (!item) return undefined;
   const { status, elsewhere } = statusWithOrigin(item, ctx.system, ctx.headless, ctx.selection);
   const entry = resolveInstall(item, ctx.system);
-  const method = entry ? (entry.method === "mise" ? `mise ${entry.tool}` : entry.method) : "-";
+  const method = entry ? (entry.method === "mise" ? `mise ${(entry.tool ?? item.id).replaceAll("{version}", item.version)}` : entry.method) : "-";
   const selected = ctx.selection.find((s) => s.id === id);
   const relation = (other: Item): ItemRelation => ({ id: other.id, name: other.name, status: itemStatus(other, ctx.system, ctx.headless, ctx.selection) });
   const byId = new Map(ctx.inventory.items.map((entry) => [entry.id, entry]));

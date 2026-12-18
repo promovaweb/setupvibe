@@ -15,7 +15,7 @@ import { confirm } from "../core/cli/input.ts";
 import type { Command, Context, Result } from "../core/cli/registry.ts";
 import type { Inventory, Item, System } from "../inventory.ts";
 import { flagsFor, resolveInstall } from "../inventory.ts";
-import { realRunner, runSteps } from "../exec/runner.ts";
+import { realRunner, runSteps, type Step } from "../exec/runner.ts";
 import { detectSystem, type DetectedSystem } from "../system/detect.ts";
 import { readState, writeState } from "../state/store.ts";
 import { missingPrerequisites, type InitRecord } from "../init/plan.ts";
@@ -32,7 +32,7 @@ import { detectV1Here } from "../legacy/v1.ts";
 import { agentAliasesEnabled } from "../shell/config.ts";
 import { itemInfo, itemRelations, type ItemInfo } from "../item-info.ts";
 import { ChoiceError, effectiveInventory, formatChoice, miseQuery, resolveInventory, UNPINNED_NOTE, type MiseQuery, type ResolvedVersion } from "../languages.ts";
-import { miseCmd } from "../install/methods.ts";
+import { miseCmd, omarchyPathSteps } from "../install/methods.ts";
 import {
   dependentsOf,
   dropFromSelection,
@@ -222,6 +222,19 @@ const showCommand: Command = {
   },
 };
 
+/**
+ * PATH link/unlink steps to run on Omarchy for items skipped from installation
+ * because they already passed their check (spec 0080, issue #78).
+ */
+export function alreadyInstalledPathSteps(
+  items: Item[],
+  system: System,
+  ctx: { home?: string; exposePhp?: boolean; env?: Record<string, string | undefined> } = {},
+): Step[] {
+  if (system !== "omarchy") return [];
+  return items.flatMap((item) => omarchyPathSteps(item, system, ctx));
+}
+
 /** Builds and runs the plan for explicit items, then records the selection. */
 async function installItems(ctx: Context, m: Machine, ids: string[], force: boolean): Promise<Result> {
   applyNetworkOptions(ctx.options);
@@ -240,6 +253,7 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
     for (const c of chosen) if (!ctx.json) ctx.stderr(`! ${c.id}: ${c.version} from the choice ${c.choice.policy}${c.choice.value ? ` ${c.choice.value}` : ""} (recommended ${c.recommended}); no pinned hash in the inventory.`);
   }
   const dryRun = Boolean(ctx.options["dry-run"]);
+  let alreadyInstalled: Item[] = [];
   if (!force && !dryRun) {
     const already = await checkItems(selection.items.filter((i) => !i.securityModule), realRunner());
     const done = already.filter((c) => c.status === "ok").map((c) => c.id);
@@ -254,6 +268,7 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
         const stored = readState<Record<string, unknown>>("selection.json", {});
         writeState("selection.json", { ...stored, items: reconciled.items });
       }
+      alreadyInstalled = selection.items.filter((i) => done.includes(i.id));
       selection = { items: selection.items.filter((i) => !done.includes(i.id)), skipped: [...selection.skipped, ...done.map((id) => ({ id, reason: "already installed with the pinned version (use --force to reinstall)" }))] };
     }
   }
@@ -277,7 +292,11 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
     legacy: detectV1Here(user.homedir),
   });
   const unpinned = new Set(chosen.map((c) => c.id));
-  const steps = (selection.items.length ? plan.steps.filter((s) => s.id !== "git-identity") : []).map((s) => (unpinned.has(s.id) ? { ...s, description: `${s.description} (${UNPINNED_NOTE})` } : s));
+  const pathSteps = alreadyInstalledPathSteps(alreadyInstalled, m.system, { home: user.homedir });
+  const steps = [
+    ...(selection.items.length ? plan.steps.filter((s) => s.id !== "git-identity") : []),
+    ...pathSteps,
+  ].map((s) => (unpinned.has(s.id) ? { ...s, description: `${s.description} (${UNPINNED_NOTE})` } : s));
   const securityRefusal = await confirmSecurity(ctx, m.detected, plan.security && steps.length > 0, dryRun);
   if (typeof securityRefusal !== "boolean") return securityRefusal;
   for (const s of selection.skipped) if (!ctx.json) ctx.stderr(`- ${s.id}: ${s.reason}`);

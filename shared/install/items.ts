@@ -14,19 +14,21 @@ import {
   chmodSync,
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   openSync,
   readSync,
   readdirSync,
+  readlinkSync,
   rmSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
   closeSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
-import type { System } from "../inventory.ts";
+import { dirname, join, resolve, sep } from "node:path";
+import type { Item, System } from "../inventory.ts";
 import type { Runner, Step } from "../exec/runner.ts";
 import { verify } from "../state/checksum.ts";
 import { fetchWithRetries, miseCmd, miseShims, omarchyMiseEnv } from "./methods.ts";
@@ -53,6 +55,156 @@ function forceSymlink(target: string, linkPath: string): void {
     // Link did not exist yet.
   }
   symlinkSync(target, linkPath);
+}
+
+/**
+ * Links `target` into `~/.local/bin/<name>`, replacing only an existing
+ * symlink. A regular file (or directory) at the destination is preserved
+ * untouched and reported via `warn` (spec 0080, FR-003).
+ */
+export function linkIntoLocalBin(
+  target: string,
+  name: string,
+  home: string,
+  warn: (message: string) => void = (msg) => {
+    process.stderr.write(`! ${msg}\n`);
+  },
+): { linked: boolean; linkPath: string; warning?: string } {
+  const binDir = localBinPath(home);
+  const linkPath = join(binDir, name);
+  mkdirSync(binDir, { recursive: true });
+  try {
+    const stat = lstatSync(linkPath);
+    if (!stat.isSymbolicLink()) {
+      const warning = `Skipping link ${linkPath}: existing file is not a symlink; preserving it.`;
+      warn(warning);
+      return { linked: false, linkPath, warning };
+    }
+    unlinkSync(linkPath);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+  }
+  symlinkSync(target, linkPath);
+  return { linked: true, linkPath };
+}
+
+/**
+ * Removes symlinks in `~/.local/bin` whose target resolves inside one of
+ * `allowedBases`. Regular files and symlinks pointing elsewhere are never
+ * touched (spec 0080, FR-010).
+ */
+export function unlinkManagedLocalBins(home: string, names: string[], allowedBases: string[]): void {
+  const absBases = allowedBases.map((b) => resolve(b));
+  for (const name of names) {
+    const linkPath = join(home, ".local", "bin", name);
+    try {
+      const stat = lstatSync(linkPath);
+      if (!stat.isSymbolicLink()) continue;
+      const target = resolve(dirname(linkPath), readlinkSync(linkPath));
+      if (absBases.some((base) => target === base || target.startsWith(base + sep))) {
+        unlinkSync(linkPath);
+      }
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    }
+  }
+}
+
+/**
+ * Step that removes managed `~/.local/bin` symlinks for an Omarchy item when
+ * `omarchy.exposePhp` is disabled (spec 0080).
+ */
+export function omarchyUnlinkStep(
+  id: string,
+  programs: string[],
+  allowedBases: string[],
+  home: string,
+): Step {
+  const bases = [...new Set(allowedBases)];
+  return {
+    id: `${id}:unlink`,
+    description: `Remove managed ~/.local/bin links for ${programs.join(", ")}`,
+    commands: [],
+    actionDescription: `remove ~/.local/bin/${programs.join(", ")} symlinks pointing into ${bases.join(" or ")}`,
+    action: async () => {
+      unlinkManagedLocalBins(home, programs, bases);
+    },
+  };
+}
+
+function miseFallbackSlug(spec: string): string {
+  const withoutOptions = spec.replace(/\[[^\]]*\]/g, "");
+  const scopeAt = withoutOptions.indexOf(":@") + 1;
+  const lastAt = withoutOptions.lastIndexOf("@");
+  const base = lastAt > 0 && lastAt !== scopeAt && !withoutOptions.slice(lastAt).includes("/")
+    ? withoutOptions.slice(0, lastAt)
+    : withoutOptions;
+  return base.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+/**
+ * Post-install step for Omarchy mise items (spec 0080, FR-001/FR-002):
+ * resolves the isolated mise install directory with `mise where` and links
+ * each program into `~/.local/bin`, searching `bin/<p>`, `<p>` and
+ * `node_modules/.bin/<p>` in order.
+ */
+export function omarchyLinkStep(
+  item: Pick<Item, "id" | "version">,
+  spec: string,
+  home: string,
+  programs: string[],
+  warn?: (message: string) => void,
+): Step {
+  const v = item.version.replace(/^v/, "");
+  return {
+    id: `${item.id}:link`,
+    description: `Link ${programs.join(", ")} into ~/.local/bin`,
+    commands: [],
+    actionDescription: `link ${programs.join(", ")} from SetupVibe's Omarchy mise directory into ~/.local/bin`,
+    action: async (runner) => {
+      const installDir = await resolveMiseInstallDir(runner, home, "omarchy", spec, miseFallbackSlug(spec), v);
+      for (const program of programs) {
+        const candidates = [
+          join(installDir, "bin", program),
+          join(installDir, program),
+          join(installDir, "node_modules", ".bin", program),
+        ];
+        const found = candidates.find((p) => existsSync(p));
+        if (!found) {
+          throw new Error(`Executable "${program}" not found for ${item.id} (tried: ${candidates.join(", ")}).`);
+        }
+        linkIntoLocalBin(found, program, home, warn);
+      }
+    },
+  };
+}
+
+/**
+ * Post-install step for Omarchy Composer global packages (spec 0080, FR-002):
+ * links the executable from `$COMPOSER_HOME/vendor/bin` (default
+ * `~/.config/composer/vendor/bin`) into `~/.local/bin`.
+ */
+export function omarchyComposerLinkStep(
+  id: string,
+  program: string,
+  home: string,
+  env: Record<string, string | undefined> = process.env,
+  warn?: (message: string) => void,
+): Step {
+  const composerHome = env.COMPOSER_HOME || join(home, ".config", "composer");
+  const target = join(composerHome, "vendor", "bin", program);
+  return {
+    id: `${id}:link`,
+    description: `Link ${program} into ~/.local/bin`,
+    commands: [],
+    actionDescription: `link ${target} into ~/.local/bin/${program}`,
+    action: async () => {
+      if (!existsSync(target)) {
+        throw new Error(`Executable "${program}" not found at ${target}.`);
+      }
+      linkIntoLocalBin(target, program, home, warn);
+    },
+  };
 }
 
 async function resolveMiseInstallDir(

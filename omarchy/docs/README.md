@@ -14,13 +14,22 @@ SetupVibe. O Omarchy continua a administrar o shell, o prompt, o Tmux, o Docker
 e a configuração do mise. Ferramentas fornecidas pelo Omarchy aparecem como
 pré-instaladas em `{{bin}} list`.
 
-O PHP 8.6.0 é instalado pelo mise numa pasta do SetupVibe. Selecione essa
-versão ao executar o PHP para preservar as versões que você já usa.
+O PHP 8.6.0 é instalado pelo mise numa pasta do SetupVibe. Por padrão, `php`
+e `composer` (da pasta desse PHP) e `laravel` (do Laravel Installer) ganham
+links em `~/.local/bin`, que o bloco do `~/.bashrc` põe na frente do `PATH`.
+Os CLIs da categoria `promovaweb` e o `pnpm` também são ligados ali sempre. Um
+arquivo comum em `~/.local/bin` nunca é sobrescrito: o passo avisa e mantém o
+arquivo. Quem quer preservar outro PHP desliga `omarchy.exposePhp` e refaz os
+links:
 
 ```bash
 {{bin}} init
 {{bin}} install php
 {{bin}} check php
+{{bin}} config get omarchy.exposePhp
+{{bin}} config set omarchy.exposePhp false
+{{bin}} install php
+{{bin}} install laravel-installer
 MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --version
 ```
 

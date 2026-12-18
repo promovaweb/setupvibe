@@ -7,8 +7,9 @@
  */
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { homedir } from "../system/home.ts";
-import { join, win32 } from "node:path";
-import type { Inventory } from "../inventory.ts";
+import { basename, join, win32 } from "node:path";
+import type { Inventory, Item } from "../inventory.ts";
+import { omarchyExposePhpEnabled } from "../core/config/settings.ts";
 import type { InitRecord } from "../init/plan.ts";
 import { missingPrerequisites } from "../init/plan.ts";
 import type { SelectedItem } from "./inventory-ops.ts";
@@ -62,6 +63,40 @@ export function phpGdFinding(state: PhpGdState): Finding {
   };
 }
 
+const NON_PROGRAM_CHECKS = new Set([
+  "test",
+  "sh",
+  "bash",
+  "command",
+  "[",
+  "pacman",
+  "fc-list",
+  "systemctl",
+  "docker",
+  "loginctl",
+  "swapon",
+  "timedatectl",
+  "wsl",
+  "ufw",
+  "fail2ban-client",
+  "pkg-config",
+]);
+
+/** Program name expected in PATH for an installed Omarchy item (spec 0080, FR-004). */
+export function omarchyCheckProgram(item: Item): string | undefined {
+  if (item.category === "promovaweb") return item.id;
+  if (item.id === "php") return "php";
+  if (item.id === "composer") return "composer";
+  if (item.id === "laravel-installer") return "laravel";
+  if (item.id === "pnpm") return "pnpm";
+  const cmd = item.verify.command.trim();
+  const miseExecMatch = cmd.match(/\bmise\s+exec\b[^]*?--\s+([^\s]+)/);
+  if (miseExecMatch?.[1]) return miseExecMatch[1];
+  const first = cmd.split(/\s+/)[0];
+  if (!first || NON_PROGRAM_CHECKS.has(first) || first.includes("=") || /^[({$"]/.test(first)) return undefined;
+  return first.includes("/") ? basename(first) : first;
+}
+
 /** SetupVibe findings for doctor. */
 export function setupvibeFindings(input: {
   inventory: Inventory;
@@ -96,6 +131,10 @@ export function setupvibeFindings(input: {
   inService?: boolean;
   /** Conflicting APT sources where a SetupVibe-managed file collides with an external source (spec 0063, #73). */
   aptConflicts?: AptConflict[];
+  /** Executable lookup on PATH, injectable in tests (spec 0080, FR-004). */
+  which?: (cmd: string) => string | null;
+  /** Whether `omarchy.exposePhp` is enabled, injectable in tests (spec 0080, FR-004). */
+  exposePhp?: boolean;
 }): Finding[] {
   const home = input.home ?? homedir();
   const exists = input.exists ?? existsSync;
@@ -127,6 +166,29 @@ export function setupvibeFindings(input: {
   // install --force keeps an installed PHP; the php-gd finding carries the rebuild instead.
   const failed = input.selection.filter((s) => s.status === "fail" && !(phpGd && s.id === "php")).map((s) => s.id);
   out.push(failed.length ? { id: "items", level: "warn", text: `items failing their check: ${failed.join(", ")}`, params: { list: failed.join(", ") }, fix: `setupvibe install ${failed.join(" ")} --force` } : { id: "items", level: "ok", text: "selected items pass their checks" });
+  if (input.inventory.edition === "omarchy") {
+    const which = input.which ?? ((cmd: string) => Bun.which(cmd, input.path !== undefined ? { PATH: input.path } : undefined));
+    const exposePhp = input.exposePhp ?? omarchyExposePhpEnabled();
+    for (const s of input.selection) {
+      if (s.status === "fail") continue;
+      const item = input.inventory.items.find((i) => i.id === s.id);
+      if (!item || item.initOnly) continue;
+      const program = omarchyCheckProgram(item);
+      if (!program || which(program)) continue;
+      const isPhpFamily = item.id === "php" || item.id === "composer" || item.id === "laravel-installer";
+      const fix =
+        isPhpFamily && !exposePhp
+          ? 'setupvibe config set omarchy.exposePhp true (or run with MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec ...)'
+          : `setupvibe omarchy install ${item.id === "composer" ? "php" : item.id}`;
+      out.push({
+        id: `omarchy-path-${item.id}`,
+        level: "warn",
+        text: `${item.id}: installed, but ${program} is not in PATH`,
+        params: { id: item.id, program },
+        fix,
+      });
+    }
+  }
   const outdated = input.selection.filter((s) => input.inventory.items.find((i) => i.id === s.id)?.version !== s.version).map((s) => s.id);
   out.push(outdated.length ? { id: "outdated", level: "warn", text: `outdated items: ${outdated.join(", ")}`, params: { list: outdated.join(", ") }, fix: "setupvibe update" } : { id: "outdated", level: "ok", text: "selected items match the inventory" });
   const localBin = join(home, ".local", "bin");

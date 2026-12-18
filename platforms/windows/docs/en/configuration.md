@@ -47,6 +47,7 @@ serve another edition; the Effect column says what applies on Windows.
 | `tui.icons` | `boolean` | `true` | `true`, `false` | Nerd Font icons; turn them off without a Nerd Font in the terminal |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | mouse click and wheel in the TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | agent aliases of the Unix editions; no effect on Windows, which has no `shell apply` |
+| `omarchy.exposePhp` | `boolean` | `true` | `true`, `false` | acts only in the Omarchy edition, where it links `php`, `composer` and `laravel` into `~/.local/bin`; no effect in this edition |
 | `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | TUI brightness mode, independent from `tui.palette`; the `T` key writes here |
 | `tui.palette` | `enum` | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | machine truecolor theme in the TUI, independent from `tui.theme`; `marinho` is the default and `petroleo` preserves the previous theme |
 | `service.host` | `string` | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. Used only by the Remote, Omarchy, Linux and Server editions. |

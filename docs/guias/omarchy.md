@@ -80,9 +80,16 @@ setupvibe omarchy check php
 ```
 
 O PHP do SetupVibe fica no mise da pasta do SetupVibe, para preservar as
-versões que você já usa. Selecione essa versão ao executar o PHP:
+versões que você já usa. Por padrão, `php`, `composer` e `laravel` ganham
+links em `~/.local/bin` (o bloco do `~/.bashrc` põe essa pasta na frente do
+`PATH`), junto dos CLIs da categoria `promovaweb` e do `pnpm`; um arquivo
+comum em `~/.local/bin` nunca é sobrescrito. Para preservar outro PHP,
+desligue `omarchy.exposePhp` e refaça os links:
 
 ```bash
+setupvibe omarchy config set omarchy.exposePhp false
+setupvibe omarchy install php
+setupvibe omarchy install laravel-installer
 MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --version
 ```
 
@@ -99,7 +106,8 @@ Referência: [`auto`](../../omarchy/docs/cli.md#bin-auto),
 
 Um pacote junta os itens de um assunto e instala só o que falta. `show`
 imprime a ficha de um item: o que ele faz, versões, caminho do binário, links
-e dependências.
+e dependências. Na Omarchy, o pacote `laravel` reúne seis itens:
+`php-build-deps`, `php`, `composer`, `laravel-installer`, `node` e `pnpm`.
 
 ```bash
 setupvibe omarchy bundle list
@@ -307,7 +315,8 @@ Referência: [`update`](../../omarchy/docs/cli.md#bin-update),
 | Código 12 | Você rodou como root. Use a sua conta comum. |
 | `qemu doctor` indica KVM ausente ou sem acesso | Habilite a virtualização no firmware e confira a permissão da sua conta em `/dev/kvm`. |
 | Conflito no `pack install` | Confira os arquivos no plano e repita com `--backup-existing` para guardar os originais. |
-| O PHP do sistema responde no lugar do SetupVibe | Use `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php`. |
+| O PHP do sistema responde no lugar do SetupVibe | Rode `setupvibe omarchy install php` para criar os links; para preservar o PHP do sistema, use `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php`. |
+| Comando instalado não é encontrado ou `doctor` mostra `omarchy-path-<id>` | Rode `setupvibe omarchy install <id>`; para `php`, `composer` e `laravel-installer`, confira `omarchy.exposePhp`. |
 
 Mais sintomas em [problemas e correções](../../omarchy/docs/troubleshooting.md)
 e todos os códigos em [exit codes](../../omarchy/docs/exit-codes.md).

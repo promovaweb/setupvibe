@@ -45,6 +45,7 @@ export interface Bundle {
   name: Localized;
   description: Localized;
   details?: BundleDetails;
+  editionDetails?: Partial<Record<BundleEdition, BundleDetails>>;
   icon: BundleIcon;
   editions: BundleEdition[];
   items: string[];
@@ -95,6 +96,30 @@ export function bundleProblems(source: BundleCatalog, inventories: Partial<Recor
         }
       }
     }
+    if (bundle.editionDetails !== undefined) {
+      if (!bundle.editionDetails || typeof bundle.editionDetails !== "object" || Array.isArray(bundle.editionDetails)) {
+        out.push(`${where}: editionDetails must be an object`);
+      } else {
+        for (const [ed, edDetails] of Object.entries(bundle.editionDetails)) {
+          if (!(BUNDLE_EDITIONS as readonly string[]).includes(ed)) {
+            out.push(`${where}: editionDetails.${ed} is not a bundle edition`);
+            continue;
+          }
+          if (!bundle.editions?.includes(ed as BundleEdition)) {
+            out.push(`${where}: editionDetails.${ed} is not in bundle editions`);
+          }
+          if (!edDetails || typeof edDetails !== "object" || Array.isArray(edDetails)) {
+            out.push(`${where}: editionDetails.${ed} must be an object`);
+            continue;
+          }
+          for (const key of BUNDLE_DETAIL_KEYS) {
+            if (!edDetails[key]?.["pt-BR"]?.trim() || !edDetails[key]?.en?.trim()) {
+              out.push(`${where}: editionDetails.${ed}.${key} needs pt-BR and en`);
+            }
+          }
+        }
+      }
+    }
     if (!(BUNDLE_ICONS as readonly string[]).includes(bundle.icon)) out.push(`${where}: unknown icon ${bundle.icon}`);
     if (!bundle.editions?.length) out.push(`${where}: no edition`);
     if (!bundle.items?.length) out.push(`${where}: no item`);
@@ -126,7 +151,14 @@ export function bundlesFor(edition: EditionId, inventory: Inventory, source: Bun
   const ids = new Set(inventory.items.map((item) => item.id));
   return source.bundles
     .filter((bundle) => bundle.editions.includes(edition))
-    .map((bundle) => ({ ...bundle, items: bundle.items.filter((id) => ids.has(id)) }))
+    .map((bundle) => {
+      const details = bundle.editionDetails?.[edition] ?? bundle.details;
+      return {
+        ...bundle,
+        ...(details ? { details } : {}),
+        items: bundle.items.filter((id) => ids.has(id)),
+      };
+    })
     .filter((bundle) => bundle.items.length > 0);
 }
 
@@ -177,7 +209,7 @@ const MISSING = new Set(["available", "other", "failed"]);
  * Progress and state of a bundle from the Inventory rows of this machine.
  * An item without a row (not in this inventory) is skipped.
  */
-export function bundleView(bundle: Bundle, rows: readonly BundleRow[], language: "pt-BR" | "en" = "en"): BundleView {
+export function bundleView(bundle: Bundle, rows: readonly BundleRow[], language: "pt-BR" | "en" = "en", edition?: BundleEdition): BundleView {
   const byId = new Map(rows.map((row) => [row.id, row]));
   const items: BundleItemView[] = bundle.items.flatMap((id) => {
     const row = byId.get(id);
@@ -192,8 +224,9 @@ export function bundleView(bundle: Bundle, rows: readonly BundleRow[], language:
     : failed.length || outdated.length ? "attention"
       : done === counted.length ? "complete"
         : done === 0 ? "missing" : "partial";
-  const details = bundle.details
-    ? (Object.fromEntries(BUNDLE_DETAIL_KEYS.map((key) => [key, bundle.details![key][language]])) as BundleDetailsText)
+  const resolvedDetails = (edition ? bundle.editionDetails?.[edition] : undefined) ?? bundle.details;
+  const details = resolvedDetails
+    ? (Object.fromEntries(BUNDLE_DETAIL_KEYS.map((key) => [key, resolvedDetails[key][language]])) as BundleDetailsText)
     : undefined;
   return {
     id: bundle.id,

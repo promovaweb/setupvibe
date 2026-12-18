@@ -497,7 +497,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "4bf60c758d558514ef5bab37f08c055cc00079f5a467e69c1d4229416ec31e76"
+    "hash": "350accbf18b6cb884ff9c61cb2102acb1c10b01c85e877241fec0ac1ad6809e4"
   },
   {
     "file": "en/omarchy-criar-usuario.png",
@@ -577,7 +577,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "0a1629016f01311f4b4b23b851b754d8ac3d19ca138bc1451b327827d19671d3"
+    "hash": "39f6220384547dea81240151fbd2e0da0bf8c2a25eb1b229d85366246e11274e"
   },
   {
     "file": "en/omarchy-inicio.png",
@@ -587,7 +587,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "806c9eb6f0c7df5cfadbd10ba67a43429182deea5862c63024263ba673856827"
+    "hash": "494e42cc5062821ad09c02f2dd311fb56283e7568224f898e64f3fd52ea80a04"
   },
   {
     "file": "en/omarchy-inventario-categorias.png",
@@ -597,7 +597,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8a41a488cbb4a78778c5a6fc6bec8afd73207a22e6f597ef7e67a4546a90ef0f"
+    "hash": "c1d291b018027820b8efc7c8a8bfd9e6063b5b871bded2e359b2b1622ebb172f"
   },
   {
     "file": "en/omarchy-inventario-filtro.png",
@@ -607,7 +607,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a68d2d1a0a9effb01cf6c99c3bf6150fe621d69c7ece1def2d6d27b287515773"
+    "hash": "f2ac1b69b20bb689f8d18293058bf530feb114654e8b81afa82740a3260a7f9d"
   },
   {
     "file": "en/omarchy-inventario-pacotes.png",
@@ -617,7 +617,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "a9efb422088299d09da69a76f16bb29fd2a311819f9d425a8dd35be7131f0924"
+    "hash": "e51399dc8f555a18fe3540df01426ac47a9b532995a774f43f71f4698f6e1d41"
   },
   {
     "file": "en/omarchy-inventario.png",
@@ -627,7 +627,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "703fa88deb0935388c6785afbe0654bb12f5b0dabcd4b73772787105fde26cd8"
+    "hash": "d5aa02af75616ef7b84452da0411219659058a18bc9c9a89c52c04b357bca0f4"
   },
   {
     "file": "en/omarchy-logs.png",
@@ -637,7 +637,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "50f5bf0ba2d8d5f5291e1f889c315f78e4daeb087bd8540e35517eb884f6e456"
+    "hash": "17103c3cfebc6990ef0445596893db2c5f8092698b4b61b8d2fca131bb375f89"
   },
   {
     "file": "en/omarchy-maquina.png",
@@ -657,7 +657,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "8eada47a25ca51b098a76a2399ac46ff7d95939b35535396a51e8c5fd6bd5fef"
+    "hash": "b153ca1c3ba4768323f9a4dea0a79520b75134aa6590ba384e963f59be33897e"
   },
   {
     "file": "en/omarchy-progresso.png",
@@ -667,7 +667,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "3b527c39c8405a5ec0a8002bb5b019a55f4a7b11f90a35a9ccb8136138eb287c"
+    "hash": "a673068ff94c151d65d03bd2c76921ce6550d12e26c62b3af157fbe3a1d43472"
   },
   {
     "file": "en/omarchy-qemu-acoes.png",
@@ -787,7 +787,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "b37ae2920851ad3cb82cb2b5440e8b15a335a1e1f1aeae870c78827d754ca059"
+    "hash": "a6b3af5ed0fb3c8f3f393daf087553015fedf7a7060dadb63d2d67cab1ade146"
   },
   {
     "file": "en/omarchy-shell.png",
@@ -797,7 +797,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "feddea53ec7add727f567a055883a86aae9c5419683e29a03da5d1821507641e"
+    "hash": "5524264b475c69537d38a1c3c9d3146f328d346f31f849ee040d2df59848b75e"
   },
   {
     "file": "en/omarchy-sobre.png",
@@ -2307,7 +2307,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "719d2e015fa7e48cc7f6ee68bddc1ec9cdf78474c0b570feb5d39a63d7dbc7d6"
+    "hash": "c7b1c2fa2824d207330befeccba483ce815ce57404dd4534109fc737a3a5a56b"
   },
   {
     "file": "omarchy-criar-usuario.png",
@@ -2387,7 +2387,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "e2dc4a1da1f4c14e06dcf8faf0d831acc7c13322e00c5b6301773ce112e0dc55"
+    "hash": "5e477c17fadcfa07c1797f4c63a84bbb1a5279eb5a9e59f7821ca75918d9aeda"
   },
   {
     "file": "omarchy-inicio.png",
@@ -2397,7 +2397,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "e5bb9024d8ebe7ad298a0b7717399e6cd89fd8e15dd874f392c98dd5a13130b8"
+    "hash": "488c3dd2db4e4392d097beb372e127c8e362da7da48e0fedaaa3face1e6903a8"
   },
   {
     "file": "omarchy-inventario-categorias.png",
@@ -2407,7 +2407,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "637830962de2063a046a624a41db90c1ffee43237091088ae21fb813db092e9b"
+    "hash": "55b2f9ffbe720a2966d789370b10b6c5e6248e598572e98f4d5f6e04daf0fe28"
   },
   {
     "file": "omarchy-inventario-filtro.png",
@@ -2417,7 +2417,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "0ea05b8f25989773a4bec279b381e9985cd9c8b0f0b2d7528529836a11715121"
+    "hash": "cbf9185cf7204a0847a2540552bae7c29cd0cc04bdd37f1145652f1397bf0bb4"
   },
   {
     "file": "omarchy-inventario-pacotes.png",
@@ -2427,7 +2427,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "671253e2e6795b9c526352571ddf096bd92a1bbe63775717122274329ea75b0f"
+    "hash": "bd02c29e339cf5b7770d0d1bce9b0b20b1ab76196a8a8d7aeef7e74718bfc80b"
   },
   {
     "file": "omarchy-inventario.png",
@@ -2437,7 +2437,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "654df503f1a7bd90a6d96a47c9b78fd1a7dcae11bd8a7f02e524b1737c819c28"
+    "hash": "5c49f722f304cde6fcba8a4fe54b462e5e09bec173680bedf2522372bc4979eb"
   },
   {
     "file": "omarchy-logs.png",
@@ -2447,7 +2447,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "1492c7f66d6de2a3b2a6ca135d26ccd69fc7365bcef9628182039b1c85080296"
+    "hash": "8baa53b32014249e92b36a670ff0f4ee1438e9e4dd2e4949807d16d39b9a143a"
   },
   {
     "file": "omarchy-maquina.png",
@@ -2467,7 +2467,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "95f8de56902b908c66c83606d25d400d8df5c4530db9a1de0db450ee6f22f6a4"
+    "hash": "bf245787e0ca0cd8c80b6b02041b769181264cecca2a12f3453a0c8f0bc58563"
   },
   {
     "file": "omarchy-progresso.png",
@@ -2477,7 +2477,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ef5fbb0a082acc1432fb3141faf40293293f0c4960c28f884988c1c79eb191ef"
+    "hash": "045c47f0b6741cf23b9c11aed2d586f3bc2c47a03bd9d2f1f443cef91c7c713c"
   },
   {
     "file": "omarchy-qemu-acoes.png",
@@ -2597,7 +2597,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "77e94cbf1abc12e38e043a0469b914b576d7c651f3a5fab3262ac18476de8fa6"
+    "hash": "a68a75e3c23c0bf078b3070256c03c7e3b8b0ee1832e6008939a380e90c43464"
   },
   {
     "file": "omarchy-shell.png",
@@ -2607,7 +2607,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "9f4110fcc5a0c2f6eaca0c905fb7d2d6741309d69964c7997451f6ea4b5dd02b"
+    "hash": "e9c7408a7a8b7351889120fdcedaadcc6357e23603b882d47e264e6ea5962159"
   },
   {
     "file": "omarchy-sobre.png",

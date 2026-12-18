@@ -28,6 +28,7 @@ The receipt `<GUID>` is the identifier of the distribution registration in `HKCU
 | `tui.icons` | `boolean` | `true` | `true`, `false` | Nerd Font icons in the TUI |
 | `tui.mouse` | `boolean` | `true` | `true`, `false` | mouse clicks and scrolling in the TUI |
 | `shell.agentAliases` | `boolean` | `true` | `true`, `false` | no effect on the host: the WSL edition writes no shell configuration; it applies to Remote inside the distribution |
+| `omarchy.exposePhp` | `boolean` | `true` | `true`, `false` | acts only in the Omarchy edition, where it links `php`, `composer` and `laravel` into `~/.local/bin`; no effect in this edition |
 | `tui.theme` | `enum` | `night` | `night`, `day`, `terminal` | TUI brightness mode, independent from `tui.palette` |
 | `tui.palette` | `enum` | `marinho` | `marinho`, `petroleo`, `marca`, `monocromo`, `ambar`, `fosforo`, `floresta`, `oceano`, `ameixa`, `vinho`, `cobre`, `promovaweb`, `tokyonight`, `indigo`, `ametista`, `carmim`, `brasa`, `farol`, `fucsia`, `jade`, `linho` | machine truecolor theme in the TUI, independent from `tui.theme`; `marinho` is the default and `petroleo` preserves the previous theme |
 | `service.host` | `string` | `0.0.0.0` | IP address or host name | address of `service run`; `127.0.0.1` keeps the service local, with no TLS of its own. Used only by the Remote, Omarchy, Linux and Server editions. |

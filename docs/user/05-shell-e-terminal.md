@@ -159,13 +159,20 @@ linhas.
 ## Omarchy
 
 O Omarchy administra Bash, Starship, Tmux, Docker e mise. A edição
-`setupvibe omarchy` acrescenta o bloco de integração do Bash e instala
-pacotes com `omarchy pkg add`. O PHP usa a versão 8.6.0 num diretório de
-dados do mise dedicado ao SetupVibe.
+`setupvibe omarchy` acrescenta o bloco de integração do Bash, que põe
+`~/.local/bin` na frente do `PATH`, e instala pacotes com `omarchy pkg add`.
+O PHP usa a versão 8.6.0 num diretório de dados do mise dedicado ao SetupVibe.
+Por padrão, `php`, `composer` e `laravel` ganham links em `~/.local/bin`, ao
+lado dos CLIs da categoria `promovaweb` e do `pnpm`; um arquivo comum em
+`~/.local/bin` nunca é sobrescrito. Para preservar outro PHP, desligue
+`omarchy.exposePhp` e refaça os links:
 
 ```bash
 setupvibe omarchy install php
 setupvibe omarchy check php
+setupvibe omarchy config set omarchy.exposePhp false
+setupvibe omarchy install php
+setupvibe omarchy install laravel-installer
 MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --version
 ```
 

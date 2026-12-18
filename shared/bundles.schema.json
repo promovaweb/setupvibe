@@ -47,6 +47,18 @@
         "name": { "$ref": "#/$defs/localized" },
         "description": { "$ref": "#/$defs/localized", "description": "One or two sentences on what the bundle prepares." },
         "details": { "$ref": "#/$defs/details", "description": "Structured long-form guide for the kit detail page, TUI sheet, API and MCP." },
+        "editionDetails": {
+          "type": "object",
+          "description": "Optional per-edition structured long-form guides that override details for specific editions.",
+          "additionalProperties": false,
+          "properties": {
+            "linux": { "$ref": "#/$defs/details" },
+            "remote": { "$ref": "#/$defs/details" },
+            "macos": { "$ref": "#/$defs/details" },
+            "omarchy": { "$ref": "#/$defs/details" },
+            "server": { "$ref": "#/$defs/details" }
+          }
+        },
         "icon": {
           "enum": ["terminal", "php", "node", "python", "go", "rust", "ruby", "ai", "docker", "network", "security", "documents", "promovaweb"],
           "description": "Icon key, drawn by the TUI (Nerd Font or plain symbol) and the web (lucide)."

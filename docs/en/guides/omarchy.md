@@ -80,9 +80,16 @@ setupvibe omarchy check php
 ```
 
 The SetupVibe PHP lives in the mise of the SetupVibe folder, so the versions
-you already use stay in place. Select that version when you run PHP:
+you already use stay in place. By default, `php`, `composer` and `laravel` get
+links in `~/.local/bin` (the `~/.bashrc` block puts that folder ahead of
+`PATH`), next to the CLIs of the `promovaweb` category and `pnpm`; a regular
+file already in `~/.local/bin` is never overwritten. To preserve another PHP,
+turn `omarchy.exposePhp` off and rebuild the links:
 
 ```bash
+setupvibe omarchy config set omarchy.exposePhp false
+setupvibe omarchy install php
+setupvibe omarchy install laravel-installer
 MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php --version
 ```
 
@@ -99,7 +106,8 @@ Reference: [`auto`](../../../omarchy/docs/en/cli.md#bin-auto),
 
 A bundle groups the items of one subject and installs only what is missing.
 `show` prints the card of one item: what it does, versions, binary path,
-links and dependencies.
+links and dependencies. On Omarchy, the `laravel` bundle brings six items:
+`php-build-deps`, `php`, `composer`, `laravel-installer`, `node` and `pnpm`.
 
 ```bash
 setupvibe omarchy bundle list
@@ -309,7 +317,8 @@ Reference: [`update`](../../../omarchy/docs/en/cli.md#bin-update),
 | Exit code 12 | You ran as root. Use your regular account. |
 | `qemu doctor` reports KVM missing or not accessible | Enable virtualization in the firmware and check your account's access to `/dev/kvm`. |
 | Conflict in `pack install` | Review the files in the plan and run it again with `--backup-existing` to keep the originals. |
-| The system PHP answers instead of the SetupVibe one | Use `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php`. |
+| The system PHP answers instead of the SetupVibe one | Run `setupvibe omarchy install php` to create the links; to preserve the system PHP, use `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" mise exec php@8.6.0 -- php`. |
+| An installed command is not found or `doctor` shows `omarchy-path-<id>` | Run `setupvibe omarchy install <id>`; for `php`, `composer` and `laravel-installer`, check `omarchy.exposePhp`. |
 
 More symptoms in [troubleshooting](../../../omarchy/docs/en/troubleshooting.md)
 and every code in [exit codes](../../../omarchy/docs/en/exit-codes.md).
