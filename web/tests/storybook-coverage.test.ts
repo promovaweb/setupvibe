@@ -38,7 +38,7 @@ function exportsReactComponent(path: string, source: string): boolean {
   );
 }
 
-describe.skipIf(!process.env.SPECSFY_RED)("Storybook coverage (SPEC-0082)", () => {
+describe("Storybook coverage (SPEC-0082)", () => {
   // SPECSFY: SPEC-0082 AC-002 US-002 FR-002 FR-003
   test(".specsfy/storybook.json and .storybook config files point at web/src/components", () => {
     const configPath = join(root, ".specsfy/storybook.json");

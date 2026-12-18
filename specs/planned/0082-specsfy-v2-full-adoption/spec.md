@@ -488,13 +488,13 @@ Passed em 2026-12-18 (lote 6): `specsfy-adoption.test.ts` com os casos de T001 v
   - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
   - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
-- [ ] T007 [CODE] [US-002] Storybook em .storybook/main.ts, .storybook/preview.tsx, .specsfy/storybook.json e histórias em web/src/components/ — Refs: US-002, FR-002, FR-003, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: T002
-  - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.
-  - [ ] **EXECUTE**: Produzir a entrega no caminho declarado.
-  - [ ] **VERIFY**: Executar a verificação focal adequada.
-  - [ ] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia das histórias e rotas nos temas night, day e terminal, em 1440 px e 390 px.
-  - [ ] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
-  - [ ] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
+- [x] T007 [CODE] [US-002] Storybook em .storybook/main.ts, .storybook/preview.tsx, .specsfy/storybook.json e histórias em web/src/components/ — Refs: US-002, FR-002, FR-003, NFR-001, NFR-003, AC-002, AC-003, AC-008 — Depends: T002
+  - [x] **PREP**: Confirmar escopo, IDs, dependências e baseline.
+  - [x] **EXECUTE**: Produzir a entrega no caminho declarado.
+  - [x] **VERIFY**: Executar a verificação focal adequada.
+  - [x] **VISUAL**: Conferir bordas, espaçamentos, margens, padding e tipografia das histórias e rotas nos temas night, day e terminal, em 1440 px e 390 px.
+  - [x] **EVIDENCE**: Registrar comando, resultado e IDs nas seções 11–13.
+  - [x] **IMPROVE**: Registrar melhoria aplicada ou ausência justificada.
 
 - [ ] T008 [CODE] [US-003] Mockup em mockup/routes.json, mockup/data/, resources/js/pages/ e .specsfy/servers.json — Refs: US-003, FR-004, FR-005, NFR-002, NFR-003, AC-004, AC-005, AC-009, AC-010 — Depends: T003
   - [ ] **PREP**: Confirmar escopo, IDs, dependências e baseline.

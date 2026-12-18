@@ -28,7 +28,9 @@
     "coverage": "bun run scripts/coverage-check.ts",
     "docs:coverage": "bun run scripts/docs-coverage.ts",
     "ebook": "bun run .ebook/build-ebook.mjs",
-    "ebook:verify": "bun run .ebook/build-ebook.mjs --check"
+    "ebook:verify": "bun run .ebook/build-ebook.mjs --check",
+    "storybook": "storybook dev -p 6006 --host 0.0.0.0 --no-open",
+    "storybook:build": "storybook build -o storybook-static"
   },
   "engines": {
     "bun": ">=1.4.5"
@@ -55,15 +57,23 @@
   "devDependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",
     "@happy-dom/global-registrator": "21.0.4",
+    "@storybook/addon-a11y": "^9.1.0",
+    "@storybook/addon-docs": "^9.1.0",
+    "@storybook/react": "^9.1.0",
+    "@storybook/react-vite": "^9.1.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/bun": "^1.4.5",
     "@types/react": "19",
     "@types/react-dom": "19",
+    "@vitejs/plugin-react": "^6.3.1",
     "bun-plugin-tailwind": "^0.1.2",
     "happy-dom": "^21.0.4",
     "playwright": "1.63.0",
     "sharp": "0.34.5",
-    "typescript": "^7.0.2"
+    "storybook": "^9.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
   }
 }

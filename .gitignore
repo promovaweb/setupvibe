@@ -11,3 +11,6 @@ node_modules/
 web/e2e/captures/
 # specsfy serve runtime state
 .specsfy/run/
+
+# Storybook static build
+storybook-static/

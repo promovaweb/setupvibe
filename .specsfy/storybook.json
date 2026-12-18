@@ -1,0 +1,571 @@
+{
+  "schema": "specsfy.storybook/1",
+  "components": {
+    "web/src/components/auth/BrandPanel.tsx": {
+      "story": "web/src/components/auth/BrandPanel.stories.tsx",
+      "stories": [
+        "Default",
+        "Setup",
+        "Paused"
+      ],
+      "hash": "sha256:619608b0dc99761c74cc137d5e8242e5049ac96a30e6fb32580ac75d47432338",
+      "approvedAt": "2026-12-18T21:15:25Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/auth/ModuleMap.tsx": {
+      "story": "web/src/components/auth/ModuleMap.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:856ec2ba61dee87af8bc33be61f3197d9a22dafece9e8995569ded5799a4b379",
+      "approvedAt": "2026-12-18T21:15:25Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/auth/PinInput.tsx": {
+      "story": "web/src/components/auth/PinInput.stories.tsx",
+      "stories": [
+        "Default",
+        "Complete",
+        "Error"
+      ],
+      "hash": "sha256:fd80855be01f9a4e15b383e61a750767f2c45a288d8b0ad341659b8d2179405b",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/auth/Terminal.tsx": {
+      "story": "web/src/components/auth/Terminal.stories.tsx",
+      "stories": [
+        "Default",
+        "Setup"
+      ],
+      "hash": "sha256:b7d8f88780fdce7db0c7819efd88dfd1cea0fb28bc1c4804e988f951e16013b6",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/brand/OsIcon.tsx": {
+      "story": "web/src/components/brand/OsIcon.stories.tsx",
+      "stories": [
+        "Default",
+        "AllEditions"
+      ],
+      "hash": "sha256:edaf2052d11a440a2c61a501bbf860dfcfb589467d8e0205b6badd49dd1cd964",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/data/DataGrid.tsx": {
+      "story": "web/src/components/data/DataGrid.stories.tsx",
+      "stories": [
+        "Default",
+        "Empty",
+        "Loading"
+      ],
+      "hash": "sha256:a07a837874ece380969479d40edcaf50979458ab478740acc1b69011278e9ad9",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/data/DetailPanel.tsx": {
+      "story": "web/src/components/data/DetailPanel.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:e7fdfca5952b1fe492054fe8a36bec3fadd840150b5f081f0b3afce9309fc649",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/data/RowDetail.tsx": {
+      "story": "web/src/components/data/RowDetail.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:e46ad455297665e8375fe79bc7d099f612352e546161ddf649fbbd2d7d2c6d1f",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/data/SummaryStrip.tsx": {
+      "story": "web/src/components/data/SummaryStrip.stories.tsx",
+      "stories": [
+        "Default",
+        "Error"
+      ],
+      "hash": "sha256:f99c3b7c38a583bf1f0a432775fae4052d9a61dd5fa52864a2adf41ff1ef51d3",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/operation/OperationDialog.tsx": {
+      "story": "web/src/components/operation/OperationDialog.stories.tsx",
+      "stories": [
+        "Default",
+        "Loading",
+        "Error"
+      ],
+      "hash": "sha256:1da8562379eae9b409b1b724dcaab8f2a2f4e14d2cd83569e135e0d8b1ec38fc",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/operation/RemoveAction.tsx": {
+      "story": "web/src/components/operation/RemoveAction.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:1f0d21038403d4e1d4ec6b3beef2d655e5c53299d1f92dc052c1cc7b6ae4d369",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/operation/SudoPasswordField.tsx": {
+      "story": "web/src/components/operation/SudoPasswordField.stories.tsx",
+      "stories": [
+        "Default",
+        "Error"
+      ],
+      "hash": "sha256:7c8bd2f2663f7bcbaf5d963c72374566a1ddc04e7c8935f3a07879553c22bef7",
+      "approvedAt": "2026-12-18T21:15:26Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/shell/AppShell.tsx": {
+      "story": "web/src/components/shell/AppShell.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:81a5fa2ac7a4a687755ce9597948afba55f9a00073dcb0d4c62dc1b903e9331d",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/shell/AppSidebar.tsx": {
+      "story": "web/src/components/shell/AppSidebar.stories.tsx",
+      "stories": [
+        "Default",
+        "Collapsed",
+        "Error"
+      ],
+      "hash": "sha256:d4843b457bf7539d14c59e3741b45e4c6bd7dc3a33d7f5fcc74342549bff06a6",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/shell/ConnectionBadge.tsx": {
+      "story": "web/src/components/shell/ConnectionBadge.stories.tsx",
+      "stories": [
+        "Default",
+        "Error"
+      ],
+      "hash": "sha256:bda4bf2dc5c835e6d7a0621780fbdd42ced1b22bd1be69d346636db1ab446439",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/shell/PageHeader.tsx": {
+      "story": "web/src/components/shell/PageHeader.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:331bcced85e69510d7576fbc9278c206d3e06feb08ccfac9c136e059c2a6483f",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/shell/ShortcutsDialog.tsx": {
+      "story": "web/src/components/shell/ShortcutsDialog.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:37679b9825bfeb7292872b1c8155c9140fa8cd8da296bb5a753d944f68af4d16",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/shell/TopBar.tsx": {
+      "story": "web/src/components/shell/TopBar.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:8cfbbcf01cf62e4b6242f3333a801c28d7f791ba4a9204b05fa6539455e8abb5",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/shell/ViewTabs.tsx": {
+      "story": "web/src/components/shell/ViewTabs.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:032d3017d18674f1e071f3bf753f57846229a4b9b6f6de85c23b0da2e63bfd28",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/state/EmptyState.tsx": {
+      "story": "web/src/components/state/EmptyState.stories.tsx",
+      "stories": [
+        "Default",
+        "Empty"
+      ],
+      "hash": "sha256:9511a54aa59dac99d0501799d2e83d80069d414a1a8e5b97f523a2b73b3382b0",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/state/FilterBar.tsx": {
+      "story": "web/src/components/state/FilterBar.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:78c6fa915cee8ae747941711479897acc77eb14bbdc5224aa0fa5f60adba3542",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/state/RegionState.tsx": {
+      "story": "web/src/components/state/RegionState.stories.tsx",
+      "stories": [
+        "Default",
+        "Loading",
+        "Empty",
+        "Error"
+      ],
+      "hash": "sha256:292e589ac264505a7a6e9301c4350c8ff62b6b24e1b5a0942f55db4d649c0bdd",
+      "approvedAt": "2026-12-18T21:15:27Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/state/StatusBadge.tsx": {
+      "story": "web/src/components/state/StatusBadge.stories.tsx",
+      "stories": [
+        "Default",
+        "Error"
+      ],
+      "hash": "sha256:cbce7d32482f63ef15c4a12789c877e8621ee8eb7f053fa51440eba69c6565c4",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/alert.tsx": {
+      "story": "web/src/components/ui/alert.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:16d19df8c0f3f684ced946f6f32583a6d924d6bd5d314919566331e8165b3842",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/button.tsx": {
+      "story": "web/src/components/ui/button.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:93092f9eaa8529b3e4de5e6840537583eb66b71f199f9c3c081216812b47b447",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/card.tsx": {
+      "story": "web/src/components/ui/card.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:41bc07ba299b7b9c82912b511962e764b713bfb666c815f7c9e1d3f880893117",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/copy.tsx": {
+      "story": "web/src/components/ui/copy.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:5e955060dc3cacc1accba494e2eb5d3b61e10f0013bcf8836cbd06c2c478a998",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/dialog.tsx": {
+      "story": "web/src/components/ui/dialog.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:9986b2e8a7283a5ecf2fc27ce8344046d9eb8b7d624696dd9caa58e94ca6e5d9",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/field.tsx": {
+      "story": "web/src/components/ui/field.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:de9de7e4a478bb8dcb958cf5645bf9a0fe21dae304cdf74c1ebc2dd958c5e593",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/inline-code.tsx": {
+      "story": "web/src/components/ui/inline-code.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:9ba64bffa50de4015519feedef768804176829e3cb521e98a3445c41e1577a65",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/input-otp.tsx": {
+      "story": "web/src/components/ui/input-otp.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:c1d140a86e22ea7c173d12d58d8f0bc7ffbe04c19c1aae0db0b63510ab56dd22",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/input.tsx": {
+      "story": "web/src/components/ui/input.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:df1495b81e57be24326c5b6c0f63b528f8131bf2ced555cf33638aab878da1df",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/label.tsx": {
+      "story": "web/src/components/ui/label.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:3801ca5cd60fc756a52aea09cad8bd6404268e278fa52f20cdcbd4187d56f107",
+      "approvedAt": "2026-12-18T21:15:28Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/misc.tsx": {
+      "story": "web/src/components/ui/misc.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:b04a1820fa67ff7a075cc7c43b1f1085e13e411ae707e2bdb19bcbdde2075def",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/qr.tsx": {
+      "story": "web/src/components/ui/qr.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:2e58b3123039be1500dae7f28b04b85e93a523b20f9278dcd359b428932f30ac",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/switch.tsx": {
+      "story": "web/src/components/ui/switch.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:dfba271d9c2804b6cf42544d76289c99bf1e9abc6207b282742debf64f4a7f9a",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/ui/tabs.tsx": {
+      "story": "web/src/components/ui/tabs.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:d34796925f888c47cf331a985ce614d10fe85aab19e34dfb1b80356c14ee5f83",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/update/UpdateBanner.tsx": {
+      "story": "web/src/components/update/UpdateBanner.stories.tsx",
+      "stories": [
+        "Default",
+        "RestartRequired"
+      ],
+      "hash": "sha256:c29183f6fdf3eeb29821c285b251f65beae65328f9cb88db047a162d92fba782",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/viz/Bars.tsx": {
+      "story": "web/src/components/viz/Bars.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:462b729d7e1f668d94c79b402462c7b21e20ee7d7b017020011a813d742dd289",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/viz/Count.tsx": {
+      "story": "web/src/components/viz/Count.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:48983e3925a42826a39ee507b7441273b78a9e884ce1d6241ba51ac8b2880fb4",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/viz/Distribution.tsx": {
+      "story": "web/src/components/viz/Distribution.stories.tsx",
+      "stories": [
+        "Default",
+        "Error"
+      ],
+      "hash": "sha256:8ed5a1d3163feb26c48a583823cb671834bf68198eee4869aeaf911530c90316",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/viz/MeterRow.tsx": {
+      "story": "web/src/components/viz/MeterRow.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:3d9050f334988da7e1de6e0519e764c0006aeaecd5604bf3c27963b4d7d23b77",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/viz/Ring.tsx": {
+      "story": "web/src/components/viz/Ring.stories.tsx",
+      "stories": [
+        "Default",
+        "Error"
+      ],
+      "hash": "sha256:7548041a6dd45196fe23237336130d98c367dc8710a8fe614c8db0f641404e34",
+      "approvedAt": "2026-12-18T21:15:29Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/viz/SeriesPoints.tsx": {
+      "story": "web/src/components/viz/SeriesPoints.stories.tsx",
+      "stories": [
+        "Default",
+        "Empty"
+      ],
+      "hash": "sha256:542ff4b01fd2103660962d10eb0124ebc4f085aaca32953ff51b9bfa07fb42dd",
+      "approvedAt": "2026-12-18T21:15:30Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    },
+    "web/src/components/viz/Sparkline.tsx": {
+      "story": "web/src/components/viz/Sparkline.stories.tsx",
+      "stories": [
+        "Default"
+      ],
+      "hash": "sha256:6ec3d44a44b673c175d49f913cfbe085ff50b075bfbfb125a7d47769d5a0b3de",
+      "approvedAt": "2026-12-18T21:15:30Z",
+      "approvedBy": "claude-code (revisão do orquestrador)",
+      "revokedAt": null,
+      "revokedBy": null,
+      "spec": "0082"
+    }
+  },
+  "componentsDir": "web/src/components",
+  "storybookDir": ".storybook"
+}
