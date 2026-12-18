@@ -12,6 +12,19 @@ on:
   schedule:
     - cron: "41 7 * * 0"
   workflow_dispatch:
+  # workflow_dispatch and schedule only work from the default branch, where
+  # this file does not live; these triggers run it on the v2 line itself:
+  # every v2 tag, and every push that touches the inventory (linux/inventory.json holds the macos install entries), the
+  # install code or this workflow.
+  push:
+    branches: [v2]
+    tags: ["v2.*"]
+    paths:
+      - ".github/workflows/v2-full.yml"
+      - "linux/inventory.json"
+      - "platforms/macos/**"
+      - "shared/install/**"
+      - "shared/inventory.ts"
 
 permissions:
   contents: read
@@ -21,14 +34,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15-intel]
+        runner: [macos-15-intel, macos-15]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          ref: v2
+          ref: ${{ github.event_name == 'schedule' && 'v2' || github.sha }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5
