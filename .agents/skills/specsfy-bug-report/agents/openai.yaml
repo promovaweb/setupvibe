@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Bug reports"
+  short_description: "Reporta, tria e encaminha bugs e lê issues e PRs do GitHub"
+  default_prompt: "Use $specsfy-bug-report para tratar bug reports: no modo reportar, escrever o bug.md no padrão do projeto a partir do relato, do log ou do print e anexar as evidências pelo binário; no modo triar, reproduzir, conferir duplicidade e definir severidade, hipótese de causa e área suspeita; no modo encaminhar, sugerir a spec aberta mais adequada e colocar o bug na rodada de bugs dela com a confirmação da pessoa; no modo validar issues, classificar as issues abertas do GitHub e ligá-las aos bugs locais; no modo verificar pull requests, ler checks e diff contra o critério de correção e registrar o veredito no bug."

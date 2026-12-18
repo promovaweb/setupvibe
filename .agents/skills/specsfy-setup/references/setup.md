@@ -108,7 +108,7 @@ em paralelo; as etapas dependem do resultado da anterior.
    A saída orienta a leitura; não substitui as fontes.
 8. **Conversar sobre lacunas.** Siga as seções `Perfil de conhecimento e
    memória de respostas` e `Roteiro adaptativo do setup`. Em seguida, siga
-   a seção `Fluxo e agentes do projeto`.
+   as seções `Tema do design system` e `Fluxo e agentes do projeto`.
 9. **Instalar especialistas e diagnosticar stack.** Siga a seção `Stack e
    especialistas instalados pelo setup` e, em Laravel em PHP, registre as
    ausências conforme `Diagnóstico de stack para Laravel`.
@@ -192,8 +192,9 @@ fluxo do projeto e os agentes por papel, sempre pelo CLI ou pelo MCP.
   runtime ou de composição da UI foram registradas no diagnóstico de stack.
 - Os arquivos de contexto existem, nenhum arquivo existente foi substituído e
   os blocos reservados estão atualizados sem duplicação.
-- O núcleo e os especialistas detectados foram instalados ou a falha foi
-  relatada com a saída do comando.
+- Os especialistas sugeridos para a stack e aceitos pela pessoa foram
+  instalados, ou a falha ou dispensa foi registrada.
+- `check_design_system.mjs` retornou `PASS`, sem `RECONCILE` pendente.
 - Na execução completa, `docs/` e `.specsfy/PACKAGES.md` foram reconstruídos
   pela skill `specsfy-documentator`.
 - Repetir o setup com as mesmas entradas não altera nada.
@@ -210,8 +211,9 @@ detecta GitHub Spec Kit, o mesmo comando lê a constituição e todos os arquivo
 regulares em `specs/` e atualiza o bloco gerenciado de `.specsfy/SPECKIT.md`.
 
 - `PROJECT.md`, `INTERFACE.md` e `DESIGNSYSTEM.MD` ficam na raiz. O
-  `DESIGNSYSTEM.MD` nasce com defaults de interface comuns e só é criado
-  quando ainda não existe.
+  `DESIGNSYSTEM.MD` nasce do template, cita as skills e o catálogo do
+  Designfy, e só é criado quando ainda não existe. O bloco `Tema do projeto` é preenchido pela
+  conversa da seção `Tema do design system`.
 - `STACK.md`, `RULES.md`, `DATABASE.md`, `PACKAGES.md`, `USER-PROFILE.md` e a
   projeção opcional `SPECKIT.md` ficam em `.specsfy/`.
 - Esses documentos são contexto derivado do projeto, não spec, gate nem
@@ -283,6 +285,63 @@ mostrar experiência diferente em uma área, adapte só aquela área. Depois de
 cada resposta, registre área, assunto, resposta, fonte, data e alcance no
 perfil, retire o assunto do mapa de lacunas e só então escolha a próxima
 pergunta, dentro do limite de oito perguntas por área.
+
+## Tema do design system
+
+O Designfy é o conhecimento de design; o Specsfy conduz o processo. O
+`DESIGNSYSTEM.MD` guarda só o tema do projeto, os componentes e exemplos
+adotados e as regras do produto, e cita as skills e o catálogo do Designfy em
+vez de repeti-los.
+
+0. **Designfy no projeto.** Confira se as skills `designfy*` estão em
+   `.agents/skills/` (ou `.claude/skills/`) e se o binário responde
+   (`designfy doctor`, tool `doctor` do MCP `designfy`). Sem as skills,
+   explique para que servem (recomendar componentes e exemplos, derivar o
+   tema, revisar telas), peça autorização e só então rode
+   `npx skills add promovaweb/designfy -a claude-code -a codex -a antigravity-cli -a opencode`.
+   Sem o aceite, siga com o `DESIGNSYSTEM.MD` e registre em
+   `.specsfy/USER-PROFILE.md` que o Designfy ficou de fora e o que as skills
+   deixam de fazer.
+1. **Conferir.** Rode o validador (o binário ainda não tem command para ele):
+
+   ```bash
+   node .agents/skills/specsfy-setup/scripts/check_design_system.mjs --project <raiz>
+   ```
+
+   `PASS` sem `RECONCILE` encerra esta seção.
+2. **Ler antes de perguntar.** Procure cor, fonte, raio e modo no arquivo de
+   tokens (`components.json`, CSS com `:root` e `.dark`, `tailwind.config.*`),
+   no logo e no `INTERFACE.md`. Valor encontrado no código entra com a origem
+   `código` e não vira pergunta.
+3. **Perguntar o que falta**, pelo `Contrato de perguntas numeradas`, em
+   linguagem cotidiana e sem jargão: nada de `oklch`, harmonia, token ou
+   densidade na pergunta. As perguntas de cada campo estão na tabela `Como
+   cada campo é preenchido` do próprio `DESIGNSYSTEM.MD`. Na cor, ofereça três
+   caminhos da tabela de cores base do Designfy para o tipo de produto, com a
+   recomendada primeiro, e aceite a cor da marca em hex. No máximo oito
+   perguntas; o que ficar sem resposta recebe o default do Designfy com a
+   origem `default`.
+4. **Derivar.** Harmonia, primária nos dois modos, neutros, estados e mono
+   saem da cor base pela roda de cores do Designfy, com a skill
+   `designfy-design-system`: `designfy palette generate` (tool
+   `palette_generate`) e `designfy theme check` (tool `theme_check`). Sem o
+   Designfy, escolha valores próximos da cor base e registre `contraste a
+   medir` na origem.
+5. **Gravar** só as linhas do bloco `Tema do projeto`, com valor e origem, e
+   a data em `Classificação`. Nada fora do bloco muda nesta etapa.
+6. **Reconciliar.** Com `RECONCILE` (base anterior à do template gerenciado
+   ou seção do template ausente), acrescente ao arquivo do projeto as seções
+   que faltam, na ordem do template, mostre à pessoa o que mudou e, com o
+   aceite dela, atualize as seções do framework. `Tema do projeto`,
+   `Componentes e exemplos adotados`, `Exceções da entrega` e `Histórico`
+   nunca são substituídos; acrescente uma linha ao `Histórico` e atualize
+   `Base do Specsfy`. Quando o Designfy mudar de versão, confira com
+   `designfy catalog show <id>` (tool `catalog_show`) se os itens adotados
+   ainda existem, troque os caminhos que mudaram e atualize `Designfy de
+   referência`.
+7. **Fechar** com o validador em `PASS`.
+
+O exemplo preenchido fica em `.specsfy/examples/DESIGNSYSTEM.MD`.
 
 ## Roteiro adaptativo do setup
 
@@ -408,20 +467,19 @@ apresente estimativa como uso real.
 
 Depois de ler a stack:
 
-1. Instale o núcleo essencial do Specsfy (tabela abaixo).
-2. Execute `specsfy skills detect --project <raiz>`.
-3. Mostre a tabela de correspondência com o núcleo e os especialistas
-   detectados e avise quais serão instalados. Ao iniciar o setup, a pessoa já
-   autorizou essa instalação. Instale apenas o núcleo e os detectados, sem
-   especialistas genéricos extras:
+1. Execute `specsfy skills detect --project <raiz>`.
+2. Mostre a tabela de correspondência com os especialistas detectados e os do
+   núcleo aplicáveis à stack observada (por exemplo, `ui-components` apenas
+   quando houver interface React/Tailwind). Sugira a instalação e instale
+   somente com o aceite da pessoa, sem especialistas genéricos extras:
 
    ```bash
    npx skills add https://github.com/promovaweb/specsfy \
      --skill <especialista-detectado> --agent claude-code --agent codex --agent antigravity-cli --agent opencode --copy -y --full-depth
    ```
 
-4. Carregue os especialistas instalados necessários à etapa atual.
-5. Se o comando falhar, informe nome, saída e a continuação possível. Não
+3. Carregue os especialistas instalados necessários à etapa atual.
+4. Se o comando falhar, informe nome, saída e a continuação possível. Não
    substitua a instalação por cópia manual. Especialistas instalados
    manualmente continuam válidos: não os remova nem reinstale sem necessidade.
 
@@ -445,7 +503,7 @@ Depois de ler a stack:
 | OpenTelemetry ou Prometheus | `specsfy-specialist-observability` |
 | CI/CD | `specsfy-specialist-delivery` |
 
-| Núcleo instalado em todo setup | Finalidade |
+| Núcleo sugerido conforme a stack (com aceite da pessoa) | Finalidade |
 | --- | --- |
 | `specsfy-specialist-modeling` | dados, entidades, linguagem, regras e limites de domínio |
 | `specsfy-specialist-architecture` | módulos, dependências e estrutura técnica |

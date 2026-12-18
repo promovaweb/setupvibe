@@ -1,124 +1,84 @@
 ---
 name: specsfy-documentator
-description: "Reconstrói a documentação técnica completa em docs/ e o registro de pacotes npm e Composer em .specsfy/PACKAGES.md a partir do código existente, manifests e lockfiles, preservando o conteúdo humano. Use depois de cada implementação, quando o monitor de contexto ou o progresso apontar docs/ ou PACKAGES.md ausente ou desatualizado, ou quando o usuário pedir para documentar o sistema. Não use para escrever specs, PROJECT.md ou regras (use specsfy-03-specify ou specsfy-setup)."
+description: "Rebuilds technical code documentation in `docs/` and the package inventory in `.specsfy/PACKAGES.md` from existing code, manifests, and lockfiles while preserving human-written content outside generated markers. Use after every `[CODE]` implementation, when `specsfy context monitor` or progress reports missing/stale `docs/` or `PACKAGES.md`, or when asked to rebuild technical code docs. For managing the three Docs area collections (`technical`, `user`, `ebook`), multi-language user guides, coverage checks, and PDF builds use specsfy-docs. Never use to author specs, PROJECT.md, or rules (use specsfy-03-specify or specsfy-setup)."
 ---
 
-# Documentar o sistema
+# Rebuild Technical Documentation & Package Inventory
 
-Esta skill mantém `docs/` e `.specsfy/PACKAGES.md` como retrato fiel do
-projeto atual. A documentação é uma projeção reconstruível das fontes locais:
-o script gera a base, você confere e corrige somente o que o código não
-sustenta.
+Keep `docs/` (technical code projection) and `.specsfy/PACKAGES.md` as an accurate mirror of the current codebase. This skill rebuilds deterministic code-derived documentation and package inventories; for managing the full **Docs** area in Specsfy 2.0 (three collections: `technical`, `user`, `ebook`; multi-language product docs; `specsfy docs coverage`; and PDF compilation via `specsfy docs build` / `specsfy pdf build`), use **`specsfy-docs`**.
 
-## Pronto quando
+## Mandatory Preparation
 
-- `specsfy docs build --project <raiz> --check` termina sem falha.
-- `docs/` cobre toda a lista de `Cobertura obrigatória` e
-  `.specsfy/PACKAGES.md` lista todos os pacotes dos manifests e lockfiles.
-- Conteúdo humano fora dos blocos `specsfy:documentator` continua intacto.
-- A tarefa que acionou a skill registra comando, resultado e arquivos
-  atualizados.
+Before running this skill, load `specsfy-setup` at the project root. On automatic handoff, run it again before this step. Reuse the confirmed project root and stop if setup reports a blocker.
 
-## Preparação obrigatória
+## Language & Interaction Mode
 
-Antes de executar esta skill, carregue obrigatoriamente a skill `specsfy-setup` na
-raiz do projeto. Em handoff automático, carregue-o de novo antes desta etapa.
-Reutilize a raiz confirmada na conversa e não prossiga se o setup apontar uma
-pendência.
+- **Skill language:** English.
+- **Output language:** Write summaries and human-facing notes in the project's configured language (`.specsfy/project.json`, e.g., `pt-BR` or `en`).
+- **Interaction mode:** `no-questions`.
+  Never ask questions in this skill. Mark any fact not backed by executable sources as `not identified`.
 
-## Modo de interação
+## Done When
 
-Modo de interação: `sem perguntas`.
-Não formule perguntas nesta skill. Registre como não identificado todo dado
-que as fontes executáveis não sustentarem.
+- The technical documentation rebuild and `--check` pass without errors.
+- `docs/` covers every applicable item in [Mandatory Coverage](#mandatory-coverage) and `.specsfy/PACKAGES.md` lists all packages from manifests and lockfiles.
+- Human content outside `specsfy:documentator` markers remains intact.
+- When the project uses the Specsfy 2.0 Docs area (`.specsfy/docs.json`), `specsfy docs coverage` is noted and any user-guide/ebook gaps are handed off to `specsfy-docs`.
+- The triggering task records the command, result, and updated files.
 
-## Executar
+## Execute
 
-1. Leia em paralelo as instruções locais, `PROJECT.md`, `.specsfy/STACK.md`,
-   `.specsfy/RULES.md`, `.specsfy/DATABASE.md`, manifests, lockfiles,
-   metadados instalados e o código existente. Antes de alterar a topologia
-   publicada, leia [o padrão documental](references/documentation-standard.md).
-2. Construa toda a documentação e `.specsfy/PACKAGES.md`, mesmo quando a skill
-   for acionada sem spec ou implementação recente:
+1. Read in parallel: local instructions, `PROJECT.md`, `.specsfy/STACK.md`, `.specsfy/RULES.md`, `.specsfy/DATABASE.md`, `.specsfy/docs.json` (when present), manifests, lockfiles, and existing source code. Before changing published topology, read [references/documentation-standard.md](references/documentation-standard.md).
+2. Rebuild technical docs and `.specsfy/PACKAGES.md` (preserving `docs/user/`, `docs/ebook/`, and `docs/dist/` owned by `specsfy-docs`):
 
    ```bash
-   specsfy docs build --project <raiz>
+   node .agents/skills/specsfy-documentator/scripts/build_documentation.mjs --project <root>
    ```
 
-   Pelo MCP, use a tool `docs_build`. Sem o binário instalado, rode o script
-   equivalente:
+   (Or via MCP `docs_build` when mapped to the technical code projection.)
+3. Inspect generated files and manually fix only inferences not supported by the codebase. Never add architectural choices, relations, or integrations without a local source.
+4. Verify the projection matches the current repository state:
 
    ```bash
-   node .agents/skills/specsfy-documentator/scripts/build_documentation.mjs \
-     --project <raiz>
+   node .agents/skills/specsfy-documentator/scripts/build_documentation.mjs --project <root> --check
    ```
 
-3. Inspecione os arquivos gerados e corrija manualmente apenas inferências que
-   o código não sustente. Não acrescente escolhas de arquitetura, relações ou
-   integrações sem fonte.
-4. Prove que a documentação representa o estado atual:
+5. If `.specsfy/docs.json` exists or the user also needs user-facing guides, multi-language docs, coverage reports, or PDF output, run `specsfy docs coverage` (`docs_coverage`) and transition to `specsfy-docs` for those collections.
+6. Record command, outcome, and updated files in the triggering spec task.
 
-   ```bash
-   specsfy docs build --project <raiz> --check
-   ```
+Human-written content stays outside `specsfy:documentator` markers (including in `.specsfy/PACKAGES.md`); everything outside those markers is preserved.
 
-   Pelo MCP, use a tool `docs_build`. Sem o binário instalado, rode o script
-   equivalente:
+## Mandatory Coverage
 
-   ```bash
-   node .agents/skills/specsfy-documentator/scripts/build_documentation.mjs \
-     --project <raiz> --check
-   ```
+In `docs/` (technical collection):
+- portal and reading guide;
+- architecture, components, and Mermaid UML (`flowchart`, `sequenceDiagram`);
+- application and delivered implementation registry;
+- database and entities (`erDiagram`);
+- test guide and summary;
+- frontend, views, Inertia React, and Tailwind 4;
+- native, framework, integrated, and third-party libraries/packages with version, source, and repository reference;
+- integrations and configuration keys (never secret values);
+- explicit decisions and their sources.
 
-5. Registre na tarefa o comando, o resultado e os arquivos atualizados.
+In `.specsfy/PACKAGES.md`:
+- every npm, Composer, Go, or Cargo package found in manifests and lockfiles (including transitive local lockfile entries);
+- package manager, scope, name, version, short purpose, and source;
+- explicit notice when local metadata does not prove purpose.
 
-O conteúdo humano fica fora dos blocos `specsfy:documentator`, inclusive em
-`.specsfy/PACKAGES.md`. O bloco é reconstruído a cada execução; tudo fora
-dele é preservado.
+Stack mapping:
 
-## Cobertura obrigatória
-
-Manter em `docs/`:
-
-- portal e roteiro de leitura;
-- arquitetura, componentes e UML em Mermaid;
-- registro da aplicação e das implementações existentes;
-- banco e entidades com `erDiagram`;
-- fluxos com `flowchart` e `sequenceDiagram`;
-- guia e resumo dos testes;
-- frontend, views, React e Tailwind;
-- bibliotecas e pacotes nativos, de framework, integrados e terceiros, com
-  versão, fonte e referência GitHub;
-- integrações e variáveis de configuração sem valores sensíveis;
-- decisões explícitas e suas fontes.
-
-Manter em `.specsfy/PACKAGES.md`:
-
-- todos os pacotes npm e Composer encontrados nos manifests e lockfiles,
-  inclusive dependências transitivas registradas localmente;
-- gerenciador, escopo, nome, versão, finalidade curta e fonte de cada pacote;
-- descrição declarada no lockfile ou no pacote instalado, quando existir;
-- aviso explícito quando os metadados locais não comprovarem a finalidade.
-
-Mapeamento por stack:
-
-| Stack | O que mapear |
+| Stack | Sources to map |
 | --- | --- |
-| Laravel | rotas, controllers, models, services, jobs, policies, Blade, migrations e Pest/PHPUnit |
-| Laravel for Go | `routes/`, `handlers/`, `models/`, `actions/`, `jobs/`, `workflows/`, `listeners/`, `commands/`, `database/migrations/` e `tests/feature/` |
-| Laravel for Rust | `src/routes/`, `src/http/handlers/`, `src/models/`, `src/actions/`, `src/jobs/`, `src/workflows/`, `src/listeners/`, `src/console/`, `database/migrations/` e `tests/` |
-| Node, Next.js, React ou Astro | páginas, rotas de API, componentes, módulos, scripts e Vitest/Jest/Node Test |
+| `laravel-php` | routes, controllers, models, services, jobs, policies, Blade/Inertia, migrations, Pest/PHPUnit |
+| `laravel-go` | `routes/`, `handlers/`, `models/`, `actions/`, `jobs/`, `workflows/`, `listeners/`, `commands/`, `database/migrations/`, `tests/feature/` |
+| `laravel-rust` | `src/routes/`, `src/http/handlers/`, `src/models/`, `src/actions/`, `src/jobs/`, `src/workflows/`, `src/listeners/`, `src/console/`, `database/migrations/`, `tests/` |
+| Node / React / Inertia | pages, API routes, components, modules, scripts, Vitest/Jest/Playwright |
 
-## Limites
+## Boundaries
 
-- Não copie segredos, valores de `.env`, dados de produção ou código inteiro.
-- Não documente arquivos ignorados pelo Git. Dentro de um repositório, o
-  script lê somente arquivos rastreados ou não ignorados pelo `.gitignore`;
-  fora dele, usa a lista fixa de pastas geradas.
-- Não apresente heurística como fato confirmado.
-- Não substitua specs, `PROJECT.md` ou arquivos humanos em `.specsfy/`.
-  `PACKAGES.md` é a única projeção reconstruída nesse diretório e preserva o
-  conteúdo fora do bloco gerado.
-- A construção funciona sem rede. Quando o repositório GitHub de um pacote não
-  estiver declarado localmente nem for conhecido, publique uma busca GitHub
-  rotulada como tal em vez de inventar uma URL.
+- Never copy secrets, `.env` values, production data, or full source files.
+- Never document Git-ignored files.
+- Never present heuristics as confirmed facts.
+- Never overwrite `docs/user/`, `docs/ebook/`, `docs/dist/`, specs, `PROJECT.md`, or human files in `.specsfy/`.
+- Operate fully offline: never invent repository URLs when missing from local metadata.

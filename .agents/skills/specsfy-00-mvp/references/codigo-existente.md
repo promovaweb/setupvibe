@@ -1,7 +1,7 @@
 # Modo codigo: sistema que já existe
 
-O `MVP.md` é preenchido pelo que o sistema já faz. A pessoa confirma e
-completa; ela não dita do zero.
+O `.specsfy/mvp.json` e o `MVP.md` são preenchidos pelo que o sistema já faz.
+A pessoa confirma e completa; ela não dita do zero.
 
 ## Leitura
 
@@ -15,7 +15,8 @@ completa; ela não dita do zero.
      telas que já existem e o que elas mostram;
    - testes: o comportamento que alguém já provou;
    - `README.md`, `PROJECT.md` e `docs/`: o que o projeto diz de si.
-3. Para cada funcionalidade encontrada, anote o arquivo que a comprova.
+3. Para cada funcionalidade encontrada, anote o arquivo que a comprova em
+   `features[].sources` no `.specsfy/mvp.json`.
 
 ## Preenchimento
 
@@ -35,26 +36,31 @@ Cada funcionalidade recebe a situação:
 ```
 
 - Funcionalidade `existente` não pede construção: `specsfy milestones
-  import-mvp` a lista na milestone `M01` e não gera item de backlog nem
-  spec de construção para ela.
-- Funcionalidade `parcial` gera backlog e spec em rascunho, com o que já
-  existe registrado em `#### Contexto existente` a partir da linha
-  `Fonte:`; a spec cobre só o que falta.
+  import-mvp` a lista na milestone `M01` e não gera item de backlog nem spec de
+  construção para ela.
+- Funcionalidade `parcial` gera backlog e spec em rascunho, com o que já existe
+  registrado em `#### Contexto existente` a partir da linha `Fonte:`; a spec
+  cobre só o que falta.
 - Funcionalidade sem situação vale como `planejada`.
-- A seção `Padrões adotados` registra o que o código já adotou (por exemplo,
-  como o usuário entra), com a situação `encontrado no código`.
+- A tabela `Padrões adotados` registra o que o código já adotou (por exemplo,
+  como o usuário entra), com a situação `encontrado no código`
+  (`found_in_code`).
+- Consolide o `MVP.md` ao final com `specsfy-mvp-document`.
 
 ## Perguntas
 
-Pergunte só o que o código não responde:
+Use `questions_ask` (ou o Contrato de perguntas numeradas como reserva) para
+perguntar só o que o código não responde:
 
 1. O que está `parcial` e precisa terminar na primeira versão?
 2. O que falta e ainda não tem código?
 3. Alguma coisa que existe deve sair ou mudar?
 
-## Stack diferente da stack do Specsfy
+## Stack diferente da stack do Specsfy 2.0
 
-Quando o servidor não é Laravel (PHP, Go ou Rust) ou a interface não usa
-Inertia com React, registre a stack encontrada em `Tecnologia` e diga à
-pessoa que o mockup servido pelo Specsfy pede Inertia com React. A escolha
-entre seguir no fluxo `classic` ou migrar a interface é dela.
+Quando o servidor não for **Laravel PHP**, **Laravel for Go** ou **Laravel for
+Rust**, ou a interface não usar **Inertia React + Tailwind 4**, registre a
+stack encontrada na seção 24 (`technology`) via `specsfy-mvp-technology` e
+informe à pessoa que o mockup interativo do Specsfy 2.0 exige Inertia React +
+Tailwind 4. Registre a decisão da pessoa (adaptar a interface ou manter specs
+sem mockup interativo).

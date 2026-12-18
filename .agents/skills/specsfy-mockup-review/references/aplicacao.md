@@ -24,7 +24,11 @@ binário.
    | texto compartilhado, menu, usuário | `mockup/shared.ts` |
 
 5. Confira no mockup, na rota, na variação e na resolução em que a pessoa
-   apontou, e nas outras resoluções da barra.
+   apontou, e nas outras resoluções da barra. A mudança usa a skill do
+   Designfy que cobre o item (`designfy-components`, `designfy-webapps`) e o
+   tema do `DESIGNSYSTEM.MD`: sugestão que pede cor, fonte ou componente fora
+   dele vira linha em `Exceções da entrega`, com alcance, ou mudança no `Tema
+   do projeto` quando a pessoa quer para o sistema inteiro.
 6. Rode `specsfy mockup check` e, quando mexeu em componente,
    `specsfy storybook scan`: componente alterado perde a aprovação e precisa
    de `specsfy storybook approve` depois da conferência.

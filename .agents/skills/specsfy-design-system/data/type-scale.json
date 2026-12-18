@@ -1,0 +1,92 @@
+{
+  "$schema": "https://specsfy.dev/schemas/design-type-scale.v1.json",
+  "version": "1.0.0",
+  "defaultScale": "system-default",
+  "rules": {
+    "minBodyPx": 16,
+    "minMobileInputPx": 16,
+    "minFunctionalPx": 12,
+    "idealMeasureCh": 68,
+    "minMeasureCh": 45,
+    "maxMeasureCh": 75,
+    "headingTextWrap": "balance",
+    "bodyTextWrap": "pretty",
+    "tabularNumsForData": true,
+    "forbidUppercaseLabels": true,
+    "forbidJustifiedBody": true
+  },
+  "scales": [
+    {
+      "id": "system-compact",
+      "name": "System Compact (Major Second)",
+      "ratio": 1.125,
+      "basePx": 16,
+      "recommendedUse": "Dense operational dashboards, data tables, and daily-use back-office workspaces.",
+      "steps": [
+        { "id": "display", "token": "--text-display", "size": "clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem)", "lineHeight": 1.1, "letterSpacing": "-0.025em", "weight": 600, "use": "Primary overview hero or top-level summary title" },
+        { "id": "headline", "token": "--text-headline", "size": "clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem)", "lineHeight": 1.15, "letterSpacing": "-0.02em", "weight": 600, "use": "Screen H1 in operational views" },
+        { "id": "title", "token": "--text-title", "size": "1.125rem", "lineHeight": 1.3, "letterSpacing": "-0.015em", "weight": 600, "use": "Card and panel H2/H3" },
+        { "id": "lead", "token": "--text-lead", "size": "1rem", "lineHeight": 1.55, "letterSpacing": "0em", "weight": 400, "use": "Screen subtitle and helper summary" },
+        { "id": "body", "token": "--text-base", "size": "1rem", "lineHeight": 1.5, "letterSpacing": "0em", "weight": 400, "use": "Form inputs, prose, and general body copy" },
+        { "id": "small", "token": "--text-sm", "size": "0.875rem", "lineHeight": 1.45, "letterSpacing": "0em", "weight": 400, "use": "Table cells, labels, secondary metadata" },
+        { "id": "xs", "token": "--text-xs", "size": "0.75rem", "lineHeight": 1.4, "letterSpacing": "0em", "weight": 500, "use": "Short badges, timestamps, keyboard hints" },
+        { "id": "figure", "token": "--text-figure", "size": "1.25rem", "lineHeight": 1.2, "letterSpacing": "-0.02em", "weight": 600, "use": "KPI counters and summary metrics (tabular-nums)" },
+        { "id": "code", "token": "--text-code", "size": "0.875em", "lineHeight": 1.5, "letterSpacing": "0em", "weight": 400, "use": "Inline identifiers, tokens, and code snippets" }
+      ]
+    },
+    {
+      "id": "system-default",
+      "name": "System Default (Minor Third)",
+      "ratio": 1.2,
+      "basePx": 16,
+      "recommendedUse": "Balanced default for React + Tailwind 4 SaaS applications, CRUD screens, and settings.",
+      "steps": [
+        { "id": "display", "token": "--text-display", "size": "clamp(2.25rem, 1.5rem + 3vw, 3.75rem)", "lineHeight": 1.05, "letterSpacing": "-0.03em", "weight": 700, "use": "Top-level showcase or marketing hero H1" },
+        { "id": "headline", "token": "--text-headline", "size": "clamp(1.625rem, 1.3rem + 1.5vw, 2.5rem)", "lineHeight": 1.1, "letterSpacing": "-0.025em", "weight": 600, "use": "Page H1 and major section headings" },
+        { "id": "title", "token": "--text-title", "size": "clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem)", "lineHeight": 1.25, "letterSpacing": "-0.02em", "weight": 600, "use": "Section H2, card title, dialog header" },
+        { "id": "lead", "token": "--text-lead", "size": "clamp(1.0625rem, 1rem + 0.35vw, 1.25rem)", "lineHeight": 1.6, "letterSpacing": "0em", "weight": 400, "use": "Opening paragraph and page description" },
+        { "id": "body", "token": "--text-base", "size": "1rem", "lineHeight": 1.55, "letterSpacing": "0em", "weight": 400, "use": "Standard body text and form controls" },
+        { "id": "small", "token": "--text-sm", "size": "0.875rem", "lineHeight": 1.45, "letterSpacing": "0em", "weight": 400, "use": "Field labels, captions, table cells" },
+        { "id": "xs", "token": "--text-xs", "size": "0.75rem", "lineHeight": 1.4, "letterSpacing": "0em", "weight": 500, "use": "Status badges, timestamps, micro-hints" },
+        { "id": "figure", "token": "--text-figure", "size": "1.3125rem", "lineHeight": 1.25, "letterSpacing": "-0.02em", "weight": 600, "use": "Summary strips and stat cards (tabular-nums)" },
+        { "id": "code", "token": "--text-code", "size": "0.9375em", "lineHeight": 1.5, "letterSpacing": "0em", "weight": 400, "use": "Inline code and technical keys" }
+      ]
+    },
+    {
+      "id": "editorial",
+      "name": "Editorial & Docs (Major Third)",
+      "ratio": 1.25,
+      "basePx": 16,
+      "recommendedUse": "Long-form reading, documentation hubs, changelogs, and knowledge bases.",
+      "steps": [
+        { "id": "display", "token": "--text-display", "size": "clamp(2.5rem, 1.6rem + 3.5vw, 4rem)", "lineHeight": 1.05, "letterSpacing": "-0.03em", "weight": 700, "use": "Feature article or docs portal H1" },
+        { "id": "headline", "token": "--text-headline", "size": "clamp(1.875rem, 1.4rem + 2vw, 2.75rem)", "lineHeight": 1.12, "letterSpacing": "-0.025em", "weight": 600, "use": "Article H1 and primary section H2" },
+        { "id": "title", "token": "--text-title", "size": "clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem)", "lineHeight": 1.25, "letterSpacing": "-0.02em", "weight": 600, "use": "Subsection H2/H3 inside prose" },
+        { "id": "lead", "token": "--text-lead", "size": "clamp(1.125rem, 1rem + 0.5vw, 1.375rem)", "lineHeight": 1.65, "letterSpacing": "0em", "weight": 400, "use": "Article deck and standfirst" },
+        { "id": "body", "token": "--text-base", "size": "1rem", "lineHeight": 1.7, "letterSpacing": "0em", "weight": 400, "use": "Long-form reading paragraphs (60–75 ch)" },
+        { "id": "small", "token": "--text-sm", "size": "0.875rem", "lineHeight": 1.5, "letterSpacing": "0em", "weight": 400, "use": "Image captions, TOC items, metadata" },
+        { "id": "xs", "token": "--text-xs", "size": "0.75rem", "lineHeight": 1.4, "letterSpacing": "0em", "weight": 500, "use": "Category pills and reading time tags" },
+        { "id": "figure", "token": "--text-figure", "size": "1.5rem", "lineHeight": 1.2, "letterSpacing": "-0.02em", "weight": 600, "use": "Pull numbers and callout metrics" },
+        { "id": "code", "token": "--text-code", "size": "0.9375em", "lineHeight": 1.55, "letterSpacing": "0em", "weight": 400, "use": "Inline code and CLI commands in docs" }
+      ]
+    },
+    {
+      "id": "expressive",
+      "name": "Expressive (Perfect Fourth)",
+      "ratio": 1.333,
+      "basePx": 16,
+      "recommendedUse": "Product launch pages, brand-led showcases, and high-contrast visual storytelling.",
+      "steps": [
+        { "id": "display", "token": "--text-display", "size": "clamp(2.5rem, 1.6rem + 4vw, 4.5rem)", "lineHeight": 1.02, "letterSpacing": "-0.03em", "weight": 700, "use": "Full-impact hero headline" },
+        { "id": "headline", "token": "--text-headline", "size": "clamp(1.875rem, 1.4rem + 2.2vw, 3rem)", "lineHeight": 1.1, "letterSpacing": "-0.025em", "weight": 700, "use": "Major section titles" },
+        { "id": "title", "token": "--text-title", "size": "clamp(1.375rem, 1.15rem + 0.8vw, 1.875rem)", "lineHeight": 1.2, "letterSpacing": "-0.02em", "weight": 600, "use": "Feature card headings and callouts" },
+        { "id": "lead", "token": "--text-lead", "size": "clamp(1.125rem, 1rem + 0.45vw, 1.375rem)", "lineHeight": 1.6, "letterSpacing": "0em", "weight": 400, "use": "Hero supporting sentence and intro copy" },
+        { "id": "body", "token": "--text-base", "size": "1rem", "lineHeight": 1.6, "letterSpacing": "0em", "weight": 400, "use": "Standard paragraphs and feature descriptions" },
+        { "id": "small", "token": "--text-sm", "size": "0.875rem", "lineHeight": 1.45, "letterSpacing": "0em", "weight": 400, "use": "Captions, footnotes, secondary labels" },
+        { "id": "xs", "token": "--text-xs", "size": "0.75rem", "lineHeight": 1.4, "letterSpacing": "0em", "weight": 500, "use": "Badges and compact metadata" },
+        { "id": "figure", "token": "--text-figure", "size": "2rem", "lineHeight": 1.15, "letterSpacing": "-0.025em", "weight": 700, "use": "Hero KPI numbers and pricing figures" },
+        { "id": "code", "token": "--text-code", "size": "0.9375em", "lineHeight": 1.5, "letterSpacing": "0em", "weight": 400, "use": "Inline code references" }
+      ]
+    }
+  ]
+}

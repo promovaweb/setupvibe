@@ -1,4 +1,4 @@
 interface:
   display_name: "Specsfy - 00 - MVP"
-  short_description: "Define o MVP, mapeia telas e entidades e importa as specs"
-  default_prompt: "Use $specsfy-00-mvp para conduzir a etapa de MVP do fluxo mockup-first: perguntar se o sistema começa do zero ou já tem código, fazer a conversa com poucas perguntas e padrões adotados registrados, ou preencher o MVP.md pela leitura do código, numerar as funcionalidades, montar o mapa de telas e o mapa de entidades, importar como M01 e passar o projeto para a fase specification."
+  short_description: "Orquestra as skills specsfy-mvp-*, gera .specsfy/mvp.json e MVP.md e importa M01"
+  default_prompt: "Use $specsfy-00-mvp para conduzir a etapa de MVP do Specsfy 2.0: orquestrar as skills specsfy-mvp-* (ou ler código existente), gravar .specsfy/mvp.json, gerar MVP.md com 37 seções marcadas no idioma do projeto, numerar funcionalidades e mapas, importar M01 e passar para a fase specification."

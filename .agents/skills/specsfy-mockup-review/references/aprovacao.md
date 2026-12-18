@@ -31,6 +31,32 @@ specsfy gate storybook <spec> --project <raiz>
 | toda tela da spec com rota, dados e as variações `default`, `empty` e `error` | `gate mockup` passa |
 | todo componente da spec com story e aprovação válida | `gate storybook` passa |
 | tarefas de interface da fase fechadas | `specsfy tasks status` em cada uma |
+| telas conferidas contra o `DESIGNSYSTEM.MD` | revisão abaixo, com o validador em `PASS` |
+
+## Revisão contra o design system
+
+Antes do passeio, rode
+`node .agents/skills/specsfy-setup/scripts/check_design_system.mjs --project <raiz>`
+(ainda sem command no binário). Em cada rota, revise com a skill
+`designfy-review` e confira:
+
+| Item | Como conferir |
+| --- | --- |
+| componentes | os itens da tabela `Componentes e exemplos do Designfy` da spec estão na tela, partindo do exemplo citado |
+| tema | só papéis do tema; cor, fonte e raio iguais ao `Tema do projeto` nos dois modos |
+| estados | as variações da rota cobrem os estados de cada item no catálogo (`designfy catalog show <id>`, tool `catalog_show`) |
+| responsivo | celular, tablet e Full HD sem rolagem horizontal, com a skill `designfy-responsive` e `designfy capture run` (tool `capture_run`) |
+| acessibilidade | foco visível, ordem de teclado, nome nos controles, estado com texto, pela skill `designfy-accessibility` |
+
+Sem o Designfy instalado, confira só o tema e os estados pelo
+`DESIGNSYSTEM.MD` e avise a pessoa que a revisão do Designfy ficou de fora.
+
+Diferença encontrada vira tarefa `R` pelo modo `triar`, ou exceção com
+alcance quando a pessoa confirmar que a tela fica assim.
+
+Marcações com `verdict: approved` já estão `applied` e não contam como
+sugestão aberta; liste-as com `specsfy feedback list --status applied` para
+mostrar à pessoa o que ela já aprovou tela a tela.
 
 Comentário aberto em spec não impede a aprovação do mockup quando trata de
 servidor; mostre a lista e deixe a pessoa escolher.
@@ -40,7 +66,9 @@ servidor; mostre a lista e deixe a pessoa escolher.
 Antes de pedir a aprovação, entregue à pessoa o roteiro do passeio: a lista
 das rotas (`specsfy mockup routes`), na ordem do caminho principal do
 produto, com o endereço do mockup e a sugestão de olhar cada tela em três
-resoluções da barra: Full HD, tablet e celular.
+resoluções do menu da prévia do painel: Full HD, Tablet e Celular. A
+pessoa aprova cada tela no botão **Aprovar** da barra flutuante, em frente
+à página, ou diz que aprova e a skill registra.
 
 ## Registrar
 

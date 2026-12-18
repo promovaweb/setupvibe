@@ -1,4 +1,4 @@
 interface:
-  display_name: "Specsfy - 03 - Especificar"
-  short_description: "Inicializa e refina specs numeradas"
-  default_prompt: "Use $specsfy-03-specify para iniciar ou consolidar a spec numerada em specs/draft/, aplicar o MCR-10 e garantir três AC por US, FR e NFR. Orquestre transições automáticas com anúncio, execução e retomada na mesma conversa até $specsfy-04-validate."
+  display_name: "Specsfy - 03 Specify"
+  short_description: "Creates or consolidates Act I specs in spec.json and generated spec.md with MCR-10"
+  default_prompt: "Use $specsfy-03-specify to build or consolidate the Act I specification contract in spec.json and its generated spec.md with MCR-10, database and viewspec contracts, research verification, and self-validation."

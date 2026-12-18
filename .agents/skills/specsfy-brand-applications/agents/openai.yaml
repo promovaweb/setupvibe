@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Brand Applications"
+  short_description: "Creates editable SVG channel templates and priority brand applications in brand/templates/ and brand/applications/"
+  default_prompt: "Use $specsfy-brand-applications to select priority channels, create editable layered SVG templates in brand/templates/, produce realistic sample applications in brand/applications/, and register them in .specsfy/brand.json."

@@ -85,6 +85,7 @@
 | 78 | 0079-universal-blue-linux-edition | Complete | — |
 | 79 | 0080-omarchy-path-laravel-kit | Complete | — |
 | 80 | 0081-laravel-cli | Complete | — |
+| 81 | 0082-specsfy-v2-full-adoption | Defined | — |
 
 ## Marcos
 

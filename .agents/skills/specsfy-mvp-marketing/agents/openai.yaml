@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - Marketing"
+  short_description: "Plans initial GTM channels, website assets, assisted sales launch, metrics, and validation steps"
+  default_prompt: "Use $specsfy-mvp-marketing to plan the initial GTM message, website conversion assets, acquisition channels, assisted sales launch, validation metrics, threats, and execution stages in .specsfy/mvp.json."

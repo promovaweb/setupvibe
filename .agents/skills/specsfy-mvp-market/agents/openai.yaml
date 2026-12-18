@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - Market"
+  short_description: "Maps competitors, indirect alternatives, manual workarounds, and verified market prices"
+  default_prompt: "Use $specsfy-mvp-market to map direct competitors, indirect solutions, manual workarounds, and verified pricing references in .specsfy/mvp.json in the project language."

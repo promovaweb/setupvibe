@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - SaaS"
+  short_description: "Defines multitenancy, account isolation, onboarding, activation, subscription lifecycle, and manual ops"
+  default_prompt: "Use $specsfy-mvp-saas to define the SaaS account model, multitenancy isolation, onboarding, activation event, subscription lifecycle, support/retention, and allowed manual processes in .specsfy/mvp.json."

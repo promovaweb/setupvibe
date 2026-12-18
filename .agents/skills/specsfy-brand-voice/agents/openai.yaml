@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Brand Voice"
+  short_description: "Documents constant brand voice principles, situational tone matrix, vocabulary, and UI/channel copy examples"
+  default_prompt: "Use $specsfy-brand-voice to define constant voice principles with limits and mechanisms, situational tone matrix (including UI errors, onboarding, support, billing, and crisis), vocabulary, and approved examples/counterexamples in .specsfy/brand.json."

@@ -1,0 +1,387 @@
+{
+  "$schema": "https://specsfy.dev/schemas/design-fonts.v1.json",
+  "version": "1.0.0",
+  "defaultPreset": "space-grotesk-inter",
+  "rules": {
+    "maxFamiliesPerProject": 2,
+    "monoFamilyAllowed": true,
+    "maxWeightsLoaded": 3,
+    "selfHostedPreferred": true,
+    "fontDisplay": "swap",
+    "licenseRequired": "OFL-1.1"
+  },
+  "presets": [
+    {
+      "id": "space-grotesk-inter",
+      "name": "Space Grotesk + Inter",
+      "heading": {
+        "family": "Space Grotesk",
+        "fallback": "\"Inter\", ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/space-grotesk",
+        "weights": [500, 600, 700]
+      },
+      "body": {
+        "family": "Inter",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/inter",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/jetbrains-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Default Specsfy preset: technical SaaS, developer tools, structured dashboards, and crisp product interfaces.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4,
+        "headingMaxWidthCh": 18,
+        "headingLetterSpacing": "-0.025em"
+      }
+    },
+    {
+      "id": "manrope-inter",
+      "name": "Manrope + Inter",
+      "heading": {
+        "family": "Manrope",
+        "fallback": "\"Inter\", ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/manrope",
+        "weights": [600, 700]
+      },
+      "body": {
+        "family": "Inter",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/inter",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/jetbrains-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Friendly technical products, B2B SaaS workspaces, and modern web applications.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@600;700&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4.25,
+        "headingMaxWidthCh": 20,
+        "headingLetterSpacing": "-0.02em"
+      }
+    },
+    {
+      "id": "inter-inter",
+      "name": "Inter (Single Family)",
+      "heading": {
+        "family": "Inter",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/inter",
+        "weights": [600, 700]
+      },
+      "body": {
+        "family": "Inter",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/inter",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/jetbrains-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Neutral single-family system for dense enterprise applications, internal back-offices, and high-frequency workflows.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4,
+        "headingMaxWidthCh": 22,
+        "headingLetterSpacing": "-0.025em"
+      }
+    },
+    {
+      "id": "plus-jakarta-sans-inter",
+      "name": "Plus Jakarta Sans + Inter",
+      "heading": {
+        "family": "Plus Jakarta Sans",
+        "fallback": "\"Inter\", ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/plus-jakarta-sans",
+        "weights": [600, 700]
+      },
+      "body": {
+        "family": "Inter",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/inter",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/jetbrains-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Modern geometric SaaS, consumer-facing dashboards, and collaborative web products.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4.25,
+        "headingMaxWidthCh": 20,
+        "headingLetterSpacing": "-0.02em"
+      }
+    },
+    {
+      "id": "geist-geist",
+      "name": "Geist + Geist Mono",
+      "heading": {
+        "family": "Geist",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/geist",
+        "weights": [500, 600, 700]
+      },
+      "body": {
+        "family": "Geist",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/geist",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "Geist Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/geist-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Contemporary geometric precision for developer platforms, AI tools, and minimal technical UIs.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4.25,
+        "headingMaxWidthCh": 20,
+        "headingLetterSpacing": "-0.025em"
+      }
+    },
+    {
+      "id": "ibm-plex",
+      "name": "IBM Plex Sans + IBM Plex Mono",
+      "heading": {
+        "family": "IBM Plex Sans",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource/ibm-plex-sans",
+        "weights": [500, 600, 700]
+      },
+      "body": {
+        "family": "IBM Plex Sans",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource/ibm-plex-sans",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "IBM Plex Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource/ibm-plex-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Dense operational systems, financial platforms, analytics, and data-heavy tables.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap",
+      "adjustments": {
+        "displayMaxRem": 3.75,
+        "headingMaxWidthCh": 22,
+        "headingLetterSpacing": "-0.015em"
+      }
+    },
+    {
+      "id": "fraunces-inter",
+      "name": "Fraunces + Inter",
+      "heading": {
+        "family": "Fraunces",
+        "fallback": "Georgia, \"Times New Roman\", serif",
+        "fontsource": "@fontsource-variable/fraunces",
+        "weights": [500, 600, 700]
+      },
+      "body": {
+        "family": "Inter",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/inter",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/jetbrains-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Editorial serif voice paired with clean UI body for knowledge bases, publishing tools, and warm brand-led products.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4,
+        "headingMaxWidthCh": 18,
+        "headingLetterSpacing": "-0.01em"
+      }
+    },
+    {
+      "id": "source-serif-source-sans",
+      "name": "Source Serif 4 + Source Sans 3",
+      "heading": {
+        "family": "Source Serif 4",
+        "fallback": "Georgia, \"Times New Roman\", serif",
+        "fontsource": "@fontsource-variable/source-serif-4",
+        "weights": [600, 700]
+      },
+      "body": {
+        "family": "Source Sans 3",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/source-sans-3",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "Source Code Pro",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/source-code-pro",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Classic editorial clarity for long-form documentation, technical guides, legal or institutional portals.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;500;600&family=Source+Serif+4:wght@600;700&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4,
+        "headingMaxWidthCh": 20,
+        "headingLetterSpacing": "-0.01em"
+      }
+    },
+    {
+      "id": "instrument-serif-sans",
+      "name": "Instrument Serif + Instrument Sans",
+      "heading": {
+        "family": "Instrument Serif",
+        "fallback": "Georgia, \"Times New Roman\", serif",
+        "fontsource": "@fontsource/instrument-serif",
+        "weights": [400]
+      },
+      "body": {
+        "family": "Instrument Sans",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/instrument-sans",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/jetbrains-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600],
+      "recommendedUse": "Refined, understated editorial style for boutique B2B products, studios, and curated content.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4.25,
+        "headingMaxWidthCh": 18,
+        "headingLetterSpacing": "-0.01em"
+      }
+    },
+    {
+      "id": "nunito-sans",
+      "name": "Nunito Sans + Fira Code",
+      "heading": {
+        "family": "Nunito Sans",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/nunito-sans",
+        "weights": [600, 700]
+      },
+      "body": {
+        "family": "Nunito Sans",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/nunito-sans",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "Fira Code",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/fira-code",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Humanist and welcoming tone for education, healthcare, community platforms, and approachable consumer apps.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Nunito+Sans:wght@400;500;600;700&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4,
+        "headingMaxWidthCh": 20,
+        "headingLetterSpacing": "-0.015em"
+      }
+    },
+    {
+      "id": "archivo-inter",
+      "name": "Archivo + Inter",
+      "heading": {
+        "family": "Archivo",
+        "fallback": "\"Inter\", ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/archivo",
+        "weights": [600, 700]
+      },
+      "body": {
+        "family": "Inter",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/inter",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource-variable/jetbrains-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Bold, high-impact headings for commerce, logistics, and assertive product showcases.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4.75,
+        "headingMaxWidthCh": 16,
+        "headingLetterSpacing": "-0.02em"
+      }
+    },
+    {
+      "id": "dm-sans-dm-mono",
+      "name": "DM Sans + DM Mono",
+      "heading": {
+        "family": "DM Sans",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/dm-sans",
+        "weights": [500, 600, 700]
+      },
+      "body": {
+        "family": "DM Sans",
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "fontsource": "@fontsource-variable/dm-sans",
+        "weights": [400, 500, 600]
+      },
+      "mono": {
+        "family": "DM Mono",
+        "fallback": "ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+        "fontsource": "@fontsource/dm-mono",
+        "weights": [400, 500]
+      },
+      "weights": [400, 500, 600, 700],
+      "recommendedUse": "Clean low-contrast geometric family for compact SaaS, analytics tools, and mobile-first web apps.",
+      "license": "OFL-1.1",
+      "googleFontsUrl": "https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap",
+      "adjustments": {
+        "displayMaxRem": 4,
+        "headingMaxWidthCh": 20,
+        "headingLetterSpacing": "-0.02em"
+      }
+    }
+  ]
+}

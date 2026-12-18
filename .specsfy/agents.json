@@ -3,38 +3,38 @@
   "roles": {
     "orchestrator": {
       "agent": "claude-code",
-      "model": null,
-      "effort": null
+      "model": "claude-opus-5-5",
+      "effort": "medium"
     },
     "specification": {
       "agent": "claude-code",
-      "model": null,
-      "effort": null
+      "model": "claude-opus-5-5",
+      "effort": "medium"
     },
     "code": {
-      "agent": "claude-code",
-      "model": null,
-      "effort": null
+      "agent": "antigravity-cli",
+      "model": "gemini-4-neon-medium",
+      "effort": "medium"
     },
     "interface": {
-      "agent": "claude-code",
-      "model": null,
-      "effort": null
+      "agent": "antigravity-cli",
+      "model": "gemini-4-neon-medium",
+      "effort": "medium"
     },
     "documentation": {
-      "agent": "claude-code",
-      "model": null,
-      "effort": null
+      "agent": "antigravity-cli",
+      "model": "gemini-4-neon-medium",
+      "effort": "medium"
     },
     "tests": {
-      "agent": "claude-code",
-      "model": null,
-      "effort": null
+      "agent": "antigravity-cli",
+      "model": "gemini-4-neon-medium",
+      "effort": "medium"
     },
     "review": {
       "agent": "claude-code",
-      "model": null,
-      "effort": null
+      "model": "claude-opus-5-5",
+      "effort": "medium"
     }
   },
   "overrides": []

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Deploy"
+  short_description: "Orquestra a área Deploy: Dockerfile, build, stack do Docker Swarm, secrets, Ansible Vault e topologia."
+  default_prompt: "Use $specsfy-deploy para conduzir init, Dockerfile, build, secrets, Ansible Vault, topologia, stack do Docker Swarm e validação completa pelos commands specsfy deploy."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - Audience"
+  short_description: "Defines priority segment, buying and system roles, and up to three actionable personas"
+  default_prompt: "Use $specsfy-mvp-audience to define the priority segment, user/owner/buyer/payer/beneficiary roles, system roles, and up to three actionable personas in .specsfy/mvp.json in the project language."

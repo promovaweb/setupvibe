@@ -1,4 +1,4 @@
 interface:
-  display_name: "Specsfy - 04 - Validar"
-  short_description: "Audita clareza e completude da especificação"
-  default_prompt: "Use $specsfy-04-validate para auditar specs/<estado>/<NNNN>-<slug>/spec.md e seu research/, registrar READY ou NOT READY no Definition Gate e seguir para o próximo passo. Orquestre transições automáticas com anúncio, execução e retomada na mesma conversa."
+  display_name: "Specsfy - 04 Validate"
+  short_description: "Audits Act I spec.json/spec.md contracts, runs Definition Gate, and handles Act IV acceptance"
+  default_prompt: "Use $specsfy-04-validate to audit the spec.json contract and generated spec.md, run structural and semantic gates, record the Definition Gate or Act IV acceptance via the binary, and transition the spec."

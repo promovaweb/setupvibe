@@ -73,6 +73,24 @@ sinalize o campo pendente para a etapa conversacional responsável.
    as alterações conhecidas ou `--paths '[]'` para uma lista vazia
    confirmada. Siga [Monitorar e resolver pendências](setup.md#monitorar-e-resolver-pendências).
 
+## Cache do banco
+
+O binário junta migrations, o bloco `#### Banco de dados` das specs e este
+mapa em `.specsfy/database.json`, lido pela tela Database do painel. Grave o
+cache só pelo binário, nunca à mão:
+
+| Ação | Command | Tool MCP |
+| --- | --- | --- |
+| gravar o cache | `specsfy database sync --project <raiz>` | `database_sync` |
+| ler o cache | `specsfy database show --project <raiz>` | `database_show` |
+| conferir se está atual | `specsfy database check --project <raiz>` | `database_check` |
+
+Rode `database sync` depois de atualizar o mapa. Na tabela
+`Estrutura | Tipo | Campos | Relações | Fonte`, a coluna Estrutura leva o
+identificador puro da tabela (`clients` ou `` `clients` ``): texto livre
+nessa coluna não vira tabela no cache. Sem o binário instalado, o cache fica
+de fora e a entrega avisa isso.
+
 ## Conversa e código
 
 Quando o modo `data-discovery` tiver registrado respostas confirmadas,

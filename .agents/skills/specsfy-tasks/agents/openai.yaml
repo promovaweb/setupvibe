@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Tasks"
+  short_description: "Manages day-to-day project tasks in .specsfy/tasks/, promotes them to specs, or hands them off to agents"
+  default_prompt: "Use $specsfy-tasks to list, create, update, check off, comment on, promote to a spec, or delegate day-to-day project tasks in .specsfy/tasks/ via specsfy todo commands."

@@ -55,6 +55,7 @@ sinalizam o campo pendente para a etapa conversacional responsável.
 | ler as fontes do projeto | `setup` | `specsfy context inspect --project <raiz>` | `context_inspect` | `inspect_project.mjs` |
 | reconciliar o contexto | `setup` | `specsfy context setup --project <raiz>` | `context_setup` | `setup_context.mjs` |
 | localizar fontes de interface | `setup` | `specsfy context interface --project <raiz>` | `context_interface` | `inspect_interface.mjs` |
+| conferir o tema e as seções do `DESIGNSYSTEM.MD` | `setup` | ainda sem command | ainda sem tool | `check_design_system.mjs` |
 | monitorar pendências | todos | `specsfy context monitor --project <raiz> --check` | `context_monitor` | `monitor_context.mjs` |
 | conferir o banco de testes | `setup` | `specsfy gate database --project <raiz>` | `gate_database` | `check_database_safety.mjs` |
 | estimar o contexto de uma spec | `setup` | `specsfy context usage <spec> --json` | `context_usage` | `analyze_context.mjs` |
@@ -96,6 +97,12 @@ GitHub Spec Kit (`sync_speckit_context.mjs`) roda dentro do
   Laravel com React, ausência de shadcn/ui ou ReUI em `Pendências de stack`.
   Aprove o setup quando os demais critérios passarem e encaminhe a instalação
   ao planejamento como pré-condição do deploy.
+- No modo `setup`, confira se as skills do Designfy estão instaladas e, com
+  autorização, instale-as com `npx skills add promovaweb/designfy`. Depois
+  preencha o bloco `Tema do projeto` do `DESIGNSYSTEM.MD` com perguntas curtas
+  em linguagem cotidiana e reconcilie o arquivo quando o template ou o
+  Designfy mudarem, sem tocar no tema. O passo a passo está em
+  [Tema do design system](references/setup.md#tema-do-design-system).
 - No modo `setup`, pergunte se o sistema começa do zero ou tem código,
   grave o fluxo com `specsfy project init`, crie `.specsfy/agents.json` com
   `specsfy agents init` e, no fluxo `mockup-first` com a fase `mvp`,

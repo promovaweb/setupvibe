@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Brand Identity"
+  short_description: "Defines visual direction, OKLCH palette seed from the color wheel, and typography from Specsfy's 12 Google Fonts sets"
+  default_prompt: "Use $specsfy-brand-identity to define the visual direction, color-wheel-grounded brand palette seed for Specsfy's OKLCH Theme scale, and typography pairing strictly from specsfy/skills/specsfy-design-system/data/fonts.json, saving to .specsfy/brand.json."

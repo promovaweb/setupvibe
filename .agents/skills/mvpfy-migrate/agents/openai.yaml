@@ -1,0 +1,4 @@
+interface:
+  display_name: "MVPFy Migrate"
+  short_description: "Atualiza MVP.md sem perder conteúdo"
+  default_prompt: "Use $mvpfy-migrate para migrar um MVP.md antigo."

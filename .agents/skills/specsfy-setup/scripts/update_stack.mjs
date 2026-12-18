@@ -35,6 +35,8 @@ if (Object.keys(composer).length && !rows.some((row) => row[1] === "PHP")) add("
 const packages = { ...(packageJson.dependencies ?? {}), ...(packageJson.devDependencies ?? {}) };
 for (const [dependency, kind, label] of STACK_PACKAGES) if (dependency in packages) add(kind, label, `\`${prefix}package.json\` (\`${dependency}\`)`);
 if (Object.keys(packageJson).length) add("Runtime", "Node.js", prefix + "package.json");
+const testScript = typeof packageJson.scripts?.test === "string" ? packageJson.scripts.test.trim() : "";
+if (testScript) add("Testes", `\`${testScript.replaceAll("|", "\\|")}\``, `\`${prefix}package.json\` (\`scripts.test\`)`);
 if (existsSync(join(directory, "docker-compose.yml")) || existsSync(join(directory, "compose.yaml"))) add("Infraestrutura", "Containers", "arquivo Compose");
 
   if (existsSync(join(directory, "pyproject.toml")) || existsSync(join(directory, "requirements.txt"))) add("Linguagem", "Python", prefix + (existsSync(join(directory, "pyproject.toml")) ? "pyproject.toml" : "requirements.txt"));

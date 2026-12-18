@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Brand Manual"
+  short_description: "Compiles BRAND.md, brand/README.md, and triggers specsfy brand manual --pdf to build the PDF brand manual"
+  default_prompt: "Use $specsfy-brand-manual to compile BRAND.md and brand/README.md from .specsfy/brand.json and approved assets, structure the brand manual for PDF output, and generate brand/manual/brand-manual.pdf via specsfy brand manual --pdf."

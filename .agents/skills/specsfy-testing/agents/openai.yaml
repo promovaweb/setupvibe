@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Testing"
+  short_description: "Operates unit, feature, OpenAPI contract, and visual regression test suites via specsfy testing commands"
+  default_prompt: "Use $specsfy-testing to inspect test overview and history, run unit/feature/contract/visual suites with database safety, diagnose failures, and audit OpenAPI and Storybook coverage via specsfy testing commands."

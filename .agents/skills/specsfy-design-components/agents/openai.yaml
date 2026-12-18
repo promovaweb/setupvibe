@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Design Components"
+  short_description: "Selects, installs, adapts, and builds React + Tailwind 4 components"
+  default_prompt: "Use $specsfy-design-components to resolve, install, and adapt React + Tailwind 4 components from shadcn/ui, ReUI, Kokonut UI, and free registries to theme.css, covering all interactive and data states."

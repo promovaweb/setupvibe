@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Brand Audit"
+  short_description: "Audits .specsfy/brand.json, layered SVGs, OKLCH palette, Specsfy fonts, applications, BRAND.md, and PDF parity"
+  default_prompt: "Use $specsfy-brand-audit to run an evidence-chain audit across .specsfy/brand.json, brand/logo/*.svg, palette seeds, Specsfy font catalog compliance, channel templates, BRAND.md, and brand/manual/brand-manual.pdf, writing .specsfy/brand-audit.md."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - Document"
+  short_description: "Generates and validates the 37-section MVP.md from .specsfy/mvp.json with stable markers"
+  default_prompt: "Use $specsfy-mvp-document to validate .specsfy/mvp.json and render or update the 37-section MVP.md at the project root using stable specsfy:mvp:<id> markers in the project language."

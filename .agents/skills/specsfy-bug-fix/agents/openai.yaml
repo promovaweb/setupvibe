@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Corrigir bug"
+  short_description: "Corrige um bug da rodada com teste de regressão"
+  default_prompt: "Use $specsfy-bug-fix para corrigir um bug da rodada de bugs de uma spec: ler o bug.md e os anexos, reproduzir, escrever o teste de regressão a partir dos passos e do critério de correção e vê-lo falhar, corrigir, rodar a regressão e fechar pela tarefa RNNN com tasks status, comentando no bug a causa, a correção e o teste."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "MVPFy Document"
+  short_description: "Consolida o arquivo MVP.md"
+  default_prompt: "Use $mvpfy-document para gerar ou atualizar o MVP.md."

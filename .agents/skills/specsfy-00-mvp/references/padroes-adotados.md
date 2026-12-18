@@ -1,9 +1,10 @@
 # Padrões adotados sem pergunta
 
-A skill adota estes padrões quando a pessoa não disse o contrário e
-registra cada um na seção `Padrões adotados` do `MVP.md`, com o motivo, para
-ela trocar depois. Um padrão trocado vira uma linha `trocado por`, com a
-escolha da pessoa.
+A skill adota estes padrões quando a pessoa não disse o contrário e registra
+cada um em `adopted_defaults` no `.specsfy/mvp.json` (renderizado na seção 15
+`<!-- specsfy:mvp:modules -->` do `MVP.md`), com o motivo, para ela trocar
+depois. Um padrão trocado vira uma linha `trocado` (`swapped`), com a escolha
+da pessoa.
 
 ## Para todo sistema
 
@@ -18,8 +19,9 @@ escolha da pessoa.
 | telas | estados vazio, carregando e erro em toda tela | o mockup precisa das três variações |
 | exclusão | confirmação antes de excluir e exclusão reversível nos cadastros principais | erro de clique não vira perda |
 | datas e valores | fuso da conta, moeda em centavos | evita diferença de arredondamento |
-| interface | responsiva do celular ao Full HD, temas claro e escuro, navegação por teclado | o mockup é revisado em seis resoluções |
-| componentes | shadcn como base, ReUI e Kokonut UI para blocos prontos, todos com story | padrão da stack do Specsfy |
+| interface | Inertia React + Tailwind 4, responsiva do celular ao Full HD, temas claro e escuro, navegação por teclado | padrão único do Specsfy 2.0 |
+| componentes | shadcn/ui como base, ReUI e Kokonut UI (e outros sistemas gratuitos de React + Tailwind com licença permissiva e origem registrada), todos com story | evita recriar primitivos do zero |
+| visual | tema do projeto em `theme.css` (Tailwind 4) alimentado pela área Marca / Tema | o mockup nasce com a identidade visual do sistema final |
 | auditoria | quem criou e quem alterou cada registro, com data | ajuda no suporte |
 
 ## Quando o modelo é SaaS
@@ -29,7 +31,7 @@ escolha da pessoa.
 | inquilinos | uma conta por cliente, com os dados isolados por conta | um cliente nunca vê o dado do outro |
 | convite | o administrador convida membros por e-mail | a conta cresce sem suporte |
 | plano | um plano gratuito de teste e um plano pago, com limite por conta | permite cobrar sem refazer o cadastro |
-| cobrança | fica fora da primeira versão, com o plano trocado pelo administrador do sistema | cobrança automática pede integração própria |
+| cobrança | fica fora da primeira versão (operação assistida), com o plano trocado pelo administrador do sistema | cobrança automática pede integração própria |
 | painel interno | área do dono do sistema para ver contas e planos | suporte precisa enxergar as contas |
 
 ## Quando é uso interno
@@ -43,12 +45,12 @@ escolha da pessoa.
 ## Como registrar
 
 ```markdown
-## Padrões adotados
+### Padrões adotados
 
 | Assunto | Padrão | Motivo | Situação |
 | --- | --- | --- | --- |
 | Entrada | e-mail e senha, com confirmação de e-mail | funciona sem serviço externo | adotado |
-| Papéis | administrador, recepção e profissional | pedido da pessoa em 06/12/2026 | trocado |
+| Papéis | administrador, recepção e profissional | pedido da pessoa em 10/12/2026 | trocado |
 ```
 
 Um padrão que gera funcionalidade (entrada, convite, painel interno) entra

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Brand"
+  short_description: "Orchestrates strategy, naming, voice, logo, identity, applications, manual, and audit for the project brand"
+  default_prompt: "Use $specsfy-brand to orchestrate the Brand area of the project: import context from MVP, coordinate strategy, naming, voice, visual identity (OKLCH palette seed and Specsfy Google Fonts pairing), editable SVG logo, applications, BRAND.md manual, PDF build, and final audit, keeping .specsfy/brand.json synchronized."

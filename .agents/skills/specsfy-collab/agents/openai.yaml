@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Collab"
+  short_description: "Manages project chat channels, comments, attachments (with Git LFS), structured questions, and members"
+  default_prompt: "Use $specsfy-collab to read or post in project chat channels, triage or reply to comments, add or link attachments, ask or answer structured questions, and inspect project members via specsfy CLI/MCP."

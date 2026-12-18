@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { projectLocalTime } from "../../specsfy-setup/scripts/local_time.mjs";
 
 const UNKNOWN = "Não identificado no texto original.";
 const sourceTemplate = resolve(dirname(fileURLToPath(import.meta.url)), "../../templates/Inbox.md");
@@ -65,11 +66,6 @@ async function resolveTemplate(root) {
   fail("template não encontrado; execute specsfy install para publicar .specsfy/templates/Inbox.md");
 }
 
-function timestamp(now) {
-  const pad = (value) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-}
-
 function render(template, values) {
   let result = template;
   for (const [token, value] of Object.entries(values)) {
@@ -88,8 +84,7 @@ async function main() {
   const humanTitle = title(args.title);
   const destinationRoot = join(root, "specs", "inbox");
   await mkdir(destinationRoot, { recursive: true });
-  const now = new Date();
-  const prefix = timestamp(now);
+  const { stamp: prefix, isoUtc } = await projectLocalTime(root);
   const slugValue = slug(args.slug, humanTitle);
   let suffix = "";
   for (let index = 2;; index += 1) {
@@ -98,7 +93,7 @@ async function main() {
       await writeFile(candidate, render(await resolveTemplate(root), {
         "{{INBOX_NAME}}": humanTitle,
         "{{INBOX_SLUG}}": slugValue,
-        "{{CAPTURED_AT}}": now.toISOString().replace(/\.\d{3}Z$/u, "Z"),
+        "{{CAPTURED_AT}}": isoUtc,
         "{{DISCOVERY_SESSION}}": required(args.session, "a sessão de descoberta"),
         "{{CONVERSATION_TURN}}": required(args.turn, "o turno da conversa"),
         "{{ORIGINAL_INPUT_SHA256}}": createHash("sha256").update(originalInput).digest("hex"),

@@ -14,10 +14,22 @@ export function statusOfMark(mark) {
 export const REVIEW_SECTION = /^(#{1,6})[ \t]+(?:\d+\.[ \t]+)?Coment[aá]rios e revis[aã]o[ \t]*$/u;
 
 /**
- * Lê as tarefas de revisão `R<n>` da seção `Comentários e revisão`,
- * fora de blocos cercados. Cada uma traz o status, a origem (comentário ou
- * sugestão) e o motivo do descarte quando a linha termina em
- * `(descartado: motivo)`. Spec sem a seção devolve lista vazia.
+ * Título da seção `Rodada de bugs` (spec 0062 do binário), escrita só por
+ * `specsfy bugs assign|unassign`. Suas linhas são tarefas `R` com a mesma
+ * numeração de `Comentários e revisão`.
+ */
+export const BUG_ROUND_SECTION = /^(#{1,6})[ \t]+(?:\d+\.[ \t]+)?Rodada de bugs[ \t]*$/u;
+
+/** Casa o título de uma das duas seções de tarefas `R`. */
+export function reviewSectionOpening(line) {
+  return REVIEW_SECTION.exec(line) ?? BUG_ROUND_SECTION.exec(line);
+}
+
+/**
+ * Lê as tarefas de revisão `R<n>` das seções `Comentários e revisão` e
+ * `Rodada de bugs`, fora de blocos cercados. Cada uma traz o status, a
+ * origem (comentário, sugestão ou bug) e o motivo do descarte quando a linha
+ * termina em `(descartado: motivo)`. Spec sem as seções devolve lista vazia.
  */
 export function parseReviewTasks(text) {
   const reviews = [];
@@ -32,7 +44,7 @@ export function parseReviewTasks(text) {
     if (fence) continue;
     const heading = /^(#{1,6})[ \t]/u.exec(line);
     if (heading) {
-      const opening = REVIEW_SECTION.exec(line.trimEnd());
+      const opening = reviewSectionOpening(line.trimEnd());
       if (opening) { inReview = true; level = opening[1].length; }
       else if (inReview && heading[1].length <= level) inReview = false;
       continue;
@@ -40,7 +52,8 @@ export function parseReviewTasks(text) {
     if (!inReview) continue;
     const task = /^\s?[-*+]\s*\[([ xX~!])\]\s+(?:\*\*|`)?R(\d+)\b(.*?)\s*$/u.exec(line);
     if (!task) continue;
-    const ref = /\[(comentário|comentario|sugestão|sugestao) ([cf]-[\w-]+)\]/u.exec(task[3]);
+    const bug = /\[bug (BUG-\d{4,})\]/u.exec(task[3]);
+    const ref = bug ? [null, "bug", bug[1]] : /\[(comentário|comentario|sugestão|sugestao) ([cf]-[\w-]+)\]/u.exec(task[3]);
     const status = statusOfMark(task[1]);
     reviews.push({
       id: `R${task[2]}`,
@@ -48,7 +61,7 @@ export function parseReviewTasks(text) {
       status,
       text: task[3].trim(),
       line: index + 1,
-      ref: ref ? { type: ref[1].startsWith("c") ? "comment" : "suggestion", id: ref[2] } : null,
+      ref: ref ? { type: ref[1] === "bug" ? "bug" : ref[1].startsWith("c") ? "comment" : "suggestion", id: ref[2] } : null,
       dismissed: /\(descartado: (.*)\)\s*$/u.exec(task[3])?.[1] ?? null,
     });
   }
@@ -83,7 +96,7 @@ export function parseTasks(text) {
     if (fence) continue;
     if (/^#{1,6}\s/u.test(line)) {
       active = null;
-      const opening = REVIEW_SECTION.exec(line.trimEnd());
+      const opening = reviewSectionOpening(line.trimEnd());
       if (opening) { inReview = true; reviewLevel = opening[1].length; }
       else if (inReview && line.match(/^#+/u)[0].length <= reviewLevel) inReview = false;
       if (hasSection && /^#{1,6}\s+\d+\./u.test(line)) inTasks = /^#{1,6}\s+14\.\s+Tarefas\s*$/u.test(line);

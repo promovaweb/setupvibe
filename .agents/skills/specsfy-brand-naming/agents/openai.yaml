@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Brand Naming"
+  short_description: "Creates and screens brand names with indicative trademark checks and crafts optional slogans"
+  default_prompt: "Use $specsfy-brand-naming to develop semantic territories, generate and screen brand name candidates with indicative trademark and domain checks, optionally craft and test a slogan, and save decisions in .specsfy/brand.json."

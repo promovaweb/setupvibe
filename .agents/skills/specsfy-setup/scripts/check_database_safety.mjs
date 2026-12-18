@@ -67,6 +67,7 @@ const isolationOptions = {
 
 const errors = [];
 const ignored = [];
+const findings = [];
 
 /** Normalização do destino do banco; precisa existir antes da primeira inspeção. */
 const DRIVER_ALIASES = { postgres: "pgsql", postgresql: "pgsql", mariadb: "mysql", mysql2: "mysql", sqlite3: "sqlite", mssql: "sqlsrv" };
@@ -91,7 +92,8 @@ if (!existsSync(project)) {
 
   if (existsSync(join(project, "artisan"))) {
     await inspectLaravelEnvironment();
-    if (isTestCommand(command, "php")) await inspectLaravelTests();
+    if (!command) await inspectLaravelTests("pending");
+    else if (isTestCommand(command, "php")) await inspectLaravelTests("ignored");
     if (isMigrationCommand(command, "php")) await inspectLaravelMigrations();
   } else {
     const cargo = await readCargo(project);
@@ -118,6 +120,7 @@ const payload = {
   command_checked: Boolean(command),
   errors,
   ignored,
+  findings,
 };
 
 if (json) {
@@ -334,17 +337,39 @@ async function inspectLaravelEnvironment() {
 }
 
 /** Recusa traits Laravel que recriam migrations durante a inicialização. */
-async function inspectLaravelTests() {
+async function inspectLaravelTests(mode = "pending") {
   const tests = join(project, "tests");
   if (!existsSync(tests)) return;
+  const target = mode === "ignored" ? ignored : errors;
   for (const path of await regularFiles(tests)) {
     if (!path.endsWith(".php")) continue;
     const source = await readFile(path, "utf8");
-    const match = destructiveTestTraits.exec(source);
-    if (match) {
-      ignored.push(
-        `${basename(path)} usa ${match[1] ?? match[0]}, que pode recriar o banco`,
-      );
+    const location = relative(project, path).split(sep).join("/");
+    let inBlockComment = false;
+    for (const [index, rawLine] of source.split(/\r?\n/u).entries()) {
+      let line = rawLine;
+      if (inBlockComment) {
+        const end = line.indexOf("*/");
+        if (end < 0) continue;
+        line = line.slice(end + 2);
+        inBlockComment = false;
+      }
+      line = line.replace(/\/\*[\s\S]*?\*\//gu, " ");
+      const blockStart = line.indexOf("/*");
+      if (blockStart >= 0) {
+        line = line.slice(0, blockStart);
+        inBlockComment = true;
+      }
+      line = line.replace(/(?:\/\/|#)[^\r\n]*/gu, "");
+      const match = destructiveTestTraits.exec(line);
+      if (match) {
+        const trait = match[1] ?? match[0];
+        const lineNumber = index + 1;
+        findings.push({ file: location, line: lineNumber, trait });
+        target.push(
+          `${location}:${lineNumber} usa ${trait}, que pode recriar o banco`,
+        );
+      }
     }
   }
 }

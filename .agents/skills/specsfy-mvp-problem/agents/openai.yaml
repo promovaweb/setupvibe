@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - Problem"
+  short_description: "Defines the concrete problem, current workaround, evidence, and validation hypothesis for the MVP"
+  default_prompt: "Use $specsfy-mvp-problem to investigate the concrete situation, current loss, workaround, evidence, and main validation hypothesis, recording the result in .specsfy/mvp.json in the project language."

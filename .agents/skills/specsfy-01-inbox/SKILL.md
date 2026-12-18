@@ -1,144 +1,112 @@
 ---
 name: specsfy-01-inbox
-description: "Captura uma ideia, necessidade, oportunidade ou texto livre em `specs/inbox/` sem perguntas. Use quando o usuário quiser guardar, anotar, capturar ou retomar depois um pensamento: preserva o input integral, faz pré-processamento silencioso e cria um arquivo timestampado. Não use para refinar a ideia (use specsfy-02-backlog) nem para criar spec, tarefas, testes ou código."
+description: "Captures an idea, need, opportunity, or free-form note into `specs/inbox/` without asking questions. Use when the user wants to store, jot down, capture, or revisit a thought later: preserves the original input verbatim, runs silent preprocessing, and creates a timestamped file. Do not use to refine the idea (use specsfy-02-backlog), manage day-to-day tasks (use specsfy-tasks), or create specs, tasks, tests, or code."
 ---
 
-# Registrar uma entrada na Inbox
+# Capture an Inbox Entry
 
-Grave o texto recebido em `specs/inbox/` no mesmo turno, sem conversa. A Inbox
-é uma entrada durável anterior ao backlog: preserva a intenção e organiza
-sinais úteis, mas não decide requisitos nem autoriza implementação.
+Record the received text in `specs/inbox/` in the same turn, with zero questions. The Inbox is a durable pre-backlog entry point: it preserves original intent and organizes useful signals without deciding requirements or authorizing implementation.
 
-## Preparação obrigatória
+## Mandatory Preparation
 
-Antes de executar esta skill, carregue obrigatoriamente a skill `specsfy-setup` na
-raiz do projeto. Em handoff automático, carregue-o de novo antes desta etapa.
-Reutilize a raiz confirmada na conversa e não prossiga se o setup apontar uma
-pendência.
+Before running this skill, load `specsfy-setup` at the project root. On automatic handoff, run it again before this step. Reuse the root confirmed in the conversation and stop if setup reports a blocker.
 
-## Modo de interação
+## Language & Interaction Mode
 
-Modo de interação: `sem perguntas`.
-Não faça perguntas e não peça confirmação, mesmo diante de ideia vaga,
-contraditória ou incompleta: o valor da captura está em não interromper quem
-pensou nela. Lacunas viram itens de `Pontos a revisar no futuro`. Duplicata,
-falta de contexto ou incerteza não impedem a gravação.
+- **Skill language:** English.
+- **Output language:** Write the captured summary, extracted signals, and final reply in the project's configured language (`.specsfy/project.json`, e.g., `pt-BR` or `en`). Preserve the user's original input verbatim in whatever language it was written.
+- **Interaction mode:** `no-questions`.
+  Never ask questions or request confirmation, even if the idea is vague, contradictory, or incomplete. Gaps become `Items to review later`. Duplicates, missing context, or uncertainty never block saving.
 
-## Pronto quando
+## Done When
 
-- existe um novo `specs/inbox/AAAA-MM-DD-HHMMSS-<slug>.md` criado pelo comando;
-- o texto original está integral, sem correções;
-- a análise separa declaração, inferência e pontos a revisar;
-- a resposta traz somente o caminho, um resumo breve do que foi processado e o
-  próximo passo opcional, sem iniciá-lo.
+- A new `specs/inbox/YYYY-MM-DD-HHMMSS-<slug>.md` file exists, created via the binary (`specsfy inbox capture` / MCP `inbox_capture`).
+- The original input is preserved verbatim without edits.
+- The analysis separates explicit statements, inferences, and items to review.
+- The reply reports only the file path, a short summary of what was processed, and optional next steps without starting them.
 
-## Preservar e pré-processar
+## Preserve and Preprocess
 
-Faça estes passos em silêncio, na ordem:
+Perform these steps silently, in order:
 
-1. Verifique credenciais, tokens, chaves privadas e dados pessoais sensíveis
-   evidentes. Se encontrar algum, não grave o arquivo e não pergunte: informe
-   que a política de privacidade exige remover o dado sensível e reenviar a
-   ideia.
-2. Use como texto original todo o input que expressa a ideia, com a formulação
-   integral. Não corrija nem substitua palavras.
-3. Derive um título curto, concreto e fiel; o slug sai dele.
-4. Classifique o conteúdo:
-   - **Declaração:** o que está explícito no texto original;
-   - **Inferência:** interpretação plausível, sempre identificada como tal;
-   - **A revisar:** lacuna, conflito ou decisão que poderá ser revista depois.
-5. Extraia apenas o que tiver base no texto:
-   - resumo em uma frase;
-   - problema ou oportunidade;
-   - pessoas afetadas ou beneficiadas;
-   - resultado ou valor esperado;
-   - sinais de escopo, regra, restrição, canal ou solução mencionada;
-   - riscos, dependências e relações evidentes;
-   - possíveis direções de backlog ou spec, sem promovê-las;
-   - informações que o sistema talvez precise guardar, consultar, compartilhar
-     ou apagar, como sinal para conversa futura.
-6. Sem base, escreva `Não identificado no texto original.`. Não invente
-   stakeholder, prioridade, prazo, regra, solução ou critério de aceite.
+1. Check for obvious credentials, tokens, private keys, or sensitive personal data. If found, do not write the file and do not ask questions: inform the user that the privacy policy requires removing the sensitive data and resending the idea.
+2. Take the full input expressing the idea verbatim as the original text. Do not rewrite or fix wording.
+3. Derive a short, concrete, faithful title; the slug is derived from it.
+4. Classify extracted content:
+   - **Statement:** explicitly stated in the original text.
+   - **Inference:** plausible interpretation, always labeled as inference.
+   - **To review:** gap, conflict, or decision to revisit later.
+5. Extract only what is grounded in the text:
+   - one-sentence summary;
+   - problem or opportunity;
+   - affected or benefited people;
+   - expected outcome or value;
+   - scope, rule, constraint, channel, or solution signals mentioned;
+   - obvious risks, dependencies, and relations;
+   - possible backlog, spec, or project-task directions without promoting them;
+   - data signals (information the system may need to store, query, share, or delete) for future discovery.
+6. When there is no basis in the text, write `Not identified in the original text.` (localized to the project language). Never invent stakeholders, priorities, deadlines, rules, solutions, or acceptance criteria.
 
-## Criar o arquivo
+## Create the Entry
 
-Execute uma única vez:
+Run once via the binary:
 
 ```bash
 specsfy inbox capture \
-  --input "<texto original integral>" \
-  --title "<título derivado>" \
-  --summary "<resumo>" \
-  --problem "<problema ou oportunidade>" \
-  --people "<pessoas afetadas>" \
-  --value "<resultado ou valor>" \
-  --signals "<sinais extraídos>" \
-  --data "<sinais sobre informações que talvez precisem ser guardadas>" \
-  --risks "<riscos ou dependências>" \
-  --directions "<direções futuras possíveis>" \
-  --review "<pontos a revisar futuramente>" \
-  [--project <raiz>]
+  --input "<verbatim original text>" \
+  --title "<derived title>" \
+  --summary "<summary>" \
+  --problem "<problem or opportunity>" \
+  --people "<affected people>" \
+  --value "<expected outcome or value>" \
+  --signals "<extracted signals>" \
+  --data "<data signals>" \
+  --risks "<risks or dependencies>" \
+  --directions "<possible future directions>" \
+  --review "<items to review later>" \
+  [--project <root>]
 ```
 
-Pelo MCP, use a tool `inbox_capture`. Sem o binário instalado, rode o script
-equivalente:
+Via MCP, use `inbox_capture`. When the binary is not installed, fall back to:
 
 ```bash
-node <diretório-da-skill>/scripts/capturar_inbox.mjs \
-  --input "<texto original integral>" \
-  --title "<título derivado>" \
-  --summary "<resumo>" \
-  --problem "<problema ou oportunidade>" \
-  --people "<pessoas afetadas>" \
-  --value "<resultado ou valor>" \
-  --signals "<sinais extraídos>" \
-  --data "<sinais sobre informações que talvez precisem ser guardadas>" \
-  --risks "<riscos ou dependências>" \
-  --directions "<direções futuras possíveis>" \
-  --review "<pontos a revisar futuramente>" \
-  [--root <raiz>]
+node <skill-dir>/scripts/capturar_inbox.mjs \
+  --input "<verbatim original text>" \
+  --title "<derived title>" \
+  --summary "<summary>" \
+  --problem "<problem or opportunity>" \
+  --people "<affected people>" \
+  --value "<expected outcome or value>" \
+  --signals "<extracted signals>" \
+  --data "<data signals>" \
+  --risks "<risks or dependencies>" \
+  --directions "<possible future directions>" \
+  --review "<items to review later>" \
+  [--root <root>]
 ```
 
-O comando resolve o template em `.specsfy/templates/custom/Inbox.md` e, na
-ausência dele, em `.specsfy/templates/Inbox.md`. Ele cria
-`specs/inbox/AAAA-MM-DD-HHMMSS-<slug>.md` e não sobrescreve capturas
-existentes. Se nenhum template existir, relate a instalação incompleta em vez
-de criar um template paralelo dentro da skill.
+The command resolves `.specsfy/templates/custom/Inbox.md` first and falls back to `.specsfy/templates/Inbox.md`. It creates `specs/inbox/YYYY-MM-DD-HHMMSS-<slug>.md` and never overwrites existing captures. If no template exists, report the incomplete installation instead of creating a parallel template.
 
-## Ciclo da captura
+## Capture Lifecycle
 
-A captura nasce com `Status: Capturada` e fica em `specs/inbox/`, a fila
-ativa, enquanto alguma parte do pedido estiver sem destino. Quando specs com
-`Definition Gate: Passed` cobrirem o pedido inteiro, `specsfy-04-validate`
-executa `specsfy inbox process`, que move a captura para
-`specs/inbox/processed/` com `Status: Processada`, o texto original intacto e
-as specs derivadas registradas. Capturar e processar pertencem a etapas
-diferentes; esta skill não executa esse comando.
+A capture starts with `Status: Captured` in `specs/inbox/` (the active queue) while any part of the request remains unassigned. Once specs with Act I `Definition Gate: Passed` cover the entire request, `specsfy-04-validate` runs `specsfy inbox process`, moving the capture to `specs/inbox/processed/` with `Status: Processed`, the original text intact, and derived specs linked. This skill never runs `specsfy inbox process`.
 
-## Orquestrar a conversa
+## Conversation Orchestration
 
-Esta skill é uma exceção deliberada ao handoff automático do framework: a
-captura é o resultado final do pedido. Depois de gravar, apenas sugira um
-destes próximos passos:
+This skill is an intentional exception to automatic handoff: capturing is the final outcome. After saving, suggest only optional next steps:
 
-- manter a entrada na Inbox;
-- usar a skill `specsfy-02-backlog` para refiná-la ou aprofundá-la;
-- usar a skill `specsfy-setup` no modo `data-discovery` quando a entrada indicar
-  informações que o sistema precisará guardar. Essa conversa posterior registra somente o que
-  for confirmado em `.specsfy/DATABASE.md`.
+- keep the entry in the Inbox;
+- use `specsfy-02-backlog` to refine or deepen it into a testable brief;
+- use `specsfy-tasks` if it is a day-to-day operational task rather than a product specification;
+- use `specsfy-setup` in `data-discovery` mode if the entry signals domain data that should be recorded in `.specsfy/DATABASE.md`.
 
-Carregue outra skill apenas se o mesmo pedido também ordenar esse trabalho de
-forma explícita. Nesse caso, com a captura já gravada, anuncie
-`Transição automática: specsfy-01-inbox → <destino> — motivo: <motivo> —
-resultado esperado: <resultado>`.
+Load another skill only if the same user request explicitly orders that follow-up. In that case, after saving the capture, announce:
+`Automatic transition: specsfy-01-inbox → <target> — reason: <reason> — expected outcome: <outcome>` (in the project language).
 
-## Limites
+## Boundaries
 
-- Não pesquisar duplicatas antes de salvar.
-- Não alterar nem apagar capturas anteriores. Não mover uma captura para
-  `specs/inbox/processed/`; essa saída pertence à validação, depois do
-  Definition Gate.
-- Não transformar inferência em declaração do usuário.
-- Não criar `specs/backlog/`, pastas de estado de spec, tarefas, research,
-  testes ou código.
-- Não usar a ideia como fonte normativa de comportamento.
+- Do not search for duplicates before saving.
+- Do not edit, move, or delete existing captures. Never move a capture to `specs/inbox/processed/`.
+- Do not turn inferences into user statements.
+- Do not create `specs/backlog/`, spec folders, project tasks, research, tests, or code.
+- Do not treat an inbox capture as a normative source of behavior.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - System"
+  short_description: "Inspects OpenAPI, tests API endpoints, and audits queues, integrations, env key presence, and access policies"
+  default_prompt: "Use $specsfy-system to inspect OpenAPI routes, test endpoints against app or mockup, and audit queues, integrations, environment key presence (without secret values), and access policies via specsfy system commands."

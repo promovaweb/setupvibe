@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Design System"
+  short_description: "Manages Tailwind 4 theme.css, OKLCH palettes, contrast, fonts, and tokens"
+  default_prompt: "Use $specsfy-design-system to create or update the project's Tailwind 4 theme.css with OKLCH 50-950 scales, 65 semantic color roles, measured contrast, one of the 12 Google Fonts pairings, type scale, radius, density, and motion tokens."

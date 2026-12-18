@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Design Orchestrator"
+  short_description: "Orchestrates Specsfy 2.0 UI design from viewspec to Playwright review"
+  default_prompt: "Use $specsfy-design to design, build, or redesign a React + Tailwind 4 screen or page: read the project and root VIEWSPEC.md, build the screen viewspec linked to the active spec, coordinate the specsfy-design-* specialists in order, and close after Playwright visual review."

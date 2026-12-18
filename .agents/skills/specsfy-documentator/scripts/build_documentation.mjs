@@ -40,8 +40,22 @@ async function sourceFiles(folder) { return (gitFiles(folder) ?? await walk(fold
 function table(headers, rows) {
   return `| ${headers.join(" | ")} |\n| ${headers.map(() => "---").join(" | ")} |\n${rows.map((row) => `| ${row.map((value) => String(value ?? "—").replaceAll("|", "\\|").replaceAll("\n", " ")).join(" | ")} |`).join("\n")}`;
 }
+function hasTitleOutside(existing, title) {
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  const pattern = new RegExp(`^#\\s+${escaped}\\s*$`, "im");
+  if (!existing.trim()) return true;
+  if (existing.includes(START) && existing.includes(END)) {
+    const outside = `${existing.split(START)[0]}\n${existing.split(END).slice(1).join(END)}`;
+    return pattern.test(outside);
+  }
+  return pattern.test(existing);
+}
 function merge(existing, title, generated) {
-  const block = `${START}\n${generated.trim()}\n${END}`;
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  const body = hasTitleOutside(existing, title)
+    ? generated.trim().replace(new RegExp(`^#\\s+${escaped}\\s*(?:\\r?\\n)+`, "i"), "")
+    : generated.trim();
+  const block = `${START}\n${body}\n${END}`;
   if (existing.includes(START) && existing.includes(END)) return `${existing.split(START)[0]}${block}${existing.split(END).slice(1).join(END)}`.trimEnd() + "\n";
   return `${existing.trim() || `# ${title}`}\n\n${block}\n`;
 }
@@ -136,8 +150,19 @@ if (!existsSync(project)) {
   for (const [path, [title, generated]] of Object.entries(targets)) {
     const current = await text(path);
     const expected = merge(current, title, generated);
-    if (current !== expected) stale.push(relative(project, path));
+    if (current !== expected) stale.push(relative(project, path).replaceAll("\\", "/"));
     if (!check && current !== expected) { await mkdir(dirname(path), { recursive: true }); await writeFile(path, expected); }
   }
-  if (check && stale.length) { console.error(`Documentação desatualizada: ${stale.join(", ")}`); process.exitCode = 1; }
+  if (check) {
+    if (stale.length) {
+      console.error(`Documentação desatualizada: ${stale.join(", ")}`);
+      process.exitCode = 1;
+    } else {
+      console.log("Documentação atualizada: nenhuma mudança necessária.");
+    }
+  } else if (stale.length) {
+    console.log(`Documentação gravada (${stale.length}):\n${stale.map((item) => `- ${item}`).join("\n")}`);
+  } else {
+    console.log("Documentação atualizada: nada mudou.");
+  }
 }

@@ -77,6 +77,21 @@ fechá-lo, altere o `spec.md` pelas regras desta skill e feche com
 Abra e feche a tarefa `R` com `specsfy tasks status`, conforme o `Registro
 de trabalho` de `.specsfy/Spec.md`. Não edite `spec.json` à mão.
 
+Quando um bug da `Rodada de bugs` mostrar que o comportamento definido
+estava errado ou incompleto, leia-o com `specsfy bugs show <bug>` (tool
+`bugs_show`), incorpore a mudança à fonte normativa e reabra só os atos
+afetados; depois a skill `specsfy-bug-fix` retoma a correção. Bug numa spec
+concluída não reabre a spec: a pessoa escolhe outra
+spec aberta, com `specsfy bugs assign <bug> <spec>` (tool `bugs_assign`), ou
+cria uma nova pelo Especificar.
+
+Pedido para agendar, remarcar ou cancelar uma ação da spec não muda o
+`spec.md`: use `specsfy schedule add <spec> --action <ação> --at <data>`
+(tool `schedule_add`), `specsfy schedule update <id>` (tool
+`schedule_update`) ou `specsfy schedule cancel <id>` (tool
+`schedule_cancel`). A linha `Agendamento` do cabeçalho é escrita só pelo
+binário.
+
 ## Classificar antes de escrever
 
 Leia [a matriz de classificação](references/change-classification.md) quando o
@@ -89,9 +104,18 @@ pedido puder alterar comportamento, plano ou fronteira entre specs.
 | mudança de comportamento, aceite, escopo, dados, segurança ou interface | reabra desde o Ato I |
 | mudança somente de solução, tarefas ou estratégia de testes | reabra desde o Ato II |
 
+Quando a mudança tocar dados guardados, atualize na mesma edição a Identidade
+das Entidades e o bloco `#### Banco de dados` da seção 9, com a Ação medida
+contra `specsfy database show` (tool `database_show`), e rode
+`specsfy database sync` (tool `database_sync`) depois de gravar a spec. Um
+campo ou índice renomeado leva `antigo → novo` no Campo ou no Índice, com a
+Ação `Renomear` e o nome antigo igual ao do cache.
+
 Quando uma mudança reabrir a definição de uma tela web, leve o ViewSpec já
 vinculado para a skill `specsfy-03-specify`. Revise a rota, a checklist e os critérios
-afetados e preserve o identificador enquanto a tela for a mesma.
+afetados e preserve o identificador enquanto a tela for a mesma. Mudança que
+mexe em tela também revisa a tabela `Componentes e exemplos do Designfy` da
+seção 10, com `designfy catalog search <termo>` (tool `catalog_search`).
 | capacidade independente da finalidade e dos atores da fatia atual | não acrescente em silêncio; carregue a skill `specsfy-02-backlog` ou `specsfy-03-specify` conforme a maturidade do pedido |
 
 Quando opções plausíveis mudarem materialmente o resultado, faça handoff para

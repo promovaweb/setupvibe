@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Brand Strategy"
+  short_description: "Imports MVP context, diagnoses existing brand assets, interviews for gaps, and defines brand purpose and positioning"
+  default_prompt: "Use $specsfy-brand-strategy to import MVP context, diagnose any existing brand materials, run an adaptive gap-only interview, and define purpose, mission, vision, values, positioning, and personality in .specsfy/brand.json."

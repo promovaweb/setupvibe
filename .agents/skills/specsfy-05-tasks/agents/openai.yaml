@@ -1,4 +1,4 @@
 interface:
-  display_name: "Specsfy - 05 - Tarefas"
-  short_description: "Cria tarefas com checklist progressivo"
-  default_prompt: "Use $specsfy-05-tasks para preencher as seções 14 e 15 de specs/<estado>/<NNNN>-<slug>/spec.md com tarefas rastreáveis, checklist PREP/EXECUTE/VERIFY/VISUAL/EVIDENCE/IMPROVE e Plan Gate validado. Orquestre transições automáticas com anúncio, execução e retomada na mesma conversa."
+  display_name: "Specsfy - 05 Tasks"
+  short_description: "Decomposes approved specs into Act II mockup and Act III plan tasks and closes Plan Gate"
+  default_prompt: "Use $specsfy-05-tasks to decompose the approved spec into ordered, traceable Act II [DESIGN] and Act III [TEST]/[MIGRATION]/[CODE] tasks via the binary, verify gates, coordinate RED predecessors, and close the Plan Gate."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Brand Logo"
+  short_description: "Designs and draws clean, editable layered SVG logos with theme CSS variables and full variant matrix"
+  default_prompt: "Use $specsfy-brand-logo to conceptualize and draw clean, editable SVG logos in brand/logo/*.svg with named <g id> layers, vector shapes and outlined text only, theme CSS variables, all required variants (horizontal, vertical, symbol, monochrome-dark, monochrome-light, favicon), and clear-space/minimum-size rules in .specsfy/brand.json."

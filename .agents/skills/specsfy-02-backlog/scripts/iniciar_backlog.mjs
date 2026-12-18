@@ -4,6 +4,7 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { projectLocalTime } from "../../specsfy-setup/scripts/local_time.mjs";
 
 const sourceTemplate = resolve(dirname(fileURLToPath(import.meta.url)), "../../templates/Backlog.md");
 
@@ -64,6 +65,7 @@ async function main() {
   const backlog = join(root, "specs", "backlog");
   await mkdir(backlog, { recursive: true });
   const content = await template(root);
+  const { date: currentDate } = await projectLocalTime(root);
   for (;;) {
     const number = await nextNumber(backlog);
     if (number > 9999) fail("a sequência de backlog atingiu 9999");
@@ -72,7 +74,7 @@ async function main() {
       await writeFile(destination, render(content, {
         "{{BACKLOG_ID}}": `BACKLOG-${String(number).padStart(4, "0")}`,
         "{{BACKLOG_NAME}}": title,
-        "{{CURRENT_DATE}}": new Date().toISOString().slice(0, 10),
+        "{{CURRENT_DATE}}": currentDate,
         "{{ORIGINAL_IDEA}}": values.idea,
         "{{PERCEIVED_PROBLEM}}": values.problem,
         "{{AFFECTED_PERSON}}": values.person,

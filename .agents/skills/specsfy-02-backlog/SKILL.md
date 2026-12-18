@@ -1,347 +1,143 @@
 ---
 name: specsfy-02-backlog
-description: "Transforma uma captura de `specs/inbox/`, uma oportunidade, um problema ou um item existente em backlog pronto para especificação, inclusive quando chamada por transição automática. Pesquisa duplicatas e referências, cria ou atualiza `specs/backlog/`, conduz perguntas adaptativas com o MCR-10 e entrega um brief testável. Para apenas guardar um texto sem perguntas use specsfy-01-inbox; para escrever spec.md use specsfy-03-specify; não cria tarefas, testes nem código."
+description: "Turns a capture from `specs/inbox/`, a project task, an opportunity, a problem, or an existing item into a backlog item ready for Act I specification, including on automatic handoff. Searches duplicates and references, creates or updates `specs/backlog/`, runs adaptive MCR-10 discovery via the MCP question protocol (`questions_ask`), and delivers a testable brief. For quick capture without questions use specsfy-01-inbox; to build the spec contract use specsfy-03-specify; never creates specs, tasks, tests, or code."
 ---
 
-# Refinar e aprofundar o backlog
+# Refine and Deepen the Backlog
 
-Transforme uma entrada vaga em um item de backlog compreensível. Quando a
-intenção exigir especificação, aprofunde as decisões até produzir um brief
-testável. Esta é a segunda etapa sequencial do framework: reúne registro,
-refinamento e descoberta sem transformar o backlog em fonte normativa.
+Transform a vague entry into a clear backlog item and, when ready for specification, deepen decisions into a testable brief. This is the second sequential stage of Specsfy 2.0: it covers registration, refinement, and adaptive discovery without turning the backlog into a normative source.
 
-## Preparação obrigatória
+## Mandatory Preparation
 
-Antes de executar esta skill, carregue obrigatoriamente a skill `specsfy-setup` na
-raiz do projeto. Em handoff automático, carregue-o de novo antes desta etapa.
-Reutilize a raiz confirmada na conversa e não prossiga se o setup apontar uma
-pendência.
+Before running this skill, load `specsfy-setup` at the project root. On automatic handoff, run it again before this step. Reuse the confirmed project root and stop if setup reports a blocker.
 
-## Modo de interação
+## Language & Interaction Mode
 
-Modo de interação: `perguntas`.
-Antes de formular qualquer pergunta, leia e aplique o
-`Contrato de perguntas numeradas` de `.specsfy/Spec.md`.
+- **Skill language:** English.
+- **Output language:** Write questions, backlog entries, briefs, and summaries in the project's configured language (`.specsfy/project.json`, e.g., `pt-BR` or `en`).
+- **Interaction mode:** `questions`.
+- **Question protocol:** Always prefer the MCP tool `questions_ask` (CLI `specsfy questions ask`), which records structured questions in `.specsfy/questions/<id>.json` and waits via `questions_wait` when appropriate. When MCP is unavailable, fall back to the **Numbered Questions Contract** in `.specsfy/Spec.md`: one question per round, three or more numbered options (recommended first), plus `Write another answer`, `Generate other options`, and `Advance` (localized to the project language), up to 8 questions per area.
+- Never repeat a question already answered in `.specsfy/USER-PROFILE.md`, `.specsfy/mvp.json`, `MVP.md`, `.specsfy/brand.json`, or the current conversation.
 
-## Pronto quando
+## Done When
 
-- duplicatas e referências foram pesquisadas e registradas;
-- o item existe em `specs/backlog/<NNNN>-<slug>.md` com o `Status` correto;
-- cada lacuna aplicável está decidida, não aplicável, resolvida por evidência
-  ou registrada como aberta;
-- o `Brief pronto para especificar` foi apresentado e a transição seguinte foi
-  anunciada.
+- Duplicates and references have been searched and recorded.
+- The item exists at `specs/backlog/<NNNN>-<slug>.md` with the right `Status`.
+- Every applicable gap is decided, marked not applicable, resolved by evidence, or explicitly recorded as open.
+- The `Brief ready for specification` has been presented and the next handoff announced.
 
-## Orquestrar a conversa
+## Conversation Orchestration
 
-Ao concluir esta etapa ou detectar trabalho de outra etapa, anuncie
-`Pendência detectada: <descrição> — ação: resolvendo nesta etapa` e resolva-a
-quando pertencer ao próprio escopo. Quando houver troca de responsabilidade,
-anuncie `Transição automática: specsfy-02-backlog → <destino> — motivo:
-<motivo> — resultado esperado: <resultado>` e carregue imediatamente a skill
-de destino, sem pedir confirmação nem repetir o comando. Continue na mesma
-conversa.
+When finishing this stage or detecting work belonging to another stage:
+- Within scope: announce the detected gap and resolve it in place.
+- Changing responsibility: announce `Automatic transition: specsfy-02-backlog → <target> — reason: <reason> — expected outcome: <outcome>` (in the project language) and load the target skill immediately without asking for confirmation.
+- Resuming after a fix: announce `Automatic resume: <source> → specsfy-02-backlog — resolved: <result>` and continue.
+Re-evaluate state after every handoff to avoid loops. Sensitive actions still require explicit confirmation.
 
-Depois de uma correção necessária a esta etapa, anuncie `Retomada automática:
-<destino> → specsfy-02-backlog — pendência resolvida: <resultado>` e retome-a
-imediatamente. Reavalie o estado após cada handoff para evitar ciclos. O
-handoff não exige confirmação; ações sensíveis continuam exigindo autorização
-específica.
+## Search Duplicates and References
 
-## Buscar duplicatas e referências
-
-1. Extraia termos derivados do pedido do usuário, incluindo nomes do domínio e
-   equivalentes evidentes já usados na conversa.
-2. Antes de criar ou atualizar o item, pesquise esses termos em paralelo nas
-   fontes abaixo:
-   - `specs/inbox/*.md`, a fila ativa;
-   - `specs/inbox/processed/*.md`, capturas já cobertas por specs aprovadas,
-     úteis para histórico e duplicatas;
+1. Extract domain terms and obvious equivalents from the request.
+2. Search in parallel across:
+   - `specs/inbox/*.md` (active queue);
+   - `specs/inbox/processed/*.md` (historical captures);
    - `specs/backlog/*.md`;
-   - `specs/<estado>/*/spec.md`;
-   - `docs/**/*.md`.
-3. Leia somente resultados plausíveis e classifique cada relação:
+   - `specs/<state>/*/spec.md` and `spec.json`;
+   - `.specsfy/tasks/TASK-*.json` (via `specsfy todo list` / `todo_list`);
+   - `docs/**/*.md` and `.specsfy/chat/` when relevant.
+3. Read only plausible matches and classify each relation: **possible duplicate**, **related backlog**, **related spec**, **related project task**, or **related documentation**.
+4. Present material matches with relative paths. On a possible duplicate, ask via `questions_ask` whether to update the existing item or record a distinct scope.
+5. Record useful sources under `Related references`. A decision found in a document is evidence, not a user statement. Repeat the search if a later answer materially changes terms, actors, or problem.
 
-   | Relação | Quando usar |
-   | --- | --- |
-   | **possível duplicata** | problema, pessoa, resultado e contexto substancialmente iguais |
-   | **backlog relacionado** | item complementar, dependência ou precedente |
-   | **spec relacionada** | comportamento definido ou entregue que limita o item |
-   | **documentação relacionada** | vocabulário, regra ou contexto do projeto |
+## Reuse Confirmed MVP and Brand Context
 
-4. Apresente as correspondências materiais com seus caminhos. Diante de
-   possível duplicata, confirme com o usuário se deve atualizar o item ou
-   registrar uma diferença real.
-5. Registre as fontes úteis em `Referências relacionadas`, com caminho relativo
-   e tipo de relação. Uma decisão encontrada em fonte não vira declaração do
-   usuário.
+When the item comes from a milestone derived from `.specsfy/mvp.json` / `MVP.md` or touches brand identity (`.specsfy/brand.json`):
 
-Repita a busca quando uma resposta mudar materialmente termos, problema,
-pessoa, resultado ou contexto.
+1. Read `specs/milestones/M01.md`, `.specsfy/mvp.json` / `MVP.md`, and the backlog's `Confirmed MVP records` section before the first question.
+2. Normalize explicit MVP statements into the corresponding backlog fields while keeping source path and excerpt as provenance.
+3. Treat any question already answered by the MVP or Brand context as resolved—do not ask for reconfirmation.
+4. Ask only for real gaps, material ambiguities, or contradictions between MVP, existing specs, and the current request.
 
-## Reaproveitar respostas confirmadas no MVP
+## Guarantee Minimum Capture
 
-Quando o backlog vier de uma milestone derivada de `MVP.md`, faça isto antes
-da primeira pergunta:
+1. Preserve the original formulation from the conversation, `specs/inbox/`, or a promoted project task (`TASK-NNNN`). Separate statement, inference, and open item.
+2. Confirm the context clarifies: perceived problem, affected/benefited person, expected outcome/value, and enough context to distinguish it from similar requests.
+3. If any essential element is missing or ambiguous, ask one high-impact question per round via `questions_ask`. Do not turn this into a fixed questionnaire.
+4. Do not create or update the backlog file while an essential element remains missing.
 
-1. leia `specs/milestones/M01.md` e a seção `Registros confirmados no MVP` do
-   backlog; abra também o `MVP.md` original quando o caminho registrado
-   estiver disponível;
-2. extraia cada declaração que responde problema, pessoa, resultado, escopo,
-   jornada, regra, dado, integração, limite ou critério de aceite;
-3. converta a declaração em resposta normalizada no campo aplicável do backlog
-   e mantenha o trecho e o caminho de origem como proveniência;
-4. trate como respondida a questão cuja resposta esteja expressa no MVP, mesmo
-   sem o mesmo rótulo da pergunta;
-5. pergunte somente por lacuna real, ambiguidade relevante ou contradição entre
-   o MVP, as fontes relacionadas e a conversa atual.
+## Create or Update the Item
 
-Não peça confirmação, escolha ou reformulação para uma resposta que o MVP já
-declara. Uma síntese curta pode informar o que foi reaproveitado, sem abrir
-nova rodada. Se uma leitura razoável admitir mais de um significado, apresente
-apenas essa ambiguidade e cite os trechos que a provocam.
-
-Um `Default aplicado automaticamente` registrado pela importação conta como
-confirmado quando a base indicada for explícita ou inequívoca. Se uma pergunta
-tiver uma única opção compatível com o MVP, aplique-a, registre a normalização
-e siga para a próxima lacuna. Mostre opções apenas diante de escolha real, mais
-de uma interpretação compatível ou sugestão que a fonte não permita confirmar.
-
-## Garantir a captura mínima
-
-1. Preserve a formulação original recebida na conversa ou em
-   `specs/inbox/<data-hora>-<slug>.md`. Separe declaração, inferência e aberto.
-2. Confirme se o contexto esclarece:
-   - problema percebido;
-   - pessoa afetada ou beneficiada;
-   - resultado ou valor esperado;
-   - contexto suficiente para distinguir a entrada de pedidos semelhantes.
-3. Se algo estiver ausente, vago, contraditório ou ambíguo, escolha a lacuna
-   real de maior impacto e monte exatamente uma pergunta numerada por rodada.
-4. Reavalie as lacunas depois de cada resposta. Não transforme os itens em
-   questionário fixo nem repita informação já fornecida.
-5. Não crie nem atualize o arquivo enquanto algum item essencial continuar
-   ausente ou ambíguo. Se a pessoa não souber responder, explique a lacuna sem
-   inventar conteúdo.
-
-A captura mínima não exige solução técnica, critérios completos de aceitação
-nem prioridade; esses dados amadurecem no aprofundamento.
-
-## Criar ou atualizar o item
-
-1. Se a pessoa quiser apenas explorar sem registrar, converse e confirme antes
-   de escrever.
-2. Se existir item correspondente, atualize-o sem mudar o ID e preserve a
-   formulação anterior.
-3. Se a origem for `specs/inbox/`, registre esse caminho em
-   `Referências relacionadas`. A captura continua na fila ativa até a
-   validação da spec derivada, então não a altere, mova nem apague.
-4. Para criar um item novo, execute:
+1. If the user only wants to explore without recording, discuss first and confirm before writing.
+2. If a matching item exists, update it without changing its ID and preserve earlier wording.
+3. If originating from `specs/inbox/`, link the capture path in `Related references` without modifying or moving it. If originating from a project task (`TASK-NNNN`), link the task ID via `specsfy todo update` / `todo_update` once promoted.
+4. To create a new item, run:
 
    ```bash
    specsfy backlog start \
-     --title "<título curto>" \
-     --idea "<formulação original>" \
-     --problem "<problema percebido>" \
-     --person "<pessoa afetada ou beneficiada>" \
-     --result "<resultado ou valor esperado>" \
-     --context "<contexto que distingue a ideia>" \
-     [--slug <slug>] [--project <raiz>]
+     --title "<short title>" \
+     --idea "<original formulation>" \
+     --problem "<perceived problem>" \
+     --person "<affected or benefited person>" \
+     --result "<expected outcome or value>" \
+     --context "<distinguishing context>" \
+     [--slug <slug>] [--project <root>]
    ```
 
-   Pelo MCP, use a tool `backlog_start`. Sem o binário instalado, rode o
-   script equivalente:
+   Via MCP, use `backlog_start`. Without the binary, fall back to `node <skill-dir>/scripts/iniciar_backlog.mjs` with the equivalent flags.
 
-   ```bash
-   node <diretório-da-skill>/scripts/iniciar_backlog.mjs \
-     --title "<título curto>" \
-     --idea "<formulação original>" \
-     --problem "<problema percebido>" \
-     --person "<pessoa afetada ou beneficiada>" \
-     --result "<resultado ou valor esperado>" \
-     --context "<contexto que distingue a ideia>" \
-     [--slug <slug>] [--root <raiz>]
-   ```
+## Organize, Prioritize, and Deepen
 
-5. Use o caminho absoluto impresso pelo comando. Ele prefere
-   `.specsfy/templates/custom/Backlog.md` e recorre a
-   `.specsfy/templates/Backlog.md`.
+Read `references/backlog-quality.md` when structuring, prioritizing, or evaluating readiness.
 
-## Organizar e priorizar
+- Check the active milestone and phase (`specsfy project show` / `project_show`). Remember Specsfy 2.0 milestone discipline: one active milestone at a time (`definition` → `mockup` → `construction` → `launch`). Late ideas for a milestone already past `definition` go to the next milestone unless explicitly declared a standalone hotfix.
+- Classify by Product → Epic → Feature → Item when known; separate type (`epic`, `story`, `rule`, `technical`, `improvement`) from priority.
+- Order by value, risk, dependencies, urgency, effort, unblocking impact, and uncertainty.
+- Read `references/discovery-map.md` and `../specsfy-03-specify/references/mcr-10.md` silently before deepening for specification.
+- Consult [references/specialists.md](references/specialists.md) to record likely specialists, modes, and reasons.
 
-Leia `references/backlog-quality.md` ao estruturar, refinar, priorizar ou
-avaliar prontidão.
+### Interface Area
 
-- Classifique, quando conhecido, em Produto → Épico → Funcionalidade → item.
-- Use tipos como épico, história, regra, técnico e melhoria sem confundir tipo
-  com prioridade.
-- Ordene por valor, risco, dependências, urgência, esforço, desbloqueios e
-  incerteza. Prioridade alta em tudo deixa de informar.
-- Aprofunde os campos conforme risco e complexidade. Autenticação, pagamentos,
-  permissões, privacidade e operações assíncronas pedem mais cuidado.
-- Prefira comportamento observável a solução de interface.
-- Torne atributos de qualidade mensuráveis quando forem materiais.
-- Use listas, fluxos, cenários ou matrizes quando reduzirem ambiguidade.
+When the slice has a user interface (`hasInterface: true` — any screen, dashboard, list, form, visual flow, or CRUD), treat **Interface** as a dedicated discovery area:
 
-## Aprofundar para a especificação
+1. Inspect `.specsfy/STACK.md`, `.specsfy/theme.json`, `.specsfy/brand.json`, and existing screens. Specsfy 2.0 interfaces use **Inertia React + Tailwind 4** with free visual component systems (**shadcn/ui** primitives, **ReUI**, **Kokonut UI**, and other free React + Tailwind libraries with license & origin recorded).
+2. Ask about screens, information flow, primary navigation/menus, forms, action patterns (modal vs. sheet vs. page), roles/permissions (for Act II role switcher), and states.
+3. Load `specsfy-specialist-interface` (and `specsfy-specialist-ui-components` for CRUD/catalog composition) before closing this area. Record component choices as documentary decisions; install components only during authorized execution.
+4. If the slice has no user interface (`hasInterface: false`), record why so Act II (`mockup`) is cleanly marked `skipped`.
 
-Quando a pessoa pedir aprofundamento, promoção ou criação de uma spec:
+## Adaptive Discovery Cycle
 
-1. Leia a entrada de `specs/inbox/`, o item de `specs/backlog/` ou a spec
-   indicada. Se houver mais de um candidato, pergunte qual aprofundar.
-2. Resuma em uma frase o problema, a pessoa e o resultado percebido.
-3. Separe o que está decidido do que pode mudar escopo, experiência,
-   segurança, dados, testes ou arquitetura.
-4. Leia `references/discovery-map.md` para escolher perguntas relevantes, sem
-   percorrer o mapa mecanicamente.
-5. Leia `../specsfy-03-specify/references/mcr-10.md` e faça a análise
-   categorial silenciosamente antes da primeira pergunta.
-6. Registre os especialistas prováveis conforme a seção Especialistas.
+Run up to 8 questions per area via `questions_ask` (or the Numbered Questions Contract):
 
-### Área Interface
+1. Before each round, re-read the entry, confirmed decisions, MVP/Brand records, and recent answers.
+2. Reclassify gaps and dependencies; stop as soon as every applicable gap is decided, not applicable, or resolved by evidence.
+3. Pick the single real gap with highest `impact × uncertainty`.
+4. Record the raw answer, normalized decision, and effects.
 
-Quando a entrega tiver interface para pessoas, leia o `Contrato de
-experiência de interface` de `.specsfy/Spec.md` e trate `Interface` como área
-própria da descoberta. Pedido de criar ou alterar tela, dashboard, lista,
-formulário, fluxo visual ou CRUD ativa essa área, mesmo que a pessoa não use a
-palavra “interface”.
+When reaching 8 questions, present a synthesis, record open gaps, and stop unless the user explicitly requests more rounds. Support `Advance` from round 1: confirm whether to close the area permanently, defer it, or keep answering; never fill skipped answers by inference. If the user explicitly delegates a decision, apply the recommended option within scope and record it as `Delegated choice` with authorization source and scope.
 
-1. Antes da pergunta, leia a stack e as telas existentes indicadas pelo
-   contrato central. Em sistema existente, percorra a área afetada e registre
-   navegação, componentes, conteúdo, permissões e estados que a nova entrega
-   preserva ou altera. Ofereça opções compatíveis com isso em vez de sugerir
-   uma biblioteca nova por padrão.
-2. Pergunte sobre telas, fluxo de informação, menus e navegação principal,
-   formulário, padrão de ação como painel lateral ou modal e composição. Não
-   escolha o padrão no lugar da pessoa quando houver alternativas reais.
-3. Carregue a skill `specsfy-specialist-interface` antes de fechar essa
-   área; ele coordena a análise do sistema atual, conduz a descoberta e fecha a
-   jornada, o fluxo, a composição e os estados antes dos especialistas
-   seguintes.
-4. Quando a stack React e Tailwind usar ReUI, todo CRUD declarado na
-   descoberta registra a composição prevista e os estados aplicáveis.
-   Considere Data Grid ou List para listagem e Form para criação ou edição.
-   Inclua Filters se a jornada exigir recorte e Dialog ou Sheet se a ação
-   exigir modal ou painel lateral. Carregue
-   `specsfy-specialist-ui-components` antes de fechar a área. No Backlog e
-   em Specify, registre a seleção como decisão documental, com a base
-   observada. Instale a composição somente na execução autorizada da tarefa.
+When the journey depends on persisted domain data not yet captured in `.specsfy/DATABASE.md`, transition automatically to `specsfy-setup` (`data-discovery` mode) and resume once confirmed.
 
-## Especialistas
+## Maintain Status and Close
 
-Ao refinar, consulte [a tabela de sinais](references/specialists.md) e anote
-no item os especialistas prováveis, com modo e motivo. Quando a descoberta
-depender do especialista, siga o protocolo de carregamento da referência.
+Keep `specs/backlog/<NNNN>-<slug>.md` status aligned: `Captured`, `Refining`, `Ready for specification`, or `Promoted`.
 
-## Conduzir a descoberta adaptativa
+Present a `Brief ready for specification` covering:
+1. Problem and objective.
+2. Actors and roles.
+3. In-scope and out-of-scope (plus target milestone or hotfix flag).
+4. Core journeys, business rules (`BR-*` candidates), and whether the slice has a UI (`hasInterface`).
+5. Acceptance criteria in Given/When/Then.
+6. Technical, data, API/job, integration, security, and quality constraints.
+7. Reversible assumptions.
+8. Open decisions or `No applicable gaps`.
+9. Ambiguous vocabulary and confirmed inferences.
 
-Execute um ciclo com no máximo oito perguntas por área:
+After presenting the brief (or on `Advance`):
+- If called for a late change to an approved spec, transition automatically to `specsfy-update-spec`.
+- Otherwise, transition automatically to `specsfy-03-specify`.
 
-1. Antes de cada rodada, releia a entrada, as decisões confirmadas, o
-   contexto acumulado e as novas respostas, junto dos registros do MVP.
-2. Reclassifique lacunas e dependências. Continue enquanto existir lacuna
-   aplicável e restarem perguntas no limite; encerre quando cada uma estiver
-   decidida, não aplicável ou resolvida por evidência.
-3. Escolha a lacuna real com maior `impacto × incerteza` e apresente a rodada
-   conforme o contrato central.
-4. Registre a resposta original, a decisão normalizada e seus efeitos. Volte
-   ao primeiro passo em vez de seguir uma fila fixa.
+## Boundaries
 
-Ao alcançar oito perguntas, apresente síntese, registre as lacunas abertas e
-pare. Reabra o ciclo somente quando a pessoa pedir explicitamente mais
-perguntas e informar quantas quer responder.
-
-Inclua `Avançar` em cada pergunta desde a primeira rodada. Se a pessoa
-escolher essa opção:
-
-- na rodada seguinte, confirme se ela encerra definitivamente as perguntas
-  daquela área, responde depois ou volta a responder agora;
-- faça a confirmação como a única pergunta numerada da rodada;
-- ao encerrar, registre `Área encerrada pelo usuário: <área>` e não pergunte
-  novamente, salvo reabertura explícita;
-- ao adiar, registre `Área adiada pelo usuário: <área>` e preserve os pontos
-  não respondidos para retomada;
-- não preencha respostas por inferência;
-- permita o handoff solicitado, mantendo `Status: Draft` e
-  `Definition Gate: Pending` quando restarem lacunas aplicáveis.
-
-Se a pessoa delegar expressamente a decisão ao agente, aplique a opção
-recomendada dentro do alcance autorizado. Registre no backlog como
-`Escolha delegada`, com a opção, a fonte da autorização e o alcance da
-decisão. Mantenha respostas confirmadas pela pessoa e evidências observadas
-em seus registros próprios. Questões fora do alcance seguem em aberto.
-
-Durante a conversa:
-
-- ofereça pelo menos três opções numeradas quando reduzirem o esforço e
-  recomende uma com justificativa curta;
-- aceite respostas livres e use-as na reanálise;
-- preserve termos originais e diferencie declaração, inferência, hipótese,
-  decisão, conflito e aberto;
-- confirme a intenção operacional por síntese;
-- não recite as dez categorias nem transforme cada uma em pergunta.
-
-A cobertura final precisa bastar para problema, atores, resultado, escopo,
-jornadas, falhas, limites, regras, dados, segurança, privacidade, desempenho,
-acessibilidade, restrições existentes e sinais objetivos de aceite e sucesso.
-
-Para interface usada por pessoas, cubra também telas, navegação, fluxo de
-informação, menus e navegação principal, campos e validações do formulário,
-padrão de abertura de cada ação, disposição dos elementos, estados e uso por
-teclado. Registre as respostas textuais e a stack observada no backlog, para
-que a spec não reduza um CRUD a endpoints nem troque a tecnologia usada pelo
-projeto.
-
-Quando a jornada depender de informações guardadas, consultadas,
-compartilhadas ou apagadas, anuncie a transição automática para
-`specsfy-setup` no modo `data-discovery` antes de declarar o brief pronto.
-Retome o backlog com o registro confirmado em `.specsfy/DATABASE.md` como
-contexto, sem converter a conversa em desenho técnico.
-
-## Manter o item
-
-Use exatamente `specs/backlog/<NNNN>-<slug>.md` com o `Status` da fase:
-
-| Status | Quando |
-| --- | --- |
-| `Status: Captured` | item apenas registrado |
-| `Status: Refining` | refinamento ou descoberta em curso |
-| `Status: Ready for specification` | brief suficiente |
-| `Status: Promoted` | spec derivada já existe |
-
-Mantenha as metainformações na tabela abaixo do título. Não invente
-prioridade, prazo, stakeholder, solução ou evidência. `Pronto para
-desenvolvimento` é diagnóstico, não autorização de implementação.
-
-## Encerrar
-
-Apresente um `Brief pronto para especificar` com:
-
-1. Problema e objetivo.
-2. Atores.
-3. Escopo e fora de escopo.
-4. Jornadas e regras essenciais.
-5. Critérios de aceite em Given/When/Then.
-6. Restrições técnicas e de qualidade.
-7. Suposições.
-8. Decisões abertas ou `Nenhuma lacuna aplicável`.
-9. Vocabulário ambíguo e inferências confirmadas.
-
-Atualize o item de backlog quando a pessoa autorizar esse registro. Com o
-brief suficiente ou a escolha de `avançar`:
-
-- se a etapa foi chamada por mudança tardia em spec aprovada, retorne
-  automaticamente para a skill `specsfy-update-spec`;
-- para criar ou consolidar a definição inicial, chame a skill `specsfy-03-specify`.
-
-No caso de `avançar`, entregue brief parcial e informe as lacunas que impedem
-o Definition Gate.
-
-## Limites
-
-- Não alterar, mover nem apagar entradas de Inbox. Virar backlog não retira a
-  captura da fila ativa.
-- Não criar `spec.md`, tarefas, research, testes ou código.
-- Não inventar stakeholders, integrações, restrições ou decisões.
-- Não transformar hipótese técnica em requisito.
-- Não mover nem apagar item existente sem confirmação.
+- Never edit, move, or delete `specs/inbox/` captures.
+- Never create `spec.md`, `spec.json`, tasks, research, tests, or code.
+- Never invent stakeholders, integrations, constraints, or decisions.
+- Never turn technical hypotheses into confirmed requirements.

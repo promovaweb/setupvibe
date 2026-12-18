@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Git"
+  short_description: "Manages Git status, diffs, staging, project-style commits without AI trailers, history, and branches via specsfy git"
+  default_prompt: "Use $specsfy-git to inspect repository status and diffs, stage changes, propose project-style commit messages without AI trailers, manage branches/history/conflicts, and safely run specsfy git commands."

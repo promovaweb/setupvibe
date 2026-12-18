@@ -1,0 +1,68 @@
+{
+  "$schema": "https://specsfy.dev/schemas/design-density.v1.json",
+  "version": "1.0.0",
+  "defaultPreset": "comfortable",
+  "rules": {
+    "singleDensityPerSystem": "Choose one density preset in VIEWSPEC.md and apply it consistently across all screens.",
+    "mobileTouchTargetMinPx": 44,
+    "touchTargetGapMinPx": 8,
+    "spacingUnitPx": 4,
+    "forbidArbitrarySpacing": true
+  },
+  "presets": [
+    {
+      "id": "compact",
+      "name": "Compact",
+      "recommendedUse": "Daily operational workspaces, high-volume data tables, and power-user consoles.",
+      "controlHeightPx": 34,
+      "tableRowHeightPx": 38,
+      "cardPaddingPx": 16,
+      "regionGapPx": 16,
+      "baseFontSizePx": 14,
+      "tokens": {
+        "--spacing-gutter": "1rem",
+        "--spacing-section": "1rem",
+        "--sidebar-width": "15.5rem",
+        "--sidebar-width-collapsed": "3.5rem",
+        "--header-height": "3rem",
+        "--container-max": "80rem"
+      }
+    },
+    {
+      "id": "comfortable",
+      "name": "Comfortable (Default)",
+      "recommendedUse": "Balanced default for SaaS applications, CRUD workflows, forms, and settings.",
+      "controlHeightPx": 40,
+      "tableRowHeightPx": 46,
+      "cardPaddingPx": 20,
+      "regionGapPx": 24,
+      "baseFontSizePx": 16,
+      "tokens": {
+        "--spacing-gutter": "1.25rem",
+        "--spacing-section": "1.5rem",
+        "--sidebar-width": "17rem",
+        "--sidebar-width-collapsed": "4rem",
+        "--header-height": "3.5rem",
+        "--container-max": "75rem"
+      }
+    },
+    {
+      "id": "spacious",
+      "name": "Spacious",
+      "recommendedUse": "Occasional-use portals, customer onboarding, documentation, and brand-led pages.",
+      "controlHeightPx": 44,
+      "tableRowHeightPx": 54,
+      "cardPaddingPx": 24,
+      "regionGapPx": 32,
+      "baseFontSizePx": 16,
+      "tokens": {
+        "--spacing-gutter": "1.5rem",
+        "--spacing-section": "2rem",
+        "--sidebar-width": "18rem",
+        "--sidebar-width-collapsed": "4rem",
+        "--header-height": "4rem",
+        "--container-max": "75rem"
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Design Review"
+  short_description: "Performs Playwright visual QA across viewports, themes, and states"
+  default_prompt: "Use $specsfy-design-review to capture and visually audit a React + Tailwind 4 screen across mobile, tablet, desktop, wide, light/dark themes, and reduced motion, routing findings by severity until approved."

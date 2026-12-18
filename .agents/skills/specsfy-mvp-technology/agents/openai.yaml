@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - Technology"
+  short_description: "Defines server stack (Laravel PHP/Go/Rust), Inertia React + Tailwind 4 UI, infrastructure, and AI"
+  default_prompt: "Use $specsfy-mvp-technology to define the server stack (Laravel PHP, Laravel for Go, or Laravel for Rust), Inertia React + Tailwind 4 UI with free component libraries, VPS infrastructure, and optional AI usage in .specsfy/mvp.json."

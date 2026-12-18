@@ -1,10 +1,10 @@
 # Changelog
 
 All notable changes to **SetupVibe** are documented in this file.
+<!-- specsfy:changelog:start -->
+## [Não lançado]
 
-## [Unreleased]
-
-## [v2.0.0-dev.95] - 2026-12-18
+## [2.0.0-dev.95] - 2026-12-18
 
 O Laravel CLI 0.5.5 substitui o instalador pelo Composer (spec 0081), a Omarchy liga os programas do mise isolado no `~/.local/bin` (spec 0080), e a bateria completa em contêiner (Debian 13, Ubuntu 24.04 e Arch na edição `linux`, `server` como root) e o inventário completo do macOS passam sem falhas.
 
@@ -23,7 +23,7 @@ O Laravel CLI 0.5.5 substitui o instalador pelo Composer (spec 0081), a Omarchy 
 - **Canal stable:** o `version.json` apontava o canal `stable`, padrão do `install.sh`, para a `2.0.0-dev.88`, que ficou sem release (o CI da tag falhou), e a instalação padrão terminava em 404. O canal passa para a `2.0.0-dev.95`.
 - **Teste em contêiner:** o Docker aninhado usa `vfs` sem o snapshotter do containerd, configurado só no `container-test` (DEBIAN.md).
 
-## [v2.0.0-dev.94] - 2026-12-14
+## [2.0.0-dev.94] - 2026-12-14
 
 Bluefin, Aurora e Bazzite entram na edição `linux` pelo Homebrew, sem mexer na imagem (spec 0079, PR #14). A tag `v2.0.0-dev.93` ficou sem release: um teste estourou o tempo no CI. As mudanças dela saem nesta.
 
@@ -35,7 +35,7 @@ Bluefin, Aurora e Bazzite entram na edição `linux` pelo Homebrew, sem mexer na
 
 - **CI:** o teste de contas do CLI, que abre o binário várias vezes, ganhou 30 segundos de limite; com 5 segundos ele estourou no runner e segurou a release da dev.93.
 
-## [v2.0.0-dev.93] - 2026-12-14
+## [2.0.0-dev.93] - 2026-12-14
 
 Sem release: as mudanças saem na dev.94. A troca da chave SSH fixada das VMs e as recusas da mídia Debian fecham as pendências do QEMU da spec 0023 (spec 0078), e o CI da release passa a instalar no macOS Apple Silicon. As tags `v2.0.0-dev.90`, `v2.0.0-dev.91` e `v2.0.0-dev.92` ficaram sem release: o job de macOS Intel travava em compilações do Homebrew. As mudanças dessas versões saem nesta.
 
@@ -50,7 +50,7 @@ Sem release: as mudanças saem na dev.94. A troca da chave SSH fixada das VMs e 
 - **Manuais do MCP:** as contagens de tools da introdução de `mcp.md` passam a contar as tools de linguagens da spec 0077 (23 no `linux` e no `server`, 24 no `macos` e 26 na `omarchy`).
 - **`ecosystem.test.ts`** registra todas as edições e passa rodado sozinho.
 
-## [v2.0.0-dev.92] - 2026-12-14
+## [2.0.0-dev.92] - 2026-12-14
 
 Sem release: as mudanças saem na dev.93. Cada linguagem instalada pelo mise passa a aceitar uma escolha de versão: a recomendada, a mais nova, uma linha ou uma versão exata (spec 0077, PR #1).
 
@@ -60,7 +60,7 @@ Sem release: as mudanças saem na dev.93. Cada linguagem instalada pelo mise pas
 - **Comando `languages`:** `languages list` mostra a escolha, a versão efetiva e a recomendada de cada linguagem; `languages versions <item> [--limit <n>]` lista as linhas estáveis que o mise conhece, da mais nova para a mais antiga; `languages set <item> <choice>` confere a escolha no mise, grava e diz o `install` ou o `update` que traz a versão. Pré-lançamentos (rc, beta, nightly) ficam fora; o Node.js e o .NET agrupam pela versão maior, as demais por maior.menor.
 - **TUI, web, API e MCP:** a tecla `V` na tela do item e o painel **Versão** na página `/inventory/<id>` da web rodam o mesmo `languages set`, pelo diálogo de operação. A API ganha `GET /api/v1/languages` e `GET /api/v1/languages/:id` (404 fora das linguagens, 503 quando o mise falha), e o MCP ganha as tools `languages`, `language_versions` e `language_set`. Manuais `cli.md` e `mcp.md` das cinco edições com mise, mapa de comandos e capítulo 12 atualizados.
 
-## [v2.0.0-dev.91] - 2026-12-14
+## [2.0.0-dev.91] - 2026-12-14
 
 O SDK do .NET entra como item opcional e o plugin `tmux-sessionx`, apagado do GitHub, sai dos plugins do tmux (specs 0066 e 0076). A tag `v2.0.0-dev.90` ficou sem release: os testes em contêiner do CI pararam no clone do `tmux-sessionx`. As mudanças da dev.90 saem nesta versão.
 
@@ -72,20 +72,15 @@ O SDK do .NET entra como item opcional e o plugin `tmux-sessionx`, apagado do Gi
 
 - **Plugin tmux-sessionx (spec 0076):** o repositório `omerxx/tmux-sessionx` saiu do GitHub e o clone do item `tpm` falhava com exit 10 no `auto` das edições `linux` e `server`. O plugin sai dos pins de `linux/inventory.json` e `server/inventory.json` e o `@plugin` e o `@sessionx-bind` saem dos `tmux.conf` gerenciados. A pasta já clonada em `~/.tmux/plugins/tmux-sessionx` fica, sem carregamento; o seletor de sessões do tmux continua em `prefix + s`.
 
-## [v2.0.0-dev.90] - 2026-12-14
+## [2.0.0-dev.90] - 2026-12-14
 
 ### Adicionado
 
-A edição `linux` passa a rodar no Arch Linux e nos derivados com pacman, e o LMDE é reconhecido como derivado do Debian (specs 0075 e 0065).
-
+- A edição `linux` passa a rodar no Arch Linux e nos derivados com pacman, e o LMDE é reconhecido como derivado do Debian (specs 0075 e 0065).
 - **Família Arch na edição linux (spec 0075, PRs #17 e #50):** `shared/system/detect.ts` classifica como sistema `arch` o `ID=arch` e todo `ID_LIKE` com o token `arch` (Arch, CachyOS, EndeavourOS, Manjaro, BigLinux, Garuda), em x64 e sem versão mínima. A Omarchy, com `/usr/share/omarchy`, continua com a edição própria. `shared/install/methods.ts` instala com `pacman -S --needed --noconfirm`, abre o plano com `pacman -Syu --noconfirm` (descrito antes da confirmação, porque o Arch não aceita atualização parcial) e `shared/ops/inventory-ops.ts` remove com `pacman -R --noconfirm`. Não há AUR.
 - **Inventário no Arch (spec 0075):** `linux/inventory.json` lista `arch` e ganha uma entrada `arch` em cada item com `debian-family`, com os nomes oficiais (`base-devel`, `pandoc-cli`, `python-weasyprint`, `libxml2`, `openssh`, `docker`, `docker-compose`, `docker-buildx`, `bind`, `mtr`). Os campos novos `services` e `systemPackages` de `shared/inventory.schema.json` habilitam `docker.service`, `tailscaled.service`, `sshd.service` e `cronie.service` com `systemctl enable --now` e instalam o `cronie` antes do `cronboard`. `unattended-upgrades` fica indisponível no Arch, com o motivo. O Chromium do Playwright vem do pacman, sem `--with-deps`.
 - **LMDE como Debian (spec 0065, PR #48):** `/etc/os-release` com `ID=linuxmint` sem `UBUNTU_CODENAME` vira o sistema `debian`, com os repositórios APT e a versão do Debian do codinome base (LMDE 6 → 12, LMDE 7 → 13) e o nome "LMDE 7 (Debian trixie)" na TUI, na web e no `doctor`. O LMDE 5 continua recusado pela mínima do Debian, e o Mint baseado em Ubuntu segue igual.
 - **Contêiner Arch no teste de integração (spec 0075):** `scripts/container-test.ts` aceita imagens `archlinux` com `tests/containers/Dockerfile.arch` e ganha `--light` (pula as fases que pedem o perfil inteiro e confere sistema, pacotes, serviços e ausência de APT) e `--home-tmpfs <tamanho>` (home do usuário de teste em tmpfs, para máquinas abaixo do mínimo de disco do preflight).
-
-### Corrigido
-
-- **Verificação do cronboard (spec 0075):** o cronboard 1.2.1 não tem a opção `--version` e abre a TUI, e a verificação `cronboard --version` do `linux/inventory.json` ficava parada no `check` e no `auto`. A verificação passa a ser `mise where pipx:cronboard`, que devolve o caminho com a versão instalada e falha quando o item não está instalado. O defeito apareceu no teste em contêiner do Arch e valia para todos os sistemas.
 
 ### Alterado
 
@@ -93,7 +88,11 @@ A edição `linux` passa a rodar no Arch Linux e nos derivados com pacman, e o L
 - **`install.sh` (spec 0075):** recusa `server`, `remote` e `omarchy` na família Arch com a saída 11 e lê `SETUPVIBE_OS_RELEASE`, caminho de outro `os-release` usado nos testes do instalador.
 - **Manuais:** a família Arch e o LMDE 6+ entram nas tabelas de sistemas de `docs/` e `linux/docs/`, em pt-BR e en, e `SETUPVIBE_OS_RELEASE` entra nas configurações de todas as edições. O LMDE aparece com as edições `linux` e `server`.
 
-## [v2.0.0-dev.89] - 2026-12-10
+### Corrigido
+
+- **Verificação do cronboard (spec 0075):** o cronboard 1.2.1 não tem a opção `--version` e abre a TUI, e a verificação `cronboard --version` do `linux/inventory.json` ficava parada no `check` e no `auto`. A verificação passa a ser `mise where pipx:cronboard`, que devolve o caminho com a versão instalada e falha quando o item não está instalado. O defeito apareceu no teste em contêiner do Arch e valia para todos os sistemas.
+
+## [2.0.0-dev.89] - 2026-12-10
 
 O canal estável passa a apontar para a versão mais recente da v2.
 
@@ -101,50 +100,45 @@ O canal estável passa a apontar para a versão mais recente da v2.
 
 - **Canal estável na dev.88:** o canal `stable` de `version.json` passa de `2.0.0-dev.34` para `2.0.0-dev.88`, e o `beta` segue na `2.0.0-dev.89`. O `setupvibe update` sem `--channel` deixa de oferecer a `dev.34` e passa a oferecer a `dev.88`.
 
-## [v2.0.0-dev.88] - 2026-12-10
+## [2.0.0-dev.88] - 2026-12-10
 
 ### Adicionado
 
-As abas e os filtros ganham trilho com borda fina de 1 px e contorno de baixo contraste nas opções inativas, e a legenda de status do Inventário passa para um botão no cabeçalho, com a TUI mantendo as faixas de uma linha (specs 0071 e 0074).
-
+- As abas e os filtros ganham trilho com borda fina de 1 px e contorno de baixo contraste nas opções inativas, e a legenda de status do Inventário passa para um botão no cabeçalho, com a TUI mantendo as faixas de uma linha (specs 0071 e 0074).
 - **Token `--color-rule-soft` (spec 0071):** `web/src/styles/app.css` declara o token no `@theme` (Marinho escuro `#1A253A`) e em `:root[data-theme="light"]` (Marinho claro `#E3E7EE`), nos 42 registros `--pal-<id>-<mode>-rule-soft` de `:root` e nos 42 blocos de paleta `[data-palette="<id>"]`, o que cobre os 21 temas nos modos escuro e claro. A cor é uma mistura de 60% `rule` com 40% `paper`, com contraste de 1,14 a 1,36 sobre `paper` e de 1,09 a 1,33 sobre `raised`, sempre abaixo de `--color-rule` e bem abaixo de `--color-focus` (pelo menos 3:1), e nenhum hex aparece fora dos blocos de token.
 - **Botão da legenda no cabeçalho do Inventário (spec 0074):** `StatusLegendPopover` (`web/src/modules/inventory/StatusLegend.tsx`) entra em `PageHeader.actions`, ao lado de **Ler de novo**, com `Button` `variant="ghost"`, `conceptIcon("legend")` (`CircleHelp`) e o texto **O que cada status quer dizer**. No desktop a legenda abre em popover ancorado à direita (`sm:absolute sm:top-full sm:right-0 sm:mt-2`) e no celular em painel lateral direito abaixo da `TopBar` (`max-sm:fixed max-sm:top-(--topbar) max-sm:right-0 max-sm:bottom-0`), com `bg-scrim` no fundo. A superfície usa só `bg-raised`, `border-rule` e `shadow-overlay`, com `aria-expanded`, `aria-controls` e `role="region"` nomeado, começa fechada e fecha por `Escape`, clique fora, o `X` interno e um novo clique no botão gatilho, devolvendo o foco ao gatilho.
 
 ### Alterado
 
-A legenda deixa de ocupar a faixa de resumo do Inventário, que não empurra mais as abas, e o trilho de abas e filtros passa a desenhar bordas em vez de fundo (specs 0071 e 0074).
-
+- A legenda deixa de ocupar a faixa de resumo do Inventário, que não empurra mais as abas, e o trilho de abas e filtros passa a desenhar bordas em vez de fundo (specs 0071 e 0074).
 - **Abas com borda de 1 px (spec 0071):** o `Tabs` (`web/src/components/ui/tabs.tsx`) desenha o `[role="tablist"]` com `border border-rule`, `rounded-full`, fundo transparente, `p-1` e `gap-1.5`, e o indicador `.tab-ink` acompanha com `top-1 bottom-1`. As abas inativas ficam sem fundo, com `border-rule-soft` e hover `hover:border-rule hover:text-ink`, e a aba ativa usa `border-accent-fill` sobre `bg-accent-fill`, com o contador em `bg-secondary text-secondary-ink`. Continuam a largura total (`w-full`, `flex-1 justify-center`), os ícones semânticos, o movimento do indicador só em `transform` e `opacity` com parada em `prefers-reduced-motion: reduce`, o foco visível e a rolagem horizontal em 390 px.
 - **Filtros com borda de 1 px (spec 0071):** o `Segmented` (`web/src/components/ui/misc.tsx`) usa `border border-rule rounded-full p-1 gap-1.5` com fundo transparente e `<fieldset>` em `max-w-full`, as opções inativas levam `border-rule-soft` e a ativa acompanha `bg-accent-fill` com `has-checked:border-accent-fill`, mantendo `has-focus-visible:outline-focus`. O `max-w-full` saiu da revisão visual, quando o trilho de métricas encostava na borda direita do cartão em `/machine/cpu` a 390 px.
 - **Faixa de resumo sem legenda (spec 0074):** o `aside` do `SummaryStrip` (`web/src/modules/inventory/InventoryPage.tsx`) fica só com o `InventoryIntro` e o chip do sistema, sem `LegendToggle` e sem `after`. A medição em 390 e 1366 px, nos modos escuro e claro, mostra 0 px de deslocamento na posição e na altura da faixa de resumo e das abas logo abaixo, com e sem a legenda aberta, e nenhum estouro horizontal.
 - **TUI sem alteração (specs 0071 e 0074):** as faixas de abas de `shared/tui/docker.ts`, `shared/tui/tailscale.ts` e `shared/tui/machine.ts` seguem em uma linha (`height: 1`), porque uma moldura em caixa pediria 3 linhas e não cabe em 80×24, e a legenda continua na tecla `e` de `shared/tui/screens.ts`, com a suíte `shared/tests/tui-inventory-guide.test.ts` verde.
 - **Documentação e validação:** `INTERFACE.md` registra `rule-soft`, `secondary` e `secondary-ink` na tabela de tokens e o contrato novo de `Tabs` e `Segmented`, e `DESIGNSYSTEM.MD`, `docs/user/12-servico-web-api-e-mcp.md` e o viewspec `viewspec/0006-web-inventory/VIEWSPEC.md` acompanham a legenda. `bun run typecheck` fecha com 0 erros, `bun test --timeout 30000` fecha com 1702 testes passando, 9 ignorados e 0 falhas, `bun run docs:coverage` fica em 100% nas 7 edições e nos 2 idiomas, `bun run screenshots` gera 390 quadros (362 renderizados e 28 inalterados) e `bun run build` compila o `dist/setupvibe`.
 
-## [v2.0.0-dev.87] - 2026-12-10
+## [2.0.0-dev.87] - 2026-12-10
 
 ### Adicionado
 
-A edição vira pill no começo do breadcrumb, com o ícone do sistema operacional ou da distribuição e o caminho para Configurações > Edição, na web e no cabeçalho da TUI (spec 0073).
-
+- A edição vira pill no começo do breadcrumb, com o ícone do sistema operacional ou da distribuição e o caminho para Configurações > Edição, na web e no cabeçalho da TUI (spec 0073).
 - **Pill da edição no breadcrumb (spec 0073):** o `TopBar` (`web/src/components/shell/TopBar.tsx`) exibe a edição como pill clicável (`[data-edition-pill]`) no início do `<ol>` do breadcrumb, antes de `hostname / <tela>`, com destino a **Configurações > Edição** (`/settings/edition`), `aria-label` bilíngue (`Edição: <edição>` e `Edition: <edition>`) e `title` com o nome legível do sistema ou da distribuição. O foco visível aparece na hora pelo `:focus-visible`, o `span.sr-only` duplicado da edição saiu da barra superior, e em 390 px a pill usa `shrink-0` para continuar visível sem estourar a barra de 56 px, enquanto o nome da tela atual usa `min-w-0 truncate` e nenhuma barra `/` fica pendurada quando a tela atual está vazia. O contraste fica em pelo menos 4,5:1 nas 42 combinações (21 paletas e os dois modos de brilho), com mínimo medido de 8,66:1 em `ink` sobre `well` e 7,24:1 em `ink-2` sobre `well`, pelos tokens `bg-well`, `border-rule`, `text-ink` e `text-ink-2`.
 - **Componente `OsIcon`:** `web/src/components/brand/OsIcon.tsx` desenha SVGs monocromáticos em `currentColor`, com `aria-hidden="true"` e `data-os-icon`, e `resolveOsIcon(edition, os?)` escolhe o ícone, com `linux` (Tux) como reserva para `linux`, `server` e `wsl`, as distribuições `debian`, `ubuntu`, `zorin`, `mint`, `lmde` e `arch`, e os ícones de `macos`, `windows`, `omarchy` e `remote`. O mapa central `OS_ICON_MAP` fica em `web/src/lib/icons.ts`, e o `web/dev/preview.ts` aceita `--edition <id>` e `--os <name>` para revisão visual por edição e por distribuição.
 - **TUI:** `shared/tui/icons.ts` e `shared/core/tui/index.ts` ganharam os glifos Nerd Font `osLinux`, `osDebian`, `osUbuntu`, `osMint`, `osZorin`, `osArch`, `osMacos`, `osWindows` e `osRemote`, com reserva em texto em `PLAIN` e `ASCII`. `osIconKey(edition, os?)` escolhe o glifo, que aparece antes de `[<edition>]` no cabeçalho, e o clique continua abrindo o seletor de edição.
 
 ### Alterado
 
-A barra lateral fica só com a marca, o módulo Máquina passa a se chamar Sistema (System em inglês) e os rótulos de sistema operacional viram SO e OS (spec 0073).
-
+- A barra lateral fica só com a marca, o módulo Máquina passa a se chamar Sistema (System em inglês) e os rótulos de sistema operacional viram SO e OS (spec 0073).
 - **Barra lateral sem edição (spec 0073):** o `AppSidebar` (`web/src/components/shell/AppSidebar.tsx`) deixa de exibir `system.edition` sob a marca **SetupVibe**, que fica centralizada verticalmente na faixa superior e mantém apenas o símbolo quando recolhida.
 - **Máquina passa a Sistema (spec 0073):** `shared/tui/i18n.ts`, `web/src/i18n/web-messages.ts` e `web/src/i18n/messages.gen.json` trazem `tab.machine` e `overview.machine` como **Sistema** e **System**, `dash.sec.machine` como **Sistema e recursos** e **System and resources**, `top.machine` como **Sistema** e **System**, e `sub.machine` como **SO, CPU, memória, discos e rede, ao vivo** e **OS, CPU, memory, disks and network, live**. Os endereços `/machine`, `/machine/cpu` e os demais, assim como o id interno `machine`, continuam intactos.
 - **Rótulos de sistema operacional:** `about.system` vira **SO** e **OS**, `mc.system` vira **SO e host** e **OS and host**, e `guide.system` vira **SO: {system}** e **OS: {system}**, o que separa o campo do sistema operacional do nome do módulo.
 - **Documentação:** `docs/user/12-servico-web-api-e-mcp.md`, `docs/user/04-a-tui.md`, `docs/user/01-instalacao-e-primeiro-uso.md`, `docs/guias/wsl.md`, `docs/en/guides/wsl.md`, os manuais das 7 edições em português e inglês, `INTERFACE.md` e `viewspec/0003-web-shell/VIEWSPEC.md` acompanham a pill, o ícone e o nome Sistema. O `bun run docs:coverage` fica em 100% nas 7 edições e nos 2 idiomas, o `bun run screenshots` gera 390 capturas (362 renderizadas e 28 inalteradas) e o `bun run validate` fecha com 1695 testes passando, 9 ignorados, 0 falhas e o `dist/setupvibe` compilado.
 
-## [v2.0.0-dev.86] - 2026-12-09
+## [2.0.0-dev.86] - 2026-12-09
 
 ### Adicionado
 
-Ícones do mapa central nas telas do Inventário, dos kits, da ferramenta e do Painel, com o token de cor secundária nos 21 temas para as abas em destaque (spec 0071).
-
+- Ícones do mapa central nas telas do Inventário, dos kits, da ferramenta e do Painel, com o token de cor secundária nos 21 temas para as abas em destaque (spec 0071).
 - **Mapa central de ícones (spec 0071):** `web/src/lib/icons.ts` cobre agora Inventário, kits, filtros, ações, guias, legenda e próximo passo, com o mesmo ícone para o mesmo conceito (`installed` = `ok`, `failed` = `error`, `problems` = `warn`, `devops` = `docker`). Em `shared/tui/icons.ts`, 9 conceitos novos (`legend`, `guide`, `tips`, `nextStep`, `install`, `remove`, `filter`, `outdated` e `available`), com paridade de 100% entre Nerd Font, Plain e ASCII (`TERM=dumb`) e todos os glifos validados na Nerd Font instalada.
 - **Inventário (web):** `categoryIcon.tsx`, `bundles.ts`, `InventoryPage.tsx`, `BundleBento.tsx`, `BundlePage.tsx`, `ToolPage.tsx`, `SelectionBar.tsx`, `StatusLegend.tsx`, `InventoryIntro.tsx` e `RowActions.tsx` mostram os ícones de categoria, filtros, ações, estado e legenda, e todos os decorativos levam `aria-hidden="true"`.
 - **Painel (web):** `homeSections.ts`, `HomeSections.tsx`, `SectionCards.tsx`, `LiveGauges.tsx`, `NextStepBanner.tsx` e `ModuleBento.tsx` trazem o ícone semântico ao lado de cada título `<h2>` (`[data-section-icon]`), os cabeçalhos por `conceptIcon` e as métricas com ícone no `MetricLabel`.
@@ -160,12 +154,11 @@ A barra lateral fica só com a marca, o módulo Máquina passa a se chamar Siste
 - **Legenda do Painel:** a legenda segue sem citar o histórico, conferida em `web/src/i18n/web-messages.ts` (`dash.sub` em pt-BR: "A máquina ao vivo, o próximo passo e o estado dos módulos", e em inglês: "The machine live, the next step and module status") e na TUI (`shared/tui/home.ts`: "Bento grid with one card per module").
 - **Documentação e validação:** `bun run docs:coverage` fica em 100% nas 7 edições e nos 2 idiomas, `bun run screenshots` gera 390 quadros (52 renderizados e 338 inalterados), e `bun run validate` fecha com 1692 testes passando, 9 ignorados, 0 falhas e o `dist/setupvibe` compilado. Os testes `AC-010` a `AC-015` marcam `SPECSFY:` em `web/tests/semantic-icons.test.tsx`, `web/tests/color-themes.test.tsx` e `shared/tests/tui-semantic-icons.test.ts`, e as verificações da spec 0071 passaram, com a spec fechada em `specs/completed/0071-semantic-screen-icons/spec.md`.
 
-## [v2.0.0-dev.85] - 2026-12-09
+## [2.0.0-dev.85] - 2026-12-09
 
 ### Adicionado
 
-Cada ferramenta do Inventário ganha página própria em `/inventory/<id>`, com guia de uso em português e inglês embutido no binário e os mesmos textos na web, na TUI, na API e no MCP, além dos ícones semânticos das telas (specs 0072 e 0071).
-
+- Cada ferramenta do Inventário ganha página própria em `/inventory/<id>`, com guia de uso em português e inglês embutido no binário e os mesmos textos na web, na TUI, na API e no MCP, além dos ícones semânticos das telas (specs 0072 e 0071).
 - **Página da ferramenta (spec 0072):** `/inventory/<id>` substitui o drawer e é desenhada por `ToolPage.tsx`, despachado por `ItemPage.tsx` ao lado de `/inventory/kit-<id>`. O cabeçalho traz ícone, nome, categoria, ID, estado, versão instalada, método, o botão **Voltar** (para a lista ou o kit de origem pelo `?from=`, aceito só para caminhos `/inventory`) e as ações Instalar, Atualizar e Remover pelo `OperationDialog`. A grade fluida (`data-layout="fluid"`) deixa a coluna principal com **Para que serve**, **O que faz**, **Guia rápido de primeiro uso** (passos numerados com `CopyCommand`), **Como usar** e **Dicas**, e a lateral com a **Ficha técnica** (versões, instalação, método, binário, verificação, kits, relações com link para `/inventory/<id>`, comando copiável e **Ver o plano**) e os **Links** com `rel="noopener noreferrer"`. Sem guia, a página cai em `description`, `details` e `homepage`.
 - **Guias das 84 ferramentas:** `shared/guides/*.json` guarda o guia de cada ferramenta em `pt-BR` e `en`, importado de forma estática em `shared/guides.ts` e embutido em `dist/setupvibe`, sem rede nem leitura em disco em tempo de execução. `shared/guides.schema.json` e `guideProblems()` validam todos os arquivos contra o contrato e falham quando um `id` não existe em `linux`, `server` ou `omarchy`, e `guideOf(id)` devolve `undefined` quando o guia falta.
 - **Guia na API, no CLI e no MCP:** `ItemInfo` ganhou `verify` e `guide`, e `setupvibe <edição> show <id>` mostra a verificação e as seções do guia em texto e em JSON. `GET /api/v1/inventory/:id` devolve `item.guide` e `item.verify`, documentados no OpenAPI, e a tool MCP `item` traz o resumo e a descrição atualizados.
@@ -180,12 +173,11 @@ Cada ferramenta do Inventário ganha página própria em `/inventory/<id>`, com 
 - **Links antigos:** `/inventory?item=<id>` leva à página nova de detalhes com `replace`, e linhas, nomes e botões de detalhes (`InventoryGrid`, `RowActions` e `BundlePage`) navegam para `/inventory/<id>`.
 - **Documentação e validação:** `INTERFACE.md`, `DESIGNSYSTEM.MD`, os manuais `mcp.md` e `en/mcp.md` nas 6 edições, `tui.md` e `en/tui.md` nas 5 edições e os capítulos 03, 04, 11 e 12 de `docs/user/` descrevem a página, a ficha da TUI e os campos da API e do MCP. `bun run docs:coverage` fica em 100% nas 7 edições e nos 2 idiomas, `bun run screenshots` gera 390 quadros e `bun run validate` fecha com 1682 testes passando, 9 ignorados, 0 falhas e o `dist/setupvibe` compilado.
 
-## [v2.0.0-dev.84] - 2026-12-09
+## [2.0.0-dev.84] - 2026-12-09
 
 ### Alterado
 
-O Painel passa a mostrar só a Visão geral, sem abas, e o histórico com projeção segue na Máquina (spec 0057).
-
+- O Painel passa a mostrar só a Visão geral, sem abas, e o histórico com projeção segue na Máquina (spec 0057).
 - **Painel sem abas (spec 0057):** `DashboardPage` (`web/src/features/dashboard/DashboardPage.tsx`) renderiza `PageHeader` e `HomeSections` direto, com as seis seções da Visão geral, e deixa de usar `Tabs`, `TabPanel`, `useTabsId`, `useUrlState` e `useId`. As chaves de i18n exclusivas das abas e do gráfico saíram de `pt-BR` e `en`, e `dash.sub` deixou de citar o histórico no subtítulo.
 - **Endereço antigo:** `/?tab=history` abre o mesmo Painel, sem abas e com as seis seções, sem erro.
 - **Histórico na Máquina:** `HistoryChart` (`web/src/features/dashboard/HistoryChart.tsx`) saiu por não ter outros consumidores, e o histórico completo com projeção de 48 h continua em `ForecastChart` (`web/src/modules/machine/ForecastChart.tsx`), em `/machine`.
@@ -193,18 +185,16 @@ O Painel passa a mostrar só a Visão geral, sem abas, e o histórico com proje�
 
 ### Corrigido
 
-Omarchy 4.6+ com `ID=omarchy` no `/etc/os-release` é detectado, e o Arch puro segue sem suporte ([#77](https://github.com/promovaweb/setupvibe/issues/77), spec 0070).
-
+- Omarchy 4.6+ com `ID=omarchy` no `/etc/os-release` é detectado, e o Arch puro segue sem suporte ([#77](https://github.com/promovaweb/setupvibe/issues/77), spec 0070).
 - **Leitura do `/etc/os-release` ([#77](https://github.com/promovaweb/setupvibe/issues/77), spec 0070):** `isArchOsRelease` (`shared/system/detect.ts`) responde `true` para `ID=omarchy`, para `ID=arch` e para `ID_LIKE` com o token `arch`, comparado por token e sem confundir `march`. `linuxSystemFromOsRelease` reconhece `omarchy` com `/usr/share/omarchy` presente, e a detecção cobre o Omarchy 4.6.1 da issue (`ID=omarchy`, `ID_LIKE=arch`), o Omarchy anterior (`ID=arch`) e derivados com `ID_LIKE` contendo `arch`.
 - **Arch puro:** sem `/usr/share/omarchy`, `linuxUnsupportedReason` devolve `Arch Linux without Omarchy is not supported.` para `ID=arch`, `ID=omarchy` e `ID_LIKE` com `arch`, e `editionRefusal("omarchy", ...)` passa a exigir `/usr/share/omarchy`. Ubuntu e Debian continuam isolados mesmo com a pasta `/usr/share/omarchy` no disco.
 - **Validação:** 3 testes TDD com os `/etc/os-release` reais, observados em falha antes da implementação; `bun test shared/tests/system.test.ts` fechou com 16 testes passando e as suítes de sistema, edição, remoto e documentação somaram 95. Os manuais da edição Omarchy e a documentação de detecção de sistema, em português e inglês, descrevem a regra.
 
-## [v2.0.0-dev.83] - 2026-12-09
+## [2.0.0-dev.83] - 2026-12-09
 
 ### Corrigido
 
-Pontos de dados em cada gráfico de série da Máquina e da Home, com interação por mouse e teclado na web e resumo por item na TUI (spec 0059).
-
+- Pontos de dados em cada gráfico de série da Máquina e da Home, com interação por mouse e teclado na web e resumo por item na TUI (spec 0059).
 - **Marcadores por série (spec 0059):** `SeriesPoints` (`web/src/components/viz/SeriesPoints.tsx`) é uma camada nova de pontos posicionados por porcentagem sobre o `<svg preserveAspectRatio="none">`, sem distorção elíptica em 390, 1366 e 1920 px. O histórico usa marcador sólido (`data-point-kind="history"`, `data-point-style="solid"`) e a projeção de 48 h usa marcador vazado (`data-point-kind="forecast"`, `data-point-style="hollow"`), distinguível sem depender só de cor, e a legenda passa a mostrar os mesmos símbolos. A camada cobre CPU, load 1/5/15 min, memória, swap, cada montagem de disco, cada interface de rede RX/TX e cada contêiner Docker CPU/memória em `ForecastChart` (`web/src/modules/machine/ForecastChart.tsx`), `HistoryChart` (`web/src/features/dashboard/HistoryChart.tsx`) e `Sparkline` (`web/src/components/viz/Sparkline.tsx`).
 - **Densidade:** acima de 60 amostras por série, o gráfico exibe até 48 marcadores estáticos, e até 24 na projeção, com primeiro, último, mínimo e máximo sempre presentes e `data-chart-sampling="sampled"` na série reduzida, o que mantém 24 h, 48 h, 72 h, Semana e 6 h legíveis sem mancha. Todas as amostras continuam alcançáveis por mouse e teclado.
 - **Interação e acessibilidade:** ponteiro (`onPointerMove`/`onPointerDown`) e teclado (`ArrowLeft`, `ArrowRight`, `PageUp`, `PageDown`, `Home`, `End` e `Escape`) andam entre os pontos, com foco visível (`outline-focus`), linha guia vertical (`data-chart-guide`), anel no ponto ativo (`data-chart-active-point`) e tooltip (`role="tooltip"`, `data-chart-tooltip`) com item, valor e unidade, faixa de mínimo e máximo ou de incerteza e horário. Uma região `aria-live="polite"` anuncia o ponto ativo, as cores saem só dos tokens dos 21 temas nos dois modos de brilho, e o movimento respeita `prefers-reduced-motion`.
@@ -212,23 +202,21 @@ Pontos de dados em cada gráfico de série da Máquina e da Home, com interaçã
 - **TUI (spec 0059):** `formatSeriesStats`, `formatPointBar` e `formatSeriesRangeText` (`shared/tui/machine.ts`, `shared/tui/i18n.ts`) mostram `últ ... · mín ... · máx ...` por item em CPU, Load, RAM, Disco, Rede e Contêineres, acrescentam a contagem de amostras a partir de 95 colunas e marcam `•` no histórico e `◦` na projeção. Os gráficos de caracteres seguem inteiros em 80×24, 100×30 e 130×40.
 - **Validação:** 7 testes novos falharam antes da implementação e passaram depois, em `web/tests/modules/machine-history.test.tsx`, `web/tests/dashboard.test.tsx` e `shared/tests/machine-history-forecast.test.ts`; `bun run validate` fechou com 1662 testes passando, 9 ignorados, 0 falhas e o `dist/setupvibe` compilado; `bun run screenshots` gerou 390 quadros; `bun run docs:coverage` ficou em 100% nas sete edições, em português e inglês. `INTERFACE.md`, `docs/user/12-servico-web-api-e-mcp.md` e os manuais TUI das edições Linux, Server, Omarchy e Remote descrevem os pontos e o resumo.
 
-## [v2.0.0-dev.82] - 2026-12-09
+## [2.0.0-dev.82] - 2026-12-09
 
 ### Corrigido
 
-Instalação do kit Promovaweb pelo `mise` com as opções de confiança do backend npm e a causa real das falhas do `mise`/`aube` no log, na web e na TUI ([#76](https://github.com/promovaweb/setupvibe/issues/76), spec 0069).
-
+- Instalação do kit Promovaweb pelo `mise` com as opções de confiança do backend npm e a causa real das falhas do `mise`/`aube` no log, na web e na TUI ([#76](https://github.com/promovaweb/setupvibe/issues/76), spec 0069).
 - **Opções do backend npm do mise ([#76](https://github.com/promovaweb/setupvibe/issues/76), spec 0069):** `InstallEntry` ganhou `miseOptions` em `shared/inventory.ts` e `shared/inventory.schema.json`, com a validação `miseOptionsProblems`. Os 10 itens `@promovaweb/*` do catálogo (`clickupfy`, `designfy`, `discordfy`, `inboundfy`, `pagespeedfy`, `specsfy`, `astrofy`, `ebookfy`, `mvpfy` e `stacksfy`) declaram `allow_low_downloads: true` e `trust_policy_excludes: "@promovaweb/<id>@{version}"`, o que libera pacotes abaixo de 1000 downloads semanais e versões publicadas sem atestado de proveniência.
 - **Mesma especificação em install, check, upgrade e remoção:** `miseToolSpec` (`shared/install/methods.ts`) monta a especificação com opções para `mise use` e `mise install` no install e no upgrade, `mise exec` e `mise where` no check do Omarchy e `mise unuse` / `mise uninstall` na remoção, com o ponto de extensão para a versão resolvida da spec 0061. Antes, a operação sem as opções marcava o item como `missing` no `mise ls`. O `bumpTool` de `scripts/inventory-bump.ts` passou a devolver `npm:@promovaweb/<id>` sem o bloco de opções nem o sufixo de versão.
 - **Causa real das falhas do `mise`/`aube`:** `failureOutput` e `runSteps` (`shared/exec/runner.ts`) leem `stderr` e `stdout` juntos e priorizam `refusing to add ...`, `trust downgrade for ...` e `aube install failed: ...`, com a orientação de `help:` ou de `trust_policy_excludes`, antes do rodapé genérico. A mensagem chega igual ao CLI, ao log, à TUI e ao painel web, sem `MISE_VERBOSE=1`.
 - **Validação:** 9 testes TDD em `shared/tests/mise-npm-trust.test.ts` com as saídas reais da issue, `bun run validate` com 1655 testes passando, `bun run docs:coverage` em 100% nas sete edições e nos dois idiomas, e prova real com `mise 2026.11.6` em diretório isolado instalando, listando sem `missing`, consultando com `mise where` e removendo `specsfy@0.41.4` e `inboundfy@1.0.0`. Os manuais das edições Remote, macOS, Omarchy e Linux, em português e inglês, e `docs/user/` descrevem as opções e o diagnóstico.
 
-## [v2.0.0-dev.81] - 2026-12-09
+## [2.0.0-dev.81] - 2026-12-09
 
 ### Adicionado
 
-Atualização do próprio binário pelo arquivo `SEMVER` da raiz, com plano em `upgrade --dry-run`, aviso na web, na TUI e no MCP (spec 0068).
-
+- Atualização do próprio binário pelo arquivo `SEMVER` da raiz, com plano em `upgrade --dry-run`, aviso na web, na TUI e no MCP (spec 0068).
 - **Arquivo `SEMVER`:** a raiz do repositório ganhou `SEMVER` com uma única linha e a versão mais recente publicada, sem o prefixo `v`. O teste `AC-001` falha na hora se `SEMVER`, a versão de `package.json` e o canal `beta` de `version.json` divergirem.
 - **Verificação:** `shared/repo.ts` exporta `SEMVER_URL` (`https://raw.githubusercontent.com/promovaweb/setupvibe/v2/SEMVER`) e `CHANGELOG_URL`. O `checkForUpdate` lê `SEMVER` e `version.json` em paralelo, usa o `SEMVER` para `latest` e valida o conteúdo com rigidez (texto vazio, com mais de uma linha ou fora do SemVer nunca vira atualização disponível). O `version.json` continua com `minimum`, `changelog` e a reserva quando o `SEMVER` falha. O cache de seis horas em `~/.setupvibe/state/update-check.json` aceita o formato anterior e o novo com `semver`, e sem rede a verificação segue adiante.
 - **`upgrade --dry-run`:** a opção devolve o plano com `steps`, `asset`, `target`, `releaseTag`, `current` e `latest`, sem baixar nem trocar o binário. A execução emite eventos NDJSON para o diálogo de operação e a API, baixa o asset da release `v<SEMVER>`, confere o `SHA256SUMS` e a assinatura Sigstore quando o `cosign` está instalado e substitui o binário de forma atômica. Checksum divergente é recusado, e a execução a partir do código-fonte continua recusada. O `--check` só informa.
@@ -242,12 +230,11 @@ Atualização do próprio binário pelo arquivo `SEMVER` da raiz, com plano em `
 - **Aviso de versão no serviço:** `GET /api/v1/system` deixa de prender o estado em `offline`. O `loadUpdate()` relê o cache em disco sem rede quando o estado falta ou está `offline`, o `refreshUpdate()` usa timeout de 5 s e preserva um estado válido em falha transitória, e o serviço tenta de novo a cada 5 minutos enquanto estiver `offline`, mantendo a renovação de 6 horas com `force: true`. Some o "Versão não conferida" no serviço em `http://100.118.167.113:7373`.
 - **Manuais:** `cli.md` (`--dry-run` e `SEMVER`), `mcp.md` (tool `upgrade` com exemplos e campos) e `tui.md` (teclas `U` e `u` na tela Sobre) nas sete edições, em português e inglês, além de `docs/user/06-manutencao.md` com o fluxo do `SEMVER` e a paridade entre web, TUI e MCP. Os quadros de `docs/images/` foram atualizados e o `bun run docs:coverage` fica em 100%.
 
-## [v2.0.0-dev.80] - 2026-12-09
+## [2.0.0-dev.80] - 2026-12-09
 
 ### Adicionado
 
-Texto completo dos kits no Inventário, com o guia de seis seções na web, na TUI, na API e no MCP (spec 0067).
-
+- Texto completo dos kits no Inventário, com o guia de seis seções na web, na TUI, na API e no MCP (spec 0067).
 - **Texto dos 13 kits:** cada kit de `shared/bundles.json` (`base`, `laravel`, `javascript`, `python`, `go`, `rust`, `ruby`, `ai`, `devops`, `network`, `security`, `documents` e `promovaweb`) ganhou o campo `details` em português e inglês com seis seções: para que serve (`purpose`), o que faz na máquina (`whatItDoes`), para quem é (`audience`), o que vem incluído por papel (`included`), o que o SetupVibe configura (`configures`) e primeiros passos (`firstSteps`). O texto sai dos itens reais de `linux/inventory.json`, `server/inventory.json`, `omarchy/inventory.json` e `shared/ecosystem/catalog.ts`, sem versão ou recurso inventado.
 - **Validação:** `details` é obrigatório em `shared/bundles.schema.json` e a `bundleProblems()` acusa o kit que ficar sem as seis seções em `pt-BR` ou `en`.
 - **Painel Sobre este kit:** `/inventory/kit-<id>` mostra as seis seções acima da tabela de ferramentas, em duas colunas a partir de `xl`, com comandos em monoespaçada e uma coluna no celular. Kit sem `details` esconde o painel e mantém a tabela.
@@ -260,12 +247,11 @@ Texto completo dos kits no Inventário, com o guia de seis seções na web, na T
 - **Foco e hover:** o link do cartão e o próprio cartão mostram foco visível imediato, e o hover muda a borda e desloca o cartão em 2 px quando o sistema permite movimento.
 - **Manuais:** `INTERFACE.md`, os manuais `tui.md` e `mcp.md` e as versões em inglês das cinco edições com kits (`linux`, `server`, `remote`, `omarchy` e `platforms/macos`) descrevem o cartão clicável, o guia do kit na ficha da TUI e os campos `details` na API e no MCP. O `bun run docs:coverage` fica em 100%.
 
-## [v2.0.0-dev.79] - 2026-12-09
+## [2.0.0-dev.79] - 2026-12-09
 
 ### Corrigido
 
-Sete correções relatadas nas issues #69 a #75, com as specs 0062 a 0064.
-
+- Sete correções relatadas nas issues #69 a #75, com as specs 0062 a 0064.
 - **`ansible` fora do PATH ([#69](https://github.com/promovaweb/setupvibe/issues/69), spec 0062):** depois da instalação pelo mise, o passo novo `ansible:env` instala `docker[ssh]` e `requests` no ambiente do Ansible e cria os links de `ansible*` em `~/.local/bin`. Antes, os comandos ficavam só na pasta da instalação e o `check` não encontrava o `ansible`.
 - **`rustscan` instalado sem extrair ([#70](https://github.com/promovaweb/setupvibe/issues/70), spec 0062):** o passo `rustscan:extract` reconhece o `.tar.gz` que fica dentro do arquivo da release, extrai o binário com permissão de execução e cria `~/.local/bin/rustscan`. Antes, o `check` falhava porque o arquivo baixado continuava compactado.
 - **`agentlytics` sem o módulo nativo e check interativo ([#71](https://github.com/promovaweb/setupvibe/issues/71), spec 0062):** o passo `agentlytics:native` garante o `better_sqlite3.node` do `better-sqlite3` com `prebuild-install` quando o arquivo falta, e a verificação passa a ler o `package.json` instalado em vez de abrir o painel com `--version`.
@@ -275,12 +261,11 @@ Sete correções relatadas nas issues #69 a #75, com as specs 0062 a 0064.
 - **Estado `"fail"` preso no `selection.json` ([#75](https://github.com/promovaweb/setupvibe/issues/75), spec 0064):** `check`, `install` e `doctor` reconciliam o status quando o item volta a passar, de `"fail"` para `"ok"`, sem sugerir `--force`. O `doctor` recheca ao vivo os itens em `fail` antes de listar os achados.
 - **Documentação:** os manuais das edições Remote, macOS, Windows, Omarchy, Linux e Server, em português e inglês, e o guia do usuário registram a unit com `Environment=PATH=`, os achados `apt-conflicts` e `path`, a sincronização do `selection.json` e o passo extra de `ansible`, `rustscan`, `agentlytics` e `antigravity`.
 
-## [v2.0.0-dev.78] - 2026-12-09
+## [2.0.0-dev.78] - 2026-12-09
 
 ### Adicionado
 
-Temas de cor, Home em seções, kits, histórico da máquina com projeção, Usuários e tutoriais (specs 0055 a 0060), na web e na TUI.
-
+- Temas de cor, Home em seções, kits, histórico da máquina com projeção, Usuários e tutoriais (specs 0055 a 0060), na web e na TUI.
 - **Vinte e um temas de cor (spec 0055):** Marinho passa a ser o padrão, Petróleo continua como segunda opção e o tema de ID `marca` aparece como **SetupVibe**. Os dez temas novos são Promovaweb, Tokyo Night, Índigo, Ametista, Carmim, Brasa, Farol, Fúcsia, Jade e Linho, somados a Marinho, Petróleo, SetupVibe, Monocromo, Âmbar, Fósforo, Floresta, Oceano, Ameixa, Vinho e Cobre.
 - **Tema na web:** a visão **Aparência** de Configurações (`/settings/appearance`) mostra os 21 temas em grade, com amostra, nome e descrição. O modo de brilho (escuro, claro ou do sistema) continua separado do tema.
 - **Tema na TUI:** `P` abre o seletor em qualquer tela e `c` abre na tela Serviço. Nos terminais menores, como 80×24, a lista rola com indicador de posição, setas e roda do mouse.
@@ -314,12 +299,11 @@ Temas de cor, Home em seções, kits, histórico da máquina com projeção, Usu
 
 - **Card do Inventário na Home:** ele mostrava os números de `/api/v1/overview` enquanto a barra de distribuição e o card de pendências liam `/api/v1/inventory`. Quando os dois endpoints divergiam, o card dizia "em ordem" acima de uma barra com itens desatualizados e com falha. Agora contagens, barra e estado saem todos de `/api/v1/inventory`.
 
-## [v2.0.0-dev.77] - 2026-12-08
+## [2.0.0-dev.77] - 2026-12-08
 
 ### Adicionado
 
-Painel na tailnet (spec 0054): o SetupVibe passa a abrir pelo nome da máquina na rede do Tailscale.
-
+- Painel na tailnet (spec 0054): o SetupVibe passa a abrir pelo nome da máquina na rede do Tailscale.
 - **Visão Painel no Tailscale**, na web e na TUI: um toggle "Publicar o painel na tailnet" liga o Tailscale Serve de `https://<máquina>.<tailnet>.ts.net` para a porta local do serviço do SetupVibe. Só dentro da tailnet, nunca com Funnel.
 - **O que a visão mostra:** ligado ou desligado, o endereço com copiar e abrir, o destino, a porta local e o que impede ligar, com o próximo passo: Tailscale não instalado ou desconectado, HTTPS da tailnet desligado, serviço parado, Funnel aberto no mesmo endereço ou endereço já usado por outro destino.
 - **Sem sobrescrever:** quando o endereço já atende outro destino, ligar exige confirmar a substituição. Desligar remove só a entrada do painel.
@@ -335,12 +319,11 @@ Painel na tailnet (spec 0054): o SetupVibe passa a abrir pelo nome da máquina n
 
 - **Testes da TUI:** quatro arquivos substituíam funções internas sem restaurar, o que fez o CI da branch falhar na dev.76 conforme a ordem dos arquivos. O produto não muda.
 
-## [v2.0.0-dev.76] - 2026-12-08
+## [2.0.0-dev.76] - 2026-12-08
 
 ### Alterado
 
-Inventário mais limpo (spec 0053): os pacotes mostram o que trazem, e o topo mostra números.
-
+- Inventário mais limpo (spec 0053): os pacotes mostram o que trazem, e o topo mostra números.
 - **Cartões dos pacotes:** saem o medidor, a contagem, o selo "Parcial" e a lista do que falta. Cada cartão mostra ícone, nome, descrição, as ferramentas que compõem o pacote e a ação. Os selos "Completo", "Não instalado" e "Requer atenção" continuam.
 - **Botão do pacote:** "Instalar" ou "Atualizar", no cartão e no detalhe. O comportamento não muda: instalar um pacote instala só o que ainda não está na máquina.
 - **Grade dos pacotes:** o tamanho de cada cartão vem da quantidade de ferramentas, sem buraco de 390 a 2560 px.
@@ -348,12 +331,11 @@ Inventário mais limpo (spec 0053): os pacotes mostram o que trazem, e o topo mo
 - **TUI:** os cartões da visão Pacotes e o cabeçalho do Inventário seguem a mesma regra.
 - **Detalhe do pacote:** continua com o estado de cada item, o toggle e a contagem.
 
-## [v2.0.0-dev.75] - 2026-12-08
+## [2.0.0-dev.75] - 2026-12-08
 
 ### Alterado
 
-Conferência da documentação contra o produto real, depois das specs 0044 a 0052: 599 commands, 878 options, 47 rotas da API e 30 endereços da web nas sete edições. As quinze lacunas encontradas foram fechadas.
-
+- Conferência da documentação contra o produto real, depois das specs 0044 a 0052: 599 commands, 878 options, 47 rotas da API e 30 endereços da web nas sete edições. As quinze lacunas encontradas foram fechadas.
 - **Guia do usuário:** seção nova sobre gerenciar o Tailscale pelo SetupVibe (Serve, Funnel, configurações do nó e sessão), com a saída real dos planos. O capítulo da interface web passa a dizer que o Inventário abre em Pacotes, traz o endereço de cada módulo e inclui a tela API, a Migração, o QEMU e as telas de entrada. O capítulo da TUI cobre a visão Pacotes, a tecla `v`, a tecla `M`, a ficha do item e as seis visões do Tailscale.
 - **Glossário:** ficha do item, Swagger UI e visão.
 - **Guias por edição**, em português e inglês: pacotes e ficha (`bundle`, `show`) e, nas quatro edições com Tailscale gerenciado, Tailscale e interface web (`tailscale serve add`, `funnel on`, `set`, `service install`, `service openapi`).
@@ -361,12 +343,11 @@ Conferência da documentação contra o produto real, depois das specs 0044 a 00
 - **Capturas da web:** Painel, Configurações e Inventário regerados com a navegação e o tema atuais, e duas capturas novas dos pacotes.
 - **Medidor:** um teste novo exige que cada página e visão da interface web apareça no guia.
 
-## [v2.0.0-dev.74] - 2026-12-08
+## [2.0.0-dev.74] - 2026-12-08
 
 ### Adicionado
 
-Ficha da ferramenta no Inventário (spec 0052): mais informação sobre cada item, na web num painel lateral, sem trocar de página.
-
+- Ficha da ferramenta no Inventário (spec 0052): mais informação sobre cada item, na web num painel lateral, sem trocar de página.
 - **Web:** clicar no nome de uma ferramenta, na linha, em "Ver detalhes" ou num item de um pacote abre um painel lateral por cima da lista. Filtro, aba, seleção e rolagem ficam como estavam. O item aberto vai para o endereço (`?item=<id>`), então recarregar ou compartilhar o link reabre o painel; `Esc` e o voltar do navegador fecham. No celular o painel ocupa a tela.
 - **Conteúdo da ficha:** o que a ferramenta é e para que serve, estado, versão fixada e instalada, quando foi instalada, método de instalação, caminho do binário, site e documentação, do que depende, quem depende dela, pacotes de que faz parte, o comando equivalente e as ações de instalar, atualizar e remover.
 - **Catálogo:** descrição longa em português e inglês nos 84 itens, e link de documentação em 43 deles.
@@ -379,45 +360,40 @@ Ficha da ferramenta no Inventário (spec 0052): mais informação sobre cada ite
 - **Página do item na web:** `/inventory/<id>` redireciona para a lista com o painel aberto.
 - **Data de instalação:** instalar e atualizar passam a gravar quando aconteceu. Itens instalados antes desta versão aparecem como "não registrado".
 
-## [v2.0.0-dev.73] - 2026-12-08
+## [2.0.0-dev.73] - 2026-12-08
 
 ### Adicionado
 
-Pacotes de instalação no Inventário: grupos de ferramentas que se instalam juntos (spec 0051), nas edições Linux, Remote, macOS, Omarchy e Server.
-
+- Pacotes de instalação no Inventário: grupos de ferramentas que se instalam juntos (spec 0051), nas edições Linux, Remote, macOS, Omarchy e Server.
 - **Treze pacotes:** Base, Laravel, Node e JavaScript, Python, Go, Rust, Ruby e Rails, IA, Docker e DevOps, Rede, Segurança, Documentos e Ecossistema Promovaweb. Cada edição mostra só os pacotes e os itens que ela tem.
 - **Web:** o Inventário abre na aba **Pacotes**, em bento. Cada pacote mostra ícone, descrição, estado e quantos itens já estão instalados; o pacote com itens faltando ganha célula maior com a lista do que falta. O detalhe do pacote abre ao lado, em `?bundle=<id>`, com um toggle por item e os botões "Instalar o que falta" e "Atualizar".
 - **CLI:** `bundle list`, `bundle show <id>` e `bundle install <id>`, com `--exclude` para tirar itens, `--dry-run` e `--json`. Pacote completo sai com 0 sem instalar nada.
 - **TUI:** o módulo Inventário abre na visão Pacotes, com cartões e medidor. A tecla `v` alterna com a lista de ferramentas.
 - **API e MCP:** rotas `GET /api/v1/bundles` e `/bundles/:id`, operação `bundle install` e tools `bundles` e `bundle_install`.
-
-A instalação de um pacote roda o `install` da própria edição: valem as mesmas regras, confirmações e exit codes de instalar os itens um a um.
+- A instalação de um pacote roda o `install` da própria edição: valem as mesmas regras, confirmações e exit codes de instalar os itens um a um.
 
 ### Alterado
 
 - **Endereço do Inventário na web:** `/inventory` sem parâmetros abre a aba Pacotes. A lista completa passa a `/inventory?status=all`. Os endereços com `?item=` e `?category=` continuam abrindo a lista.
 
-## [v2.0.0-dev.72] - 2026-12-08
+## [2.0.0-dev.72] - 2026-12-08
 
 ### Adicionado
 
-Tela para explorar a API do serviço, com o Swagger UI embutido no binário (spec 0050).
-
+- Tela para explorar a API do serviço, com o Swagger UI embutido no binário (spec 0050).
 - **Tela API:** item "API" no grupo Serviço da interface web, em `/api-docs`. Mostra a versão, o endereço base, o link para baixar o `openapi.json` e como autenticar, e abaixo o Swagger UI com todas as rotas.
 - **Sem dependência externa:** o Swagger UI (`swagger-ui-dist`, Apache-2.0) vai dentro do binário e é servido pelo próprio serviço, sem CDN nem validador externo. Ele só é baixado quando a tela abre.
 - **Experimentar:** as chamadas usam a sessão do navegador. O botão Authorize aceita a chave de API, que vale só naquela visita. Rotas que escrevem pedem confirmação antes de sair, e plano, PIN e sudo continuam exigidos pelo serviço.
 - **Tema:** o Swagger UI segue a paleta Petróleo, no escuro e no claro.
 - **Documento OpenAPI completo:** dez grupos com descrição, resumo e descrição em cada rota, corpos, respostas, envelope de erro e a regra de acesso de cada rota. Entraram as rotas de configuração inicial, sessão, configurações, MCP e saúde do serviço. Toda rota que altera a máquina leva a marca `x-setupvibe-writes`.
 - **CLI e TUI:** `service url` mostra também o endereço da tela da API e do documento. O command novo `service openapi` imprime o documento, mesmo com o serviço parado. O módulo Serviço da TUI ganhou as duas linhas.
+- O binário cresce cerca de 2 MB. O carregamento inicial da web passa de 257,5 para 260,6 KB comprimido.
 
-O binário cresce cerca de 2 MB. O carregamento inicial da web passa de 257,5 para 260,6 KB comprimido.
-
-## [v2.0.0-dev.71] - 2026-12-08
+## [2.0.0-dev.71] - 2026-12-08
 
 ### Adicionado
 
-O módulo Tailscale passa a gerenciar a máquina na tailnet, na CLI, na TUI, na web e no MCP (spec 0049), nas edições Remote, Server, Linux e Omarchy.
-
+- O módulo Tailscale passa a gerenciar a máquina na tailnet, na CLI, na TUI, na web e no MCP (spec 0049), nas edições Remote, Server, Linux e Omarchy.
 - **Serviços (Serve):** listar, publicar e remover o que a máquina publica na tailnet, em HTTP, HTTPS ou TCP, com `tailscale serve list|add|remove`.
 - **Funnel:** ver o que está aberto na internet, abrir e fechar, com `tailscale funnel list|on|off`. Abrir exige `--confirm-public`, e a confirmação nomeia a URL e a porta que ficam públicas. A tela avisa quando a tailnet não permite o Funnel.
 - **Configurações do nó:** dez preferências com `tailscale prefs` e `tailscale set`: aceitar rotas, DNS da tailnet, oferecer e usar exit node, rede local com exit node, Tailscale SSH, shields up, atualização automática, rotas anunciadas e nome da máquina. As sensíveis exigem `--confirm-sensitive`.
@@ -425,15 +401,13 @@ O módulo Tailscale passa a gerenciar a máquina na tailnet, na CLI, na TUI, na 
 - **TUI:** seis visões trocadas por `Tab` (Esta máquina, Serviços, Funnel, Configurações, Máquinas e Diagnóstico), com plano, confirmação e resultado em cada ação.
 - **Web:** visões Serviços, Funnel e Configurações no submenu do Tailscale, com formulário de publicar, toggles nas preferências e diálogo de confirmação próprio nas ações sensíveis.
 - **API e MCP:** rota `GET /api/v1/tailscale/prefs` e tool `tailscale_manage`.
+- Toda escrita aceita `--dry-run`. Quando o usuário não é operador do Tailscale, o command sai com o código 13 e a dica `sudo tailscale set --operator=$USER`. Chaves de autenticação não aparecem em plano, log ou tela.
 
-Toda escrita aceita `--dry-run`. Quando o usuário não é operador do Tailscale, o command sai com o código 13 e a dica `sudo tailscale set --operator=$USER`. Chaves de autenticação não aparecem em plano, log ou tela.
-
-## [v2.0.0-dev.70] - 2026-12-08
+## [2.0.0-dev.70] - 2026-12-08
 
 ### Adicionado
 
-Tela de Migração do SetupVibe 1 para o SetupVibe 2, na TUI e na interface web (spec 0048).
-
+- Tela de Migração do SetupVibe 1 para o SetupVibe 2, na TUI e na interface web (spec 0048).
 - **Só aparece quando há o que migrar:** a edição precisa ter a migração, o SetupVibe 1 precisa ter sido encontrado e a migração ainda não pode ter sido feita. Fora disso o item não existe na navegação.
 - **Web:** item "Migração" logo abaixo do Painel, com marca de pendência e a tecla `M`. A tela `/migrate` mostra o que foi encontrado, o que muda (com as linhas que vão para os arquivos `.local`, segredos mascarados) e o plano. Cada duplicata da v1 tem um toggle, que começa em "manter".
 - **TUI:** tela aberta pela tecla `M`, com os mesmos três painéis. A tecla `m` mostra o plano, pede confirmação e roda a migração com progresso vivo.
@@ -445,12 +419,11 @@ Tela de Migração do SetupVibe 1 para o SetupVibe 2, na TUI e na interface web 
 
 - **Diálogo de operação:** um evento que chegava antes de o diálogo assinar o socket só aparecia na leitura seguinte, até 1 segundo depois. Agora ele é lido na hora. Era a causa de um teste que falhava por tempo no CI.
 
-## [v2.0.0-dev.69] - 2026-12-08
+## [2.0.0-dev.69] - 2026-12-08
 
 ### Alterado
 
-Nova paleta, tipografia e ajustes do design system da interface web (spec 0047), na direção Petróleo: tech, terminal moderno, limpo e escuro.
-
+- Nova paleta, tipografia e ajustes do design system da interface web (spec 0047), na direção Petróleo: tech, terminal moderno, limpo e escuro.
 - **Tema escuro como padrão:** quem nunca escolheu um tema abre a web no escuro. O seletor de tema (escuro, claro e sistema) continua, e a escolha salva é respeitada.
 - **Paleta:** fundo preto esverdeado, acento menta e estados (em ordem, atenção, falha, desligado) afastados do acento para não se confundirem. Os gráficos ganharam cores próprias para fundo escuro.
 - **Tema claro:** segue disponível, derivado da mesma paleta. O texto secundário, que não passava no contraste mínimo, agora passa.
@@ -459,15 +432,13 @@ Nova paleta, tipografia e ajustes do design system da interface web (spec 0047),
 - **Telas de entrada:** `/login` e `/setup` receberam a paleta e as fontes, sem mudar de layout.
 - **Home:** o bento dos módulos não deixa mais buraco na grade em tela larga nem corta os rótulos das células pequenas em 1366 px.
 - **Guia:** as capturas da interface web passaram para o tema escuro.
+- A TUI não mudou: ela segue as cores do terminal.
 
-A TUI não mudou: ela segue as cores do terminal.
-
-## [v2.0.0-dev.68] - 2026-12-08
+## [2.0.0-dev.68] - 2026-12-08
 
 ### Alterado
 
-Nova organização das telas da interface web (spec 0046): um assunto por tela, com menos colunas e cartões.
-
+- Nova organização das telas da interface web (spec 0046): um assunto por tela, com menos colunas e cartões.
 - **Submenus na barra lateral:** Máquina (Resumo, CPU e memória, Armazenamento, Rede, Processos), Docker (Contêineres, Serviços, Redes, Volumes, Imagens), Tailscale (Esta máquina, Máquinas, Diagnóstico) e Configurações (Acesso, Segredos, Edição). O grupo abre no módulo ativo, e cada visão tem endereço próprio. A barra rola quando o grupo não cabe na altura e leva o item ativo à vista.
 - **Abas na página:** Painel (Visão geral e Histórico), Inventário (por status, com contagem), Usuários (Conferência e Contas), Doctor (A corrigir e Em ordem) e QEMU (Máquinas virtuais e Host). A aba fica no endereço, e as teclas `[` e `]` andam entre as visões e as abas.
 - **Uma faixa e um conteúdo por visão:** cada tela abre com no máximo uma faixa de resumo, distribuída na largura, e um conteúdo principal.
@@ -476,12 +447,11 @@ Nova organização das telas da interface web (spec 0046): um assunto por tela, 
 - **Inventário:** as categorias viraram um seletor no cabeçalho da tabela.
 - **Endereços antigos:** `/docker?tab=<coleção>` e as âncoras de Segredos e Edição de Configurações redirecionam para as visões novas.
 
-## [v2.0.0-dev.67] - 2026-12-07
+## [2.0.0-dev.67] - 2026-12-07
 
 ### Alterado
 
-Refino de toda a interface web depois da entrada (spec 0045), com o Hallmark, sobre o redesenho da dev.66:
-
+- Refino de toda a interface web depois da entrada (spec 0045), com o Hallmark, sobre o redesenho da dev.66:
 - **Diagramação:** uma grade de 12 colunas e um só espaçamento entre cartões e seções em todas as telas. Cartões da mesma linha têm a mesma altura, e toda tabela fica dentro de um cartão, com o filtro no cabeçalho.
 - **Telas largas:** Configurações virou linhas de ajuste que ocupam a largura; Doctor, Sobre, Usuários, Tailscale, Máquina, QEMU e Logs foram recompostos para 1920 e 2560 px.
 - **Tabelas:** nenhuma rola de lado. Datas e números ficam numa linha, e as colunas de ID, situação e criação do Docker entram só em tela larga.
@@ -496,12 +466,11 @@ Refino de toda a interface web depois da entrada (spec 0045), com o Hallmark, so
 - O diálogo de operação mostrava "Tente de novo em 3 min." por um instante quando o limite de senhas do sudo era de 2 minutos. O tempo restante agora parte do momento em que o limite chega.
 - Numa operação recusada, o trilho de fases marcava como feitas etapas que não aconteceram.
 
-## [v2.0.0-dev.66] - 2026-12-07
+## [2.0.0-dev.66] - 2026-12-07
 
 ### Alterado
 
-Redesenho completo da interface web depois da entrada (spec 0044), com o Hallmark:
-
+- Redesenho completo da interface web depois da entrada (spec 0044), com o Hallmark:
 - **Layout fluido:** o conteúdo ocupa toda a largura entre a barra lateral e a borda da janela, de 1366 a 2560 px. Saiu o container centralizado, e as páginas ganham colunas em tela larga.
 - **Chave no lugar de checkbox:** toda escolha de ligar e desligar usa chave, inclusive a seleção de linhas das tabelas. O "selecionar todos" mostra o contador "n de m".
 - **Casca nova:** barra lateral escura com a marca, módulos em grupos (Ambiente, Diagnóstico, Esta máquina, Virtualização, Serviço), ícone e contador de pendências por item, versão e estado no rodapé. Barra superior com trilha, indicador "Ao vivo", idioma, tema e conta. As teclas dos módulos seguem as da TUI.
@@ -511,15 +480,13 @@ Redesenho completo da interface web depois da entrada (spec 0044), com o Hallmar
 - **Operações:** o diálogo de operação mostra as fases num trilho.
 - **Vazios:** cada estado vazio diz o motivo e oferece a próxima ação.
 - **Movimento:** entrada das seções, medidores animados e resposta a hover, foco e clique, tudo parado com movimento reduzido.
+- As telas de entrada (`/login` e `/setup`) não mudaram. O redesenho é visual: nenhum dado, ação, rota ou comando novo.
 
-As telas de entrada (`/login` e `/setup`) não mudaram. O redesenho é visual: nenhum dado, ação, rota ou comando novo.
-
-## [v2.0.0-dev.65] - 2026-12-07
+## [2.0.0-dev.65] - 2026-12-07
 
 ### Corrigido
 
-Spec 0043, com os erros achados ao documentar o serviço:
-
+- Spec 0043, com os erros achados ao documentar o serviço:
 - **Endereço em uso:** `service status`, `service url` e `service mcp-url` mostram o endereço em que o serviço escuta, inclusive quando ele sobe com `--host` ou `--port`. O serviço grava host e porta no `service.lock`. A linha `Address` termina com `(in use)` ou `(settings; the service is not running)`, e a tela Serviço da TUI traz a mesma nota. Um serviço iniciado por versão anterior pede reinício.
 - **Exemplos da ajuda:** nenhum exemplo repete ou troca a edição (`setupvibe linux linux service install` virou `setupvibe linux service install`), no `--help` e no `--skill` das sete edições.
 - **PIN:** o subtítulo de Configurações na web e o índice de problemas dos manuais falam em PIN. Saíram textos e um componente de senha sem uso.
@@ -529,7 +496,7 @@ Spec 0043, com os erros achados ao documentar o serviço:
 - **Config antiga:** um `config.json` com `edition: "desktop"` é lido como a edição que a substituiu (`linux`, `macos` ou `windows`), sem aviso a cada comando.
 - **Atalhos da web:** uma tecla pressionada no instante em que a tela aparece age na tela certa.
 
-## [v2.0.0-dev.64] - 2026-12-07
+## [2.0.0-dev.64] - 2026-12-07
 
 ### Adicionado
 
@@ -546,15 +513,15 @@ Spec 0043, com os erros achados ao documentar o serviço:
 
 - Manuais embutidos das edições Remote, Linux, Omarchy e Server: o grupo `service` lista os nove subcommands, o manual do MCP explica o MCP por HTTP do serviço, e a tecla `p` do módulo Serviço fala em PIN de 6 dígitos.
 
-## [v2.0.0-dev.63] - 2026-12-07
+## [2.0.0-dev.63] - 2026-12-07
 
 ### Alterado
 
 - Inventário na web (spec 0042, acabamento, spec concluída):
-  - **Celular:** os botões da linha têm 44 px de toque e a mesma largura, os filtros de status viram uma lista de escolha, a legenda começa fechada e nenhuma coluna fica cortada.
-  - **Detalhe lateral aberto:** as categorias viram uma lista de escolha em telas menores, para o nome do item não ficar espremido.
-  - **Tela do item:** categoria, id e status ficam numa linha acima das ações, e o status aparece uma vez só.
-  - Os botões de ordenar da tabela ficaram maiores, e as caixas de marcar ocupam a célula inteira.
+- **Celular:** os botões da linha têm 44 px de toque e a mesma largura, os filtros de status viram uma lista de escolha, a legenda começa fechada e nenhuma coluna fica cortada.
+- **Detalhe lateral aberto:** as categorias viram uma lista de escolha em telas menores, para o nome do item não ficar espremido.
+- **Tela do item:** categoria, id e status ficam numa linha acima das ações, e o status aparece uma vez só.
+- Os botões de ordenar da tabela ficaram maiores, e as caixas de marcar ocupam a célula inteira.
 - O módulo QEMU tem ícone próprio no menu e no mapa das telas de entrada.
 - Na primeira execução, o comando `setupvibe service status` da ajuda aparece em fonte de código.
 
@@ -562,18 +529,18 @@ Spec 0043, com os erros achados ao documentar o serviço:
 
 - O teste que procura referências ao formato antigo de specs deixou de ler os ebooks e as imagens, que faziam a validação da branch `v2` estourar o tempo no CI.
 
-## [v2.0.0-dev.62] - 2026-12-07
+## [2.0.0-dev.62] - 2026-12-07
 
 ### Adicionado
 
 - Inventário (spec 0042, etapas 4 e 5 de 5):
-  - **Tela do item na web:** cada item tem a sua página em `/inventory/<id>`, com trilha, status explicado, método de instalação, versões, site e as ações permitidas. Chega-se a ela pelo botão Ver detalhes da linha e pelo link Abrir tela do item do detalhe lateral.
-  - **O que a ação faz:** um botão pede o plano em dry-run e lista os passos antes de instalar, atualizar ou remover. Pedir o plano não muda nada na máquina.
-  - **Detalhe do item na TUI:** `Enter` abre o detalhe do item na área da lista, com o plano, e `Esc` volta.
-  - Os manuais das edições explicam a legenda, os botões e a tela do item, em português e inglês.
+- **Tela do item na web:** cada item tem a sua página em `/inventory/<id>`, com trilha, status explicado, método de instalação, versões, site e as ações permitidas. Chega-se a ela pelo botão Ver detalhes da linha e pelo link Abrir tela do item do detalhe lateral.
+- **O que a ação faz:** um botão pede o plano em dry-run e lista os passos antes de instalar, atualizar ou remover. Pedir o plano não muda nada na máquina.
+- **Detalhe do item na TUI:** `Enter` abre o detalhe do item na área da lista, com o plano, e `Esc` volta.
+- Os manuais das edições explicam a legenda, os botões e a tela do item, em português e inglês.
 - Telas de entrada (spec 0041, etapas 6 e 7 de 7):
-  - **Entrada em sequência:** marca, frase, mapa, terminal e formulário sobem um depois do outro ao abrir a tela.
-  - **Pausa da animação:** um botão no painel pausa os laços; eles também param com a aba oculta e ficam parados em movimento reduzido.
+- **Entrada em sequência:** marca, frase, mapa, terminal e formulário sobem um depois do outro ao abrir a tela.
+- **Pausa da animação:** um botão no painel pausa os laços; eles também param com a aba oculta e ficam parados em movimento reduzido.
 
 ### Alterado
 
@@ -582,77 +549,77 @@ Spec 0043, com os erros achados ao documentar o serviço:
 - A partir de 80rem, a coluna do painel da marca fica centrada.
 - O item Inventário do menu fica ativo também na tela de um item.
 
-## [v2.0.0-dev.61] - 2026-12-07
+## [2.0.0-dev.61] - 2026-12-07
 
 ### Alterado
 
 - Telas de entrada (spec 0041, etapa 5 de 7), com microinterações do formulário:
-  - **PIN:** cada dígito entra com um pequeno salto; as seis caixas respondem quando o PIN se completa e tremem quando o PIN está errado.
-  - **Botão:** mostra os estados de envio e de sucesso, com o visto por 450 ms antes de seguir.
-  - **Permissões:** cada uma tem ícone, e o interruptor mostra um visto quando ligado.
-  - **Passos e foco:** o trilho dos passos da primeira execução enche conforme o preenchimento, e o foco ganha brilho.
-  - Tudo fica parado em movimento reduzido.
+- **PIN:** cada dígito entra com um pequeno salto; as seis caixas respondem quando o PIN se completa e tremem quando o PIN está errado.
+- **Botão:** mostra os estados de envio e de sucesso, com o visto por 450 ms antes de seguir.
+- **Permissões:** cada uma tem ícone, e o interruptor mostra um visto quando ligado.
+- **Passos e foco:** o trilho dos passos da primeira execução enche conforme o preenchimento, e o foco ganha brilho.
+- Tudo fica parado em movimento reduzido.
 - Biblioteca `motion` (versão mínima, `motion/react-mini`) embutida, com o `bun.lock` que faltava na v2.0.0-dev.60.
 
-## [v2.0.0-dev.60] - 2026-12-07
+## [2.0.0-dev.60] - 2026-12-07
 
 ### Alterado
 
 - Inventário (spec 0042, etapa 3 de 5):
-  - Cada linha tem o botão da ação possível e Ver detalhes.
-  - Marcar visíveis e uma barra de lote com a contagem ("3 marcados"), Instalar (n), Remover (n), o motivo de cada botão desabilitado e Limpar seleção. Tudo passa pelo diálogo de operação.
-  - Filtros sem rolagem lateral no celular.
-  - Na TUI, o detalhe mostra só as ações permitidas para o item, com as teclas Marcar visíveis e Filtro.
-  - Web e TUI usam a mesma regra de ações (`actionsFor`).
+- Cada linha tem o botão da ação possível e Ver detalhes.
+- Marcar visíveis e uma barra de lote com a contagem ("3 marcados"), Instalar (n), Remover (n), o motivo de cada botão desabilitado e Limpar seleção. Tudo passa pelo diálogo de operação.
+- Filtros sem rolagem lateral no celular.
+- Na TUI, o detalhe mostra só as ações permitidas para o item, com as teclas Marcar visíveis e Filtro.
+- Web e TUI usam a mesma regra de ações (`actionsFor`).
 
-## [v2.0.0-dev.59] - 2026-12-07
+## [2.0.0-dev.59] - 2026-12-07
 
 ### Alterado
 
 - Telas de entrada (spec 0041, etapa 4 de 7): o terminal do painel digita o comando caractere a caractere. Em `/setup` digita `setupvibe service status`, com a resposta e um novo prompt; em `/login`, `setupvibe service reset-pin`. Termina num cursor de bloco piscando. O texto inteiro está no HTML, e o movimento reduzido mostra tudo parado.
 
-## [v2.0.0-dev.58] - 2026-12-07
+## [2.0.0-dev.58] - 2026-12-07
 
 ### Alterado
 
 - Inventário (spec 0042, etapa 2 de 5), na web e na TUI:
-  - explicação curta no cabeçalho do que é a lista;
-  - legenda dos status com ícone, cor, palavra e contagem (na web, recolhível; na TUI, na tecla `e`);
-  - método de instalação explicado no detalhe do item;
-  - estado vazio que diz o motivo e oferece Mostrar todos.
+- explicação curta no cabeçalho do que é a lista;
+- legenda dos status com ícone, cor, palavra e contagem (na web, recolhível; na TUI, na tecla `e`);
+- método de instalação explicado no detalhe do item;
+- estado vazio que diz o motivo e oferece Mostrar todos.
 - Os textos vêm de uma fonte só, `shared/tui/i18n.ts`. Manuais das sete edições, guia e capturas da TUI atualizados.
 
-## [v2.0.0-dev.57] - 2026-12-07
+## [2.0.0-dev.57] - 2026-12-07
 
 ### Alterado
 
 - Telas de entrada (spec 0041, etapa 3 de 7): o painel da marca ganhou o mapa vivo dos oito módulos reais (Máquina, Inventário, Usuários, Docker, Tailscale, QEMU, Logs e Doctor) em volta do `setupvibe service`, com os ícones do menu, pulsos percorrendo cada ligação, anel de chegada e linha de sinal. Nenhum número nem dado da máquina; parado em movimento reduzido.
 
-## [v2.0.0-dev.56] - 2026-12-07
+## [2.0.0-dev.56] - 2026-12-07
 
 ### Alterado
 
 - Telas de entrada (spec 0041, etapa 2 de 7): grade fina atrás do formulário, varredura e faixa de luz no painel da marca, com os tokens `grid`, `glow`, `veil-grid` e `veil-signal` nos temas claro e escuro. Tudo parado em movimento reduzido.
 
-## [v2.0.0-dev.55] - 2026-12-07
+## [2.0.0-dev.55] - 2026-12-07
 
 ### Adicionado
 
 - Spec 0041 (telas de entrada vivas, redesenho com Hallmark) escrita, validada e planejada, com 17 casos de teste em RED. Primeira de sete etapas; as telas ainda não mudam.
 - Spec 0042 (inventário mais fácil: explicação, legenda de status, botões visíveis e tela por item, na web e na TUI) escrita e validada. Primeira de cinco etapas; o inventário ainda não muda.
 
-## [v2.0.0-dev.54] - 2026-12-06
+## [2.0.0-dev.54] - 2026-12-06
+
+### Adicionado
+
+- shadcn/ui oficial na web (`web/components.json`), com as primitives `label`, `input`, `input-otp`, `switch`, `button`, `card` e `alert` adaptadas aos tokens do SetupVibe, e composições gratuitas do ReUI nas telas de entrada. Dependências novas: `radix-ui` e `input-otp`, embutidas no binário, sem CDN e sem violar a política de segurança da página.
 
 ### Alterado
 
 - Telas de entrada e de primeira execução da web mais compactas (spec 0040): `/login` e `/setup` cabem sem rolagem em 1280x720, 1366x768 e 1440x900 e no celular; formulário num cartão centrado de cerca de 400 px, painel da foto com 40% da largura, título de 22,8 px, caixas do PIN quadradas na largura do campo, campos e botão de 40 px, ajuda numa linha, permissões em linhas com o interruptor à direita e erro junto do campo.
 - Cor de destaque só no botão principal e no foco, com contraste AA nos temas claro e escuro.
 
-### Adicionado
-
-- shadcn/ui oficial na web (`web/components.json`), com as primitives `label`, `input`, `input-otp`, `switch`, `button`, `card` e `alert` adaptadas aos tokens do SetupVibe, e composições gratuitas do ReUI nas telas de entrada. Dependências novas: `radix-ui` e `input-otp`, embutidas no binário, sem CDN e sem violar a política de segurança da página.
-
-## [v2.0.0-dev.53] - 2026-12-06
+## [2.0.0-dev.53] - 2026-12-06
 
 Mesmo conteúdo da `v2.0.0-dev.52`, que saiu sem binários: o CI parou num teste instável.
 
@@ -660,16 +627,9 @@ Mesmo conteúdo da `v2.0.0-dev.52`, que saiu sem binários: o CI parou num teste
 
 - Teste da edição incompatível: o sistema esperado passa a ser lido num processo novo, como o do CLI. Antes, o processo do `bun test` podia herdar a detecção simulada de outro arquivo de teste, e o CI falhava às vezes desde a `v2.0.0-dev.50`.
 
-## [v2.0.0-dev.52] - 2026-12-06
+## [2.0.0-dev.52] - 2026-12-06
 
 Entrada por PIN, telas de entrada redesenhadas e aviso de versão nova na web (specs 0037, 0038 e 0039).
-
-### Alterado
-
-- A conta única do serviço deixa de ter usuário e senha e passa a ter um PIN de 6 dígitos, guardado em hash argon2id (spec 0039). PIN fraco é recusado: seis dígitos iguais, sequências e PINs comuns.
-- `service reset-password` virou `service reset-pin [--pin-stdin]`: troca o PIN pelo terminal, encerra as sessões e destrava a entrada. Na TUI, a tecla `p` do módulo Serviço faz o mesmo.
-- Nas configurações da web, a troca de senha virou troca de PIN (`POST /api/v1/settings/pin`); `/settings/password` deixa de existir.
-- Telas de entrada e de primeira execução redesenhadas em tela dividida (spec 0037): painel da marca com uma foto de infraestrutura sorteada a cada carregamento, embutida no binário, com crédito ao autor no Unsplash, e o formulário ao lado, com o PIN em seis caixas. A primeira execução tem três passos: código do terminal, PIN e permissões. No celular, o painel vira uma faixa no topo. Antes da entrada a tela não mostra o nome da máquina nem dado do servidor.
 
 ### Adicionado
 
@@ -677,11 +637,15 @@ Entrada por PIN, telas de entrada redesenhadas e aviso de versão nova na web (s
 - Aviso de versão nova na web (spec 0038), numa faixa no topo das telas: versão publicada, com o changelog e o command do instalador; binário novo no disco, com o command para reiniciar o serviço; e aba aberta com a interface antiga, com o botão Recarregar. O módulo Serviço da TUI mostra o aviso de reinício.
 - `service status --json` e `GET /api/v1/system` trazem `update.installed` (versão em disco e se o serviço precisa reiniciar).
 
-### Migração
+### Alterado
 
+- A conta única do serviço deixa de ter usuário e senha e passa a ter um PIN de 6 dígitos, guardado em hash argon2id (spec 0039). PIN fraco é recusado: seis dígitos iguais, sequências e PINs comuns.
+- `service reset-password` virou `service reset-pin [--pin-stdin]`: troca o PIN pelo terminal, encerra as sessões e destrava a entrada. Na TUI, a tecla `p` do módulo Serviço faz o mesmo.
+- Nas configurações da web, a troca de senha virou troca de PIN (`POST /api/v1/settings/pin`); `/settings/password` deixa de existir.
+- Telas de entrada e de primeira execução redesenhadas em tela dividida (spec 0037): painel da marca com uma foto de infraestrutura sorteada a cada carregamento, embutida no binário, com crédito ao autor no Unsplash, e o formulário ao lado, com o PIN em seis caixas. A primeira execução tem três passos: código do terminal, PIN e permissões. No celular, o painel vira uma faixa no topo. Antes da entrada a tela não mostra o nome da máquina nem dado do servidor.
 - Na primeira subida desta versão, uma instalação que tinha usuário e senha volta à primeira execução, com um código de configuração novo no terminal (`setupvibe <edição> service status`), para criar o PIN. A chave da API, a URL do MCP, as permissões e as métricas são mantidas.
 
-## [v2.0.0-dev.51] - 2026-12-06
+## [2.0.0-dev.51] - 2026-12-06
 
 Correções da versão web encontradas no CI da `v2.0.0-dev.50`, que saiu sem o binário do Windows.
 
@@ -691,7 +655,7 @@ Correções da versão web encontradas no CI da `v2.0.0-dev.50`, que saiu sem o 
 - API: o ator de uma operação feita com chave registra `key:<prefixo>` também quando o prefixo tem `-` ou `_`, que fazem parte do alfabeto base64url da chave; antes ficava só `key`.
 - Teste do `edition set --dry-run` escolhe uma edição que o host executa, para rodar no macOS e no Windows.
 
-## [v2.0.0-dev.50] - 2026-12-06
+## [2.0.0-dev.50] - 2026-12-06
 
 O SetupVibe ganha a versão web: modo serviço com painel em tempo real, API, MCP por HTTP e todas as telas da TUI no navegador. O projeto passa a ser especificado pelo Specsfy (specs 0028 a 0036).
 
@@ -717,9 +681,21 @@ O SetupVibe ganha a versão web: modo serviço com painel em tempo real, API, MC
 - `--ssh-key` pela API aceita só o texto da chave pública, nunca um caminho no servidor.
 - Limitadores separados para entrada, chave da API, MCP e senha do sudo; cabeçalhos CSP, `X-Frame-Options: DENY` e `Referrer-Policy: no-referrer`.
 
-## [v2.0.0-dev.49] - 2026-12-06
+## [2.0.0-dev.49] - 2026-12-06
 
 Cada edição só mostra o que executa: saem as sobras da época em que macOS, Windows e WSL eram montadas a partir da Desktop (spec 0027).
+
+### Alterado
+
+- TUI da WSL com cinco módulos: Logs, Tailscale, Máquina, Sobre e WSL. `tui --tab` e `tui.initialTab` aceitam só essas telas na edição.
+- `auto --skip-network-check` passa a ser option pública.
+- Manuais das sete edições, mapa, guias, guia do usuário, `CLISPEC.md` e prints alinhados à superfície nova; os avisos que descreviam os defeitos saíram.
+
+### Removido
+
+- `macos auto`: options de Swarm e de conta, que não tinham efeito (`--manager`, `--join`, `--advertise-addr`, `--encrypted-network`, `--user`, `--password-stdin`, `--ssh-key`, `--keep-nopasswd`).
+- `--yes` em `init` e `doctor` do macOS e em `init`, `doctor`, `install` e `auto` do Windows, que nunca liam a option.
+- `windows list --check`: o `list` do Windows já confere o estado de cada item.
 
 ### Corrigido
 
@@ -730,22 +706,7 @@ Cada edição só mostra o que executa: saem as sobras da época em que macOS, W
 - Exit codes 11 e 12 declarados em todo command que pode devolvê-los; o `list` de Remote, macOS e Omarchy deixa de declarar 3 e 6.
 - Exemplos da ajuda da raiz do Windows usam categoria e itens do catálogo da edição.
 
-### Alterado
-
-- TUI da WSL com cinco módulos: Logs, Tailscale, Máquina, Sobre e WSL. `tui --tab` e `tui.initialTab` aceitam só essas telas na edição.
-- `auto --skip-network-check` passa a ser option pública.
-
-### Removido
-
-- `macos auto`: options de Swarm e de conta, que não tinham efeito (`--manager`, `--join`, `--advertise-addr`, `--encrypted-network`, `--user`, `--password-stdin`, `--ssh-key`, `--keep-nopasswd`).
-- `--yes` em `init` e `doctor` do macOS e em `init`, `doctor`, `install` e `auto` do Windows, que nunca liam a option.
-- `windows list --check`: o `list` do Windows já confere o estado de cada item.
-
-### Documentação
-
-- Manuais das sete edições, mapa, guias, guia do usuário, `CLISPEC.md` e prints alinhados à superfície nova; os avisos que descreviam os defeitos saíram.
-
-## [v2.0.0-dev.48] - 2026-12-06
+## [2.0.0-dev.48] - 2026-12-06
 
 A edição `desktop` sai e dá lugar à `linux`: uma edição por tipo de máquina (spec 0026).
 
@@ -757,22 +718,19 @@ A edição `desktop` sai e dá lugar à `linux`: uma edição por tipo de máqui
 - Remote, macOS, Windows e WSL deixam de ser montadas a partir da Desktop: a base comum de desenvolvimento fica em `platforms/base.ts` e a pasta `desktop/` vira `linux/`.
 - `install.ps1` aceita só `windows` e `wsl` e confere o Windows cliente em toda instalação.
 - CI: instalação real com `linux` nos contêineres Debian, Ubuntu e Mint e com `macos` nos runners de macOS. No runner de Windows, que é Windows Server, o trabalho confere a recusa 11, o instalador e a completion.
+- Manual da edição em `linux/docs/`, guias `docs/guias/linux.md` e `docs/en/guides/linux.md`, mapa de commands, guia do usuário e prints `linux-*` regenerados.
+- Letras das edições nas tabelas: `R`, `M`, `W`, `WS`, `O`, `L`, `S`. A WSL passa de `L` para `WS` e a `linux` fica com `L`.
 
 ### Removido
 
 - Edição `desktop`, sem alias e sem migração: `setupvibe desktop`, `edition set desktop`, `SETUPVIBE_EDITION=desktop` e `--edition desktop` nos instaladores são recusados como edição desconhecida. Um `edition.json` salvo com `desktop` vale como sem edição salva.
 - Campo `successor` de `setupvibe edition`.
 
-### Documentação
-
-- Manual da edição em `linux/docs/`, guias `docs/guias/linux.md` e `docs/en/guides/linux.md`, mapa de commands, guia do usuário e prints `linux-*` regenerados.
-- Letras das edições nas tabelas: `R`, `M`, `W`, `WS`, `O`, `L`, `S`. A WSL passa de `L` para `WS` e a `linux` fica com `L`.
-
-## [v2.0.0-dev.47] - 2026-12-06
+## [2.0.0-dev.47] - 2026-12-06
 
 Documentação oficial das sete edições, com cobertura de 100% (spec 0025).
 
-### Documentação
+### Alterado
 
 - Referência completa de `macos`, `windows` e `wsl` em `platforms/<edição>/docs/`, com os oito tópicos em pt-BR e em inglês, embutida no binário: `setupvibe <edição> --skill [topic]` e `docs` passam a imprimir os manuais inteiros, no lugar de um parágrafo.
 - Manuais de `remote`, `omarchy`, `desktop` e `server` revisados command por command: tabelas de parâmetros com as sete edições, exit codes com nome e número em cada recusa, uma seção por tool do MCP com cada campo de entrada, e as variáveis `SETUPVIBE_*`.
@@ -780,12 +738,10 @@ Documentação oficial das sete edições, com cobertura de 100% (spec 0025).
 - Mapa `docs/comandos.md` com a disponibilidade dos 105 caminhos de command nas sete edições, `docs/edicoes.md` e um guia por edição, incluindo macOS, Windows e WSL.
 - Guia do usuário atualizado para as sete edições.
 - 358 prints gerados por `bun run screenshots`: as telas da TUI das sete edições nos dois idiomas, inseridas nos manuais, nos guias e no guia do usuário.
-
-### Ferramentas
-
 - `bun run docs:coverage` mede a cobertura por edição e idioma (commands, argumentos, options, exit codes, chaves, variáveis, tools, telas, teclas e paridade entre idiomas) e sai com 1 abaixo de 100%.
 - `screenshots-fresh.test.ts` falha quando uma tela muda e o print não é regenerado.
 - Skill `setupvibe-docs`, com a arquitetura, o modelo de seção e o fluxo de atualização.
+- Cobertura de 100% nas sete edições e nos dois idiomas. Os manuais descrevem o comportamento atual, inclusive o que as edições nativas herdam da Desktop sem efeito; a correção fica para a spec 0026.
 
 ### Corrigido
 
@@ -793,50 +749,33 @@ Documentação oficial das sete edições, com cobertura de 100% (spec 0025).
 - A descrição de `tailscale` na Remote está em inglês, como o resto do CLI.
 - A descrição de `completion` cita o PowerShell.
 
-### Validação
-
-- Cobertura de 100% nas sete edições e nos dois idiomas. Os manuais descrevem o comportamento atual, inclusive o que as edições nativas herdam da Desktop sem efeito; a correção fica para a spec 0026.
-
----
-
-## [v2.0.0-dev.46] - 2026-12-06
+## [2.0.0-dev.46] - 2026-12-06
 
 Lotes 4b, 5 e 6 do pull request #65 (spec 0023). Com eles, todo o conteúdo da branch `feat/edicoes-nativas` está na `v2`.
 
-### TUI
+### Alterado
 
 - Tela `wsl` nas edições `windows` e `wsl` e tela `qemu` na Omarchy: lista de distros ou máquinas, detalhes, ações, plano com confirmação, progresso e resultado. O plano mostrado é o `--dry-run` real da ação.
 - A Home ganha o cartão 8 com o resumo das distros ou das máquinas. `tui --tab` e `tui.initialTab` aceitam `wsl` e `qemu` nas edições que têm a tela.
 - A barra de teclas acompanha o modo da tela. Com a ajuda aberta, só `?`, `Esc`, `Backspace` e `q` agem.
-
-### macOS e Windows
-
 - `init` e `doctor` próprios nas edições `macos` e `windows`, que conferem e reparam o kit de cada sistema. No Windows o kit traz PowerShell, OpenSSH Client, Git, Node.js LTS, TypeScript e Tailscale, por WinGet ou Chocolatey.
 - No Windows, `install`, `list`, `auto` e `check` usam o catálogo nativo. `update` e `remove` recusam com 11.
 - `ssh key list`, `ssh key create`, `ssh copy-id` e `ssh test` nas duas edições.
 - Pastas e arquivos privados do SetupVibe recebem ACL restrita no Windows.
-
-### MCP
-
 - Seis tools por edição: `remote_tailscale`, `wsl_distro`, `omarchy_qemu`, `omarchy_pack`, `edition_skills` e `edition_ecosystem`. Toda escrita parte de `dry_run: true`; aplicar exige `dry_run: false` e `confirm: true`; remover distro ou máquina exige `confirm_name`. Elas não aparecem com as edições `desktop` e `server`.
 - `health` na edição `wsl` roda o `doctor` do host, e `setupvibe://selection` lê o estado da edição do servidor.
+- `bun run validate` com 780 testes aprovados; `scripts/container-test.ts --system debian:13` aprovado; scripts PowerShell conferidos num contêiner. Windows 11 com WSL 2, macOS e Omarchy com KVM seguem sem homologação em máquina real.
 
 ### Segurança
 
 - O binário enviado à distro WSL ou à máquina QEMU é conferido pelo hash de um `SHA256SUMS` validado no host com `cosign`, pela identidade da tag exata. Um binário já presente no convidado passa pela mesma conferência.
 - A mídia Debian é recusada quando a chave ou a assinatura está expirada.
 
-### Validação
-
-- `bun run validate` com 780 testes aprovados; `scripts/container-test.ts --system debian:13` aprovado; scripts PowerShell conferidos num contêiner. Windows 11 com WSL 2, macOS e Omarchy com KVM seguem sem homologação em máquina real.
-
----
-
-## [v2.0.0-dev.45] - 2026-12-06
+## [2.0.0-dev.45] - 2026-12-06
 
 Lotes 2, 3 e 4a do pull request #65 (spec 0023), trazidos para a `v2` sem merge.
 
-### Edições
+### Alterado
 
 - O binário registra sete edições: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `desktop` e `server`. Cada uma mostra só os commands das suas capacidades.
 - Sem edição salva, o Windows usa a edição `windows` e o macOS usa a `macos`. Antes, os dois usavam a `desktop`. O `install.ps1` passa a repassar `windows auto`.
@@ -845,33 +784,24 @@ Lotes 2, 3 e 4a do pull request #65 (spec 0023), trazidos para a `v2` sem merge.
 - A Remote deixa de listar itens de interface gráfica e o módulo de segurança, que seguem na Desktop e na Server. Ela exige Debian 12 ou Ubuntu 24.04, ou mais novos.
 - Na edição `wsl`, `auto`, `install`, `update`, `remove`, `skill`, `shell` e `user` saem com 2 e indicam `setupvibe remote <comando>` dentro da distro. O estado da WSL fica em `~/.setupvibe/editions/wsl/`.
 - `install.sh` e `install.ps1` aceitam as sete edições e recusam com 11 a edição que não roda no sistema.
-
-### Catálogo, skills e pack
-
 - `list --category promovaweb` e `install` oferecem dez CLIs `@promovaweb/*` em versão fixa, na Remote, no macOS e na Omarchy. O `auto` não instala essa categoria.
 - `skill list`, `skill install`, `skill update` e `skill remove` administram treze skills fixadas por commit e SHA-256, por agente (`codex`, `claude-code`, `opencode` e `antigravity-cli`) e por escopo (`project` ou `user`). `skill -- <args>` continua repassando ao Vercel Skills.
 - Na Omarchy, `pack list`, `show`, `install`, `update` e `remove` aplicam o pack Promovaweb (tema, wallpaper, plugin de relógio, atalhos e painéis do tmux) com recibo e backup. A remoção preserva o arquivo que a pessoa alterou.
-
-### WSL e QEMU
-
 - Na edição `wsl`: `doctor`, `init`, `list`, `check` e `distro list|install|status|start|stop|shell|provision|export|import|remove` administram o WSL 2 pelo executável do Windows.
 - Na Omarchy: `qemu doctor`, `qemu init`, `qemu iso list|fetch` e `qemu vm list|status|create|start|stop|eject|console|provision|remove` administram máquinas com KVM. A mídia Debian é conferida por assinatura GPG e SHA-256, e a chave SSH do convidado é fixada por máquina.
 - Toda ação de escrita de WSL e de QEMU aceita `--dry-run`, que mostra os passos do mesmo plano da execução sem gravar nada.
 - Essas operações ainda não foram homologadas em Windows 11 com WSL 2 nem em Omarchy com KVM. As telas da TUI e as tools do MCP chegam nos próximos lotes.
+- `bun run validate` com 659 testes aprovados; `--help` e `--opencli` nas sete edições; `scripts/container-test.ts --system debian:13` aprovado; `install.ps1` conferido num contêiner com PowerShell.
 
-### Correções
+### Corrigido
 
 - A saída do CLI lida por pipe não é mais cortada em 64 KiB. O `--opencli` das edições maiores chegava incompleto em parte das leituras.
 
-### Validação
-
-- `bun run validate` com 659 testes aprovados; `--help` e `--opencli` nas sete edições; `scripts/container-test.ts --system debian:13` aprovado; `install.ps1` conferido num contêiner com PowerShell.
-
----
-
-## [v2.0.0-dev.44] - 2026-12-06
+## [2.0.0-dev.44] - 2026-12-06
 
 Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
+
+### Alterado
 
 - `install.sh`, `install.ps1` e `setupvibe upgrade` conferem a assinatura Sigstore contra a tag exata que está sendo instalada. Com o `cosign` presente, uma tag assinada sem o arquivo `SHA256SUMS.sigstore.json` é recusada. As tags `v2.0.0-dev.1` a `v2.0.0-dev.12`, anteriores à assinatura, seguem só com o SHA-256.
 - O `install.ps1` devolve o exit code certo quando a arquitetura não é x64 (11) e quando o manifesto não traz a versão (5).
@@ -886,18 +816,18 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - `AGENTS.md` e a skill `setupvibe-v2-dev` registram que o orquestrador pode chamar subagentes Claude Opus 5.5, Codex e Antigravity, todos assíncronos.
 - Validação: `bun run validate` e `scripts/container-test.ts --system debian:13` aprovados; `install.ps1` conferido num contêiner com PowerShell (sintaxe e prévia); assinatura da `v2.0.0-dev.43` aceita pelo `cosign` com a identidade da tag exata.
 
----
+## [2.0.0-dev.43] - 2026-12-05
 
-## [v2.0.0-dev.43] - 2026-12-05
+### Alterado
 
 - O `init` confere o binário do mise 2026.11.6 contra os seis hashes oficiais embutidos em `shared/install/mise-sha256.json`, um por alvo. Quando o catálogo não traz o hash de uma versão, a conferência usa a lista de checksums da própria release. A lista e o digest são baixados com repetição.
 - O teste em contêiner imprime as últimas linhas de stdout e de stderr do passo que falha.
 - Entra na `v2` pelo merge do pull request #67.
 - Validação: `bun run validate` com 544 testes aprovados e `scripts/container-test.ts --system debian:13` aprovado.
 
----
+## [2.0.0-dev.42] - 2026-12-05
 
-## [v2.0.0-dev.42] - 2026-12-05
+### Alterado
 
 - O PHP do Linux passa a ser compilado com JPEG, WebP e FreeType no GD ([issue #68](https://github.com/promovaweb/setupvibe/issues/68)). Antes, `imagejpeg()` e `imagewebp()` não existiam e o item aparecia como instalado. A entrada `install` do inventário ganha o campo `env`, repassado ao mise, e o item `php` usa `PHP_EXTRA_CONFIGURE_OPTIONS` no Debian, Ubuntu, Mint, Zorin, WSL e Omarchy. A edição Remote usa o mesmo item.
 - O passo `php:ini` grava `memory_limit = 2G` no `conf.d/php.ini` da instalação, para a linha de comando e o FPM. Uma linha `memory_limit` escrita pela pessoa é mantida.
@@ -905,27 +835,27 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - O teste em contêiner confere o GD e o `memory_limit` do PHP instalado.
 - Validação: `bun run validate` com 542 testes aprovados e `scripts/container-test.ts --system debian:13` aprovado, com o PHP compilado.
 
----
+## [2.0.0-dev.41] - 2026-12-05
 
-## [v2.0.0-dev.41] - 2026-12-05
+### Alterado
 
 - O repositório adota o mecanismo de especificação do Termfy: `CLISPEC.md` na raiz, com os públicos, os limites e a superfície entregue (53 commands, 8 screens, 20 tools, 6 resources, 1 prompt e 9 settings das quatro edições), e uma spec por evolução em `specs/`. As skills `termfy-clispec` e `termfy-spec` entram em `.agents/skills/`, com os links do Claude e do Codex.
 - Specs 0001 a 0021 escritas de forma retroativa, uma por capacidade entregue entre a `v2.0.0-dev.2` e a `v2.0.0-dev.40`, com as versões, os testes e a tarefa do ClickUp de cada entrega. As specs 0022 (PHP com GD completo, issue #68), 0023 (edições nativas, pull request #65) e 0024 (mise na CI, pull request #67) registram o trabalho aberto.
 - `AGENTS.md`, `V2.md`, `CONTRIBUTING.md` e a skill `setupvibe-v2-dev` passam a exigir a spec antes do código. O `AGENTS.md` registra que o desenvolvimento usa subagentes Claude Opus 5.5 abertos pela skill `herdrfy`.
 - Sem mudança no binário. Validação: `bun run validate` com 527 testes aprovados.
 
----
+## [2.0.0-dev.40] - 2026-12-05
 
-## [v2.0.0-dev.40] - 2026-12-05
+### Alterado
 
 - As 10 skills do projeto passam a ter uma fonte única em `.agents/skills/`, lida pelo Codex e pelo Antigravity, com links relativos em `.claude/skills/` e `.codex/skills/`. As cópias divergentes do Claude e do Codex foram juntadas num texto único, sem ferramenta exclusiva de um agente, e as skills chamam umas às outras pelo nome.
 - `CLAUDE.md` vira link para `AGENTS.md`, que recebe a única regra que só existia no Claude (usar a skill `markdown-format`) e a regra de paridade entre os três agentes.
 - Plugin do Antigravity em `.agents/plugins/setupvibe/` com o MCP `setupvibe` do ClickUpfy, espelho do `.mcp.json`, do `.codex/config.toml` e do `opencode.json`.
 - O exemplo de `skill -- add` na ajuda, nos manuais `cli.md` e no guia de manutenção instala nos quatro agentes (`-a claude-code -a codex -a antigravity-cli -a opencode`).
 
----
+## [2.0.0-dev.39] - 2026-12-02
 
-## [v2.0.0-dev.39] - 2026-12-02
+### Alterado
 
 - As options declaram `required`. O parser recusa com 2 a execução sem a option obrigatória, e a ajuda, `--skill reference` e `--opencli` marcam a exigência. Na Remote, `tailscale serve add` exige `--port` e `serve remove` exige `--path`.
 - Os subcomandos de `tailscale` declaram todos os exit codes que retornam, inclusive 5 quando `netcheck` falha e 6 quando falta o cliente. `init`, `remote init`, `install`, `remove`, `update`, `config import`, `shell apply`, `security`, `self uninstall`, `doctor` e `credentials` passam a declarar os códigos de sudo, permissão, sistema incompatível e cancelamento que já podiam retornar.
@@ -934,9 +864,9 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - Manuais `cli.md` e `exit-codes.md` das quatro edições, mapa de comandos e guias por edição atualizados em português e inglês.
 - Validação: `bun run validate` com 529 testes aprovados e cobertura de 92,41% das linhas e 91,84% das funções.
 
----
+## [2.0.0-dev.38] - 2026-12-01
 
-## [v2.0.0-dev.38] - 2026-12-01
+### Alterado
 
 - Acrescenta prints reais das telas à documentação: 63 quadros da TUI e 21 saídas do CLI das quatro edições, em `docs/images/`, com dados de exemplo fixos e as cores do terminal.
 - Os guias por edição, os capítulos do guia do usuário (e o ebook), o README e as seções `tui`, `doctor` e `user` do mapa de comandos mostram as telas ao lado de cada passo, com texto alternativo em português e inglês.
@@ -944,9 +874,9 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - Um teste confere que cada imagem citada nos Markdown de `docs/` existe e que o manifesto lista exatamente os PNGs da pasta.
 - Validação: `bun run validate` com 523 testes aprovados.
 
----
+## [2.0.0-dev.37] - 2026-12-01
 
-## [v2.0.0-dev.37] - 2026-12-01
+### Alterado
 
 - Acrescenta `docs/comandos.md` (e `docs/en/commands.md`), o mapa de todos os comandos das quatro edições: opções globais, matriz de disponibilidade por edição e, para cada comando e subcomando, sintaxe, argumentos e options com alias, tipo, padrão, obrigatoriedade e edições, exit codes e exemplo.
 - Acrescenta os guias por edição em `docs/guias/` (Desktop, Server, Omarchy e Remote) e em `docs/en/guides/`, da instalação pela branch `v2` ao uso diário, com a tabela de comandos de cada edição.
@@ -955,9 +885,9 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - O teste `docs-cli-reference` falha quando um comando ou option registrado fica sem documentação em alguma edição ou idioma.
 - Validação: `bun run validate` com 520 testes aprovados.
 
----
+## [2.0.0-dev.36] - 2026-12-01
 
-## [v2.0.0-dev.36] - 2026-12-01
+### Alterado
 
 - Acrescenta a gestão de contas Linux no CLI e na TUI das edições Desktop, Server, Omarchy e Remote. `user list` enumera todas as contas, inclusive root e contas de serviço, e `user list NOME` mostra a ficha com UID, GID, grupos, home, shell, regras sudo e estado da senha.
 - `user create NOME` cria uma conta comum por padrão. `--sudo` concede sudo e `--nopasswd` concede sudo sem senha. A senha local é obrigatória, digitada de modo oculto ou lida por `--password-stdin`, e uma senha rejeitada pelo Linux desfaz a criação antes de qualquer permissão.
@@ -967,18 +897,18 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - Acrescenta `docs/teste-gestao-usuarios.md`, roteiro de teste da gestão de contas numa VPS ou num contêiner, com os endereços da branch `v2`.
 - Validação: `bun run validate` com 515 testes aprovados e cobertura de 91,51% das linhas e 90,66% das funções.
 
----
+## [2.0.0-dev.35] - 2026-11-30
 
-## [v2.0.0-dev.35] - 2026-11-30
+### Alterado
 
 - Implementa `remote init` no Debian e Ubuntu, com conta de trabalho, acesso por chave, Git, Zsh, mise, Starship, OpenSSH, Tailscale e diagnóstico da instalação. A execução seguinte confere os pacotes e preserva as credenciais da conta.
 - O `doctor` reconhece ferramentas instaladas pelo gerenciador nativo. A edição Remote informa o estado do daemon e do pareamento e oferece login com QR e gerenciamento de rotas privadas do Tailscale Serve.
 - A ajuda embutida da Remote documenta a VPS em português e inglês. A árvore da edição mostra os comandos de desenvolvimento remoto.
 - Acrescenta o roteiro da primeira instalação e o plano das cinco edições. A matriz da Remote verifica Debian 12, Debian 13 e Ubuntu 24.04 em x64 e ARM64 antes da publicação da pré-release.
 
----
+## [2.0.0-dev.34] - 2026-11-23
 
-## [v2.0.0-dev.34] - 2026-11-23
+### Alterado
 
 - Corrige as duas verificações do perfil essencial que falhavam no Windows. O `cmd` recebe o comando de conferência literal, sem os escapes de aspas do Bun que quebravam o teste do Chromium do Playwright. O Poppler é conferido por `pdftocairo` e `pdfunite`, que o `pdftotext` do Xpdf trazido pelo Git for Windows não substitui.
 - Usa a Desktop quando um comando chega sem edição no Windows e no macOS, no CLI e no MCP. O `install.ps1 ... auto` de uma máquina nova terminava com o código 15.
@@ -986,96 +916,96 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - A GitHub Release só é publicada depois que os testes reais de macOS e Windows passam.
 - Documenta no guia, no README e no ebook as ferramentas de ebooks, PDFs e imagens do perfil essencial, os comandos de instalação de cada sistema e a edição padrão no Windows e no macOS.
 
----
+## [2.0.0-dev.33] - 2026-11-23
 
-## [v2.0.0-dev.33] - 2026-11-23
+### Alterado
 
 - Permite escolher o preset do Starship com `shell apply --preset <nome>` e preservar o arquivo pessoal.
 - Ajusta os separadores do Gruvbox Rainbow por edição, recupera os plugins de Zsh por plataforma e carrega o destaque de sintaxe por último.
 - Direciona o README e as instruções de contribuição para a v2 e corrige a descrição do shell da edição Omarchy.
 - Atualiza o guia em PDF e EPUB e os manuais das três edições. Validação com `bun run validate` e `bun run ebook:verify`.
 
----
+## [2.0.0-dev.32] - 2026-11-22
 
-## [v2.0.0-dev.32] - 2026-11-22
+### Alterado
 
 - Atualiza a identidade visual do SetupVibe.
 - Inclui ferramentas de produção de ebooks e recorte de fotos no perfil essencial de Desktop, Server e Omarchy.
 - Configura o MCP do ClickUpfy para a lista SetupVibe v2 em Claude Code, Codex e OpenCode e documenta o registro de trabalho.
 - Validações locais: build, suíte de testes, ebook em PDF e EPUB, geração de MOBI e recortes de 1200 × 800 e 1200 × 500.
 
----
-
 ## [2.0.0-dev.31] - 2026-11-22
+
+### Alterado
 
 - Documenta a atualização das tarefas do ClickUp para pronto após o commit e publicado após o push.
 
-## [v2.0.0-dev.30] - 2026-11-21
+## [2.0.0-dev.30] - 2026-11-21
 
-### Added
+### Adicionado
 
 - The TUI suggests an edition on first launch and shows the active edition in its header. Press `E` or use `setupvibe edition set <edition>` to change the saved preference.
 - Omarchy has its own additive inventory. PHP 8.6.0 is installed by mise in a SetupVibe directory, with build dependencies installed through Omarchy’s package manager.
 - Server asks for confirmation before changing UFW, fail2ban and SSH on machines with a graphical session. Scripted runs can pass `--confirm-security` after reviewing the plan.
 
-### Changed
+### Alterado
 
 - One `setupvibe` binary ships Desktop, Server and Omarchy. Use `setupvibe <edition> <command>` or save a default. Edition commands return code 15 when the edition is missing. MCP tools accept an optional `edition` field.
 - The Server installer creates a `setupvibe-server` compatibility link. Linux release assets keep the legacy names so existing Server binaries can upgrade.
 - The embedded manuals and the user guide cover edition selection and invocation. The portable guide is available as PDF and EPUB.
 
-### Removed
+### Removido
 
 - Support and container coverage for plain Arch Linux. CI validates the Omarchy inventory and additive plan through fixtures.
 
-## [v2.0.0-dev.29] - 2026-11-21
+## [2.0.0-dev.29] - 2026-11-21
 
-### Fixed
+### Corrigido
 
 - PHP did not build on macOS: `php-build-deps` missed Homebrew formulas the mise PHP plugin looks for, such as `curl` (macOS ships libcurl without a pkg-config file), `krb5`, `libedit`, `sqlite`, `libiconv`, `gettext`, `jpeg-turbo` and `gd`. The macOS jobs of v2.0.0-dev.28 failed on PHP and Composer for this reason; the release of v2.0.0-dev.28 is published, and Linux was not affected.
 - A failed command keeps the line that names the real error in the log and the summary. Build tools such as mise end with a generic footer, and only the last three lines were kept, so the `configure: error` of a PHP build never showed.
 
-## [v2.0.0-dev.28] - 2026-11-21
+## [2.0.0-dev.28] - 2026-11-21
 
-### Changed
+### Alterado
 
 - PHP moves to mise and to PHP 8.6.0, released on November 19, 2026. mise compiles it from the official source with the extensions Laravel needs (mbstring, intl, gd, zip, curl, bcmath, openssl, sodium, pdo_mysql, pdo_pgsql, SQLite and XML) and the FPM, on Debian, Ubuntu, Mint, Zorin, WSL, Omarchy and macOS. The version is pinned with `exact` like the other runtimes, and `inventory:bump` now follows it.
 - New item `php-build-deps` with the libraries the PHP build needs, installed before PHP: APT packages on the Debian family, pacman packages on Omarchy and Homebrew formulas on macOS.
 - The first PHP install compiles from source and takes several minutes; package installs took seconds.
 - `~/.config/mise/mise.lock` lists only the platform of the machine (`mise lock --global --platform linux-x64`, for example) and is rebuilt on each run. With seven platforms, every later `mise use`, `mise install` or `mise lock` resolved each tool for all of them and failed on PHP, which has no Windows build. Lockfiles written by older versions are repaired on the next run, and the mise installs run with `MISE_LOCKFILE=false` so an old lockfile does not stop them first.
 
-### Removed
+### Removido
 
 - The Sury repository (Debian) and the Ondřej PPA (Ubuntu, Mint, Zorin and WSL), used only by PHP, with their keys.
 - The optional PHP packages `imagick`, `redis`, `mongodb`, `yaml` and `xdebug` on Ubuntu; install them with `pecl` when a project needs them.
 
-### Fixed
+### Corrigido
 
 - PHP failed on Debian 13: the Sury CDN answers 404 when APT 3 asks for the PHP 8.5 packages with `+` encoded as `%2b`. This also blocked the CI of v2.0.0-dev.27, which therefore has no GitHub Release; its fixes ship in this version.
 - Installers that run with an interpreter installed by mise in the same run (Composer with `php`) find it: the interpreter is resolved with `~/.local/bin` and the mise shims first in `PATH`.
 
-## [v2.0.0-dev.27] - 2026-11-21
+## [2.0.0-dev.27] - 2026-11-21
 
-### Security
-
-- Ruby updated to 3.4.13 in the Desktop inventory. Ruby 3.4.0 to 3.4.12 carry CVE-2026-132825 (Ruby2Shell), a heap overflow in string case conversion that can lead to remote code execution, plus six other regexp and case-conversion memory flaws fixed in the same release. Ruby is not in the `essencial` profile, so it reached machines that installed the whole inventory or ran `install ruby` or `install rails`.
-- Lines moved from a SetupVibe 1 `~/.zshrc` or `~/.tmux.conf` go to the `.local` file with mode 0600, because they can hold tokens. They were written with mode 0644.
-
-### Fixed
+### Corrigido
 
 - Portainer from SetupVibe 1 counted as installed. The check ran `docker inspect portainer`, which also passed for the SetupVibe 1 container, so SetupVibe 2 wrote no stack, kept the old image and port, and the `portainer-*` aliases pointed at a missing file. The check now requires the pinned image and the SetupVibe 2 Compose project. Before starting its stack, SetupVibe 2 stops and removes a `portainer` container from another project and copies `~/.setupvibe/portainer_data` into the new data folder while that folder is empty, so the Portainer user and settings carry over. The old data folder is kept.
 - The SetupVibe 1 migration emptied `~/.zshrc` and `~/.tmux.conf` and wrote the new block in a later step, so a stop between the two left an empty shell file. The migration now writes the SetupVibe 2 block in place of the old file through a temporary file and a rename.
 
-## [v2.0.0-dev.26] - 2026-11-14
+### Segurança
+
+- Ruby updated to 3.4.13 in the Desktop inventory. Ruby 3.4.0 to 3.4.12 carry CVE-2026-132825 (Ruby2Shell), a heap overflow in string case conversion that can lead to remote code execution, plus six other regexp and case-conversion memory flaws fixed in the same release. Ruby is not in the `essencial` profile, so it reached machines that installed the whole inventory or ran `install ruby` or `install rails`.
+- Lines moved from a SetupVibe 1 `~/.zshrc` or `~/.tmux.conf` go to the `.local` file with mode 0600, because they can hold tokens. They were written with mode 0644.
+
+## [2.0.0-dev.26] - 2026-11-14
 
 ### Corrigido
 
 - Revisada a redação do guia do usuário em `docs/user/`, com explicações mais precisas e correções de linguagem.
 - Atualizados os formatos portáteis da documentação a partir das fontes revisadas.
 
-## [v2.0.0-dev.25] - 2026-11-13
+## [2.0.0-dev.25] - 2026-11-13
 
-### Added
+### Adicionado
 
 - TUI light theme: `T` or the moon and sun switch in the header toggle between the dark (`night`) and light (`day`) palettes, saved in `tui.theme`.
 - Inventory status filter (`s`: all, to install, installed, with problems) and mark all (`a`).
@@ -1089,15 +1019,16 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - Documentation: the CLI manual documents every command and subcommand of both editions (options, output, effects, permissions, exit codes and five examples each); configuration, exit codes and TUI references rewritten; new troubleshooting and migration guides; tests fail when a command, setting or exit code has no documentation.
 - Tests: every TUI screen at four sizes, in both languages and palettes, with layout, text key and contrast rules; timers stop when the TUI closes; Nerd Font glyph check; a smoke test of the compiled binary in a real terminal in CI; a weekly workflow installs the whole inventory on macOS and Windows. Coverage minimum raised to 90% of lines and 87% of functions.
 
-### Changed
+### Alterado
 
 - The Home redraws only the Machine card every two seconds; the rest is read when the Home opens, after an action or with `u`. Before, it re-read everything and ran `sudo -n true` every two seconds.
 - The Home Doctor card counts the same findings as the Doctor module, which also feed the MCP `health` tool.
 - Doctor findings, the Tailscale state and the About texts follow the TUI language; commands stay as they are.
 - `--help` examples show real use (`auto --profile essencial --dry-run`, `install docker node`, `doctor --fix`, `migrate --dry-run`); the `tui` command describes the Home and its seven modules.
 - Secondary text of both palettes is darker or lighter for contrast.
+- `bun run validate` with 404 tests, coverage 90.36% of lines and 88.09% of functions, the TUI smoke test of both binaries, `ebook:verify` and markdownlint on 59 files.
 
-### Fixed
+### Corrigido
 
 - `auto --config` accepts the file written by `config export` (`profile: "none"`).
 - `wsl` is a valid system in `config.json`, so WSL no longer warns at every start.
@@ -1108,187 +1039,140 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - Text without a color took the terminal default, unreadable on the light palette (Tailscale, Machine and Home cards).
 - Home cards no longer draw past their border; long Doctor findings show their head only; the About credits keep the role on its own line.
 
-### Validation
+## [2.0.0-dev.24] - 2026-11-12
 
-- `bun run validate` with 404 tests, coverage 90.36% of lines and 88.09% of functions, the TUI smoke test of both binaries, `ebook:verify` and markdownlint on 59 files.
-
----
-
-## [v2.0.0-dev.24] - 2026-11-12
-
-### Changed
+### Alterado
 
 - Inventory tool list redesigned: a check box instead of the circle marker, the status as quiet colored text on the right (only outdated and failed keep a filled tag), a left edge in the status color for installed, outdated and failed, and two-line blocks without the empty row between them, on alternating bands, so a whole category usually fits. The version sits under the status, aligned to it.
 - The selection of the active list (tools and categories) is a soft accent tint with an accent left edge, replacing the full blue bar.
 - A line above the tools shows the counts of the category and how many items are marked.
+- `bun run validate` with 373 tests; the list checked as PNG images at 130 × 40 and 100 × 24.
 
-### Fixed
+### Corrigido
 
 - On short terminals a long path in the details (another copy) no longer wraps into the counts line.
 
-### Validation
+## [2.0.0-dev.23] - 2026-11-12
 
-- `bun run validate` with 373 tests; the list checked as PNG images at 130 × 40 and 100 × 24.
-
----
-
-## [v2.0.0-dev.23] - 2026-11-12
-
-### Changed
+### Alterado
 
 - Header band at the top of every screen: the `▲ SetupVibe` badge (a click goes to the Home), the version, where you are with the module icon, the detected system, the `PT · EN` switch and a clock refreshed every 15 seconds. The separator rule below it is gone.
 - Nerd Font icons across the TUI: modules, Home cards, Inventory categories, panel titles, Doctor groups, User checklist groups and states. `tui.icons` (default `true`) or `SETUPVIBE_ICONS=0` switch to plain symbols every font has.
 - The bottom bar shows the module keys, a `│` and the global keys; when the width is short the last ones drop out, but `?` and `q` always stay.
 - Home cards wrap long text by word instead of cutting it; the Machine card puts load and network on separate lines. The Doctor summary shows only the counts, since the system is in the header. Tailscale column headers are all uppercase and each served address shows its target on the line below.
+- `bun run validate` with 373 tests, including the icon maps (every plain symbol has a Nerd Font glyph) and the bottom bar width rule; every screen checked as a PNG image.
 
-### Fixed
+### Corrigido
 
 - On short terminals the Inventory **Install** and **Remove** buttons no longer overlap the counts line: they move under the description.
 - Quiet status labels (from init, system, unavailable) stay readable on the selected item bar.
 
-### Validation
+## [2.0.0-dev.22] - 2026-11-12
 
-- `bun run validate` with 373 tests, including the icon maps (every plain symbol has a Nerd Font glyph) and the bottom bar width rule; every screen checked as a PNG image.
-
----
-
-## [v2.0.0-dev.22] - 2026-11-12
-
-### Changed
+### Alterado
 
 - Machine module, live every second: total CPU with a 60-second history, load, temperature when there is a sensor and one bar per core; RAM and swap with history; network per interface in bytes per second; disk reads and writes per second; the processes using the most CPU. Readings come from `/proc` and `ps` through a sampler that keeps the previous counters.
 - Home cards refresh on their own while the Home is shown: Machine every 2 seconds (CPU, RAM, disk, load, network and CPU history), Tailscale every 15 seconds.
 - One progress bar for the whole TUI: a thin solid track with the done part in the state color, replacing the dotted bars. Inventory tools show the status as a colored pill and the version on the right; the second line keeps only the description; the duplicated legend is gone.
-
-### Validation
-
 - `bun run validate` with 368 tests (live readings and parsers included); the screens checked as PNG images with their real colors.
 
----
+## [2.0.0-dev.21] - 2026-11-12
 
-## [v2.0.0-dev.21] - 2026-11-12
-
-### Changed
+### Alterado
 
 - Inventory panels have keys: `c` selects the categories, `f` the tools and `Tab` switches; `j`/`k` move in the active panel, whose border takes the accent color and whose title shows the key.
 - Tools are two-line blocks with an empty row between them: marker, status and the name in bold with the status on the right; below, the description and the pinned and installed versions. Categories show the name in bold, the count and a progress bar. The selection of the active panel is a full accent bar; in the other panel it stays subtle.
-
-### Validation
-
 - `bun run validate` with 366 tests, the panel keys included.
 
----
+## [2.0.0-dev.20] - 2026-11-12
 
-## [v2.0.0-dev.20] - 2026-11-12
-
-### Changed
-
-- The TUI has no tabs: it opens on a Home bento grid with one card per module (Inventory, User, Doctor, Logs, Tailscale, Machine, About), each summing up its module, plus the next step above them. Arrows or h/j/k/l move, Enter, a click or the number opens a module full screen; inside it, a header with a **← Back** button, the module name and what it shows, and `SetupVibe › module` in the top bar. Esc or Backspace go back.
-
-### Added
+### Adicionado
 
 - Tailscale module: this machine (state, name, DNS, IPs, tailnet, MagicDNS, version, key expiry, exit node, tags, routes, capabilities), services published with serve and Funnel, health warnings, a network check on `n` (UDP, IPv4/IPv6, UPnP, NAT-PMP, PCP, hard NAT, captive portal, latency per named relay), the tailnet machines with direct or relayed connection and last contact, and the details of the chosen one. Read from the local client only.
 - Machine module: system, kernel, virtualization, uptime, user, shell, time zone and locale; live CPU, load, memory and swap; disks; network interfaces with container bridges counted apart.
 
-### Fixed
+### Alterado
+
+- The TUI has no tabs: it opens on a Home bento grid with one card per module (Inventory, User, Doctor, Logs, Tailscale, Machine, About), each summing up its module, plus the next step above them. Arrows or h/j/k/l move, Enter, a click or the number opens a module full screen; inside it, a header with a **← Back** button, the module name and what it shows, and `SetupVibe › module` in the top bar. Esc or Backspace go back.
+- `bun run validate` with 365 tests and `bun run coverage` above the minimum; TUI frames checked on this machine with its real Tailscale (16 machines, 8 published services, netcheck through São Paulo at 25 ms).
+
+### Corrigido
 
 - The open module stops its timers when the TUI closes or rebuilds for a language switch.
 - A module without a subtitle text no longer breaks the interface text lookup.
 
-### Validation
+## [2.0.0-dev.19] - 2026-11-12
 
-- `bun run validate` with 365 tests and `bun run coverage` above the minimum; TUI frames checked on this machine with its real Tailscale (16 machines, 8 published services, netcheck through São Paulo at 25 ms).
-
----
-
-## [v2.0.0-dev.19] - 2026-11-12
-
-### Changed
+### Alterado
 
 - Aliases never hide your setup or a real program: each one goes through `_sv_alias`, which skips the alias when an alias, a shell function or an installed command already answers to that name (`df` wraps its own command on purpose). Before, only existing aliases were checked, so `cc` hid the C compiler and `gs` hid Ghostscript.
 - Renamed aliases: `cc` → `cco` (Claude Code without prompts), `gs` → `gstat`, `ci` → `cin`, `ts` → `tsv`, `dc` → `dco`, `gofmt` → `gofmtw` (it replaced what the real `gofmt` does).
 - New agent aliases `cxo` (`codex --yolo`) and `oco` (`opencode --auto`); `cx` and `oc` stay.
 - `doctor` lists the aliases skipped because an installed command has the same name; `pn` and `pnx` are skipped quietly when pnpm ships them.
+- `bun run validate` with 355 tests, the aliases checked in real bash and zsh (your alias kept, a same-named command wins, `df` wraps, the helper removed).
 
-### Fixed
+### Corrigido
 
 - `setupvibe config set shell.agentAliases false` works: the key exists in settings.json and every command reads it (the older `config.json` value still turns the aliases off). Before, the documented command wrote a key nothing read.
 
-### Validation
+## [2.0.0-dev.18] - 2026-11-12
 
-- `bun run validate` with 355 tests, the aliases checked in real bash and zsh (your alias kept, a same-named command wins, `df` wraps, the helper removed).
-
----
-
-## [v2.0.0-dev.18] - 2026-11-12
-
-### Added
+### Adicionado
 
 - Unit test coverage from 81.7% to 89.8% of lines and from 75.5% to 87.5% of functions: commands run in-process with a simulated context (system, list, doctor, install, remove, update, check, auto, init, security, shell, user, self uninstall, config, report, ssh, migrate, about, credentials, mcp install), the MCP tool handlers with a replaceable CLI runner, plan execution with a simulated runner, the init prompts and the coverage report reader.
 - `bun run coverage` (`scripts/coverage-check.ts`) and a CI step that fails when the whole suite falls below 88% of lines or 85% of functions. The built-in Bun threshold applies per file, so the script checks the total.
 
-### Fixed
+### Alterado
+
+- `bun run validate` with 350 tests and `bun run coverage` above the minimum.
+
+### Corrigido
 
 - SetupVibe respects a changed `HOME` (USERPROFILE on Windows): Bun caches `os.homedir()`, which ignored `sudo -H`, CI and test homes.
 - The Git identity of `init` runs `git config` with the current environment; `Bun.spawnSync` without `env` used the environment the process started with.
 
-### Validation
+## [2.0.0-dev.17] - 2026-11-12
 
-- `bun run validate` with 350 tests and `bun run coverage` above the minimum.
-
----
-
-## [v2.0.0-dev.17] - 2026-11-12
-
-### Changed
+### Alterado
 
 - The SetupVibe 1 files moved to `legacy/` on the `v2` branch: `desktop.sh`, `desktop.ps1`, `server.sh`, `omarchy.sh`, `conf/`, `bin/`, `utils/`, `docs/` and `WINDOWS.md`, with `legacy/README.md` describing the launch steps. Each installer prints a notice about SetupVibe 2 and `setupvibe migrate`. `main` and the public addresses still serve SetupVibe 1; the scripts download their files from their own `v0.41.x` tags, so nothing breaks.
 - Relative links in the root README, CONTRIBUTING and the legacy docs point at the new places (34 links).
-
-### Validation
-
 - `bun run validate` with 315 tests; `bash -n` on the three shell installers and the PowerShell parser on `desktop.ps1` with 0 errors.
 
----
+## [2.0.0-dev.16] - 2026-11-12
 
-## [v2.0.0-dev.16] - 2026-11-12
-
-### Added
+### Adicionado
 
 - Windows health (spec section 14.6): `doctor` and `init` run the quick `DISM /Online /Cleanup-Image /CheckHealth` and report a healthy, repairable or broken component store; `doctor --repair-windows` runs `DISM /RestoreHealth` and then `sfc /scannow` in an elevated PowerShell. SetupVibe 1 ran them around every install; SetupVibe 2 keeps the check quick and the repair explicit.
 
-### Validation
+### Alterado
 
 - `bun run validate` with 315 tests; the Windows CI job runs the real check on Windows Server 2025.
 
----
+## [2.0.0-dev.15] - 2026-11-12
 
-## [v2.0.0-dev.15] - 2026-11-12
-
-### Added
+### Adicionado
 
 - Mouse in the TUI (`tui.mouse`, on by default): click tabs, categories, items and the `◻` marker; **Install** and **Remove** buttons with the same plan-then-run flow as the keys; **Apply safe fixes** on the Doctor tab; click a run on Logs; click the next step on Home to open its tab; every key in the bottom bar is a button; the wheel scrolls the lists; a click outside closes the help.
 - Language switch in the TUI: Portuguese by default, `L` or the `PT · EN` switch in the header changes it, saved in `tui.language`; `SETUPVIBE_LANG` pins it.
 - SetupVibe 1 compatibility: `system`, `doctor` and the Home tab detect SetupVibe 1 (zshrc, tmux.conf, Omarchy block, ssh_copy_id, Portainer, Windows state); `migrate` converts its files keeping the personal lines in the `.local` files, replaces the Omarchy block, keeps `ssh_copy_id` as a shortcut to `ssh copy-id` and removes the duplicates the person confirms (`--remove-legacy` without a terminal). `auto`, `install` and `shell apply` convert the old `.zshrc` and `.tmux.conf` before writing the new blocks.
 - `install-server.sh`: one-line installer with the server edition chosen, for the SetupVibe 1 server address at the launch.
 
-### Fixed
-
-- The release job creates the GitHub pre-release from the CHANGELOG entry when it does not exist; dev.14 needed a manual release.
-- Secrets in the lines that `migrate` moves are masked in the plan.
-- `doctor --fix` checks the runtime again after fixing, and `init`, `auto` and `migrate` set `~/.setupvibe` to mode 700 when it already exists (SetupVibe 1 created it with 755); before, `doctor --fix` exited with 3 on those machines.
-
-### Validation
+### Alterado
 
 - `bun run validate` with 310 tests, mouse and language tests included (clicks on tabs, the PT · EN switch, categories, the marker, a status bar key and outside the help).
 - Debian 13 desktop container on a SetupVibe 1 footprint: `auto` converted the old `.zshrc` keeping the personal alias (it still works in zsh), `doctor` and `system` reported SetupVibe 1, `migrate --remove-legacy go` removed `~/.local/go` and kept `ssh_copy_id` as the shortcut; second run with 0 failures and every other phase green.
 - `migrate --dry-run` on a real SetupVibe 1 machine: 26 personal lines listed for `~/.zshrc.local`, secrets masked, an older 0.41.x `.tmux.conf` recognized.
 
----
+### Corrigido
 
-## [v2.0.0-dev.14] - 2026-11-12
+- The release job creates the GitHub pre-release from the CHANGELOG entry when it does not exist; dev.14 needed a manual release.
+- Secrets in the lines that `migrate` moves are masked in the plan.
+- `doctor --fix` checks the runtime again after fixing, and `init`, `auto` and `migrate` set `~/.setupvibe` to mode 700 when it already exists (SetupVibe 1 created it with 755); before, `doctor --fix` exited with 3 on those machines.
 
-### Added
+## [2.0.0-dev.14] - 2026-11-12
+
+### Adicionado
 
 - Start-up checks on every command: refusal to run as root outside `user`, `auto --user`, `security` and read-only commands (exit 12); the TUI exits with 11 on an unsupported system; config.json, selection.json and external.json are checked against their schemas; a newer release of the configured channel is announced on stderr.
 - JSON Schemas of the state files in `shared/schemas/`, generated from `shared/state/schemas.ts` (`bun run state:schemas`). config.json accepts `network.caFile` and `network.cacheDir` as defaults for `--ca-file` and `--cache-dir`.
@@ -1309,22 +1193,20 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - `inventory:bump` also updates release archives and their checksums.
 - Agent skills `setupvibe` and `setupvibe-server` for operating the binaries, a `setupvibe-v2-dev` skill for development and a bug form that asks for `setupvibe report`.
 
-### Fixed
-
-- The PowerShell completion read `"$state:$token"` as a scoped variable; option values are now offered only after their option.
-
-### Validation
+### Alterado
 
 - `bun run validate` with 294 tests.
 - Container tests: Debian 13 desktop (two runs with 0 failures, inventory commands, shell, MCP, ssh copy-id, self uninstall) and Ubuntu 24.04 server from root (security record, `security remove` stopping with 13 without sudo and undoing the module with it, `security apply` again, `swarm token`).
 - PowerShell completion checked in a real PowerShell 7 container; the release signature of v2.0.0-dev.13 verified by `upgrade` with cosign, and a tampered file refused.
 - TUI frames captured at 120×36 and 90×28 in both languages; the compiled binary opened in a pseudo-terminal.
 
----
+### Corrigido
 
-## [v2.0.0-dev.13] - 2026-11-12
+- The PowerShell completion read `"$state:$token"` as a scoped variable; option values are now offered only after their option.
 
-### Added
+## [2.0.0-dev.13] - 2026-11-12
+
+### Adicionado
 
 - Corporate networks: proxy variables reach every command, including those run through sudo, which used to drop them; `--ca-file` adds a CA bundle for Node, Bun, curl, Git and Python tools.
 - `--cache-dir` shares mise, npm, uv, Homebrew and SetupVibe downloads across runs and machines; pinned downloads already in the cache install offline.
@@ -1334,170 +1216,139 @@ Primeiro lote do pull request #65 (spec 0023), trazido para a `v2` sem merge.
 - A CycloneDX SBOM and a keyless Sigstore signature of `SHA256SUMS` in each release built by CI; `install.sh` checks the signature when cosign is installed.
 - Mint 22 in the container matrix. Provisioning examples for cloud-init, Ansible, Dockerfile, GitHub Actions and Vagrant.
 
-### Validation
+### Alterado
 
 - `bun run validate` with 265 tests.
 - Container tests on Debian 13 and Mint 22 (desktop, `mise.lock` checked) and Ubuntu 24.04 (server from root, `daemon.json` with log rotation and without `live-restore`).
 - `inventory:health` against the real sources: every key fingerprint, archive checksum and installer URL matched.
 
----
+## [2.0.0-dev.12] - 2026-11-12
 
-## [v2.0.0-dev.12] - 2026-11-12
-
-### Changed
+### Alterado
 
 - CI uses `actions/checkout@v7`, which runs on Node 24. GitHub had flagged `actions/checkout@v4` because Node 20 is deprecated on its runners.
-
-### Validation
-
 - CI of `v2.0.0-dev.11`: the `v2` branch, the tag (with the release job publishing the binaries) and the macOS arm64 workflow passed, the real `auto` and `check` on Windows included.
 - `bun run validate` with 252 tests.
 
----
+## [2.0.0-dev.11] - 2026-11-12
 
-## [v2.0.0-dev.11] - 2026-11-12
-
-### Fixed
-
-- Neovim installs from its release binary (`aqua:neovim/neovim`, same pinned 0.12.6). The registry default was a vfox plugin fetched at install time, which failed on the Windows runner of the `v2.0.0-dev.10` tag.
-- CI passes the GitHub token to the real `auto` runs, so mise does not hit the anonymous GitHub API limit.
-
-### Validation
+### Alterado
 
 - CI of `v2.0.0-dev.10`: the `v2` branch run passed every job; the tag run published the release binaries through the release job, and its Windows job hit the Neovim failure fixed here.
 - `bun run validate` with 252 tests.
 
----
+### Corrigido
 
-## [v2.0.0-dev.10] - 2026-11-12
+- Neovim installs from its release binary (`aqua:neovim/neovim`, same pinned 0.12.6). The registry default was a vfox plugin fetched at install time, which failed on the Windows runner of the `v2.0.0-dev.10` tag.
+- CI passes the GitHub token to the real `auto` runs, so mise does not hit the anonymous GitHub API limit.
 
-### Fixed
+## [2.0.0-dev.10] - 2026-11-12
 
-- The `skill` command test uses a fake skills CLI in the user's `~/.local/bin` instead of the npx fallback, which downloaded the package and timed out on the CI of the `v2.0.0-dev.9` tag.
-
-### Validation
+### Alterado
 
 - CI of `v2.0.0-dev.9` on the `v2` branch: every job passed, the real `auto` and `check` on Windows included; the macOS arm64 workflow passed too.
 - `bun run validate` with 252 tests.
 
----
+### Corrigido
 
-## [v2.0.0-dev.9] - 2026-11-12
+- The `skill` command test uses a fake skills CLI in the user's `~/.local/bin` instead of the npx fallback, which downloaded the package and timed out on the CI of the `v2.0.0-dev.9` tag.
 
-### Fixed
+## [2.0.0-dev.9] - 2026-11-12
 
-- Codex installs through mise on Windows too (`npm:@openai/codex`, pinned). The official Windows installer always took the latest release, so the check found 0.167.2 where the inventory pins 0.167.1.
-
-### Validation
+### Alterado
 
 - CI of `v2.0.0-dev.8`: macOS arm64 ran the real `auto` and `check` and passed; on Windows every step passed and the only failed check was the Codex version fixed here.
 - `bun run validate` with 252 tests.
 
----
+### Corrigido
 
-## [v2.0.0-dev.8] - 2026-11-12
+- Codex installs through mise on Windows too (`npm:@openai/codex`, pinned). The official Windows installer always took the latest release, so the check found 0.167.2 where the inventory pins 0.167.1.
 
-### Fixed
+## [2.0.0-dev.8] - 2026-11-12
 
-- Checks on Windows also read the user and machine PATH from the registry, where installers such as Codex's add their folder; the running process does not see it until a new session.
-- `auto` prints failed checks in the terminal, not only in the run log.
-
-### Validation
+### Alterado
 
 - CI of `v2.0.0-dev.7` on Windows: every install step passed, Claude Code included; one check failed without saying which, which this version shows and addresses.
 - `bun run validate` with 252 tests.
 
----
+### Corrigido
 
-## [v2.0.0-dev.7] - 2026-11-12
+- Checks on Windows also read the user and machine PATH from the registry, where installers such as Codex's add their folder; the running process does not see it until a new session.
+- `auto` prints failed checks in the terminal, not only in the run log.
 
-### Fixed
+## [2.0.0-dev.7] - 2026-11-12
 
-- Windows installers (Claude Code, Codex, Antigravity) run from a downloaded `.ps1` with `-File`, through `pwsh` when it exists. Inline `irm | iex` lost its quoting, and Windows PowerShell started from pwsh inherited pwsh's `PSModulePath` and could not find `Get-FileHash`; that variable is now removed for the installer.
-- Single-package WinGet items are skipped when their own check passes. Git installed outside WinGet, as on GitHub runners, is not in `winget list`, and `winget install` then failed with code 43.
-
-### Validation
+### Alterado
 
 - First real `auto` on Windows (CI of `v2.0.0-dev.6`): mise, Node, Python, uv, pnpm, the terminal tools, gh, Codex, OpenCode and the skills CLI installed; the two failures above are fixed here.
 - `bun run validate` with 252 tests.
 
----
+### Corrigido
 
-## [v2.0.0-dev.6] - 2026-11-12
+- Windows installers (Claude Code, Codex, Antigravity) run from a downloaded `.ps1` with `-File`, through `pwsh` when it exists. Inline `irm | iex` lost its quoting, and Windows PowerShell started from pwsh inherited pwsh's `PSModulePath` and could not find `Get-FileHash`; that variable is now removed for the installer.
+- Single-package WinGet items are skipped when their own check passes. Git installed outside WinGet, as on GitHub runners, is not in `winget list`, and `winget install` then failed with code 43.
 
-### Added
+## [2.0.0-dev.6] - 2026-11-12
+
+### Adicionado
 
 - Environment configuration: a managed block in `~/.zshrc` (or `~/.bashrc` on Omarchy) and `~/.tmux.conf`, a backup before the first change, aliases in `~/.setupvibe/shell/` with the agent aliases optional, the Starship preset, the tmux settings and ZSH as the login shell. `auto` applies it; `shell apply` and `shell remove` run it on demand.
 - `doctor --fix` with SetupVibe findings and SetupVibe 1 leftovers; `config export` and `config import`; `upgrade` with SHA256SUMS; `report`; `self uninstall`, which keeps backups and Portainer data; `ssh copy-id`; `skill` as the Vercel skills CLI wrapper.
 - Windows: mise from the release `.exe` in `~/.local/bin`, checks through `cmd`, and the WSL 2 base. CI runs the real `auto` on Windows.
 - A separate macOS arm64 workflow: GitHub reported "The job was not acquired by Runner of type hosted even after multiple attempts" for arm64 runners, a capacity limit, so it runs on tags and on demand.
 
-### Changed
+### Alterado
 
 - The embedded documentation command is now `docs`; `--skill` stays.
 - The `openssh-server` check uses the service state, and SetupVibe enables the service after installing it.
-
-### Fixed
-
-- The user name comes from `id -un`. Bun reported "unknown" under `docker exec --user`, so `chsh` targeted a user that did not exist.
-
-### Validation
-
 - `bun run validate` with 249 tests.
 - Container tests on Debian 13 and Arch: `auto`, second run, inventory commands, the shell block loaded by a real ZSH, tmux settings, ZSH as login shell, `mcp install`, `doctor --fix`, `report`, `config export` and `import`, `ssh copy-id` with a password and a key login, and `self uninstall` keeping the user's own lines.
 
----
+### Corrigido
 
-## [v2.0.0-dev.5] - 2026-11-12
+- The user name comes from `id -un`. Bun reported "unknown" under `docker exec --user`, so `chsh` targeted a user that did not exist.
 
-### Fixed
+## [2.0.0-dev.5] - 2026-11-12
 
-- Network commands retry with a growing wait (2, 4 and 8 seconds): Git clones and fetches, `mise use`, APT, pacman and Homebrew installs, and verified downloads. The first real `auto` on macOS (CI of `v2.0.0-dev.4`) lost TPM and three tmux plugins to a momentary DNS failure; every other item, PHP and Composer through Homebrew included, installed and passed its check.
-
-### Validation
+### Alterado
 
 - `bun run validate` with 217 tests.
 
----
+### Corrigido
 
-## [v2.0.0-dev.4] - 2026-11-12
+- Network commands retry with a growing wait (2, 4 and 8 seconds): Git clones and fetches, `mise use`, APT, pacman and Homebrew installs, and verified downloads. The first real `auto` on macOS (CI of `v2.0.0-dev.4`) lost TPM and three tmux plugins to a momentary DNS failure; every other item, PHP and Composer through Homebrew included, installed and passed its check.
 
-### Added
+## [2.0.0-dev.4] - 2026-11-12
+
+### Adicionado
 
 - `list`, `install`, `remove` and `update`. `install` is idempotent (`--force` reinstalls) and `install --external` pins a mise tool outside the inventory in `external.json`. `remove` covers what SetupVibe installs in the user's space, removes system packages only with `--include-native`, refuses items other selected items require unless `--force`, and asks for confirmation or `--yes`.
 - TUI screens: Inventory (categories, items with status and pinned version, details; mark with space, install with `i`, remove with `r`), User (working user and the permissions checklist), Doctor and Logs. The TUI opens on Inventory.
 - MCP tools `system`, `list`, `check`, `install`, `remove`, `update` and `health`. Changes default to dry runs and a real removal needs `confirm: true`.
 - `mcp install` registers the server in Claude Code, Codex and OpenCode. It finds the agents in `~/.local/bin` and the mise shims too, so it works before the shell loads the new PATH; the first container run had skipped Claude Code for that reason.
 
-### Changed
+### Alterado
 
 - CI runs the real macOS `auto` on `macos-15-intel`; Apple Silicon jobs were cancelled before getting a runner.
-
-### Validation
-
 - `bun run validate` with 214 tests.
 - Container test on Debian 13: `auto`, second run, `install go`, `check go`, `update`, `install --external hyperfine`, `remove --external hyperfine`, `remove go`, `mcp install` twice and `claude mcp get setupvibe`.
 
----
+## [2.0.0-dev.3] - 2026-11-12
 
-## [v2.0.0-dev.3] - 2026-11-12
+### Alterado
 
-### Fixed
+- GitHub Actions run of `v2.0.0-dev.2`: unit tests and the six container jobs passed (Debian 12 and 13, Ubuntu 24.04 and Arch on desktop; Ubuntu 24.04 and Debian 12 on server through the root flow).
+
+### Corrigido
 
 - CI runs the Windows job on `windows-2025` (build 26100). The `windows-2022` runner is build 20348, below the supported minimum 22621, so `setupvibe system` rightly refused it.
 - CI runs the macOS jobs on `macos-15` and `macos-15-intel`; the `macos-13` label no longer gets a runner.
 
-### Validation
-
-- GitHub Actions run of `v2.0.0-dev.2`: unit tests and the six container jobs passed (Debian 12 and 13, Ubuntu 24.04 and Arch on desktop; Ubuntu 24.04 and Debian 12 on server through the root flow).
-
----
-
-## [v2.0.0-dev.2] - 2026-11-12
+## [2.0.0-dev.2] - 2026-11-12
 
 Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specification. It replaces the earlier `v2.0.0-dev.1` attempt, whose branch was removed. The SetupVibe 1 scripts on `main` are not affected.
 
-### Added
+### Adicionado
 
 - Two Bun binaries on the Termfy core, `setupvibe` (desktop: macOS, Ubuntu, Debian, Mint, Zorin, Arch, Omarchy, Windows and WSL) and `setupvibe-server` (Ubuntu and Debian), each with TUI, CLI and MCP in the same executable. Both keep their state in `~/.setupvibe/`.
 - The inventory: `desktop/inventory.json` (74 items) and `server/inventory.json` (35 items) with pinned versions, per-system install methods, GUI, service and port flags, and the `essencial` and `remoto` profiles, validated by a JSON Schema and tests.
@@ -1508,49 +1359,51 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - One-line installers `install.sh` and `install.ps1` that read `version.json` on the `v2` branch and verify the release binary with `SHA256SUMS`.
 - CI: unit tests, `auto` in systemd containers run twice for idempotency, macOS and Windows runners, and release assets on `v2.*` tags.
 
-### Validation
+### Alterado
 
 - `bun run validate`: typecheck, the whole test suite and both builds.
 - `bun run scripts/container-test.ts --system debian:13`: real `auto` run, second run and `check` in a systemd container.
 
----
+## [0.41.20] - 2026-11-12
 
-## [v0.41.20] - 2026-11-12
-
-### Added
+### Adicionado
 
 - `~/.tmux.conf.local` for personal tmux settings, in the Desktop and Server editions. SetupVibe creates it empty, loads it from `~/.tmux.conf` before TPM so plugin options set there take effect, and never overwrites it (#54).
 - The tmux plugins are installed during setup instead of waiting for `prefix + I`, in the Desktop and Server editions. TPM runs on a private tmux server, so running sessions are not touched (#30).
 
-### Fixed
+### Corrigido
 
 - Clones managed by SetupVibe (rbenv, ruby-build, TPM and the Oh My Zsh plugins) follow upstream even when upstream rewrites a file that differs locally. A plain `git pull` aborted there and left Ruby and TPM outdated. The local state is kept in `git stash` before the clone is reset (#36).
 - The Desktop Network step reports that `cargo` is missing because the Rust install in step 5 did not finish, instead of failing with `cargo: command not found` (#59).
 - The Desktop Network step looks for the `trip` command installed by the `trippy` crate, so reruns no longer try to install it again.
 
----
+## [0.41.19] - 2026-11-12
 
-## [v0.41.19] - 2026-11-12
-
-### Fixed
+### Corrigido
 
 - The Ansible PPA is added with `add-apt-repository -y` followed by an explicit package index refresh, in the Desktop and Server editions. Linux Mint ships its own `add-apt-repository`, which has no `--update` option, so the DevOps step failed there (#31, #37). When Launchpad does not answer, Ansible is installed from the Ubuntu archive instead of failing the step.
 - The Desktop edition validates the `ctop` and Starship binaries that are really installed. When either one already existed outside `~/.local/bin`, the download was skipped and the step then ran the missing `~/.local/bin` path, failing the Network and Shell steps (#32, #45).
 - The Desktop edition keeps an existing container named `portainer` that was not created by SetupVibe, prints how to switch to the SetupVibe stack, and no longer fails the DevOps step with a Docker name conflict (#33).
 
----
+## [0.41.18] - 2026-11-11
 
-## [v0.41.18] - 2026-11-11
-
-### Added
+### Adicionado
 
 - Aliases `cx` (`codex --yolo`) and `oc` (`opencode --auto`) in the Desktop (Linux and macOS) and Server shell profiles, next to `cc`, so the three AI CLIs installed by SetupVibe start without confirmations. Documented in `docs/*/ALIAS.md` and in the alias tables of the Desktop and Server guides, in the four languages.
 
----
+## [0.41.17] - 2026-11-10
 
-## [v0.41.17] - 2026-11-10
+### Alterado
 
-### Security
+- PM2 starts the installed `agentlytics` binary instead of `npx agentlytics`, which resolved the package again on every restart without a pinned version. The ecosystem file looks in `~/.npm-global/bin` first, because the sudo `secure_path` drops it from the PATH that PM2 sees.
+- Cronboard is installed from PyPI instead of the HEAD of its Git repository, and the Rust network tools are installed with `cargo install --locked`.
+- Updated Nerd Fonts to 3.5.1, with the SHA-256 of each archive pinned.
+
+### Corrigido
+
+- Fixed the Linux cleanup step deleting every `*.zip` and `*.tar.gz` file in `/tmp` as root, including other users' files. Go and Nerd Fonts now download into a private directory under `~/.setupvibe/tmp`, and the cleanup removes only that directory.
+
+### Segurança
 
 - APT repository keys are checked against pinned primary fingerprints before they are installed, in the Desktop (Charm, Sury, NodeSource, Docker, GitHub CLI) and Server (NodeSource, Docker, GitHub CLI) editions. GitHub CLI and Docker publish their fingerprints; the Charm, Sury and NodeSource ones were read from their HTTPS key URLs on 2026-11-10. A rotated or substituted key now fails the step instead of being trusted. The Desktop GitHub CLI key no longer comes from an unchecked `wget | tee`, which could also write an empty keyring.
 - Herdr is checked against the SHA-256 that `herdr.dev/latest.json` publishes for each platform, in the Desktop and Server editions.
@@ -1559,25 +1412,13 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - Root downloads its own `/root/.tmux.conf` instead of copying the user's file.
 - The Unix editions download their `conf/` and `bin/` files, and the Windows edition its utilities, from the release tag of the running version instead of `main` or the stale `windows` branch, so every file matches the installer that is running.
 
-### Changed
+## [0.41.16] - 2026-11-10
 
-- PM2 starts the installed `agentlytics` binary instead of `npx agentlytics`, which resolved the package again on every restart without a pinned version. The ecosystem file looks in `~/.npm-global/bin` first, because the sudo `secure_path` drops it from the PATH that PM2 sees.
-- Cronboard is installed from PyPI instead of the HEAD of its Git repository, and the Rust network tools are installed with `cargo install --locked`.
-- Updated Nerd Fonts to 3.5.1, with the SHA-256 of each archive pinned.
-
-### Fixed
-
-- Fixed the Linux cleanup step deleting every `*.zip` and `*.tar.gz` file in `/tmp` as root, including other users' files. Go and Nerd Fonts now download into a private directory under `~/.setupvibe/tmp`, and the cleanup removes only that directory.
-
----
-
-## [v0.41.16] - 2026-11-10
-
-### Added
+### Adicionado
 
 - Installed [Hermes Agent](https://github.com/NousResearch/hermes-agent) on the Unix Desktop and Omarchy editions with the official Nous Research installer and `--skip-setup`. SetupVibe does not run `hermes setup` or `hermes gateway install`: provider, model, keys and gateway stay with the user. An existing `hermes` is only validated, and updates belong to `hermes update`. The Desktop edition installs `libatomic1` first, because the Node.js runtime Hermes stages needs it and the installer only tries a non-interactive `sudo`.
 
-### Changed
+### Alterado
 
 - The published install commands, the `setupvibe` aliases and the agent skills now use `curl --proto '=https' --tlsv1.2 -fsSL https://…`. The previous `curl -sSL desktop.setupvibe.dev` started over plain HTTP, and the redirect to HTTPS carries no HSTS, so anyone on the network path could replace the script that runs with `sudo`.
 - Updated Go to 1.26.11 (security fixes in 1.26.6, 1.26.9, 1.26.10 and 1.26.11) with the checksums published on go.dev, and Ruby to 3.4.12 (Onigmo and `resolv` security fixes). On macOS, `ruby-build` is upgraded so it knows the new Ruby.
@@ -1585,7 +1426,7 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - The Windows edition no longer installs Wget. The newest `JernejSimoncic.Wget` in WinGet is 1.21.4, which the vendor flags for loading `wgetrc` from a user-writable path and which is affected by CVE-2024-38428; installs and uninstalls now remove it, and the installer keeps using the System32 `curl.exe`.
 - The elevated Windows session downloads `desktop.ps1` from the release tag of the same version on GitHub instead of the public install alias, so the administrator session runs the code the user started.
 
-### Fixed
+### Corrigido
 
 - Fixed a local privilege escalation when the Desktop or Server edition runs as root for another user: `/root/.tmux/plugins/tpm` was a symlink into that user's home, so the user could change code that root's tmux runs. Root now gets its own TPM clone.
 - Fixed the Desktop APT conflict handling from v0.41.15 deleting `.sources` files that belong to the user or to another manager, such as the `docker.sources` written by Docker's own guide. It now removes only the SetupVibe `.list` copy, and commented lines and `.save` files no longer count as a configured repository.
@@ -1593,11 +1434,9 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - Fixed the Windows OpenSSH and Node.js MSI repairs failing with error 1603: the empty `REMOVE=` argument was joined as `REMOVE=REINSTALL=ALL` ([#63](https://github.com/promovaweb/setupvibe/issues/63)).
 - Fixed the Windows readiness step failing when the Windows Update policy key exists without the `UseWUServer` value ([#46](https://github.com/promovaweb/setupvibe/issues/46)).
 
----
+## [0.41.15] - 2026-11-10
 
-## [v0.41.15] - 2026-11-10
-
-### Fixed
+### Corrigido
 
 - Fixed the Shell step aborting on current starship releases, which removed `--force` from `starship preset` and reject it as an unexpected argument. In the Desktop edition the step died on that line before `.zshrc` was written, leaving the user with no shell configuration at all. `desktop.sh` and `omarchy.sh` no longer pass the flag, and the Desktop and Server editions preserve an existing `~/.config/starship.toml` before clearing it, so the step also succeeds on older starship, which refused to overwrite an existing file ([#43](https://github.com/promovaweb/setupvibe/issues/43)).
 - Fixed the Desktop edition adding `ppa:ondrej/php` on Ubuntu releases the PPA does not publish, such as 26.04 (resolute). The unusable source made every later `apt-get update` exit non-zero, marking unrelated steps as failed and leaving the machine with a broken APT source after the run. `desktop.sh` now probes the PPA for the running codename and falls back to the Ubuntu archive when it is absent ([#40](https://github.com/promovaweb/setupvibe/issues/40)).
@@ -1608,96 +1447,77 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - Fixed `desktop.sh` step 13 (`AI CLI Tools`) aborting on the first failing package: one collision (e.g. `EEXIST` on `claude` from the native installer) silently skipped every later package. The loop now attempts all seven tools, collects failures, still installs Herdr/Antigravity/Spec-Kit, and reports the failed tools at the end ([#53](https://github.com/promovaweb/setupvibe/issues/53)).
 - Fixed `desktop.sh` step 13 (`AI CLI Tools`) fighting native installers: when a binary was already provided by another manager (e.g. `claude`/`codex` from their official installers in npm's global bin dir), `npm install -g` died with `EEXIST`. The step now detects the foreign owner via `npm ls` (using the bare package name — `npm ls -g skills@latest` will never match) and skips with a warning instead of replacing the user's install; a foreign binary that does not run is reported as a failure ([#53](https://github.com/promovaweb/setupvibe/issues/53)).
 
----
+## [0.41.14] - 2026-11-09
 
-## [v0.41.14] - 2026-11-09
-
-### Fixed
+### Corrigido
 
 - Restored the v0.41.12 entry in this changelog, which the v0.41.13 release had renamed by mistake, and recorded the v0.41.13 changes under their own heading.
 
----
+## [0.41.13] - 2026-11-09
 
-## [v0.41.13] - 2026-11-09
-
-### Added
+### Adicionado
 
 - `.gitignore` at the repository root, ignoring `dist/`, `node_modules/`, log files and `.DS_Store`, so local builds and installs no longer show up as untracked files in the repository or in the Hub submodule status.
 
----
+## [0.41.12] - 2026-11-09
 
-## [v0.41.12] - 2026-11-09
-
-### Removed
+### Removido
 
 - Removed Portainer from the Server edition. `server.sh` no longer downloads `portainer-compose.yml` or starts the Portainer container, and `zshrc-server.zsh` no longer defines the `portainer-*` aliases. Portainer stays in the Desktop and Omarchy editions.
 
-### Fixed
+### Corrigido
 
 - Synchronized the `omarchy.sh` version with the other installers.
 
----
+## [0.41.11] - 2026-08-21
 
-## [v0.41.11] - 2026-08-21
-
-### Added
+### Adicionado
 
 - Added OpenCode CLI (`opencode-ai`) to the AI CLI Tools step in Desktop, Server, and Windows editions.
-
 - Added Moonshot AI's Kimi Code CLI (`@moonshot-ai/kimi-code`) to the Unix Desktop edition's AI CLI Tools step, installed and validated globally via npm alongside Claude Code, Codex, and Copilot CLI.
 - Enabled tmux extended keys (`extended-keys on` and `terminal-features '*:extkeys'`) in both `tmux-desktop.conf` and `tmux-server.conf`, so modifier+key combinations like `Shift+Enter` and `Ctrl+Arrow` reach TUI apps such as Claude Code, Codex, Kimi Code, and Neovim instead of being swallowed by tmux.
 
----
+## [0.41.10] - 2026-08-03
 
-## [v0.41.10] - 2026-08-03
-
-### Fixed
+### Corrigido
 
 - Fixed the Unix Desktop edition's Antigravity CLI install failing with `unknown parameter --skip-aliases`: the official Unix bootstrapper (`antigravity.google/cli/install.sh`) only accepts `-d`/`--dir` and does not forward `--skip-aliases`/`--skip-path` to its bundled `agy install` step, unlike the Windows PowerShell installer. `desktop.sh` now resolves and SHA-512-verifies the same versioned release manifest the bootstrapper uses, places the `agy` binary directly, and runs `agy install --skip-aliases --skip-path` itself.
 
----
+## [0.41.9] - 2026-08-03
 
-## [v0.41.9] - 2026-08-03
-
-### Added
+### Adicionado
 
 - Added [Herdr](https://github.com/herdrdev/herdr) to the Desktop and Server editions, with architecture-aware installation from its official release manifest and post-install command validation.
 - Added Google's Antigravity CLI to the Unix Desktop edition, installed as `agy` through its official Unix installer, downloaded to a file and run with `--skip-aliases --skip-path` so the installer's own final setup step keeps a real stdin instead of an exhausted `curl`-to-`bash` pipe, and so shell profiles stay untouched.
 
-### Changed
+### Alterado
 
 - Renamed the macOS and Linux SSH key-copy helper from `sshcopykey` to `ssh_copy_id`, matching the name already used by the Windows utility so the same command works across every SetupVibe edition. `desktop.sh` and `server.sh` remove the old `~/.setupvibe/bin/sshcopykey` file on reinstall.
 
-### Fixed
+### Removido
+
+- Removed n8n from the Unix Desktop edition's JavaScript step; it is no longer installed by `desktop.sh`.
+
+### Corrigido
 
 - Fixed Windows `ssh_copy_id` failing to copy a key to a server it had never connected to before: the key-copy command piped the public key over stdin without accepting the new host key, so the interactive host-key prompt consumed that piped input instead of the user's confirmation. `StrictHostKeyChecking=accept-new` is now applied consistently across the copy, verification, and connection steps.
 - Fixed Herdr installation failing on every platform after the project's GitHub organization migration: `desktop.sh` and `server.sh` still trusted release assets under the retired `ogulcancelik/herdr` path, while the official manifest now publishes them under `herdrdev/herdr`.
 
-### Removed
+## [0.41.8] - 2026-07-21
 
-- Removed n8n from the Unix Desktop edition's JavaScript step; it is no longer installed by `desktop.sh`.
-
----
-
-## [v0.41.8] - 2026-07-21
-
-### Added
+### Adicionado
 
 - Added the PyPI `qrcode` package as a user-global pip installation on macOS and Linux Desktop, with import validation and the `qr` command exposed in the managed shell `PATH`.
 
----
+## [0.41.7] - 2026-07-21
 
-## [v0.41.7] - 2026-07-21
-
-### Fixed
+### Corrigido
 
 - Fixed Linux Desktop reruns skipping Homebrew installation when a previous failed attempt left only the prefix directory, and resolved both supported Linuxbrew prefixes before adding or invoking `brew` from `PATH`.
 
----
+## [0.41.6] - 2026-07-21
 
-## [v0.41.6] - 2026-07-21
-
-### Added
+### Adicionado
 
 - Added `desktop.ps1`, an idempotent native Windows 11 22H2+ Beta installer for Microsoft Win32-OpenSSH Client and Server, WSL 2 base components, WinGet, Chocolatey, modern CLI tools, network utilities, and fonts, with automatic UAC elevation, restart handling, and transcript logs. Linux distributions remain managed separately by `desktop.sh`.
 - Added `-Uninstall` to remove all Windows utilities and configurations managed by SetupVibe and clean language ecosystems left by earlier Beta versions while preserving WinGet, Chocolatey, and logs.
@@ -1717,7 +1537,7 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - New `bin/sshcopykey` helper script, installed to `~/.setupvibe/bin/sshcopykey`, to copy the local public SSH key to a remote server with `--host`, `--user`, and optional `--pass` or hidden password prompt.
 - New executable helper documentation in `docs/*/EXECUTABLES.md`.
 
-### Changed
+### Alterado
 
 - Switched the canonical Windows installer, elevation handoff, restart, and uninstall URL to `https://windows.setupvibe.dev`.
 - Added explicit post-install validation for GitHub CLI and Windows Terminal so SetupVibe confirms that `gh.exe` and the `wt.exe` app execution alias are available in the refreshed Windows environment without changing the Terminal default profile.
@@ -1749,7 +1569,18 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - Optimized Rust/rustup installation and update logic with improved PATH management.
 - Refined post-installation instructions to suggest `exec zsh` for immediate shell synchronization.
 
-### Fixed
+### Removido
+
+- Removed Gemini context and skill files.
+- Removed Gemini CLI from AI tool installation, shell aliases, Spec-Kit aliases, and current documentation.
+- Removed all UAC policy management from `desktop.ps1`; the Windows Edition now uses only the standard elevation prompt and never changes `EnableLUA` during installation or removal.
+- Removed the Batch implementation of `ssh_copy_id`; PowerShell now contains all SSH logic and the CMD file only launches it.
+- Removed Starship and all automatic PowerShell profile customization from the Windows Edition; ZSH remains Unix-only, zoxide stays available as an uninitialized CLI utility, and the original Windows shell policy and profile are preserved.
+- Removed PHP, Composer, Laravel Installer, Ruby, Bundler, Rails, uv, Spec-Kit, Go, Rustup, Cargo, Bun, PNPM, PM2, n8n, legacy AI CLI packages, and mise from Windows installation.
+- Removed the SetupVibe `codex.cmd` launcher and the `ssh_copy_id` fallback to Windows Features on Demand; Codex now uses its native executable and `ssh_copy_id` requires the signed OpenSSH installation managed by SetupVibe.
+- Removed RustScan from the Windows Edition; its Chocolatey shim is blocked by Windows Smart App Control on machines that enforce it, and this cannot be worked around from an installer script.
+
+### Corrigido
 
 - Fixed Windows `ssh_copy_id` reporting success after only writing a public-key file while the following connection still requested the server password. It now selects only matching public/private key pairs, supports an explicit `-IdentityFile`, normalizes Windows line endings, verifies public-key authentication without password fallback, and uses that exact identity for the final session.
 - Fixed the PM2 ecosystem forcing Agentlytics' first-run UI build into production dependency mode, which omitted Vite and caused an endless restart loop.
@@ -1795,154 +1626,115 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - Fixed downloads performed as root so artifacts placed in the real user's home retain the correct ownership.
 - Removed the temporary unrestricted `NOPASSWD:ALL` sudoers rule previously used by the Linux Homebrew installation.
 
-### Removed
+## [0.41.5] - 2026-04-02
 
-- Removed Gemini context and skill files.
-- Removed Gemini CLI from AI tool installation, shell aliases, Spec-Kit aliases, and current documentation.
-- Removed all UAC policy management from `desktop.ps1`; the Windows Edition now uses only the standard elevation prompt and never changes `EnableLUA` during installation or removal.
-- Removed the Batch implementation of `ssh_copy_id`; PowerShell now contains all SSH logic and the CMD file only launches it.
-- Removed Starship and all automatic PowerShell profile customization from the Windows Edition; ZSH remains Unix-only, zoxide stays available as an uninitialized CLI utility, and the original Windows shell policy and profile are preserved.
-- Removed PHP, Composer, Laravel Installer, Ruby, Bundler, Rails, uv, Spec-Kit, Go, Rustup, Cargo, Bun, PNPM, PM2, n8n, legacy AI CLI packages, and mise from Windows installation.
-- Removed the SetupVibe `codex.cmd` launcher and the `ssh_copy_id` fallback to Windows Features on Demand; Codex now uses its native executable and `ssh_copy_id` requires the signed OpenSSH installation managed by SetupVibe.
-- Removed RustScan from the Windows Edition; its Chocolatey shim is blocked by Windows Smart App Control on machines that enforce it, and this cannot be worked around from an installer script.
-
----
-
-## [v0.41.5] - 2026-04-02
-
-### Added
+### Adicionado
 
 - Added GSD 2 (`@gsd-build/cli`) to the AI CLI Tools step in both Desktop and Server editions.
 - Added ZSH aliases for GSD 2: `gsdn` (new), `gsds` (status), `gsdm` (map), and `gsdi` (init).
 
----
+## [0.41.4] - 2026-04-01
 
-## [v0.41.4] - 2026-04-01
-
-### Added
+### Adicionado
 
 - Automated `cron` service activation and configuration for macOS and Linux
 - Pre-configured example cron tasks (hourly heartbeat and daily disk usage snapshot)
 - Robust `cron_ensure` helper function in both Desktop and Server editions
 
----
+## [0.41.3] - 2026-04-01
 
-## [v0.41.3] - 2026-04-01
-
-### Added
+### Adicionado
 
 - `Cronboard` (Cron TUI) added to both Desktop and Server editions
 - New `cronb` alias to quickly open the Cronboard dashboard
 - Comprehensive documentation for Cronboard in all supported languages
 
----
+## [0.41.2] - 2026-03-31
 
-## [v0.41.2] - 2026-03-31
-
-### Added
+### Adicionado
 
 - New `setupvibe` alias in all ZSH configuration files to easily reinstall or update the environment
 - Documentation for the `setupvibe` alias in all supported languages
 
----
+## [0.41.1] - 2026-03-31
 
-## [v0.41.1] - 2026-03-31
-
-### Added
+### Adicionado
 
 - Portainer installation added to Server Edition (Step 2)
 - Consistency: Both Desktop and Server editions now deploy Portainer via `~/.setupvibe/portainer-compose.yml`
 
-### Fixed
+### Corrigido
 
 - Docker service is now explicitly enabled and started (`systemctl enable --now docker`) on Linux in both editions
 - Portainer startup process hardened using `sys_do` to bypass group membership delays during installation
 - Docker status verification improved with `sys_do docker info` for better reliability during setup
 
----
+## [0.41.0] - 2026-03-31
 
-## [v0.41.0] - 2026-03-31
-
-### Added
+### Adicionado
 
 - Portainer installation added to Desktop Edition (Step 7)
 - Docker Compose for Portainer created in `conf/portainer-compose.yml`
 - Automated deployment of Portainer in `~/.setupvibe/` directory
 
----
+## [0.40.0] - 2026-03-31
 
-## [v0.40.0] - 2026-03-31
-
-### Added
+### Adicionado
 
 - `ffmpeg` and `imagemagick` added to Desktop Edition (macOS via Homebrew, Linux via APT)
 - Documentation updated to reflect the new media tools
 
-### Fixed
+### Corrigido
 
 - Duplicate `jq` package removed from `step_8` in `desktop.sh`
 
----
+## [0.39.0] - 2026-03-31
 
-## [v0.39.0] - 2026-03-31
-
-### Added
+### Adicionado
 
 - Automation for version bumping and consistency across documentation and scripts
 - New `npx skills` aliases (`skl`, `skf`, `ska`, `sku`, `skun`, `skc`) in all ZSH configuration files
 - Documentation updated to include the new Skills CLI aliases
 
----
+## [0.38.0] - 2026-03-29
 
-## [v0.38.0] - 2026-03-29
-
-### Added
+### Adicionado
 
 - `CHANGELOG.md` introduced to track all notable changes across releases
 
----
+## [0.37.0] - 2026-03-27
 
-## [v0.37.0] - 2026-03-27
-
-### Added
+### Adicionado
 
 - New `gemini` and `claude` shell aliases in all zsh configuration files (`zshrc-macos.zsh`, `zshrc-linux.zsh`, `zshrc-server.zsh`)
 - README updated to document the new AI CLI aliases
 
-### Changed
+### Alterado
 
 - Tmux configuration files for desktop and server environments fully revised
 - Legacy `tmux.conf` removed in favor of `tmux-desktop.conf` and `tmux-server.conf`
 
----
+## [0.36.0] - 2026-03-25
 
-## [v0.36.0] - 2026-03-25
-
-### Added
+### Adicionado
 
 - Docker Swarm Manager setup option in `desktop.sh`
 - `zoxide` installation added to `server.sh` for smarter directory navigation
 - Documentation updated for Docker Swarm Manager usage
 
-### Fixed
+### Corrigido
 
 - Contact email corrected from `contact@promovaweb.com` to `contato@promovaweb.com` across all files
 
----
+## [0.35.0] - 2026-03-25
 
-## [v0.35.0] - 2026-03-25
-
-### Added
+### Adicionado
 
 - Dedicated tmux configuration files for desktop (`tmux-desktop.conf`) and server (`tmux-server.conf`) editions in `conf/`
 - `tmux-desktop.conf` ships with 20+ plugins, onedark theme, mouse support, and session persistence
 - Server tmux configuration tailored for lean server environments
 
-### Fixed
-
-- Installation URLs updated across documentation and scripts to use the new `setupvibe.dev` domain
-
-### Docs
+### Alterado
 
 - PM2 guide section titles and table formatting improved
 - README tables reformatted for clarity
@@ -1952,24 +1744,23 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - `GEMINI.md` added with Gemini CLI instructions and project context
 - Markdown formatting guidelines added to `CLAUDE.md`, `GEMINI.md`, and `AGENTS.md`
 - Markdown tables standardized across README and PM2 docs
-
-### Changed
-
 - `server.sh`: Homebrew installation steps removed; Node.js installation clarified via NodeSource APT
 - `server.sh` steps renumbered and reorganized after Homebrew removal
 
----
+### Corrigido
 
-## [v0.34.0] - 2026-03-21
+- Installation URLs updated across documentation and scripts to use the new `setupvibe.dev` domain
 
-### Added
+## [0.34.0] - 2026-03-21
+
+### Adicionado
 
 - n8n installation included in `desktop.sh` AI CLI Tools step
 - PM2 `ecosystem.config.js` configuration file added to `conf/` and downloaded by setup scripts
 - Base tmux settings for window and pane management added to configuration
 - Homebrew upgrade step added to both `desktop.sh` and `server.sh`
 
-### Changed
+### Alterado
 
 - `server.sh` refactored to use helper functions for user and system commands
 - Enhanced Linux distribution detection for PHP and Docker configurations (Ubuntu 24.04, Debian 12, Zorin OS 18)
@@ -1978,43 +1769,35 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - GPG detection enhanced; compatibility with both `gpg` and `gpg2` commands ensured
 - README updated with new features and improvements summary
 
----
+## [0.33.0] - 2026-03-18
 
-## [v0.33.0] - 2026-03-18
-
-### Fixed
+### Corrigido
 
 - Homebrew installation process hardened with proper permission handling and temporary sudoers rule cleanup
 - GPG handling improved across both scripts for compatibility in varied environments
 
----
+## [0.32.1] - 2026-03-18
 
-## [v0.32.1] - 2026-03-18
-
-### Fixed
+### Corrigido
 
 - Environment variable export corrected in setup scripts
 - Base tools installation ensured to run before dependent steps
 
----
+## [0.32.0] - 2026-03-18
 
-## [v0.32.0] - 2026-03-18
-
-### Added
+### Adicionado
 
 - Comprehensive PM2 guide documentation (`docs/desktop/en/pm2.md`) covering commands, configuration, and log management
 - PM2 configuration enhanced in setup scripts with ecosystem file support
 
-### Changed
+### Alterado
 
 - Tmux keybindings revised to avoid conflicts and improve usability
 - Tmux configuration documentation and keybinding reference updated
 
----
+## [0.31.0] - 2026-03-18
 
-## [v0.31.0] - 2026-03-18
-
-### Added
+### Adicionado
 
 - Tmux Plugin Manager (TPM) installation added to both `desktop.sh` and `server.sh`
 - `jaclu/tmux-menus` plugin added to tmux configuration
@@ -2022,7 +1805,7 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - `sshpass` added to installation scripts for both desktop and server setups
 - Root user support for tmux configuration installation
 
-### Fixed
+### Corrigido
 
 - macOS: script now blocks execution as root and provides correct usage instructions
 - Cleanup procedures improved for both macOS and Linux server scripts
@@ -2033,31 +1816,25 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - APT lock handling enhanced (important for cloud VMs with unattended-upgrades at boot)
 - ZSH configuration files deployment added via safe download function
 
----
+## [0.30.0] - 2026-03-18
 
-## [v0.30.0] - 2026-03-18
-
-### Changed
+### Alterado
 
 - Server setup steps updated to include Tmux and plugins as a dedicated step
 - `server.sh` step `step_9` renamed to `step_10`; `run_section` calls updated accordingly
 - README installation steps updated to reflect finalization and cleanup step
 
----
+## [0.29.1] - 2026-03-18
 
-## [v0.29.1] - 2026-03-18
-
-### Fixed
+### Corrigido
 
 - User detection improved for Homebrew commands in both scripts (`SUDO_USER` vs `whoami`)
 - APT keyring cleanup logic improved and user detection made more robust
 - APT lock polling added before running apt commands (needed for cloud VMs)
 
----
+## [0.1.0] - 2026-02-22
 
-## [v0.1.0] - 2026-02-22
-
-### Added
+### Adicionado
 
 - Initial `desktop.sh` for macOS and Linux desktop environments
 - Initial `server.sh` for lean Linux server environments
@@ -2066,5 +1843,4 @@ Pre-release of SetupVibe 2 on the `v2` branch, rebuilt from the approved specifi
 - Sudoers handling for non-interactive privilege escalation
 - i18n groundwork for multi-language documentation
 - Initial README documentation
-
----
+<!-- specsfy:changelog:end -->

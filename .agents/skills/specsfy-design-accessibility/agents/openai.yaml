@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Design Accessibility"
+  short_description: "Audits and fixes WCAG 2.2 AA accessibility in React + Tailwind 4 UI"
+  default_prompt: "Use $specsfy-design-accessibility to audit and fix WCAG 2.2 Level AA accessibility (contrast, keyboard, focus, landmarks, forms, ARIA widgets, motion, touch targets) with axe-core and manual checks."

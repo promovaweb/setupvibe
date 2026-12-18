@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - Progress"
+  short_description: "Reports read-only MVP progress by area, tenancy status, Numbers readiness, and next gap"
+  default_prompt: "Use $specsfy-mvp-progress to report read-only MVP completion progress by area, tenancy state, Numbers status, and next priority gap from .specsfy/mvp.json and MVP.md in the project language, without asking a new question."

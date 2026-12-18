@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - Pricing"
+  short_description: "Models plan prices, monthly costs, break-even customers (Numbers), and revenue scenarios"
+  default_prompt: "Use $specsfy-mvp-pricing to model pricing plans, monthly costs, break-even customer count (Numbers), and lean/base/growth scenarios in .specsfy/mvp.json in the project language."

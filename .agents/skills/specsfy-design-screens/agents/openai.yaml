@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Design Screens"
+  short_description: "Builds React + Tailwind 4 system screens: shell, tables, forms, dashboards, CRUD"
+  default_prompt: "Use $specsfy-design-screens to design and build system screens (app shell, data tables, forms, dashboards, CRUD, detail, settings, auth) in React + Tailwind 4 with full states and URL-synced navigation."

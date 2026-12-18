@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Docs"
+  short_description: "Maintains technical, user, and ebook documentation collections, multi-language coverage, and PDF builds"
+  default_prompt: "Use $specsfy-docs to manage the project's technical, user, and ebook documentation collections, check documentation and translation coverage, and compile themed PDFs via specsfy docs commands."

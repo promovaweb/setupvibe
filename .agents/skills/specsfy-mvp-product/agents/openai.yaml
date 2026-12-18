@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy MVP - Product"
+  short_description: "Defines value proposition, verbal identity pointer, main journey, v1.0 scope, and numbered MVP-NNN features"
+  default_prompt: "Use $specsfy-mvp-product to define the value proposition, Identity in words (pointing to the Brand area), main journey, v1.0 scope, numbered MVP-NNN features, permissions, and out-of-MVP exclusions in .specsfy/mvp.json."

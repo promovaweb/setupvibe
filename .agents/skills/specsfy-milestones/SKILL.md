@@ -1,61 +1,64 @@
 ---
 name: specsfy-milestones
-description: Cuida dos milestones em três modos. Modo mvp, importa MVP.md como a milestone 1.0 (M01), cria backlog e spec Draft somente para requisitos de desenvolvimento, mantém o contexto de negócio apenas na fonte e orquestra a entrevista de cada backlog importado. Modo roadmap, entrevista a evolução depois do MVP aceito e propõe milestones pós-MVP com objetivo, condição de saída e dependências, sem reabrir em silêncio o núcleo acordado. Modo sync, projeta o estado dos milestones a partir de specs e backlog com specsfy milestones sync, aponta vínculos ausentes ou incoerentes, sugere ajustes confirmáveis e atualiza somente os blocos derivados. Use quando houver um MVP.md a transformar em M01, para planejar as próximas etapas depois do MVP, ou para conferir progresso e vínculos dos marcos quando specs mudarem de estado. Não use para executar tarefas, implementar, aprovar gates, mudar spec concluída (specsfy-update-spec) ou concluir marcos sem validação humana.
+description: "Manages Specsfy 2.0 milestones and their four phases (`definition`, `mockup`, `construction`, `launch`) in three modes. Mode `mvp` imports `.specsfy/mvp.json` / `MVP.md` as Milestone 1.0 (`M01`), creating backlog and Draft specs for development requirements while keeping business context in the source. Mode `roadmap` interviews post-MVP evolution via `questions_ask` and proposes subsequent milestones with goal, exit condition, and dependencies. Mode `sync` projects milestone status and phase readiness via `specsfy milestones sync` and `specsfy project show`, highlighting missing links or phase blockers. Do not use to implement code, approve gates, edit completed specs (use specsfy-update-spec), or close milestones without human confirmation."
 ---
 
-# Milestones do projeto
+# Project Milestones (2.0 Phase Governance)
 
-Esta skill reúne o trabalho com milestones: a entrada do MVP como a milestone
-1.0, o planejamento dos marcos seguintes e a projeção do estado dos marcos a
-partir de specs e backlog. Identifique o modo pelo pedido, leia a referência
-do modo por inteiro e siga somente ela.
+Manage the project's milestones from MVP import (`M01`) through post-MVP roadmap planning and ongoing phase synchronization. In Specsfy 2.0, **one milestone is active at a time** in `.specsfy/project.json` (`milestone: { id, phase, history }`) and moves sequentially through four phases:
 
-## Preparação obrigatória
+```text
+definition → mockup → construction → launch
+```
 
-Antes de executar esta skill, carregue obrigatoriamente a skill `specsfy-setup` na
-raiz do projeto. Em handoff automático, carregue-o de novo antes desta etapa.
-Reutilize a raiz confirmada na conversa e não prossiga se o setup apontar uma
-pendência.
+- **`definition`**: Specs for the milestone are written and validated in Act I (`Definition Gate: Passed`).
+- **`mockup`**: UI specs (`hasInterface: true`) execute Act II (`mockup`) with fake data, simulated rules, role switcher, and theme. Headless specs (`hasInterface: false`) may run Act III (`plan`) **as a plan only** (no server code / Act IV delivery). Leaving `mockup` requires `specsfy mockup approve --milestone` and zero open mockup suggestions.
+- **`construction`**: All milestone specs execute Act III (server plan + RED tests) and Act IV (implementation, GREEN tests, Delivery Gate).
+- **`launch`**: All milestone specs are complete, release version is freely chosen (`specsfy release`), and the milestone closes with human confirmation.
 
-## Modo de interação
+Late specs arriving after `definition` go to the **next milestone**. Urgent production fixes are standalone **hotfix** specs outside the active milestone and produce a patch version.
 
-Modo de interação: `perguntas`.
-Antes de formular qualquer pergunta, leia e aplique o
-`Contrato de perguntas numeradas` de `.specsfy/Spec.md`.
+## Mandatory Preparation
 
-## Escolher o modo
+Before running this skill, load `specsfy-setup` at the project root. On automatic handoff, run it again before this step. Reuse the confirmed project root and stop if setup reports a blocker.
 
-| Modo | Quando o pedido indica | Leia e siga |
+## Language & Interaction Mode
+
+- **Skill language:** English.
+- **Output language:** Write milestone files, questions, phase summaries, and replies in the project's configured language (`.specsfy/project.json`, e.g., `pt-BR` or `en`).
+- **Interaction mode:** `questions`.
+- **Question protocol:** Prefer MCP `questions_ask` (`specsfy questions ask`), falling back to the Numbered Questions Contract in `.specsfy/Spec.md` only when MCP is unavailable.
+
+## Select Mode
+
+| Mode | When to use | Read and follow |
 | --- | --- | --- |
-| `mvp` | existe um `MVP.md` a transformar em `M01`, backlogs e specs Draft, ou a pessoa quer definir o MVP inicial | [references/mvp.md](references/mvp.md) |
-| `roadmap` | o MVP já foi aceito e a pessoa quer planejar as próximas etapas do produto | [references/roadmap.md](references/roadmap.md) |
-| `sync` | conferir progresso e vínculos dos marcos, depois de importar o MVP ou quando specs mudarem de estado | [references/sync.md](references/sync.md) |
+| `mvp` | `.specsfy/mvp.json` or `MVP.md` exists to import as `M01`, creating initial backlog and Draft specs | [references/mvp.md](references/mvp.md) |
+| `roadmap` | The MVP is accepted and the user wants to plan subsequent milestones (`M02`, `M03`, ...) | [references/roadmap.md](references/roadmap.md) |
+| `sync` | Audit milestone progress, spec/backlog links, and phase readiness (`definition` → `mockup` → `construction` → `launch`) | [references/sync.md](references/sync.md) |
 
-1. Leia `specs/milestones/` e `MVP.md` quando o pedido não deixar o modo
-   claro. Sem `M01.md` e com `MVP.md` presente, o modo é `mvp`. Com o MVP
-   aceito e pedido de evolução, o modo é `roadmap`. Pedido de conferência,
-   progresso ou vínculo é `sync`.
-2. Se ainda houver mais de uma leitura razoável, pergunte qual modo a pessoa
-   quer, pelo `Contrato de perguntas numeradas`.
-3. Um modo pode encaminhar a outro: o `mvp` termina com o `sync`, e o `sync`
-   devolve falta de descoberta ao `mvp` e evolução posterior ao `roadmap`. Ao
-   trocar de modo, leia a referência do novo modo antes de continuar.
+1. Inspect `specs/milestones/`, `.specsfy/project.json` (`specsfy project show`), and `.specsfy/mvp.json` / `MVP.md` when the mode is not explicit. Without `M01.md` and with an MVP present, choose `mvp`. With `M01` accepted and evolution requested, choose `roadmap`. Otherwise choose `sync`.
+2. If more than one reading is plausible, ask via `questions_ask`.
+3. Modes chain naturally: `mvp` finishes with `sync`; `sync` routes missing MVP discovery to `mvp` and post-MVP planning to `roadmap`. Always read the target mode reference before switching.
 
-## Commands e script
+## Commands & MCP Tools
 
-| Ação | Command | Tool MCP | Script alternativo |
-| --- | --- | --- | --- |
-| importar `MVP.md` como `M01` | `specsfy milestones import-mvp --project <raiz>` | `milestones_import_mvp` | `node .agents/skills/specsfy-milestones/scripts/importar_mvp.mjs --root <raiz>` |
-| projetar o estado dos marcos | `specsfy milestones sync --project <raiz>` | `milestones_sync` | não há |
+| Action | CLI Command | MCP Tool |
+| --- | --- | --- |
+| Import MVP as `M01` | `specsfy milestones import-mvp --project <root>` | `milestones_import_mvp` |
+| Import legacy `.mvpfy/` project | `specsfy mvp import-mvpfy --apply --project <root>` | `mvp_import_mvpfy` |
+| Project milestone state & links | `specsfy milestones sync --project <root>` | `milestones_sync` |
+| Inspect active milestone & phase | `specsfy project show --project <root>` | `project_show` |
+| Advance milestone phase | `specsfy project phase <phase> --project <root>` | `project_phase` |
+| List project tasks linked to milestone | `specsfy todo list --milestone <id>` | `todo_list` |
+| Announce milestone update in chat | `specsfy chat send <channel> --text "<update>"` | `chat_send` |
 
-Use o script somente quando o binário `specsfy` não estiver instalado.
+Fallback when the binary is not installed: `node .agents/skills/specsfy-milestones/scripts/importar_mvp.mjs --root <root>` for MVP import.
 
-## Limites
+## Boundaries
 
-- Não invente objetivo, condição de saída, fora de escopo ou vínculos de um
-  milestone.
-- Não sobrescreva a milestone 1.0 nem mude o MVP aceito sem confirmação
-  explícita.
-- Não implemente código, não execute tarefas e não marque gate como Passed.
-- Não conclua um marco sem a confirmação humana descrita no modo `sync`.
-- Os limites completos de cada modo estão na referência correspondente.
+- Never invent goals, exit conditions, out-of-scope items, or spec links for a milestone.
+- Never overwrite `M01` or alter an accepted MVP without explicit confirmation.
+- Never advance a milestone phase out of order or bypass failing phase conditions without explicit user instruction and recorded reason.
+- Never hand-edit `.specsfy/project.json` or `spec.json`; always use `specsfy` commands/MCP tools.
+- Never implement code, execute spec tasks, or close a milestone without human confirmation.

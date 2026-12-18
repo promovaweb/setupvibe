@@ -4,6 +4,7 @@
 import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
+import { projectLocalTime } from "../../specsfy-setup/scripts/local_time.mjs";
 
 const MAX_SPEC_NUMBER = 9999;
 const DIRECTORY_PATTERN = /^(\d{4})-/u;
@@ -87,13 +88,13 @@ async function template(root) {
   fail("template não encontrado; execute specsfy install para publicar .specsfy/templates/Spec.md");
 }
 
-function render(content, number, title, slug) {
+function render(content, number, title, slug, currentDate) {
   const replacements = {
     "{{SPEC_ID}}": `SPEC-${String(number).padStart(4, "0")}`,
     "{{SPEC_NUMBER}}": String(number).padStart(4, "0"),
     "{{SPEC_NAME}}": title,
     "{{SPEC_SLUG}}": slug,
-    "{{CURRENT_DATE}}": new Date().toISOString().slice(0, 10),
+    "{{CURRENT_DATE}}": currentDate,
   };
   let rendered = content;
   for (const [token, value] of Object.entries(replacements)) {
@@ -134,10 +135,11 @@ async function initialize(root, title, slug) {
   } finally {
     await rm(allocationLock, { recursive: true, force: true });
   }
+  const { date: currentDate } = await projectLocalTime(root);
   const path = join(directory, "spec.md");
   const temporary = join(directory, ".spec.md.tmp");
   try {
-    await writeFile(temporary, render(content, number, title, slug), { encoding: "utf8", flag: "wx" });
+    await writeFile(temporary, render(content, number, title, slug, currentDate), { encoding: "utf8", flag: "wx" });
     await rename(temporary, path);
     return resolve(path);
   } catch (error) {

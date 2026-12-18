@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">Example Layered Vector Logo (Horizontal)</title>
+  <g id="layer-symbol">
+    <rect x="8" y="8" width="64" height="64" rx="16" fill="var(--brand-primary, #2563EB)" />
+    <path d="M26 26h18c9 0 14 4 14 11 0 4-2 7-6 9 5 2 8 5 8 11 0 8-6 13-17 13H26V26zm12 9v10h4c4 0 6-2 6-5s-2-5-6-5h-4zm0 18v11h5c5 0 7-2 7-5.5S48 53 43 53h-5z" fill="var(--brand-bg, #FFFFFF)" />
+    <rect x="18" y="26" width="6" height="44" rx="3" fill="var(--brand-accent, #D97706)" />
+  </g>
+  <g id="layer-wordmark">
+    <path d="M92 28h12v24h16v10H92V28zm36 0h12v34h-12V28zm20 0h28v9h-16v4h14v9h-14v3h16v9h-28V28z" fill="var(--brand-fg, #0F172A)" />
+  </g>
+</svg>

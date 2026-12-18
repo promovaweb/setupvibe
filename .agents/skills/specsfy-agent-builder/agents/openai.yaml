@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specsfy - Agent Builder"
+  short_description: "Creates, evolves, and audits Specsfy 2.0 project agents following the profile.json and SOUL.md contract"
+  default_prompt: "Use $specsfy-agent-builder to interview a new or existing agent role, update _schema.json if needed, persist profile.json via specsfy agents commands, verify the rendered SOUL.md, and audit quality."
