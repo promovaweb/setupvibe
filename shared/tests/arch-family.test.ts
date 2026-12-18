@@ -1,6 +1,6 @@
 /** SPEC-0075: Arch Linux and its derivatives on the linux edition, with pacman. */
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -12,6 +12,15 @@ import {
 } from "../system/detect";
 import { editionRefusal, suggestedEdition } from "../commands/edition";
 import { itemSteps, nativeInstallCmd, nativeRefreshCmd, usesApt, usesPacman } from "../install/methods";
+import {
+  CALIBRE_TOOLS,
+  calibreSystemPythonStep,
+  removeSystemPythonWrappers,
+  systemPythonWrapperMarker,
+  usesEnvPythonShebang,
+  writeSystemPythonWrappers,
+} from "../install/items";
+import type { Runner } from "../exec/runner";
 import { initPlan } from "../init/plan";
 import { removePlan } from "../ops/inventory-ops";
 import { installKeysFor, profileItems, resolveInstall, type Inventory, type System } from "../inventory";
@@ -239,5 +248,150 @@ describe("SPEC-0075 cronboard verification", () => {
     expect(it.verify.command).toBe("mise where pipx:cronboard");
     expect(it.verify.expect).toBe(it.version);
     expect(it.verify.command).not.toContain("--version");
+  });
+});
+
+describe("SPEC-0075 calibre system Python wrappers on Arch", () => {
+  const ctx = { arch: "x64", inventory: linux as Inventory, distro: { distro: "arch", codename: "" } };
+  const fakeRunner: Runner = {
+    dryRun: false,
+    exec: async () => ({ code: 0, stdout: "", stderr: "" }),
+  };
+
+  test("Arch adds calibre:python-wrappers after pacman install; Debian and Ubuntu do not", () => {
+    const archSteps = itemSteps(item("calibre"), "arch", { ...ctx, home: "/tmp/arch-home" });
+    expect(archSteps.map((s) => s.id)).toEqual(["calibre", "calibre:python-wrappers"]);
+    expect(archSteps[1]!.action).toBeFunction();
+
+    const debianSteps = itemSteps(item("calibre"), "debian", { ...ctx, distro: { distro: "debian", codename: "trixie" }, home: "/tmp/deb-home" });
+    expect(debianSteps.map((s) => s.id)).toEqual(["calibre"]);
+
+    const ubuntuSteps = itemSteps(item("calibre"), "ubuntu", { ...ctx, distro: { distro: "ubuntu", codename: "noble" }, home: "/tmp/ubu-home" });
+    expect(ubuntuSteps.map((s) => s.id)).toEqual(["calibre"]);
+  });
+
+  test("writes wrappers only for existing /usr/bin targets with env python shebang, preserving regular files and symlinks", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sv-calibre-wrap-"));
+    try {
+      const home = join(dir, "home");
+      const usrBin = join(dir, "usr-bin");
+      mkdirSync(usrBin, { recursive: true });
+
+      // Two Arch-style calibre scripts with #!/usr/bin/env python3
+      writeFileSync(join(usrBin, "ebook-convert"), "#!/usr/bin/env python3\nimport sys\nprint('ok', *sys.argv[1:])\n", { mode: 0o755 });
+      writeFileSync(join(usrBin, "calibredb"), "#!/usr/bin/env python3\nprint('calibredb')\n", { mode: 0o755 });
+      // A Debian-style script with absolute /usr/bin/python3 should be skipped
+      writeFileSync(join(usrBin, "calibre"), "#!/usr/bin/python3\nprint('direct')\n", { mode: 0o755 });
+      // A shell script should be skipped
+      writeFileSync(join(usrBin, "web2disk"), "#!/bin/sh\necho hi\n", { mode: 0o755 });
+      // A user-owned regular file in ~/.local/bin/ebook-meta must be preserved
+      writeFileSync(join(usrBin, "ebook-meta"), "#!/usr/bin/env python3\nprint('meta')\n", { mode: 0o755 });
+      const localBin = join(home, ".local", "bin");
+      mkdirSync(localBin, { recursive: true });
+      const userFile = join(localBin, "ebook-meta");
+      writeFileSync(userFile, "#!/bin/sh\necho user-script\n", { mode: 0o755 });
+      // A user symlink in ~/.local/bin/ebook-polish must also be preserved
+      writeFileSync(join(usrBin, "ebook-polish"), "#!/usr/bin/env python3\nprint('polish')\n", { mode: 0o755 });
+      const userLink = join(localBin, "ebook-polish");
+      symlinkSync("/opt/custom/ebook-polish", userLink);
+
+      // Fake system python that echoes its arguments so we can execute the generated wrapper
+      const fakePython = join(dir, "sys-python3");
+      writeFileSync(fakePython, "#!/bin/sh\nprintf 'SYS_PY:%s' \"$*\"\n", { mode: 0o755 });
+      chmodSync(fakePython, 0o755);
+
+      const warnings: string[] = [];
+      const res = writeSystemPythonWrappers(home, "calibre", CALIBRE_TOOLS, {
+        usrBin,
+        systemPython: fakePython,
+        warn: (msg) => warnings.push(msg),
+      });
+
+      expect(res.written).toEqual(["calibredb", "ebook-convert"]);
+      expect(res.warnings).toHaveLength(2);
+      expect(warnings.some((w) => w.includes(userFile))).toBe(true);
+      expect(warnings.some((w) => w.includes(userLink))).toBe(true);
+
+      // Generated wrapper content and permissions
+      const wrapperPath = join(localBin, "ebook-convert");
+      expect(existsSync(wrapperPath)).toBe(true);
+      const content = readFileSync(wrapperPath, "utf8");
+      expect(content).toContain(systemPythonWrapperMarker("calibre"));
+      expect(content).toContain(fakePython);
+      expect(content).toContain(join(usrBin, "ebook-convert"));
+      expect(lstatSync(wrapperPath).mode & 0o111).toBeGreaterThan(0);
+
+      // Executing the wrapper invokes systemPython with target and forwards args
+      if (process.platform !== "win32") {
+        const execRes = Bun.spawnSync([wrapperPath, "--version"]);
+        expect(execRes.exitCode).toBe(0);
+        expect(execRes.stdout.toString()).toBe(`SYS_PY:${join(usrBin, "ebook-convert")} --version`);
+      }
+
+      // Debian-style, shell script and absent tools were not wrapped
+      expect(existsSync(join(localBin, "calibre"))).toBe(false);
+      expect(existsSync(join(localBin, "web2disk"))).toBe(false);
+      expect(existsSync(join(localBin, "lrfviewer"))).toBe(false);
+
+      // User regular file and user symlink were preserved intact
+      expect(readFileSync(userFile, "utf8")).toContain("user-script");
+      expect(lstatSync(userLink).isSymbolicLink()).toBe(true);
+
+      // Re-running over an existing SetupVibe wrapper succeeds idempotently without warnings
+      const warnings2: string[] = [];
+      const step = calibreSystemPythonStep(home, { usrBin, systemPython: fakePython, warn: (m) => warnings2.push(m) });
+      await step.action!(fakeRunner);
+      expect(warnings2).toHaveLength(2); // only the 2 user-owned paths
+      expect(readFileSync(wrapperPath, "utf8")).toContain(systemPythonWrapperMarker("calibre"));
+      expect(usesEnvPythonShebang(join(usrBin, "ebook-convert"))).toBe(true);
+      expect(usesEnvPythonShebang(join(usrBin, "calibre"))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("removePlan on Arch deletes only SetupVibe calibre wrappers and preserves user files and other markers", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sv-calibre-rm-"));
+    try {
+      const home = join(dir, "home");
+      const localBin = join(home, ".local", "bin");
+      mkdirSync(localBin, { recursive: true });
+
+      const managedConvert = join(localBin, "ebook-convert");
+      const managedDb = join(localBin, "calibredb");
+      const userCalibre = join(localBin, "calibre");
+      const otherMarker = join(localBin, "ebook-meta");
+      const userLink = join(localBin, "web2disk");
+
+      writeFileSync(managedConvert, `#!/bin/sh\n${systemPythonWrapperMarker("calibre")}\nexec /usr/bin/python3 /usr/bin/ebook-convert "$@"\n`, { mode: 0o755 });
+      writeFileSync(managedDb, `#!/bin/sh\n${systemPythonWrapperMarker("calibre")}\nexec /usr/bin/python3 /usr/bin/calibredb "$@"\n`, { mode: 0o755 });
+      writeFileSync(userCalibre, "#!/bin/sh\necho my-own-calibre\n", { mode: 0o755 });
+      writeFileSync(otherMarker, `#!/bin/sh\n${systemPythonWrapperMarker("other-item")}\nexec /usr/bin/python3 /usr/bin/ebook-meta "$@"\n`, { mode: 0o755 });
+      symlinkSync("/usr/bin/web2disk", userLink);
+
+      const archPlan = removePlan([item("calibre")], "arch", { includeNative: true, home });
+      expect(archPlan.steps).toHaveLength(1);
+      expect(argvs(archPlan.steps)).toEqual(["pacman -R --noconfirm calibre"]);
+      expect(archPlan.steps[0]!.action).toBeFunction();
+
+      await archPlan.steps[0]!.action!(fakeRunner);
+
+      expect(existsSync(managedConvert)).toBe(false);
+      expect(existsSync(managedDb)).toBe(false);
+      expect(existsSync(userCalibre)).toBe(true);
+      expect(readFileSync(userCalibre, "utf8")).toContain("my-own-calibre");
+      expect(existsSync(otherMarker)).toBe(true);
+      expect(lstatSync(userLink).isSymbolicLink()).toBe(true);
+
+      // Direct helper returns empty when nothing managed remains
+      expect(removeSystemPythonWrappers(home, "calibre", CALIBRE_TOOLS)).toEqual([]);
+
+      // Debian removePlan has no wrapper cleanup action
+      const debPlan = removePlan([item("calibre")], "debian", { includeNative: true, home });
+      expect(debPlan.steps).toHaveLength(1);
+      expect(debPlan.steps[0]!.action).toBeUndefined();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

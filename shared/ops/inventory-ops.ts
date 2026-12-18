@@ -21,7 +21,7 @@ import { join } from "node:path";
 import type { Inventory, Item, System } from "../inventory.ts";
 import { resolveInstall, withVersion } from "../inventory.ts";
 import type { Cmd, Step } from "../exec/runner.ts";
-import { unlinkManagedLocalBins } from "../install/items.ts";
+import { CALIBRE_TOOLS, removeSystemPythonWrappers, unlinkManagedLocalBins } from "../install/items.ts";
 import { omarchyMiseEnv, expandHome, miseCmd, miseToolSpec, usesApt } from "../install/methods.ts";
 
 export { unlinkManagedLocalBins };
@@ -196,7 +196,19 @@ export function removePlan(items: Item[], system: System, options: { includeNati
           refused.push({ id: item.id, reason: "installed by the system package manager; pass --include-native to remove it" });
           break;
         }
-        steps.push({ id: item.id, description: `Remove ${item.name} with the system package manager`, commands: nativeRemoveCmds(entry, system) });
+        steps.push({
+          id: item.id,
+          description: `Remove ${item.name} with the system package manager`,
+          commands: nativeRemoveCmds(entry, system),
+          ...(item.id === "calibre" && system === "arch"
+            ? {
+                actionDescription: "remove SetupVibe calibre wrappers from ~/.local/bin",
+                action: async () => {
+                  removeSystemPythonWrappers(home, "calibre", CALIBRE_TOOLS);
+                },
+              }
+            : {}),
+        });
         break;
       }
       default:

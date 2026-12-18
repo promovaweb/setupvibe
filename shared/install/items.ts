@@ -21,6 +21,7 @@ import {
   readSync,
   readdirSync,
   readlinkSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   unlinkSync,
@@ -32,6 +33,185 @@ import type { Item, System } from "../inventory.ts";
 import type { Runner, Step } from "../exec/runner.ts";
 import { verify } from "../state/checksum.ts";
 import { fetchWithRetries, miseCmd, miseShims, omarchyMiseEnv } from "./methods.ts";
+
+/**
+ * Calibre executables shipped by the Arch Linux `calibre` package under
+ * `/usr/bin` with `#!/usr/bin/env python3`, which break when mise puts its own
+ * Python ahead of `/usr/bin` on PATH.
+ */
+export const CALIBRE_TOOLS = [
+  "calibre",
+  "calibre-complete",
+  "calibre-customize",
+  "calibre-debug",
+  "calibre-parallel",
+  "calibre-server",
+  "calibre-smtp",
+  "calibredb",
+  "ebook-convert",
+  "ebook-device",
+  "ebook-edit",
+  "ebook-meta",
+  "ebook-polish",
+  "ebook-viewer",
+  "fetch-ebook-metadata",
+  "lrf2lrs",
+  "lrfviewer",
+  "lrs2lrf",
+  "markdown-calibre",
+  "web2disk",
+] as const;
+
+const ENV_PYTHON_SHEBANG = /^#!\s*\/usr\/bin\/env\s+python3?\b/;
+
+/** Marker comment embedded in managed `~/.local/bin` wrappers for an item. */
+export function systemPythonWrapperMarker(itemId: string): string {
+  return `# Managed by SetupVibe: system-python-wrapper (${itemId})`;
+}
+
+function shSingleQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+function readFirstLine(filePath: string): string {
+  try {
+    const fd = openSync(filePath, "r");
+    try {
+      const buf = Buffer.alloc(160);
+      const n = readSync(fd, buf, 0, buf.length, 0);
+      return buf.toString("utf8", 0, n).split(/\r?\n/, 1)[0] ?? "";
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return "";
+  }
+}
+
+/** True when `filePath` starts with a `#!/usr/bin/env python` or `python3` shebang. */
+export function usesEnvPythonShebang(filePath: string): boolean {
+  return ENV_PYTHON_SHEBANG.test(readFirstLine(filePath));
+}
+
+/**
+ * Writes managed `~/.local/bin/<tool>` wrappers that invoke `<target>` through
+ * the system Python (`/usr/bin/python3`), so distro Python packages whose
+ * shebang uses `/usr/bin/env python3` keep working when mise places its own
+ * Python first on PATH.
+ *
+ * Only targets that exist and use a `/usr/bin/env python[3]` shebang are
+ * wrapped. Existing regular files without SetupVibe's marker and symlinks are
+ * preserved untouched and reported via `warn`.
+ */
+export function writeSystemPythonWrappers(
+  home: string,
+  itemId: string,
+  tools: readonly string[],
+  opts: {
+    usrBin?: string;
+    systemPython?: string;
+    warn?: (message: string) => void;
+  } = {},
+): { written: string[]; skipped: string[]; warnings: string[] } {
+  const usrBin = opts.usrBin ?? "/usr/bin";
+  const systemPython = opts.systemPython ?? (existsSync("/usr/bin/python3") ? "/usr/bin/python3" : "/usr/bin/python");
+  const warn = opts.warn ?? ((msg: string) => { process.stderr.write(`! ${msg}\n`); });
+  const marker = systemPythonWrapperMarker(itemId);
+  const binDir = localBinPath(home);
+
+  const written: string[] = [];
+  const skipped: string[] = [];
+  const warnings: string[] = [];
+
+  for (const tool of tools) {
+    const target = join(usrBin, tool);
+    if (!existsSync(target) || !usesEnvPythonShebang(target)) {
+      skipped.push(tool);
+      continue;
+    }
+
+    const dest = join(binDir, tool);
+    let canWrite = true;
+    try {
+      const stat = lstatSync(dest);
+      if (!stat.isFile() || !readFileSync(dest, "utf8").includes(marker)) {
+        const warning = `Skipping wrapper ${dest}: existing file is not managed by SetupVibe; preserving it.`;
+        warn(warning);
+        warnings.push(warning);
+        canWrite = false;
+      }
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    }
+
+    if (!canWrite) {
+      skipped.push(tool);
+      continue;
+    }
+
+    mkdirSync(binDir, { recursive: true });
+    const script = [
+      "#!/bin/sh",
+      marker,
+      `exec ${shSingleQuote(systemPython)} ${shSingleQuote(target)} "$@"`,
+      "",
+    ].join("\n");
+    writeFileSync(dest, script, { mode: 0o755 });
+    chmodSync(dest, 0o755);
+    written.push(tool);
+  }
+
+  return { written, skipped, warnings };
+}
+
+/**
+ * Removes managed `~/.local/bin/<tool>` wrappers belonging to `itemId`.
+ * Regular files without that item's marker and symlinks are never touched.
+ */
+export function removeSystemPythonWrappers(
+  home: string,
+  itemId: string,
+  tools: readonly string[],
+): string[] {
+  const marker = systemPythonWrapperMarker(itemId);
+  const binDir = localBinPath(home);
+  const removed: string[] = [];
+
+  for (const tool of tools) {
+    const dest = join(binDir, tool);
+    try {
+      const stat = lstatSync(dest);
+      if (!stat.isFile()) continue;
+      if (!readFileSync(dest, "utf8").includes(marker)) continue;
+      unlinkSync(dest);
+      removed.push(tool);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    }
+  }
+
+  return removed;
+}
+
+/**
+ * Post-install step for `calibre` on Arch Linux: wraps `/usr/bin/<tool>`
+ * executables that use `#!/usr/bin/env python3` in `~/.local/bin/<tool>` so
+ * they execute with `/usr/bin/python3` even when mise's Python is on PATH.
+ */
+export function calibreSystemPythonStep(
+  home: string,
+  opts?: { usrBin?: string; systemPython?: string; warn?: (message: string) => void },
+): Step {
+  return {
+    id: "calibre:python-wrappers",
+    description: "Wrap Calibre executables in ~/.local/bin to run with the system Python",
+    commands: [],
+    actionDescription: "write managed ~/.local/bin wrappers for Calibre executables using /usr/bin/python3, preserving existing non-SetupVibe files",
+    action: async () => {
+      writeSystemPythonWrappers(home, "calibre", CALIBRE_TOOLS, opts);
+    },
+  };
+}
 
 function localBinPath(home: string): string {
   return join(home, ".local", "bin");

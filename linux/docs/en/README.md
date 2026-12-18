@@ -9,7 +9,10 @@ Mint, Zorin and the Arch family, on x64. LMDE uses the repositories of the
 Debian release it is based on. On the Arch family, packages come from pacman
 (no AUR): the plan shows `pacman -Syu` before the confirmation, because Arch
 does not support partial upgrades, and an item without an official package is
-shown as unavailable with the reason. The other editions refuse the Arch
+shown as unavailable with the reason. For Calibre, SetupVibe writes managed
+wrappers in `~/.local/bin` that invoke the system Python (`/usr/bin/python3`),
+avoiding conflicts with mise's Python without overwriting user files, and
+removes only those wrappers when the item is uninstalled. The other editions refuse the Arch
 family and point to `setupvibe linux`. On the Universal Blue images (Bluefin,
 Aurora, Bazzite, on x64) the system is immutable: SetupVibe never runs
 `rpm-ostree install`, installs with the Homebrew the image ships and with

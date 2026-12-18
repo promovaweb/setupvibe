@@ -8,8 +8,11 @@ Manjaro, BigLinux, Garuda). Ubuntu e Debian rodam em x64 e arm64; LMDE, Mint,
 Zorin e a família Arch, em x64. O LMDE usa os repositórios do Debian em que se
 baseia. Na família Arch, os pacotes vêm do pacman (sem AUR): o plano mostra
 `pacman -Syu` antes da confirmação, porque o Arch não aceita atualização
-parcial, e o item sem pacote oficial aparece indisponível com o motivo. As
-outras edições recusam a família Arch e indicam `setupvibe linux`. Nas imagens
+parcial, e o item sem pacote oficial aparece indisponível com o motivo. Para o
+Calibre, o SetupVibe grava wrappers gerenciados em `~/.local/bin` que chamam o
+Python do sistema (`/usr/bin/python3`), evitando conflito com o Python do mise
+sem sobrescrever arquivos da pessoa, e remove só esses wrappers ao desinstalar
+o item. As outras edições recusam a família Arch e indicam `setupvibe linux`. Nas imagens
 Universal Blue (Bluefin, Aurora, Bazzite, em x64), o sistema é imutável: o
 SetupVibe nunca usa `rpm-ostree install`, instala pelo Homebrew que a imagem
 já traz e pelo mise, e trata como já instalados o zsh, o Tailscale, o OpenSSH

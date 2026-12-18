@@ -23,6 +23,7 @@ import { findExistingAptSource, readAptSources } from "./apt.ts";
 import {
   agentlyticsNativeStep,
   ansibleEnvStep,
+  calibreSystemPythonStep,
   installFromManifest,
   omarchyLinkStep,
   omarchyUnlinkStep,
@@ -519,6 +520,9 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
           ...(entry.services ?? []).map((unit) => ({ argv: ["systemctl", "enable", "--now", unit], sudo: true }) satisfies Cmd),
         ],
       });
+      if (id === "calibre" && system === "arch") {
+        steps.push(calibreSystemPythonStep(home));
+      }
       return steps;
     }
     case "brew": {
