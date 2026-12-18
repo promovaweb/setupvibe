@@ -110,6 +110,7 @@ export interface RemovePlan {
 function omarchyMiseLinkNames(item: Item): string[] {
   if (item.category === "promovaweb" || item.id === "pnpm") return [item.id];
   if (item.id === "php") return ["php", "composer"];
+  if (item.id === "laravel-installer") return ["laravel"];
   return [];
 }
 
@@ -140,6 +141,14 @@ export function removePlan(items: Item[], system: System, options: { includeNati
         if (system === "omarchy") {
           const spec = miseToolSpec(entry, item);
           const links = omarchyMiseLinkNames(item);
+          const allowedBases =
+            item.id === "laravel-installer"
+              ? [
+                  join(home, ".setupvibe", "omarchy", "mise"),
+                  join(process.env.COMPOSER_HOME || join(home, ".config", "composer"), "vendor", "bin"),
+                  join(home, ".config", "composer", "vendor", "bin"),
+                ]
+              : [join(home, ".setupvibe", "omarchy", "mise")];
           steps.push({
             id: item.id,
             description: `Remove ${spec} from SetupVibe’s mise directory`,
@@ -148,7 +157,7 @@ export function removePlan(items: Item[], system: System, options: { includeNati
               ? {
                   actionDescription: `remove ~/.local/bin/${links.join(", ")} symlinks pointing into ~/.setupvibe/omarchy/mise`,
                   action: async () => {
-                    unlinkManagedLocalBins(home, links, [join(home, ".setupvibe", "omarchy", "mise")]);
+                    unlinkManagedLocalBins(home, links, allowedBases);
                   },
                 }
               : {}),
@@ -166,21 +175,10 @@ export function removePlan(items: Item[], system: System, options: { includeNati
         break;
       }
       case "composer": {
-        const composerLinkAction =
-          system === "omarchy" && item.id === "laravel-installer"
-            ? {
-                actionDescription: "remove ~/.local/bin/laravel symlink pointing into Composer vendor/bin",
-                action: async () => {
-                  const composerHome = process.env.COMPOSER_HOME || join(home, ".config", "composer");
-                  unlinkManagedLocalBins(home, ["laravel"], [join(composerHome, "vendor", "bin"), join(home, ".config", "composer", "vendor", "bin")]);
-                },
-              }
-            : {};
         steps.push({
           id: item.id,
           description: `Remove ${entry.package} from Composer`,
           commands: [{ argv: ["composer", "global", "remove", "--no-interaction", entry.package ?? item.id] }],
-          ...composerLinkAction,
         });
         break;
       }

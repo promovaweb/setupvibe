@@ -95,21 +95,22 @@ const composerItem: Item = {
 
 const laravelInstallerItem: Item = {
   id: "laravel-installer",
-  name: "Laravel Installer",
+  name: "Laravel CLI",
   category: "languages",
-  description: { en: "Laravel Installer", "pt-BR": "Laravel Installer" },
-  details: { en: "Laravel Installer details", "pt-BR": "Detalhes Laravel Installer" },
-  homepage: "https://laravel.com/",
-  version: "5.33.0",
+  description: { en: "Laravel CLI", "pt-BR": "Laravel CLI" },
+  details: { en: "Laravel CLI details", "pt-BR": "Detalhes Laravel CLI" },
+  homepage: "https://laravel.com/docs/installation",
+  version: "0.5.5",
   versionPolicy: "exact",
   default: false,
   requires: ["composer"],
   install: {
-    unix: { method: "composer", package: "laravel/installer" },
+    omarchy: { method: "mise", tool: "github:laravel/cli-releases" },
+    unix: { method: "mise", tool: "github:laravel/cli-releases" },
   },
   verify: {
-    command: "laravel --version",
-    expect: "5.33.0",
+    command: 'MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" MISE_AUTO_INSTALL=false MISE_LOCKFILE=false mise exec \'github:laravel/cli-releases@0.5.5\' -- laravel --version',
+    expect: "Laravel CLI 0.5.5",
   },
 };
 
@@ -307,25 +308,28 @@ describe("SPEC-0080 Lote 1 — Omarchy mise PATH links (AC-001, AC-002, AC-003)"
   });
 
   // SPECSFY: SPEC-0080 AC-002 US-001 FR-002 FR-005
-  test("AC-002: laravel-installer runs composer with isolated PHP bin first in PATH and links laravel when exposePhp is true", async () => {
+  test("AC-002: laravel-installer installs Laravel CLI via isolated mise, cleans legacy Composer package and links laravel when exposePhp is true", async () => {
     const home = makeTemp();
     const inv = makeInventory("omarchy");
 
     const stepsOn = itemSteps(laravelInstallerItem, "omarchy", { arch: "x64", inventory: inv, home, exposePhp: true });
-    expect(stepsOn.map((s) => s.id)).toEqual(["laravel-installer", "laravel-installer:link"]);
+    expect(stepsOn.map((s) => s.id)).toEqual(["laravel-installer:composer-cleanup", "laravel-installer", "laravel-installer:link"]);
 
-    const expectedPhpBin = join(home, ".setupvibe", "omarchy", "mise", "installs", "php", "8.6.0", "bin");
-    const cmd = stepsOn[0]!.commands[0]!;
-    expect(cmd.argv).toEqual([join(expectedPhpBin, "composer"), "global", "require", "--no-interaction", "laravel/installer:5.33.0"]);
-    expect(cmd.env?.PATH?.split(":")[0]).toBe(expectedPhpBin);
+    const cmd = stepsOn[1]!.commands[0]!;
+    expect(cmd.argv).toEqual(["mise", "install", "--yes", "github:laravel/cli-releases@0.5.5"]);
+    expect(cmd.env).toMatchObject(omarchyMiseEnv(home));
 
-    const laravelBin = join(home, ".config", "composer", "vendor", "bin", "laravel");
+    const installDir = join(home, ".setupvibe", "omarchy", "mise", "installs", "github-laravel-cli-releases", "0.5.5");
+    const laravelBin = join(installDir, "laravel");
     makeExecutable(laravelBin);
-    const { runner } = fakeRunner(() => ({ code: 0 }));
-    await stepsOn[1]!.action!(runner);
+    const { runner } = fakeRunner((c) => {
+      if (c.argv[0] === "mise" && c.argv[1] === "where") return { code: 0, stdout: `${installDir}\n` };
+      return { code: 0 };
+    });
+    await stepsOn[2]!.action!(runner);
     expect(readlinkSync(join(home, ".local", "bin", "laravel"))).toBe(laravelBin);
 
-    // Custom COMPOSER_HOME is respected
+    // Custom COMPOSER_HOME is respected by omarchyComposerLinkStep when used directly
     const customComposerHome = join(home, "custom-composer");
     const customLaravel = join(customComposerHome, "vendor", "bin", "laravel");
     makeExecutable(customLaravel);
@@ -335,22 +339,7 @@ describe("SPEC-0080 Lote 1 — Omarchy mise PATH links (AC-001, AC-002, AC-003)"
 
     // With exposePhp false: unlink step instead of link step
     const stepsOff = itemSteps(laravelInstallerItem, "omarchy", { arch: "x64", inventory: inv, home, exposePhp: false });
-    expect(stepsOff.map((s) => s.id)).toEqual(["laravel-installer", "laravel-installer:unlink"]);
-
-    // Fallback when php is not in ctx.inventory: resolves via mise where php
-    const invWithoutPhp = makeInventory("omarchy", [laravelInstallerItem]);
-    const fallbackSteps = itemSteps(laravelInstallerItem, "omarchy", { arch: "x64", inventory: invWithoutPhp, home, exposePhp: false });
-    expect(fallbackSteps.map((s) => s.id)).toEqual(["laravel-installer", "laravel-installer:unlink"]);
-    const resolvedPhpDir = join(home, ".setupvibe", "omarchy", "mise", "installs", "php", "8.6.0");
-    const { runner: fbRunner, calls: fbCalls } = fakeRunner((c) => {
-      if (c.argv[0] === "mise" && c.argv[1] === "where") return { code: 0, stdout: `${resolvedPhpDir}\n` };
-      return { code: 0, stdout: "ok\n" };
-    });
-    await fallbackSteps[0]!.action!(fbRunner);
-    expect(fbCalls[0]?.argv).toEqual(["mise", "where", "php"]);
-    expect(fbCalls[0]?.env).toEqual(omarchyMiseEnv(home));
-    expect(fbCalls[1]?.argv).toEqual([join(resolvedPhpDir, "bin", "composer"), "global", "require", "--no-interaction", "laravel/installer:5.33.0"]);
-    expect(fbCalls[1]?.env?.PATH?.split(":")[0]).toBe(join(resolvedPhpDir, "bin"));
+    expect(stepsOff.map((s) => s.id)).toEqual(["laravel-installer:composer-cleanup", "laravel-installer", "laravel-installer:unlink"]);
   });
 
   // SPECSFY: SPEC-0080 AC-003 US-001 FR-003

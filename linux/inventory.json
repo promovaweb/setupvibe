@@ -698,18 +698,19 @@
     },
     {
       "id": "laravel-installer",
-      "name": "Laravel Installer",
+      "name": "Laravel CLI",
       "category": "languages",
       "description": {
-        "en": "`laravel new` command.",
-        "pt-BR": "Comando `laravel new`."
+        "en": "Official Laravel CLI (`laravel new`, `dev`, `artisan`).",
+        "pt-BR": "CLI oficial do Laravel (`laravel new`, `dev`, `artisan`)."
       },
       "details": {
-        "en": "The Laravel installer adds the `laravel new` command, which creates a Laravel application from a starter kit. It is installed as a global Composer package.",
-        "pt-BR": "O instalador do Laravel traz o comando `laravel new`, que cria uma aplicação Laravel a partir de um starter kit. Ele é instalado como pacote global do Composer."
+        "en": "The official Laravel CLI provides `laravel new` to scaffold applications, `laravel dev` to run local services and passthrough to `artisan`. SetupVibe installs the pinned release binary with mise.",
+        "pt-BR": "O Laravel CLI oficial traz `laravel new` para criar aplicações, `laravel dev` para rodar serviços locais e repasse ao `artisan`. O SetupVibe instala o binário fixado da release pelo mise."
       },
-      "homepage": "https://laravel.com/docs/installation",
-      "version": "5.33.0",
+      "homepage": "https://laravel.com/",
+      "docs": "https://laravel.com/docs/installation",
+      "version": "0.5.5",
       "versionPolicy": "exact",
       "default": false,
       "requires": [
@@ -717,8 +718,8 @@
       ],
       "install": {
         "unix": {
-          "method": "composer",
-          "package": "laravel/installer"
+          "method": "mise",
+          "tool": "github:laravel/cli-releases"
         },
         "windows": {
           "method": "unsupported",
@@ -727,7 +728,7 @@
       },
       "verify": {
         "command": "laravel --version",
-        "expect": "5.33.0"
+        "expect": "Laravel CLI 0.5.5"
       }
     },
     {

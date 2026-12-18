@@ -125,8 +125,10 @@ describe("plans per edition", () => {
     using dir = profile();
     const laravel = item("laravel-installer");
     const rails = item("rails");
-    expect(steps(laravel, "debian", dir.home)[0]!.commands[0]!.argv).toEqual([
-      "composer", "global", "require", "--no-interaction", `laravel/installer:${laravel.version}`,
+    const laravelSteps = steps(laravel, "debian", dir.home);
+    expect(laravelSteps.map((s) => s.id)).toEqual(["laravel-installer:composer-cleanup", "laravel-installer"]);
+    expect(laravelSteps[1]!.commands[0]!.argv).toEqual([
+      join(dir.home, ".local", "bin", "mise"), "use", "--global", "--yes", `github:laravel/cli-releases@${laravel.version}`,
     ]);
     expect(steps(rails, "macos", dir.home)[0]!.commands[0]!.argv).toEqual([
       join(dir.home, ".local", "bin", "mise"), "exec", "--", "gem", "install", "rails", "-v", rails.version, "--no-document",

@@ -15,7 +15,7 @@ e a configuração do mise. Ferramentas fornecidas pelo Omarchy aparecem como
 pré-instaladas em `{{bin}} list`.
 
 O PHP 8.6.0 é instalado pelo mise numa pasta do SetupVibe. Por padrão, `php`
-e `composer` (da pasta desse PHP) e `laravel` (do Laravel Installer) ganham
+e `composer` (da pasta desse PHP) e `laravel` (do Laravel CLI) ganham
 links em `~/.local/bin`, que o bloco do `~/.bashrc` põe na frente do `PATH`.
 Os CLIs da categoria `promovaweb` e o `pnpm` também são ligados ali sempre. Um
 arquivo comum em `~/.local/bin` nunca é sobrescrito: o passo avisa e mantém o

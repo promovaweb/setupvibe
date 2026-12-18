@@ -779,7 +779,8 @@ On Omarchy, items in the `promovaweb` category and `pnpm` always get a link in
 `~/.local/bin` pointing into the SetupVibe mise folder
 (`~/.setupvibe/omarchy/mise`); with `omarchy.exposePhp` on (the default),
 `php` and `composer` are linked from the SetupVibe PHP folder, and
-`laravel-installer` links `laravel` from `~/.config/composer/vendor/bin`. A
+`laravel-installer` links `laravel` from the Laravel CLI in SetupVibe's
+isolated mise folder (replacing any legacy link to Composer's `vendor/bin`). A
 regular file already in `~/.local/bin` is never overwritten: the step warns
 and keeps the file.
 

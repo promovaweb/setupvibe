@@ -1,19 +1,19 @@
 {
   "id": "laravel-installer",
   "pt-BR": {
-    "purpose": "O Laravel Installer traz o comando `laravel new`, que cria uma aplicação Laravel completa a partir de um starter kit. Ele evita montar o projeto à mão e já deixa a estrutura e as dependências no lugar.",
-    "whatItDoes": "O instalador é um pacote global do Composer. Ao rodar `laravel new`, ele baixa o esqueleto escolhido, instala as dependências e prepara o arquivo de ambiente. O comando `laravel` também mostra a versão e as opções disponíveis.",
+    "purpose": "O Laravel CLI é o binário oficial do Laravel que traz `laravel new` para criar aplicações completas a partir de um starter kit, `laravel dev` para subir serviços locais e repasse direto ao `artisan`.",
+    "whatItDoes": "O SetupVibe instala o binário oficial do Laravel CLI (`github:laravel/cli-releases`) pelo mise com versão fixada e checksum verificado. Ao instalar ou atualizar, ele também remove automaticamente o antigo pacote global `laravel/installer` do Composer caso exista, deixando apenas um comando `laravel` no PATH.",
     "howToUse": [
       "Crie um projeto com `laravel new meu-app`.",
       "Veja as opções de criação com `laravel new --help`.",
-      "Confira a versão do instalador com `laravel --version`.",
-      "Atualize o pacote global com `composer global update`."
+      "Confira a versão instalada com `laravel --version`.",
+      "Rode serviços de desenvolvimento com `laravel dev` ou comandos do Artisan com `laravel artisan`."
     ],
     "quickStart": [
       {
         "title": "Confira a instalação",
         "command": "laravel --version",
-        "explain": "Mostra a versão do instalador global."
+        "explain": "Mostra a versão do Laravel CLI instalada pelo SetupVibe."
       },
       {
         "title": "Crie uma aplicação",
@@ -21,31 +21,31 @@
         "explain": "Cria a pasta `blog` com o esqueleto e pergunta qual starter kit usar."
       },
       {
-        "title": "Suba o servidor",
-        "command": "cd blog && php artisan serve",
-        "explain": "Abre a aplicação em `http://127.0.0.1:8000`."
+        "title": "Suba o ambiente local",
+        "command": "cd blog && laravel dev",
+        "explain": "Inicia os serviços locais da aplicação Laravel."
       }
     ],
     "tips": [
-      "Rode o instalador na pasta onde o projeto deve ficar; ele cria a pasta com o nome indicado.",
-      "O instalador pergunta o starter kit quando você não escolhe na linha de comando.",
-      "O `composer global update` mantém o instalador na versão mais recente."
+      "Rode `laravel new` na pasta onde o projeto deve ficar; ele cria a pasta com o nome indicado.",
+      "O Laravel CLI pergunta qual starter kit usar quando você não escolhe na linha de comando.",
+      "Para atualizar para a versão mais recente do inventário, rode `setupvibe update`."
     ]
   },
   "en": {
-    "purpose": "The Laravel installer adds the `laravel new` command, which creates a complete Laravel application from a starter kit. It saves you from building the project by hand and leaves the structure and dependencies in place.",
-    "whatItDoes": "The installer is a global Composer package. When you run `laravel new`, it downloads the chosen skeleton, installs the dependencies and prepares the environment file. The `laravel` command also shows the version and the available options.",
+    "purpose": "The Laravel CLI is the official Laravel binary providing `laravel new` to scaffold applications from a starter kit, `laravel dev` to run local services and direct passthrough to `artisan`.",
+    "whatItDoes": "SetupVibe installs the official Laravel CLI binary (`github:laravel/cli-releases`) through mise at a pinned version with checksum verification. On install or update, it also removes the legacy global `laravel/installer` Composer package when present so only one `laravel` binary stays on PATH.",
     "howToUse": [
       "Create a project with `laravel new my-app`.",
       "See the creation options with `laravel new --help`.",
-      "Check the installer version with `laravel --version`.",
-      "Update the global package with `composer global update`."
+      "Check the installed version with `laravel --version`.",
+      "Run local development services with `laravel dev` or Artisan commands with `laravel artisan`."
     ],
     "quickStart": [
       {
         "title": "Check the install",
         "command": "laravel --version",
-        "explain": "Shows the global installer version."
+        "explain": "Shows the Laravel CLI version installed by SetupVibe."
       },
       {
         "title": "Create an application",
@@ -53,15 +53,15 @@
         "explain": "Creates the `blog` folder with the skeleton and asks which starter kit to use."
       },
       {
-        "title": "Start the server",
-        "command": "cd blog && php artisan serve",
-        "explain": "Opens the application at `http://127.0.0.1:8000`."
+        "title": "Start local services",
+        "command": "cd blog && laravel dev",
+        "explain": "Starts the local development services for the Laravel application."
       }
     ],
     "tips": [
-      "Run the installer in the folder where the project should live; it creates the folder with the given name.",
-      "The installer asks for the starter kit when you do not choose it on the command line.",
-      "`composer global update` keeps the installer on the latest version."
+      "Run `laravel new` in the folder where the project should live; it creates the folder with the given name.",
+      "The Laravel CLI asks for the starter kit when you do not choose it on the command line.",
+      "Run `setupvibe update` to move to a newer pinned version from the inventory."
     ]
   },
   "links": [
@@ -74,10 +74,10 @@
     },
     {
       "label": {
-        "pt-BR": "Repositório",
-        "en": "Repository"
+        "pt-BR": "Repositório de releases",
+        "en": "Releases repository"
       },
-      "url": "https://github.com/laravel/installer"
+      "url": "https://github.com/laravel/cli-releases"
     }
   ]
 }

@@ -11,8 +11,8 @@
  │ ▌   DevOps        0/7 █ │  │      PHP built by mise from the official source, with…  8.6.0  █ │
  │ ▌ ───────────────────  █ │  │   󰄱  Composer                                     ○ available    │
  │ ▌   Network and … 0/8 █ │  │      PHP dependency manager, from the official insta…  2.11.2    │
- │ ▌ ───────────────────  █ │  │   󰄱  Laravel Installer                            ○ available    │
- │ ▌ 󰚩  AI agents   0/11  █ │  │      laravel new command.                              5.33.0    │
+ │ ▌ ───────────────────  █ │  │   󰄱  Laravel CLI                                  ○ available    │
+ │ ▌ 󰚩  AI agents   0/11  █ │  │      Official Laravel CLI (laravel new, dev, artisan).  0.5.5    │
  │ ▌ ───────────────────  █ │  │   󰄱  Ruby                                         ○ available    │
  │ ▌   Security      0/4   │  │      Ruby built by mise.                               3.4.13    │
  │ ▌ ───────────────────    │  │   󰄱  Bundler                                      ○ available    │

@@ -56,13 +56,19 @@ describe("explicit selection", () => {
 describe("remove plan", () => {
   // SPECSFY: SPEC-0005 AC-004 US-002 FR-002
   test("mise, Git, Composer and gem items are removed in the user's space", () => {
-    const plan = removePlan([item("go"), item("tpm"), item("laravel-installer"), item("rails")], "ubuntu", { home: HOME });
+    const composerPkg: Item = {
+      ...item("laravel-installer"),
+      id: "composer-pkg",
+      install: { unix: { method: "composer", package: "vendor/tool" } },
+    };
+    const plan = removePlan([item("go"), item("tpm"), item("laravel-installer"), composerPkg, item("rails")], "ubuntu", { home: HOME });
     const cmds = plan.steps.map((s) => describeCmd(s.commands[0]!));
     expect(cmds[0]).toBe(`${HOME}/.local/bin/mise unuse --global --yes go`);
     expect(cmds[1]).toContain(`rm -rf ${HOME}/.tmux/plugins/tpm`);
     expect(plan.steps[1]!.commands[0]!.argv.length).toBe(3 + Object.keys(item("tpm").plugins!).length);
-    expect(cmds[2]).toBe("composer global remove --no-interaction laravel/installer");
-    expect(cmds[3]).toContain("gem uninstall rails");
+    expect(cmds[2]).toBe(`${HOME}/.local/bin/mise unuse --global --yes github:laravel/cli-releases`);
+    expect(cmds[3]).toBe("composer global remove --no-interaction vendor/tool");
+    expect(cmds[4]).toContain("gem uninstall rails");
     expect(plan.refused).toEqual([]);
   });
 

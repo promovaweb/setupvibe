@@ -772,7 +772,8 @@ Na Omarchy, os itens da categoria `promovaweb` e o `pnpm` ganham um link em
 `~/.local/bin` apontando para o mise do SetupVibe (`~/.setupvibe/omarchy/mise`)
 sempre; com `omarchy.exposePhp` ligada (padrão), `php` e `composer` são
 ligados a partir da pasta do PHP do SetupVibe, e `laravel-installer` liga
-`laravel` a partir de `~/.config/composer/vendor/bin`. Um arquivo comum em
+`laravel` a partir do Laravel CLI no mise isolado do SetupVibe (substituindo
+eventual link antigo para o `vendor/bin` do Composer). Um arquivo comum em
 `~/.local/bin` nunca é sobrescrito: o passo avisa e mantém o arquivo.
 
 #### Permissões

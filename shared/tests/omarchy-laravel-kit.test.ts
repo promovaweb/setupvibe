@@ -73,15 +73,18 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
     expect(composer!.verify.command).toContain(`/php/${php!.version}/bin`);
     expect(composer!.verify.expect).toBe("Composer version");
 
-    // laravel-installer
+    // laravel-installer (SPEC-0081: Laravel CLI via isolated mise)
     expect(laravelInstaller!.category).toBe("languages");
-    expect(laravelInstaller!.version).toBe("5.33.0");
+    expect(laravelInstaller!.name).toBe("Laravel CLI");
+    expect(laravelInstaller!.version).toBe("0.5.5");
     expect(laravelInstaller!.versionPolicy).toBe("exact");
     expect(laravelInstaller!.default).toBe(false);
     expect(laravelInstaller!.requires).toEqual(["composer"]);
-    expect(laravelInstaller!.install.omarchy).toEqual({ method: "composer", package: "laravel/installer" });
-    expect(laravelInstaller!.verify.command).toContain(`/php/${php!.version}/bin`);
-    expect(laravelInstaller!.verify.expect).toBe("5.33.0");
+    expect(laravelInstaller!.install.omarchy).toEqual({ method: "mise", tool: "github:laravel/cli-releases" });
+    expect(laravelInstaller!.verify.command).toBe(
+      `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" MISE_AUTO_INSTALL=false MISE_LOCKFILE=false mise exec 'github:laravel/cli-releases@${laravelInstaller!.version}' -- laravel --version`,
+    );
+    expect(laravelInstaller!.verify.expect).toBe("Laravel CLI 0.5.5");
 
     // pnpm
     expect(pnpm!.category).toBe("languages");

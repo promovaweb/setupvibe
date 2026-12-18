@@ -46,8 +46,8 @@
       "id": "laravel",
       "name": { "pt-BR": "Laravel", "en": "Laravel" },
       "description": {
-        "pt-BR": "Stack PHP e Laravel com Composer, instalador oficial, Node.js e pnpm para Vite.",
-        "en": "PHP and Laravel stack with Composer, official installer, Node.js and pnpm for Vite."
+        "pt-BR": "Stack PHP e Laravel com Composer, Laravel CLI oficial, Node.js e pnpm para Vite.",
+        "en": "PHP and Laravel stack with Composer, official Laravel CLI, Node.js and pnpm for Vite."
       },
       "details": {
         "purpose": {
@@ -55,20 +55,20 @@
           "en": "Delivers the complete environment to create, run and bundle PHP and Laravel applications with Vite assets without assembling each dependency by hand."
         },
         "whatItDoes": {
-          "pt-BR": "Instala as bibliotecas de compilação do PHP, compila o PHP pelo mise com as extensões usadas pelo Laravel, instala o Composer pelo instalador oficial, adiciona o Laravel Installer e disponibiliza Node.js LTS com pnpm.",
-          "en": "Installs PHP build libraries, builds PHP via mise with the extensions required by Laravel, installs Composer from the official installer, adds the Laravel Installer and provides Node.js LTS with pnpm."
+          "pt-BR": "Instala as bibliotecas de compilação do PHP, compila o PHP pelo mise com as extensões usadas pelo Laravel, instala o Composer pelo instalador oficial, adiciona o Laravel CLI oficial pelo mise e disponibiliza Node.js LTS com pnpm.",
+          "en": "Installs PHP build libraries, builds PHP via mise with the extensions required by Laravel, installs Composer from the official installer, adds the official Laravel CLI via mise and provides Node.js LTS with pnpm."
         },
         "audience": {
           "pt-BR": "Feito para equipes e pessoas desenvolvedoras que trabalham com aplicações web, APIs ou painéis em PHP e Laravel em Linux, Remote, macOS ou Omarchy.",
           "en": "Made for teams and developers building web apps, APIs or admin panels with PHP and Laravel on Linux, Remote, macOS or Omarchy."
         },
         "included": {
-          "pt-BR": "Dependências nativas: php-build-deps. Linguagens: php (compilado pelo mise) e node (linha LTS). Gerenciadores e ferramentas: composer, laravel-installer (comando `laravel new`) e pnpm.",
-          "en": "Native dependencies: php-build-deps. Languages: php (built by mise) and node (LTS line). Managers and tools: composer, laravel-installer (`laravel new` CLI) and pnpm."
+          "pt-BR": "Dependências nativas: php-build-deps. Linguagens: php (compilado pelo mise) e node (linha LTS). Gerenciadores e ferramentas: composer, laravel-installer (Laravel CLI oficial) e pnpm.",
+          "en": "Native dependencies: php-build-deps. Languages: php (built by mise) and node (LTS line). Managers and tools: composer, laravel-installer (official Laravel CLI) and pnpm."
         },
         "configures": {
-          "pt-BR": "Gerencia PHP, Node.js e pnpm pelo mise de forma isolada do sistema, mantém o binário do Composer e o diretório global do Laravel Installer acessíveis no PATH do usuário e grava o estado no inventário do SetupVibe.",
-          "en": "Manages PHP, Node.js and pnpm through mise isolated from system packages, keeps Composer and the global Laravel Installer binary on the user PATH, and records the state in the SetupVibe inventory."
+          "pt-BR": "Gerencia PHP, Laravel CLI, Node.js e pnpm pelo mise de forma isolada do sistema, mantém o binário do Composer acessível no PATH do usuário, limpa o antigo `laravel/installer` do Composer se existir e grava o estado no inventário do SetupVibe.",
+          "en": "Manages PHP, Laravel CLI, Node.js and pnpm through mise isolated from system packages, keeps Composer on the user PATH, removes the legacy Composer `laravel/installer` when present and records the state in the SetupVibe inventory."
         },
         "firstSteps": {
           "pt-BR": "Verifique as versões com `php -v`, `composer --version`, `laravel --version` e `pnpm -v`, e crie um projeto de teste com `laravel new meu-app`.",
@@ -82,16 +82,16 @@
             "en": "Delivers the full PHP and Laravel stack on Omarchy while keeping PHP isolated from the system and preserving distribution defaults."
           },
           "whatItDoes": {
-            "pt-BR": "Instala os pacotes nativos de compilação do PHP, compila o PHP 8.6.0 pelo mise no diretório isolado do SetupVibe (`~/.setupvibe/omarchy/mise`), aproveita o Composer que vem com esse PHP, instala o Laravel Installer globalmente pelo Composer, usa o Node.js da Omarchy e instala o pnpm pelo mise do SetupVibe.",
-            "en": "Installs native PHP build packages, builds PHP 8.6.0 via mise in SetupVibe's isolated directory (`~/.setupvibe/omarchy/mise`), uses the Composer bundled with that PHP, installs the Laravel Installer globally via Composer, uses Omarchy's system Node.js and installs pnpm via SetupVibe's mise."
+            "pt-BR": "Instala os pacotes nativos de compilação do PHP, compila o PHP 8.6.0 pelo mise no diretório isolado do SetupVibe (`~/.setupvibe/omarchy/mise`), aproveita o Composer que vem com esse PHP, instala o Laravel CLI oficial pelo mise do SetupVibe, usa o Node.js da Omarchy e instala o pnpm pelo mise do SetupVibe.",
+            "en": "Installs native PHP build packages, builds PHP 8.6.0 via mise in SetupVibe's isolated directory (`~/.setupvibe/omarchy/mise`), uses the Composer bundled with that PHP, installs the official Laravel CLI via SetupVibe's mise, uses Omarchy's system Node.js and installs pnpm via SetupVibe's mise."
           },
           "audience": {
             "pt-BR": "Feito para quem desenvolve aplicações web, APIs ou painéis em PHP e Laravel na Omarchy sem interferir na configuração da distribuição ou em outro PHP já instalado.",
             "en": "Made for developers building web apps, APIs or admin panels with PHP and Laravel on Omarchy without disturbing distribution settings or another PHP installation."
           },
           "included": {
-            "pt-BR": "Dependências nativas: php-build-deps. Linguagens: php (8.6.0 compilado pelo mise em `~/.setupvibe/omarchy/mise`) e node (do sistema, gerenciado pela Omarchy). Gerenciadores e ferramentas: composer (embutido no PHP do mise), laravel-installer (pacote global do Composer) e pnpm (pelo mise do SetupVibe).",
-            "en": "Native dependencies: php-build-deps. Languages: php (8.6.0 built by mise in `~/.setupvibe/omarchy/mise`) and node (system runtime managed by Omarchy). Managers and tools: composer (bundled with the mise PHP), laravel-installer (global Composer package) and pnpm (installed via SetupVibe's mise)."
+            "pt-BR": "Dependências nativas: php-build-deps. Linguagens: php (8.6.0 compilado pelo mise em `~/.setupvibe/omarchy/mise`) e node (do sistema, gerenciado pela Omarchy). Gerenciadores e ferramentas: composer (embutido no PHP do mise), laravel-installer (Laravel CLI oficial pelo mise do SetupVibe) e pnpm (pelo mise do SetupVibe).",
+            "en": "Native dependencies: php-build-deps. Languages: php (8.6.0 built by mise in `~/.setupvibe/omarchy/mise`) and node (system runtime managed by Omarchy). Managers and tools: composer (bundled with the mise PHP), laravel-installer (official Laravel CLI via SetupVibe's mise) and pnpm (installed via SetupVibe's mise)."
           },
           "configures": {
             "pt-BR": "Mantém o PHP 8.6.0 separado de outro PHP em `~/.setupvibe/omarchy/mise`, cria sempre o link de `pnpm` em `~/.local/bin` e cria os links de `php`, `composer` e `laravel` em `~/.local/bin` quando a preferência `omarchy.exposePhp` está ligada (padrão), sem sobrescrever arquivos comuns da pessoa.",

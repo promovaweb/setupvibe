@@ -17,7 +17,7 @@ preinstalled in `{{bin}} list`.
 
 PHP is pinned to 8.6.0 and installed by mise into a separate SetupVibe
 directory. By default, `php` and `composer` (from that PHP folder) and
-`laravel` (from the Laravel Installer) get links in `~/.local/bin`, which the
+`laravel` (from the Laravel CLI) get links in `~/.local/bin`, which the
 `~/.bashrc` block puts ahead of `PATH`. The CLIs of the `promovaweb` category
 and `pnpm` are always linked there too. A regular file already in
 `~/.local/bin` is never overwritten: the step warns and keeps the file. To

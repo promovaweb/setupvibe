@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0081 |
 | Slug | 0081-laravel-cli |
-| Status | Planned |
+| Status | Reviewing |
 | Effort | 4 |
 | Effort updated at | 2026-12-17 |
 | Effort rationale | Troca de método de um item em duas edições (linux com macOS, omarchy), migração do pacote global antigo, guia, kit, doctor, manuais pt/en e testes. |
@@ -13,8 +13,8 @@
 | Milestones | |
 | Especialistas | |
 | Definition Gate | Passed |
-| Plan Gate | Pending (fecha com o RED da T001) |
-| Delivery Gate | Pending |
+| Plan Gate | Passed |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim, sem tela nova. Ficha do item, kit Laravel, guia e doctor (TUI, web, CLI e MCP) passam a falar do Laravel CLI. |
 | Atualizada em | 2026-12-17 |
@@ -281,12 +281,20 @@ O teste em contêiner (Debian 13) cobre instalação limpa e migração com o pa
 
 ### 14. Tarefas
 
-- [ ] T001 [TEST] Escrever `shared/tests/laravel-cli.test.ts` com T-01 a T-10 e observar RED.
-- [ ] T002 [CODE] Inventários linux e omarchy: método `mise`, versão, verify, textos.
-- [ ] T003 [CODE] `methods.ts`: passo de limpeza do Composer e ramo `mise` do link na Omarchy.
-- [ ] T004 [CODE] `inventory-ops.ts` e `maintenance.ts`: remoção e doctor.
-- [ ] T005 [DOCS] Guia, kit, manuais pt/en e capturas.
-- [ ] T006 [VERIFY] `validate`, `docs:coverage`, contêiner Debian 13 com migração.
+- [x] T001 [TEST] Escrever `shared/tests/laravel-cli.test.ts` com T-01 a T-10 e observar RED.
+- [x] T002 [CODE] Inventários linux e omarchy: método `mise`, versão, verify, textos.
+- [x] T003 [CODE] `methods.ts`: passo de limpeza do Composer e ramo `mise` do link na Omarchy.
+- [x] T004 [CODE] `inventory-ops.ts` e `maintenance.ts`: remoção e doctor.
+- [x] T005 [DOCS] Guia, kit, manuais pt/en e capturas.
+- [x] T006 [VERIFY] `validate`, `docs:coverage`, contêiner Debian 13 com migração.
+
+Evidências da execução (2026-12-18):
+
+- T001 RED: `bun test shared/tests/laravel-cli.test.ts` falhou nos 10 casos (`0 pass, 10 fail`) antes das alterações de inventário e código.
+- Verificação real do mise (`mise exec github:laravel/cli-releases@0.5.5 -- laravel --version`): extraiu com `strip_components=1`, encontrou `laravel` na raiz sem precisar de `bin_path`, verificou checksum via digest da GitHub API + GitHub artifact attestations (`sha256:d0c3a526a409e2e078c12a26f1d8df258bd4a59d35dba0bd09b63119b80d1e60`) e imprimiu `Laravel CLI 0.5.5`.
+- Testes finais: `bun test shared/tests/laravel-cli.test.ts` (`10 pass, 0 fail`), `bun run docs:coverage` (`100.0%` nas 7 edições e 2 idiomas), `bun run validate` (`1825 pass, 8 skip, 0 fail`, `dist/setupvibe` compilado).
+- Contêiner Debian 13 (limpa): `setupvibe linux auto --profile none --skip-network-check --only php,composer,laravel-installer` + segunda execução idempotente com exit 0; `laravel --version` -> `Laravel CLI 0.5.5`, `which -a laravel` -> `/home/tester/.local/share/mise/shims/laravel`, `composer global show laravel/installer` -> exit 1; `mise.lock` gravou `checksum` SHA-256 e `provenance = "github-attestations"`.
+- Contêiner Debian 13 (migração): após `composer global require laravel/installer` (`Laravel Installer 5.33.0`), `setupvibe linux install laravel-installer` removeu o pacote global do Composer e instalou o Laravel CLI; depois: `laravel --version` -> `Laravel CLI 0.5.5`, `which -a laravel` -> `/home/tester/.local/share/mise/shims/laravel`, `composer global show laravel/installer` -> `Package "laravel/installer" not found` (exit 1).
 
 Cada tarefa segue PREP, EXECUTE, VERIFY, VISUAL (não aplicável: sem layout novo, só texto nas telas existentes), EVIDENCE e IMPROVE.
 

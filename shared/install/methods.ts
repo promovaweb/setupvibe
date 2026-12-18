@@ -24,7 +24,6 @@ import {
   agentlyticsNativeStep,
   ansibleEnvStep,
   installFromManifest,
-  omarchyComposerLinkStep,
   omarchyLinkStep,
   omarchyUnlinkStep,
   rustscanExtractStep,
@@ -369,16 +368,17 @@ export function miseShims(home: string, windows = process.platform === "win32"):
 }
 
 /**
- * PATH link or unlink steps for one Omarchy item (spec 0080, issue #78).
+ * PATH link or unlink steps for one Omarchy item (spec 0080, issue #78; spec 0081).
  *
  * - `promovaweb` items and `pnpm`: always `<id>:link`.
  * - `php`: `php:link` (`php`, `composer`) when `omarchy.exposePhp` is enabled,
  *   or `php:unlink` (removing only symlinks into `~/.setupvibe/omarchy/mise`)
  *   when disabled.
- * - `laravel-installer`: `laravel-installer:link` when `omarchy.exposePhp` is
- *   enabled, or `laravel-installer:unlink` (removing only symlinks into
- *   `$COMPOSER_HOME/vendor/bin` or `~/.config/composer/vendor/bin`) when
- *   disabled.
+ * - `laravel-installer`: `laravel-installer:link` (`laravel` from SetupVibe's
+ *   isolated mise, replacing any legacy symlink to Composer `vendor/bin`) when
+ *   `omarchy.exposePhp` is enabled, or `laravel-installer:unlink` (removing only
+ *   managed symlinks into `~/.setupvibe/omarchy/mise` or Composer `vendor/bin`)
+ *   when disabled.
  * - Other systems and items: empty list.
  */
 export function omarchyPathSteps(
@@ -401,23 +401,59 @@ export function omarchyPathSteps(
         ? [omarchyLinkStep(item, spec, home, ["php", "composer"])]
         : [omarchyUnlinkStep(item.id, ["php", "composer"], [join(home, ".setupvibe", "omarchy", "mise")], home)];
     }
+    if (item.id === "laravel-installer") {
+      const exposePhp = ctx.exposePhp ?? omarchyExposePhpEnabled();
+      if (exposePhp) return [omarchyLinkStep(item, spec, home, ["laravel"])];
+      const env = ctx.env ?? process.env;
+      const composerHome = env.COMPOSER_HOME || join(home, ".config", "composer");
+      return [
+        omarchyUnlinkStep(
+          item.id,
+          ["laravel"],
+          [
+            join(home, ".setupvibe", "omarchy", "mise"),
+            join(composerHome, "vendor", "bin"),
+            join(home, ".config", "composer", "vendor", "bin"),
+          ],
+          home,
+        ),
+      ];
+    }
     return [];
   }
-  if (entry.method === "composer" && item.id === "laravel-installer") {
-    const exposePhp = ctx.exposePhp ?? omarchyExposePhpEnabled();
-    const env = ctx.env ?? process.env;
-    if (exposePhp) return [omarchyComposerLinkStep(item.id, "laravel", home, env)];
-    const composerHome = env.COMPOSER_HOME || join(home, ".config", "composer");
-    return [
-      omarchyUnlinkStep(
-        item.id,
-        ["laravel"],
-        [join(composerHome, "vendor", "bin"), join(home, ".config", "composer", "vendor", "bin")],
-        home,
-      ),
-    ];
-  }
   return [];
+}
+
+/**
+ * Migration step for `laravel-installer` (spec 0081): removes the legacy global
+ * Composer package `laravel/installer` when present so only the Laravel CLI
+ * binary remains on PATH. Skipped when Composer is missing or the package is
+ * not installed; failures are optional and never fail the item.
+ */
+function laravelComposerCleanupStep(system: System, home: string, inventory: Inventory): Step {
+  const extraBins = [join(home, ".local", "bin")];
+  if (system === "omarchy") {
+    const phpItem = inventory.items.find((i) => i.id === "php");
+    if (phpItem) extraBins.unshift(join(phpInstallDir(home, "omarchy", phpItem.version), "bin"));
+  } else if (system !== "windows") {
+    extraBins.push(miseShims(home, false));
+  }
+  const envPath = [...extraBins, process.env.PATH ?? ""].filter(Boolean).join(":");
+  return {
+    id: "laravel-installer:composer-cleanup",
+    description: "Remove legacy Composer global laravel/installer (replaced by Laravel CLI)",
+    skipIf: {
+      argv: ["sh", "-c", "! command -v composer >/dev/null 2>&1 || ! composer global show laravel/installer >/dev/null 2>&1"],
+      env: { PATH: envPath },
+    },
+    commands: [
+      {
+        argv: ["composer", "global", "remove", "--no-interaction", "laravel/installer"],
+        env: { PATH: envPath },
+        optional: true,
+      },
+    ],
+  };
 }
 
 /**
@@ -502,6 +538,10 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
       }));
     case "mise": {
       const spec = miseToolSpec(entry, item);
+      const before: Step[] = [];
+      if (id === "laravel-installer" && system !== "windows") {
+        before.push(laravelComposerCleanupStep(system, home, ctx.inventory));
+      }
       // Item-specific post-install steps: php.ini, ansible venv/links (#69),
       // rustscan nested .tar.gz (#70) and agentlytics better-sqlite3 (#71).
       const after: Step[] = [];
@@ -511,12 +551,12 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
       if (id === "agentlytics") after.push(agentlyticsNativeStep(home, system, v));
       if (system === "omarchy") {
         after.push(...omarchyPathSteps(item, system, { home, exposePhp: ctx.exposePhp }));
-        return [{ id, description: `Install ${spec} with mise in SetupVibe's directory${envNote(entry)}`, commands: [{ argv: ["mise", "install", "--yes", spec], env: miseEnv(entry, system, home), retries: 3 }] }, ...after];
+        return [...before, { id, description: `Install ${spec} with mise in SetupVibe's directory${envNote(entry)}`, commands: [{ argv: ["mise", "install", "--yes", spec], env: miseEnv(entry, system, home), retries: 3 }] }, ...after];
       }
       // MISE_LOCKFILE=false: an older lockfile that lists other platforms makes
       // mise resolve every tool for each of them, and tools built from source
       // (PHP) refuse Windows. The mise-lock step writes the lockfile at the end.
-      return [{ id, description: `Install ${spec} with mise${envNote(entry)}`, commands: [{ argv: [miseCmd(home, system), "use", "--global", "--yes", spec], env: miseEnv(entry, system, home), retries: 3 }] }, ...after];
+      return [...before, { id, description: `Install ${spec} with mise${envNote(entry)}`, commands: [{ argv: [miseCmd(home, system), "use", "--global", "--yes", spec], env: miseEnv(entry, system, home), retries: 3 }] }, ...after];
     }
     case "git": {
       const path = expandHome(entry.path ?? "", home);
