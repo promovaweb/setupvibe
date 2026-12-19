@@ -30,32 +30,77 @@
 
 ## What it is
 
-<!-- escrever -->
+`duf` displays disks, partitions and mount points in color-coded tables, grouping local, virtual and network devices with usage bars. It replaces plain `df` when you want to read used and available space at a glance in the terminal.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+On `linux`, `remote` and `macos`, SetupVibe installs `duf` through `mise` at the pinned version `0.9.1` (`duf@0.9.1`), running `mise use --global --yes duf@0.9.1` with `MISE_LOCKFILE=false` and without sudo. There are no extra dependencies or post-install steps beyond `mise`.
+
+Verification runs `duf --version` and checks for `0.9.1`. On a second run, if the check already passes, the step is skipped automatically unless `--force` is passed.
+
+```bash
+setupvibe linux install duf --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+- **Install and shim (`linux`, `remote` and `macos`):** binary under `~/.local/share/mise/installs/duf/0.9.1/`, shim at `~/.local/share/mise/shims/duf` and global entry in `~/.config/mise/config.toml` (with checksum recorded in `~/.config/mise/mise.lock` at the end of `auto`).
 
 ## Practical guide
 
-<!-- escrever -->
+Check the installed version:
+
+```bash
+duf --version
+```
+
+View all disks and mount points grouped by category:
+
+```bash
+duf
+```
+
+Inspect only the filesystem containing a specific path:
+
+```bash
+duf /home
+```
+
+Show only local devices sorted by usage percentage:
+
+```bash
+duf --only local --sort usage
+```
+
+Output JSON for scripts or piping into `jq`:
+
+```bash
+duf --json
+```
 
 ## Configuration
 
-<!-- escrever -->
+`duf` has no persistent configuration file and SetupVibe defines no settings keys for it. To keep default flags such as `--only local`, add a personal alias in `~/.zshrc.local`.
 
 ## Remove
 
-<!-- escrever -->
+Preview removal before applying it:
+
+```bash
+setupvibe linux remove duf --dry-run
+```
+
+Removal runs `mise unuse --global --yes duf`, taking `duf` out of `mise`'s global configuration and removing its shim. No user files are deleted. If `duf` was adopted from a previous installation, removal requires `--force`.
 
 ## Common problems
 
-<!-- escrever -->
+- **`duf` command not found after installation:** the current shell session has not loaded `~/.local/share/mise/shims` yet. Confirm with `setupvibe linux doctor`, then open a new terminal or run `exec $SHELL -l`.
+- **A different `duf` binary answers on `PATH`:** `setupvibe linux doctor` reports `other-duf` when another copy sits ahead of `mise`. Check with `which -a duf` and remove the external copy or adjust `PATH` order.
 
 ## Links
 
-<!-- escrever -->
+- [Official duf repository](https://github.com/muesli/duf)
+- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- Command reference: [`install` (Linux)](../../../../linux/docs/en/cli.md#bin-install), [`remove` (Linux)](../../../../linux/docs/en/cli.md#bin-remove)
+
+Back to [Terminal tools](README.md) or to the [documentation home](../../README.md).
