@@ -220,7 +220,6 @@ try {
 
   if (edition === "server") {
     phase("security record, remove and apply; swarm token");
-    const manager = extra.includes("--manager");
     const steps: [string, string[]][] = [
       ["security record written before the module", ["sh", "-c", "test -s ~/.setupvibe/state/security.json && grep -q ufwActive ~/.setupvibe/state/security.json"]],
       ["security remove --dry-run lists the jail", ["sh", "-c", `${cli.join(" ")} security remove --dry-run | grep -q jail.d/setupvibe.local`]],
@@ -231,9 +230,8 @@ try {
       ["jail and record gone", ["sh", "-c", "[ ! -e /etc/fail2ban/jail.d/setupvibe.local ] && [ ! -e ~/.setupvibe/state/security.json ]"]],
       ["security apply again", [...cli, "security", "apply"]],
       ["jail and record back", ["sh", "-c", "[ -e /etc/fail2ban/jail.d/setupvibe.local ] && [ -s ~/.setupvibe/state/security.json ]"]],
-      manager
-        ? ["swarm token prints a worker token", ["sh", "-c", `${cli.join(" ")} swarm token | grep -q '^SWMTKN-'`]]
-        : ["swarm token refuses outside a manager", ["sh", "-c", `${cli.join(" ")} swarm token; [ $? = 3 ]`]],
+      // spec 0084: the server node is always a Swarm manager after docker.
+      ["swarm token prints a worker token", ["sh", "-c", `${cli.join(" ")} swarm token | grep -q '^SWMTKN-'`]],
     ];
     for (const [label, cmd] of steps) {
       // The NOPASSWD rule is root's job, as an operator would do it.

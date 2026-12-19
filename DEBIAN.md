@@ -432,3 +432,13 @@ efetivo do serviço ficou sem caminhos duplicados. Também passaram as
 validações de versões dos ecossistemas, CLIs de IA, `tldr` via `tlrc`, checksum
 e propriedade do `ctop`, binding SQLite do Agentlytics e saída antecipada do
 Desktop sem TTY.
+
+## Swarm services in the systemd test container (spec 0084)
+
+In the nested systemd container of `scripts/container-test.ts`, a Swarm task
+with `resources.limits` never starts: runc fails with
+`openat2 .../system.slice/docker-<id>.scope/memory.max: no such file or
+directory`, because the memory controller is not delegated below the
+container's `system.slice`. The Portainer stack written by SetupVibe therefore
+carries no CPU or memory limit, as the SetupVibe 1 container did not. On a
+real VM the limits work; add them to a stack only with a test on a VM.

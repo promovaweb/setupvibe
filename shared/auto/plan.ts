@@ -148,7 +148,8 @@ function configSteps(item: Item, ctx: AutoContext): Step[] {
           { argv: ["mkdir", "-p", dir] },
           { argv: ["tee", stackFile], input: stack },
           { argv: ["sh", "-c", PORTAINER_TAKEOVER, "sh", composeData, legacyData, legacyCompose], sudo: true },
-          { argv: ["docker", "stack", "deploy", "-c", stackFile, "portainer"], sudo: true },
+          { argv: ["docker", "stack", "deploy", "--detach=true", "-c", stackFile, "portainer"], sudo: true },
+          { argv: ["sh", "-c", PORTAINER_WAIT], sudo: true },
         ],
       },
     ];
@@ -246,10 +247,6 @@ services:
       placement:
         constraints:
           - node.role == manager
-      resources:
-        limits:
-          cpus: "1"
-          memory: 512M
 
 volumes:
   portainer_data:
@@ -274,6 +271,24 @@ networks:
  * volume is empty, removes the old container and deletes the old Compose file
  * `$3`. The old data directories are never modified or deleted.
  */
+/**
+ * Waits up to 180 seconds for the portainer_portainer service to report 1/1
+ * replicas. `docker stack deploy --detach=false` waits with no limit when a
+ * task never starts; this bounded wait fails with the last task errors.
+ */
+export const PORTAINER_WAIT = [
+  "i=0",
+  "until [ \"$(docker service ls --filter name=portainer_portainer --format '{{.Replicas}}')\" = \"1/1\" ]; do",
+  "  i=$((i + 1))",
+  "  if [ \"$i\" -ge 60 ]; then",
+  "    echo 'Portainer did not reach 1/1 replicas in 180 s:' >&2",
+  "    docker service ps --no-trunc --format '{{.CurrentState}} {{.Error}}' portainer_portainer | head -3 >&2",
+  "    exit 1",
+  "  fi",
+  "  sleep 3",
+  "done",
+].join("\n");
+
 export const PORTAINER_TAKEOVER = [
   "docker volume inspect portainer_data >/dev/null 2>&1 || docker volume create portainer_data >/dev/null",
   "if docker inspect portainer >/dev/null 2>&1; then",
@@ -509,7 +524,7 @@ export const SWARM_INIT_DEFAULT_ROUTE =
 
 /** Docker Swarm steps: init as manager (default) or join an existing swarm (--join). */
 export function swarmSteps(answers: AutoAnswers): Step[] {
-  const active = { argv: ["sh", "-c", "docker info --format '{{.Swarm.LocalNodeState}}' | grep -q active"], sudo: true };
+  const active = { argv: ["sh", "-c", "docker info --format '{{.Swarm.LocalNodeState}}' | grep -qx active"], sudo: true };
   if (answers.join) {
     if (!answers.advertiseAddr) throw new Error("--join needs --advertise-addr with the manager address (host:2377).");
     return [

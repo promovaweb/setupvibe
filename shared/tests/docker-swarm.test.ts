@@ -156,7 +156,7 @@ describe("SPEC-0084: AC-002 Portainer as Docker Swarm stack", () => {
     const step = plan.steps.find((s) => s.id === "portainer")!;
     const allCmds = step.commands.map(describeCmd).join("\n");
     expect(allCmds).not.toContain("docker compose");
-    expect(allCmds).toContain("docker stack deploy -c /home/deploy/.setupvibe/portainer/stack.yml portainer");
+    expect(allCmds).toContain("docker stack deploy --detach=true -c /home/deploy/.setupvibe/portainer/stack.yml portainer");
 
     const writeCmd = step.commands.find((c) => c.argv.includes("/home/deploy/.setupvibe/portainer/stack.yml"))!;
     expect(writeCmd).toBeDefined();
@@ -304,5 +304,19 @@ describe("SPEC-0084: AC-005 Removal and doctor findings", () => {
     expect(fw).toBeDefined();
     expect(fw!.level).toBe("warn");
     expect(fw!.text).toContain("9443");
+  });
+});
+
+describe("SPEC-0084: AC-001 Swarm init is not skipped on an inactive node", () => {
+  // SPECSFY: SPEC-0084 AC-001 US-001 FR-001 NFR-001
+  test("the swarm-init skip check matches only the exact state active", () => {
+    const step = swarmSteps({} as Parameters<typeof swarmSteps>[0]).find((s) => s.id === "swarm-init");
+    const script = step?.skipIf?.argv.at(-1) ?? "";
+    expect(script).toContain("grep -qx active");
+    const run = (state: string) =>
+      Bun.spawnSync(["sh", "-c", script.replace("docker info --format '{{.Swarm.LocalNodeState}}'", `printf '%s\\n' ${state}`)]).exitCode;
+    expect(run("inactive")).not.toBe(0);
+    expect(run("pending")).not.toBe(0);
+    expect(run("active")).toBe(0);
   });
 });
