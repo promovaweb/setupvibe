@@ -1,35 +1,52 @@
 #!/usr/bin/env bun
 /**
- * `bun run docs:coverage`: documentation coverage per edition and language.
+ * `bun run docs:coverage`: documentation coverage per edition and language,
+ * plus the GitHub documentation rows (`github pt-BR` and `github en`).
  *
- * Prints a table with total, covered and percentage for each edition in
- * Portuguese and in English, and the missing items grouped by file. Exits
- * with 1 when any line is below 100%, with 2 on an invalid argument.
+ * Prints a table with total, covered and percentage for each edition and for
+ * the GitHub docs in Portuguese and in English, and the missing items grouped
+ * by file. Exits with 1 when any edition line is below 100%, with 2 on an
+ * invalid argument.
  *
- *   bun run docs:coverage                  # every edition
+ * The `github` rows are always shown in the table, and fail the exit code only
+ * when `--github` is passed or `SETUPVIBE_DOCS_GITHUB=strict` is set in the
+ * environment (temporary gate while the GitHub docs pages are being written).
+ *
+ *   bun run docs:coverage                  # every edition + github rows
  *   bun run docs:coverage --edition wsl    # one edition
+ *   bun run docs:coverage --github         # also fail if github < 100%
  *   bun run docs:coverage --json           # reports with the missing items
  *   bun run docs:coverage --limit 0        # only the table
  */
-import { EDITIONS, isEdition, type EditionId } from "../shared/core/app/edition.ts";
-import { isComplete, measureCoverage, type CoverageReport } from "../shared/docs/coverage.ts";
+import { DOCS_LANGUAGES, EDITIONS, isEdition, type EditionId } from "../shared/core/app/edition.ts";
+import { isComplete, measureCoverage, measureGithubDocs, type CoverageReport } from "../shared/docs/coverage.ts";
 
 interface Args {
   json: boolean;
+  github: boolean;
   editions: EditionId[];
   /** Missing items printed per report in the text output. */
   limit: number;
 }
 
-const USAGE = "usage: bun run docs:coverage [--edition <id>]... [--json] [--limit <n>]";
+const USAGE = [
+  "usage: bun run docs:coverage [--edition <id>]... [--github] [--json] [--limit <n>]",
+  "",
+  "options:",
+  "  --edition <id>  measure only the specified edition(s)",
+  "  --github        require 100% on the github pt-BR and github en rows (also enabled by SETUPVIBE_DOCS_GITHUB=strict)",
+  "  --json          output JSON reports",
+  "  --limit <n>     max missing items printed per report (default 20, 0 for table only)",
+].join("\n");
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = { json: false, editions: [], limit: 20 };
+  const args: Args = { json: false, github: false, editions: [], limit: 20 };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     const [flag, inline] = arg.includes("=") ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg, undefined];
     const value = () => inline ?? argv[++i];
     if (flag === "--json") args.json = true;
+    else if (flag === "--github") args.github = true;
     else if (flag === "--edition") {
       const id = value();
       if (!isEdition(id)) fail(`unknown edition "${id ?? ""}"; use one of ${EDITIONS.join(", ")}`);
@@ -72,16 +89,30 @@ function details(report: CoverageReport, limit: number): string {
 }
 
 const args = parseArgs(process.argv.slice(2));
-const reports = measureCoverage({ editions: args.editions.length ? args.editions : EDITIONS });
-const complete = isComplete(reports);
+const strictGithub = args.github || process.env.SETUPVIBE_DOCS_GITHUB === "strict";
+const editionReports = measureCoverage({ editions: args.editions.length ? args.editions : EDITIONS });
+const includeGithub = args.editions.length === 0 || strictGithub;
+const githubReports = includeGithub ? DOCS_LANGUAGES.map((language) => measureGithubDocs(language)) : [];
+const reports = [...editionReports, ...githubReports];
+const complete = strictGithub ? isComplete(reports) : isComplete(editionReports);
 
 if (args.json) {
-  console.log(JSON.stringify({ ok: complete, reports }, null, 2));
+  console.log(JSON.stringify({ ok: complete, strictGithub, reports }, null, 2));
 } else {
   console.log(table(reports));
-  const text = reports.map((report) => details(report, args.limit)).filter(Boolean).join("\n");
+  const detailReports = strictGithub ? reports : [...editionReports, ...githubReports];
+  const text = detailReports.map((report) => details(report, args.limit)).filter(Boolean).join("\n");
   if (text) console.log(text);
-  console.log(complete ? "\nDocumentation coverage: 100% in every edition and language." : "\nDocumentation coverage is below 100%.");
+  if (complete) {
+    const githubIncomplete = githubReports.some((r) => r.missing.length > 0);
+    console.log(
+      githubIncomplete
+        ? "\nDocumentation coverage: 100% in every edition and language (github rows are non-strict; pass --github or SETUPVIBE_DOCS_GITHUB=strict to enforce)."
+        : "\nDocumentation coverage: 100% in every edition and language.",
+    );
+  } else {
+    console.log("\nDocumentation coverage is below 100%.");
+  }
 }
 
 process.exit(complete ? 0 : 1);

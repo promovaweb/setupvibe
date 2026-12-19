@@ -21,7 +21,7 @@ import "../../server/src/edition.ts";
 import "../../omarchy/src/edition.ts";
 import "../../platforms/editions.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, normalize, relative, resolve } from "node:path";
 import { z } from "zod";
 import { DOCS_LANGUAGES, EDITIONS, withEdition, type DocsLanguage, type EditionId } from "../core/app/edition.ts";
 import { exitCodeDescriptions, exitCodeName } from "../core/app/exit-codes.ts";
@@ -38,6 +38,21 @@ import { GLOBAL_KEY_HINTS } from "../core/tui/keys.ts";
 import type { ScreenKey } from "../core/tui/screen.ts";
 import { registerSetupVibeTools } from "../mcp/tools.ts";
 import { hasText, tr } from "../tui/i18n.ts";
+import {
+  CONCEPT_PAGES,
+  EDITION_DOC_FILES,
+  ITEM_SECTIONS,
+  KIT_SECTIONS,
+  PLACEHOLDER_COMMENT,
+  collectItems,
+  extractCatalogBlock,
+  itemPagePath,
+  kitPagePath,
+  loadCatalogSource,
+  renderItemBlock,
+  renderKitBlock,
+  type CatalogSource,
+} from "./catalog-pages.ts";
 import { COMMAND_MAPS, DOC_FILES, DOC_LABELS, docFolder, editionBin } from "./folders.ts";
 
 /** Repository root, where the code facts are read from. */
@@ -70,7 +85,19 @@ export type CoverageKind =
   | "tui-screen"
   | "tui-key"
   | "parity-heading"
-  | "parity-example";
+  | "parity-example"
+  | "github-item-page"
+  | "github-kit-page"
+  | "github-catalog-block"
+  | "github-sections"
+  | "github-edition-page"
+  | "github-concept-page"
+  | "github-folder-readme"
+  | "github-link"
+  | "github-stale-text";
+
+/** Scope measured by a coverage report: an edition or the GitHub docs tree. */
+export type CoverageScope = EditionId | "github";
 
 /** One expected fact that the documentation does not show. */
 export interface CoverageItem {
@@ -81,15 +108,22 @@ export interface CoverageItem {
   item: string;
 }
 
-/** Coverage of one edition in one language. */
+/** Coverage of one edition or scope in one language. */
 export interface CoverageReport {
-  edition: EditionId;
+  edition: CoverageScope;
   language: DocsLanguage;
   total: number;
   covered: number;
   /** Covered share, from 0 to 100, with one decimal. */
   percent: number;
   missing: CoverageItem[];
+}
+
+export interface GithubCoverageOptions {
+  /** Root the documentation folders are read from. Defaults to the repository. */
+  docsRoot?: string;
+  /** Catalog source to validate against. Defaults to the embedded editions and bundles. */
+  source?: CatalogSource;
 }
 
 export interface CoverageOptions {
@@ -644,4 +678,237 @@ export function measureCoverage(options: CoverageOptions = {}): CoverageReport[]
 /** Whether every report is complete. */
 export function isComplete(reports: readonly CoverageReport[]): boolean {
   return reports.every((report) => report.missing.length === 0 && report.total > 0);
+}
+
+// ---------------------------------------------------------------------------
+// GitHub documentation coverage (SPEC-0083)
+// ---------------------------------------------------------------------------
+
+const MIGRATION_HINT =
+  /\b(migra[cç][aã]o|migration|migrat(?:e|ed|ing)|antig[oa]|legacy|remov(?:e|ed|er|ido|ida|endo)|limpa|clean(?:s|ed)?|trocad[oa]|substitu[ií]d[oa]|replaced|formerly|previously|deixou de|composer global remove)\b/i;
+
+const LEGACY_LARAVEL_PATTERNS: readonly { label: string; regex: RegExp }[] = [
+  {
+    label: "composer global require laravel/installer",
+    regex: /composer\s+global\s+require\b[^\n]*laravel\/installer/i,
+  },
+  {
+    label: "laravel-installer described as global Composer package",
+    regex: /laravel[-/]installer[^.!?\n]*?(?:pacote global do composer|composer global|global composer package)/i,
+  },
+  {
+    label: "laravel-installer described as global Composer package",
+    regex: /(?:pacote global do composer|global composer package)[^.!?\n]*?laravel[-/]installer/i,
+  },
+];
+
+/**
+ * Finds paragraphs describing `laravel-installer` as a global Composer package
+ * or `composer global require laravel/installer`, except migration notes and
+ * changelogs (SPEC-0083 T013).
+ */
+export function findLegacyLaravelInstaller(markdown: string, file: string): string[] {
+  if (/(^|\/)changelog\.md$/i.test(file)) return [];
+  const findings: string[] = [];
+  const blocks = markdown.split(/\r?\n\s*\r?\n/);
+  for (const raw of blocks) {
+    const collapsed = raw.replace(/\s+/g, " ").trim();
+    if (!collapsed || MIGRATION_HINT.test(collapsed)) continue;
+    for (const { label, regex } of LEGACY_LARAVEL_PATTERNS) {
+      if (regex.test(collapsed)) {
+        findings.push(label);
+        break;
+      }
+    }
+  }
+  return findings;
+}
+
+/** Computes GitHub-style heading anchors for a Markdown document. */
+function markdownAnchors(markdown: string): Set<string> {
+  const anchors = new Set<string>();
+  const counts = new Map<string, number>();
+  for (const h of headings(markdown)) {
+    const plain = h.text
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/[`*_~]/g, "")
+      .trim()
+      .toLowerCase();
+    const base = plain
+      .replace(/[^\p{L}\p{N}\s-]/gu, "")
+      .replace(/\s/g, "-");
+    const seen = counts.get(base) ?? 0;
+    counts.set(base, seen + 1);
+    anchors.add(seen === 0 ? base : `${base}-${seen}`);
+  }
+  return anchors;
+}
+
+/** Extracts relative Markdown link targets, ignoring fenced code blocks, inline code and external URLs. */
+function extractRelativeLinks(markdown: string): string[] {
+  const targets: string[] = [];
+  let fenced = false;
+  for (const line of markdown.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
+    const withoutCode = line.replace(/`[^`]*`/g, "");
+    const re = /(?<!!)\[[^\]]*\]\(([^)]+)\)/g;
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(withoutCode)) !== null) {
+      let raw = match[1]!.trim();
+      if (raw.startsWith("<") && raw.endsWith(">")) raw = raw.slice(1, -1).trim();
+      else raw = raw.replace(/\s+["'][^"']*["']\s*$/, "").trim();
+      if (!raw || /^(?:https?:|mailto:|tel:|data:)/i.test(raw)) continue;
+      targets.push(raw);
+    }
+  }
+  return targets;
+}
+
+/** Walks a docs subtree, returning folders and `.md` files relative to `docsRoot`. */
+function walkDocsTree(docsRoot: string, startRel: string, skipRel: readonly string[]): { dirs: string[]; files: string[] } {
+  const dirs: string[] = [];
+  const files: string[] = [];
+  const startAbs = join(docsRoot, startRel);
+  if (!existsSync(startAbs) || !statSync(startAbs).isDirectory()) return { dirs, files };
+
+  const visit = (rel: string) => {
+    const normalized = rel.replaceAll("\\", "/");
+    if (skipRel.includes(normalized)) return;
+    dirs.push(normalized);
+    const abs = join(docsRoot, normalized);
+    for (const entry of readdirSync(abs).sort()) {
+      const childRel = `${normalized}/${entry}`;
+      const childAbs = join(docsRoot, childRel);
+      const st = statSync(childAbs);
+      if (st.isDirectory()) visit(childRel);
+      else if (st.isFile() && entry.endsWith(".md")) files.push(childRel);
+    }
+  };
+  visit(startRel);
+  return { dirs, files };
+}
+
+/** Measures GitHub documentation coverage for one language (SPEC-0083). */
+export function measureGithubDocs(language: DocsLanguage, options: GithubCoverageOptions = {}): CoverageReport {
+  const docsRoot = options.docsRoot ?? REPO_ROOT;
+  const source = options.source ?? loadCatalogSource();
+  const tally = new Tally(false);
+
+  // 1. Item pages: file exists, catalog block up to date, required sections without placeholders.
+  for (const item of collectItems(source).values()) {
+    const file = itemPagePath(item.category, item.id, language);
+    const text = readDoc(docsRoot, file);
+    tally.check(text !== undefined, "github-item-page", file, item.id);
+    const expectedBlock = renderItemBlock(source, item.id, language);
+    const actualBlock = text !== undefined ? extractCatalogBlock(text) : undefined;
+    tally.check(actualBlock === expectedBlock, "github-catalog-block", file, item.id);
+    const missingSections =
+      text === undefined
+        ? [...ITEM_SECTIONS[language]]
+        : ITEM_SECTIONS[language].filter((sec) => !new RegExp(`^## ${escape(sec)}\\s*$`, "m").test(text));
+    const hasPlaceholder = text !== undefined && text.includes(PLACEHOLDER_COMMENT);
+    const problems = [...missingSections, ...(hasPlaceholder ? [PLACEHOLDER_COMMENT] : [])];
+    tally.check(problems.length === 0, "github-sections", file, problems.length ? `${item.id} (${problems.join(", ")})` : item.id);
+  }
+
+  // 2. Kit pages: file exists, catalog block up to date, required sections without placeholders.
+  for (const bundle of source.bundles.bundles) {
+    const file = kitPagePath(bundle.id, language);
+    const text = readDoc(docsRoot, file);
+    tally.check(text !== undefined, "github-kit-page", file, bundle.id);
+    const expectedBlock = renderKitBlock(source, bundle.id, language);
+    const actualBlock = text !== undefined ? extractCatalogBlock(text) : undefined;
+    tally.check(actualBlock === expectedBlock, "github-catalog-block", file, bundle.id);
+    const missingSections =
+      text === undefined
+        ? [...KIT_SECTIONS[language]]
+        : KIT_SECTIONS[language].filter((sec) => !new RegExp(`^## ${escape(sec)}\\s*$`, "m").test(text));
+    const hasPlaceholder = text !== undefined && text.includes(PLACEHOLDER_COMMENT);
+    const problems = [...missingSections, ...(hasPlaceholder ? [PLACEHOLDER_COMMENT] : [])];
+    tally.check(problems.length === 0, "github-sections", file, problems.length ? `${bundle.id} (${problems.join(", ")})` : bundle.id);
+  }
+
+  // 3. Edition folders: README.md, instalacao.md/installation.md, configuracao.md/configuration.md.
+  const editionsBase = language === "pt-BR" ? "docs/edicoes" : "docs/en/editions";
+  for (const ed of EDITIONS) {
+    for (const name of EDITION_DOC_FILES[language]) {
+      const file = `${editionsBase}/${ed}/${name}`;
+      const text = readDoc(docsRoot, file);
+      tally.check(text !== undefined && !text.includes(PLACEHOLDER_COMMENT), "github-edition-page", file, `${ed}/${name}`);
+    }
+  }
+
+  // 4. Concept pages.
+  const conceptsBase = language === "pt-BR" ? "docs/conceitos" : "docs/en/concepts";
+  for (const name of CONCEPT_PAGES[language]) {
+    const file = `${conceptsBase}/${name}`;
+    const text = readDoc(docsRoot, file);
+    tally.check(text !== undefined && !text.includes(PLACEHOLDER_COMMENT), "github-concept-page", file, name);
+  }
+
+  // 5. Folder READMEs, relative links (including anchors) and stale laravel-installer text.
+  const startRel = language === "pt-BR" ? "docs" : "docs/en";
+  const skipRel = language === "pt-BR" ? ["docs/en", "docs/images"] : ["docs/en/images"];
+  const tree = walkDocsTree(docsRoot, startRel, skipRel);
+
+  for (const dir of tree.dirs) {
+    const readme = `${dir}/README.md`;
+    tally.check(existsSync(join(docsRoot, readme)), "github-folder-readme", readme, dir);
+  }
+
+  const anchorCache = new Map<string, Set<string>>();
+  const anchorsFor = (absPath: string): Set<string> => {
+    const cached = anchorCache.get(absPath);
+    if (cached) return cached;
+    const set = markdownAnchors(readFileSync(absPath, "utf8"));
+    anchorCache.set(absPath, set);
+    return set;
+  };
+
+  for (const relFile of tree.files) {
+    const absFile = join(docsRoot, relFile);
+    const text = readFileSync(absFile, "utf8");
+
+    for (const target of extractRelativeLinks(text)) {
+      const hashIdx = target.indexOf("#");
+      const rawPath = hashIdx >= 0 ? target.slice(0, hashIdx) : target;
+      const rawAnchor = hashIdx >= 0 ? target.slice(hashIdx + 1) : undefined;
+      const decodedPath = rawPath ? decodeURIComponent(rawPath) : "";
+      let resolvedAbs = decodedPath ? resolve(dirname(absFile), decodedPath) : absFile;
+
+      let ok = existsSync(resolvedAbs);
+      if (ok && statSync(resolvedAbs).isDirectory()) {
+        const dirReadme = join(resolvedAbs, "README.md");
+        if (existsSync(dirReadme)) resolvedAbs = dirReadme;
+        else if (rawAnchor) ok = false;
+      }
+      if (ok && rawAnchor) {
+        const decodedAnchor = decodeURIComponent(rawAnchor).toLowerCase();
+        if (statSync(resolvedAbs).isFile() && resolvedAbs.endsWith(".md")) {
+          ok = anchorsFor(resolvedAbs).has(decodedAnchor);
+        } else {
+          ok = false;
+        }
+      }
+      const norm = normalize(relative(docsRoot, absFile)).replaceAll("\\", "/");
+      tally.check(ok, "github-link", norm, target);
+    }
+
+    const stale = findLegacyLaravelInstaller(text, relFile);
+    tally.check(stale.length === 0, "github-stale-text", relFile, stale[0] ?? "laravel-installer");
+  }
+
+  const covered = tally.total - tally.missing.length;
+  return {
+    edition: "github",
+    language,
+    total: tally.total,
+    covered,
+    percent: tally.total === 0 ? 0 : Math.floor((covered / tally.total) * 1000) / 10,
+    missing: tally.missing,
+  };
 }

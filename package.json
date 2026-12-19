@@ -26,6 +26,7 @@
     "inventory:health": "bun run scripts/inventory-health.ts",
     "state:schemas": "bun run scripts/state-schemas.ts --write",
     "coverage": "bun run scripts/coverage-check.ts",
+    "docs:catalog": "bun run scripts/docs-catalog.ts",
     "docs:coverage": "bun run scripts/docs-coverage.ts",
     "ebook": "bun run .ebook/build-ebook.mjs",
     "ebook:verify": "bun run .ebook/build-ebook.mjs --check",
