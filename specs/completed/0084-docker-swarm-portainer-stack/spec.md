@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0084 |
 | Slug | 0084-docker-swarm-portainer-stack |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 5 |
 | Effort updated at | 2026-12-19 |
 | Effort rationale | Swarm no install do Docker em três edições, Portainer como stack com migração do contêiner do compose, regra de firewall da Tailscale, doctor, docs e testes. |
@@ -301,14 +301,14 @@ Passos `swarm-init`, `swarm-network`, `portainer` e `portainer:firewall` no plan
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001 | Unidade | `shared/tests/docker-swarm.test.ts` | Pending |
-| FR-002 | AC-002 | Unidade | `shared/tests/docker-swarm.test.ts` | Pending |
-| FR-003 | AC-003 | Unidade | `shared/tests/docker-swarm.test.ts` | Pending |
-| FR-004 | AC-004 | Unidade | `shared/tests/docker-swarm.test.ts` | Pending |
-| FR-005 | AC-005 | Unidade | `shared/tests/docker-swarm.test.ts` | Pending |
-| FR-006 | AC-002 | Revisão | `grep -rn "compose up"` | Pending |
-| NFR-001 | AC-001 | Unidade | `bun test shared/tests/docker-swarm.test.ts` | Pending |
-| NFR-002 | AC-005 | Regressão | `bun run validate` | Pending |
+| FR-001 | AC-001 | Unidade | `shared/tests/docker-swarm.test.ts` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-002 | AC-002 | Unidade | `shared/tests/docker-swarm.test.ts` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-003 | AC-003 | Unidade | `shared/tests/docker-swarm.test.ts` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-004 | AC-004 | Unidade | `shared/tests/docker-swarm.test.ts` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-005 | AC-005 | Unidade | `shared/tests/docker-swarm.test.ts` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-006 | AC-002 | Revisão | `grep -rn "compose up"` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| NFR-001 | AC-001 | Unidade | `bun test shared/tests/docker-swarm.test.ts` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| NFR-002 | AC-005 | Regressão | `bun run validate` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
 
 ### 13. Validações
 
@@ -330,57 +330,69 @@ Passed: plano técnico e tarefas revisados em 19/12/2026.
 
 #### Gate do Ato III — Entrega
 
-Pending
+Passed: tarefas fechadas com evidência, validate 1968 pass e 0 fail, docs:coverage 100% com a linha github, teste em contêiner Debian 13 com systemd verde (19/12/2026).
 
 ### 14. Tarefas
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever testes do Swarm no install do Docker em `shared/tests/docker-swarm.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: passos de instalação e texto, sem tela nova.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever testes do Swarm no install do Docker em `shared/tests/docker-swarm.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-001 — Depends: none
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: RED antes do código no lote 8; GREEN com 12 casos, inclusive o estado exato do Swarm (56790e1).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-002] Escrever testes da stack e da migração do Portainer em `shared/tests/docker-swarm.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-002, AC-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: passos de instalação e texto, sem tela nova.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T001","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002","AC-001"],"files":["shared/tests/docker-swarm.test.ts"],"commands":[{"run":"bun test shared/tests/docker-swarm.test.ts","exit":0}]} -->
 
-- [ ] T003 [TEST] [TDD] [US-003] Escrever testes da regra da Tailscale, da remoção e do doctor em `shared/tests/docker-swarm.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-004, AC-005 — Depends: none
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: passos de instalação e texto, sem tela nova.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-002] Escrever testes da stack e da migração do Portainer em `shared/tests/docker-swarm.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-002, AC-003 — Depends: none
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Stack no padrão Stacksfy e migração verdes (625cac7).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [CODE] [US-001] Implementar Swarm, stack, migração, regra, remoção e doctor em `shared/auto/plan.ts`, `shared/ops/inventory-ops.ts`, `shared/ops/maintenance.ts`, `linux/inventory.json` e `server/inventory.json` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004, AC-005 — Depends: T001, T002, T003
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: passos de instalação e texto, sem tela nova.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T002","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002","AC-002","AC-003"],"files":["shared/tests/docker-swarm.test.ts"],"commands":[{"run":"bun test shared/tests/docker-swarm.test.ts","exit":0}]} -->
 
-- [ ] T005 [DOC] [US-002] Atualizar `shared/guides/portainer.json`, `shared/guides/docker.json`, `shared/bundles.json`, manuais por edição e páginas `docs/itens/devops/` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-002 — Depends: T001, T002, T003, T004
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: passos de instalação e texto, sem tela nova.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-003] Escrever testes da regra da Tailscale, da remoção e do doctor em `shared/tests/docker-swarm.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-004, AC-005 — Depends: none
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Regra DOCKER-USER, remoção e doctor verdes (625cac7).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T006 [TEST] [US-001] Rodar `bun run validate`, `docs:coverage` e o teste em VM Debian 13 em `shared/tests/docker-swarm.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004, AC-005 — Depends: T004, T005
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: passos de instalação e texto, sem tela nova.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T003","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002","AC-004","AC-005"],"files":["shared/tests/docker-swarm.test.ts"],"commands":[{"run":"bun test shared/tests/docker-swarm.test.ts","exit":0}]} -->
+
+- [x] T004 [CODE] [US-001] Implementar Swarm, stack, migração, regra, remoção e doctor em `shared/auto/plan.ts`, `shared/ops/inventory-ops.ts`, `shared/ops/maintenance.ts`, `linux/inventory.json` e `server/inventory.json` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004, AC-005 — Depends: T001, T002, T003
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Swarm, stack, migração, regra, remoção e doctor (625cac7, 56790e1).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T004","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002","AC-001","AC-002","AC-003","AC-004","AC-005"],"files":["shared/auto/plan.ts","shared/ops/inventory-ops.ts","shared/ops/maintenance.ts","linux/inventory.json","server/inventory.json"],"commands":[{"run":"bun test shared/tests/docker-swarm.test.ts","exit":0}]} -->
+
+- [x] T005 [DOC] [US-002] Atualizar `shared/guides/portainer.json`, `shared/guides/docker.json`, `shared/bundles.json`, manuais por edição e páginas `docs/itens/devops/` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-002 — Depends: T001, T002, T003, T004
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Guias, kit devops, manuais e páginas sem compose (625cac7).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T005","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002","AC-002"],"files":["shared/guides/portainer.json","shared/guides/docker.json","shared/bundles.json","docs/itens/devops/portainer.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
+
+- [x] T006 [TEST] [US-001] Rodar `bun run validate`, `docs:coverage` e o teste em VM Debian 13 em `shared/tests/docker-swarm.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004, AC-005 — Depends: T004, T005
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docker-swarm.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Contêiner Debian 13 com systemd: swarm active, stack 1/1, HTTPS 200 na 9443, regra na tailscale0, remove mantém o volume, migração do compose com dados; a VM foi trocada pelo contêiner systemd do repositório.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T006","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","NFR-001","NFR-002","AC-001","AC-002","AC-003","AC-004","AC-005"],"files":["shared/tests/docker-swarm.test.ts","scripts/container-test.ts","DEBIAN.md"],"commands":[{"run":"bun run scripts/container-test.ts --system debian:13 --edition server --as-root --light --profile none -- --only docker,portainer","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
 ### 15. Ordem de execução
 

@@ -4,6 +4,24 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.97] - 2026-12-19
+
+Docker Swarm obrigatório com o Portainer como stack, acessível só pela Tailscale nas VPS (spec 0084), e documentação completa no GitHub, com uma página por item, kit, edição e conceito (spec 0083)
+
+### Adicionado
+
+- Documentação completa para ler no GitHub: começar, conceitos (mise, kits, perfis, canais, métodos, shell, configuração, serviço web), guias passo a passo das sete edições, uma página para cada um dos 99 itens, tutoriais dos 13 kits e o índice de todos os commands, em pt-BR e en.
+
+### Alterado
+
+- Nas edições Linux, Remote e Server, instalar o Docker agora inicia o Docker Swarm e cria a rede overlay network_swarm_public. Na Server, o --join continua entrando num cluster existente.
+- O Portainer sobe como stack do Swarm (agent global e Portainer no manager, volume portainer_data), pelo docker stack deploy. O contêiner do compose e os dados do SetupVibe 1 migram para o volume sozinhos, e nenhum passo roda docker compose.
+- O bun run docs:catalog gera os blocos de fatos das páginas de item e kit a partir do inventário, e o bun run docs:coverage passa a exigir 100% também nas docs do GitHub.
+
+### Segurança
+
+- Na Remote e na Server, a porta 9443 do Portainer só aceita conexões pela Tailscale: uma regra no DOCKER-USER (iptables e ip6tables), reaplicada por uma unidade systemd, descarta o resto. O doctor avisa quando a regra some ou quando o Swarm está parado.
+
 ## [2.0.0-dev.96] - 2026-12-18
 
 Storybook dos 45 componentes e mockup das 15 telas da web pelo Specsfy v2 (spec 0082)

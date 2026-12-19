@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0083 |
 | Slug | 0083-docs-completas-github |
-| Status | Implementing |
+| Status | Complete |
 | Effort | 8 |
 | Effort updated at | 2026-12-19 |
 | Effort rationale | Cerca de 250 páginas novas por idioma, gerador de fatos, cobertura nova e reorganização de docs/. |
@@ -355,16 +355,16 @@ Testes em `shared/tests/docs-github.test.ts`, sem rede: geração do bloco de um
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001 | Integração | `bun run docs:coverage` | Pending |
-| FR-002 | AC-001 | Unidade | `shared/tests/docs-github.test.ts` | Pending |
-| FR-003 | AC-002 | Integração | `bun run docs:coverage` | Pending |
-| FR-004 | AC-003 | Integração | `bun run docs:coverage` | Pending |
-| FR-005 | AC-005 | Integração | `bun run docs:coverage` | Pending |
-| FR-006 | AC-004 | Unidade | `shared/tests/docs-github.test.ts` | Pending |
-| FR-002 | AC-006 | Unidade | `shared/tests/docs-github.test.ts` | Pending |
-| FR-007 | AC-007 | Revisão | `grep` do texto antigo em `docs/` e `<edição>/docs/` | Pending |
-| NFR-001 | AC-006 | Regressão | `bun run docs:coverage` | Pending |
-| NFR-002 | AC-004 | Regressão | `bun run validate` e markdownlint | Pending |
+| FR-001 | AC-001 | Integração | `bun run docs:coverage` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-002 | AC-001 | Unidade | `shared/tests/docs-github.test.ts` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-003 | AC-002 | Integração | `bun run docs:coverage` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-004 | AC-003 | Integração | `bun run docs:coverage` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-005 | AC-005 | Integração | `bun run docs:coverage` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-006 | AC-004 | Unidade | `shared/tests/docs-github.test.ts` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-002 | AC-006 | Unidade | `shared/tests/docs-github.test.ts` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| FR-007 | AC-007 | Revisão | `grep` do texto antigo em `docs/` e `<edição>/docs/` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| NFR-001 | AC-006 | Regressão | `bun run docs:coverage` | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
+| NFR-002 | AC-004 | Regressão | `bun run validate` e markdownlint | Passed: bun run validate 1968 pass, 0 fail; docs:coverage 100% (2026-12-19) |
 
 ### 13. Validações
 
@@ -386,113 +386,139 @@ Passed: plano técnico, testes e tarefas revisados em 19/12/2026.
 
 #### Gate do Ato III — Entrega
 
-Pending
+Passed: tarefas fechadas com evidência, validate 1968 pass e 0 fail, docs:coverage 100% com a linha github, teste em contêiner Debian 13 com systemd verde (19/12/2026).
 
 ### 14. Tarefas
 
-- [ ] T001 [TEST] [TDD] [US-004] Escrever testes do bloco gerado de item e kit em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-001, AC-002 — Depends: none
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: script e teste sem superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-004] Escrever testes do bloco gerado de item e kit em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-001, AC-002 — Depends: none
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: RED no lote 1 antes do gerador; GREEN com 13 casos (commit 6827789).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-004] Escrever testes de página ausente e bloco velho em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-006 — Depends: none
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: script e teste sem superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T001","refs":["US-001","US-002","US-003","US-004","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-002","AC-001","AC-002"],"files":["shared/tests/docs-github.test.ts"],"commands":[{"run":"bun test shared/tests/docs-github.test.ts","exit":0}]} -->
 
-- [ ] T003 [TEST] [TDD] [US-003] Escrever testes de pasta sem README e link quebrado em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-004 — Depends: none
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: script e teste sem superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-004] Escrever testes de página ausente e bloco velho em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-006 — Depends: none
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Página ausente e bloco velho recusados; GREEN no lote 1 (6827789).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T012 [TEST] [TDD] [US-002] Escrever testes das pastas de edição e das páginas de conceito em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-003, AC-005 — Depends: none
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: script e teste sem superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T002","refs":["US-001","US-002","US-003","US-004","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-002","AC-006"],"files":["shared/tests/docs-github.test.ts"],"commands":[{"run":"bun test shared/tests/docs-github.test.ts","exit":0}]} -->
 
-- [ ] T013 [TEST] [TDD] [US-001] Escrever teste que recusa o texto do instalador do Laravel pelo Composer em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-007 — Depends: none
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: script e teste sem superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-003] Escrever testes de pasta sem README e link quebrado em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-004 — Depends: none
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Pasta sem README e link quebrado recusados; GREEN no lote 1 (6827789).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [CODE] [US-004] Implementar `scripts/docs-catalog.ts`, `shared/docs/catalog-pages.ts` e a medição `github` em `shared/docs/coverage.ts` — Refs: US-001, US-004, FR-002, FR-006, NFR-001, AC-001, AC-002, AC-004, AC-006 — Depends: T001, T002, T003, T012, T013
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: script e teste sem superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T003","refs":["US-001","US-002","US-003","US-004","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-002","AC-004"],"files":["shared/tests/docs-github.test.ts"],"commands":[{"run":"bun test shared/tests/docs-github.test.ts","exit":0}]} -->
 
-- [ ] T005 [DOC] [US-003] Escrever `docs/README.md`, `comecar/`, `conceitos/` e `comandos/` em pt-BR e inglês — Refs: US-003, FR-005, FR-006, AC-004, AC-005 — Depends: T001, T002, T003, T012, T013, T004
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: Markdown lido no GitHub, sem tela; conferir a renderização pela pré-visualização do GitHub.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T012 [TEST] [TDD] [US-002] Escrever testes das pastas de edição e das páginas de conceito em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-003, AC-005 — Depends: none
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Pastas das sete edições e conceitos cobertos; GREEN após o lote 3 (debb110).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T006 [DOC] [US-002] Escrever as pastas das sete edições em `docs/edicoes/<edição>/instalacao.md` e `docs/en/editions/<edição>/installation.md`, com configuração passo a passo — Refs: US-002, FR-004, FR-006, NFR-002, AC-003 — Depends: T001, T002, T003, T012, T013, T004
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: Markdown lido no GitHub, sem tela; conferir a renderização pela pré-visualização do GitHub.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T012","refs":["US-001","US-002","US-003","US-004","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-002","AC-003","AC-005"],"files":["shared/tests/docs-github.test.ts"],"commands":[{"run":"bun test shared/tests/docs-github.test.ts","exit":0}]} -->
 
-- [ ] T007 [DOC] [US-001] Escrever as páginas de item das categorias system, languages, terminal e shell em `docs/itens/<categoria>/<item>.md` e `docs/en/items/<categoria>/<item>.md` — Refs: US-001, FR-001, FR-007, AC-001, AC-007 — Depends: T001, T002, T003, T012, T013, T004
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: Markdown lido no GitHub, sem tela; conferir a renderização pela pré-visualização do GitHub.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T013 [TEST] [TDD] [US-001] Escrever teste que recusa o texto do instalador do Laravel pelo Composer em `shared/tests/docs-github.test.ts` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-007 — Depends: none
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: findLegacyLaravelInstaller recusa o texto do Composer; zerado no lote 9 (52fc65c).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T008 [DOC] [US-001] Escrever as páginas de item das demais categorias em `docs/itens/<categoria>/<item>.md` e `docs/en/items/<categoria>/<item>.md` — Refs: US-001, FR-001, FR-007, AC-001, AC-007 — Depends: T001, T002, T003, T012, T013, T004
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: Markdown lido no GitHub, sem tela; conferir a renderização pela pré-visualização do GitHub.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T013","refs":["US-001","US-002","US-003","US-004","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-002","AC-007"],"files":["shared/tests/docs-github.test.ts"],"commands":[{"run":"bun test shared/tests/docs-github.test.ts","exit":0}]} -->
 
-- [ ] T009 [DOC] [US-002] Escrever os 13 tutoriais de kit em `docs/kits/<kit>.md` e `docs/en/kits/<kit>.md` — Refs: US-002, FR-003, AC-002 — Depends: T001, T002, T003, T012, T013, T004
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: Markdown lido no GitHub, sem tela; conferir a renderização pela pré-visualização do GitHub.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [CODE] [US-004] Implementar `scripts/docs-catalog.ts`, `shared/docs/catalog-pages.ts` e a medição `github` em `shared/docs/coverage.ts` — Refs: US-001, US-004, FR-002, FR-006, NFR-001, AC-001, AC-002, AC-004, AC-006 — Depends: T001, T002, T003, T012, T013
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Gerador e medição github (6827789); linha github obrigatória desde 62a3cc7.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T010 [DOC] [US-001] Corrigir o texto velho dos manuais por edição e de `docs/user/`, atualizar a skill `setupvibe-docs`, `README.md` e `CONTRIBUTING.md` — Refs: US-001, US-003, FR-006, FR-007, AC-004, AC-007 — Depends: T001, T002, T003, T012, T013, T005, T006, T007, T008, T009
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: Markdown lido no GitHub, sem tela; conferir a renderização pela pré-visualização do GitHub.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T004","refs":["US-001","US-004","FR-002","FR-006","NFR-001","AC-001","AC-002","AC-004","AC-006"],"files":["scripts/docs-catalog.ts","shared/docs/catalog-pages.ts","shared/docs/coverage.ts","scripts/docs-coverage.ts"],"commands":[{"run":"bun run docs:catalog --check","exit":0},{"run":"bun run docs:coverage","exit":0}]} -->
 
-- [ ] T011 [TEST] [US-004] Rodar `docs:catalog --check`, `docs:coverage`, markdownlint e `bun run validate` e gerar o ebook em `ebook/` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007 — Depends: T010
-  - [ ] **PREP**: Ler as fontes da tarefa no código e na spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
-  - [ ] **VISUAL**: Não aplicável: script e teste sem superfície visual.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [DOC] [US-003] Escrever `docs/README.md`, `comecar/`, `conceitos/` e `comandos/` em pt-BR e inglês — Refs: US-003, FR-005, FR-006, AC-004, AC-005 — Depends: T001, T002, T003, T012, T013, T004
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Entrada, começar, conceitos e comandos em pt-BR e en (41f08b2).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T005","refs":["US-003","FR-005","FR-006","AC-004","AC-005"],"files":["docs/README.md","docs/comecar/README.md","docs/conceitos/README.md","docs/comandos/README.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
+
+- [x] T006 [DOC] [US-002] Escrever as pastas das sete edições em `docs/edicoes/<edição>/instalacao.md` e `docs/en/editions/<edição>/installation.md`, com configuração passo a passo — Refs: US-002, FR-004, FR-006, NFR-002, AC-003 — Depends: T001, T002, T003, T012, T013, T004
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Sete edições com instalação, configuração e uso diário (debb110).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T006","refs":["US-002","FR-004","FR-006","NFR-002","AC-003"],"files":["docs/edicoes/linux/instalacao.md","docs/en/editions/linux/installation.md"],"commands":[{"run":"bun test shared/tests/docs-github.test.ts shared/tests/remote-docs.test.ts","exit":0}]} -->
+
+- [x] T007 [DOC] [US-001] Escrever as páginas de item das categorias system, languages, terminal e shell em `docs/itens/<categoria>/<item>.md` e `docs/en/items/<categoria>/<item>.md` — Refs: US-001, FR-001, FR-007, AC-001, AC-007 — Depends: T001, T002, T003, T012, T013, T004
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Páginas de system, languages, terminal e shell (98df0e0, a831abd).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T007","refs":["US-001","FR-001","FR-007","AC-001","AC-007"],"files":["docs/itens/system/README.md","docs/itens/languages/README.md","docs/itens/terminal/README.md","docs/itens/shell/README.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
+
+- [x] T008 [DOC] [US-001] Escrever as páginas de item das demais categorias em `docs/itens/<categoria>/<item>.md` e `docs/en/items/<categoria>/<item>.md` — Refs: US-001, FR-001, FR-007, AC-001, AC-007 — Depends: T001, T002, T003, T012, T013, T004
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Demais categorias (929e301), Docker e Portainer refeitos pela spec 0084 (625cac7).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T008","refs":["US-001","FR-001","FR-007","AC-001","AC-007"],"files":["docs/itens/devops/README.md","docs/itens/network/README.md","docs/itens/ai/README.md","docs/itens/remote/README.md","docs/itens/promovaweb/README.md","docs/itens/security/README.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
+
+- [x] T009 [DOC] [US-002] Escrever os 13 tutoriais de kit em `docs/kits/<kit>.md` e `docs/en/kits/<kit>.md` — Refs: US-002, FR-003, AC-002 — Depends: T001, T002, T003, T012, T013, T004
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: 13 tutoriais de kit em pt-BR e en (68fee6a).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T009","refs":["US-002","FR-003","AC-002"],"files":["docs/kits/README.md","docs/en/kits/README.md"],"commands":[{"run":"bun run docs:catalog --check","exit":0}]} -->
+
+- [x] T010 [DOC] [US-001] Corrigir o texto velho dos manuais por edição e de `docs/user/`, atualizar a skill `setupvibe-docs`, `README.md` e `CONTRIBUTING.md` — Refs: US-001, US-003, FR-006, FR-007, AC-004, AC-007 — Depends: T001, T002, T003, T012, T013, T005, T006, T007, T008, T009
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Edição por sistema, Laravel CLI, README, CONTRIBUTING e skill (52fc65c, 62a3cc7).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T010","refs":["US-001","US-003","FR-006","FR-007","AC-004","AC-007"],"files":["docs/user/03-itens-e-versoes.md","README.md","CONTRIBUTING.md",".agents/skills/setupvibe-docs/SKILL.md"],"commands":[{"run":"bun run docs:coverage","exit":0}]} -->
+
+- [x] T011 [TEST] [US-004] Rodar `docs:catalog --check`, `docs:coverage`, markdownlint e `bun run validate` e gerar o ebook em `ebook/` — Refs: US-001, US-002, US-003, US-004, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007 — Depends: T010
+  - [x] **PREP**: Ler as fontes da tarefa no código e na spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/docs-github.test.ts` e `bun run docs:coverage`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Catálogo, cobertura 100% com a linha github obrigatória, markdownlint, validate e ebook v2.0.0-dev.97 gerado.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+  <!-- specsfy:evidence {"task":"T011","refs":["US-001","US-002","US-003","US-004","FR-001","FR-002","FR-003","FR-004","FR-005","FR-006","FR-007","NFR-001","NFR-002","AC-001","AC-002","AC-003","AC-004","AC-005","AC-006","AC-007"],"files":["ebook/SetupVibe-Guia-v2.0.0-dev.97.pdf","ebook/SetupVibe-Guia-v2.0.0-dev.97.epub","scripts/docs-coverage.ts"],"commands":[{"run":"bun run docs:catalog --check","exit":0},{"run":"bun run docs:coverage","exit":0},{"run":"bun run ebook","exit":0},{"run":"bun run validate","exit":0}]} -->
 
 
 ### 15. Ordem de execução

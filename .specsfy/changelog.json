@@ -12,6 +12,63 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.97",
+      "status": "released",
+      "date": "2026-12-19",
+      "target": null,
+      "summary": "Docker Swarm obrigatório com o Portainer como stack, acessível só pela Tailscale nas VPS (spec 0084), e documentação completa no GitHub, com uma página por item, kit, edição e conceito (spec 0083)",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0084-01",
+          "type": "changed",
+          "text": "Nas edições Linux, Remote e Server, instalar o Docker agora inicia o Docker Swarm e cria a rede overlay network_swarm_public. Na Server, o --join continua entrando num cluster existente.",
+          "spec": "0084",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-19T21:33:29Z"
+        },
+        {
+          "id": "i-0084-02",
+          "type": "changed",
+          "text": "O Portainer sobe como stack do Swarm (agent global e Portainer no manager, volume portainer_data), pelo docker stack deploy. O contêiner do compose e os dados do SetupVibe 1 migram para o volume sozinhos, e nenhum passo roda docker compose.",
+          "spec": "0084",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-19T21:33:29Z"
+        },
+        {
+          "id": "i-0084-03",
+          "type": "security",
+          "text": "Na Remote e na Server, a porta 9443 do Portainer só aceita conexões pela Tailscale: uma regra no DOCKER-USER (iptables e ip6tables), reaplicada por uma unidade systemd, descarta o resto. O doctor avisa quando a regra some ou quando o Swarm está parado.",
+          "spec": "0084",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-19T21:33:29Z"
+        },
+        {
+          "id": "i-0083-01",
+          "type": "added",
+          "text": "Documentação completa para ler no GitHub: começar, conceitos (mise, kits, perfis, canais, métodos, shell, configuração, serviço web), guias passo a passo das sete edições, uma página para cada um dos 99 itens, tutoriais dos 13 kits e o índice de todos os commands, em pt-BR e en.",
+          "spec": "0083",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-19T21:33:29Z"
+        },
+        {
+          "id": "i-0083-02",
+          "type": "changed",
+          "text": "O bun run docs:catalog gera os blocos de fatos das páginas de item e kit a partir do inventário, e o bun run docs:coverage passa a exigir 100% também nas docs do GitHub.",
+          "spec": "0083",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-19T21:33:29Z"
+        }
+      ],
+      "tag": null,
+      "cutAt": "2026-12-19T21:33:29Z"
+    },
+    {
       "version": "2.0.0-dev.96",
       "status": "released",
       "date": "2026-12-18",
