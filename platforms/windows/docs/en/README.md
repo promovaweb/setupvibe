@@ -58,4 +58,4 @@ Commands, options, configuration keys, `--json` fields and binary messages are
 in English. This documentation exists in Brazilian Portuguese and in English,
 with the technical terms kept.
 
-[Command reference](../../../../docs/en/commands.md) · [Windows edition guide](../../../../docs/en/guides/windows.md)
+[Command reference](../../../../docs/en/commands.md) · [Windows edition guide](../../../../docs/en/editions/windows/README.md)

@@ -309,5 +309,5 @@ rastro significa e o que conferir depois.
   completa.
 - [Tutorial: instalar o SetupVibe 2](01-instalar.md): o roteiro de uma máquina
   nova.
-- O guia da sua edição em [guias](../guias/linux.md), com os problemas comuns
+- O guia da sua edição em [edicoes/](../edicoes/README.md), com os problemas comuns
   daquele sistema.

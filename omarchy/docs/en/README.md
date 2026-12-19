@@ -73,4 +73,4 @@ Brazilian Portuguese and in English, with the technical terms kept in English.
 
 See [the migration notes](migration.md) for Bash integration.
 
-[Command map](../../../docs/en/commands.md) · [SetupVibe Omarchy guide](../../../docs/en/guides/omarchy.md)
+[Command map](../../../docs/en/commands.md) · [SetupVibe Omarchy guide](../../../docs/en/editions/omarchy/README.md)

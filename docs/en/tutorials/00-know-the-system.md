@@ -203,7 +203,7 @@ To learn chapter by chapter, the [user guide](../../user/README.md) (Portuguese)
 starts at the [overview](../../user/00-visao-geral.md) and goes to maintenance.
 [Choose an edition](../getting-started/choose-an-edition.md) compares what each one accepts, and the
 [command map](../commands.md) shows which editions carry each command. The
-guides per edition live in [guides/](../guides/remote.md).
+guides per edition live in [editions/](../editions/README.md).
 
 ## How to check it worked
 
@@ -247,4 +247,4 @@ and see the daily use of the TUI, the CLI, the MCP and the service.
 
 To read before installing, see the chapter
 [Installation and first use](../../user/01-instalacao-e-primeiro-uso.md) or the
-[guide for your edition](../guides/remote.md).
+[guide for your edition](../editions/remote/README.md).

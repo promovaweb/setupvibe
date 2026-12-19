@@ -262,7 +262,7 @@ setupvibe remote init --user dev --ssh-key ./dev.pub
 ```
 
 Depois entre como `dev` e rode `setupvibe remote doctor`. O guia completo está
-em [Remote](../guias/remote.md).
+em [Remote](../edicoes/remote/README.md).
 
 ### Servidor de aplicações
 
@@ -278,7 +278,7 @@ setupvibe server auto --dry-run
 ```
 
 O instalador com `--edition server` também cria o link `setupvibe-server`. O
-guia completo está em [Server](../guias/server.md).
+guia completo está em [Server](../edicoes/server/README.md).
 
 ### macOS
 
@@ -292,7 +292,7 @@ setupvibe macos init --dry-run
 setupvibe macos init --allow-elevation
 ```
 
-O guia completo está em [macOS](../guias/macos.md).
+O guia completo está em [macOS](../edicoes/macos/README.md).
 
 ### Windows
 
@@ -307,7 +307,7 @@ setupvibe windows init --allow-elevation
 ```
 
 As operações de administrador exigem `--allow-elevation` ou um PowerShell
-elevado. O guia completo está em [Windows](../guias/windows.md).
+elevado. O guia completo está em [Windows](../edicoes/windows/README.md).
 
 ### WSL
 
@@ -323,7 +323,7 @@ setupvibe wsl distro provision Debian --user ana --ssh-key $HOME\.ssh\vps-dev.pu
 
 O `init` habilita o WSL 2 e cria ou adota o Debian. O `distro provision`
 instala o binário dentro da distro e roda `setupvibe remote init`. O guia
-completo está em [WSL](../guias/wsl.md).
+completo está em [WSL](../edicoes/wsl/README.md).
 
 ### Omarchy
 
@@ -338,7 +338,7 @@ setupvibe omarchy init
 setupvibe omarchy list
 ```
 
-O guia completo está em [Omarchy](../guias/omarchy.md).
+O guia completo está em [Omarchy](../edicoes/omarchy/README.md).
 
 ## Como conferir que deu certo
 

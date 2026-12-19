@@ -311,5 +311,5 @@ shows what each trace means and what to check afterwards.
   (Portuguese): the complete migration.
 - [Tutorial: install SetupVibe 2](01-install.md): the walkthrough for a new
   machine.
-- The guide of your edition in [guides](../guides/linux.md), with the common
+- The guide of your edition in [editions/](../editions/README.md), with the common
   problems of that system.

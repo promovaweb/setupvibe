@@ -142,8 +142,8 @@ especificação ficam no repositório e orientam a manutenção do SetupVibe.
 ## Documentação relacionada
 
 - [Referência de comandos](../comandos.md) · [Command map](../en/commands.md)
-- Guias por edição: [Remote](../guias/remote.md), [macOS](../guias/macos.md), [Windows](../guias/windows.md), [WSL](../guias/wsl.md), [Omarchy](../guias/omarchy.md), [Linux](../guias/linux.md), [Server](../guias/server.md)
-- Edition guides: [Remote](../en/guides/remote.md), [macOS](../en/guides/macos.md), [Windows](../en/guides/windows.md), [WSL](../en/guides/wsl.md), [Omarchy](../en/guides/omarchy.md), [Linux](../en/guides/linux.md), [Server](../en/guides/server.md)
+- Guias por edição: [Remote](../edicoes/remote/README.md), [macOS](../edicoes/macos/README.md), [Windows](../edicoes/windows/README.md), [WSL](../edicoes/wsl/README.md), [Omarchy](../edicoes/omarchy/README.md), [Linux](../edicoes/linux/README.md), [Server](../edicoes/server/README.md)
+- Edition guides: [Remote](../en/editions/remote/README.md), [macOS](../en/editions/macos/README.md), [Windows](../en/editions/windows/README.md), [WSL](../en/editions/wsl/README.md), [Omarchy](../en/editions/omarchy/README.md), [Linux](../en/editions/linux/README.md), [Server](../en/editions/server/README.md)
 - Referência completa de cada edição, command por command, nas pastas
   `remote/docs/`, `platforms/macos/docs/`, `platforms/windows/docs/`,
   `platforms/wsl/docs/`, `omarchy/docs/`, `linux/docs/` e `server/docs/`,

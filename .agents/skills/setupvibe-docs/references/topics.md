@@ -32,7 +32,7 @@ Como chegar a esta edição vindo do SetupVibe 1 ou de outra edição do 2, e o 
 
 Gramática, options globais com as edições de cada uma, tabela de disponibilidade com uma coluna por edição na ordem R, M, W, WS, O, L, S, e uma entrada curta por command com o link para a seção na referência de cada edição. Sem tabela de options por command.
 
-## Guias (`docs/guias/<edição>.md`)
+## Guias (`docs/edicoes/<edição>/`)
 
 Por tarefas, na ordem de quem instala: requisitos, instalação do binário, escolha da edição, `init`, instalação dos itens, TUI, manutenção, problemas comuns. Cada passo traz o comando e o link para a seção da referência.
 

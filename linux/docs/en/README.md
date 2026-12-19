@@ -143,4 +143,4 @@ rbenv, `~/.npm-global`, NodeSource) leave only when you confirm each one. `auto`
 also converts `.zshrc` and `.tmux.conf` before writing the new blocks, so
 nothing loads twice.
 
-[Command map](../../../docs/en/commands.md) · [SetupVibe Linux guide](../../../docs/en/guides/linux.md)
+[Command map](../../../docs/en/commands.md) · [SetupVibe Linux guide](../../../docs/en/editions/linux/README.md)

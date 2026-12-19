@@ -264,7 +264,7 @@ setupvibe remote init --user dev --ssh-key ./dev.pub
 ```
 
 Then log in as `dev` and run `setupvibe remote doctor`. The full guide is in
-[Remote](../guides/remote.md).
+[Remote](../editions/remote/README.md).
 
 ### Application server
 
@@ -280,7 +280,7 @@ setupvibe server auto --dry-run
 ```
 
 The installer with `--edition server` also creates the `setupvibe-server` link.
-The full guide is in [Server](../guides/server.md).
+The full guide is in [Server](../editions/server/README.md).
 
 ### macOS
 
@@ -294,7 +294,7 @@ setupvibe macos init --dry-run
 setupvibe macos init --allow-elevation
 ```
 
-The full guide is in [macOS](../guides/macos.md).
+The full guide is in [macOS](../editions/macos/README.md).
 
 ### Windows
 
@@ -309,7 +309,7 @@ setupvibe windows init --allow-elevation
 ```
 
 Administrator operations need `--allow-elevation` or an elevated PowerShell.
-The full guide is in [Windows](../guides/windows.md).
+The full guide is in [Windows](../editions/windows/README.md).
 
 ### WSL
 
@@ -325,7 +325,7 @@ setupvibe wsl distro provision Debian --user ana --ssh-key $HOME\.ssh\vps-dev.pu
 
 `init` enables WSL 2 and creates or adopts Debian. `distro provision` installs
 the binary inside the distro and runs `setupvibe remote init`. The full guide is
-in [WSL](../guides/wsl.md).
+in [WSL](../editions/wsl/README.md).
 
 ### Omarchy
 
@@ -340,7 +340,7 @@ setupvibe omarchy init
 setupvibe omarchy list
 ```
 
-The full guide is in [Omarchy](../guides/omarchy.md).
+The full guide is in [Omarchy](../editions/omarchy/README.md).
 
 ## How to check it worked
 

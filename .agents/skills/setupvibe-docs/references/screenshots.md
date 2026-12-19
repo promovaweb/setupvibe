@@ -7,7 +7,7 @@ Os prints da documentação são gerados, nunca tirados à mão. `bun run screen
 | Documento | Prints |
 | --- | --- |
 | `tui.md` de cada edição | a Home e cada tela da edição, no estado principal, e o fluxo de uma ação (plano, confirmação, progresso, resultado) |
-| `docs/guias/<edição>.md` | a Home e as telas dos passos que o guia percorre |
+| `docs/edicoes/<edição>/` | a Home e as telas dos passos que o guia percorre |
 | `docs/user/` | as telas citadas em cada capítulo |
 
 Cada imagem tem texto alternativo que descreve o que a tela mostra, na língua do arquivo. O caminho é relativo ao arquivo. O binário não imprime as linhas de imagem em `--skill` e `docs`.

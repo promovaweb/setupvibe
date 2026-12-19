@@ -174,8 +174,8 @@ HTTP.
 
 - [Referência de comandos](docs/comandos.md) · [Command map](docs/en/commands.md)
 - [Documentação do SetupVibe 2](docs/README.md): a linha de comando, as sete edições e onde está cada parte · [Documentation](docs/en/README.md)
-- Guias por edição: [Remote](docs/guias/remote.md), [macOS](docs/guias/macos.md), [Windows](docs/guias/windows.md), [WSL](docs/guias/wsl.md), [Omarchy](docs/guias/omarchy.md), [Linux](docs/guias/linux.md), [Server](docs/guias/server.md)
-- Edition guides: [Remote](docs/en/guides/remote.md), [macOS](docs/en/guides/macos.md), [Windows](docs/en/guides/windows.md), [WSL](docs/en/guides/wsl.md), [Omarchy](docs/en/guides/omarchy.md), [Linux](docs/en/guides/linux.md), [Server](docs/en/guides/server.md)
+- Guias por edição: [Remote](docs/edicoes/remote/README.md), [macOS](docs/edicoes/macos/README.md), [Windows](docs/edicoes/windows/README.md), [WSL](docs/edicoes/wsl/README.md), [Omarchy](docs/edicoes/omarchy/README.md), [Linux](docs/edicoes/linux/README.md), [Server](docs/edicoes/server/README.md)
+- Edition guides: [Remote](docs/en/editions/remote/README.md), [macOS](docs/en/editions/macos/README.md), [Windows](docs/en/editions/windows/README.md), [WSL](docs/en/editions/wsl/README.md), [Omarchy](docs/en/editions/omarchy/README.md), [Linux](docs/en/editions/linux/README.md), [Server](docs/en/editions/server/README.md)
 
 - [Guia do usuário](docs/user/README.md) e [edições do guia em PDF e EPUB](ebook/)
 - [Tutoriais](docs/tutoriais/README.md) e [tutorials](docs/en/tutorials/README.md): conhecer o sistema, instalar, atualizar e iniciar

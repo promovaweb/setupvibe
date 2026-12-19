@@ -18,7 +18,7 @@ Por isso a documentação é organizada primeiro por edição e, dentro dela, pe
 | --- | --- | --- | --- |
 | Referência por edição | pasta da edição, oito tópicos, pt-BR e `en/` | o que cada command, tool, tela, chave e código faz nesta edição | pessoas e agentes, pelo binário (`--skill`, `docs`) |
 | Mapa entre edições | `docs/comandos.md`, `docs/en/commands.md` | a gramática, as options globais e onde cada command existe | quem escolhe a edição ou compara |
-| Guias por edição | `docs/guias/<edição>.md` | como chegar à máquina pronta, por tarefas | quem está instalando |
+| Guias por edição | `docs/edicoes/<edição>/` | como chegar à máquina pronta, por tarefas | quem está instalando |
 | Guia do usuário | `docs/user/`, ebook por `bun run ebook` | o caminho completo, da instalação à manutenção | quem está aprendendo |
 | Porta de entrada | `docs/README.md` | por onde começar | todos |
 

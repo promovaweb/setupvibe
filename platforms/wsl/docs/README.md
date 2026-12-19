@@ -42,4 +42,4 @@ O código, os nomes de commands, options, chaves de configuração, campos do `-
 
 Os testes do SetupVibe simulam o `wsl.exe`, o `dism.exe` e o PowerShell. Ligar os recursos do Windows, o pedido de reinício, o primeiro início do Debian, o formato do catálogo online, a exportação, a importação, a remoção, o preparo da Remote no convidado, a troca do `setupvibe.exe` pelo `upgrade` e a TUI no Windows Terminal só a máquina real confirma.
 
-[Referência de comandos](../../../docs/comandos.md) · [Guia da edição WSL](../../../docs/guias/wsl.md)
+[Referência de comandos](../../../docs/comandos.md) · [Guia da edição WSL](../../../docs/edicoes/wsl/README.md)

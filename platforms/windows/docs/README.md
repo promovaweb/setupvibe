@@ -58,4 +58,4 @@ Commands, options, chaves de configuração, campos do `--json` e mensagens do
 binário são em inglês. Esta documentação existe em português do Brasil e em
 inglês, com os termos técnicos preservados.
 
-[Referência de comandos](../../../docs/comandos.md) · [Guia da edição Windows](../../../docs/guias/windows.md)
+[Referência de comandos](../../../docs/comandos.md) · [Guia da edição Windows](../../../docs/edicoes/windows/README.md)

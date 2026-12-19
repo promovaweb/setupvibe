@@ -24,7 +24,7 @@ mostra o uso diário. O 00 serve a qualquer momento, e o 02 volta a cada release
 
 - [Guia do usuário](../user/README.md): a instalação, a configuração e a
   manutenção em capítulos.
-- [Guias por edição](../guias/remote.md): como chegar à máquina pronta em cada
+- [Guias por edição](../edicoes/README.md): como chegar à máquina pronta em cada
   sistema.
 - [Escolher a edição](../comecar/escolher-a-edicao.md): o que cada edição aceita e recusa.
 - [Mapa de commands](../comandos.md): a gramática, as options globais e em

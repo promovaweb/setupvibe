@@ -42,4 +42,4 @@ Code, the names of commands, options, configuration keys, `--json` fields and bi
 
 SetupVibe tests simulate `wsl.exe`, `dism.exe` and PowerShell. Enabling the Windows features, the restart request, the first Debian start, the online catalog format, export, import, removal, Remote preparation in the guest, replacing `setupvibe.exe` through `upgrade` and the TUI in Windows Terminal are confirmed only on a real machine.
 
-[Command reference](../../../../docs/en/commands.md) · [WSL edition guide](../../../../docs/en/guides/wsl.md)
+[Command reference](../../../../docs/en/commands.md) · [WSL edition guide](../../../../docs/en/editions/wsl/README.md)

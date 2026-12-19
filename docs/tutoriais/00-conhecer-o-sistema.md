@@ -202,7 +202,7 @@ Para aprender por capítulos, o [guia do usuário](../user/README.md) começa na
 [visão geral](../user/00-visao-geral.md) e segue até a manutenção. As
 [edições](../comecar/escolher-a-edicao.md) comparam o que cada uma aceita, e o
 [mapa de commands](../comandos.md) mostra em quais edições cada command
-existe. Os guias por edição ficam em [guias/](../guias/remote.md).
+existe. Os guias por edição ficam em [edicoes/](../edicoes/README.md).
 
 ## Como conferir que deu certo
 
@@ -246,4 +246,4 @@ uso diário da TUI, do CLI, do MCP e do serviço.
 
 Para ler antes de instalar, consulte o capítulo
 [Instalação e primeiro uso](../user/01-instalacao-e-primeiro-uso.md) ou o
-[guia da sua edição](../guias/remote.md).
+[guia da sua edição](../edicoes/remote/README.md).

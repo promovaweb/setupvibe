@@ -51,13 +51,13 @@ Each edition checks the system before acting. Outside its system, commands exit 
 
 | Edition | System | Who it is for | Guide | Reference |
 | --- | --- | --- | --- | --- |
-| `remote` | Headless Debian 12+ and Ubuntu 24.04+, x64 and arm64, including WSL 2 and QEMU | developers working over SSH on a VPS or VM | [Remote](guides/remote.md) | [remote/docs](../../remote/docs/en/README.md) |
-| `macos` | macOS 12+, Intel and Apple Silicon | developers working on their own Mac | [macOS](guides/macos.md) | [platforms/macos/docs](../../platforms/macos/docs/en/README.md) |
-| `windows` | Windows 11 client x64, build 22621+ | people who use Windows and need a small native kit | [Windows](guides/windows.md) | [platforms/windows/docs](../../platforms/windows/docs/en/README.md) |
-| `wsl` | the same Windows host as the `windows` edition | people who want a Debian in WSL 2 with Remote inside | [WSL](guides/wsl.md) | [platforms/wsl/docs](../../platforms/wsl/docs/en/README.md) |
-| `omarchy` | Omarchy on Arch Linux x64 | Omarchy users who want the Promovaweb pack and QEMU VMs | [Omarchy](guides/omarchy.md) | [omarchy/docs](../../omarchy/docs/en/README.md) |
-| `linux` | Ubuntu 24.04+, Debian 12+, LMDE 6+, Mint 22+, Zorin 18+, Arch family (pacman) and Universal Blue (Bluefin, Aurora, Bazzite) with a desktop | developers working on their own Linux PC | [Linux](guides/linux.md) | [linux/docs](../../linux/docs/en/README.md) |
-| `server` | Ubuntu 24.04+ and Debian 12+, x64 and arm64 | people preparing an application server or a Docker Swarm node | [Server](guides/server.md) | [server/docs](../../server/docs/en/README.md) |
+| `remote` | Headless Debian 12+ and Ubuntu 24.04+, x64 and arm64, including WSL 2 and QEMU | developers working over SSH on a VPS or VM | [Remote](editions/remote/README.md) | [remote/docs](../../remote/docs/en/README.md) |
+| `macos` | macOS 12+, Intel and Apple Silicon | developers working on their own Mac | [macOS](editions/macos/README.md) | [platforms/macos/docs](../../platforms/macos/docs/en/README.md) |
+| `windows` | Windows 11 client x64, build 22621+ | people who use Windows and need a small native kit | [Windows](editions/windows/README.md) | [platforms/windows/docs](../../platforms/windows/docs/en/README.md) |
+| `wsl` | the same Windows host as the `windows` edition | people who want a Debian in WSL 2 with Remote inside | [WSL](editions/wsl/README.md) | [platforms/wsl/docs](../../platforms/wsl/docs/en/README.md) |
+| `omarchy` | Omarchy on Arch Linux x64 | Omarchy users who want the Promovaweb pack and QEMU VMs | [Omarchy](editions/omarchy/README.md) | [omarchy/docs](../../omarchy/docs/en/README.md) |
+| `linux` | Ubuntu 24.04+, Debian 12+, LMDE 6+, Mint 22+, Zorin 18+, Arch family (pacman) and Universal Blue (Bluefin, Aurora, Bazzite) with a desktop | developers working on their own Linux PC | [Linux](editions/linux/README.md) | [linux/docs](../../linux/docs/en/README.md) |
+| `server` | Ubuntu 24.04+ and Debian 12+, x64 and arm64 | people preparing an application server or a Docker Swarm node | [Server](editions/server/README.md) | [server/docs](../../server/docs/en/README.md) |
 
 To compare what each edition installs and refuses, read [Choose an edition](getting-started/choose-an-edition.md).
 
@@ -67,7 +67,7 @@ To compare what each edition installs and refuses, read [Choose an edition](gett
 | --- | --- |
 | [getting-started/](getting-started/README.md) | What SetupVibe is, choosing an edition, quick install and first run. |
 | [concepts/](concepts/README.md) | How mise, kits, profiles, the inventory, channels, install methods, shell, configuration, the web service and MCP work. |
-| `editions/` (current [guides/](guides/remote.md)) | Installation and configuration guides per edition. |
+| [editions/](editions/README.md) | Installation, configuration and daily use guides per edition. |
 | [items/](items/README.md) | One page per catalog item, grouped by category, with versions, install methods and a practical guide. |
 | [kits/](kits/README.md) | Step-by-step installation tutorials for the 13 ready-made kits. |
 | [commands/](commands/README.md) | Index of every command by group, linking straight to each edition's reference, plus the [command map](commands.md). |

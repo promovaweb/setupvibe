@@ -139,4 +139,4 @@ duplicidades (`~/.npm-global`, NodeSource e, quando existirem, Go e rbenv) só
 saem quando você confirma cada uma. O `auto` também converte o `.zshrc` e o
 `.tmux.conf` antes de escrever os blocos novos, então nada é carregado em dobro.
 
-[Referência de comandos](../../docs/comandos.md) · [Guia da edição Server](../../docs/guias/server.md)
+[Referência de comandos](../../docs/comandos.md) · [Guia da edição Server](../../docs/edicoes/server/README.md)

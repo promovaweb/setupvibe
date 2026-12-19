@@ -51,13 +51,13 @@ Cada edição confere o sistema antes de agir. Fora do sistema dela, os commands
 
 | Edição | Sistema | Para quem | Guia | Referência |
 | --- | --- | --- | --- | --- |
-| `remote` | Debian 12+ e Ubuntu 24.04+ sem tela, x64 e arm64, inclusive WSL 2 e QEMU | quem desenvolve por SSH numa VPS ou VM | [Remote](guias/remote.md) | [remote/docs](../remote/docs/README.md) |
-| `macos` | macOS 12+, Intel e Apple Silicon | quem desenvolve no próprio Mac | [macOS](guias/macos.md) | [platforms/macos/docs](../platforms/macos/docs/README.md) |
-| `windows` | Windows 11 cliente x64, build 22621+ | quem usa o Windows e quer um kit nativo pequeno | [Windows](guias/windows.md) | [platforms/windows/docs](../platforms/windows/docs/README.md) |
-| `wsl` | o mesmo host Windows da edição `windows` | quem quer um Debian no WSL 2 com a Remote dentro | [WSL](guias/wsl.md) | [platforms/wsl/docs](../platforms/wsl/docs/README.md) |
-| `omarchy` | Omarchy sobre Arch Linux x64 | quem usa o Omarchy e quer o pack da Promovaweb e VMs no QEMU | [Omarchy](guias/omarchy.md) | [omarchy/docs](../omarchy/docs/README.md) |
-| `linux` | Ubuntu 24.04+, Debian 12+, LMDE 6+, Mint 22+, Zorin 18+, família Arch (pacman) e Universal Blue (Bluefin, Aurora, Bazzite) com tela | quem desenvolve no próprio PC com Linux | [Linux](guias/linux.md) | [linux/docs](../linux/docs/README.md) |
-| `server` | Ubuntu 24.04+ e Debian 12+, x64 e arm64 | quem prepara um servidor de aplicações ou nó do Docker Swarm | [Server](guias/server.md) | [server/docs](../server/docs/README.md) |
+| `remote` | Debian 12+ e Ubuntu 24.04+ sem tela, x64 e arm64, inclusive WSL 2 e QEMU | quem desenvolve por SSH numa VPS ou VM | [Remote](edicoes/remote/README.md) | [remote/docs](../remote/docs/README.md) |
+| `macos` | macOS 12+, Intel e Apple Silicon | quem desenvolve no próprio Mac | [macOS](edicoes/macos/README.md) | [platforms/macos/docs](../platforms/macos/docs/README.md) |
+| `windows` | Windows 11 cliente x64, build 22621+ | quem usa o Windows e quer um kit nativo pequeno | [Windows](edicoes/windows/README.md) | [platforms/windows/docs](../platforms/windows/docs/README.md) |
+| `wsl` | o mesmo host Windows da edição `windows` | quem quer um Debian no WSL 2 com a Remote dentro | [WSL](edicoes/wsl/README.md) | [platforms/wsl/docs](../platforms/wsl/docs/README.md) |
+| `omarchy` | Omarchy sobre Arch Linux x64 | quem usa o Omarchy e quer o pack da Promovaweb e VMs no QEMU | [Omarchy](edicoes/omarchy/README.md) | [omarchy/docs](../omarchy/docs/README.md) |
+| `linux` | Ubuntu 24.04+, Debian 12+, LMDE 6+, Mint 22+, Zorin 18+, família Arch (pacman) e Universal Blue (Bluefin, Aurora, Bazzite) com tela | quem desenvolve no próprio PC com Linux | [Linux](edicoes/linux/README.md) | [linux/docs](../linux/docs/README.md) |
+| `server` | Ubuntu 24.04+ e Debian 12+, x64 e arm64 | quem prepara um servidor de aplicações ou nó do Docker Swarm | [Server](edicoes/server/README.md) | [server/docs](../server/docs/README.md) |
 
 Para comparar o que cada edição instala e recusa, leia [Escolher a edição](comecar/escolher-a-edicao.md).
 
@@ -67,7 +67,7 @@ Para comparar o que cada edição instala e recusa, leia [Escolher a edição](c
 | --- | --- |
 | [comecar/](comecar/README.md) | O que é o SetupVibe, escolha da edição, instalação rápida e primeiro uso. |
 | [conceitos/](conceitos/README.md) | Como funcionam o mise, os kits, os perfis, o inventário, os canais, os métodos de instalação, o shell, a configuração, o serviço web e o MCP. |
-| `edicoes/` (atual [guias/](guias/remote.md)) | Guias de instalação e configuração por edição. |
+| [edicoes/](edicoes/README.md) | Guias de instalação, configuração e uso diário por edição. |
 | [itens/](itens/README.md) | Uma página por item do catálogo, organizada por categoria, com versões, métodos de instalação e guia prático. |
 | [kits/](kits/README.md) | Tutoriais de instalação dos 13 kits prontos, item a item. |
 | [comandos/](comandos/README.md) | Índice de todos os commands por grupo, com link direto para a seção de cada edição, além do [mapa resumido](comandos.md). |

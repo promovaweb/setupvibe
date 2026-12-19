@@ -1,6 +1,6 @@
 ---
 name: setupvibe-docs
-description: Mantém a documentação oficial do SetupVibe 2 no padrão e com cobertura de 100%. Use ao criar, alterar ou remover command, argumento, option, tool do MCP, tela ou tecla da TUI, chave de configuração, exit code ou variável de ambiente; ao escrever ou revisar manuais em `<edição>/docs/`, `platforms/<edição>/docs/`, `docs/comandos.md`, `docs/guias/` e `docs/user/`; e antes de publicar uma versão.
+description: Mantém a documentação oficial do SetupVibe 2 no padrão e com cobertura de 100%. Use ao criar, alterar ou remover command, argumento, option, tool do MCP, tela ou tecla da TUI, chave de configuração, exit code ou variável de ambiente; ao escrever ou revisar manuais em `<edição>/docs/`, `platforms/<edição>/docs/`, `docs/comandos.md`, `docs/edicoes/` e `docs/user/`; e antes de publicar uma versão.
 ---
 
 # SetupVibe Docs
@@ -53,7 +53,7 @@ Aplique a mesma mudança em `en/`, com os mesmos títulos e exemplos.
 
 ### 4. Atualizar o mapa e os guias
 
-Em `docs/comandos.md` e `docs/en/commands.md`, ajuste a linha do command na tabela de disponibilidade e a entrada dele. Quando a mudança altera um caminho de uso, ajuste `docs/guias/<edição>.md` e o capítulo de `docs/user/`.
+Em `docs/comandos.md` e `docs/en/commands.md`, ajuste a linha do command na tabela de disponibilidade e a entrada dele. Quando a mudança altera um caminho de uso, ajuste `docs/edicoes/<edição>/` e o capítulo de `docs/user/`.
 
 ### 5. Conferir
 
