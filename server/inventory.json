@@ -1154,12 +1154,12 @@
         "port"
       ],
       "description": {
-        "en": "Docker web UI on port 9443, bound to 127.0.0.1 on exposed machines.",
-        "pt-BR": "Interface web do Docker na porta 9443, presa a 127.0.0.1 em máquinas expostas."
+        "en": "Docker Swarm web UI deployed as a stack on port 9443, restricted to Tailscale on Remote and Server.",
+        "pt-BR": "Interface web do Docker Swarm publicada como stack na porta 9443, restrita à Tailscale na Remote e na Server."
       },
       "details": {
-        "en": "Portainer is a web interface for Docker, on port 9443, to see and manage containers, images and volumes. On an exposed machine SetupVibe binds it to 127.0.0.1, so it is reached through a tunnel.",
-        "pt-BR": "O Portainer é uma interface web para o Docker, na porta 9443, para ver e gerenciar contêineres, imagens e volumes. Numa máquina exposta o SetupVibe o liga a 127.0.0.1, e o acesso é por túnel."
+        "en": "Portainer is a web interface for Docker Swarm, deployed as a stack (agent + server) on port 9443 with volume portainer_data. On Remote and Server machines, SetupVibe restricts port 9443 to the tailscale0 interface in DOCKER-USER.",
+        "pt-BR": "O Portainer é uma interface web para o Docker Swarm, publicado como stack (agent + servidor) na porta 9443 com o volume portainer_data. Na Remote e na Server, o SetupVibe restringe a porta 9443 à interface tailscale0 na cadeia DOCKER-USER."
       },
       "homepage": "https://www.portainer.io/",
       "docs": "https://docs.portainer.io/",
@@ -1170,8 +1170,8 @@
         "docker"
       ],
       "install": {
-        "unix": {
-          "method": "compose",
+        "linux": {
+          "method": "stack",
           "image": "portainer/portainer-ce:{version}",
           "port": 9443
         },
@@ -1181,7 +1181,8 @@
         }
       },
       "verify": {
-        "command": "docker inspect portainer"
+        "command": "docker service ls --filter name=portainer_portainer --format '{{.Name}}|{{.Image}}|{{.Replicas}}'",
+        "expect": "portainer_portainer|portainer/portainer-ce:2.45.3|1/1"
       }
     },
     {

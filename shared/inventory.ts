@@ -26,7 +26,7 @@ export interface Localized {
 export interface InstallEntry {
   method:
     | "mise" | "native" | "brew" | "winget" | "installer" | "archive" | "git"
-    | "composer" | "gem" | "compose" | "config" | "preinstalled" | "unsupported";
+    | "composer" | "gem" | "stack" | "config" | "preinstalled" | "unsupported";
   tool?: string;
   packages?: string[];
   optional?: string[];

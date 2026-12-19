@@ -252,7 +252,7 @@ function formatEntryOrigin(entry: InstallEntry, item: Item): string {
     if (entry.package) parts.push(code(entry.package));
   } else if (entry.method === "gem") {
     if (entry.gem) parts.push(code(entry.gem));
-  } else if (entry.method === "compose") {
+  } else if (entry.method === "stack") {
     if (entry.image) parts.push(code(withVersion(entry.image, item)));
     if (entry.port) parts.push(`:${entry.port}`);
   } else if (entry.method === "config") {

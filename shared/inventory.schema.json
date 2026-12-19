@@ -240,7 +240,7 @@
             "git",
             "composer",
             "gem",
-            "compose",
+            "stack",
             "config",
             "preinstalled",
             "unsupported"

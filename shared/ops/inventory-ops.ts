@@ -23,6 +23,7 @@ import { resolveInstall, withVersion } from "../inventory.ts";
 import type { Cmd, Step } from "../exec/runner.ts";
 import { CALIBRE_TOOLS, removeSystemPythonWrappers, unlinkManagedLocalBins } from "../install/items.ts";
 import { omarchyMiseEnv, expandHome, miseCmd, miseToolSpec, usesApt } from "../install/methods.ts";
+import { PORTAINER_FIREWALL_UNIT, PORTAINER_FIREWALL_UNIT_PATH, portainerFirewallRemoveCmd } from "../auto/plan.ts";
 
 export { unlinkManagedLocalBins };
 
@@ -184,6 +185,24 @@ export function removePlan(items: Item[], system: System, options: { includeNati
       }
       case "gem":
         steps.push({ id: item.id, description: `Remove the ${entry.gem} gem`, commands: [{ argv: [miseCmd(home, system), "exec", "--", "gem", "uninstall", entry.gem ?? item.id, "--all", "--executables", "--ignore-dependencies"] }] });
+        break;
+      case "stack":
+        if (item.id === "portainer") {
+          const port = entry.port ?? 9443;
+          steps.push({
+            id: item.id,
+            description: "Remove the Portainer stack and its DOCKER-USER firewall rule; volume portainer_data stays",
+            commands: [
+              { argv: ["docker", "stack", "rm", "portainer"], sudo: true },
+              { argv: ["systemctl", "disable", "--now", PORTAINER_FIREWALL_UNIT], sudo: true, optional: true },
+              { argv: ["rm", "-f", PORTAINER_FIREWALL_UNIT_PATH], sudo: true, optional: true },
+              { argv: ["systemctl", "daemon-reload"], sudo: true, optional: true },
+              { argv: ["sh", "-c", portainerFirewallRemoveCmd(port)], sudo: true, optional: true },
+            ],
+          });
+        } else {
+          refused.push({ id: item.id, reason: `managed as a Docker Swarm stack; remove it with docker stack rm ${item.id}` });
+        }
         break;
       case "native":
       case "brew":

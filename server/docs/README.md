@@ -29,7 +29,7 @@ do inventário compatíveis com o sistema.
 
 ```bash
 {{bin}} auto --dry-run          # mostra o plano sem alterar nada
-{{bin}} auto --user deploy --ssh-key "ssh-ed25519 AAAA..." --manager
+{{bin}} auto --user deploy --ssh-key "ssh-ed25519 AAAA..."
 ```
 
 O resultado completo fica em `~/.setupvibe/last-run.json`. Os códigos de
@@ -52,13 +52,14 @@ O link `setupvibe-server` mantém a compatibilidade com scripts do Server.
 
 ## Docker Swarm
 
-O `auto` pode inicializar o Swarm como manager (`--manager`) ou entrar em um
-Swarm existente (`--join` com `SETUPVIBE_SWARM_TOKEN`), com a rede overlay
-cifrada por `--encrypted-network`. `{{bin}} swarm token` imprime o token de
-entrada pronto para uso num script.
+O `auto` inicializa o Swarm como manager por padrão quando o Docker é instalado
+(a flag `--manager` permanece por compatibilidade) ou entra em um Swarm
+existente (`--join` com `SETUPVIBE_SWARM_TOKEN`), com a rede overlay cifrada
+por `--encrypted-network`. `{{bin}} swarm token` imprime o token de entrada
+pronto para uso num script.
 
 ```bash
-{{bin}} auto --manager --encrypted-network     # no manager
+{{bin}} auto --encrypted-network               # no manager (padrão)
 {{bin}} swarm token                            # imprima o token do worker
 SETUPVIBE_SWARM_TOKEN=<token> {{bin}} auto --advertise-addr 10.0.0.12:2377   # no nó novo
 ```

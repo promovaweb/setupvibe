@@ -41,7 +41,7 @@ O Docker empacota aplicações e dependências em contêineres isolados. No Linu
 - **Arch Linux (`linux`, `remote`, `server`):** instala `docker`, `docker-compose` e `docker-buildx` via `pacman` com sudo e habilita `docker.service`.
 - **Omarchy e Bluefin:** marcado como `preinstalled`. Na Omarchy o Docker já vem pronto; nas imagens Universal Blue, vem nas variantes DX (nas demais, rode `ujust devmode` e reinicie).
 - **macOS (`macos`):** instala o cask `docker-desktop` via Homebrew, sem sudo.
-- **Passos extras no Linux:** depois dos pacotes, o SetupVibe adiciona seu usuário ao grupo `docker` (`sudo usermod --append --groups docker <usuário>`), habilita `docker.service` com `systemctl enable --now docker` e grava as opções do daemon em `/etc/docker/daemon.json`, reiniciando o serviço. A associação ao grupo `docker` só entra em vigor após um novo login (ou `newgrp docker` na sessão atual). O [Portainer](./portainer.md) depende desse grupo e do daemon já configurado e sobe sempre depois dessas etapas.
+- **Passos extras no Linux:** depois dos pacotes, o SetupVibe adiciona seu usuário ao grupo `docker` (`sudo usermod --append --groups docker <usuário>`), habilita `docker.service` com `systemctl enable --now docker`, grava as opções do daemon em `/etc/docker/daemon.json`, inicializa o Docker Swarm (`swarm-init`, usando o IP da rota padrão quando `--advertise-addr` não é informado e pulando quando o nó já está `active` ou com `--join` na Server) e cria a rede overlay `network_swarm_public` (`swarm-network`). A associação ao grupo `docker` só entra em vigor após um novo login (ou `newgrp docker` na sessão atual). O [Portainer](./portainer.md) depende do Swarm ativo e da rede `network_swarm_public` e sobe sempre depois dessas etapas.
 - **Versão, verificação e idempotência:** usa a política `repository` (`stable`), ou `system` na Omarchy. O `verify` confere `docker --version` e, fora do macOS, `systemctl is-active --quiet docker`. Numa segunda execução, o repositório APT já existente é reaproveitado, o `daemon.json` é mesclado sem sobrescrever chaves suas e o item é pulado se passar na verificação (use `--force` para reinstalar).
 
 ```bash
@@ -77,11 +77,12 @@ docker ps
 docker stats --no-stream
 ```
 
-Suba e acompanhe uma pilha definida em `compose.yml`:
+Confira o estado do Swarm e suba uma stack declarativa com `stack.yml`:
 
 ```bash
-docker compose up -d
-docker compose logs -f
+docker info --format '{{.Swarm.LocalNodeState}}'
+docker stack deploy -c stack.yml minha-stack
+docker stack services minha-stack
 ```
 
 Inspecione o daemon e o espaço usado por imagens, volumes e cache:
@@ -99,7 +100,7 @@ docker system prune
 
 ## Configuração
 
-Em sistemas Linux com instalação nativa, o SetupVibe mescla (sem substituir o arquivo inteiro) `/etc/docker/daemon.json` com rotação de logs (`log-driver: "json-file"`, `max-size: "10m"`, `max-file: "3"`). Na edição `linux`, grava também `"live-restore": true` (não usado na edição `server` porque o modo Swarm recusa `live-restore`) e, em variantes remotas expostas, define `"ip": "127.0.0.1"` quando a chave ainda não existe, evitando publicação acidental de portas em todas as interfaces.
+Em sistemas Linux com instalação nativa, o SetupVibe mescla (sem substituir o arquivo inteiro) `/etc/docker/daemon.json` com rotação de logs (`log-driver: "json-file"`, `max-size: "10m"`, `max-file: "3"`). O SetupVibe não grava `"live-restore": true` nas edições `linux`, `remote` e `server`, porque o modo Docker Swarm recusa `live-restore`. Em variantes remotas expostas da edição `linux`, define `"ip": "127.0.0.1"` quando a chave ainda não existe, evitando publicação acidental de portas em todas as interfaces.
 
 Os commands `setupvibe <edição> docker ...` (em `remote`, `server`, `linux` e `omarchy`) lêem `/var/run/docker.sock` (ou `DOCKER_HOST` quando começa com `unix://`). Quando o serviço web está configurado, a permissão `docker.enabled` da conta controla o acesso a esses commands.
 

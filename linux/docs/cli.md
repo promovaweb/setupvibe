@@ -508,7 +508,7 @@ Nenhum.
 | `--only` `<ids>` | – | texto | `SETUPVIBE_ONLY` / `[]` | não | R, M, W, O, L, S | Adiciona os IDs indicados, separados por vírgulas. |
 | `--exclude` `<ids>` | – | texto | `SETUPVIBE_EXCLUDE` / `[]` | não | R, M, W, O, L, S | Retira os IDs indicados, separados por vírgulas. |
 | `--tailscale-authkey` `<key>` | – | texto | `TAILSCALE_AUTHKEY` | não | R, M, O, L, S | Usa a chave de ingresso da máquina na tailnet. Prefira fornecê-la pelo ambiente. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, O, L, S | Inicia o Swarm como manager na edição Server. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | não | R, O, L, S | Mantida por compatibilidade; o Docker Swarm já inicia como manager por padrão sem `--join`. |
 | `--join` `<token>` | – | texto | `SETUPVIBE_SWARM_TOKEN` | não | R, O, L, S | Usa o token de ingresso no Swarm na edição Server. |
 | `--advertise-addr` `<address>` | – | texto | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | não | R, O, L, S | Define o endereço anunciado pelo Swarm ou o endereço do manager para ingresso. Obrigatório com `--join` no Server. |
 | `--timezone` `<zone>` | – | texto | `SETUPVIBE_TIMEZONE` | não | R, M, O, L, S | Define o fuso horário, como `America/Sao_Paulo`. |

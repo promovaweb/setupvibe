@@ -10,7 +10,7 @@ import serverJson from "../../server/inventory.json";
 import type { Inventory, Item } from "../inventory";
 import { describeCmd, type Cmd, type Runner } from "../exec/runner";
 import { readAnswersFile, resolveAnswers } from "../auto/answers";
-import { checkItems, isComposeItem } from "../auto/check";
+import { checkItems, isStackItem } from "../auto/check";
 import { orderByRequirements, selectItems } from "../auto/selection";
 import { autoPlan, daemonSettings, PORTAINER_TAKEOVER, securityApplies, swapSizeGb, swarmSteps, type AutoContext } from "../auto/plan";
 import { childArgs, selfArgv } from "../commands/auto";
@@ -79,10 +79,17 @@ describe("selection", () => {
   });
 
   test("headless macOS skips items that require Docker when Docker Desktop is skipped, while keeping preinstalled dependents", () => {
-    const s = selectItems({ inventory: development, system: "macos", headless: true });
+    const dockerDependent: Item = {
+      ...development.items.find((i) => i.id === "portainer")!,
+      id: "docker-helper",
+      install: { macos: { method: "brew", formula: "docker-helper" } },
+    };
+    const inv: Inventory = { ...development, items: [...development.items, dockerDependent] };
+    const s = selectItems({ inventory: inv, system: "macos", headless: true });
     expect(ids(s.items)).not.toContain("docker");
     expect(ids(s.items)).not.toContain("portainer");
-    expect(s.skipped.find((x) => x.id === "portainer")?.reason).toContain("requires docker");
+    expect(ids(s.items)).not.toContain("docker-helper");
+    expect(s.skipped.find((x) => x.id === "docker-helper")?.reason).toContain("requires docker");
     // zsh is preinstalled on macOS, so oh-my-zsh still installs.
     expect(ids(s.items)).toContain("oh-my-zsh");
   });
@@ -207,67 +214,102 @@ describe("plan", () => {
     expect(kept.steps.some((s) => s.id === "sudo-nopasswd-remove")).toBe(false);
   });
 
-  test("Portainer listens on 127.0.0.1 on remote machines", () => {
+  test("Portainer deploys as a Swarm stack and adds firewall rule on remote machines", () => {
     const selection = selectItems({ inventory: development, system: "debian", headless: true, profile: "essencial", only: ["portainer"] });
-    const remote = autoPlan(ctx({ selection, variant: "remote-exposed" })).steps.find((s) => s.id === "portainer")!;
-    expect(remote.commands[1]!.input).toContain('"127.0.0.1:9443:9443"');
-    const local = autoPlan(ctx({ selection })).steps.find((s) => s.id === "portainer")!;
-    expect(local.commands[1]!.input).toContain('"9443:9443"');
+    const remotePlan = autoPlan(ctx({ selection, edition: "remote", variant: "remote-exposed" }));
+    const remote = remotePlan.steps.find((s) => s.id === "portainer")!;
+    expect(remote.commands[1]!.input).toContain("mode: host");
+    expect(remotePlan.steps.find((s) => s.id === "portainer:firewall")).toBeDefined();
+
+    const localPlan = autoPlan(ctx({ selection }));
+    const local = localPlan.steps.find((s) => s.id === "portainer")!;
+    expect(localPlan.steps.find((s) => s.id === "portainer:firewall")).toBeUndefined();
     expect(local.commands[1]!.input).toContain("portainer/portainer-ce:2.45.3");
-    // The name is freed before the stack starts, keeping the SetupVibe 1 data.
+    expect(local.commands[1]!.input).toContain("portainer/agent:2.45.3");
+    // Legacy container is migrated to volume portainer_data before stack deploy.
     expect(local.commands[2]!.argv.slice(0, 3)).toEqual(["sh", "-c", PORTAINER_TAKEOVER]);
+    expect(local.commands[2]!.argv.at(-3)).toEndWith("/.setupvibe/portainer/data");
     expect(local.commands[2]!.argv.at(-2)).toEndWith("/.setupvibe/portainer_data");
-    expect(local.commands[2]!.argv.at(-1)).toEndWith("/.setupvibe/portainer/data");
-    expect(local.commands[3]!.argv).toContain("up");
+    expect(local.commands[2]!.argv.at(-1)).toEndWith("/.setupvibe/portainer/compose.yml");
+    expect(local.commands[3]!.argv).toContain("deploy");
   });
 
   describe("Portainer takeover", () => {
-    // A fake docker that answers inspect with $PROJECT and logs every call.
-    const run = (project: string | null, legacy: boolean, dataFiles: string[]) => {
+    // A fake docker that simulates volume portainer_data, inspect/stop/rm and migration.
+    const run = (hasContainer: boolean, opts: { composeData?: boolean; legacy?: boolean; volumeFiles?: string[]; hasComposeFile?: boolean }) => {
       const dir = mkdtempSync(join(tmpdir(), "sv-portainer-"));
       try {
         const bin = join(dir, "bin");
-        mkdirSync(bin);
-        writeFileSync(join(bin, "docker"), `#!/bin/sh\necho "$*" >> "${dir}/calls"\nif [ "$1" = inspect ]; then [ -n "$PROJECT" ] || exit 1; echo "$PROJECT"; fi\n`);
-        chmodSync(join(bin, "docker"), 0o755);
+        const composeDir = join(dir, "portainer", "data");
         const legacyDir = join(dir, "portainer_data");
-        const data = join(dir, "data");
-        mkdirSync(data);
-        for (const f of dataFiles) writeFileSync(join(data, f), "new");
-        if (legacy) {
-          mkdirSync(legacyDir);
+        const composeFile = join(dir, "portainer", "compose.yml");
+        const volumeDir = join(dir, "vol-portainer_data");
+        mkdirSync(bin, { recursive: true });
+        mkdirSync(join(dir, "portainer"), { recursive: true });
+        mkdirSync(volumeDir, { recursive: true });
+        for (const f of opts.volumeFiles ?? []) writeFileSync(join(volumeDir, f), "existing");
+        if (opts.composeData) {
+          mkdirSync(composeDir, { recursive: true });
+          writeFileSync(join(composeDir, "portainer.db"), "v2-compose");
+        }
+        if (opts.legacy) {
+          mkdirSync(legacyDir, { recursive: true });
           writeFileSync(join(legacyDir, "portainer.db"), "v1");
         }
-        const r = Bun.spawnSync(["sh", "-c", PORTAINER_TAKEOVER, "sh", legacyDir, data], {
-          env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, PROJECT: project ?? "" },
+        if (opts.hasComposeFile) writeFileSync(composeFile, "services:\n  portainer: {}\n");
+        const fakeDocker = `#!/bin/sh
+echo "$*" >> "${dir}/calls"
+case "$1 $2" in
+  "volume inspect") exit 0 ;;
+  "inspect portainer") [ "${hasContainer ? "1" : ""}" = "1" ] && exit 0 || exit 1 ;;
+  "stop portainer"|"rm -f") exit 0 ;;
+  "run --rm")
+    src=""
+    for arg in "$@"; do
+      case "$arg" in
+        *:/from:ro) src="\${arg%:/from:ro}" ;;
+      esac
+    done
+    if [ -n "$src" ] && [ -z "$(ls -A "${volumeDir}" 2>/dev/null)" ]; then
+      cp -a "$src/." "${volumeDir}/"
+    fi
+    exit 0 ;;
+esac
+exit 0
+`;
+        writeFileSync(join(bin, "docker"), fakeDocker, { mode: 0o755 });
+        const r = Bun.spawnSync(["sh", "-c", PORTAINER_TAKEOVER, "sh", composeDir, legacyDir, composeFile], {
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
         });
         const calls = (() => { try { return readFileSync(join(dir, "calls"), "utf8"); } catch { return ""; } })();
-        const db = (() => { try { return readFileSync(join(data, "portainer.db"), "utf8"); } catch { return null; } })();
-        return { code: r.exitCode, calls, db };
+        const db = (() => { try { return readFileSync(join(volumeDir, "portainer.db"), "utf8"); } catch { return null; } })();
+        return { code: r.exitCode, calls, db, composeExists: (() => { try { readFileSync(composeFile); return true; } catch { return false; } })() };
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
     };
 
     // SPECSFY: SPEC-0012 AC-008 US-003 FR-003
-    test("without a portainer container, nothing is touched", () => {
-      const r = run(null, true, []);
+    test("without a portainer container or data, nothing is removed", () => {
+      const r = run(false, {});
       expect(r.code).toBe(0);
       expect(r.calls).not.toContain("rm -f");
       expect(r.db).toBeNull();
     });
 
     // SPECSFY: SPEC-0012 AC-008 US-003 FR-003
-    test("the SetupVibe 2 container is kept", () => {
-      const r = run("portainer", true, []);
+    test("the SetupVibe 2 compose container is replaced, its data copied and compose.yml removed", () => {
+      const r = run(true, { composeData: true, hasComposeFile: true });
       expect(r.code).toBe(0);
-      expect(r.calls).not.toContain("stop portainer");
-      expect(r.calls).not.toContain("rm -f");
+      expect(r.calls).toContain("stop portainer");
+      expect(r.calls).toContain("rm -f portainer");
+      expect(r.db).toBe("v2-compose");
+      expect(r.composeExists).toBe(false);
     });
 
     // SPECSFY: SPEC-0012 AC-008 US-003 FR-003
     test("the SetupVibe 1 container is replaced and its data copied", () => {
-      const r = run("setupvibe", true, []);
+      const r = run(true, { legacy: true });
       expect(r.code).toBe(0);
       expect(r.calls).toContain("stop portainer");
       expect(r.calls).toContain("rm -f portainer");
@@ -275,23 +317,23 @@ describe("plan", () => {
     });
 
     // SPECSFY: SPEC-0012 AC-009 US-003 FR-003
-    test("data already in the new folder is never overwritten", () => {
-      const r = run("setupvibe", true, ["portainer.db"]);
+    test("data already in portainer_data volume is never overwritten", () => {
+      const r = run(true, { legacy: true, volumeFiles: ["portainer.db"] });
       expect(r.code).toBe(0);
       expect(r.calls).toContain("rm -f portainer");
-      expect(r.db).toBe("new");
+      expect(r.db).toBe("existing");
     });
   });
 
   // SPECSFY: SPEC-0004 AC-007 US-003 FR-003 NFR-001
-  test("server: Swarm init or join, with the token kept out of the argv", () => {
+  test("server: Swarm init by default or join, with the token kept out of the argv", () => {
     const init = swarmSteps(resolveAnswers({ manager: true, "advertise-addr": "10.0.0.5" }, {}));
     expect(init.map((s) => s.id)).toEqual(["swarm-init", "swarm-network"]);
     expect(describeCmd(init[0]!.commands[0]!)).toBe("sudo docker swarm init --advertise-addr 10.0.0.5");
     const join = swarmSteps(resolveAnswers({ "advertise-addr": "10.0.0.5:2377" }, { SETUPVIBE_SWARM_TOKEN: "SWMTKN-secret" }));
     expect(describeCmd(join[0]!.commands[0]!)).not.toContain("SWMTKN-secret");
     expect(() => swarmSteps(resolveAnswers({}, { SETUPVIBE_SWARM_TOKEN: "x" }))).toThrow("--advertise-addr");
-    expect(swarmSteps(resolveAnswers({}, {}))).toEqual([]);
+    expect(swarmSteps(resolveAnswers({}, {})).map((s) => s.id)).toEqual(["swarm-init", "swarm-network"]);
   });
 
   // SPECSFY: SPEC-0004 AC-007 US-003 FR-003 NFR-001
@@ -456,7 +498,7 @@ describe("compose items: plan order and same-session check", () => {
     expect(linux["storage-driver"]).toBe("vfs");
     expect(linux.features).toEqual({ "containerd-snapshotter": false });
     expect(linux["log-driver"]).toBe("json-file");
-    expect(linux["live-restore"]).toBe(true);
+    expect(linux["live-restore"]).toBeUndefined();
 
     const srv = daemonSettings("server", preseeded, "remote-exposed");
     expect(srv["storage-driver"]).toBe("vfs");
@@ -464,16 +506,16 @@ describe("compose items: plan order and same-session check", () => {
     expect(srv["live-restore"]).toBeUndefined();
   });
 
-  test("checkItems retries any compose item with sudo when the session lacks the docker group yet", async () => {
+  test("checkItems retries any stack item with sudo when the session lacks the docker group yet", async () => {
     const portainer = development.items.find((i) => i.id === "portainer")!;
-    const customCompose: Item = {
+    const customStack: Item = {
       ...portainer,
-      id: "custom-compose",
-      name: "Custom Compose",
-      verify: { command: "docker inspect custom-compose", expect: "running" },
+      id: "custom-stack",
+      name: "Custom Stack",
+      verify: { command: "docker service ls --filter name=custom_stack", expect: "running" },
     };
-    expect(isComposeItem(portainer)).toBe(true);
-    expect(isComposeItem(customCompose)).toBe(true);
+    expect(isStackItem(portainer)).toBe(true);
+    expect(isStackItem(customStack)).toBe(true);
 
     const calls: Cmd[] = [];
     const runner: Runner = {
@@ -484,27 +526,27 @@ describe("compose items: plan order and same-session check", () => {
           return { code: 1, stdout: "", stderr: "permission denied while trying to connect to the docker API at unix:///var/run/docker.sock\n" };
         }
         const script = cmd.argv[cmd.argv.length - 1] ?? "";
-        if (script.includes("custom-compose")) return { code: 0, stdout: "running\n", stderr: "" };
-        return { code: 0, stdout: `portainer/portainer-ce:${portainer.version}|portainer\n`, stderr: "" };
+        if (script.includes("custom_stack")) return { code: 0, stdout: "running\n", stderr: "" };
+        return { code: 0, stdout: `portainer_portainer|portainer/portainer-ce:${portainer.version}|1/1\n`, stderr: "" };
       },
     };
 
-    const results = await checkItems([portainer, customCompose], runner, "/home/tester");
+    const results = await checkItems([portainer, customStack], runner, "/home/tester");
     expect(results.map((r) => ({ id: r.id, status: r.status }))).toEqual([
       { id: "portainer", status: "ok" },
-      { id: "custom-compose", status: "ok" },
+      { id: "custom-stack", status: "ok" },
     ]);
     expect(calls.map((c) => Boolean(c.sudo))).toEqual([false, true, false, true]);
   });
 
-  test("checkItems skips sudo when compose verify already succeeds or fails for a non-permission error", async () => {
+  test("checkItems skips sudo when stack verify already succeeds or fails for a non-permission error", async () => {
     const portainer = server.items.find((i) => i.id === "portainer")!;
     const calls: Cmd[] = [];
     const okRunner: Runner = {
       dryRun: false,
       async exec(cmd) {
         calls.push(cmd);
-        return { code: 0, stdout: "[{}]\n", stderr: "" };
+        return { code: 0, stdout: `portainer_portainer|portainer/portainer-ce:${portainer.version}|1/1\n`, stderr: "" };
       },
     };
     expect((await checkItems([portainer], okRunner, "/home/tester"))[0]!.status).toBe("ok");
@@ -516,12 +558,12 @@ describe("compose items: plan order and same-session check", () => {
       dryRun: false,
       async exec(cmd) {
         calls.push(cmd);
-        return { code: 1, stdout: "", stderr: "Error: No such object: portainer\n" };
+        return { code: 1, stdout: "", stderr: "Error: No such service: portainer_portainer\n" };
       },
     };
     const missing = await checkItems([portainer], missingRunner, "/home/tester");
     expect(missing[0]!.status).toBe("fail");
-    expect(missing[0]!.output).toContain("No such object: portainer");
+    expect(missing[0]!.output).toContain("No such service: portainer_portainer");
     expect(calls).toHaveLength(1);
   });
 
@@ -531,12 +573,12 @@ describe("compose items: plan order and same-session check", () => {
       dryRun: false,
       async exec(cmd) {
         if (!cmd.sudo) return { code: 1, stdout: "", stderr: "permission denied while trying to connect to the docker API at unix:///var/run/docker.sock\n" };
-        return { code: 1, stdout: "", stderr: "Error: No such object: portainer\n" };
+        return { code: 1, stdout: "", stderr: "Error: No such service: portainer_portainer\n" };
       },
     };
     const r1 = await checkItems([portainer], missingAfterSudo, "/home/tester");
     expect(r1[0]!.status).toBe("fail");
-    expect(r1[0]!.output).toContain("No such object: portainer");
+    expect(r1[0]!.output).toContain("No such service: portainer_portainer");
 
     const passwordNeeded: Runner = {
       dryRun: false,
@@ -550,9 +592,9 @@ describe("compose items: plan order and same-session check", () => {
     expect(r2[0]!.output).toContain("permission denied");
   });
 
-  test("checkItems never retries non-compose items with sudo on permission denied", async () => {
+  test("checkItems never retries non-stack items with sudo on permission denied", async () => {
     const docker = development.items.find((i) => i.id === "docker")!;
-    expect(isComposeItem(docker)).toBe(false);
+    expect(isStackItem(docker)).toBe(false);
     const calls: Cmd[] = [];
     const runner: Runner = {
       dryRun: false,

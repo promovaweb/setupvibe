@@ -78,15 +78,15 @@ Os segredos que aparecem nas linhas movidas são mascarados no plano, com
 `TOKEN`, `KEY`, `SECRET` e `PASSWORD` trocados por `****`. Os arquivos
 guardam o valor real.
 
-## Portainer do SetupVibe 1
+## Portainer do SetupVibe 1 e do Compose antigo
 
 O Portainer do SetupVibe 1 roda num container chamado `portainer`, com os
-dados em `~/.setupvibe/portainer_data`. Ao instalar o item `portainer`, o
-SetupVibe 2 confere a imagem e o projeto do Compose desse container: se ele
-não for a pilha do SetupVibe 2, o container é parado e removido, e os dados
-são copiados para `~/.setupvibe/portainer/data` quando essa pasta ainda está
-vazia. O usuário e as configurações do Portainer continuam. A pasta
-`portainer_data` não é apagada.
+dados em `~/.setupvibe/portainer_data`, e o do SetupVibe 2 até a dev.96 usava
+`~/.setupvibe/portainer/data`. Ao instalar o item `portainer`, o SetupVibe 2
+para o contêiner antigo, copia os dados existentes para o volume Docker
+`portainer_data` quando o volume ainda está vazio, remove o contêiner antigo,
+apaga o `compose.yml` antigo e sobe a stack do Docker Swarm. O usuário e as
+configurações do Portainer continuam, e as pastas antigas não são apagadas.
 
 ## Opções
 

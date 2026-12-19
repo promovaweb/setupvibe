@@ -8,6 +8,6 @@ Items in the DevOps category of the SetupVibe catalog.
 | [Ansible](./ansible.md) | `remote`, `macos`, `linux`, `server` | Automation and configuration management. |
 | [GitHub CLI](./gh.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | GitHub from the terminal. |
 | [PM2](./pm2.md) | `remote`, `macos`, `linux` | Node.js process manager, with optional autostart. |
-| [Portainer](./portainer.md) | `remote`, `macos`, `linux`, `server` | Docker web UI on port 9443, bound to 127.0.0.1 on exposed machines. |
+| [Portainer](./portainer.md) | `remote`, `linux`, `server` | Docker Swarm web UI deployed as a stack on port 9443, restricted to Tailscale on Remote and Server. |
 | [ctop](./ctop.md) | `remote`, `macos`, `linux`, `server` | Top-like view of containers. |
 | [lazydocker](./lazydocker.md) | `remote`, `macos`, `omarchy`, `linux` | Terminal UI for Docker. |

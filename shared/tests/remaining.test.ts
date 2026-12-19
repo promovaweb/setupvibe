@@ -74,8 +74,8 @@ function ctx(overrides: Partial<AutoContext> = {}): AutoContext {
 
 describe("docker daemon", () => {
   // SPECSFY: SPEC-0004 AC-008 US-003 FR-003
-  test("log rotation everywhere, live-restore only on the Linux edition, existing keys kept", () => {
-    expect(daemonSettings("linux")).toEqual({ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" }, "live-restore": true });
+  test("log rotation everywhere, no live-restore on Swarm editions, existing keys kept", () => {
+    expect(daemonSettings("linux")).toEqual({ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" } });
     expect(daemonSettings("server")["live-restore"]).toBeUndefined();
     const merged = daemonSettings("server", { "data-root": "/srv/docker", "log-opts": { "max-size": "50m" } });
     expect(merged["data-root"]).toBe("/srv/docker");

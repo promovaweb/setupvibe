@@ -1,67 +1,67 @@
 {
   "id": "portainer",
   "pt-BR": {
-    "purpose": "O Portainer é uma interface web para o Docker, na porta 9443, para ver e gerenciar contêineres, imagens e volumes. Numa máquina exposta o SetupVibe o liga a 127.0.0.1, e o acesso é por túnel.",
-    "whatItDoes": "O Portainer roda como contêiner e fala com o Docker da máquina. A interface mostra o estado de cada contêiner, os logs e os recursos, e permite parar, iniciar e remover. Ele não substitui o Docker; é uma camada de administração.",
+    "purpose": "O Portainer é uma interface web para o Docker Swarm, publicada como stack na porta 9443, para ver e gerenciar serviços, stacks, contêineres, imagens e volumes. Na Remote e na Server, o SetupVibe restringe a porta 9443 à interface tailscale0 na cadeia DOCKER-USER.",
+    "whatItDoes": "O Portainer sobe como stack do Docker Swarm (`portainer_agent` global em cada nó e `portainer_portainer` no manager), com persistência no volume externo `portainer_data` e conectado à rede `network_swarm_public`. A interface mostra o estado de cada serviço e contêiner, os logs e os recursos sem substituir o Docker.",
     "howToUse": [
-      "Confira o contêiner com `docker ps --filter name=portainer`.",
-      "Abra a interface em `https://localhost:9443`.",
-      "Veja os logs com `docker logs portainer`.",
-      "Reinicie o contêiner com `docker restart portainer`."
+      "Confira os serviços da stack com `docker stack services portainer`.",
+      "Abra a interface em `https://localhost:9443` (na Linux local) ou pelo IP da Tailscale na porta 9443 (na Remote e na Server).",
+      "Veja os logs do serviço com `docker service logs -f portainer_portainer`.",
+      "Força a atualização do serviço com `docker service update --force portainer_portainer`."
     ],
     "quickStart": [
       {
-        "title": "Confira a instalação",
-        "command": "docker inspect --format '{{.Config.Image}}|{{index .Config.Labels \"com.docker.compose.project\"}}' portainer",
-        "explain": "Mostra a imagem em uso e o projeto Compose do contêiner."
+        "title": "Confira a stack",
+        "command": "docker service ls --filter name=portainer_portainer --format '{{.Name}}|{{.Image}}|{{.Replicas}}'",
+        "explain": "Mostra o serviço do Portainer, a imagem pinada e se a réplica está pronta (1/1)."
       },
       {
-        "title": "Veja o contêiner",
-        "command": "docker ps --filter name=portainer",
-        "explain": "Mostra o contêiner e a porta publicada."
+        "title": "Liste os serviços da stack",
+        "command": "docker stack services portainer",
+        "explain": "Mostra `portainer_agent` e `portainer_portainer` com o estado das réplicas."
       },
       {
         "title": "Veja o log",
-        "command": "docker logs --tail 20 portainer",
+        "command": "docker service logs --tail 20 portainer_portainer",
         "explain": "Mostra as últimas 20 linhas do log do Portainer."
       }
     ],
     "tips": [
-      "Numa máquina exposta, chegue pela porta 9443 por um túnel SSH.",
+      "Na Remote e na Server, a porta 9443 aceita conexões apenas pela interface `tailscale0` (ou por túnel SSH local).",
       "O primeiro acesso pede a criação do usuário administrador.",
       "A interface usa HTTPS com certificado próprio; o navegador avisa na primeira visita."
     ]
   },
   "en": {
-    "purpose": "Portainer is a web interface for Docker, on port 9443, to see and manage containers, images and volumes. On an exposed machine SetupVibe binds it to 127.0.0.1, and access goes through a tunnel.",
-    "whatItDoes": "Portainer runs as a container and talks to the Docker of the machine. The interface shows the state of each container, the logs and the resources, and lets you stop, start and remove. It does not replace Docker; it is an administration layer.",
+    "purpose": "Portainer is a web interface for Docker Swarm, deployed as a stack on port 9443, to inspect and manage services, stacks, containers, images and volumes. On Remote and Server, SetupVibe restricts port 9443 to the tailscale0 interface in DOCKER-USER.",
+    "whatItDoes": "Portainer runs as a Docker Swarm stack (global `portainer_agent` on every node and `portainer_portainer` on the manager), storing data in the external volume `portainer_data` on `network_swarm_public`. The interface shows each service and container, logs and resources without replacing Docker.",
     "howToUse": [
-      "Check the container with `docker ps --filter name=portainer`.",
-      "Open the interface at `https://localhost:9443`.",
-      "See the logs with `docker logs portainer`.",
-      "Restart the container with `docker restart portainer`."
+      "Check the stack services with `docker stack services portainer`.",
+      "Open the interface at `https://localhost:9443` (local Linux) or on port 9443 over Tailscale (Remote and Server).",
+      "Read service logs with `docker service logs -f portainer_portainer`.",
+      "Restart the service with `docker service update --force portainer_portainer`."
     ],
     "quickStart": [
       {
-        "title": "Check the install",
-        "command": "docker inspect --format '{{.Config.Image}}|{{index .Config.Labels \"com.docker.compose.project\"}}' portainer",
-        "explain": "Shows the image in use and the Compose project of the container."
+        "title": "Check the stack",
+        "command": "docker service ls --filter name=portainer_portainer --format '{{.Name}}|{{.Image}}|{{.Replicas}}'",
+        "explain": "Shows the Portainer service, its pinned image and whether the replica is ready (1/1)."
       },
       {
-        "title": "See the container",
-        "command": "docker ps --filter name=portainer",
-        "explain": "Shows the container and the published port."
+        "title": "List stack services",
+        "command": "docker stack services portainer",
+        "explain": "Lists `portainer_agent` and `portainer_portainer` with their replica counts."
       },
       {
-        "title": "See the log",
-        "command": "docker logs --tail 20 portainer",
-        "explain": "Shows the last 20 lines of the Portainer log."
+        "title": "Read the log",
+        "command": "docker service logs --tail 20 portainer_portainer",
+        "explain": "Shows the last 20 log lines of the Portainer service."
       }
     ],
     "tips": [
-      "On an exposed machine, reach port 9443 through an SSH tunnel.",
-      "The first access asks you to create the administrator user.",
-      "The interface uses HTTPS with its own certificate; the browser warns on the first visit."
+      "On Remote and Server, port 9443 accepts connections only over `tailscale0` (or a local SSH tunnel).",
+      "The first visit asks you to create the administrator account.",
+      "The interface uses HTTPS with a self-signed certificate; the browser warns on the first visit."
     ]
   },
   "links": [

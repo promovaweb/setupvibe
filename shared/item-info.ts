@@ -90,7 +90,7 @@ const NOT_A_PROGRAM = new Set(["test", "command", "systemctl", "loginctl", "swap
 /** Items whose check calls a program of another package (build-deps checks git). */
 const CHECKED_BY_ANOTHER = new Set(["build-deps"]);
 /** Methods that install no program of their own. */
-const NO_PROGRAM_METHODS = new Set(["config", "compose", "unsupported"]);
+const NO_PROGRAM_METHODS = new Set(["config", "stack", "unsupported"]);
 
 /** Folders searched besides PATH: the service may start with a shorter PATH than the shell of the person. */
 function searchPath(): string {

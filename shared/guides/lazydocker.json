@@ -6,7 +6,7 @@
     "howToUse": [
       "Abra o painel com `lazydocker`.",
       "Veja as opções com `lazydocker --help`.",
-      "Suba a stack com `docker compose up -d` e depois abra o `lazydocker` para acompanhar.",
+      "Suba a stack no Swarm com `docker stack deploy -c stack.yml <nome>` e depois abra o `lazydocker` para acompanhar.",
       "Use a tecla `?` dentro do painel para ver os atalhos da tela atual."
     ],
     "quickStart": [
@@ -38,7 +38,7 @@
     "howToUse": [
       "Open the panel with `lazydocker`.",
       "See the options with `lazydocker --help`.",
-      "Bring the stack up with `docker compose up -d` and then open `lazydocker` to follow it.",
+      "Deploy the stack with `docker stack deploy -c stack.yml <name>` and then open `lazydocker` to follow it.",
       "Press `?` inside the panel to see the shortcuts of the current screen."
     ],
     "quickStart": [

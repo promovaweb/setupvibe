@@ -539,7 +539,7 @@ Install a profile and its dependencies using answers from the command line, envi
 | `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | R, M, W, O, L, S | Comma-separated items to add. |
 | `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | R, M, W, O, L, S | Comma-separated items to leave out. |
 | `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, L, S | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, O, L, S | Accepted by the parser. No effect on Remote. On Server, initialize Docker Swarm as a manager. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, O, L, S | Accepted by the parser. No effect on Remote. Kept for compatibility; Docker Swarm now initializes as manager by default unless `--join` is passed. |
 | `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, O, L, S | Accepted by the parser. No effect on Remote. On Server, join a swarm with the token supplied in `SETUPVIBE_SWARM_TOKEN` or on the command line. |
 | `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | with `--join` on Server | R, O, L, S | Accepted by the parser. No effect on Remote. On Server, set the advertised address or the manager address for `--join`. |
 | `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, L, S | Time zone, such as America/Sao_Paulo. |

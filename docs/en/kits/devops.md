@@ -11,7 +11,7 @@
 | 1 | [Docker](../items/devops/docker.md) | DevOps | `linux`, `remote`, `macos`, `omarchy`, `server` |
 | 2 | [lazydocker](../items/devops/lazydocker.md) | DevOps | `linux`, `remote`, `macos`, `omarchy` |
 | 3 | [ctop](../items/devops/ctop.md) | DevOps | `linux`, `remote`, `macos`, `server` |
-| 4 | [Portainer](../items/devops/portainer.md) | DevOps | `linux`, `remote`, `macos`, `server` |
+| 4 | [Portainer](../items/devops/portainer.md) | DevOps | `linux`, `remote`, `server` |
 | 5 | [Ansible](../items/devops/ansible.md) | DevOps | `linux`, `remote`, `macos`, `server` |
 | 6 | [GitHub CLI](../items/devops/gh.md) | DevOps | `linux`, `remote`, `macos`, `omarchy`, `server` |
 
@@ -91,11 +91,11 @@ setupvibe linux check
 setupvibe linux doctor
 ```
 
-Confirm the Docker daemon, Compose, Ansible and GitHub CLI authentication:
+Confirm the Docker daemon, Swarm, Ansible and GitHub CLI authentication:
 
 ```bash
 docker ps
-docker compose version
+docker info --format '{{.Swarm.LocalNodeState}}'
 ansible --version
 gh --version
 gh auth status

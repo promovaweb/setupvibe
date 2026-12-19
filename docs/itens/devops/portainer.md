@@ -2,28 +2,26 @@
 
 <!-- setupvibe:catalog:start -->
 
-**Portainer**: Interface web do Docker na porta 9443, presa a 127.0.0.1 em máquinas expostas.
+**Portainer**: Interface web do Docker Swarm publicada como stack na porta 9443, restrita à Tailscale na Remote e na Server.
 
 | Edição | Versão | Política | Seleção | Perfis |
 | --- | --- | --- | --- | --- |
 | `remote` | `2.45.3` | `exact` | opcional | - |
-| `macos` | `2.45.3` | `exact` | opcional | - |
 | `linux` | `2.45.3` | `exact` | opcional | - |
 | `server` | `2.45.3` | `exact` | opcional | - |
 
 | Sistema | Método | Pacote, ferramenta ou origem | Checksum | Sudo |
 | --- | --- | --- | --- | --- |
-| `ubuntu` | `compose` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
-| `debian` | `compose` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
-| `mint` | `compose` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
-| `zorin` | `compose` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
-| `arch` | `compose` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
-| `bluefin` | `compose` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
-| `macos` | `compose` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
-| `wsl` | `compose` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
+| `ubuntu` | `stack` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
+| `debian` | `stack` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
+| `mint` | `stack` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
+| `zorin` | `stack` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
+| `arch` | `stack` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
+| `bluefin` | `stack` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
+| `wsl` | `stack` | `portainer/portainer-ce:2.45.3` · :9443 | - | não |
 
 - **Dependências:** [Docker](./docker.md)
-- **Verificação:** (`remote`, `macos`, `linux`) `docker inspect --format '{{.Config.Image}}\|{{index .Config.Labels "com.docker.compose.project"}}' portainer` (saída esperada: `portainer/portainer-ce:2.45.3\|portainer`); (`server`) `docker inspect portainer`
+- **Verificação:** `docker service ls --filter name=portainer_portainer --format '{{.Name}}\|{{.Image}}\|{{.Replicas}}'` (saída esperada: `portainer_portainer\|portainer/portainer-ce:2.45.3\|1/1`)
 - **Kits:** [Docker e DevOps](../../kits/devops.md)
 - **Links oficiais:** [Site oficial](https://www.portainer.io/), [Documentação oficial](https://docs.portainer.io/)
 
@@ -31,15 +29,15 @@
 
 ## O que é
 
-O Portainer entrega uma interface web para gerenciar contêineres, imagens, volumes, redes e stacks do Docker na porta HTTPS `9443`. No SetupVibe, ele roda em contêiner próprio gerenciado via Docker Compose e protege máquinas expostas prendendo a porta em `127.0.0.1`.
+O Portainer entrega uma interface web para gerenciar serviços, stacks, contêineres, imagens, volumes e redes do Docker Swarm na porta HTTPS `9443`. No SetupVibe, ele sobe como stack do Swarm (`portainer_agent` global e `portainer_portainer` no manager), no padrão do Stacksfy, e na `remote` e na `server` restringe a porta `9443` à interface `tailscale0` na cadeia `DOCKER-USER`.
 
 ## Como o SetupVibe instala
 
-- **Edições `linux`, `remote`, `macos` e `server`:** usa o método `compose` a partir da imagem `portainer/portainer-ce:2.45.3`, exigindo o item [Docker](./docker.md) antes.
-- **Ordem obrigatória depois do Docker:** no fluxo `auto`, o SetupVibe primeiro instala o Docker, adiciona seu usuário ao grupo `docker`, habilita o serviço e aplica `/etc/docker/daemon.json`; só depois sobe o Portainer. Como a entrada no grupo `docker` só passa a valer no próximo login, o SetupVibe executa o `docker compose up -d` do Portainer com sudo para não falhar na primeira sessão.
-- **Migração segura de dados:** grava `~/.setupvibe/portainer/compose.yml`, cria `~/.setupvibe/portainer/data/` e, se existir uma pasta legada `~/.setupvibe/portainer_data` do SetupVibe 1 com o novo diretório ainda vazio, copia os dados para preservar seu usuário e configurações antes de recriar o contêiner `portainer`.
-- **Bind de rede:** em máquinas locais (`local`), publica `9443:9443`; em máquinas remotas ou servidor (`remote-headless` e `remote-exposed`), publica `127.0.0.1:9443:9443` para exigir túnel SSH ou Tailscale.
-- **Versão, verificação e idempotência:** versão `2.45.3` fixada (`exact`). O `verify` confere `docker inspect` do contêiner `portainer` (imagem `portainer/portainer-ce:2.45.3` e label `com.docker.compose.project=portainer` em `linux`, `remote` e `macos`; `docker inspect portainer` em `server`). Repetir a execução mantém os dados em `~/.setupvibe/portainer/data/`.
+- **Edições `linux`, `remote` e `server`:** usa o método `stack` a partir das imagens `portainer/portainer-ce:2.45.3` e `portainer/agent:2.45.3`, exigindo o item [Docker](./docker.md) antes. No `macos`, o Portainer é `unsupported`.
+- **Ordem obrigatória depois do Docker e do Swarm:** no fluxo `auto` e em `install`, o SetupVibe primeiro instala o Docker, adiciona seu usuário ao grupo `docker`, aplica `/etc/docker/daemon.json`, inicializa o Swarm (`swarm-init`) e cria a rede overlay `network_swarm_public` (`swarm-network`); só depois publica a stack com `sudo docker stack deploy -c ~/.setupvibe/portainer/stack.yml portainer`.
+- **Migração segura de dados:** cria o volume externo `portainer_data` se ainda não existir; se houver um contêiner `portainer` antigo (do compose do SetupVibe 2 ou do SetupVibe 1), para o contêiner, copia os dados de `~/.setupvibe/portainer/data` ou `~/.setupvibe/portainer_data` para `portainer_data` quando o volume está vazio, remove o contêiner antigo, apaga o `compose.yml` antigo e mantém a pasta de dados antiga intocada.
+- **Porta e firewall:** a porta `9443` é publicada em `mode: host`. Na `linux` local não há regra extra. Na `remote` e na `server`, o passo `portainer:firewall` instala a unidade `/etc/systemd/system/setupvibe-portainer-firewall.service` (depois de `docker.service`) para descartar TCP `9443` que não venha de `tailscale0` na cadeia `DOCKER-USER` (`iptables` e `ip6tables`).
+- **Versão, verificação e idempotência:** versão `2.45.3` fixada (`exact`). O `verify` confere o serviço `portainer_portainer` com réplicas prontas (`1/1`) via `docker service ls`. Repetir a execução mantém os dados no volume `portainer_data`.
 
 ```bash
 setupvibe linux install portainer --dry-run
@@ -47,41 +45,41 @@ setupvibe linux install portainer --dry-run
 
 ## Onde ficam os arquivos
 
-- **Arquivo Compose gerenciado:** `~/.setupvibe/portainer/compose.yml`.
-- **Dados persistentes do Portainer:** `~/.setupvibe/portainer/data/` (montado em `/data` no contêiner).
-- **Socket montado:** `/var/run/docker.sock` (acesso ao daemon Docker da máquina).
+- **Arquivo de stack gerenciado:** `~/.setupvibe/portainer/stack.yml`.
+- **Dados persistentes do Portainer:** volume Docker externo `portainer_data` (montado em `/data` no serviço `portainer_portainer`).
+- **Unidade de firewall (Remote e Server):** `/etc/systemd/system/setupvibe-portainer-firewall.service`.
 
 ## Guia prático
 
-Confira o estado do contêiner e a imagem em execução:
+Confira os serviços da stack e as réplicas prontas:
 
 ```bash
-docker ps --filter name=portainer
+docker stack services portainer
 ```
 
 Veja os últimos logs do serviço:
 
 ```bash
-docker logs --tail 50 portainer
+docker service logs --tail 50 portainer_portainer
 ```
 
-Abra um túnel SSH a partir do seu computador para acessar o Portainer preso em `127.0.0.1` numa máquina remota:
+Na `linux` local, abra `https://localhost:9443`. Na `remote` e na `server`, acesse pelo IP da Tailscale (`https://<ip-tailscale>:9443`) ou abra um túnel SSH a partir do seu computador:
 
 ```bash
 ssh -L 9443:127.0.0.1:9443 usuario@servidor
 ```
 
-Depois do túnel aberto, acesse `https://localhost:9443` no navegador para criar a conta de administrador.
+Depois de conectar, acesse `https://localhost:9443` no navegador para criar a conta de administrador.
 
-Reinicie o serviço usando o arquivo Compose gerenciado:
+Force a reinicialização do serviço no Swarm:
 
 ```bash
-docker compose -f ~/.setupvibe/portainer/compose.yml restart
+docker service update --force portainer_portainer
 ```
 
 ## Configuração
 
-O arquivo `~/.setupvibe/portainer/compose.yml` é gerenciado pelo SetupVibe com `restart: always`, `security_opt: no-new-privileges:true` e montagem de `/etc/localtime:ro`, `/var/run/docker.sock` e `./data:/data`. A escolha entre `9443:9443` e `127.0.0.1:9443:9443` é automática conforme a variante da máquina detectada pelo SetupVibe.
+O arquivo `~/.setupvibe/portainer/stack.yml` define o serviço global `agent` (`portainer/agent:2.45.3`) e o serviço `portainer` (`portainer/portainer-ce:2.45.3`) restrito a `node.role == manager`, usando `-H tcp://tasks.agent:9001 --tlsskipverify`, porta `9443` em `mode: host`, volume externo `portainer_data` e rede externa `network_swarm_public`, sem labels do Traefik.
 
 ## Remover
 
@@ -89,19 +87,15 @@ O arquivo `~/.setupvibe/portainer/compose.yml` é gerenciado pelo SetupVibe com 
 setupvibe linux remove portainer --dry-run
 ```
 
-Por usar método `compose`, `setupvibe <edição> remove portainer` informa que a remoção deve ser feita diretamente pelo Docker Compose. Para derrubar o contêiner preservando os dados, rode:
+`setupvibe <edição> remove portainer` executa `docker stack rm portainer`, remove a regra da porta `9443` na cadeia `DOCKER-USER` e a unidade `setupvibe-portainer-firewall.service`, preservando o volume `portainer_data`.
 
-```bash
-docker compose -f ~/.setupvibe/portainer/compose.yml down
-```
-
-O SetupVibe nunca apaga `~/.setupvibe/portainer/data/`, nem mesmo em `self uninstall`.
+O SetupVibe nunca apaga o volume `portainer_data` nem pastas de dados antigas, nem mesmo em `self uninstall`.
 
 ## Problemas comuns
 
-- **Tempo limite de criação do administrador expirado:** o Portainer exige criar a senha inicial nos primeiros minutos após subir. Reinicie o contêiner com `docker restart portainer` e abra `https://localhost:9443` em seguida.
-- **`permission denied` ao rodar `docker ps` ou `docker inspect portainer`:** seu terminal atual ainda não carregou o grupo `docker`. Faça logout e login novamente (ou rode `newgrp docker`).
-- **Porta 9443 não responde pelo IP público do servidor:** comportamento esperado em máquinas expostas, onde o SetupVibe prende em `127.0.0.1:9443`. Confirme com `docker port portainer` e acesse por túnel SSH ou Tailscale.
+- **Tempo limite de criação do administrador expirado:** o Portainer exige criar a senha inicial nos primeiros minutos após subir. Reinicie o serviço com `docker service update --force portainer_portainer` e abra a interface em seguida.
+- **`permission denied` ao rodar `docker service ls`:** seu terminal atual ainda não carregou o grupo `docker`. Faça logout e login novamente (ou rode `newgrp docker`).
+- **Porta 9443 não responde pelo IP público do servidor:** comportamento esperado na `remote` e na `server`, onde a cadeia `DOCKER-USER` só aceita `tailscale0`. Acesse pelo IP da Tailscale ou por túnel SSH.
 - **Aviso de certificado no navegador:** o Portainer usa HTTPS com certificado autoassinado na porta `9443`. Aceite a exceção local ou publique atrás de um proxy reverso com TLS.
 
 ## Links

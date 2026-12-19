@@ -81,11 +81,11 @@ setupvibe server security apply --timezone America/Sao_Paulo
 setupvibe server security apply --swarm --dry-run
 ```
 
-To initialize a Swarm manager and read the worker join token:
+Swarm initializes as manager by default when Docker is installed (`--manager` is kept for compatibility). To preview, apply and read the worker join token:
 
 ```bash
-setupvibe server auto --profile essencial --manager --dry-run
-setupvibe server auto --profile essencial --manager
+setupvibe server auto --profile essencial --dry-run
+setupvibe server auto --profile essencial
 setupvibe server swarm token worker
 ```
 

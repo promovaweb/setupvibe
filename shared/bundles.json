@@ -342,24 +342,24 @@
           "en": "Equips the machine to build and run Docker containers, monitor container metrics in real time, automate servers and work with GitHub from the terminal."
         },
         "whatItDoes": {
-          "pt-BR": "Instala o Docker Engine com Buildx e Compose (ou Docker Desktop no macOS), as interfaces de terminal lazydocker e ctop, o painel web Portainer, o Ansible e o GitHub CLI (`gh`).",
-          "en": "Installs Docker Engine with Buildx and Compose (or Docker Desktop on macOS), the lazydocker and ctop terminal UIs, the Portainer web UI, Ansible and the GitHub CLI (`gh`)."
+          "pt-BR": "Instala o Docker Engine com Swarm ativo e rede `network_swarm_public` (ou Docker Desktop no macOS), as interfaces de terminal lazydocker e ctop, o painel web Portainer como stack do Swarm, o Ansible e o GitHub CLI (`gh`).",
+          "en": "Installs Docker Engine with active Swarm and `network_swarm_public` (or Docker Desktop on macOS), the lazydocker and ctop terminal UIs, the Portainer web UI as a Swarm stack, Ansible and the GitHub CLI (`gh`)."
         },
         "audience": {
           "pt-BR": "Indicado para desenvolvedores full-stack, engenheiros DevOps e administradores de VPS que precisam rodar stacks em contêineres e automatizar deploys.",
           "en": "Built for full-stack developers, DevOps engineers and VPS administrators who run containerized stacks and automate deployments."
         },
         "included": {
-          "pt-BR": "Runtime de contêineres: docker (com Buildx e Compose). Monitoramento e interface: lazydocker, ctop e portainer (porta 9443). Automação e Git: ansible e gh (GitHub CLI).",
-          "en": "Container runtime: docker (with Buildx and Compose). Monitoring and UI: lazydocker, ctop and portainer (port 9443). Automation and Git: ansible and gh (GitHub CLI)."
+          "pt-BR": "Runtime de contêineres: docker (com Docker Swarm e rede `network_swarm_public`). Monitoramento e interface: lazydocker, ctop e portainer (stack na porta 9443). Automação e Git: ansible e gh (GitHub CLI).",
+          "en": "Container runtime: docker (with Docker Swarm and `network_swarm_public`). Monitoring and UI: lazydocker, ctop and portainer (stack on port 9443). Automation and Git: ansible and gh (GitHub CLI)."
         },
         "configures": {
-          "pt-BR": "Configura o repositório oficial e o serviço do Docker, mantém o Portainer restrito a `127.0.0.1` na porta 9443 em máquinas expostas e habilita o módulo Docker do SetupVibe quando o acesso ao socket estiver autorizado.",
-          "en": "Configures the official Docker repository and service, binds Portainer to `127.0.0.1` on port 9443 on exposed machines, and enables the SetupVibe Docker module once socket access is granted."
+          "pt-BR": "Configura o repositório oficial, inicializa o Docker Swarm com a rede overlay `network_swarm_public`, sobe o Portainer como stack e restringe a porta 9443 à interface `tailscale0` na Remote e na Server.",
+          "en": "Configures the official Docker repository, initializes Docker Swarm with the `network_swarm_public` overlay network, deploys Portainer as a stack and restricts port 9443 to `tailscale0` on Remote and Server."
         },
         "firstSteps": {
-          "pt-BR": "Valide o daemon com `docker ps` e `docker compose version`, autentique o GitHub CLI com `gh auth login` e abra `lazydocker` ou `ctop` para inspecionar contêineres.",
-          "en": "Verify the daemon with `docker ps` and `docker compose version`, authenticate GitHub CLI with `gh auth login` and open `lazydocker` or `ctop` to inspect containers."
+          "pt-BR": "Valide o Swarm com `docker info --format '{{.Swarm.LocalNodeState}}'` e `docker stack services portainer`, autentique o GitHub CLI com `gh auth login` e abra `lazydocker` ou `ctop` para inspecionar contêineres.",
+          "en": "Verify Swarm with `docker info --format '{{.Swarm.LocalNodeState}}'` and `docker stack services portainer`, authenticate GitHub CLI with `gh auth login` and open `lazydocker` or `ctop` to inspect containers."
         }
       },
       "icon": "docker",

@@ -290,6 +290,7 @@ async function installItems(ctx: Context, m: Machine, ids: string[], force: bool
     shell: selection.items.some((i) => ["zsh", "tmux", "tpm", "starship", "oh-my-zsh"].includes(i.id)),
     agentAliases: agentAliasesEnabled(m.config),
     legacy: detectV1Here(user.homedir),
+    tailscaleInstalled: selection.items.some((i) => i.id === "tailscale") || m.selection.some((s) => s.id === "tailscale") || Boolean(Bun.which("tailscale")),
   });
   const unpinned = new Set(chosen.map((c) => c.id));
   const pathSteps = alreadyInstalledPathSteps(alreadyInstalled, m.system, { home: user.homedir });

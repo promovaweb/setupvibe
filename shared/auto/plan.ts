@@ -38,6 +38,8 @@ export interface AutoContext {
   agentAliases?: boolean;
   /** SetupVibe 1 files on the machine: converted before the shell blocks are written. */
   legacy?: V1Detection;
+  /** Whether Tailscale is already installed on the machine (used to warn when restricting Portainer to tailscale0). */
+  tailscaleInstalled?: boolean;
 }
 
 export interface AutoPlan {
@@ -127,44 +129,169 @@ function configSteps(item: Item, ctx: AutoContext): Step[] {
       },
     ];
   }
-  if (entry.method === "compose" && item.id === "portainer") {
-    const bind = ctx.variant === "local" ? "" : "127.0.0.1:";
-    const dir = join(ctx.home ?? homedir(), ".setupvibe", "portainer");
-    const legacyData = join(ctx.home ?? homedir(), ".setupvibe", "portainer_data");
-    const image = (entry.image ?? "").replaceAll("{version}", item.version);
-    const compose = `# Managed by SetupVibe\nservices:\n  portainer:\n    image: ${image}\n    container_name: portainer\n    restart: always\n    security_opt:\n      - no-new-privileges:true\n    ports:\n      - "${bind}${entry.port}:${entry.port}"\n    volumes:\n      - /etc/localtime:/etc/localtime:ro\n      - /var/run/docker.sock:/var/run/docker.sock\n      - ./data:/data\n`;
-    return [
+  if (entry.method === "stack" && item.id === "portainer") {
+    const port = entry.port ?? 9443;
+    const dir = join(home, ".setupvibe", "portainer");
+    const composeData = join(dir, "data");
+    const legacyData = join(home, ".setupvibe", "portainer_data");
+    const legacyCompose = join(dir, "compose.yml");
+    const stackFile = join(dir, "stack.yml");
+    const image = (entry.image ?? "portainer/portainer-ce:{version}").replaceAll("{version}", item.version);
+    const stack = portainerStackYaml(image, item.version, port);
+    const needsFirewall = ctx.edition === "remote" || ctx.edition === "server" || (ctx.edition === "linux" && ctx.variant !== "local");
+    const hasTailscale = ctx.tailscaleInstalled ?? ctx.selection.items.some((i) => i.id === "tailscale");
+    const steps: Step[] = [
       {
         id: item.id,
-        description: `Run Portainer ${item.version} on ${bind || "all interfaces, "}port ${entry.port}`,
+        description: `Deploy Portainer ${item.version} as a Docker Swarm stack on port ${port}${ctx.answers.join ? " (requires a Swarm manager node; workers cannot run Portainer)" : ""}`,
         commands: [
-          { argv: ["mkdir", "-p", join(dir, "data")] },
-          { argv: ["tee", join(dir, "compose.yml")], input: compose },
-          { argv: ["sh", "-c", PORTAINER_TAKEOVER, "sh", legacyData, join(dir, "data")], sudo: true },
-          { argv: ["docker", "compose", "-f", join(dir, "compose.yml"), "up", "-d"], sudo: true },
+          { argv: ["mkdir", "-p", dir] },
+          { argv: ["tee", stackFile], input: stack },
+          { argv: ["sh", "-c", PORTAINER_TAKEOVER, "sh", composeData, legacyData, legacyCompose], sudo: true },
+          { argv: ["docker", "stack", "deploy", "-c", stackFile, "portainer"], sudo: true },
         ],
       },
     ];
+    if (needsFirewall) {
+      const accessNote = hasTailscale
+        ? ""
+        : "; without Tailscale installed, reach Portainer through Tailscale after installing it or over an SSH tunnel";
+      steps.push({
+        id: "portainer:firewall",
+        description: `Restrict Portainer port ${port} to tailscale0 in DOCKER-USER (iptables and ip6tables, persisted by systemd)${accessNote}`,
+        commands: [
+          { argv: ["tee", PORTAINER_FIREWALL_UNIT_PATH], sudo: true, input: portainerFirewallUnit(port) },
+          { argv: ["systemctl", "daemon-reload"], sudo: true },
+          { argv: ["systemctl", "enable", "--now", PORTAINER_FIREWALL_UNIT], sudo: true },
+        ],
+      });
+    }
+    return steps;
   }
   return [];
 }
 
+/** Name and path of the systemd unit that persists the Portainer DOCKER-USER rule. */
+export const PORTAINER_FIREWALL_UNIT = "setupvibe-portainer-firewall.service";
+export const PORTAINER_FIREWALL_UNIT_PATH = `/etc/systemd/system/${PORTAINER_FIREWALL_UNIT}`;
+
+/** Idempotent shell command that drops TCP traffic to `port` outside tailscale0 in DOCKER-USER. */
+export function portainerFirewallApplyCmd(port = 9443): string {
+  return [
+    `iptables -C DOCKER-USER ! -i tailscale0 -p tcp --dport ${port} -j DROP 2>/dev/null || iptables -I DOCKER-USER 1 ! -i tailscale0 -p tcp --dport ${port} -j DROP`,
+    `if command -v ip6tables >/dev/null 2>&1; then ip6tables -C DOCKER-USER ! -i tailscale0 -p tcp --dport ${port} -j DROP 2>/dev/null || ip6tables -I DOCKER-USER 1 ! -i tailscale0 -p tcp --dport ${port} -j DROP; fi`,
+  ].join("; ");
+}
+
+/** Idempotent shell command that removes the Portainer DOCKER-USER rule from iptables and ip6tables. */
+export function portainerFirewallRemoveCmd(port = 9443): string {
+  return [
+    `iptables -D DOCKER-USER ! -i tailscale0 -p tcp --dport ${port} -j DROP 2>/dev/null || true`,
+    `if command -v ip6tables >/dev/null 2>&1; then ip6tables -D DOCKER-USER ! -i tailscale0 -p tcp --dport ${port} -j DROP 2>/dev/null || true; fi`,
+  ].join("; ");
+}
+
+/** Systemd unit that reapplies the Portainer DOCKER-USER rule after docker.service starts. */
+export function portainerFirewallUnit(port = 9443): string {
+  return [
+    "[Unit]",
+    `Description=Restrict Portainer port ${port} to Tailscale in DOCKER-USER`,
+    "After=docker.service",
+    "Requires=docker.service",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    "RemainAfterExit=yes",
+    `ExecStart=/bin/sh -c '${portainerFirewallApplyCmd(port)}'`,
+    `ExecStop=/bin/sh -c '${portainerFirewallRemoveCmd(port)}'`,
+    "",
+    "[Install]",
+    "WantedBy=multi-user.target",
+    "",
+  ].join("\n");
+}
+
+/** Portainer Swarm stack YAML in the Stacksfy pattern (agent global + portainer on manager, mode: host, no Traefik labels). */
+export function portainerStackYaml(image: string, version: string, port = 9443): string {
+  return `# Managed by SetupVibe
+services:
+  agent:
+    image: portainer/agent:${version}
+    networks:
+      - network_swarm_public
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/volumes:/var/lib/docker/volumes
+    deploy:
+      mode: global
+      placement:
+        constraints:
+          - node.platform.os == linux
+  portainer:
+    image: ${image}
+    hostname: "{{.Service.Name}}.{{.Task.Slot}}"
+    networks:
+      - network_swarm_public
+    command: -H tcp://tasks.agent:9001 --tlsskipverify
+    ports:
+      - target: ${port}
+        published: ${port}
+        protocol: tcp
+        mode: host
+    volumes:
+      - portainer_data:/data
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+
+volumes:
+  portainer_data:
+    external: true
+    name: portainer_data
+
+networks:
+  network_swarm_public:
+    external: true
+    name: network_swarm_public
+`;
+}
+
 /**
- * Frees the `portainer` container name for the SetupVibe 2 stack. A container
- * with that name from another Compose project (the SetupVibe 1 stack in
- * ~/.setupvibe, or one started by hand) would block `docker compose up`.
- * Before removing it, the SetupVibe 1 data is copied into the new data folder,
- * when that folder is still empty, so the Portainer user and settings survive.
- * Bind-mounted data is never deleted. Arguments: $1 SetupVibe 1 data, $2 new data.
+ * Migrates a legacy Portainer container (either the Compose container with
+ * label com.docker.compose.project=portainer from SetupVibe 2 up to dev.96, or
+ * the SetupVibe 1 container) to the Docker Swarm stack volume `portainer_data`.
+ *
+ * Ensures the `portainer_data` volume exists, stops the old `portainer`
+ * container, copies existing data from `$1` (~/.setupvibe/portainer/data) or
+ * `$2` (~/.setupvibe/portainer_data) into `portainer_data` only when the
+ * volume is empty, removes the old container and deletes the old Compose file
+ * `$3`. The old data directories are never modified or deleted.
  */
 export const PORTAINER_TAKEOVER = [
-  'project=$(docker inspect --format \'{{index .Config.Labels "com.docker.compose.project"}}\' portainer 2>/dev/null) || exit 0',
-  '[ "$project" = portainer ] && exit 0',
-  'if [ -d "$1" ] && [ -z "$(ls -A "$2" 2>/dev/null)" ]; then',
-  '  docker stop portainer >/dev/null',
-  '  cp -a "$1/." "$2/"',
-  'fi',
-  'docker rm -f portainer >/dev/null',
+  "docker volume inspect portainer_data >/dev/null 2>&1 || docker volume create portainer_data >/dev/null",
+  "if docker inspect portainer >/dev/null 2>&1; then",
+  "  docker stop portainer >/dev/null 2>&1 || true",
+  "fi",
+  'src=""',
+  'if [ -d "$1" ] && [ -n "$(ls -A "$1" 2>/dev/null)" ]; then',
+  '  src="$1"',
+  'elif [ -d "$2" ] && [ -n "$(ls -A "$2" 2>/dev/null)" ]; then',
+  '  src="$2"',
+  "fi",
+  'if [ -n "$src" ]; then',
+  '  docker run --rm -v portainer_data:/to -v "$src":/from:ro alpine sh -c \'if [ -z "$(ls -A /to 2>/dev/null)" ]; then cp -a /from/. /to/; fi\'',
+  "fi",
+  "if docker inspect portainer >/dev/null 2>&1; then",
+  "  docker rm -f portainer >/dev/null",
+  "fi",
+  'rm -f "$3"',
 ].join("\n");
 
 /**
@@ -197,12 +324,12 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
     if (refresh) steps.push({ id: "package-index", description: nativeRefreshDescription(ctx.system), commands: [refresh] });
   }
 
-  const composeItems: Item[] = [];
+  const stackItems: Item[] = [];
   for (const item of ctx.selection.items) {
     if (item.securityModule) continue;
     const entry = resolveInstall(item, ctx.system);
-    // Compose items (e.g. Portainer) need the Docker daemon enabled and configured first.
-    if (entry?.method === "compose") composeItems.push(item);
+    // Stack items (e.g. Portainer) need the Docker daemon, Swarm and overlay network first.
+    if (entry?.method === "stack") stackItems.push(item);
     else if (entry?.method === "config") steps.push(...configSteps(item, ctx));
     else steps.push(...itemSteps(item, ctx.system, { arch: ctx.arch, inventory: ctx.inventory, distro: ctx.distro, home }));
   }
@@ -228,9 +355,15 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
   }
 
   const dockerItem = ctx.selection.items.find((i) => i.id === "docker");
-  if (dockerItem && resolveInstall(dockerItem, ctx.system)?.method === "native") steps.push(dockerDaemonStep(ctx.edition, ctx.variant));
+  const hasNativeDocker = Boolean(dockerItem && resolveInstall(dockerItem, ctx.system)?.method === "native");
+  if (hasNativeDocker) steps.push(dockerDaemonStep(ctx.edition, ctx.variant));
 
-  for (const item of composeItems) steps.push(...configSteps(item, ctx));
+  const swarmEdition = ctx.edition === "linux" || ctx.edition === "remote" || ctx.edition === "server";
+  if (swarmEdition && (hasNativeDocker || stackItems.length > 0 || (ctx.edition === "server" && (ctx.answers.manager || Boolean(ctx.answers.join))))) {
+    steps.push(...swarmSteps(ctx.answers));
+  }
+
+  for (const item of stackItems) steps.push(...configSteps(item, ctx));
 
   const pm2Item = ctx.selection.items.find((i) => i.id === "pm2");
   if (pm2Item && ctx.answers.pm2Autostart && !["windows", "macos"].includes(ctx.system)) {
@@ -273,7 +406,7 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
       edition: ctx.edition,
       user: ctx.user,
       userHasKey: ctx.userHasKey,
-      swarm: ctx.edition === "server" && (ctx.answers.manager || Boolean(ctx.answers.join)),
+      swarm: ctx.edition === "server" && (ctx.answers.manager || Boolean(ctx.answers.join) || hasNativeDocker || stackItems.length > 0),
       timezone: ctx.answers.timezone,
     });
     steps.push(...plan.steps);
@@ -311,35 +444,38 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
     }
   }
 
-  if (ctx.edition === "server") steps.push(...swarmSteps(ctx.answers));
-
   if (ctx.createdNopasswd && !ctx.answers.keepNopasswd) steps.push(removeNopasswdStep(ctx.user));
 
   return { steps, skipped, security };
 }
 
 /**
- * Docker daemon settings (spec section 11): log rotation everywhere, and
- * live-restore on the Linux edition only, because dockerd refuses live-restore in
- * Swarm mode. An existing daemon.json is merged, not replaced.
+ * Docker daemon settings (spec section 11 and spec 0084): log rotation
+ * everywhere, without live-restore because dockerd refuses live-restore in
+ * Swarm mode (mandatory on linux, remote and server). An existing daemon.json
+ * is merged, not replaced, and any previous live-restore flag is cleared on
+ * Swarm editions.
  */
 export function daemonSettings(edition: EditionId, current: Record<string, unknown> = {}, variant: AutoContext["variant"] = "local"): Record<string, unknown> {
-  return {
+  const next: Record<string, unknown> = {
     ...current,
     // A Linux edition machine reachable from outside publishes container ports on 127.0.0.1
     // by default; Docker writes its own iptables rules and skips UFW.
     ...(edition === "linux" && variant !== "local" && current.ip === undefined ? { ip: "127.0.0.1" } : {}),
     "log-driver": current["log-driver"] ?? "json-file",
     "log-opts": { "max-size": "10m", "max-file": "3", ...(current["log-opts"] as Record<string, string> | undefined) },
-    ...(edition === "linux" ? { "live-restore": true } : {}),
   };
+  if (edition === "linux" || edition === "remote" || edition === "server") {
+    delete next["live-restore"];
+  }
+  return next;
 }
 
 function dockerDaemonStep(edition: EditionId, variant: AutoContext["variant"]): Step {
   const file = "/etc/docker/daemon.json";
   return {
     id: "docker-daemon",
-    description: `Docker daemon: log rotation${edition === "linux" ? " and live-restore" : ""} in ${file}`,
+    description: `Docker daemon: log rotation in ${file}`,
     commands: [],
     actionDescription: `merge the SetupVibe settings into ${file} and restart Docker`,
     actionSudo: true,
@@ -364,7 +500,14 @@ function dockerDaemonStep(edition: EditionId, variant: AutoContext["variant"]): 
   };
 }
 
-/** Docker Swarm steps: init as manager or join an existing swarm. */
+/**
+ * Resolves the default-route IPv4 address for `docker swarm init --advertise-addr`
+ * when the machine has multiple interfaces and no explicit address was passed.
+ */
+export const SWARM_INIT_DEFAULT_ROUTE =
+  'ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk \'{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}\'); [ -n "$ip" ] || ip=$(hostname -I 2>/dev/null | awk \'{print $1}\'); if [ -n "$ip" ]; then docker swarm init --advertise-addr "$ip"; else docker swarm init; fi';
+
+/** Docker Swarm steps: init as manager (default) or join an existing swarm (--join). */
 export function swarmSteps(answers: AutoAnswers): Step[] {
   const active = { argv: ["sh", "-c", "docker info --format '{{.Swarm.LocalNodeState}}' | grep -q active"], sudo: true };
   if (answers.join) {
@@ -378,13 +521,16 @@ export function swarmSteps(answers: AutoAnswers): Step[] {
       },
     ];
   }
-  if (!answers.manager) return [];
   return [
     {
       id: "swarm-init",
-      description: `Initialize Docker Swarm as manager${answers.advertiseAddr ? ` on ${answers.advertiseAddr}` : ""}`,
+      description: `Initialize Docker Swarm as manager${answers.advertiseAddr ? ` on ${answers.advertiseAddr}` : " using the default-route IP"}`,
       skipIf: active,
-      commands: [{ argv: ["docker", "swarm", "init", ...(answers.advertiseAddr ? ["--advertise-addr", answers.advertiseAddr] : [])], sudo: true }],
+      commands: [
+        answers.advertiseAddr
+          ? { argv: ["docker", "swarm", "init", "--advertise-addr", answers.advertiseAddr], sudo: true }
+          : { argv: ["sh", "-c", SWARM_INIT_DEFAULT_ROUTE], sudo: true },
+      ],
     },
     {
       id: "swarm-network",

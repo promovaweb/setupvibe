@@ -78,15 +78,15 @@ Secrets that appear in the moved lines are masked in the plan, with `TOKEN`,
 `KEY`, `SECRET` and `PASSWORD` replaced by `****`. The files keep the real
 value.
 
-## SetupVibe 1 Portainer
+## SetupVibe 1 and legacy Compose Portainer
 
 The SetupVibe 1 Portainer runs in a container named `portainer`, with its
-data in `~/.setupvibe/portainer_data`. When it installs the `portainer` item,
-SetupVibe 2 checks that container's image and Compose project: if it is not
-the SetupVibe 2 stack, the container is stopped and removed, and the data is
-copied to `~/.setupvibe/portainer/data` while that folder is still empty. The
-Portainer user and settings carry over. The `portainer_data` folder is not
-deleted.
+data in `~/.setupvibe/portainer_data`, and SetupVibe 2 up to dev.96 used
+`~/.setupvibe/portainer/data`. When installing the `portainer` item, SetupVibe
+2 stops the old container, copies existing data into the `portainer_data`
+Docker volume while the volume is still empty, removes the old container,
+deletes the old `compose.yml` and deploys the Docker Swarm stack. The Portainer
+user and settings carry over, and the legacy folders are not deleted.
 
 ## Options
 

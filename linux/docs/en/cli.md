@@ -513,7 +513,7 @@ None.
 | `--only` `<ids>` | – | text | `SETUPVIBE_ONLY` / `[]` | no | R, M, W, O, L, S | Comma-separated items to add. |
 | `--exclude` `<ids>` | – | text | `SETUPVIBE_EXCLUDE` / `[]` | no | R, M, W, O, L, S | Comma-separated items to leave out. |
 | `--tailscale-authkey` `<key>` | – | text | `TAILSCALE_AUTHKEY` | no | R, M, O, L, S | Tailscale auth key; prefer the `TAILSCALE_AUTHKEY` variable. |
-| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, O, L, S | initialize Docker Swarm as manager. |
+| `--manager` | – | flag | `SETUPVIBE_SWARM_MANAGER` | no | R, O, L, S | kept for compatibility; Docker Swarm now initializes as manager by default unless `--join` is passed. |
 | `--join` `<token>` | – | text | `SETUPVIBE_SWARM_TOKEN` | no | R, O, L, S | join a swarm; prefer `SETUPVIBE_SWARM_TOKEN`. |
 | `--advertise-addr` `<address>` | – | text | `SETUPVIBE_SWARM_ADVERTISE_ADDR` | no | R, O, L, S | Swarm advertise address, or the manager address with `--join`. Required with `--join` on Server. |
 | `--timezone` `<zone>` | – | text | `SETUPVIBE_TIMEZONE` | no | R, M, O, L, S | Time zone, such as America/Sao_Paulo. |

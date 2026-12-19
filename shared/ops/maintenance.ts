@@ -135,6 +135,10 @@ export function setupvibeFindings(input: {
   which?: (cmd: string) => string | null;
   /** Whether `omarchy.exposePhp` is enabled, injectable in tests (spec 0080, FR-004). */
   exposePhp?: boolean;
+  /** True when Docker is installed on linux, remote or server, but Docker Swarm is not active (spec 0084). */
+  swarmInactive?: boolean;
+  /** True on remote or server when Portainer is installed, but the DOCKER-USER 9443 rule is missing (spec 0084). */
+  portainerFirewallMissing?: boolean;
 }): Finding[] {
   const home = input.home ?? homedir();
   const exists = input.exists ?? existsSync;
@@ -142,6 +146,22 @@ export function setupvibeFindings(input: {
   out.push(input.supported ? { id: "system", level: "fail", text: input.supported } : { id: "system", level: "ok", text: `system supported${input.variant ? ` (variant ${input.variant})` : ""}`, params: { variant: input.variant ?? "-" } });
   if (input.otherEdition) out.push({ id: "edition", level: "warn", text: `both editions are installed; the other one is at ${input.otherEdition}`, params: { path: input.otherEdition }, fix: "keep one edition per machine: run self uninstall on the one you do not use" });
   if (input.exposedContainers?.length) out.push({ id: "docker-exposed", level: "warn", text: `containers publish ports on every interface: ${input.exposedContainers.join("; ")}`, params: { list: input.exposedContainers.join("; ") }, fix: "publish on 127.0.0.1 (-p 127.0.0.1:PORT:PORT) and reach them through SSH or Tailscale" });
+  if (input.swarmInactive) {
+    out.push({
+      id: "docker-swarm",
+      level: "warn",
+      text: "Docker is installed, but Docker Swarm is inactive",
+      fix: "setupvibe install docker",
+    });
+  }
+  if (input.portainerFirewallMissing) {
+    out.push({
+      id: "portainer-firewall",
+      level: "warn",
+      text: "Portainer is installed, but the DOCKER-USER firewall rule restricting port 9443 to tailscale0 is missing",
+      fix: "setupvibe install portainer --force",
+    });
+  }
   if (input.windowsHealth) out.push(input.windowsHealth);
   if (input.skippedAliases?.length) out.push({ id: "aliases-skipped", level: "warn", text: `aliases not defined because a command has the same name: ${input.skippedAliases.map((a) => `${a.name} (${a.path})`).join(", ")}`, params: { list: input.skippedAliases.map((a) => `${a.name} (${a.path})`).join(", ") }, fix: "define your own alias with another name in ~/.zshrc.local" });
   if (input.v1Traces?.length) out.push({ id: "v1", level: "warn", text: `SetupVibe 1 found: ${input.v1Traces.join("; ")}`, params: { list: input.v1Traces.map((x) => x.replace(/ from SetupVibe 1$/, "")).join("; ") }, fix: "setupvibe migrate --dry-run, then setupvibe migrate" });

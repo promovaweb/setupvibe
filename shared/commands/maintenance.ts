@@ -65,6 +65,7 @@ import {
 import { collect as tailscaleStatus } from "../tailscale/status.ts";
 import { remoteBaseFindings, remoteNetworkFinding, verifyRemoteBase } from "../ops/remote-doctor.ts";
 import { otherManagerPath } from "../ops/other-manager.ts";
+import { PORTAINER_FIREWALL_UNIT_PATH } from "../auto/plan.ts";
 
 function context() {
   const inventory = edition().inventory as Inventory;
@@ -106,6 +107,8 @@ export function machineFindings(): Finding[] {
     variant: c.detected.variant,
     // Only matters where the machine is reachable from outside; Docker publishes past UFW.
     exposedContainers: c.detected.variant === "local" ? [] : exposedContainers(),
+    swarmInactive: isSwarmInactive(manifest.edition, c.selection),
+    portainerFirewallMissing: isPortainerFirewallMissing(manifest.edition, c.selection),
     rebootPending: rebootRequired(),
     v1Traces: detectV1Here(homedir()).traces,
     ...(c.detected.system && c.detected.system !== "windows" && c.init?.done ? { skippedAliases: skippedAliases(undefined, agentAliasesEnabled(c.config)) } : {}),
@@ -171,6 +174,34 @@ export function parseExposed(text: string): string[] {
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => /(^|[\s,])(0\.0\.0\.0|\[::\]|:::):\d+->/.test(l));
+}
+
+/** True on linux, remote and server when Docker is installed and Swarm is not active (spec 0084). */
+export function isSwarmInactive(editionId: string, selection: SelectedItem[]): boolean {
+  if (!["linux", "remote", "server"].includes(editionId)) return false;
+  if (!selection.some((s) => s.id === "docker") && !Bun.which("docker")) return false;
+  if (!Bun.which("docker")) return false;
+  let r = Bun.spawnSync(["docker", "info", "--format", "{{.Swarm.LocalNodeState}}"], { stdout: "pipe", stderr: "pipe", timeout: 5000 });
+  if (r.exitCode !== 0 && /permission denied|EACCES/i.test(r.stderr.toString())) {
+    r = Bun.spawnSync(["sudo", "-n", "docker", "info", "--format", "{{.Swarm.LocalNodeState}}"], { stdout: "pipe", stderr: "pipe", timeout: 5000 });
+  }
+  if (r.exitCode !== 0) return false;
+  const state = r.stdout.toString().trim();
+  return Boolean(state) && state !== "active";
+}
+
+/** True on remote and server when Portainer is installed and the DOCKER-USER 9443 rule or its unit is missing (spec 0084). */
+export function isPortainerFirewallMissing(editionId: string, selection: SelectedItem[]): boolean {
+  if (editionId !== "remote" && editionId !== "server") return false;
+  if (!selection.some((s) => s.id === "portainer")) return false;
+  if (!existsSync(PORTAINER_FIREWALL_UNIT_PATH)) return true;
+  if (!Bun.which("iptables")) return false;
+  let r = Bun.spawnSync(["iptables", "-C", "DOCKER-USER", "!", "-i", "tailscale0", "-p", "tcp", "--dport", "9443", "-j", "DROP"], { stdout: "ignore", stderr: "pipe", timeout: 5000 });
+  if (r.exitCode !== 0 && /permission denied|must be root|Operation not permitted/i.test(r.stderr.toString())) {
+    r = Bun.spawnSync(["sudo", "-n", "iptables", "-C", "DOCKER-USER", "!", "-i", "tailscale0", "-p", "tcp", "--dport", "9443", "-j", "DROP"], { stdout: "ignore", stderr: "pipe", timeout: 5000 });
+    if (r.exitCode !== 0 && /password is required/i.test(r.stderr.toString())) return false;
+  }
+  return r.exitCode !== 0;
 }
 
 const mark = (l: string) => (l === "ok" ? color.ok("✓") : l === "warn" ? color.warn("!") : color.error("✗"));

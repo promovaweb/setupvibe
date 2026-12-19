@@ -158,7 +158,7 @@ const OPTIONS = [
   { name: "--only", argument: { name: "ids" }, description: "Comma-separated items to add. Env: SETUPVIBE_ONLY." },
   { name: "--exclude", argument: { name: "ids" }, description: "Comma-separated items to leave out. Env: SETUPVIBE_EXCLUDE." },
   { name: "--tailscale-authkey", argument: { name: "key" }, description: "Tailscale auth key; prefer the TAILSCALE_AUTHKEY variable." },
-  { name: "--manager", description: "Server: initialize Docker Swarm as manager. Env: SETUPVIBE_SWARM_MANAGER=1." },
+  { name: "--manager", description: "Server: kept for compatibility; Docker Swarm now initializes as manager by default unless --join is passed. Env: SETUPVIBE_SWARM_MANAGER=1." },
   { name: "--join", argument: { name: "token" }, description: "Server: join a swarm; prefer SETUPVIBE_SWARM_TOKEN." },
   { name: "--advertise-addr", argument: { name: "address" }, description: "Server: Swarm advertise address, or the manager address with --join." },
   { name: "--timezone", argument: { name: "zone" }, description: "Time zone, such as America/Sao_Paulo. Env: SETUPVIBE_TIMEZONE." },
@@ -286,6 +286,7 @@ async function run(ctx: Context) {
       createdNopasswd: process.env.SETUPVIBE_AUTO_CREATED_NOPASSWD === "1",
       agentAliases: agentAliasesEnabled(config),
       legacy: detectV1Here(user.homedir),
+      tailscaleInstalled: selection.items.some((i) => i.id === "tailscale") || Boolean(Bun.which("tailscale")),
     });
   } catch (e) {
     return { code: ExitCode.USAGE, data: { error: String(e) }, text: `✗ ${(e as Error).message}` };

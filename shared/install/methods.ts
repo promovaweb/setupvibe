@@ -6,7 +6,7 @@
  * 6). Package managers run without questions; downloads are verified; Git
  * sources are checked out at the pinned commit.
  *
- * Methods that need a dedicated module (`config`, `compose`) return no steps
+ * Methods that need a dedicated module (`config`, `stack`) return no steps
  * here; their modules build the steps instead.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -486,7 +486,7 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
     case "preinstalled":
     case "unsupported":
     case "config":
-    case "compose":
+    case "stack":
       return [];
     case "native": {
       const steps: Step[] = [];

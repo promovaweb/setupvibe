@@ -1,13 +1,13 @@
 {
   "id": "docker",
   "pt-BR": {
-    "purpose": "O Docker roda aplicações em contêineres, com o ambiente empacotado junto do código. No Linux o SetupVibe instala o Docker Engine pelo repositório oficial, com Buildx e Compose; no macOS, instala o Docker Desktop.",
-    "whatItDoes": "A imagem guarda sistema, bibliotecas e aplicação; o contêiner é a instância em execução, isolada e descartável. O Compose descreve vários contêineres num arquivo e sobe todos com um comando, e o Buildx constrói imagens para a arquitetura da máquina.",
+    "purpose": "O Docker roda aplicações em contêineres e stacks do Docker Swarm, com o ambiente empacotado junto do código. No Linux (Linux, Remote e Server), o SetupVibe instala o Docker Engine pelo repositório oficial, inicializa o Swarm e cria a rede overlay `network_swarm_public`; no macOS, instala o Docker Desktop.",
+    "whatItDoes": "A imagem guarda sistema, bibliotecas e aplicação; o contêiner é a instância em execução, isolada e descartável. O Docker Swarm orquestra stacks declarativas com `docker stack deploy` sobre a rede `network_swarm_public`, e o Buildx constrói imagens para a arquitetura da máquina.",
     "howToUse": [
-      "Liste os contêineres em execução com `docker ps`.",
+      "Confira o estado do Swarm com `docker info --format '{{.Swarm.LocalNodeState}}'`.",
+      "Liste os contêineres e serviços com `docker ps` e `docker service ls`.",
       "Rode uma imagem de teste com `docker run --rm hello-world`.",
-      "Suba os serviços de um compose com `docker compose up -d`.",
-      "Acompanhe os logs com `docker compose logs -f`.",
+      "Suba uma stack declarativa no Swarm com `docker stack deploy -c stack.yml <nome>`.",
       "Confira o serviço no Linux com `systemctl is-active docker`."
     ],
     "quickStart": [
@@ -17,19 +17,19 @@
         "explain": "A saída traz a versão do Docker instalada; no Linux, o comando também confirma o daemon ativo e falha quando ele está parado."
       },
       {
+        "title": "Confira o Swarm",
+        "command": "docker info --format '{{.Swarm.LocalNodeState}}'",
+        "explain": "Devolve `active` quando o nó está participando do Docker Swarm."
+      },
+      {
+        "title": "Veja a rede overlay",
+        "command": "docker network inspect network_swarm_public",
+        "explain": "Confirma a rede overlay attachable usada pelas stacks do Swarm."
+      },
+      {
         "title": "Rode um teste",
         "command": "docker run --rm hello-world",
         "explain": "O Docker baixa a imagem mínima, imprime a mensagem e remove o contêiner no fim."
-      },
-      {
-        "title": "Veja o Compose",
-        "command": "docker compose version",
-        "explain": "A saída confirma o plugin do Compose instalado junto do Engine."
-      },
-      {
-        "title": "Veja o daemon",
-        "command": "docker info",
-        "explain": "A saída mostra o servidor em execução, com contêineres, imagens e o diretório de dados."
       }
     ],
     "tips": [
@@ -39,13 +39,13 @@
     ]
   },
   "en": {
-    "purpose": "Docker runs applications in containers, with the environment packed together with the code. On Linux SetupVibe installs Docker Engine from the official repository, with Buildx and Compose; on macOS it installs Docker Desktop.",
-    "whatItDoes": "The image holds system, libraries and application; the container is the running instance, isolated and disposable. Compose describes several containers in one file and starts them all with a single command, and Buildx builds images for the machine architecture.",
+    "purpose": "Docker runs applications in containers and Docker Swarm stacks, with the environment packed alongside the code. On Linux (Linux, Remote and Server), SetupVibe installs Docker Engine from the official repository, initializes Swarm and creates the `network_swarm_public` overlay network; on macOS it installs Docker Desktop.",
+    "whatItDoes": "The image holds system, libraries and application; the container is the running instance, isolated and disposable. Docker Swarm orchestrates declarative stacks with `docker stack deploy` over `network_swarm_public`, and Buildx builds images for the machine architecture.",
     "howToUse": [
-      "List the running containers with `docker ps`.",
+      "Check the Swarm state with `docker info --format '{{.Swarm.LocalNodeState}}'`.",
+      "List running containers and services with `docker ps` and `docker service ls`.",
       "Run a test image with `docker run --rm hello-world`.",
-      "Start the services of a compose file with `docker compose up -d`.",
-      "Follow the logs with `docker compose logs -f`.",
+      "Deploy a declarative Swarm stack with `docker stack deploy -c stack.yml <name>`.",
       "Check the service on Linux with `systemctl is-active docker`."
     ],
     "quickStart": [
@@ -55,19 +55,19 @@
         "explain": "The output shows the installed Docker version; on Linux, the command also confirms the daemon is active and fails when it is stopped."
       },
       {
+        "title": "Check Swarm",
+        "command": "docker info --format '{{.Swarm.LocalNodeState}}'",
+        "explain": "Prints `active` when the node is part of Docker Swarm."
+      },
+      {
+        "title": "Check the overlay network",
+        "command": "docker network inspect network_swarm_public",
+        "explain": "Confirms the attachable overlay network used by Swarm stacks."
+      },
+      {
         "title": "Run a test",
         "command": "docker run --rm hello-world",
         "explain": "Docker pulls the minimal image, prints the message and removes the container at the end."
-      },
-      {
-        "title": "Check Compose",
-        "command": "docker compose version",
-        "explain": "The output confirms the Compose plugin installed with the Engine."
-      },
-      {
-        "title": "Look at the daemon",
-        "command": "docker info",
-        "explain": "The output shows the running server, with containers, images and the data directory."
       }
     ],
     "tips": [
