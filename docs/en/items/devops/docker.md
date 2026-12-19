@@ -33,32 +33,96 @@
 
 ## What it is
 
-<!-- escrever -->
+Docker packages applications and their dependencies into isolated containers. On Linux it runs Docker Engine with the Buildx and Compose plugins; on macOS it installs Docker Desktop. SetupVibe includes it as the container runtime for local development, as the requirement for [Portainer](./portainer.md), and as part of the `essencial` profile on the `server` edition.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+- **Ubuntu, Debian, Mint, Zorin and WSL (`linux`, `remote`, `server`):** adds the official `docker` APT repository with a fingerprint-verified key at `/etc/apt/keyrings/setupvibe-docker.gpg`, optionally removes conflicting distro packages (`docker.io`, `podman-docker`, `containerd`, `runc` and related packages), and installs `docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin` and `docker-compose-plugin` with sudo.
+- **Arch Linux (`linux`, `remote`, `server`):** installs `docker`, `docker-compose` and `docker-buildx` through `pacman` with sudo and enables `docker.service`.
+- **Omarchy and Bluefin:** marked as `preinstalled`. Omarchy ships Docker ready to use; Universal Blue developer images include it (on non-DX images, run `ujust devmode` and reboot).
+- **macOS (`macos`):** installs the `docker-desktop` Homebrew cask without sudo.
+- **Extra Linux steps:** after installing the packages, SetupVibe adds your user to the `docker` group (`sudo usermod --append --groups docker <user>`), enables `docker.service` via `systemctl enable --now docker`, and merges daemon settings into `/etc/docker/daemon.json` before restarting the service. Membership in the `docker` group takes effect after a new login (or `newgrp docker` in the current shell). [Portainer](./portainer.md) runs only after the group and daemon steps finish.
+- **Version, verify and idempotency:** follows the `repository` (`stable`) policy, or `system` on Omarchy. Verify checks `docker --version` and, outside macOS, `systemctl is-active --quiet docker`. Re-running reuses existing APT sources, merges `daemon.json` without overwriting your keys, and skips installation when verify already passes (use `--force` to reinstall).
+
+```bash
+setupvibe linux install docker --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+- **Linux binaries:** `/usr/bin/docker`, `/usr/bin/dockerd` and CLI plugins in `/usr/libexec/docker/cli-plugins/`.
+- **Socket and daemon:** `/var/run/docker.sock` and daemon settings in `/etc/docker/daemon.json`.
+- **Linux data and images:** `/var/lib/docker/`.
+- **User configuration:** `~/.docker/config.json`.
+- **macOS:** `/Applications/Docker.app`, managed by Homebrew cask.
 
 ## Practical guide
 
-<!-- escrever -->
+Check the installed version and daemon state:
+
+```bash
+docker --version && systemctl is-active docker
+```
+
+Run a minimal container test:
+
+```bash
+docker run --rm hello-world
+```
+
+List active containers and check resource usage:
+
+```bash
+docker ps
+docker stats --no-stream
+```
+
+Start a Compose stack and follow its logs:
+
+```bash
+docker compose up -d
+docker compose logs -f
+```
+
+Inspect the daemon and disk usage across images, volumes and cache:
+
+```bash
+docker info
+docker system df
+```
+
+Clean up stopped containers, unused networks and build cache:
+
+```bash
+docker system prune
+```
 
 ## Configuration
 
-<!-- escrever -->
+On native Linux installs, SetupVibe merges log rotation (`log-driver: "json-file"`, `max-size: "10m"`, `max-file: "3"`) into `/etc/docker/daemon.json` without replacing the file. On the `linux` edition it also enables `"live-restore": true` (omitted on `server` because Swarm mode rejects `live-restore`) and, on remote exposed variants, sets `"ip": "127.0.0.1"` when unset so containers do not bind to every interface by default.
+
+The `setupvibe <edition> docker ...` commands (on `remote`, `server`, `linux` and `omarchy`) connect to `/var/run/docker.sock` (or `DOCKER_HOST` when it uses `unix://`). When the web service has an account, its `docker.enabled` switch governs access.
 
 ## Remove
 
-<!-- escrever -->
+```bash
+setupvibe linux remove docker --dry-run
+```
+
+Because Docker is installed through the system package manager, `remove` refuses without `--include-native` (on Omarchy, the OS owns native packages and SetupVibe does not remove them). Passing `--include-native` uninstalls the packages via APT, `pacman` or Homebrew while keeping `/var/lib/docker/` and `/etc/docker/daemon.json`. If `portainer`, `ctop` or `lazydocker` are selected, removal requires `--force`.
 
 ## Common problems
 
-<!-- escrever -->
+- **`permission denied while trying to connect to the Docker daemon socket`:** your user was added to the `docker` group, but the current session has not picked it up yet. Check with `id -nG`, then log out and back in (or run `newgrp docker` in the current terminal).
+- **`Cannot connect to the Docker daemon`:** the service is stopped on Linux or Docker Desktop has not been launched on macOS. Check `systemctl status docker` and run `sudo systemctl enable --now docker` (or open Docker Desktop once on macOS).
+- **Container publishing ports on `0.0.0.0` on a remote host:** `setupvibe <edition> doctor` reports `docker-exposed`. Bind to loopback with `-p 127.0.0.1:PORT:PORT` and reach it over SSH or Tailscale.
+- **Conflicting APT sources (`Signed-By`):** `setupvibe <edition> doctor` reports `apt-conflicts`. Fix it with `setupvibe <edition> doctor --fix`.
 
 ## Links
 
-<!-- escrever -->
+- [Docker official website](https://www.docker.com/) and [Official documentation](https://docs.docker.com/)
+- Kit: [Docker and DevOps](../../kits/devops.md)
+- Concepts: [Install methods](../../concepts/install-methods.md), [Kits](../../concepts/kits.md)
+- CLI reference: [Linux](../../../../linux/docs/en/cli.md), [Server](../../../../server/docs/en/cli.md), [Remote](../../../../remote/docs/en/cli.md)
+
+Back to [DevOps](README.md) or the [main documentation](../../README.md).

@@ -33,32 +33,74 @@
 
 ## What it is
 
-<!-- escrever -->
+Herdr is a terminal multiplexer built for organizing coding agent sessions, workspaces, tabs and panes, with a CLI and local API for orchestration. It is selected by default in the `essencial` and `remoto` profiles across Linux, macOS, Omarchy, Remote and Server editions.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+- **`linux`, `remote`, `macos` and `server`:** installs `herdr@0.9.5` via [mise](../../concepts/mise.md) with `mise use --global --yes herdr@0.9.5`, without sudo and with no extra dependencies.
+- **`omarchy`:** marked as `preinstalled` (`system`).
+- **Version, verify and idempotency:** pinned to `0.9.5` (`exact`) outside Omarchy. Verify checks `herdr --version` (expecting `0.9.5` outside Omarchy). Re-running skips the item once verify passes.
+
+```bash
+setupvibe linux install herdr --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+- **mise installation:** `~/.local/share/mise/installs/herdr/0.9.5/` and shim at `~/.local/share/mise/shims/herdr`.
+- **Omarchy:** binary managed by the distribution.
+- **User configuration:** `~/.config/herdr/config.toml`.
 
 ## Practical guide
 
-<!-- escrever -->
+Verify the installed version:
+
+```bash
+herdr --version
+```
+
+Start an interactive session (or a named session for a specific project):
+
+```bash
+herdr
+herdr --session my-project
+```
+
+Check workspace status and the local API:
+
+```bash
+herdr status
+herdr api
+```
+
+Reload configuration without closing active sessions:
+
+```bash
+herdr server reload-config
+```
 
 ## Configuration
 
-<!-- escrever -->
+Herdr reads `~/.config/herdr/config.toml`. SetupVibe does not overwrite it. On remote Linux machines, pairing Herdr with [User lingering](../remote/linger.md) keeps sessions alive after SSH disconnects.
 
 ## Remove
 
-<!-- escrever -->
+```bash
+setupvibe linux remove herdr --dry-run
+```
+
+Outside Omarchy, removal runs `mise unuse --global --yes herdr` and keeps `~/.config/herdr/`. On Omarchy, `herdr` is `preinstalled` and SetupVibe does not remove it.
 
 ## Common problems
 
-<!-- escrever -->
+- **Herdr sessions stop when SSH disconnects:** user lingering is disabled in `systemd`. Check `loginctl show-user "$USER" --property=Linger` and enable [linger](../remote/linger.md).
+- **`herdr: command not found`:** `mise` shims are not loaded in `PATH`. Run `exec $SHELL -l` and check `setupvibe linux doctor`.
 
 ## Links
 
-<!-- escrever -->
+- [Herdr official website](https://herdr.dev/)
+- Kit: [AI](../../kits/ai.md)
+- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- CLI reference: [Linux](../../../../linux/docs/en/cli.md), [Remote](../../../../remote/docs/en/cli.md)
+
+Back to [AI](README.md) or the [main documentation](../../README.md).

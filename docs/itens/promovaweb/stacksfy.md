@@ -29,32 +29,67 @@
 
 ## O que é
 
-<!-- escrever -->
+O Stacksfy é o CLI e TUI da Promovaweb para gerenciar o catálogo de stacks Docker Swarm: instala skills, provisiona VPS via Ansible, valida `stack.yaml` contra `system.json`, implanta stacks e acompanha a convergência do cluster. Integra o kit Ecossistema Promovaweb.
 
 ## Como o SetupVibe instala
 
-<!-- escrever -->
+- **`remote` e `macos`:** instala `npm:@promovaweb/stacksfy[allow_low_downloads=true,trust_policy_excludes=@promovaweb/stacksfy@0.2.5]@0.2.5` pelo [mise](../../conceitos/mise.md) com `mise use --global --yes`, sem sudo, depois da dependência [Node.js](../languages/node.md). As opções `miseOptions` liberam o pacote do escopo `@promovaweb` na política de confiança do backend npm do `mise`.
+- **`omarchy`:** instala o mesmo pacote no diretório isolado `MISE_DATA_DIR=~/.setupvibe/omarchy/mise` com `mise install --yes` (sem alterar o `~/.config/mise/config.toml` da Omarchy) e cria o link simbólico `~/.local/bin/stacksfy` automaticamente (passo `stacksfy:link`).
+- **`windows`:** marcado como `unsupported` no kit nativo do Windows; use a edição `remote` dentro do WSL (Debian).
+- **Versão, verificação e idempotência:** versão `0.2.5` fixada (`exact`). O `verify` executa `stacksfy --version` e confere a versão `0.2.5` por expressão regular. Se já passar, novas execuções pulam o item.
+
+```bash
+setupvibe remote install stacksfy --dry-run
+```
 
 ## Onde ficam os arquivos
 
-<!-- escrever -->
+- **`remote` e `macos` (mise):** `~/.local/share/mise/installs/npm-promovaweb-stacksfy/0.2.5/` e shim em `~/.local/share/mise/shims/stacksfy`.
+- **`omarchy` (mise isolado):** `~/.setupvibe/omarchy/mise/installs/` com link simbólico em `~/.local/bin/stacksfy`.
 
 ## Guia prático
 
-<!-- escrever -->
+Confira a versão instalada e os subcommands disponíveis:
+
+```bash
+stacksfy --version
+stacksfy --help
+```
+
+Valide um arquivo `stack.yaml` contra o banco de referência `system.json` de uma skill:
+
+```bash
+stacksfy validate --stack stack.yaml --system stacksfy-postgres-v18
+```
+
+Abra a interface interativa do Stacksfy no terminal:
+
+```bash
+stacksfy
+```
 
 ## Configuração
 
-<!-- escrever -->
+O Stacksfy trabalha sobre as stacks e o inventário do seu projeto ou servidor alvo. O SetupVibe não grava arquivos de configuração para ele.
 
 ## Remover
 
-<!-- escrever -->
+```bash
+setupvibe remote remove stacksfy --dry-run
+```
+
+Em `remote` e `macos`, a remoção executa `mise unuse --global --yes` para o pacote `npm:@promovaweb/stacksfy`. Na `omarchy`, executa `mise uninstall` no diretório isolado e remove apenas o link simbólico gerenciado em `~/.local/bin/stacksfy`. Arquivos pessoais e projetos não são apagados.
 
 ## Problemas comuns
 
-<!-- escrever -->
+- **Outra cópia instalada em `~/.npm-global` ou no npm global:** o SetupVibe avisa durante a instalação e o `setupvibe remote doctor` reporta `other-stacksfy`. Confira `which -a stacksfy` e mantenha `~/.local/share/mise/shims` (ou `~/.local/bin` na Omarchy) antes no `PATH`.
+- **`stacksfy: command not found` na Omarchy:** o link simbólico em `~/.local/bin/stacksfy` não existe ou `~/.local/bin` não está no `PATH`. Rode `setupvibe omarchy install stacksfy` e reabra o terminal (ou `exec $SHELL -l`).
 
 ## Links
 
-<!-- escrever -->
+- [Repositório oficial do Stacksfy](https://github.com/promovaweb/stacksfy) e [Pacote no npm](https://registry.npmjs.org/@promovaweb/stacksfy/0.2.5)
+- Kit: [Ecossistema Promovaweb](../../kits/promovaweb.md)
+- Conceitos: [mise](../../conceitos/mise.md), [Métodos de instalação](../../conceitos/metodos-de-instalacao.md)
+- Referência CLI: [Remote](../../../remote/docs/cli.md), [Omarchy](../../../omarchy/docs/cli.md)
+
+Voltar para [Promovaweb](README.md) ou para a [documentação principal](../../README.md).

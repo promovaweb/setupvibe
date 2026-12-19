@@ -31,32 +31,72 @@
 
 ## What it is
 
-<!-- escrever -->
+`ctop` shows live metrics for Docker containers in the terminal in a `top`-like view, covering CPU, memory, network, I/O and quick access to logs and shells. SetupVibe includes it as a lightweight companion to [Docker](./docker.md) on workstations and servers.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+- **`linux`, `remote`, `macos` and `server` editions:** installs `ctop@0.7.7` through [mise](../../concepts/mise.md) with `mise use --global --yes ctop@0.7.7`, without sudo, after ensuring [Docker](./docker.md) is installed.
+- **Version, verify and idempotency:** pinned to `0.7.7` (`exact`). Verify runs `ctop -v` expecting `0.7.7`. Re-running skips the item once verify passes.
+
+```bash
+setupvibe linux install ctop --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+- **mise installation:** `~/.local/share/mise/installs/ctop/0.7.7/` and shim at `~/.local/share/mise/shims/ctop`.
+- **Configuration:** `ctop` needs no config file; it honors `DOCKER_HOST` when set.
 
 ## Practical guide
 
-<!-- escrever -->
+Verify the installed version:
+
+```bash
+ctop -v
+```
+
+Open the full container view:
+
+```bash
+ctop
+```
+
+Show only active containers:
+
+```bash
+ctop -a
+```
+
+Sort by memory usage on startup:
+
+```bash
+ctop -s mem
+```
+
+Inside the TUI, press `Enter` on a container to open logs, inspect or attach a shell, and `q` to quit without stopping containers.
 
 ## Configuration
 
-<!-- escrever -->
+SetupVibe does not write any configuration file for `ctop`.
 
 ## Remove
 
-<!-- escrever -->
+```bash
+setupvibe linux remove ctop --dry-run
+```
+
+Removal runs `mise unuse --global --yes ctop`. If `ctop` was adopted by `init`, pass `--force`.
 
 ## Common problems
 
-<!-- escrever -->
+- **Empty list or Docker connection error:** missing permission on `/var/run/docker.sock` or stopped daemon. Check with `docker ps`; on `permission denied`, log in again so the `docker` group takes effect.
+- **`ctop: command not found`:** `mise` shims are not loaded in the current shell's `PATH`. Run `exec $SHELL -l` or check with `setupvibe linux doctor`.
 
 ## Links
 
-<!-- escrever -->
+- [ctop official website](https://ctop.sh/)
+- Kit: [Docker and DevOps](../../kits/devops.md)
+- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- CLI reference: [Linux](../../../../linux/docs/en/cli.md), [Server](../../../../server/docs/en/cli.md)
+
+Back to [DevOps](README.md) or the [main documentation](../../README.md).

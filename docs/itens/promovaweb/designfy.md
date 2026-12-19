@@ -29,32 +29,81 @@
 
 ## O que é
 
-<!-- escrever -->
+O Designfy é o framework visual da Promovaweb para projetos web: organiza o sistema de design, componentes React e Astro com Tailwind, shadcn e motion, viewspecs por tela, paletas e capturas com Playwright em CLI, TUI e servidor MCP. Integra o kit Ecossistema Promovaweb.
 
 ## Como o SetupVibe instala
 
-<!-- escrever -->
+- **`remote` e `macos`:** instala `npm:@promovaweb/designfy[allow_low_downloads=true,trust_policy_excludes=@promovaweb/designfy@0.2.5]@0.2.5` pelo [mise](../../conceitos/mise.md) com `mise use --global --yes`, sem sudo, depois da dependência [Node.js](../languages/node.md). As opções `miseOptions` liberam o pacote do escopo `@promovaweb` na política de confiança do backend npm do `mise`.
+- **`omarchy`:** instala o mesmo pacote no diretório isolado `MISE_DATA_DIR=~/.setupvibe/omarchy/mise` com `mise install --yes` (sem alterar o `~/.config/mise/config.toml` da Omarchy) e cria o link simbólico `~/.local/bin/designfy` automaticamente (passo `designfy:link`).
+- **`windows`:** usa o método `config` (`npm-global`), instalando o pacote global `@promovaweb/designfy@0.2.5` via npm no Windows.
+- **Versão, verificação e idempotência:** versão `0.2.5` fixada (`exact`). O `verify` executa `designfy --version` e confere a versão `0.2.5` por expressão regular. Se já passar, novas execuções pulam o item.
+
+```bash
+setupvibe remote install designfy --dry-run
+```
 
 ## Onde ficam os arquivos
 
-<!-- escrever -->
+- **`remote` e `macos` (mise):** `~/.local/share/mise/installs/npm-promovaweb-designfy/0.2.5/` e shim em `~/.local/share/mise/shims/designfy`.
+- **`omarchy` (mise isolado):** `~/.setupvibe/omarchy/mise/installs/` com link simbólico em `~/.local/bin/designfy`.
 
 ## Guia prático
 
-<!-- escrever -->
+Detecte o projeto web e crie `designfy.json` na raiz:
+
+```bash
+designfy init
+designfy status
+```
+
+Liste ou instale as skills de design do catálogo:
+
+```bash
+designfy skills list
+```
+
+Inspecione o tema Tailwind e valide contraste semântico:
+
+```bash
+designfy theme check
+```
+
+Valide os viewspecs do projeto ou capture telas no navegador:
+
+```bash
+designfy viewspec validate
+designfy capture list
+```
+
+Abra a interface TUI ou inicie o servidor MCP stdio:
+
+```bash
+designfy
+designfy mcp
+```
 
 ## Configuração
 
-<!-- escrever -->
+O Designfy grava `designfy.json` na raiz de cada projeto e mantém preferências e credenciais cifradas em `~/.designfy/` (`settings.json` e `credentials.json`). O SetupVibe não altera esses arquivos.
 
 ## Remover
 
-<!-- escrever -->
+```bash
+setupvibe remote remove designfy --dry-run
+```
+
+Em `remote` e `macos`, a remoção executa `mise unuse --global --yes` para o pacote `npm:@promovaweb/designfy`. Na `omarchy`, executa `mise uninstall` no diretório isolado e remove apenas o link simbólico gerenciado em `~/.local/bin/designfy`. Arquivos pessoais e projetos não são apagados.
 
 ## Problemas comuns
 
-<!-- escrever -->
+- **Outra cópia instalada em `~/.npm-global` ou no npm global:** o SetupVibe avisa durante a instalação e o `setupvibe remote doctor` reporta `other-designfy`. Confira `which -a designfy` e mantenha `~/.local/share/mise/shims` (ou `~/.local/bin` na Omarchy) antes no `PATH`.
+- **`designfy: command not found` na Omarchy:** o link simbólico em `~/.local/bin/designfy` não existe ou `~/.local/bin` não está no `PATH`. Rode `setupvibe omarchy install designfy` e reabra o terminal (ou `exec $SHELL -l`).
 
 ## Links
 
-<!-- escrever -->
+- [Repositório oficial do Designfy](https://github.com/promovaweb/designfy) e [Pacote no npm](https://registry.npmjs.org/@promovaweb/designfy/0.2.5)
+- Kit: [Ecossistema Promovaweb](../../kits/promovaweb.md)
+- Conceitos: [mise](../../conceitos/mise.md), [Métodos de instalação](../../conceitos/metodos-de-instalacao.md)
+- Referência CLI: [Remote](../../../remote/docs/cli.md), [Omarchy](../../../omarchy/docs/cli.md)
+
+Voltar para [Promovaweb](README.md) ou para a [documentação principal](../../README.md).

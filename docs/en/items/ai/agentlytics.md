@@ -30,32 +30,70 @@
 
 ## What it is
 
-<!-- escrever -->
+Agentlytics collects local usage metrics from your coding agents (sessions, tokens and history) and serves a local web dashboard on port `4637` managed by [PM2](../devops/pm2.md). SetupVibe includes it in the AI kit to track activity across multiple agents on the same machine.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+- **`linux`, `remote` and `macos` editions:** installs `npm:agentlytics@0.2.13` via [mise](../../concepts/mise.md) with `mise use --global --yes`, without sudo, after [Node.js](../languages/node.md) and [PM2](../devops/pm2.md).
+- **Post-install step (`agentlytics:native`):** `mise`'s npm backend can skip native lifecycle scripts. After install, SetupVibe checks whether `better_sqlite3.node` exists inside `better-sqlite3` and runs `prebuild-install` (or `npm rebuild better-sqlite3`) automatically when missing.
+- **Version, verify and idempotency:** pinned to `0.2.13` (`exact`). Verify resolves `mise where npm:agentlytics@0.2.13` and reads the installed `package.json` version.
+
+```bash
+setupvibe linux install agentlytics --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+- **mise installation:** `~/.local/share/mise/installs/npm-agentlytics/0.2.13/` and shim at `~/.local/share/mise/shims/agentlytics`.
+- **Local cache and database:** `~/.agentlytics/`.
 
 ## Practical guide
 
-<!-- escrever -->
+Run a one-off collection without keeping the server running:
+
+```bash
+agentlytics --collect
+```
+
+Start the dashboard in the background with PM2 and verify it:
+
+```bash
+pm2 start agentlytics --name agentlytics
+pm2 list
+```
+
+Check logs or refresh the collection:
+
+```bash
+pm2 logs agentlytics
+pm2 restart agentlytics
+```
+
+With the service running, open `http://localhost:4637` in your browser (on a remote machine, forward it via `ssh -L 4637:127.0.0.1:4637 user@server`).
 
 ## Configuration
 
-<!-- escrever -->
+Agentlytics reads local agent directories and stores its SQLite cache in `~/.agentlytics/`. SetupVibe does not write a separate config file for it.
 
 ## Remove
 
-<!-- escrever -->
+```bash
+setupvibe linux remove agentlytics --dry-run
+```
+
+Removal runs `mise unuse --global --yes npm:agentlytics`. If it is running under PM2, remove the process with `pm2 delete agentlytics`; `~/.agentlytics/` is preserved.
 
 ## Common problems
 
-<!-- escrever -->
+- **`Could not locate the bindings file` (`better_sqlite3.node`):** the native binding is missing. Run `setupvibe linux install agentlytics --force` to rerun `agentlytics:native`.
+- **Dashboard unreachable on port `4637`:** check `pm2 list` and inspect `pm2 logs agentlytics`.
+- **Stale metrics in the dashboard:** remove `~/.agentlytics` and run `agentlytics --collect` (or `pm2 restart agentlytics`) to rebuild the cache.
 
 ## Links
 
-<!-- escrever -->
+- [Agentlytics official npm package](https://www.npmjs.com/package/agentlytics)
+- Kit: [AI](../../kits/ai.md)
+- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- CLI reference: [Linux](../../../../linux/docs/en/cli.md), [Remote](../../../../remote/docs/en/cli.md)
+
+Back to [AI](README.md) or the [main documentation](../../README.md).

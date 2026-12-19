@@ -30,32 +30,65 @@
 
 ## What it is
 
-<!-- escrever -->
+Spec Kit (`specify`, by GitHub) scaffolds spec-driven workflows for coding agents, generating templates, checklists and agent integrations for Claude Code, Codex, Copilot, Gemini and others. It is included in SetupVibe's AI kit on `linux`, `remote` and `macos`.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+- **`linux`, `remote` and `macos` editions:** installs `pipx:git+https://github.com/github/spec-kit.git@v1.4.0` via [mise](../../concepts/mise.md) with `mise use --global --yes`, without sudo, after its [uv](../languages/uv.md) dependency.
+- **Version, verify and idempotency:** pinned to tag `v1.4.0` (`exact`). Verify checks `specify --version`. Re-running skips the item once verify succeeds.
+
+```bash
+setupvibe linux install spec-kit --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+- **mise-managed virtual environment:** `~/.local/share/mise/installs/pipx-git-https-github-com-github-spec-kit-git/` and shim at `~/.local/share/mise/shims/specify`.
+- **Per-project files:** `.specify/` created at the repository root by `specify init`.
 
 ## Practical guide
 
-<!-- escrever -->
+Verify the version and check available tools and agents:
+
+```bash
+specify --version
+specify check
+```
+
+Create a new project configured for a specific agent:
+
+```bash
+specify init my-project --ai claude
+```
+
+Initialize Spec Kit in the current directory without creating a subfolder:
+
+```bash
+specify init --here --ai codex
+```
 
 ## Configuration
 
-<!-- escrever -->
+Spec Kit requires no separate login; it creates `.specify/` and agent templates inside each project. SetupVibe writes no extra configuration files for it.
 
 ## Remove
 
-<!-- escrever -->
+```bash
+setupvibe linux remove spec-kit --dry-run
+```
+
+Removal runs `mise unuse --global --yes pipx:git+https://github.com/github/spec-kit.git` while keeping `.specify/` inside your repositories.
 
 ## Common problems
 
-<!-- escrever -->
+- **`specify: command not found`:** reload `mise` shims with `exec $SHELL -l` and check `setupvibe linux doctor`.
+- **Clone error during install:** the `pipx:git+...` backend requires HTTPS access to GitHub and a working `uv` install; check `uv --version` and retry with `setupvibe linux install spec-kit --force`.
 
 ## Links
 
-<!-- escrever -->
+- [Spec Kit official repository](https://github.com/github/spec-kit)
+- Kit: [AI](../../kits/ai.md)
+- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- CLI reference: [Linux](../../../../linux/docs/en/cli.md), [Remote](../../../../remote/docs/en/cli.md)
+
+Back to [AI](README.md) or the [main documentation](../../README.md).

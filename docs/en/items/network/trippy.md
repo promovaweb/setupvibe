@@ -30,32 +30,71 @@
 
 ## What it is
 
-<!-- escrever -->
+`trippy` (command `trip`) combines `traceroute` and `ping` in an interactive TUI with per-hop statistics, ICMP/UDP/TCP probing and text or JSON reports. SetupVibe includes it for detailed route and packet-loss diagnostics.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+- **`linux`, `remote` and `macos` editions:** installs `github:fujiapple852/trippy@0.13.0` via [mise](../../concepts/mise.md) with `mise use --global --yes`, without sudo and with no extra dependencies.
+- **Version, verify and idempotency:** pinned to `0.13.0` (`exact`). Verify checks `trip --version` for `0.13.0`. Re-running skips the item once verify passes.
+
+```bash
+setupvibe linux install trippy --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+- **mise installation:** `~/.local/share/mise/installs/github-fujiapple852-trippy/0.13.0/` and shim at `~/.local/share/mise/shims/trip`.
+- **Optional user config:** `~/.trippy.toml` or `~/.config/trippy/trippy.toml`.
 
 ## Practical guide
 
-<!-- escrever -->
+Verify the `trip` binary version:
+
+```bash
+trip --version
+```
+
+Trace a host interactively without root privileges:
+
+```bash
+trip -u example.com
+```
+
+Probe a path over TCP port 443:
+
+```bash
+sudo "$(which trip)" --tcp -P 443 example.com
+```
+
+Generate a summary or JSON report for comparison:
+
+```bash
+trip -u -m pretty -C 10 example.com
+trip -u -m json -C 10 example.com
+```
 
 ## Configuration
 
-<!-- escrever -->
+SetupVibe does not write a `trippy.toml` file. To save defaults such as unprivileged mode or DNS settings, create `~/.config/trippy/trippy.toml`.
 
 ## Remove
 
-<!-- escrever -->
+```bash
+setupvibe linux remove trippy --dry-run
+```
+
+Removal runs `mise unuse --global --yes github:fujiapple852/trippy` and preserves any custom `trippy.toml`.
 
 ## Common problems
 
-<!-- escrever -->
+- **Raw socket permission error:** without `sudo`, pass `-u` (`trip -u <host>`) to use unprivileged mode.
+- **`sudo: trip: command not found`:** `sudo` drops `~/.local/share/mise/shims` from `PATH`. Use `sudo "$(which trip)"`.
 
 ## Links
 
-<!-- escrever -->
+- [Trippy official website](https://trippy.rs/)
+- Kit: [Network](../../kits/network.md)
+- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- CLI reference: [Linux](../../../../linux/docs/en/cli.md), [Remote](../../../../remote/docs/en/cli.md)
+
+Back to [Network](README.md) or the [main documentation](../../README.md).

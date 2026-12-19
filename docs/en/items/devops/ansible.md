@@ -31,32 +31,80 @@
 
 ## What it is
 
-<!-- escrever -->
+Ansible automates server provisioning, system configuration and application deployment over SSH without installing agents on target machines. SetupVibe includes it for managing VPS instances, Docker Swarm clusters and Linux fleets directly from the terminal.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+- **`linux`, `remote`, `macos` and `server` editions:** installs `pipx:ansible@14.6.0` via [mise](../../concepts/mise.md) with `mise use --global --yes`, without sudo, after installing its [uv](../languages/uv.md) dependency.
+- **Post-install step (`ansible:env`):** right after `mise`, SetupVibe injects `docker[ssh]` and `requests` into Ansible's virtual environment using `mise exec -- uv pip install --python <venv>/bin/python docker[ssh] requests` and symlinks every `ansible*` executable (`ansible`, `ansible-playbook`, `ansible-galaxy`, etc.) into `~/.local/bin/`.
+- **Windows:** Ansible does not run as a native Windows control node; use the `remote` edition inside WSL.
+- **Version, verify and idempotency:** pinned to `14.6.0` (`exact` policy). Verify runs `ansible --version`. Re-running skips the item once verify passes (pass `--force` to reinstall).
+
+```bash
+setupvibe linux install ansible --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+- **mise-managed virtual environment:** `~/.local/share/mise/installs/pipx-ansible/14.6.0/`.
+- **Shims and symlinks on `PATH`:** shims in `~/.local/share/mise/shims/` and `ansible*` symlinks in `~/.local/bin/`.
+- **User config and collections:** `~/.ansible.cfg` (or project `ansible.cfg`) and `~/.ansible/collections/`.
 
 ## Practical guide
 
-<!-- escrever -->
+Verify the installed version and Python interpreter:
+
+```bash
+ansible --version
+```
+
+Run a local `ping` module check:
+
+```bash
+ansible localhost -m ping
+```
+
+Run an ad-hoc command against an inventory:
+
+```bash
+ansible all -i inventory.ini -m command -a "uptime"
+```
+
+Dry-run a playbook without changing target hosts:
+
+```bash
+ansible-playbook site.yml -i inventory.ini --check
+```
+
+Install an Ansible Galaxy collection (such as `community.docker`):
+
+```bash
+ansible-galaxy collection install community.docker
+```
 
 ## Configuration
 
-<!-- escrever -->
+SetupVibe does not write an `ansible.cfg` file. It only prepares the virtual environment with `docker[ssh]` and `requests` so Docker modules over SSH work out of the box.
 
 ## Remove
 
-<!-- escrever -->
+```bash
+setupvibe linux remove ansible --dry-run
+```
+
+Removal runs `mise unuse --global --yes pipx:ansible`. If Ansible was already present and adopted by `init`, removal requires `--force`. Your inventories, playbooks and `~/.ansible/` directory are kept.
 
 ## Common problems
 
-<!-- escrever -->
+- **`ansible-playbook: command not found` right after install:** `~/.local/bin` is not yet loaded in the current shell's `PATH`. Check `echo "$PATH"` and run `exec $SHELL -l` or open a new terminal.
+- **`community.docker` reports missing `requests` or `docker` Python packages:** the `ansible:env` step did not run or another `ansible` binary comes first in `PATH`. Check `which ansible` and run `setupvibe linux install ansible --force`.
+- **SSH authentication failure on remote hosts:** verify connectivity first with `ssh user@host`, then rerun the playbook with `-vvv` to inspect key negotiation.
 
 ## Links
 
-<!-- escrever -->
+- [Ansible official website](https://www.ansible.com/) and [Official documentation](https://docs.ansible.com/)
+- Kit: [Docker and DevOps](../../kits/devops.md)
+- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- CLI reference: [Linux](../../../../linux/docs/en/cli.md), [Server](../../../../server/docs/en/cli.md)
+
+Back to [DevOps](README.md) or the [main documentation](../../README.md).

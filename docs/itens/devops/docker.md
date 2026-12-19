@@ -33,32 +33,96 @@
 
 ## O que é
 
-<!-- escrever -->
+O Docker empacota aplicações e dependências em contêineres isolados. No Linux ele roda o Docker Engine com os plugins Buildx e Compose; no macOS entrega o Docker Desktop. Ele está no SetupVibe como base de desenvolvimento em contêineres, suporte ao [Portainer](./portainer.md) e infraestrutura de servidor no perfil `essencial` da edição `server`.
 
 ## Como o SetupVibe instala
 
-<!-- escrever -->
+- **Ubuntu, Debian, Mint, Zorin e WSL (`linux`, `remote`, `server`):** adiciona o repositório APT oficial `docker` com chave verificada por fingerprint em `/etc/apt/keyrings/setupvibe-docker.gpg`, remove pacotes conflitantes da distro (`docker.io`, `podman-docker`, `containerd`, `runc` e outros, de forma opcional) e instala `docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin` e `docker-compose-plugin` com sudo.
+- **Arch Linux (`linux`, `remote`, `server`):** instala `docker`, `docker-compose` e `docker-buildx` via `pacman` com sudo e habilita `docker.service`.
+- **Omarchy e Bluefin:** marcado como `preinstalled`. Na Omarchy o Docker já vem pronto; nas imagens Universal Blue, vem nas variantes DX (nas demais, rode `ujust devmode` e reinicie).
+- **macOS (`macos`):** instala o cask `docker-desktop` via Homebrew, sem sudo.
+- **Passos extras no Linux:** depois dos pacotes, o SetupVibe adiciona seu usuário ao grupo `docker` (`sudo usermod --append --groups docker <usuário>`), habilita `docker.service` com `systemctl enable --now docker` e grava as opções do daemon em `/etc/docker/daemon.json`, reiniciando o serviço. A associação ao grupo `docker` só entra em vigor após um novo login (ou `newgrp docker` na sessão atual). O [Portainer](./portainer.md) depende desse grupo e do daemon já configurado e sobe sempre depois dessas etapas.
+- **Versão, verificação e idempotência:** usa a política `repository` (`stable`), ou `system` na Omarchy. O `verify` confere `docker --version` e, fora do macOS, `systemctl is-active --quiet docker`. Numa segunda execução, o repositório APT já existente é reaproveitado, o `daemon.json` é mesclado sem sobrescrever chaves suas e o item é pulado se passar na verificação (use `--force` para reinstalar).
+
+```bash
+setupvibe linux install docker --dry-run
+```
 
 ## Onde ficam os arquivos
 
-<!-- escrever -->
+- **Binários no Linux:** `/usr/bin/docker`, `/usr/bin/dockerd` e plugins CLI em `/usr/libexec/docker/cli-plugins/`.
+- **Socket e daemon:** `/var/run/docker.sock` e configuração do daemon em `/etc/docker/daemon.json`.
+- **Dados e imagens no Linux:** `/var/lib/docker/`.
+- **Configuração do usuário:** `~/.docker/config.json`.
+- **macOS:** `/Applications/Docker.app`, instalado via Homebrew cask.
 
 ## Guia prático
 
-<!-- escrever -->
+Confira a versão e o status do daemon:
+
+```bash
+docker --version && systemctl is-active docker
+```
+
+Teste a execução de um contêiner mínimo:
+
+```bash
+docker run --rm hello-world
+```
+
+Liste contêineres ativos e veja consumo de recursos:
+
+```bash
+docker ps
+docker stats --no-stream
+```
+
+Suba e acompanhe uma pilha definida em `compose.yml`:
+
+```bash
+docker compose up -d
+docker compose logs -f
+```
+
+Inspecione o daemon e o espaço usado por imagens, volumes e cache:
+
+```bash
+docker info
+docker system df
+```
+
+Limpe contêineres parados, redes sem uso e cache órfão:
+
+```bash
+docker system prune
+```
 
 ## Configuração
 
-<!-- escrever -->
+Em sistemas Linux com instalação nativa, o SetupVibe mescla (sem substituir o arquivo inteiro) `/etc/docker/daemon.json` com rotação de logs (`log-driver: "json-file"`, `max-size: "10m"`, `max-file: "3"`). Na edição `linux`, grava também `"live-restore": true` (não usado na edição `server` porque o modo Swarm recusa `live-restore`) e, em variantes remotas expostas, define `"ip": "127.0.0.1"` quando a chave ainda não existe, evitando publicação acidental de portas em todas as interfaces.
+
+Os commands `setupvibe <edição> docker ...` (em `remote`, `server`, `linux` e `omarchy`) lêem `/var/run/docker.sock` (ou `DOCKER_HOST` quando começa com `unix://`). Quando o serviço web está configurado, a permissão `docker.enabled` da conta controla o acesso a esses commands.
 
 ## Remover
 
-<!-- escrever -->
+```bash
+setupvibe linux remove docker --dry-run
+```
+
+Por ser um pacote do gerenciador nativo do sistema, `remove` recusa a remoção sem `--include-native` (na Omarchy o sistema controla pacotes nativos e o SetupVibe não os remove). Com `--include-native`, remove os pacotes via APT, `pacman` ou Homebrew, mas preserva `/var/lib/docker/` e `/etc/docker/daemon.json`. Se `portainer`, `ctop` ou `lazydocker` estiverem selecionados, o SetupVibe bloqueia a remoção sem `--force`.
 
 ## Problemas comuns
 
-<!-- escrever -->
+- **`permission denied while trying to connect to the Docker daemon socket`:** o usuário foi adicionado ao grupo `docker`, mas a sessão atual ainda não carregou o novo grupo. Confirme com `id -nG` e faça logout e login novamente (ou rode `newgrp docker` no terminal atual).
+- **`Cannot connect to the Docker daemon`:** o serviço está parado no Linux ou o Docker Desktop não foi aberto no macOS. Confirme com `systemctl status docker` e suba com `sudo systemctl enable --now docker` (no macOS, abra o Docker Desktop uma vez).
+- **Contêiner expondo porta em `0.0.0.0` numa máquina remota:** o `setupvibe <edição> doctor` emite o achado `docker-exposed`. Publique explicitamente em loopback com `-p 127.0.0.1:PORTA:PORTA` e acesse via túnel SSH ou Tailscale.
+- **Conflito de repositório APT (`Signed-By`):** o `setupvibe <edição> doctor` aponta `apt-conflicts`. Corrija com `setupvibe <edição> doctor --fix`.
 
 ## Links
 
-<!-- escrever -->
+- [Site oficial do Docker](https://www.docker.com/) e [Documentação oficial](https://docs.docker.com/)
+- Kit: [Docker e DevOps](../../kits/devops.md)
+- Conceitos: [Métodos de instalação](../../conceitos/metodos-de-instalacao.md), [Kits](../../conceitos/kits.md)
+- Referência CLI: [Linux](../../../linux/docs/cli.md), [Server](../../../server/docs/cli.md), [Remote](../../../remote/docs/cli.md)
+
+Voltar para [DevOps](README.md) ou para a [documentação principal](../../README.md).
