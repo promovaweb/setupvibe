@@ -87,6 +87,7 @@
 | 80 | 0081-laravel-cli | Complete | — |
 | 81 | 0082-specsfy-v2-full-adoption | Complete | — |
 | 82 | 0083-docs-completas-github | Implementing | — |
+| 83 | 0084-docker-swarm-portainer-stack | Implementing | — |
 
 ## Marcos
 
