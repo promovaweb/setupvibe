@@ -310,7 +310,6 @@ Common field: `edition`, optional text with the edition of the request; without 
 
 Common field: `edition`, optional text with the edition of the request; without it, the connection edition applies.
 
-
 **Output.** Envelope with `data.languages`, each row with `id`, `name`, `tool`, `choice`, `policy`, `value`, `recommended`, `effective`, `installed` and `pinned`.
 
 **Effects and permissions.** Read-only. It does not use the network.

@@ -197,6 +197,8 @@ respostas simuladas.
 | `bun run scripts/container-test.ts --system debian:13` | o `auto` em um container systemd |
 | `bun run inventory:health` | chaves, arquivos e installers ainda conferem |
 | `bun run inventory:bump` | versões novas; `--write` aplica e `--pr` abre um pull request |
+| `bun run docs:catalog` | atualiza os blocos gerados das páginas de item, kit e índice de commands (`--check` valida sem escrever) |
+| `bun run docs:coverage` | mede a cobertura das sete edições e da linha `github` em pt-BR e en (`--github` exige 100% nas docs do GitHub) |
 | `bun run state:schemas` | publica `shared/schemas/*.schema.json` |
 
 ### Testes unitários
@@ -224,6 +226,7 @@ respostas simuladas.
 | `shared/tests/auto.test.ts` | respostas, seleção de itens, plano, lock e fluxo do comando `auto` |
 | `shared/tests/commands.test.ts` | `run` de cada comando em um ambiente simulado, em dry-run ou somente leitura |
 | `shared/tests/docs-cli-reference.test.ts` | manual do CLI: seção por comando público, cinco exemplos e todos os topics de `--skill` |
+| `shared/tests/docs-github.test.ts` | docs do GitHub: geração dos blocos de catálogo, páginas de item, kit, edição e conceito, README por pasta, links relativos e texto em dia |
 | `shared/tests/docs-mcp-reference.test.ts` | manual de MCP: cada tool, resource e prompt com finalidade, entrada, saída, efeitos, recusas e cinco exemplos, sem descrever um item ausente do binário |
 | `shared/tests/docs-reference.test.ts` | manuais de referência: keys, tipos, padrões, valores aceitos, exit codes, links relativos e exemplos de `config set`, `get` e `unset` |
 | `shared/tests/init-security.test.ts` | requisitos e plano do init, métodos de instalação, `user create` e módulo de segurança |
@@ -342,6 +345,8 @@ serves the build with the real headers and simulated answers.
 | `bun run scripts/container-test.ts --system debian:13` | `auto` in a systemd container |
 | `bun run inventory:health` | keys, archives and installers still match |
 | `bun run inventory:bump` | newer versions; `--write` applies and `--pr` opens a pull request |
+| `bun run docs:catalog` | updates generated fact blocks on item, kit and command index pages (`--check` validates without writing) |
+| `bun run docs:coverage` | measures coverage across all seven editions and the `github` row in pt-BR and en (`--github` enforces 100% on GitHub docs) |
 | `bun run state:schemas` | publishes `shared/schemas/*.schema.json` |
 
 ### Unit tests
@@ -369,6 +374,7 @@ serves the build with the real headers and simulated answers.
 | `shared/tests/auto.test.ts` | auto answers, item selection, plan, lock and the command flow |
 | `shared/tests/commands.test.ts` | each command's `run` in a simulated context, in dry-run or read-only mode |
 | `shared/tests/docs-cli-reference.test.ts` | the CLI manual: a section per public command, five examples and every `--skill` topic |
+| `shared/tests/docs-github.test.ts` | GitHub docs: catalog fact block generation, item, kit, edition and concept pages, folder READMEs, relative links and up-to-date text |
 | `shared/tests/docs-mcp-reference.test.ts` | the MCP manual: every tool, resource and prompt with purpose, input, output, effects, refusals and five examples, with no item the binary does not expose |
 | `shared/tests/docs-reference.test.ts` | the reference manuals: keys, types, defaults, accepted values, exit codes, relative links and the examples of `config set`, `get` and `unset` |
 | `shared/tests/init-security.test.ts` | init requirements and plan, install methods, `user create` and the security module |
@@ -454,6 +460,56 @@ All workflows pin Bun 1.4.5 and install with `--frozen-lockfile`. The
 the `v2` branch. Push the tag first (`git push origin v2.0.0-dev.N`), wait
 until the GitHub Release has the binaries, and only then push the `v2` branch,
 so no install looks for a version without binaries.
+
+## Documentação no GitHub
+
+A entrada da documentação fica em [docs/README.md](docs/README.md) (pt-BR) e
+[docs/en/README.md](docs/en/README.md) (en), organizada nas pastas
+`comecar/` (`getting-started/`), `conceitos/` (`concepts/`), `edicoes/`
+(`editions/`), `itens/` (`items/`), `kits/` (`kits/`) e `comandos/`
+(`commands/`), além de `docs/user/` (capítulos do ebook) e da referência por
+edição em `<edição>/docs/` e `platforms/<edição>/docs/`.
+
+Sempre que você criar ou alterar um item do inventário, um kit em
+`shared/bundles.json` ou um command público:
+
+1. Rode `bun run docs:catalog` para atualizar os blocos gerados entre
+   `<!-- setupvibe:catalog:start -->` e `<!-- setupvibe:catalog:end -->` nas
+   páginas de item, de kit e no índice `docs/comandos/README.md`
+   (`docs/en/commands/README.md`). Para apenas validar sem escrever, rode
+   `bun run docs:catalog --check`.
+2. Escreva ou atualize as seções manuais da página nos dois idiomas (todo item
+   ou kit novo ganha página própria no mesmo trabalho).
+3. Rode `bun run docs:coverage --github` para conferir a linha `github` junto
+   com as sete edições. A linha `github` mede cobertura de itens, kits,
+   edições, conceitos, índice de commands, blocos em dia, `README.md` em cada
+   pasta, links relativos válidos e ausência de texto desatualizado, exigindo
+   100% em pt-BR e em inglês.
+
+## GitHub documentation
+
+The documentation entry point lives in [docs/README.md](docs/README.md) (pt-BR)
+and [docs/en/README.md](docs/en/README.md) (en), organized into `comecar/`
+(`getting-started/`), `conceitos/` (`concepts/`), `edicoes/` (`editions/`),
+`itens/` (`items/`), `kits/` (`kits/`) and `comandos/` (`commands/`), alongside
+`docs/user/` (ebook chapters) and the per-edition reference under
+`<edition>/docs/` and `platforms/<edition>/docs/`.
+
+Whenever you add or change an inventory item, a kit in `shared/bundles.json` or
+a public command:
+
+1. Run `bun run docs:catalog` to update the generated blocks between
+   `<!-- setupvibe:catalog:start -->` and `<!-- setupvibe:catalog:end -->` on
+   item pages, kit pages and the `docs/comandos/README.md`
+   (`docs/en/commands/README.md`) index. Run `bun run docs:catalog --check` to
+   validate without writing.
+2. Write or update the manual sections in both languages (every new item or kit
+   gets its own page in the same change).
+3. Run `bun run docs:coverage --github` to check the `github` row together with
+   all seven editions. The `github` row checks item, kit, edition and concept
+   pages, the command index, fresh generated blocks, a `README.md` in every
+   folder, valid relative links and up-to-date text, requiring 100% in both
+   pt-BR and English.
 
 ## Prints da documentação
 

@@ -309,7 +309,6 @@ Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a
 
 Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
 
-
 **Saída.** Envelope com `data.languages`, cada linha com `id`, `name`, `tool`, `choice`, `policy`, `value`, `recommended`, `effective`, `installed` e `pinned`.
 
 **Efeitos e permissões.** Só leitura. Não consulta a rede.

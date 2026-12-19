@@ -76,7 +76,9 @@ setupvibe remote docs inventory
 ```
 
 O tópico `inventory` imprime cada perfil e uma tabela por categoria, com
-versão, política, sistemas e flags de cada item da edição.
+versão, política, sistemas e flags de cada item da edição. Os detalhes de
+perfis e métodos ficam em [Perfis e inventário](../conceitos/perfis-e-inventario.md)
+e [Métodos de instalação](../conceitos/metodos-de-instalacao.md).
 
 ## Respostas sem argumento
 

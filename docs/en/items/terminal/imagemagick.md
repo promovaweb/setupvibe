@@ -40,9 +40,8 @@ ImageMagick converts, resizes, crops and composites images from the command line
 The item declares `mise` in `requires` across all editions and selects the method per system so the `magick` (version 7) binary is available:
 
 - **`linux`, `remote` and `server` (Debian, Ubuntu, Mint, Zorin, WSL and Arch Linux):** installs through `mise` using the Conda backend at version `7.1.2_31` (`conda:imagemagick@7.1.2_31`), running `mise use --global --yes conda:imagemagick@7.1.2_31` with `MISE_LOCKFILE=false` and without sudo. The Conda backend provides ImageMagick 7 even on distributions whose APT repositories still ship version 6 (`convert`).
-- **`macos` (and `linux` edition on macOS and Bluefin):** installs the `imagemagick` formula with Homebrew (`brew install imagemagick`, no sudo).
+- **`macos` and `linux` on Bluefin:** installs the `imagemagick` formula with Homebrew (`brew install imagemagick`, no sudo).
 - **`omarchy`:** installs `imagemagick` with `omarchy pkg add imagemagick` (no sudo).
-- **`linux` (Windows):** installs `ImageMagick.ImageMagick` through `winget`.
 
 Verification runs `magick -version`. On a second run, if the command already exits with 0, the step is skipped automatically unless `--force` is passed.
 
@@ -55,7 +54,6 @@ setupvibe linux install imagemagick --dry-run
 - **Debian, Ubuntu, Mint, Zorin, WSL and Arch (`mise`):** install under `~/.local/share/mise/installs/conda-imagemagick/7.1.2_31/`, shim at `~/.local/share/mise/shims/magick` and entry in `~/.config/mise/config.toml`.
 - **macOS and Bluefin (`brew`):** `magick` binary in the Homebrew prefix (`/opt/homebrew/bin`, `/usr/local/bin` or `/home/linuxbrew/.linuxbrew/bin`).
 - **Omarchy (`native`):** binary at `/usr/bin/magick`.
-- **Windows (`winget`):** default ImageMagick installation folder added to Windows `PATH`.
 
 ## Practical guide
 

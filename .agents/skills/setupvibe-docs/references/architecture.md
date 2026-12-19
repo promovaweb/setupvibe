@@ -16,11 +16,17 @@ Por isso a documentação é organizada primeiro por edição e, dentro dela, pe
 
 | Camada | Onde fica | Responde a | Quem lê |
 | --- | --- | --- | --- |
+| Porta de entrada | `docs/README.md`, `docs/en/README.md` | por onde começar no GitHub | todos |
+| Começar | `docs/comecar/`, `docs/en/getting-started/` | o que é o SetupVibe, como escolher a edição, instalação rápida e primeiro uso | quem chega agora |
+| Conceitos | `docs/conceitos/`, `docs/en/concepts/` | como funcionam `mise`, kits, perfis, catálogo, canais e versões, métodos de instalação, shell e `PATH`, configuração, serviço web e MCP | quem quer entender o funcionamento |
+| Edições | `docs/edicoes/<edição>/`, `docs/en/editions/<edition>/` | instalação e configuração passo a passo de cada edição, com `README.md`, `instalacao.md` e `configuracao.md` | quem está preparando uma máquina |
+| Itens | `docs/itens/<categoria>/<item>.md`, `docs/en/items/<category>/<item>.md` | o que o item faz, edições, versão, método por sistema, onde ficam os arquivos, guia prático, remoção e problemas comuns (com bloco de fatos gerado) | quem consulta ou instala uma ferramenta |
+| Kits | `docs/kits/<kit>.md`, `docs/en/kits/<kit>.md` | tutorial de instalação de cada kit item a item (com bloco de fatos gerado) | quem instala um conjunto pronto |
+| Comandos | `docs/comandos/README.md`, `docs/en/commands/README.md`, `docs/comandos.md`, `docs/en/commands.md` | índice de todos os commands por edição com âncoras, gramática e options globais | quem escolhe a edição ou busca um command |
 | Referência por edição | pasta da edição, oito tópicos, pt-BR e `en/` | o que cada command, tool, tela, chave e código faz nesta edição | pessoas e agentes, pelo binário (`--skill`, `docs`) |
-| Mapa entre edições | `docs/comandos.md`, `docs/en/commands.md` | a gramática, as options globais e onde cada command existe | quem escolhe a edição ou compara |
-| Guias por edição | `docs/edicoes/<edição>/` | como chegar à máquina pronta, por tarefas | quem está instalando |
-| Guia do usuário | `docs/user/`, ebook por `bun run ebook` | o caminho completo, da instalação à manutenção | quem está aprendendo |
-| Porta de entrada | `docs/README.md` | por onde começar | todos |
+| Guia do usuário | `docs/user/`, ebook por `bun run ebook` | o caminho completo, da instalação à manutenção, com links para as páginas do GitHub | quem lê em formato de livro |
+
+Toda pasta de `docs/` e `docs/en/` tem um `README.md` na raiz para navegação direta pelo GitHub. Os blocos entre `<!-- setupvibe:catalog:start -->` e `<!-- setupvibe:catalog:end -->` nas páginas de `itens/`, `kits/` e `comandos/README.md` (e nos espelhos em inglês) são gerados por `bun run docs:catalog` (`scripts/docs-catalog.ts` e `shared/docs/catalog-pages.ts`).
 
 ## Pastas da referência
 
@@ -48,8 +54,11 @@ Cada pasta tem `README.md`, `cli.md`, `tui.md`, `mcp.md`, `configuration.md`, `e
 | Tools, resources e prompts do MCP | `shared/mcp/tools.ts`, `shared/mcp/edition-operations.ts` |
 | Telas da TUI | `shared/core/tui/screens/index.ts` (`availableScreens`) e `shared/tui/` |
 | Catálogo de itens | `inventory.json` de cada edição e `shared/ecosystem/` |
+| Kits e guias práticos | `shared/bundles.json` e `shared/guides/<item>.json` |
+| Gerador de blocos do GitHub | `scripts/docs-catalog.ts` e `shared/docs/catalog-pages.ts` |
 | Contrato legível por máquina | `./dist/setupvibe <edição> --opencli` |
 
 ## Regra de mudança
 
-Um command novo ou alterado passa por: seção em `cli.md` de cada edição que o registra (dois idiomas), linha no mapa, guia quando muda o caminho do usuário, e a spec do Specsfy que cobre a mudança (`specs/<estado>/NNNN-slug/spec.md`, com as skills `specsfy-*`). Um command removido sai dos mesmos lugares.
+- **Command novo ou alterado:** seção em `cli.md` de cada edição que o registra (dois idiomas), linha em `docs/comandos.md` (`docs/en/commands.md`), regeneração de `docs/comandos/README.md` (`docs/en/commands/README.md`) com `bun run docs:catalog`, ajuste nos guias quando muda o caminho do usuário, e spec do Specsfy (`specs/<estado>/NNNN-slug/spec.md`). Um command removido sai dos mesmos lugares.
+- **Item ou kit novo ou alterado:** rode `bun run docs:catalog` para criar ou atualizar os blocos gerados em `docs/itens/<categoria>/<item>.md` ou `docs/kits/<kit>.md` (e nos espelhos em `docs/en/`), preencha todas as seções manuais sem `<!-- escrever -->` no mesmo trabalho e confirme com `bun run docs:catalog --check` e `bun run docs:coverage --github`.

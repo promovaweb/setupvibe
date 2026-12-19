@@ -36,8 +36,8 @@ O UFW (*Uncomplicated Firewall*) gerencia regras de firewall no Linux sobre `ipt
   - `sudo ufw allow OpenSSH` (opcional) e `sudo ufw allow 22/tcp`;
   - na edição `server` com Swarm ativo (`--manager` ou `--join`), libera também `2377/tcp`, `7946/tcp`, `7946/udp` e `4789/udp`;
   - ativa o firewall sem bloqueio interativo com `sudo ufw --force enable`.
-- **Arch Linux:** o pacote `ufw` pode ser instalado via `pacman` com sudo; o módulo de segurança completo se aplica à família Debian/Ubuntu.
-- **Bluefin, WSL, macOS e Windows:** marcado como `unsupported` (cada sistema mantém seu próprio firewall).
+- **`linux` no Arch Linux:** o pacote `ufw` pode ser instalado via `pacman` com sudo; o módulo de segurança completo se aplica à família Debian/Ubuntu.
+- **`linux` no Bluefin:** marcado como `unsupported`, pois o Fedora usa `firewalld` na imagem base. O item não faz parte das edições `macos`, `windows`, `wsl`, `omarchy` ou `remote`.
 - **Versão, verificação e idempotência:** política `distro`. O `verify` confere `ufw status`. Reexecutar `security apply` ou `auto` reaplica as mesmas regras sem duplicá-las.
 
 ```bash

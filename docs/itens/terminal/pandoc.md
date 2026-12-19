@@ -40,10 +40,9 @@ O Pandoc é um conversor universal de documentos na linha de comando que transfo
 O Pandoc segue a versão do gerenciador de pacotes do sistema (`distro`), sem fixação de versão exata e sem dependências extras declaradas antes dele:
 
 - **`linux`, `remote` e `server` (Debian, Ubuntu, Mint, Zorin e WSL):** instala o pacote `pandoc` com `apt-get install -y pandoc` (pede sudo).
-- **`linux` (Arch Linux):** instala o pacote `pandoc-cli` com `pacman -S --needed --noconfirm pandoc-cli` (pede sudo).
+- **`linux` no Arch Linux:** instala o pacote `pandoc-cli` com `pacman -S --needed --noconfirm pandoc-cli` (pede sudo).
 - **`omarchy`:** instala `pandoc-cli` com `omarchy pkg add pandoc-cli` (sem sudo).
-- **`macos` (e edição `linux` no macOS e no Bluefin):** instala a fórmula `pandoc` pelo Homebrew (`brew install pandoc`, sem sudo).
-- **`linux` (Windows):** instala o pacote `JohnMacFarlane.Pandoc` pelo `winget`.
+- **`macos` e `linux` no Bluefin:** instala a fórmula `pandoc` pelo Homebrew (`brew install pandoc`, sem sudo).
 
 A verificação executa `pandoc --version`. Numa segunda execução, se o comando já retorna código 0, o passo é pulado automaticamente, salvo com `--force`.
 
@@ -55,7 +54,6 @@ setupvibe linux install pandoc --dry-run
 
 - **Debian, Ubuntu, Mint, Zorin, WSL, Arch e Omarchy:** binário em `/usr/bin/pandoc` e dados padrão em `/usr/share/pandoc/`.
 - **macOS e Bluefin:** binário no prefixo do Homebrew (`/opt/homebrew/bin/pandoc`, `/usr/local/bin/pandoc` ou `/home/linuxbrew/.linuxbrew/bin/pandoc`).
-- **Windows:** pasta instalada pelo `winget` (`JohnMacFarlane.Pandoc`) adicionada ao `PATH`.
 - **Templates e filtros do usuário:** `~/.local/share/pandoc/`, criada apenas se você adicionar templates ou filtros Lua próprios.
 
 ## Guia prático

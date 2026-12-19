@@ -8,7 +8,9 @@ linhas.
 
 O `auto` aplica esse bloco ao fim da instalação e `shell apply` permite
 reaplicá-lo depois. Ambos convertem arquivos do SetupVibe 1 antes de escrever
-o bloco novo, preservando as suas personalizações num arquivo separado.
+o bloco novo, preservando as suas personalizações num arquivo separado. O
+funcionamento do bloco e da ordem do `PATH` está resumido em
+[Shell e PATH](../conceitos/shell-e-path.md).
 
 O command `shell` existe nas edições Remote, macOS, Omarchy, Linux e Server.
 Os exemplos usam `linux`, a edição da máquina de exemplo; troque pelo

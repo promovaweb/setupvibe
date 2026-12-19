@@ -143,11 +143,12 @@ use a variável `SETUPVIBE_SWARM_TOKEN`.
 
 ## Portainer e portas publicadas
 
-Nas variantes remotas, o `auto` prende o Portainer a `127.0.0.1` e grava
-`"ip": "127.0.0.1"` em `/etc/docker/daemon.json` quando o arquivo não tem
-endereço. Docker escreve as próprias regras de iptables e não passa pelo UFW. Uma
-porta publicada sem esse cuidado ficaria aberta para a internet. Chegue ao
-Portainer por túnel SSH ou pela tailnet.
+Nas variantes remotas, o `auto` sobe o [Portainer](../itens/devops/portainer.md)
+como stack no Docker Swarm ([Docker](../itens/devops/docker.md)), prende o
+acesso e grava `"ip": "127.0.0.1"` em `/etc/docker/daemon.json` quando o arquivo
+não tem endereço. Docker escreve as próprias regras de iptables e não passa pelo
+UFW. Uma porta publicada sem esse cuidado ficaria aberta para a internet. Chegue
+ao Portainer por túnel SSH ou pela tailnet.
 
 O `doctor` lista cada container que publica uma porta em todas as interfaces e mostra o
 comando para prender a porta ao localhost. Para abrir só uma porta, publique com

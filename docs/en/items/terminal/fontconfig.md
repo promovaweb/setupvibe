@@ -37,14 +37,13 @@ Fontconfig is the library and CLI suite (`fc-match`, `fc-list`, `fc-cache`) that
 
 ## How SetupVibe installs it
 
-Fontconfig follows the system package manager version (`distro`) on most platforms, with a Conda build on Windows:
+Fontconfig follows the system package manager version (`distro`):
 
 - **`linux`, `remote` and `server` (Debian, Ubuntu, Mint, Zorin and WSL):** installs `fontconfig` via `apt-get install -y fontconfig` (requires sudo).
-- **`linux` (Arch Linux):** installs `fontconfig` via `pacman -S --needed --noconfirm fontconfig` (requires sudo).
+- **`linux` on Arch Linux:** installs `fontconfig` via `pacman -S --needed --noconfirm fontconfig` (requires sudo).
 - **`omarchy`:** installs `fontconfig` with `omarchy pkg add fontconfig` (no sudo).
-- **`macos` (and `linux` edition on macOS):** installs the `fontconfig` formula via Homebrew (`brew install fontconfig`, no sudo).
-- **`linux` (Bluefin/Aurora/Bazzite):** marked as `preinstalled`, as it ships in the Fedora base image (`fc-list`, `fc-cache`).
-- **`linux` (Windows):** installs through `mise` using the Conda backend at version `2.18.4` (`conda:fontconfig@2.18.4`), which is why the item declares `mise` in `requires` on `linux`, `remote` and `macos`.
+- **`macos`:** installs the `fontconfig` formula via Homebrew (`brew install fontconfig`, no sudo).
+- **`linux` on Bluefin (and Aurora/Bazzite):** marked as `preinstalled`, as it ships in the Fedora base image (`fc-list`, `fc-cache`).
 
 Verification runs `fc-match --version`. On a second run, if the command already exits with 0, the step is skipped automatically unless `--force` is passed.
 
@@ -56,7 +55,6 @@ setupvibe linux install fontconfig --dry-run
 
 - **Debian, Ubuntu, Mint, Zorin, WSL, Arch, Omarchy and Bluefin:** binaries at `/usr/bin/fc-match`, `/usr/bin/fc-list` and `/usr/bin/fc-cache`, global config under `/etc/fonts/` and user cache under `~/.cache/fontconfig/`.
 - **macOS:** binaries and configuration under the Homebrew prefix (`/opt/homebrew` or `/usr/local`).
-- **Windows (`linux` via `mise`):** install under `%LOCALAPPDATA%\mise\installs` and shims in `%LOCALAPPDATA%\mise\shims`.
 - **User fonts:** `~/.local/share/fonts/` (where SetupVibe extracts [Nerd Fonts](../shell/nerd-fonts.md)).
 
 ## Practical guide
@@ -97,7 +95,7 @@ Preview removal before applying it:
 setupvibe linux remove fontconfig --dry-run
 ```
 
-On systems using native packages or Homebrew, SetupVibe refuses removal by default and requires `--include-native` (`setupvibe linux remove fontconfig --include-native`), because many GUI and PDF tools depend on it. On `omarchy` and `bluefin`, removal is refused because the package is part of the OS. On Windows (via `mise`), removal runs `mise unuse --global --yes conda:fontconfig`. Fonts stored in `~/.local/share/fonts/` are never deleted.
+On systems using native packages or Homebrew, SetupVibe refuses removal by default and requires `--include-native` (`setupvibe linux remove fontconfig --include-native`), because many GUI and PDF tools depend on it. On `omarchy` and Bluefin, removal is refused because the package is part of the OS. Fonts stored in `~/.local/share/fonts/` are never deleted.
 
 ## Common problems
 

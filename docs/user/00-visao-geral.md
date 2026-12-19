@@ -122,7 +122,7 @@ cuja versão fixada mudou entre o binário que você tem e o novo.
 
 O SetupVibe cuida das ferramentas da máquina, preservando o controle de
 dependências do projeto pelo `composer.lock`, pelo `package-lock.json` e pelo
-`mise.toml` local.
+`mise.toml` local. Veja os detalhes em [Canais e versões](../conceitos/canais-e-versoes.md) e [mise](../conceitos/mise.md).
 
 ## Catálogo da Promovaweb
 
@@ -158,8 +158,9 @@ A edição WSL guarda o próprio estado em `~/.setupvibe/editions/wsl/`, e as
 operações de WSL e QEMU guardam travas e recibos em
 `~/.setupvibe/virtualization/`.
 
-O [apêndice de configuração](../../linux/docs/configuration.md) lista todos os
-arquivos, os comandos que escrevem neles e o tratamento das mudanças de formato.
+O [apêndice de configuração](../../linux/docs/configuration.md) e a página
+[Configuração](../conceitos/configuracao.md) listam os arquivos, os comandos
+que escrevem neles e o tratamento das mudanças de formato.
 
 ## Conhecimentos necessários
 

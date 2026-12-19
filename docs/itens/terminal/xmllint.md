@@ -37,13 +37,12 @@ O `xmllint`, distribuído como parte da biblioteca `libxml2`, verifica se arquiv
 
 ## Como o SetupVibe instala
 
-O `xmllint` acompanha o pacote nativo ou pré-instalado do sistema (`distro`) no Linux e macOS, e usa Conda via `mise` no Windows:
+O `xmllint` acompanha o pacote nativo ou pré-instalado do sistema (`distro`) no Linux e no macOS:
 
 - **`linux`, `remote` e `server` (Debian, Ubuntu, Mint, Zorin e WSL):** instala `libxml2-utils` com `apt-get install -y libxml2-utils` (pede sudo).
-- **`linux` (Arch Linux):** instala `libxml2` com `pacman -S --needed --noconfirm libxml2` (pede sudo).
+- **`linux` no Arch Linux:** instala `libxml2` com `pacman -S --needed --noconfirm libxml2` (pede sudo).
 - **`omarchy`:** instala `libxml2` com `omarchy pkg add libxml2` (sem sudo).
-- **`macos` e `bluefin` (edições `macos` e `linux`):** marcado como `preinstalled`, pois `/usr/bin/xmllint` já acompanha o macOS e a imagem base do Fedora.
-- **`linux` (Windows):** instala pelo `mise` via backend Conda na versão `2.13.9` (`conda:libxml2@2.13.9`), motivo pelo qual o item declara `mise` em `requires` em `linux`, `remote` e `macos`.
+- **`macos` e `linux` no Bluefin:** marcado como `preinstalled`, pois `/usr/bin/xmllint` já acompanha o macOS e a imagem base do Fedora.
 
 A verificação executa `xmllint --version`. Numa segunda execução, se o comando já retorna código 0, o passo é pulado automaticamente, salvo com `--force`.
 
@@ -54,7 +53,6 @@ setupvibe linux install xmllint --dry-run
 ## Onde ficam os arquivos
 
 - **Debian, Ubuntu, Mint, Zorin, WSL, Arch, Omarchy, macOS e Bluefin:** binário em `/usr/bin/xmllint`.
-- **Windows (`linux` via `mise`):** instalação em `%LOCALAPPDATA%\mise\installs` e shim em `%LOCALAPPDATA%\mise\shims`.
 
 ## Guia prático
 
@@ -100,7 +98,7 @@ Simule a remoção antes de aplicar:
 setupvibe linux remove xmllint --dry-run
 ```
 
-Em sistemas que usam pacote nativo (`apt-get` ou `pacman`), o SetupVibe protege o pacote por padrão e exige `--include-native` (`setupvibe linux remove xmllint --include-native`). No Arch, evite remover `libxml2` porque vários programas do sistema dependem da biblioteca. No `macos`, `bluefin` e `omarchy`, a remoção é recusada porque o binário pertence ao sistema. No Windows (via `mise`), a remoção executa `mise unuse --global --yes conda:libxml2`.
+Em sistemas que usam pacote nativo (`apt-get` ou `pacman`), o SetupVibe protege o pacote por padrão e exige `--include-native` (`setupvibe linux remove xmllint --include-native`). No Arch, evite remover `libxml2` porque vários programas do sistema dependem da biblioteca. No `macos`, no Bluefin e na `omarchy`, a remoção é recusada porque o binário pertence ao sistema.
 
 ## Problemas comuns
 

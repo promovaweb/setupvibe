@@ -40,11 +40,10 @@ Calibre manages ebook libraries and ships `ebook-convert`, a CLI tool that conve
 Calibre tracks the system package manager version (`distro`) with no pinned release number and requires no prior dependencies:
 
 - **`linux`, `remote` and `server` (Debian, Ubuntu, Mint, Zorin and WSL):** installs `calibre` via `apt-get install -y calibre` (requires sudo).
-- **`linux` (Arch Linux):** installs `calibre` via `pacman -S --needed --noconfirm calibre` (requires sudo) and then runs the extra step `calibre:python-wrappers`. Because the Arch package ships executables under `/usr/bin` with `#!/usr/bin/env python3`, they break when `mise`'s Python comes ahead of `/usr/bin` in `PATH`. SetupVibe writes managed wrappers in `~/.local/bin/<tool>` for the 20 Calibre executables (including `calibre`, `ebook-convert`, `calibredb`, `ebook-meta`, `ebook-polish` and `ebook-viewer`) that invoke `/usr/bin/python3` directly, leaving any pre-existing non-SetupVibe files untouched.
+- **`linux` on Arch Linux:** installs `calibre` via `pacman -S --needed --noconfirm calibre` (requires sudo) and then runs the extra step `calibre:python-wrappers`. Because the Arch package ships executables under `/usr/bin` with `#!/usr/bin/env python3`, they break when `mise`'s Python comes ahead of `/usr/bin` in `PATH`. SetupVibe writes managed wrappers in `~/.local/bin/<tool>` for the 20 Calibre executables (including `calibre`, `ebook-convert`, `calibredb`, `ebook-meta`, `ebook-polish` and `ebook-viewer`) that invoke `/usr/bin/python3` directly, leaving any pre-existing non-SetupVibe files untouched.
 - **`omarchy`:** installs `calibre` with `omarchy pkg add calibre` (no sudo).
-- **`macos` (and `linux` edition on macOS):** installs the `calibre` cask with Homebrew (`brew install --cask calibre`, no sudo).
-- **`linux` (Windows):** installs `calibre.calibre` through `winget`.
-- **`linux` (Bluefin/Aurora/Bazzite):** marked as `unsupported` because Homebrew casks are macOS-only; the message directs you to install `com.calibre_ebook.calibre` from Flathub (Bazaar or software center).
+- **`macos`:** installs the `calibre` cask with Homebrew (`brew install --cask calibre`, no sudo).
+- **`linux` on Bluefin (and Aurora/Bazzite):** marked as `unsupported` because Homebrew casks are macOS-only; the message directs you to install `com.calibre_ebook.calibre` from Flathub (Bazaar or software center).
 
 Verification runs `ebook-convert --version`. On a second run, if the command already exits with 0, the step is skipped automatically unless `--force` is passed.
 

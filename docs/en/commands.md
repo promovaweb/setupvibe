@@ -781,7 +781,7 @@ Exit codes `0`, `1`, `5`, `6`, `11`, `12`.
 
 ### `languages set`
 
-Store the version choice of one language: recommended, latest, line:<line> or exact:<version>.
+Store the version choice of one language: `recommended`, `latest`, `line:<line>` or `exact:<version>`.
 
 ```bash
 setupvibe <edition> languages set <item> <choice> [options]

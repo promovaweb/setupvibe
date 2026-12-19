@@ -43,7 +43,7 @@ Para trocar a versão global de uma linguagem já instalada pelo SetupVibe sem e
 ## Quando o SetupVibe pede o `mise` e quando não pede
 
 - **Pede o `mise`:** nas edições `linux`, `remote`, `macos` e `server` para instalar, atualizar ou verificar qualquer item com método `mise` ou `gem` (as gems rodam com `mise exec -- gem`). O `init` instala o `mise` automaticamente antes desses passos. Na `omarchy`, o `mise` já vem com a distribuição.
-- **Não pede o `mise`:** para itens de método `native` (APT, pacman, Homebrew), `brew`, `winget`, `installer`, `archive`, `git`, `compose`, `config` ou `preinstalled`, nem para os commands da edição `wsl` e do kit nativo de `windows`.
+- **Não pede o `mise`:** para itens de método `native` (APT, pacman, Homebrew), `brew`, `winget`, `installer`, `archive`, `git`, `stack`, `config` ou `preinstalled`, nem para os commands da edição `wsl` e do kit nativo de `windows`.
 
 ## Itens instalados pelo mise
 

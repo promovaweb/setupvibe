@@ -101,30 +101,32 @@ setupvibe linux bundle install ai --exclude kimi,hermes  # instala sem dois iten
 ```
 
 Cada edição mostra só os pacotes e os itens que ela instala. Windows e WSL não
-têm pacotes. Os itens desatualizados de um pacote ficam para `update`.
+têm pacotes. Os itens desatualizados de um pacote ficam para `update`. Veja a
+visão geral em [Kits](../conceitos/kits.md) e o catálogo completo de
+[Itens](../itens/README.md).
 
 | Id | Pacote | O que traz | Itens | Edições |
 | --- | --- | --- | --- | --- |
-| `base` | Base | O essencial do terminal: zsh com Oh My Zsh e plugins, Starship, tmux, busca e navegação rápidas, Neovim, lazygit, mise e as ferramentas de compilação. | 20 | R, M, O, L, S |
-| `laravel` | Laravel | PHP compilado pelo mise com as extensões do Laravel, Composer, o instalador do Laravel, Node.js e pnpm para o front com Vite. | 6 | R, M, O, L |
-| `javascript` | Node e JavaScript | Node.js LTS, Bun, pnpm e PM2 para rodar e manter aplicações JavaScript e TypeScript. | 4 | R, M, O, L, S |
-| `python` | Python | Python pelo mise e uv para criar ambientes, instalar pacotes e rodar ferramentas. | 2 | R, M, L, S |
-| `go` | Go | Go pelo mise, com as ferramentas de compilação para o cgo. | 2 | R, M, L |
-| `rust` | Rust | Rust pelo mise (rustc e cargo), com as ferramentas de compilação que o cargo usa para ligar binários. | 2 | R, M, L |
-| `ruby` | Ruby e Rails | Ruby pelo mise, Bundler e Rails. | 3 | R, M, O, L |
-| `ai` | IA | Agentes de código no terminal (Claude Code, Codex, OpenCode, Copilot, Kimi, Antigravity, Hermes), skills, Herdr, Agentlytics e o Spec Kit. | 11 | R, M, O, L, S |
-| `devops` | Docker e DevOps | Docker com lazydocker, ctop e Portainer, Ansible e o GitHub CLI. | 6 | R, M, O, L, S |
-| `network` | Rede | Tailscale, servidor SSH, mosh e as ferramentas de diagnóstico de rede (gping, bandwhich, trippy, rustscan). | 8 | R, M, O, L, S |
-| `security` | Segurança | Firewall UFW, fail2ban, atualizações automáticas de segurança e sincronia do relógio. | 4 | L, S |
-| `documents` | Documentos | Conversão e geração de documentos: Pandoc, WeasyPrint, Poppler, xmllint, fontconfig, Calibre, ImageMagick e o Chromium do Playwright. | 8 | R, M, O, L, S |
-| `promovaweb` | Ecossistema Promovaweb | Os CLIs da Promovaweb: Specsfy, ClickUpfy, Designfy, Discordfy, Inboundfy, PageSpeedfy, Astrofy, Ebookfy, MVPfy e Stacksfy. | 10 | R, M, O |
+| `base` | [Base](../kits/base.md) | O essencial do terminal: zsh com Oh My Zsh e plugins, Starship, tmux, busca e navegação rápidas, Neovim, lazygit, mise e as ferramentas de compilação. | 20 | R, M, O, L, S |
+| `laravel` | [Laravel](../kits/laravel.md) | PHP compilado pelo mise com as extensões do Laravel, Composer, Laravel CLI, Node.js e pnpm para o front com Vite. | 6 | R, M, O, L |
+| `javascript` | [Node e JavaScript](../kits/javascript.md) | Node.js LTS, Bun, pnpm e PM2 para rodar e manter aplicações JavaScript e TypeScript. | 4 | R, M, O, L, S |
+| `python` | [Python](../kits/python.md) | Python pelo mise e uv para criar ambientes, instalar pacotes e rodar ferramentas. | 2 | R, M, L, S |
+| `go` | [Go](../kits/go.md) | Go pelo mise, com as ferramentas de compilação para o cgo. | 2 | R, M, L |
+| `rust` | [Rust](../kits/rust.md) | Rust pelo mise (rustc e cargo), com as ferramentas de compilação que o cargo usa para ligar binários. | 2 | R, M, L |
+| `ruby` | [Ruby e Rails](../kits/ruby.md) | Ruby pelo mise, Bundler e Rails. | 3 | R, M, O, L |
+| `ai` | [IA](../kits/ai.md) | Agentes de código no terminal (Claude Code, Codex, OpenCode, Copilot, Kimi, Antigravity, Hermes), skills, Herdr, Agentlytics e o Spec Kit. | 11 | R, M, O, L, S |
+| `devops` | [Docker e DevOps](../kits/devops.md) | Docker com lazydocker, ctop e Portainer, Ansible e o GitHub CLI. | 6 | R, M, O, L, S |
+| `network` | [Rede](../kits/network.md) | Tailscale, servidor SSH, mosh e as ferramentas de diagnóstico de rede (gping, bandwhich, trippy, rustscan). | 8 | R, M, O, L, S |
+| `security` | [Segurança](../kits/security.md) | Firewall UFW, fail2ban, atualizações automáticas de segurança e sincronia do relógio. | 4 | L, S |
+| `documents` | [Documentos](../kits/documents.md) | Conversão e geração de documentos: Pandoc, WeasyPrint, Poppler, xmllint, fontconfig, Calibre, ImageMagick e o Chromium do Playwright. | 8 | R, M, O, L, S |
+| `promovaweb` | [Ecossistema Promovaweb](../kits/promovaweb.md) | Os CLIs da Promovaweb: Specsfy, ClickUpfy, Designfy, Discordfy, Inboundfy, PageSpeedfy, Astrofy, Ebookfy, MVPfy e Stacksfy. | 10 | R, M, O |
 
 As letras das edições: R (Remote), M (macOS), O (Omarchy), L (Linux) e S (Server).
 
 Na Omarchy, o pacote `laravel` tem os seis itens e um texto próprio da edição:
 `php-build-deps`, `php` (8.6.0 compilado pelo mise no diretório do SetupVibe),
-`composer` (vem com esse PHP), `laravel-installer` (pacote global do
-Composer), `node` (do sistema, gerenciado pela Omarchy) e `pnpm` (pelo mise do
+`composer` (vem com esse PHP), `laravel-installer` (Laravel CLI pelo mise do
+SetupVibe), `node` (do sistema, gerenciado pela Omarchy) e `pnpm` (pelo mise do
 SetupVibe).
 
 ## Remover
@@ -236,12 +238,12 @@ O `check` confere o `agentlytics` pelo `package.json` instalado, sem abrir o pai
 
 Na Omarchy, os itens instalados pelo mise ganham um passo de link em
 `~/.local/bin`: os CLIs da categoria `promovaweb` e o `pnpm` sempre; `php` e
-`composer` (da pasta do PHP do SetupVibe) e `laravel` (do Laravel Installer)
+`composer` (da pasta do PHP do SetupVibe) e `laravel` (do Laravel CLI no mise
+isolado do SetupVibe, substituindo eventual link antigo do Composer)
 quando `omarchy.exposePhp` está ligada (padrão `true`). O bloco do `~/.bashrc`
 põe `~/.local/bin` na frente do `PATH`, um arquivo comum já existente nunca é
 sobrescrito (o passo avisa e mantém o arquivo) e o `remove` apaga o link que
-aponta para a pasta do SetupVibe (`~/.setupvibe/omarchy/mise`) e o link
-`laravel` do diretório global do Composer. Para preservar
+aponta para a pasta do SetupVibe (`~/.setupvibe/omarchy/mise`). Para preservar
 outro PHP, rode `setupvibe omarchy config set omarchy.exposePhp false` e refaça
 os links com `setupvibe omarchy install php` e
 `setupvibe omarchy install laravel-installer`; o PHP do SetupVibe continua por

@@ -40,10 +40,9 @@ Pandoc is a universal command-line document converter that transforms Markdown i
 Pandoc tracks the system package manager version (`distro`), with no pinned release number and no extra dependencies required before it:
 
 - **`linux`, `remote` and `server` (Debian, Ubuntu, Mint, Zorin and WSL):** installs `pandoc` with `apt-get install -y pandoc` (requires sudo).
-- **`linux` (Arch Linux):** installs `pandoc-cli` with `pacman -S --needed --noconfirm pandoc-cli` (requires sudo).
+- **`linux` on Arch Linux:** installs `pandoc-cli` with `pacman -S --needed --noconfirm pandoc-cli` (requires sudo).
 - **`omarchy`:** installs `pandoc-cli` with `omarchy pkg add pandoc-cli` (no sudo).
-- **`macos` (and `linux` edition on macOS and Bluefin):** installs the `pandoc` formula via Homebrew (`brew install pandoc`, no sudo).
-- **`linux` (Windows):** installs `JohnMacFarlane.Pandoc` through `winget`.
+- **`macos` and `linux` on Bluefin:** installs the `pandoc` formula via Homebrew (`brew install pandoc`, no sudo).
 
 Verification runs `pandoc --version`. On a second run, if the command already exits with 0, the step is skipped automatically unless `--force` is passed.
 
@@ -55,7 +54,6 @@ setupvibe linux install pandoc --dry-run
 
 - **Debian, Ubuntu, Mint, Zorin, WSL, Arch and Omarchy:** binary at `/usr/bin/pandoc` and default data under `/usr/share/pandoc/`.
 - **macOS and Bluefin:** binary in the Homebrew prefix (`/opt/homebrew/bin/pandoc`, `/usr/local/bin/pandoc` or `/home/linuxbrew/.linuxbrew/bin/pandoc`).
-- **Windows:** folder installed by `winget` (`JohnMacFarlane.Pandoc`) added to `PATH`.
 - **User templates and filters:** `~/.local/share/pandoc/`, created only if you store custom templates or Lua filters.
 
 ## Practical guide

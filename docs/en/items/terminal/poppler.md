@@ -40,10 +40,9 @@ Poppler is the PDF rendering library and command-line toolset (`pdftocairo`, `pd
 Poppler tracks the system package manager version (`distro`), with no pinned release number and no extra dependencies required before it:
 
 - **`linux`, `remote` and `server` (Debian, Ubuntu, Mint, Zorin and WSL):** installs `poppler-utils` with `apt-get install -y poppler-utils` (requires sudo).
-- **`linux` (Arch Linux):** installs `poppler` with `pacman -S --needed --noconfirm poppler` (requires sudo).
+- **`linux` on Arch Linux:** installs `poppler` with `pacman -S --needed --noconfirm poppler` (requires sudo).
 - **`omarchy`:** installs `poppler` with `omarchy pkg add poppler` (no sudo).
-- **`macos` (and `linux` edition on macOS and Bluefin):** installs the `poppler` formula via Homebrew (`brew install poppler`, no sudo).
-- **`linux` (Windows):** installs `oschwartz10612.Poppler` through `winget`.
+- **`macos` and `linux` on Bluefin:** installs the `poppler` formula via Homebrew (`brew install poppler`, no sudo).
 
 Verification runs `pdftocairo -v && pdfunite -v && pdftoppm -v && pdffonts -v` and matches `^pdftocairo version` in the output. On a second run, if the check already passes, the step is skipped automatically unless `--force` is passed.
 
@@ -55,7 +54,6 @@ setupvibe linux install poppler --dry-run
 
 - **Debian, Ubuntu, Mint, Zorin, WSL, Arch and Omarchy:** binaries in `/usr/bin/` (`pdftocairo`, `pdfunite`, `pdftoppm`, `pdffonts`, `pdftotext`, `pdfinfo`).
 - **macOS and Bluefin:** binaries in the Homebrew prefix (`/opt/homebrew/bin`, `/usr/local/bin` or `/home/linuxbrew/.linuxbrew/bin`).
-- **Windows:** binaries installed by `winget` (`oschwartz10612.Poppler`) added to `PATH`.
 
 ## Practical guide
 

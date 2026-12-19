@@ -781,7 +781,7 @@ Códigos de saída `0`, `1`, `5`, `6`, `11`, `12`.
 
 ### `languages set`
 
-Grave a escolha de versão de uma linguagem: recommended, latest, line:<linha> ou exact:<versão>.
+Grave a escolha de versão de uma linguagem: `recommended`, `latest`, `line:<linha>` ou `exact:<versão>`.
 
 ```bash
 setupvibe <edição> languages set <item> <choice> [options]

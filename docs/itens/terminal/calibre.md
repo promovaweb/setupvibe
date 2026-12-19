@@ -40,11 +40,10 @@ O Calibre gerencia bibliotecas de ebooks e inclui o `ebook-convert`, utilitário
 O Calibre segue a versão do gerenciador nativo de cada sistema (`distro`), sem fixação de número exato, e não exige dependências extras antes dele:
 
 - **`linux`, `remote` e `server` (Debian, Ubuntu, Mint, Zorin e WSL):** instala o pacote `calibre` com `apt-get install -y calibre` (pede sudo).
-- **`linux` (Arch Linux):** instala o pacote `calibre` com `pacman -S --needed --noconfirm calibre` (pede sudo) e, logo depois, executa o passo extra `calibre:python-wrappers`. Como o pacote do Arch instala executáveis em `/usr/bin` com shebang `#!/usr/bin/env python3`, eles quebram quando o Python do `mise` aparece antes de `/usr/bin` no `PATH`. O SetupVibe grava wrappers gerenciados em `~/.local/bin/<ferramenta>` para os 20 executáveis do Calibre (entre eles `calibre`, `ebook-convert`, `calibredb`, `ebook-meta`, `ebook-polish` e `ebook-viewer`) que invocam `/usr/bin/python3` diretamente, preservando arquivos pré-existentes que não tenham a marca do SetupVibe.
+- **`linux` no Arch Linux:** instala o pacote `calibre` com `pacman -S --needed --noconfirm calibre` (pede sudo) e, logo depois, executa o passo extra `calibre:python-wrappers`. Como o pacote do Arch instala executáveis em `/usr/bin` com shebang `#!/usr/bin/env python3`, eles quebram quando o Python do `mise` aparece antes de `/usr/bin` no `PATH`. O SetupVibe grava wrappers gerenciados em `~/.local/bin/<ferramenta>` para os 20 executáveis do Calibre (entre eles `calibre`, `ebook-convert`, `calibredb`, `ebook-meta`, `ebook-polish` e `ebook-viewer`) que invocam `/usr/bin/python3` diretamente, preservando arquivos pré-existentes que não tenham a marca do SetupVibe.
 - **`omarchy`:** instala o pacote `calibre` com `omarchy pkg add calibre` (sem sudo).
-- **`macos` (e edição `linux` no macOS):** instala o cask `calibre` via Homebrew (`brew install --cask calibre`, sem sudo).
-- **`linux` (Windows):** instala o pacote `calibre.calibre` via `winget`.
-- **`linux` (Bluefin/Aurora/Bazzite):** marcado como `unsupported` porque casks do Homebrew valem apenas no macOS; o motivo orienta instalar `com.calibre_ebook.calibre` pelo Flathub (Bazaar ou central de aplicativos).
+- **`macos`:** instala o cask `calibre` via Homebrew (`brew install --cask calibre`, sem sudo).
+- **`linux` no Bluefin (e derivados Aurora e Bazzite):** marcado como `unsupported` porque casks do Homebrew valem apenas no macOS; o motivo orienta instalar `com.calibre_ebook.calibre` pelo Flathub (Bazaar ou central de aplicativos).
 
 A verificação executa `ebook-convert --version`. Numa segunda execução, se o comando já retorna código 0, o passo é pulado automaticamente, salvo com `--force`.
 

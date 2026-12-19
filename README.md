@@ -172,15 +172,18 @@ HTTP.
 
 ## Documentação
 
-- [Referência de comandos](docs/comandos.md) · [Command map](docs/en/commands.md)
-- [Documentação do SetupVibe 2](docs/README.md): a linha de comando, as sete edições e onde está cada parte · [Documentation](docs/en/README.md)
-- Guias por edição: [Remote](docs/edicoes/remote/README.md), [macOS](docs/edicoes/macos/README.md), [Windows](docs/edicoes/windows/README.md), [WSL](docs/edicoes/wsl/README.md), [Omarchy](docs/edicoes/omarchy/README.md), [Linux](docs/edicoes/linux/README.md), [Server](docs/edicoes/server/README.md)
-- Edition guides: [Remote](docs/en/editions/remote/README.md), [macOS](docs/en/editions/macos/README.md), [Windows](docs/en/editions/windows/README.md), [WSL](docs/en/editions/wsl/README.md), [Omarchy](docs/en/editions/omarchy/README.md), [Linux](docs/en/editions/linux/README.md), [Server](docs/en/editions/server/README.md)
+A porta de entrada da documentação no GitHub fica em
+[docs/README.md](docs/README.md) ([English](docs/en/README.md)), organizada em
+pastas com `README.md` na raiz de cada nível:
 
+- [Começar](docs/comecar/README.md) · [Getting started](docs/en/getting-started/README.md): o que é o SetupVibe, como escolher a edição, instalação rápida e primeiro uso
+- [Conceitos](docs/conceitos/README.md) · [Concepts](docs/en/concepts/README.md): `mise`, kits, perfis, inventário, canais e versões, métodos de instalação, shell e `PATH`, configuração, serviço web e MCP
+- [Edições](docs/edicoes/README.md) · [Editions](docs/en/editions/README.md): instalação e configuração passo a passo de [Remote](docs/edicoes/remote/README.md), [macOS](docs/edicoes/macos/README.md), [Windows](docs/edicoes/windows/README.md), [WSL](docs/edicoes/wsl/README.md), [Omarchy](docs/edicoes/omarchy/README.md), [Linux](docs/edicoes/linux/README.md) e [Server](docs/edicoes/server/README.md)
+- [Itens](docs/itens/README.md) · [Items](docs/en/items/README.md): uma página por item do catálogo, com edições, versão, método por sistema, guia prático, remoção e problemas comuns
+- [Kits](docs/kits/README.md) · [Kits (en)](docs/en/kits/README.md): tutorial de instalação de cada kit, item a item
+- [Comandos](docs/comandos/README.md) · [Commands](docs/en/commands/README.md): índice de todos os commands por edição e mapa geral ([docs/comandos.md](docs/comandos.md) · [docs/en/commands.md](docs/en/commands.md))
 - [Guia do usuário](docs/user/README.md) e [edições do guia em PDF e EPUB](ebook/)
 - [Tutoriais](docs/tutoriais/README.md) e [tutorials](docs/en/tutorials/README.md): conhecer o sistema, instalar, atualizar e iniciar
-- [Serviço, interface web, API e MCP por HTTP](docs/user/12-servico-web-api-e-mcp.md)
-- [Shell, presets do Starship e plugins](docs/user/05-shell-e-terminal.md)
 - Referência por edição: [Remote](remote/docs/README.md), [macOS](platforms/macos/docs/README.md), [Windows](platforms/windows/docs/README.md), [WSL](platforms/wsl/docs/README.md), [Omarchy](omarchy/docs/README.md), [Linux](linux/docs/README.md) e [Server](server/docs/README.md)
 - [Arquitetura da v2](V2.md), construída com [Termfy](https://github.com/promovaweb/termfy)
 - [Instaladores e documentação histórica da v1](legacy/README.md)

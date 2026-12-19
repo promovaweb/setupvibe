@@ -40,10 +40,9 @@ UnZip (`unzip`) lists, tests and extracts ZIP archives. It is part of the [Base]
 UnZip tracks the system package manager version (`distro`) with no extra dependencies required before it:
 
 - **`linux`, `remote` and `server` (Debian, Ubuntu, Mint, Zorin and WSL):** installs `unzip` with `apt-get install -y unzip` (requires sudo).
-- **`linux` (Arch Linux):** installs `unzip` with `pacman -S --needed --noconfirm unzip` (requires sudo).
+- **`linux` on Arch Linux:** installs `unzip` with `pacman -S --needed --noconfirm unzip` (requires sudo).
 - **`omarchy`:** installs `unzip` with `omarchy pkg add unzip` (no sudo).
-- **`macos` and `bluefin` (`macos` and `linux` editions):** marked as `preinstalled`, as `/usr/bin/unzip` ships with macOS and the Fedora base image.
-- **`linux` (Windows):** installs `GnuWin32.UnZip` through `winget`.
+- **`macos` and `linux` on Bluefin:** marked as `preinstalled`, as `/usr/bin/unzip` ships with macOS and the Fedora base image.
 
 Verification runs `unzip -v`. On a second run, if the command already exits with 0, the step is skipped automatically unless `--force` is passed.
 
@@ -54,7 +53,6 @@ setupvibe linux install unzip --dry-run
 ## Where the files go
 
 - **Debian, Ubuntu, Mint, Zorin, WSL, Arch, Omarchy, macOS and Bluefin:** binary at `/usr/bin/unzip`.
-- **Windows:** folder installed by `winget` (`GnuWin32.UnZip`) added to `PATH`.
 
 ## Practical guide
 

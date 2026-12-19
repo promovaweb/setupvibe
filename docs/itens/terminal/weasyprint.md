@@ -37,13 +37,12 @@ O WeasyPrint converte páginas HTML e folhas de estilo CSS em arquivos PDF pagin
 
 ## Como o SetupVibe instala
 
-O WeasyPrint acompanha a versão do gerenciador de pacotes de cada sistema (`distro`) no Linux e macOS, e usa Conda via `mise` no Windows:
+O WeasyPrint acompanha a versão do gerenciador de pacotes de cada sistema (`distro`) no Linux e no macOS:
 
 - **`linux`, `remote` e `server` (Debian, Ubuntu, Mint, Zorin e WSL):** instala `weasyprint` com `apt-get install -y weasyprint` (pede sudo).
-- **`linux` (Arch Linux):** instala `python-weasyprint` com `pacman -S --needed --noconfirm python-weasyprint` (pede sudo).
+- **`linux` no Arch Linux:** instala `python-weasyprint` com `pacman -S --needed --noconfirm python-weasyprint` (pede sudo).
 - **`omarchy`:** instala `python-weasyprint` com `omarchy pkg add python-weasyprint` (sem sudo).
-- **`macos` (e edição `linux` no macOS e no Bluefin):** instala a fórmula `weasyprint` pelo Homebrew (`brew install weasyprint`, sem sudo).
-- **`linux` (Windows):** instala pelo `mise` via backend Conda na versão `69.0` (`conda:weasyprint@69.0`), motivo pelo qual o item declara `mise` em `requires` em `linux`, `remote` e `macos`.
+- **`macos` e `linux` no Bluefin:** instala a fórmula `weasyprint` pelo Homebrew (`brew install weasyprint`, sem sudo).
 
 A verificação executa `weasyprint --version`. Numa segunda execução, se o comando já retorna código 0, o passo é pulado automaticamente, salvo com `--force`.
 
@@ -55,7 +54,6 @@ setupvibe linux install weasyprint --dry-run
 
 - **Debian, Ubuntu, Mint, Zorin, WSL, Arch e Omarchy:** executável em `/usr/bin/weasyprint` e módulos Python no diretório `site-packages` do sistema.
 - **macOS e Bluefin:** executável no prefixo do Homebrew (`/opt/homebrew/bin/weasyprint`, `/usr/local/bin/weasyprint` ou `/home/linuxbrew/.linuxbrew/bin/weasyprint`).
-- **Windows (`linux` via `mise`):** instalação em `%LOCALAPPDATA%\mise\installs` e shim em `%LOCALAPPDATA%\mise\shims`.
 
 ## Guia prático
 
@@ -101,7 +99,7 @@ Simule a remoção antes de aplicar:
 setupvibe linux remove weasyprint --dry-run
 ```
 
-Em sistemas que usam pacote nativo ou Homebrew, o SetupVibe protege o pacote por padrão e exige `--include-native` (`setupvibe linux remove weasyprint --include-native`). Na `omarchy`, a remoção é recusada porque a distribuição gerencia pacotes do sistema. No Windows (via `mise`), a remoção executa `mise unuse --global --yes conda:weasyprint`.
+Em sistemas que usam pacote nativo ou Homebrew, o SetupVibe protege o pacote por padrão e exige `--include-native` (`setupvibe linux remove weasyprint --include-native`). Na `omarchy`, a remoção é recusada porque a distribuição gerencia pacotes do sistema.
 
 ## Problemas comuns
 

@@ -8,6 +8,8 @@ mede o sistema a cada minuto e um banco com sete dias de histórico.
 Este capítulo segue a ordem de uso: subir o serviço, criar o acesso na primeira
 execução, entrar, percorrer a interface web, chamar a API, conectar um agente
 por HTTP e proteger o acesso. No fim, uma tabela resume os problemas comuns.
+Para um resumo rápido da arquitetura, consulte
+[Serviço web e MCP](../conceitos/servico-web-e-mcp.md).
 
 ## Quando usar o serviço
 

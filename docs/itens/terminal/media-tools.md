@@ -44,10 +44,9 @@ Juntos, cobrem conversões de vídeo, áudio e imagem sem abrir programas gráfi
 Antes de instalar o `ffmpeg`, o SetupVibe resolve a dependência `imagemagick` (que por sua vez exige `mise` onde aplicável). Em seguida instala o `ffmpeg` na versão do gerenciador nativo de cada sistema (`distro`):
 
 - **`linux` e `remote` (Debian, Ubuntu, Mint, Zorin e WSL):** instala `ffmpeg` com `apt-get install -y ffmpeg` (pede sudo).
-- **`linux` (Arch Linux):** instala `ffmpeg` com `pacman -S --needed --noconfirm ffmpeg` (pede sudo).
+- **`linux` no Arch Linux:** instala `ffmpeg` com `pacman -S --needed --noconfirm ffmpeg` (pede sudo).
 - **`omarchy`:** instala `ffmpeg` com `omarchy pkg add ffmpeg` (sem sudo).
-- **`macos` (e edição `linux` no macOS e no Bluefin):** instala a fórmula `ffmpeg` pelo Homebrew (`brew install ffmpeg`, sem sudo).
-- **`linux` (Windows):** instala o pacote `Gyan.FFmpeg` pelo `winget`.
+- **`macos` e `linux` no Bluefin:** instala a fórmula `ffmpeg` pelo Homebrew (`brew install ffmpeg`, sem sudo).
 
 A verificação deste item executa `ffmpeg -version` (o ImageMagick tem sua própria verificação `magick -version` no item `imagemagick`). Numa segunda execução, se o comando já retorna código 0, o passo é pulado automaticamente, salvo com `--force`.
 
@@ -59,7 +58,6 @@ setupvibe linux install media-tools --dry-run
 
 - **Debian, Ubuntu, Mint, Zorin, WSL, Arch e Omarchy:** binários `ffmpeg` e `ffprobe` em `/usr/bin/`.
 - **macOS e Bluefin:** binários no prefixo do Homebrew (`/opt/homebrew/bin`, `/usr/local/bin` ou `/home/linuxbrew/.linuxbrew/bin`).
-- **Windows:** pasta instalada pelo `winget` (`Gyan.FFmpeg`) adicionada ao `PATH`.
 - **ImageMagick:** segue os caminhos descritos na página [ImageMagick](imagemagick.md).
 
 ## Guia prático

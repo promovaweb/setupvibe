@@ -17,7 +17,8 @@ agente pergunta em protocolo, recebe um objeto com o mesmo envelope do `--json` 
 decide pelo exit code.
 
 O servidor roda dentro do mesmo executável sobre stdio e não escreve nada
-além do protocolo em stdout. Diagnóstico vai para stderr.
+além do protocolo em stdout. Diagnóstico vai para stderr. Veja também a visão
+geral em [Serviço web e MCP](../conceitos/servico-web-e-mcp.md).
 
 ```bash
 setupvibe remote mcp

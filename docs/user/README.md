@@ -141,6 +141,7 @@ especificação ficam no repositório e orientam a manutenção do SetupVibe.
 
 ## Documentação relacionada
 
+- [Documentação no GitHub](../README.md) ([English](../en/README.md)): entrada única para [Começar](../comecar/README.md), [Conceitos](../conceitos/README.md), [Edições](../edicoes/README.md), [Itens](../itens/README.md), [Kits](../kits/README.md) e [Comandos](../comandos/README.md)
 - [Referência de comandos](../comandos.md) · [Command map](../en/commands.md)
 - Guias por edição: [Remote](../edicoes/remote/README.md), [macOS](../edicoes/macos/README.md), [Windows](../edicoes/windows/README.md), [WSL](../edicoes/wsl/README.md), [Omarchy](../edicoes/omarchy/README.md), [Linux](../edicoes/linux/README.md), [Server](../edicoes/server/README.md)
 - Edition guides: [Remote](../en/editions/remote/README.md), [macOS](../en/editions/macos/README.md), [Windows](../en/editions/windows/README.md), [WSL](../en/editions/wsl/README.md), [Omarchy](../en/editions/omarchy/README.md), [Linux](../en/editions/linux/README.md), [Server](../en/editions/server/README.md)

@@ -39,9 +39,9 @@ Tailscale creates a private WireGuard mesh network (tailnet) across your worksta
 ## How SetupVibe installs it
 
 - **Ubuntu, Debian, Mint and Zorin (`linux`, `remote`, `server`):** adds the official `tailscale` APT repository with a fingerprint-verified key at `/etc/apt/keyrings/setupvibe-tailscale.gpg` and installs `tailscale` with sudo (which registers and starts `tailscaled.service`).
-- **Arch Linux (`linux`, `remote`, `server`):** installs `tailscale` via `pacman` with sudo and enables `tailscaled.service`.
-- **Omarchy (`omarchy`):** installs `tailscale` via `omarchy pkg add`, without sudo.
-- **Bluefin:** marked as `preinstalled`; enable the daemon with `sudo systemctl enable --now tailscaled`.
+- **`linux` on Arch Linux:** installs `tailscale` via `pacman` with sudo and enables `tailscaled.service`.
+- **`omarchy`:** installs `tailscale` via `omarchy pkg add`, without sudo.
+- **`linux` on Bluefin:** marked as `preinstalled`; enable the daemon with `sudo systemctl enable --now tailscaled`.
 - **macOS (`macos`):** installs the `tailscale-app` Homebrew cask without sudo.
 - **Windows (`windows`):** installs `Tailscale.Tailscale` via WinGet.
 - **Authentication and `tailscale up`:** during `auto`, if `TAILSCALE_AUTHKEY` (or `--tailscale-authkey`) is provided, SetupVibe joins the tailnet automatically via `sudo tailscale up --authkey="$TAILSCALE_AUTHKEY"` (adding `--ssh` and `tailscale set --ssh` when requested). Without an authkey, the package is installed and you authenticate later with `setupvibe <edition> tailscale login` (showing a QR code or login URL) or `sudo tailscale up`.
