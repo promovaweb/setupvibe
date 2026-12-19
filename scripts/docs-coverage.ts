@@ -5,16 +5,16 @@
  *
  * Prints a table with total, covered and percentage for each edition and for
  * the GitHub docs in Portuguese and in English, and the missing items grouped
- * by file. Exits with 1 when any edition line is below 100%, with 2 on an
- * invalid argument.
+ * by file. Exits with 1 when any edition line or, on a full run, any `github`
+ * row is below 100%, and with 2 on an invalid argument.
  *
- * The `github` rows are always shown in the table, and fail the exit code only
- * when `--github` is passed or `SETUPVIBE_DOCS_GITHUB=strict` is set in the
- * environment (temporary gate while the GitHub docs pages are being written).
+ * Since spec 0083 the `github` rows are required on every full run. With
+ * `--edition`, they count only when `--github` is passed or
+ * `SETUPVIBE_DOCS_GITHUB=strict` is set.
  *
- *   bun run docs:coverage                  # every edition + github rows
+ *   bun run docs:coverage                  # every edition + github rows (all required)
  *   bun run docs:coverage --edition wsl    # one edition
- *   bun run docs:coverage --github         # also fail if github < 100%
+ *   bun run docs:coverage --edition wsl --github  # one edition + github rows
  *   bun run docs:coverage --json           # reports with the missing items
  *   bun run docs:coverage --limit 0        # only the table
  */
@@ -34,7 +34,7 @@ const USAGE = [
   "",
   "options:",
   "  --edition <id>  measure only the specified edition(s)",
-  "  --github        require 100% on the github pt-BR and github en rows (also enabled by SETUPVIBE_DOCS_GITHUB=strict)",
+  "  --github        with --edition, also require 100% on the github rows (always required on a full run; also SETUPVIBE_DOCS_GITHUB=strict)",
   "  --json          output JSON reports",
   "  --limit <n>     max missing items printed per report (default 20, 0 for table only)",
 ].join("\n");
@@ -89,7 +89,7 @@ function details(report: CoverageReport, limit: number): string {
 }
 
 const args = parseArgs(process.argv.slice(2));
-const strictGithub = args.github || process.env.SETUPVIBE_DOCS_GITHUB === "strict";
+const strictGithub = args.editions.length === 0 || args.github || process.env.SETUPVIBE_DOCS_GITHUB === "strict";
 const editionReports = measureCoverage({ editions: args.editions.length ? args.editions : EDITIONS });
 const includeGithub = args.editions.length === 0 || strictGithub;
 const githubReports = includeGithub ? DOCS_LANGUAGES.map((language) => measureGithubDocs(language)) : [];

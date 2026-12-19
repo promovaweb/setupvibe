@@ -198,7 +198,7 @@ respostas simuladas.
 | `bun run inventory:health` | chaves, arquivos e installers ainda conferem |
 | `bun run inventory:bump` | versões novas; `--write` aplica e `--pr` abre um pull request |
 | `bun run docs:catalog` | atualiza os blocos gerados das páginas de item, kit e índice de commands (`--check` valida sem escrever) |
-| `bun run docs:coverage` | mede a cobertura das sete edições e da linha `github` em pt-BR e en (`--github` exige 100% nas docs do GitHub) |
+| `bun run docs:coverage` | mede a cobertura das sete edições e da linha `github` em pt-BR e en, e exige 100% em todas |
 | `bun run state:schemas` | publica `shared/schemas/*.schema.json` |
 
 ### Testes unitários
@@ -346,7 +346,7 @@ serves the build with the real headers and simulated answers.
 | `bun run inventory:health` | keys, archives and installers still match |
 | `bun run inventory:bump` | newer versions; `--write` applies and `--pr` opens a pull request |
 | `bun run docs:catalog` | updates generated fact blocks on item, kit and command index pages (`--check` validates without writing) |
-| `bun run docs:coverage` | measures coverage across all seven editions and the `github` row in pt-BR and en (`--github` enforces 100% on GitHub docs) |
+| `bun run docs:coverage` | measures coverage across all seven editions and the `github` row in pt-BR and en, and requires 100% on all of them |
 | `bun run state:schemas` | publishes `shared/schemas/*.schema.json` |
 
 ### Unit tests
@@ -480,7 +480,7 @@ Sempre que você criar ou alterar um item do inventário, um kit em
    `bun run docs:catalog --check`.
 2. Escreva ou atualize as seções manuais da página nos dois idiomas (todo item
    ou kit novo ganha página própria no mesmo trabalho).
-3. Rode `bun run docs:coverage --github` para conferir a linha `github` junto
+3. Rode `bun run docs:coverage` para conferir a linha `github` junto
    com as sete edições. A linha `github` mede cobertura de itens, kits,
    edições, conceitos, índice de commands, blocos em dia, `README.md` em cada
    pasta, links relativos válidos e ausência de texto desatualizado, exigindo
@@ -505,7 +505,7 @@ a public command:
    validate without writing.
 2. Write or update the manual sections in both languages (every new item or kit
    gets its own page in the same change).
-3. Run `bun run docs:coverage --github` to check the `github` row together with
+3. Run `bun run docs:coverage` to check the `github` row together with
    all seven editions. The `github` row checks item, kit, edition and concept
    pages, the command index, fresh generated blocks, a `README.md` in every
    folder, valid relative links and up-to-date text, requiring 100% in both

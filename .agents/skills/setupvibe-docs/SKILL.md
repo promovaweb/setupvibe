@@ -62,7 +62,7 @@ Em `docs/comandos.md` e `docs/en/commands.md`, ajuste a linha do command na tabe
 
 ```bash
 PATH=$HOME/.bun/bin:$PATH bun run docs:catalog --check
-PATH=$HOME/.bun/bin:$PATH bun run docs:coverage --github
+PATH=$HOME/.bun/bin:$PATH bun run docs:coverage
 PATH=$HOME/.bun/bin:$PATH bun test shared/tests/docs-coverage.test.ts shared/tests/docs-cli-reference.test.ts shared/tests/docs-reference.test.ts shared/tests/docs-mcp-reference.test.ts shared/tests/docs-github.test.ts shared/tests/remote-docs.test.ts
 npx --yes markdownlint-cli2 '<arquivos alterados>'
 PATH=$HOME/.bun/bin:$PATH bun run ebook

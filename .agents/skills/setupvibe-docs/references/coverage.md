@@ -3,12 +3,12 @@
 ```bash
 PATH=$HOME/.bun/bin:$PATH bun run docs:catalog --check           # confere blocos gerados de itens, kits e índice
 PATH=$HOME/.bun/bin:$PATH bun run docs:coverage                  # tabela por edição, linha github e idioma
-PATH=$HOME/.bun/bin:$PATH bun run docs:coverage --github         # exige 100% também na linha github
+PATH=$HOME/.bun/bin:$PATH bun run docs:coverage --edition wsl --github  # uma edição e a linha github
 PATH=$HOME/.bun/bin:$PATH bun run docs:coverage --edition wsl    # uma edição
 PATH=$HOME/.bun/bin:$PATH bun run docs:coverage --json           # itens que faltam, para script
 ```
 
-O comando sai com 1 quando alguma linha das edições fica abaixo de 100%, e também quando a linha `github` fica abaixo de 100% com `--github` ou `SETUPVIBE_DOCS_GITHUB=strict`.
+O comando sai com 1 quando alguma linha das edições fica abaixo de 100%, e também quando a linha `github` fica abaixo de 100%. Com `--edition`, a linha `github` só conta com `--github` ou `SETUPVIBE_DOCS_GITHUB=strict`.
 
 ## O que entra na conta
 
@@ -34,7 +34,7 @@ O comando sai com 1 quando alguma linha das edições fica abaixo de 100%, e tam
 ## Fechar o que falta
 
 1. Rode `bun run docs:catalog` se houver bloco gerado desatualizado (`github-catalog-block` ou `github-commands-index`).
-2. Rode `bun run docs:coverage --github --json` e agrupe as faltas por arquivo.
+2. Rode `bun run docs:coverage --json` e agrupe as faltas por arquivo.
 3. Para cada falta, leia o código e o `--help` da edição e escreva pelo modelo da skill.
 4. Rode de novo até 100% em todas as linhas (incluindo `github` em pt-BR e en) e depois os testes de documentação (`shared/tests/docs-*.test.ts`).
 
