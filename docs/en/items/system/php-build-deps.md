@@ -32,32 +32,83 @@
 
 ## What it is
 
-<!-- escrever -->
+`php-build-deps` provides the parser generators (`re2c`, `bison`, `autoconf`) and development libraries required by the `vfox-php` `mise` plugin to compile PHP from source with the full Laravel extension set: `curl`, `intl` (ICU), `zip`, `mbstring` (Oniguruma), `gd` (PNG, JPEG, WebP and FreeType), `gmp`, `sodium`, `pdo_pgsql` (`libpq`) and `pdo_sqlite`.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+SetupVibe installs this package set before `php`, requiring [Build dependencies](build-deps.md) first, without pinning individual versions (`policy: distro`):
+
+- On **Ubuntu, Debian, Mint, Zorin and WSL** (`linux`, `remote`): runs `apt-get install -y` with `sudo` for the `-dev` packages in the catalog.
+- On **Arch Linux** (`linux`): runs `pacman -S --needed --noconfirm` with `sudo`.
+- On **Omarchy** (`omarchy`): runs `omarchy pkg add` without `sudo`, including `base-devel` and the Arch libraries.
+- On **Bluefin** and **macOS** (`linux`, `macos`): installs the Homebrew formulas (`brew install`) without `sudo`, adding `libiconv` on macOS.
+
+The `verify` check confirms `re2c` is available and, outside macOS, validates `libcurl`, `oniguruma`, `libzip`, `icu-i18n` and `libsodium` with `pkg-config` (on Omarchy, it checks the full package list with `pacman -T`). On a second run, SetupVibe skips installation when `verify` already returns `ok`, unless `--force` is passed.
+
+```bash
+setupvibe linux install php-build-deps --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+Headers and libraries live in each package manager's standard paths:
+
+- **Debian, Ubuntu, Mint, Zorin, WSL, Arch and Omarchy:** `/usr/bin` (`re2c`, `pkg-config`), `/usr/include` and `/usr/lib`.
+- **Bluefin and macOS:** Homebrew prefix (`/home/linuxbrew/.linuxbrew`, `/opt/homebrew` or `/usr/local`).
 
 ## Practical guide
 
-<!-- escrever -->
+This item is a direct dependency of [PHP](../languages/php.md) and is installed automatically with the [Laravel](../../kits/laravel.md) kit.
+
+Confirm that `re2c` is installed:
+
+```bash
+re2c --version
+```
+
+On Linux (Debian, Ubuntu or Arch), verify that `pkg-config` finds the core PHP libraries:
+
+```bash
+pkg-config --exists libcurl oniguruma libzip icu-i18n libsodium && echo ok
+```
+
+Check the graphics libraries required by the GD extension (JPEG, WebP and FreeType):
+
+```bash
+pkg-config --modversion libpng libjpeg libwebp freetype2
+```
+
+On macOS, check that Homebrew installed the core formulas:
+
+```bash
+brew list --versions re2c icu4c libzip oniguruma freetype webp
+```
 
 ## Configuration
 
-<!-- escrever -->
+SetupVibe does not write a configuration file for `php-build-deps`, and no `settings.json` key affects it.
 
 ## Remove
 
-<!-- escrever -->
+Because `php-build-deps` is installed by the system package manager (or Homebrew), `remove` refuses to uninstall it by default to avoid breaking other packages; outside Omarchy you must pass `--include-native`. If `php` is selected, SetupVibe also blocks removal unless `--force` is given. On Omarchy, SetupVibe never removes native system packages.
+
+```bash
+setupvibe linux remove php-build-deps --dry-run
+setupvibe linux remove php-build-deps --include-native --dry-run
+```
 
 ## Common problems
 
-<!-- escrever -->
+- **PHP build fails complaining about missing `oniguruma`, `libzip` or `libpq`:** occurs when `php-build-deps` was not installed or is incomplete. Confirm with `setupvibe linux check` and run `setupvibe linux install php-build-deps`.
+- **PHP compiled without JPEG, WebP or FreeType in GD:** `setupvibe linux doctor` reports the `php-gd` finding. Reinstall `php-build-deps` and run `setupvibe linux doctor --fix` to rebuild PHP with complete GD support.
+- **`pacman -T` fails on Omarchy listing missing packages:** the `verify` output prints `missing: ...` with the exact package names. Run `setupvibe omarchy install php-build-deps` to install them through `omarchy pkg add`.
 
 ## Links
 
-<!-- escrever -->
+- [vfox-php official repository](https://github.com/jdx/vfox-php)
+- Kits that include this item: [Laravel](../../kits/laravel.md)
+- Related items: [Build dependencies](build-deps.md), [PHP](../languages/php.md)
+- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- Command reference: [Linux CLI (`install`)](../../../../linux/docs/en/cli.md#bin-install)
+
+Back to [System](README.md) or to the [main documentation](../../README.md).

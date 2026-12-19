@@ -31,32 +31,84 @@
 
 ## What it is
 
-<!-- escrever -->
+`uv` is a Python project, package, CLI tool and virtual environment manager written in Rust. SetupVibe pins version `0.13.7` to replace `pip`, `pipx` and `venv` with fast dependency resolution and reproducible lockfiles (`uv.lock`), while also supporting Python tools managed through `mise`.
 
 ## How SetupVibe installs it
 
-<!-- escrever -->
+SetupVibe installs `uv` through `mise` on `linux`, `remote`, `macos` and `server`, without `sudo` and with no prior dependencies:
+
+- Runs `mise use --global --yes uv@0.13.7` with `MISE_LOCKFILE=false`, downloading the official prebuilt binary.
+
+The `verify` check runs `uv --version` and expects `0.13.7`. On a second run, SetupVibe skips installation when `uv --version` already returns `0.13.7`, unless `--force` is passed.
+
+```bash
+setupvibe linux install uv --dry-run
+```
 
 ## Where the files go
 
-<!-- escrever -->
+- **Binaries:** `~/.local/share/mise/installs/uv/0.13.7/` (`uv` and `uvx`)
+- **Shims:** `~/.local/share/mise/shims/uv` and `~/.local/share/mise/shims/uvx`
+- **Package cache:** `~/.cache/uv/`
+- **Tools installed with `uv tool install`:** `~/.local/share/uv/tools/` with executables in `~/.local/bin/`
 
 ## Practical guide
 
-<!-- escrever -->
+Check the installed `uv` version:
+
+```bash
+uv --version
+```
+
+List Python versions found locally and available for download:
+
+```bash
+uv python list
+```
+
+Create a new Python project with a starter `pyproject.toml`:
+
+```bash
+uv init my-project
+```
+
+Add a dependency and run a script inside the project environment:
+
+```bash
+cd my-project
+uv add httpx
+uv run main.py
+```
+
+Run a Python CLI tool ephemerally without installing it globally:
+
+```bash
+uvx ruff --version
+```
 
 ## Configuration
 
-<!-- escrever -->
+`uv` reads optional settings from `~/.config/uv/uv.toml` and `pyproject.toml`. SetupVibe does not write `uv.toml`, and no `settings.json` key affects this item.
 
 ## Remove
 
-<!-- escrever -->
+`remove` runs `mise unuse --global --yes uv`, removing the `mise` shims. The cache in `~/.cache/uv/` and tools installed manually with `uv tool install` stay on disk until removed manually.
+
+```bash
+setupvibe linux remove uv --dry-run
+```
 
 ## Common problems
 
-<!-- escrever -->
+- **Another copy in `~/.local/bin/uv` or `~/.cargo/bin/uv` precedes `mise`:** `setupvibe linux doctor` reports `other-uv`. Delete the older binary or put `~/.local/share/mise/shims` ahead in `PATH`.
+- **Cache grows large across many projects:** clean unused wheels and temporary files with `uv cache prune` or `uv cache clean`.
 
 ## Links
 
-<!-- escrever -->
+- [uv official documentation](https://docs.astral.sh/uv/)
+- Kits that include this item: [Python](../../kits/python.md)
+- Related items: [Python](python.md)
+- Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
+- Command reference: [Linux CLI (`install`)](../../../../linux/docs/en/cli.md#bin-install)
+
+Back to [Languages](README.md) or to the [main documentation](../../README.md).

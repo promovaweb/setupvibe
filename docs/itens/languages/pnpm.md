@@ -32,32 +32,82 @@
 
 ## O que é
 
-<!-- escrever -->
+O `pnpm` é um gerenciador de pacotes JavaScript que armazena dependências em um cache único por conteúdo no disco e cria hard links para cada projeto, economizando espaço e acelerando instalações. Ele está no SetupVibe como padrão para projetos Node.js, monorepos e front-end de projetos Laravel.
 
 ## Como o SetupVibe instala
 
-<!-- escrever -->
+O `pnpm` depende de [Node.js](node.md) e é instalado pelo `mise` na versão exata `12.18.0`, sem `sudo`:
+
+- Em **Linux, macOS e WSL** (`linux`, `remote`, `macos`): executa `mise use --global --yes pnpm@12.18.0` com `MISE_LOCKFILE=false`.
+- Na **Omarchy** (`omarchy`): executa `mise install --yes pnpm@12.18.0` no diretório isolado `MISE_DATA_DIR=~/.setupvibe/omarchy/mise` e cria sempre o link simbólico `~/.local/bin/pnpm` (`pnpm:link`).
+
+O `verify` executa `pnpm --version` (ou via `mise exec` no diretório isolado na Omarchy) esperando `12.18.0`. Numa segunda execução, se o `verify` já passar, o SetupVibe pula a instalação.
+
+```bash
+setupvibe linux install pnpm --dry-run
+```
 
 ## Onde ficam os arquivos
 
-<!-- escrever -->
+- **`linux`, `remote` e `macos`:** binário em `~/.local/share/mise/installs/pnpm/12.18.0/`, shim em `~/.local/share/mise/shims/pnpm` e store global em `~/.local/share/pnpm/store/`.
+- **`omarchy`:** binário em `~/.setupvibe/omarchy/mise/installs/pnpm/12.18.0/` e link simbólico em `~/.local/bin/pnpm`.
 
 ## Guia prático
 
-<!-- escrever -->
+Confira a versão instalada do `pnpm`:
+
+```bash
+pnpm --version
+```
+
+Instale as dependências de um projeto respeitando `pnpm-lock.yaml`:
+
+```bash
+pnpm install
+```
+
+Adicione um pacote ao projeto atual:
+
+```bash
+pnpm add zod
+```
+
+Execute um script definido em `package.json`:
+
+```bash
+pnpm run dev
+```
+
+Limpe pacotes não referenciados do store global:
+
+```bash
+pnpm store prune
+```
 
 ## Configuração
 
-<!-- escrever -->
+O `pnpm` lê opções globais em `~/.config/pnpm/rc` (ou `~/.npmrc`). O SetupVibe não grava arquivo de configuração próprio para o `pnpm`, e nenhuma chave de `settings.json` altera esse item. Os aliases `pn` e `pnx` já vêm com o próprio `pnpm` e o SetupVibe os ignora silenciosamente no bloco de aliases.
 
 ## Remover
 
-<!-- escrever -->
+O `remove` executa `mise unuse --global --yes pnpm` fora da Omarchy. Na Omarchy, remove `pnpm@12.18.0` de `~/.setupvibe/omarchy/mise` e apaga o link `~/.local/bin/pnpm` que aponta para esse diretório. O store global de pacotes em `~/.local/share/pnpm/store/` permanece até ser apagado manualmente.
+
+```bash
+setupvibe linux remove pnpm --dry-run
+```
 
 ## Problemas comuns
 
-<!-- escrever -->
+- **Na Omarchy, `pnpm` não aparece no `PATH`:** o `setupvibe omarchy doctor` reporta `omarchy-path-pnpm`. Rode `setupvibe omarchy install pnpm` para recriar o link em `~/.local/bin/pnpm` e garanta que `~/.local/bin` esteja no `PATH`.
+- **Conflito com Corepack ou `pnpm` instalado via `npm -g`:** o `doctor` pode apontar `other-pnpm`. Remova a cópia global do `npm` (`npm uninstall -g pnpm`) ou desative o shim do Corepack para usar a versão fixada pelo `mise`.
 
 ## Links
 
-<!-- escrever -->
+- [Site oficial](https://pnpm.io/)
+- [Documentação oficial](https://pnpm.io/motivation)
+- Kits que incluem este item: [Laravel](../../kits/laravel.md), [Node e JavaScript](../../kits/javascript.md)
+- Itens relacionados: [Node.js](node.md), [Bun](bun.md)
+- Conceitos: [mise](../../conceitos/mise.md), [Métodos de instalação](../../conceitos/metodos-de-instalacao.md)
+- Referência de commands: [Linux CLI (`install`)](../../../linux/docs/cli.md#bin-install)
+
+Voltar para [Linguagens](README.md) ou para a [documentação principal](../../README.md).
