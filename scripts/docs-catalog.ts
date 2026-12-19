@@ -2,7 +2,8 @@
 /**
  * `bun run docs:catalog`: generates or checks the catalog fact blocks and
  * index READMEs for the GitHub documentation (`docs/itens/`, `docs/kits/`,
- * `docs/en/items/`, `docs/en/kits/`).
+ * `docs/comandos/README.md`, `docs/en/items/`, `docs/en/kits/`,
+ * `docs/en/commands/README.md`).
  *
  *   bun run docs:catalog          # generate or update blocks and READMEs
  *   bun run docs:catalog --check  # exit 1 if any block or README is missing or outdated

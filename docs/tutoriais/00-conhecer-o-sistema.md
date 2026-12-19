@@ -200,7 +200,7 @@ problemas comuns.
 
 Para aprender por capítulos, o [guia do usuário](../user/README.md) começa na
 [visão geral](../user/00-visao-geral.md) e segue até a manutenção. As
-[edições](../edicoes.md) comparam o que cada uma aceita, e o
+[edições](../comecar/escolher-a-edicao.md) comparam o que cada uma aceita, e o
 [mapa de commands](../comandos.md) mostra em quais edições cada command
 existe. Os guias por edição ficam em [guias/](../guias/remote.md).
 

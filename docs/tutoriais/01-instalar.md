@@ -30,7 +30,7 @@ Tempo médio: de 10 a 25 minutos, conforme a rede e a quantidade de itens.
   abaixo de 2 GB gera aviso, e o perfil `remoto` acrescenta swap.
 
 As versões mínimas de sistema estão na tabela de
-[edições](../edicoes.md#qual-edição-usar) e no capítulo
+[edições](../comecar/escolher-a-edicao.md#qual-edição-usar) e no capítulo
 [Instalação e primeiro uso](../user/01-instalacao-e-primeiro-uso.md#o-que-a-máquina-precisa).
 
 ## Passo 1. Escolha a edição
@@ -51,7 +51,7 @@ itens, as recusas e as telas.
 
 Se ficar na dúvida, rode `setupvibe` num terminal e escolha no menu. A TUI
 sugere uma edição pela máquina e só grava depois que você confirma. Para
-comparar as recusas de cada uma, leia [Edições](../edicoes.md).
+comparar as recusas de cada uma, leia [Escolher a edição](../comecar/escolher-a-edicao.md).
 
 ## Passo 2. Baixe e confira o binário
 
@@ -372,7 +372,7 @@ leia a linha da versão esperada antes de reinstalar.
 | --- | --- | --- |
 | `setupvibe: command not found` | `~/.local/bin` fora do `PATH` | abra um terminal novo ou acrescente a pasta ao `PATH` |
 | exit code 3 com `init has not been completed` | comando de item antes do `init` | rode `setupvibe <edição> init` |
-| exit code 11 `UNSUPPORTED_SYSTEM` | sistema, versão ou arquitetura fora da lista | confira a tabela de [edições](../edicoes.md) |
+| exit code 11 `UNSUPPORTED_SYSTEM` | sistema, versão ou arquitetura fora da lista | confira a tabela de [edições](../comecar/escolher-a-edicao.md) |
 | exit code 12 `ROOT` | execução como root numa edição que recusa | rode como a sua conta; a Server aceita root |
 | exit code 14 `DISK_SPACE` | menos de 10 GB livres na Linux | libere espaço e repita |
 | exit code 15 `EDITION_REQUIRED` | comando sem edição e sem preferência salva | escreva o prefixo ou rode `setupvibe edition set` |

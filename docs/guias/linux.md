@@ -3,7 +3,7 @@
 A edição `linux` prepara uma máquina de desenvolvimento com Linux e interface
 gráfica: Debian, Ubuntu, Linux Mint e Zorin. A Remote, a Omarchy e a Server
 também rodam em Linux, cada uma para outro tipo de máquina; confira a sua em
-[Edições](../edicoes.md#qual-edição-usar). Cada passo traz o comando e o link
+[Escolher a edição](../comecar/escolher-a-edicao.md#qual-edição-usar). Cada passo traz o comando e o link
 para a seção da [referência da Linux](../../linux/docs/README.md), onde estão
 as options, a saída e os exit codes.
 

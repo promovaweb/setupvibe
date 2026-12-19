@@ -1,0 +1,18 @@
+# SetupVibe 2 concepts
+
+This folder explains how SetupVibe 2 installs tools, structures catalogs, manages the shell, stores settings and exposes the web service and MCP server.
+
+## Pages in this folder
+
+| Page | What it explains |
+| --- | --- |
+| [mise](mise.md) | How SetupVibe uses mise to install and pin runtimes and CLIs, Omarchy isolation, `mise.lock` and the items installed through it. |
+| [Kits](kits.md) | What the 13 ready-made kits are, how they differ from profiles and categories, the `bundle` commands and TUI/web usage. |
+| [Profiles and inventory](profiles-and-inventory.md) | How per-edition inventories, categories, version policies and profiles (`essencial`, `remoto`) work. |
+| [Channels and versions](channels-and-versions.md) | How `version.json`, the `stable` and `beta` channels, update notices and `upgrade` work. |
+| [Install methods](install-methods.md) | Every method declared in the inventory schema (`native`, `mise`, `brew`, `winget`, `installer`, `archive`, `git`, `composer`, `gem`, `compose`, `config`, `preinstalled`, `unsupported`), idempotency, dry-run and removal. |
+| [Shell and PATH](shell-and-path.md) | Managed blocks in `.zshrc` and `.bashrc`, `.local` files, backups, `PATH` order, Starship, tmux and aliases. |
+| [Configuration](configuration.md) | Layout of `~/.setupvibe/`, `settings.json` keys, encrypted credentials vault and `SETUPVIBE_*` environment variables. |
+| [Web service and MCP](web-service-and-mcp.md) | How the HTTP service, SQLite collector, authentication, web UI, API and MCP (stdio and HTTP) work. |
+
+Back to the [documentation home](../README.md).

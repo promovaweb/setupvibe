@@ -1,0 +1,45 @@
+# Web service and MCP
+
+In addition to the CLI and TUI, the same `setupvibe` executable runs as a background HTTP service (with a web interface, HTTP API and MCP over HTTP) and as a local MCP server over stdio.
+
+## Web service and HTTP API
+
+Service mode is available on Linux editions with systemd: `remote`, `linux`, `omarchy` and `server`. The `macos`, `windows` and `wsl` editions do not register the `service` group.
+
+- **Run in the foreground:** `setupvibe <edition> service run` (or the global option `--service`) listens on `service.host:service.port`, `0.0.0.0:7373` by default, and answers `GET /healthz`.
+- **Install with systemd:** `setupvibe <edition> service install` writes `/etc/systemd/system/setupvibe.service` with `~/.local/bin` and the `mise` shims on `PATH`, then enables and starts the unit.
+- **Metrics and history:** the collector records system metrics every minute (plus directory sizes from `service.directories` every 10 minutes and Docker metrics when enabled) in `~/.setupvibe/service.db`, keeping 7 days of history.
+- **Authentication and permissions:** on first launch, the terminal prints a one-time setup code to choose a 6-digit PIN in the web interface. Passwords use `argon2id`, sessions use an `HttpOnly` + `SameSite=Strict` cookie, and the HTTP API, Docker socket access and HTTP MCP endpoint stay off until you turn them on in the panel. The service does not terminate TLS: publish it over Tailscale (`tailscale panel on` or `tailscale serve`) or behind a reverse proxy.
+- **TUI and web parity:** everything the edition's TUI shows or runs (inventory, kits, plan, confirmation, progress, Docker, Tailscale, users, logs and doctor) exists in the web UI using the same command engine.
+
+```bash
+setupvibe remote service run --port 7373
+setupvibe remote service install --dry-run
+setupvibe remote service status
+setupvibe remote service url
+```
+
+## MCP server (stdio and HTTP)
+
+The MCP server exposes tools, resources and prompts so AI coding agents (Claude Code, Codex, OpenCode and compatible clients) can inspect the machine, read embedded documentation and run operations with plans and checks.
+
+- **MCP over stdio (all editions):** run `setupvibe mcp` (using the saved edition) or `setupvibe <edition> mcp`. To register the server automatically in Claude Code, Codex or OpenCode, run `setupvibe <edition> mcp install --dry-run` and then without `--dry-run`.
+- **MCP over HTTP (editions with service):** once the API and an API key are enabled on the service, the same HTTP server exposes the MCP endpoint over the network, letting an agent reach a remote VPS or server. You can also run stdio over SSH without a TTY (`ssh -T dev@vps /usr/local/bin/setupvibe remote mcp`).
+
+```json
+{
+  "mcpServers": {
+    "setupvibe": {
+      "command": "/usr/local/bin/setupvibe",
+      "args": ["remote", "mcp"]
+    }
+  }
+}
+```
+
+## Where to go next
+
+- Inspect every tool, resource and prompt in your edition's `mcp.md`, such as [remote/docs/en/mcp.md](../../../remote/docs/en/mcp.md) or [linux/docs/en/mcp.md](../../../linux/docs/en/mcp.md).
+- See the `service` and `mcp` command groups in the [commands index](../commands/README.md#service).
+
+Back to [Concepts](README.md) or to the [documentation home](../README.md).

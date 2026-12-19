@@ -13,7 +13,10 @@ import "../../platforms/editions.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { BUNDLES, type Bundle, type BundleCatalog } from "../bundles.ts";
-import { DOCS_LANGUAGES, EDITIONS, edition, type DocsLanguage, type EditionId } from "../core/app/edition.ts";
+import { DOCS_LANGUAGES, EDITIONS, edition, withEdition, type DocsLanguage, type EditionId } from "../core/app/edition.ts";
+import { root } from "../core/cli/commands.ts";
+import type { Command } from "../core/cli/registry.ts";
+import { docFolder, editionBin } from "./folders.ts";
 import { miseToolSpec } from "../install/methods.ts";
 import {
   ALL_SYSTEMS,
@@ -103,9 +106,18 @@ export const CONCEPT_PAGES: Readonly<Record<DocsLanguage, readonly string[]>> = 
   ],
 });
 
+export interface CommandIndexEntry {
+  path: string;
+  group: string;
+  description: string;
+  editions: EditionId[];
+}
+
 export interface CatalogSource {
   inventories: Partial<Record<EditionId, Inventory>>;
   bundles: BundleCatalog;
+  /** Optional command list for tests; defaults to the live command registry of all seven editions. */
+  commands?: CommandIndexEntry[];
 }
 
 export interface AggregatedItem {
@@ -578,8 +590,182 @@ export function kitPagePath(bundleId: string, language: DocsLanguage): string {
   return language === "pt-BR" ? `docs/kits/${bundleId}.md` : `docs/en/kits/${bundleId}.md`;
 }
 
+export const EDITION_LETTERS: Readonly<Record<EditionId, string>> = Object.freeze({
+  remote: "R",
+  macos: "M",
+  windows: "W",
+  wsl: "WS",
+  omarchy: "O",
+  linux: "L",
+  server: "S",
+});
+
+/** Computes a GitHub-style heading anchor from heading text. */
+export function githubHeadingAnchor(headingText: string): string {
+  return headingText
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[`*_~]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .replace(/\s/g, "-");
+}
+
+/** Collects all public commands across the seven editions from the live CLI registry (same source as `--opencli`). */
+export function loadCommandIndex(): CommandIndexEntry[] {
+  const byPath = new Map<string, CommandIndexEntry>();
+  for (const id of EDITIONS) {
+    withEdition(id, () => {
+      const walk = (parent: Command, prefix: string[]) => {
+        for (const cmd of parent.subcommands ?? []) {
+          if (cmd.hidden) continue;
+          const parts = [...prefix, cmd.name];
+          const path = parts.join(" ");
+          const existing = byPath.get(path);
+          if (existing) {
+            if (!existing.editions.includes(id)) existing.editions.push(id);
+          } else {
+            byPath.set(path, {
+              path,
+              group: parts[0]!,
+              description: cmd.description,
+              editions: [id],
+            });
+          }
+          walk(cmd, parts);
+        }
+      };
+      walk(root, []);
+    });
+  }
+  return [...byPath.values()];
+}
+
+/** Finds the real GitHub anchor for a command section in `<edition>/cli.md`, falling back to the standard convention. */
+function findCommandAnchor(
+  docsRoot: string,
+  id: EditionId,
+  language: DocsLanguage,
+  commandPath: string,
+  cliCache: Map<string, string | null>,
+): string {
+  const relCli = `${docFolder(id, language)}/cli.md`;
+  let text = cliCache.get(relCli);
+  if (text === undefined) {
+    const absCli = join(docsRoot, relCli);
+    text = existsSync(absCli) ? readFileSync(absCli, "utf8") : null;
+    cliCache.set(relCli, text);
+  }
+  const bin = commandPath.startsWith("edition") && (commandPath === "edition" || commandPath.startsWith("edition "))
+    ? "setupvibe"
+    : editionBin(id);
+  if (text !== null) {
+    const targetFull = `### \`${bin} ${commandPath}\``;
+    const targetShort = `### \`${commandPath}\``;
+    for (const line of text.split("\n")) {
+      const trimmed = line.trimEnd();
+      if (trimmed === targetShort || trimmed.replaceAll("{{bin}}", bin) === targetFull) {
+        return githubHeadingAnchor(trimmed.slice(4));
+      }
+    }
+  }
+  if (id === "remote") return githubHeadingAnchor(commandPath);
+  if (bin === "setupvibe") return githubHeadingAnchor(`setupvibe ${commandPath}`);
+  return githubHeadingAnchor(`{{bin}} ${commandPath}`);
+}
+
+/** Relative path of the commands index README for a given language. */
+export function commandsIndexPath(language: DocsLanguage): string {
+  return language === "pt-BR" ? "docs/comandos/README.md" : "docs/en/commands/README.md";
+}
+
+/** Renders the generated catalog block for `docs/comandos/README.md` or `docs/en/commands/README.md`. */
+export function renderCommandsIndexBlock(
+  docsRoot: string,
+  commands: readonly CommandIndexEntry[],
+  language: DocsLanguage,
+): string {
+  const pt = language === "pt-BR";
+  const prefix = pt ? "../../" : "../../../";
+  const cliCache = new Map<string, string | null>();
+  const byGroup = new Map<string, CommandIndexEntry[]>();
+  for (const cmd of commands) {
+    const list = byGroup.get(cmd.group) ?? [];
+    list.push(cmd);
+    byGroup.set(cmd.group, list);
+  }
+
+  const lines: string[] = [
+    CATALOG_START,
+    "",
+    pt
+      ? "Legenda das edições: `R` = Remote, `M` = macOS, `W` = Windows, `WS` = WSL, `O` = Omarchy, `L` = Linux, `S` = Server. Cada sigla abre a seção do command na referência da edição; `–` indica que o command não existe naquela edição."
+      : "Edition legend: `R` = Remote, `M` = macOS, `W` = Windows, `WS` = WSL, `O` = Omarchy, `L` = Linux, `S` = Server. Each label links to the command section in that edition's reference; `–` means the command is not registered in that edition.",
+  ];
+
+  for (const [group, entries] of byGroup) {
+    lines.push(
+      "",
+      `### \`${group}\``,
+      "",
+      pt
+        ? "| Command | Descrição | R | M | W | WS | O | L | S |"
+        : "| Command | Description | R | M | W | WS | O | L | S |",
+      "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    );
+    for (const entry of entries) {
+      const cells = EDITIONS.map((id) => {
+        if (!entry.editions.includes(id)) return "–";
+        const anchor = findCommandAnchor(docsRoot, id, language, entry.path, cliCache);
+        const rel = `${prefix}${docFolder(id, language)}/cli.md#${anchor}`;
+        return `[${EDITION_LETTERS[id]}](${rel})`;
+      });
+      lines.push(`| ${code(entry.path)} | ${escapeCell(entry.description)} | ${cells.join(" | ")} |`);
+    }
+  }
+
+  lines.push("", CATALOG_END);
+  return lines.join("\n");
+}
+
+/** Renders the initial template for `docs/comandos/README.md` or `docs/en/commands/README.md`. */
+export function renderCommandsIndexTemplate(
+  docsRoot: string,
+  commands: readonly CommandIndexEntry[],
+  language: DocsLanguage,
+): string {
+  const pt = language === "pt-BR";
+  const block = renderCommandsIndexBlock(docsRoot, commands, language);
+  if (pt) {
+    return [
+      "# Comandos do SetupVibe 2",
+      "",
+      "A linha de comando segue a gramática `setupvibe [edição] <command> [subcommand] [argumentos] [options]`. A edição define quais commands existem e o que cada um faz. As options globais (`--help`, `--version`, `--json`, `--skill [topic]`, `--opencli`, `--no-color` e `--service` nas edições com serviço) valem em qualquer posição. Para a explicação completa da gramática e da disponibilidade resumida, veja o [mapa de commands](../comandos.md).",
+      "",
+      "## Índice por grupo",
+      "",
+      block,
+      "",
+      "Voltar para a [documentação principal](../README.md).",
+      "",
+    ].join("\n");
+  }
+  return [
+    "# SetupVibe 2 commands",
+    "",
+    "The command line follows the grammar `setupvibe [edition] <command> [subcommand] [arguments] [options]`. The edition defines which commands exist and what each one does. Global options (`--help`, `--version`, `--json`, `--skill [topic]`, `--opencli`, `--no-color` and `--service` on editions with the service) work in any position. For the full grammar and summary availability table, see the [command map](../commands.md).",
+    "",
+    "## Index by group",
+    "",
+    block,
+    "",
+    "Back to the [documentation home](../README.md).",
+    "",
+  ].join("\n");
+}
+
 /**
- * Generates or verifies all item pages, kit pages and catalog READMEs.
+ * Generates or verifies all item pages, kit pages, commands index and catalog READMEs.
  *
  * With `write: false` (`--check`), writes nothing and reports any missing or
  * outdated file in `outdated`.
@@ -592,6 +778,7 @@ export function syncCatalogDocs(
   const items = collectItems(source);
   const categories = collectCategories(source);
   const bundles = source.bundles.bundles;
+  const commands = source.commands ?? loadCommandIndex();
 
   const created: string[] = [];
   const updated: string[] = [];
@@ -664,6 +851,12 @@ export function syncCatalogDocs(
         renderKitPageTemplate(source, bundle.id, language),
       );
     }
+
+    syncBlockPage(
+      commandsIndexPath(language),
+      renderCommandsIndexBlock(docsRoot, commands, language),
+      renderCommandsIndexTemplate(docsRoot, commands, language),
+    );
   }
 
   return {

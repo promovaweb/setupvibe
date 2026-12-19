@@ -3,7 +3,7 @@
 The `linux` edition sets up a development machine running Linux with a
 graphical session: Debian, Ubuntu, Linux Mint and Zorin. Remote, Omarchy and
 Server also run on Linux, each for another kind of machine; find yours in
-[Editions](../editions.md#which-edition-to-use). Each step shows the command
+[Choose an edition](../getting-started/choose-an-edition.md#which-edition-to-use). Each step shows the command
 and links to its section in the [Linux
 reference](../../../linux/docs/en/README.md), which lists the options, the
 output and the exit codes.

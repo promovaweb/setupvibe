@@ -28,6 +28,6 @@ release.
   maintenance in chapters.
 - [Guides per edition](../guides/remote.md): how to get each system to a ready
   machine.
-- [Editions](../editions.md): what each edition accepts and refuses.
+- [Choose an edition](../getting-started/choose-an-edition.md): what each edition accepts and refuses.
 - [Command map](../commands.md): the grammar, the global options and which
   editions carry each command.

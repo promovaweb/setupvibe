@@ -1,0 +1,18 @@
+# Conceitos do SetupVibe 2
+
+Esta pasta explica como o SetupVibe 2 instala ferramentas, organiza catálogos, gerencia o shell, grava configurações e expõe o serviço web e o servidor MCP.
+
+## Páginas desta pasta
+
+| Página | O que explica |
+| --- | --- |
+| [mise](mise.md) | Como o SetupVibe usa o mise para instalar e fixar runtimes e CLIs, o isolamento na Omarchy, o `mise.lock` e os itens instalados por ele. |
+| [Kits](kits.md) | O que são os 13 kits prontos, a diferença para perfis e categorias, os commands `bundle` e o uso na TUI e na web. |
+| [Perfis e inventário](perfis-e-inventario.md) | Como os inventários por edição, as categorias, as políticas de versão e os perfis (`essencial`, `remoto`) funcionam. |
+| [Canais e versões](canais-e-versoes.md) | Como `version.json`, os canais `stable` e `beta`, o aviso de atualização e o `upgrade` funcionam. |
+| [Métodos de instalação](metodos-de-instalacao.md) | Todos os métodos declarados no schema do inventário (`native`, `mise`, `brew`, `winget`, `installer`, `archive`, `git`, `composer`, `gem`, `compose`, `config`, `preinstalled`, `unsupported`), idempotência, `dry-run` e remoção. |
+| [Shell e PATH](shell-e-path.md) | Bloco delimitado em `.zshrc` e `.bashrc`, arquivos `.local`, backups, ordem do `PATH`, Starship, tmux e aliases. |
+| [Configuração](configuracao.md) | Estrutura de `~/.setupvibe/`, chaves de `settings.json`, cofre de credenciais e variáveis `SETUPVIBE_*`. |
+| [Serviço web e MCP](servico-web-e-mcp.md) | Como funcionam o serviço HTTP, o coletor em SQLite, a autenticação, a interface web, a API e o MCP (stdio e HTTP). |
+
+Voltar para a [documentação principal](../README.md).

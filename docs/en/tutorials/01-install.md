@@ -30,7 +30,7 @@ items.
   and stops before changing the machine when space is short. Memory below
   2 GB raises a warning, and the `remoto` profile adds swap.
 
-The minimum system versions are in the [editions](../editions.md) table and in
+The minimum system versions are in the [editions](../getting-started/choose-an-edition.md) table and in
 the chapter [Installation and first use](../../user/01-instalacao-e-primeiro-uso.md#o-que-a-máquina-precisa)
 (Portuguese).
 
@@ -52,7 +52,7 @@ item list, the refusals and the screens.
 
 If you are unsure, run `setupvibe` in a terminal and pick from the menu. The
 TUI suggests an edition for the machine and only writes it after you confirm.
-To compare the refusals of each one, read [Editions](../editions.md).
+To compare the refusals of each one, read [Choose an edition](../getting-started/choose-an-edition.md).
 
 ## Step 2. Download and check the binary
 
@@ -374,7 +374,7 @@ read the expected version line before reinstalling.
 | --- | --- | --- |
 | `setupvibe: command not found` | `~/.local/bin` is not on `PATH` | open a new terminal or add the folder to `PATH` |
 | exit code 3 with `init has not been completed` | an item command before `init` | run `setupvibe <edition> init` |
-| exit code 11 `UNSUPPORTED_SYSTEM` | system, version or architecture outside the list | check the [editions](../editions.md) table |
+| exit code 11 `UNSUPPORTED_SYSTEM` | system, version or architecture outside the list | check the [editions](../getting-started/choose-an-edition.md) table |
 | exit code 12 `ROOT` | run as root on an edition that refuses it | run as your account; Server accepts root |
 | exit code 14 `DISK_SPACE` | less than 10 GB free on Linux | free space and repeat |
 | exit code 15 `EDITION_REQUIRED` | command without an edition and no saved preference | write the prefix or run `setupvibe edition set` |

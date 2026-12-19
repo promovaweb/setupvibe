@@ -201,7 +201,7 @@ common problems.
 
 To learn chapter by chapter, the [user guide](../../user/README.md) (Portuguese)
 starts at the [overview](../../user/00-visao-geral.md) and goes to maintenance.
-[Editions](../editions.md) compare what each one accepts, and the
+[Choose an edition](../getting-started/choose-an-edition.md) compares what each one accepts, and the
 [command map](../commands.md) shows which editions carry each command. The
 guides per edition live in [guides/](../guides/remote.md).
 

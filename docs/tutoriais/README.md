@@ -26,6 +26,6 @@ mostra o uso diário. O 00 serve a qualquer momento, e o 02 volta a cada release
   manutenção em capítulos.
 - [Guias por edição](../guias/remote.md): como chegar à máquina pronta em cada
   sistema.
-- [Edições](../edicoes.md): o que cada edição aceita e recusa.
+- [Escolher a edição](../comecar/escolher-a-edicao.md): o que cada edição aceita e recusa.
 - [Mapa de commands](../comandos.md): a gramática, as options globais e em
   quais edições cada command existe.

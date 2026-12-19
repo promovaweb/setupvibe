@@ -41,14 +41,18 @@ import { hasText, tr } from "../tui/i18n.ts";
 import {
   CONCEPT_PAGES,
   EDITION_DOC_FILES,
+  EDITION_LETTERS,
   ITEM_SECTIONS,
   KIT_SECTIONS,
   PLACEHOLDER_COMMENT,
   collectItems,
+  commandsIndexPath,
   extractCatalogBlock,
   itemPagePath,
   kitPagePath,
   loadCatalogSource,
+  loadCommandIndex,
+  renderCommandsIndexBlock,
   renderItemBlock,
   renderKitBlock,
   type CatalogSource,
@@ -92,6 +96,7 @@ export type CoverageKind =
   | "github-sections"
   | "github-edition-page"
   | "github-concept-page"
+  | "github-commands-index"
   | "github-folder-readme"
   | "github-link"
   | "github-stale-text";
@@ -848,6 +853,23 @@ export function measureGithubDocs(language: DocsLanguage, options: GithubCoverag
     const file = `${conceptsBase}/${name}`;
     const text = readDoc(docsRoot, file);
     tally.check(text !== undefined && !text.includes(PLACEHOLDER_COMMENT), "github-concept-page", file, name);
+  }
+
+  // 4b. Commands index: file exists, generated block up to date, every command of every edition present.
+  const commandsFile = commandsIndexPath(language);
+  const commandsText = readDoc(docsRoot, commandsFile);
+  const commands = source.commands ?? loadCommandIndex();
+  tally.check(commandsText !== undefined, "github-commands-index", commandsFile, "README.md");
+  const expectedCommandsBlock = renderCommandsIndexBlock(docsRoot, commands, language);
+  const actualCommandsBlock = commandsText !== undefined ? extractCatalogBlock(commandsText) : undefined;
+  tally.check(actualCommandsBlock === expectedCommandsBlock, "github-catalog-block", commandsFile, "commands-index");
+  const commandsLines = (commandsText ?? "").split("\n");
+  for (const entry of commands) {
+    const row = commandsLines.find((line) => line.startsWith(`| \`${entry.path}\` |`));
+    for (const id of entry.editions) {
+      const hasEditionLink = Boolean(row && row.includes(`[${EDITION_LETTERS[id]}](`));
+      tally.check(hasEditionLink, "github-commands-index", commandsFile, `${id}: ${entry.path}`);
+    }
   }
 
   // 5. Folder READMEs, relative links (including anchors) and stale laravel-installer text.

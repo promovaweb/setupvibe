@@ -1,9 +1,6 @@
 # SetupVibe 2 documentation
 
-SetupVibe 2 is a single executable, `setupvibe`, with seven editions, one per
-kind of machine. This page shows how the
-command line works, which edition to use and where each part of the
-documentation lives.
+SetupVibe 2 is a single executable, `setupvibe`, with seven editions, one per kind of machine. It installs and maintains development tools, shell configuration, security hardening and services through a CLI, a TUI, a web interface and an MCP server. This page shows how to read the command line, which edition to use and where each documentation folder lives.
 
 ## How to read a command
 
@@ -14,7 +11,7 @@ setupvibe [edition] <command> [subcommand] [arguments] [options]
 | Part | What it is | Example |
 | --- | --- | --- |
 | `edition` | First argument: `remote`, `macos`, `windows`, `wsl`, `omarchy`, `linux` or `server` | `setupvibe remote ...` |
-| `command` | The action or the group of actions | `install`, `doctor`, `qemu` |
+| `command` | The action or group of actions | `install`, `doctor`, `qemu` |
 | `subcommand` | The action inside a group, at one or more levels | `config set`, `qemu vm create`, `ssh key create` |
 | `arguments` | Positional values, such as item or distribution names | `install node php` |
 | `options` | Parameters with `--`, in any position after the command | `--dry-run`, `--json` |
@@ -25,42 +22,21 @@ setupvibe omarchy qemu vm create dev --memory 4G --dry-run
 setupvibe wsl distro provision Debian --user ana --dry-run
 ```
 
-The edition comes first because it defines the rest of the line: the command
-tree, the item catalog, the TUI screens and the MCP tools. The same command
-can exist in several editions with different effects. `install` uses APT and
-mise on Remote, adopts the native kit on Windows and uses `omarchy pkg add` on
-Omarchy. That is why the reference is written per edition.
-
-Global options work in every edition and in any position: `--help`,
-`--version`, `--json`, `--skill [topic]`, `--opencli` and `--no-color`. Each
-one is described in the [command map](commands.md).
+The edition comes first because it defines the command tree, the item catalog, the TUI screens and the MCP tools. Global options work in every edition and in any position: `--help`, `--version`, `--json`, `--skill [topic]`, `--opencli`, `--no-color` and, on editions with the service, `--service`. See the [commands index](commands/README.md) and the [command map](commands.md) for the full list.
 
 ## How the edition is chosen
 
-When you write the edition on the line, it applies to that run only. When you
-leave it out, the binary resolves the edition in this order:
+When you write the edition on the line, it applies to that run only. When you leave it out, the binary resolves the edition in this order:
 
 1. The edition written as the first argument.
-2. The executable name: invoked as `setupvibe-server`, the link the installer
-   creates for the Server edition, it uses `server`.
-3. The edition saved with `setupvibe edition set <edition>`, stored in
-   `~/.setupvibe/edition.json` for your account. The CLI says so on stderr:
-   `Using saved edition: <edition>.`
-4. With no saved edition, the binary uses `macos` on macOS and `windows` on
-   Windows. This rule applies to commands; the TUI opens the edition picker.
-5. On other systems, with no saved edition, the TUI opens the edition picker
-   and commands exit with code 15 (`EDITION_REQUIRED`).
+2. The executable name: invoked as `setupvibe-server`, the link created by the installer for the Server edition, it uses `server`.
+3. The edition saved with `setupvibe edition set <edition>`, stored in `~/.setupvibe/edition.json` for your account. The CLI prints on stderr: `Using saved edition: <edition>.`
+4. With no saved edition, the binary uses `macos` on macOS and `windows` on Windows. This rule applies to commands; the TUI opens the edition picker.
+5. On other systems, with no saved edition, the TUI opens the edition picker and commands exit with code 15 (`EDITION_REQUIRED`).
 
-In the TUI edition picker, the first run suggests `macos` on macOS,
-`windows` on Windows, `omarchy` on Omarchy, `linux` on Linux with a
-graphical session, `remote` on Debian or Ubuntu without a graphical session
-and `server` on any other Linux without a graphical session. The suggestion
-only marks the option; the edition applies once you confirm it.
+In the TUI edition picker, the first run suggests `macos` on macOS, `windows` on Windows, `omarchy` on Omarchy, `linux` on Linux with a graphical session, `remote` on Debian or Ubuntu without a graphical session and `server` on any other Linux without a graphical session.
 
-Some commands work without an edition: `edition`, `edition set`, `mcp` (the
-server, not `mcp install`), `completion`, `--help` and `--version`. Running
-`setupvibe` with no arguments opens the TUI in an interactive terminal;
-outside a terminal, it prints the help and exits with 2.
+Some commands work without an edition: `edition`, `edition set`, `mcp` (the server, not `mcp install`), `completion`, `--help` and `--version`. Running `setupvibe` with no arguments opens the TUI in an interactive terminal; outside a terminal, it prints the help and exits with 2.
 
 ```bash
 setupvibe edition                 # show the saved edition
@@ -69,56 +45,37 @@ setupvibe doctor                  # use the saved edition
 setupvibe omarchy doctor          # use omarchy for this run only
 ```
 
-Each edition checks the system before acting. Outside its system, commands
-exit with code 11 (`UNSUPPORTED_SYSTEM`) and the message says what was found.
-`--help`, `--opencli` and `--skill` work on any system, so you can read about
-an edition before installing it. `edition set` refuses an incompatible
-edition with 11. As root, outside Windows, it refuses every edition other than
-Server, with 12 (`ROOT`).
+Each edition checks the system before acting. Outside its system, commands exit with 11 (`UNSUPPORTED_SYSTEM`). `--help`, `--opencli` and `--skill` work on any system. As root, outside Windows, every edition other than Server exits with 12 (`ROOT`), except `remote init`.
 
-## The seven editions
+## Which edition to use
 
-| Edition | System | Who it is for | First command | Guide | Reference |
-| --- | --- | --- | --- | --- | --- |
-| `remote` | Headless Debian 12+ and Ubuntu 24.04+, x64 and arm64, including WSL 2 and QEMU guests | developers working over SSH on a VPS or a machine without a screen | `setupvibe remote init --user dev --dry-run` | [Remote](guides/remote.md) | [remote/docs](../../remote/docs/en/README.md) |
-| `macos` | macOS 12+, Intel and Apple Silicon | developers working on their own Mac | `setupvibe macos init --dry-run` | [macOS](guides/macos.md) | [platforms/macos/docs](../../platforms/macos/docs/en/README.md) |
-| `windows` | Windows 11 client x64, build 22621+ | people who use Windows to reach servers and need a small native kit | `setupvibe windows init --dry-run` | [Windows](guides/windows.md) | [platforms/windows/docs](../../platforms/windows/docs/en/README.md) |
-| `wsl` | the same Windows host as the `windows` edition | people who want a Debian in WSL 2 with the Remote environment | `setupvibe wsl init --dry-run` | [WSL](guides/wsl.md) | [platforms/wsl/docs](../../platforms/wsl/docs/en/README.md) |
-| `omarchy` | Omarchy on Arch Linux x64 | Omarchy users who want the SetupVibe tools, the Promovaweb pack and Debian VMs in QEMU | `setupvibe omarchy init --dry-run` | [Omarchy](guides/omarchy.md) | [omarchy/docs](../../omarchy/docs/en/README.md) |
-| `linux` | Linux with a graphical session: Ubuntu 24.04+ and Debian 12+, x64 and arm64; LMDE 6+, Mint 22+, Zorin 18+ and the Arch family (pacman), x64 | people who develop on their own Linux PC with a desktop environment | `setupvibe linux init --dry-run` | [Linux](guides/linux.md) | [linux/docs](../../linux/docs/en/README.md) |
-| `server` | Ubuntu 24.04+ and Debian 12+, x64 and arm64 | people preparing an application server or a Docker Swarm node | `setupvibe server init --dry-run` | [Server](guides/server.md) | [server/docs](../../server/docs/en/README.md) |
+| Edition | System | Who it is for | Guide | Reference |
+| --- | --- | --- | --- | --- |
+| `remote` | Headless Debian 12+ and Ubuntu 24.04+, x64 and arm64, including WSL 2 and QEMU | developers working over SSH on a VPS or VM | [Remote](guides/remote.md) | [remote/docs](../../remote/docs/en/README.md) |
+| `macos` | macOS 12+, Intel and Apple Silicon | developers working on their own Mac | [macOS](guides/macos.md) | [platforms/macos/docs](../../platforms/macos/docs/en/README.md) |
+| `windows` | Windows 11 client x64, build 22621+ | people who use Windows and need a small native kit | [Windows](guides/windows.md) | [platforms/windows/docs](../../platforms/windows/docs/en/README.md) |
+| `wsl` | the same Windows host as the `windows` edition | people who want a Debian in WSL 2 with Remote inside | [WSL](guides/wsl.md) | [platforms/wsl/docs](../../platforms/wsl/docs/en/README.md) |
+| `omarchy` | Omarchy on Arch Linux x64 | Omarchy users who want the Promovaweb pack and QEMU VMs | [Omarchy](guides/omarchy.md) | [omarchy/docs](../../omarchy/docs/en/README.md) |
+| `linux` | Ubuntu 24.04+, Debian 12+, LMDE 6+, Mint 22+, Zorin 18+, Arch family (pacman) and Universal Blue (Bluefin, Aurora, Bazzite) with a desktop | developers working on their own Linux PC | [Linux](guides/linux.md) | [linux/docs](../../linux/docs/en/README.md) |
+| `server` | Ubuntu 24.04+ and Debian 12+, x64 and arm64 | people preparing an application server or a Docker Swarm node | [Server](guides/server.md) | [server/docs](../../server/docs/en/README.md) |
 
-To compare the editions and see what each one refuses, read
-[Editions](editions.md).
+To compare what each edition installs and refuses, read [Choose an edition](getting-started/choose-an-edition.md).
 
-## Where each piece of information lives
+## Documentation map
 
-The documentation has four layers. Each fact lives in one of them, and the
-others point to it.
-
-| Layer | Where | Answers | When to read it |
-| --- | --- | --- | --- |
-| Reference per edition | `<edition folder>/README.md` and the topics next to it, in pt-BR and `en/` | what each command, option, MCP tool, TUI screen, configuration key and exit code does in that edition | when you need the detail of a parameter, an output or a refusal |
-| Map across editions | [commands.md](commands.md) | the grammar, the global options and the editions where each command exists | when you compare editions or look for a command |
-| Guides per edition | [guides/](guides/remote.md) | how to reach a ready machine, task by task | when you are installing |
-| User guide | [user/](../user/README.md) (Portuguese) | the full path, from installation to maintenance, in chapters | when you are learning SetupVibe |
-
-The reference folders:
-
-| Edition | Folder |
+| Folder | What you will find there |
 | --- | --- |
-| Remote | [remote/docs/en/](../../remote/docs/en/README.md) |
-| macOS | [platforms/macos/docs/en/](../../platforms/macos/docs/en/README.md) |
-| Windows | [platforms/windows/docs/en/](../../platforms/windows/docs/en/README.md) |
-| WSL | [platforms/wsl/docs/en/](../../platforms/wsl/docs/en/README.md) |
-| Omarchy | [omarchy/docs/en/](../../omarchy/docs/en/README.md) |
-| Linux | [linux/docs/en/](../../linux/docs/en/README.md) |
-| Server | [server/docs/en/](../../server/docs/en/README.md) |
+| [getting-started/](getting-started/README.md) | What SetupVibe is, choosing an edition, quick install and first run. |
+| [concepts/](concepts/README.md) | How mise, kits, profiles, the inventory, channels, install methods, shell, configuration, the web service and MCP work. |
+| `editions/` (current [guides/](guides/remote.md)) | Installation and configuration guides per edition. |
+| [items/](items/README.md) | One page per catalog item, grouped by category, with versions, install methods and a practical guide. |
+| [kits/](kits/README.md) | Step-by-step installation tutorials for the 13 ready-made kits. |
+| [commands/](commands/README.md) | Index of every command by group, linking straight to each edition's reference, plus the [command map](commands.md). |
+| [tutorials/](tutorials/README.md) | Step-by-step walkthroughs with the expected output of each command. |
+| [user/](../user/README.md) (Portuguese) | Chapter-based user guide, from installation to maintenance and the web service. |
+| Reference per edition | The eight topics embedded in the binary (`README.md`, `cli.md`, `tui.md`, `mcp.md`, `configuration.md`, `exit-codes.md`, `troubleshooting.md`, `migration.md`) in each edition folder from the table above. |
 
-Each folder has eight topics: `README.md` (overview), `cli.md`, `tui.md`,
-`mcp.md`, `configuration.md`, `exit-codes.md`, `troubleshooting.md` and
-`migration.md`. The binary embeds all eight and prints them without access to
-the repository:
+The binary embeds all eight reference topics for every edition and prints them without access to the repository:
 
 ```bash
 setupvibe remote --skill               # the whole Remote reference
@@ -130,9 +87,4 @@ setupvibe macos --opencli              # the full contract as JSON
 
 ## Language
 
-Commands, options, keys, `--json` fields and binary messages are in English.
-The documentation exists in Brazilian Portuguese and in English, with the same
-structure. `SETUPVIBE_LANG` (`pt-BR` or `en`) selects the language of the
-embedded documentation; without it, the binary uses Portuguese when `LANG`
-starts with `pt`. The Portuguese version of this page is
-[../README.md](../README.md).
+Commands, options, keys, `--json` fields and binary messages are in English. The documentation exists in Brazilian Portuguese and in English, with the same structure. `SETUPVIBE_LANG` (`pt-BR` or `en`) selects the language of the embedded documentation; without it, the binary uses Portuguese when `LANG` starts with `pt`. The Portuguese version of this page is [../README.md](../README.md).

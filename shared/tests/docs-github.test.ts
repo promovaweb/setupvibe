@@ -19,10 +19,13 @@ import {
   ITEM_SECTIONS,
   KIT_SECTIONS,
   PLACEHOLDER_COMMENT,
+  commandsIndexPath,
+  renderCommandsIndexBlock,
   renderItemBlock,
   renderKitBlock,
   syncCatalogDocs,
   type CatalogSource,
+  type CommandIndexEntry,
 } from "../docs/catalog-pages.ts";
 import { findLegacyLaravelInstaller, measureGithubDocs } from "../docs/coverage.ts";
 
@@ -193,12 +196,34 @@ function fixtureSource(): CatalogSource {
     ],
   };
 
+  const commands: CommandIndexEntry[] = [
+    {
+      path: "install",
+      group: "install",
+      description: "Install items from the inventory.",
+      editions: ["linux", "macos"],
+    },
+    {
+      path: "config",
+      group: "config",
+      description: "Manage settings.",
+      editions: ["linux", "macos"],
+    },
+    {
+      path: "config set",
+      group: "config",
+      description: "Set a configuration key.",
+      editions: ["linux", "macos"],
+    },
+  ];
+
   return {
     inventories: {
       linux: linuxInventory,
       macos: macosInventory,
     },
     bundles,
+    commands,
   };
 }
 
@@ -211,6 +236,25 @@ function putFile(root: string, relPath: string, content: string): void {
 /** Builds a complete, valid GitHub docs tree for the fixture source in both languages. */
 function writeCompleteGithubDocs(source: CatalogSource): string {
   const root = makeTempDir("docs-github");
+
+  // Provide minimal cli.md references for fixture editions so command index anchors resolve.
+  const cliStub = [
+    "# CLI",
+    "",
+    "### `{{bin}} install`",
+    "",
+    "### `{{bin}} config`",
+    "",
+    "### `{{bin}} config set`",
+    "",
+  ].join("\n");
+  putFile(root, "linux/docs/cli.md", cliStub);
+  putFile(root, "linux/docs/en/cli.md", cliStub);
+  putFile(root, "platforms/macos/docs/cli.md", cliStub);
+  putFile(root, "platforms/macos/docs/en/cli.md", cliStub);
+  putFile(root, "docs/comandos.md", "# Comandos\n\nMapa.\n");
+  putFile(root, "docs/en/commands.md", "# Commands\n\nMap.\n");
+
   syncCatalogDocs(root, source, { write: true });
 
   // Fill every generated placeholder so pages have content.
@@ -444,5 +488,44 @@ describe("T013 · legacy laravel-installer Composer text check", () => {
     const report = measureGithubDocs("pt-BR", { docsRoot: root, source });
     expect(report.percent).toBeLessThan(100);
     expect(report.missing.some((m) => m.kind === "github-stale-text" && m.file === "docs/conceitos/kits.md")).toBe(true);
+  });
+});
+
+// SPECSFY: SPEC-0083 AC-004 US-003 FR-005
+describe("T005 · commands index generation and coverage", () => {
+  test("commands index groups commands with edition columns in R, M, W, WS, O, L, S order and real cli.md anchors", () => {
+    const source = fixtureSource();
+    const root = writeCompleteGithubDocs(source);
+
+    for (const lang of DOCS_LANGUAGES) {
+      const file = commandsIndexPath(lang);
+      const text = readFileSync(join(root, file), "utf8");
+      expect(text).toContain(CATALOG_START);
+      expect(text).toContain(CATALOG_END);
+      expect(text).toContain("| R | M | W | WS | O | L | S |");
+      expect(text).toContain("### `install`");
+      expect(text).toContain("### `config`");
+      const prefix = lang === "pt-BR" ? "../../" : "../../../";
+      const suffix = lang === "pt-BR" ? "" : "/en";
+      expect(text).toContain(`[L](${prefix}linux/docs${suffix}/cli.md#bin-install)`);
+      expect(text).toContain(`[M](${prefix}platforms/macos/docs${suffix}/cli.md#bin-config-set)`);
+    }
+
+    const block = renderCommandsIndexBlock(root, source.commands!, "pt-BR");
+    expect(block).toContain("| `config set` |");
+  });
+
+  test("missing command in commands index drops github coverage below 100%", () => {
+    const source = fixtureSource();
+    const root = writeCompleteGithubDocs(source);
+    const ptIndex = join(root, "docs/comandos/README.md");
+    const content = readFileSync(ptIndex, "utf8").replace(/^\| `config set` \|.*$/m, "");
+    writeFileSync(ptIndex, content);
+
+    const report = measureGithubDocs("pt-BR", { docsRoot: root, source });
+    expect(report.percent).toBeLessThan(100);
+    expect(
+      report.missing.some((m) => m.kind === "github-commands-index" && m.file === "docs/comandos/README.md" && m.item === "linux: config set"),
+    ).toBe(true);
   });
 });
