@@ -16,6 +16,12 @@
       "from": "defined",
       "to": "planned",
       "by": "claude-code"
+    },
+    {
+      "at": "2026-12-20T01:19:24Z",
+      "from": "planned",
+      "to": "in-progress",
+      "by": "claude-code"
     }
   ]
 }

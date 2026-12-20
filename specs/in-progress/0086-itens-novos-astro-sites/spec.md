@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0086 |
 | Slug | 0086-itens-novos-astro-sites |
-| Status | Planned |
+| Status | Implementing |
 | Effort | 6 |
 | Effort updated at | 2026-12-19 |
 | Effort rationale | Quinze itens novos e as extensões do PHP, com instalação por sistema e versão fixada em cada um, kit novo, testes e uma página de doc por item. |
@@ -14,7 +14,7 @@
 | Especialistas | |
 | Definition Gate | Passed |
 | Plan Gate | Passed |
-| Delivery Gate | Pending |
+| Delivery Gate | In Progress |
 | Evidence Contract | 1 |
 | Interface para pessoas | Não (itens e kits aparecem nas telas existentes da TUI e da web) |
 | Atualizada em | 2026-12-19 |
