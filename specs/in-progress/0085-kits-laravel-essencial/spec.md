@@ -25,7 +25,7 @@
 
 #### Problema
 
-Pedidos do Luiz em 19/12/2026: "criar kit laravel php, laravel go, laravel rust . nao quero que o php venha no kit essential . essential deve vir nodejs e go e python" e "tailscale deve vir em todas edições".
+Pedidos do Luiz em 19/12/2026: "criar kit laravel php, laravel go, laravel rust . nao quero que o php venha no kit essential . essential deve vir nodejs e go e python" "tailscale deve vir em todas edições" e "docker swarm padrao nas edicoes".
 
 Hoje há um kit só, `laravel` (`php-build-deps`, `php`, `composer`, `laravel-installer`, `node`, `pnpm`), que cobre só o Laravel em PHP. O Laravel for Go (`go.laravel.com`, projeto criado por `laravel new --go`) e o Laravel for Rust (esqueleto `laravel/rust`) não têm kit. O perfil `essencial` do `linux/inventory.json` e do `omarchy/inventory.json` instala PHP e Composer e não instala Go. O da Omarchy também não traz Python, e o da Server não traz Go nem Python. O `tailscale` só está no perfil `remoto`, fora do `essencial`.
 
@@ -67,6 +67,7 @@ Nenhum além desta seção.
 
 - O PHP sai do `essencial`; Node, Go e Python entram (pedido do Luiz).
 - O Tailscale entra no `essencial` de todas as edições (pedido do Luiz).
+- O Docker, com o Swarm da spec 0084, entra no `essencial` das edições com Swarm: Linux, Remote e Server (pedido do Luiz; macOS, Windows e WSL ficam sem Docker no padrão porque não rodam Swarm).
 - Executor do lote: agy gemini-4-neon-medium (pedido do Luiz).
 
 #### Dúvidas abertas
@@ -138,6 +139,7 @@ Feature: Perfil essencial
     When monto a seleção do perfil essencial
     Then ela tem node, go, python, uv e tailscale quando o sistema tem esses itens
     And não tem php-build-deps, php nem composer
+    And nas edições linux, remote e server ela tem docker com swarm-init e swarm-network
 ```
 
 #### AC-003 — Nome antigo
@@ -172,7 +174,7 @@ Feature: Documentação dos kits e do perfil
 
 - **FR-001**: kits `laravel-php`, `laravel-go` e `laravel-rust` no `shared/bundles.json`, com descrição e tutorial em pt-BR e en.
 - **FR-002**: `laravel` resolve para `laravel-php` em CLI, TUI, web e MCP.
-- **FR-003**: perfil `essencial` sem `php-build-deps`, `php` e `composer`, com `node`, `go`, `python`, `uv` e `tailscale` onde o sistema tem o item, nas sete edições.
+- **FR-003**: perfil `essencial` sem `php-build-deps`, `php` e `composer`, com `node`, `go`, `python`, `uv` e `tailscale` onde o sistema tem o item, nas sete edições, e com `docker` (Swarm) nas edições linux, remote e server, fora do padrão de macos, windows e wsl.
 - **FR-004**: itens que saem do perfil não são removidos de quem já tem; `check` e `doctor` não acusam o PHP instalado fora do perfil.
 - **FR-005**: páginas, manuais, tutoriais e ebook descrevem os três kits e o perfil novo.
 
@@ -381,6 +383,7 @@ O Tailscale entra no `essencial` sem login: a sessão continua sendo aberta pela
 - `laravel` continua aceito como nome do `laravel-php`.
 - PHP, Composer e `php-build-deps` saem do `essencial` e continuam no kit `laravel-php`.
 - Node, Go, Python, `uv` e Tailscale no `essencial` das sete edições, onde o sistema tem o item.
+- Docker com Swarm no `essencial` de Linux, Remote e Server; Portainer continua opcional.
 
 ### 18. Definition of Done
 
