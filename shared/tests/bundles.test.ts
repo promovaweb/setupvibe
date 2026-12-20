@@ -20,14 +20,14 @@ describe("catalog", () => {
   // SPECSFY: SPEC-0051 AC-001 US-003 FR-001 NFR-001
   test("AC-001: the catalog is valid and every broken rule names the bundle", () => {
     expect(bundleProblems(BUNDLES, inventories)).toEqual([]);
-    expect(BUNDLES.bundles.map((b) => b.id)).toEqual(["base", "laravel", "javascript", "python", "go", "rust", "ruby", "ai", "devops", "network", "security", "documents", "promovaweb"]);
+    expect(BUNDLES.bundles.map((b) => b.id)).toEqual(["base", "laravel-php", "laravel-go", "laravel-rust", "javascript", "python", "go", "rust", "ruby", "ai", "devops", "network", "security", "documents", "promovaweb"]);
 
     const unknown = clone();
     unknown.bundles[1]!.items.push("no-such-item");
-    expect(bundleProblems(unknown, inventories)).toContain("bundle laravel: unknown item no-such-item");
+    expect(bundleProblems(unknown, inventories)).toContain("bundle laravel-php: unknown item no-such-item");
 
     const empty = clone();
-    empty.bundles[4]!.items = [];
+    empty.bundles.find((b) => b.id === "go")!.items = [];
     expect(bundleProblems(empty, inventories)).toContain("bundle go: no item");
 
     const repeated = clone();
@@ -45,7 +45,7 @@ describe("catalog", () => {
     expect(schema.$defs.bundle.properties.editions.items.enum).toEqual([...BUNDLE_EDITIONS]);
     expect(schema.$defs.bundle.properties.icon.enum).toEqual([...BUNDLE_ICONS]);
     expect(schema.$defs.bundle.properties.id.pattern).toBe("^[a-z][a-z0-9-]{1,31}$");
-    expect(Object.keys(schema.$defs.bundle.properties).sort()).toEqual(["description", "details", "editionDetails", "editions", "icon", "id", "items", "name"]);
+    expect(Object.keys(schema.$defs.bundle.properties).sort()).toEqual(["aliases", "description", "details", "editionDetails", "editions", "icon", "id", "items", "name"]);
     expect(BUNDLES.$schema).toBe("./bundles.schema.json");
     const before = process.env.SETUPVIBE_ICONS;
     for (const value of ["1", "0"]) {
@@ -64,10 +64,10 @@ describe("bundles of an edition", () => {
   // SPECSFY: SPEC-0051 AC-002 US-001 FR-001 FR-002
   test("AC-002: each edition keeps only its items and drops a bundle without any", () => {
     const omarchy = bundlesFor("omarchy", inventories.omarchy);
-    expect(omarchy.find((b) => b.id === "laravel")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+    expect(omarchy.find((b) => b.id === "laravel-php")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
     for (const id of ["go", "rust", "python", "security"]) expect(omarchy.some((b) => b.id === id)).toBe(false);
-    expect(bundlesFor("linux", inventories.linux).find((b) => b.id === "laravel")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
-    expect(bundlesFor("server", inventories.server).some((b) => b.id === "laravel")).toBe(false);
+    expect(bundlesFor("linux", inventories.linux).find((b) => b.id === "laravel-php")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+    expect(bundlesFor("server", inventories.server).some((b) => b.id === "laravel-php")).toBe(false);
     expect(bundlesFor("remote", inventories.remote).some((b) => b.id === "promovaweb")).toBe(true);
     expect(bundlesFor("windows", edition("windows").inventory as Inventory)).toEqual([]);
     expect(bundlesFor("wsl", edition("wsl").inventory as Inventory)).toEqual([]);

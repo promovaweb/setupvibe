@@ -111,8 +111,9 @@ describe("show", () => {
       for (const field of ["id", "name", "category", "version", "default", "status"]) expect(composer, field).toHaveProperty(field);
       expect(composer.details.en.length).toBeGreaterThan(40);
       expect(composer.requires).toEqual(["php"]);
-      expect(composer.requiredBy).toContain("laravel-installer");
-      expect(composer.bundles).toContain("laravel");
+      expect(composer.bundles).toContain("laravel-php");
+      const php = r.data.items.find((i: { id: string }) => i.id === "php");
+      expect(php.requiredBy).toContain("composer");
       const withDocs = r.data.items.filter((i: { docs?: string }) => i.docs);
       expect(withDocs.length).toBeGreaterThan(10);
     });

@@ -31,7 +31,7 @@ describe("API", () => {
     expect(all.json.data).toHaveProperty("system");
     const bundles = all.json.data.bundles as Array<Record<string, unknown>>;
     if (all.json.data.system) {
-      expect(bundles.map((b) => b.id)).toContain("laravel");
+      expect(bundles.map((b) => b.id)).toContain("laravel-php");
       for (const field of ["id", "name", "description", "icon", "items", "total", "done", "missing", "outdated", "failed", "state"]) expect(bundles[0]).toHaveProperty(field);
       const one = await fx.call("GET", "/api/v1/bundles/laravel");
       expect(one.status, one.text).toBe(200);

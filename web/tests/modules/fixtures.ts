@@ -5,7 +5,7 @@ import batGuide from "../../../shared/guides/bat.json" with { type: "json" };
 import buildDepsGuide from "../../../shared/guides/build-deps.json" with { type: "json" };
 
 const bundleDetailsOf = (id: string): BundleDetails | undefined =>
-  (bundleCatalog.bundles as Array<{ id: string; details?: BundleDetails }>).find((b) => b.id === id)?.details;
+  (bundleCatalog.bundles as Array<{ id: string; aliases?: string[]; details?: BundleDetails }>).find((b) => b.id === id || b.aliases?.includes(id))?.details;
 
 export const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq2n1Xb0pY3rT5uV7wX9zA1bC3dE5fG7hI9jK1lM3nO ana@notebook";
 

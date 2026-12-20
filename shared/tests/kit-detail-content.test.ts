@@ -67,8 +67,8 @@ test("AC-003: TUI Enter opens the kit sheet and i triggers the install plan", as
 });
 
 // SPECSFY: SPEC-0067 AC-004 US-002 FR-003 FR-004 NFR-002 NFR-003
-test("AC-004: all 13 kits in shared/bundles.json have complete pt-BR and en details validated by schema and bundleProblems", () => {
-  expect(BUNDLES.bundles.length).toBe(13);
+test("AC-004: all 15 kits in shared/bundles.json have complete pt-BR and en details validated by schema and bundleProblems", () => {
+  expect(BUNDLES.bundles.length).toBe(15);
   const schema = JSON.parse(readFileSync(join(ROOT, "shared/bundles.schema.json"), "utf8")) as {
     $defs: { bundle: { required: string[]; properties: Record<string, unknown> } };
   };
@@ -125,7 +125,7 @@ test("AC-006: CLI bundle show and MCP bundles tool expose details and document t
   }
 
   // BundleView in pt-BR resolves Portuguese details.
-  const laravelSource = BUNDLES.bundles.find((b) => b.id === "laravel")!;
+  const laravelSource = BUNDLES.bundles.find((b) => b.id === "laravel-php")!;
   const viewPt = bundleView(laravelSource, [], "pt-BR") as { details?: Record<string, string> };
   expect(viewPt.details?.purpose?.length ?? 0).toBeGreaterThan(20);
 

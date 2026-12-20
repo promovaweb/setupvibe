@@ -8,7 +8,9 @@
 | --- | --- | --- | --- | --- |
 | `remote` | `3.14.10` | `exact` | padrão | `essencial`, `remoto` |
 | `macos` | `3.14.10` | `exact` | padrão | `essencial`, `remoto` |
+| `omarchy` | `3.14.10` | `exact` | padrão | `essencial`, `remoto` |
 | `linux` | `3.14.10` | `exact` | padrão | `essencial`, `remoto` |
+| `server` | `3.14.10` | `exact` | padrão | `essencial` |
 
 | Sistema | Método | Pacote, ferramenta ou origem | Checksum | Sudo |
 | --- | --- | --- | --- | --- |
@@ -17,6 +19,7 @@
 | `mint` | `mise` | `python@3.14.10` | - | não |
 | `zorin` | `mise` | `python@3.14.10` | - | não |
 | `arch` | `mise` | `python@3.14.10` | - | não |
+| `omarchy` | `mise` | `python@3.14.10` | - | não |
 | `bluefin` | `mise` | `python@3.14.10` | - | não |
 | `macos` | `mise` | `python@3.14.10` | - | não |
 | `wsl` | `mise` | `python@3.14.10` | - | não |
@@ -34,9 +37,10 @@ O Python é a linguagem usada em automações, ciência de dados, scripts de inf
 
 ## Como o SetupVibe instala
 
-O SetupVibe instala o Python pelo `mise` nas edições `linux`, `remote` e `macos`, sem `sudo` e sem dependências anteriores:
+O SetupVibe instala o Python pelo `mise` nas edições `linux`, `remote`, `macos`, `omarchy` e `server`, sem `sudo` e sem dependências anteriores:
 
-- Executa `mise use --global --yes python@3.14.10` com `MISE_LOCKFILE=false`, usando builds pré-compilados compatíveis quando disponíveis ou compilando com as bibliotecas do `build-deps`.
+- Em `linux`, `remote`, `macos` e `server`, executa `mise use --global --yes python@3.14.10` com `MISE_LOCKFILE=false`, usando builds pré-compilados compatíveis quando disponíveis ou compilando com as bibliotecas do `build-deps`.
+- Na `omarchy`, instala `python@3.14.10` no `mise` isolado em `~/.setupvibe/omarchy/mise` e cria os links `~/.local/bin/python`, `~/.local/bin/python3`, `~/.local/bin/pip` e `~/.local/bin/pip3` sem sobrescrever arquivos próprios do usuário.
 
 O `verify` executa `python --version` e espera `3.14.10`. Numa segunda execução, se `python --version` já retornar `3.14.10`, o SetupVibe pula a instalação, salvo quando `--force` é informado.
 
@@ -46,8 +50,8 @@ setupvibe linux install python --dry-run
 
 ## Onde ficam os arquivos
 
-- **Runtime:** `~/.local/share/mise/installs/python/3.14.10/`
-- **Shims:** `~/.local/share/mise/shims/python`, `~/.local/share/mise/shims/python3` e `~/.local/share/mise/shims/pip`
+- **Runtime:** `~/.local/share/mise/installs/python/3.14.10/` (ou `~/.setupvibe/omarchy/mise/installs/python/3.14.10/` na Omarchy)
+- **Shims e links:** `~/.local/share/mise/shims/python`, `~/.local/share/mise/shims/python3` e `~/.local/share/mise/shims/pip` (`~/.local/bin/python`, `~/.local/bin/python3`, `~/.local/bin/pip` e `~/.local/bin/pip3` na Omarchy)
 
 ## Guia prático
 
@@ -81,7 +85,7 @@ O SetupVibe não grava arquivo de configuração próprio para o Python. Para tr
 
 ## Remover
 
-O `remove` executa `mise unuse --global --yes python`, removendo os shims do `mise` sem tocar no `/usr/bin/python3` da distribuição. Ambientes virtuais `.venv` já criados dentro de projetos continuam no disco.
+O `remove` executa `mise unuse --global --yes python`, removendo os shims do `mise` sem tocar no `/usr/bin/python3` da distribuição (na Omarchy, desinstala de `~/.setupvibe/omarchy/mise` e remove `~/.local/bin/python`, `python3`, `pip` e `pip3` apenas quando apontam para o `mise` isolado do SetupVibe). Ambientes virtuais `.venv` já criados dentro de projetos continuam no disco.
 
 ```bash
 setupvibe linux remove python --dry-run

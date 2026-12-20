@@ -6,10 +6,10 @@
 
 | Edição | Versão | Política | Seleção | Perfis |
 | --- | --- | --- | --- | --- |
-| `remote` | `2.11.2` | `exact` | padrão | `essencial`, `remoto` |
-| `macos` | `2.11.2` | `exact` | padrão | `essencial`, `remoto` |
-| `omarchy` | `bundled` | `managed` | padrão | `essencial`, `remoto` |
-| `linux` | `2.11.2` | `exact` | padrão | `essencial`, `remoto` |
+| `remote` | `2.11.2` | `exact` | opcional | - |
+| `macos` | `2.11.2` | `exact` | opcional | - |
+| `omarchy` | `bundled` | `managed` | opcional | - |
+| `linux` | `2.11.2` | `exact` | opcional | - |
 
 | Sistema | Método | Pacote, ferramenta ou origem | Checksum | Sudo |
 | --- | --- | --- | --- | --- |
@@ -25,7 +25,7 @@
 
 - **Dependências:** [PHP](./php.md)
 - **Verificação:** (`remote`, `macos`, `linux`) `composer --version` (saída esperada: `2.11.2`); (`omarchy`) `p="$HOME/.setupvibe/omarchy/mise/installs/php/8.6.0/bin"; PATH="$p:$PATH" "$p/composer" --version` (saída esperada: `Composer version`)
-- **Kits:** [Laravel](../../kits/laravel.md)
+- **Kits:** [Laravel PHP](../../kits/laravel-php.md)
 - **Links oficiais:** [Site oficial](https://getcomposer.org/), [Documentação oficial](https://getcomposer.org/doc/)
 
 <!-- setupvibe:catalog:end -->
@@ -106,7 +106,7 @@ setupvibe linux remove composer --dry-run
 
 - [Site oficial](https://getcomposer.org/)
 - [Documentação oficial](https://getcomposer.org/doc/)
-- Kits que incluem este item: [Laravel](../../kits/laravel.md)
+- Kits que incluem este item: [Laravel PHP](../../kits/laravel-php.md)
 - Itens relacionados: [PHP](php.md), [Laravel CLI](laravel-installer.md)
 - Conceitos: [Métodos de instalação](../../conceitos/metodos-de-instalacao.md)
 - Referência de commands: [Linux CLI (`install`)](../../../linux/docs/cli.md#bin-install)

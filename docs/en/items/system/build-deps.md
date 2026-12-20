@@ -26,7 +26,7 @@
 
 - **Dependencies:** None.
 - **Verify:** `git --version`
-- **Kits:** [Base](../../kits/base.md), [Go](../../kits/go.md), [Rust](../../kits/rust.md)
+- **Kits:** [Base](../../kits/base.md), [Laravel Go](../../kits/laravel-go.md), [Laravel Rust](../../kits/laravel-rust.md), [Go](../../kits/go.md), [Rust](../../kits/rust.md)
 - **Official links:** [Official website](https://mise.jdx.dev/)
 
 <!-- setupvibe:catalog:end -->

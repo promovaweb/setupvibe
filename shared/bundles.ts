@@ -42,6 +42,7 @@ export type BundleDetailsText = Record<BundleDetailKey, string>;
 
 export interface Bundle {
   id: string;
+  aliases?: string[];
   name: Localized;
   description: Localized;
   details?: BundleDetails;
@@ -62,6 +63,15 @@ export const BUNDLES = catalog as unknown as BundleCatalog;
 
 const ID = /^[a-z][a-z0-9-]{1,31}$/;
 
+/** Resolves a bundle id or legacy alias (such as `laravel` -> `laravel-php`) to its canonical id. */
+export function resolveBundleId(id: string | undefined, source: BundleCatalog = BUNDLES): string | undefined {
+  if (!id) return id;
+  const direct = source.bundles.find((bundle) => bundle.id === id);
+  if (direct) return direct.id;
+  const aliased = source.bundles.find((bundle) => bundle.aliases?.includes(id));
+  return aliased ? aliased.id : id;
+}
+
 /** True when the edition offers bundles. */
 export function hasBundles(edition: EditionId): edition is BundleEdition {
   return (BUNDLE_EDITIONS as readonly string[]).includes(edition);
@@ -79,11 +89,23 @@ export function bundleProblems(source: BundleCatalog, inventories: Partial<Recor
   if (source.schemaVersion !== 1) out.push("schemaVersion must be 1");
   if (!Array.isArray(source.bundles) || !source.bundles.length) return [...out, "bundles must hold at least one bundle"];
   const seen = new Set<string>();
+  const seenAliases = new Set<string>();
   for (const bundle of source.bundles) {
     const where = `bundle ${bundle.id}`;
     if (!ID.test(bundle.id ?? "")) out.push(`${where}: id must match ${ID.source}`);
     if (seen.has(bundle.id)) out.push(`${where}: repeated id`);
     seen.add(bundle.id);
+    if (bundle.aliases !== undefined) {
+      if (!Array.isArray(bundle.aliases)) {
+        out.push(`${where}: aliases must be an array`);
+      } else {
+        for (const alias of bundle.aliases) {
+          if (!ID.test(alias)) out.push(`${where}: alias ${alias} must match ${ID.source}`);
+          if (alias === bundle.id || seen.has(alias) || seenAliases.has(alias)) out.push(`${where}: repeated alias ${alias}`);
+          seenAliases.add(alias);
+        }
+      }
+    }
     for (const field of ["name", "description"] as const) {
       if (!bundle[field]?.["pt-BR"]?.trim() || !bundle[field]?.en?.trim()) out.push(`${where}: ${field} needs pt-BR and en`);
     }

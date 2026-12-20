@@ -6,10 +6,10 @@
 
 | Edição | Versão | Política | Seleção | Perfis |
 | --- | --- | --- | --- | --- |
-| `remote` | `stable` | `repository` | opcional | - |
-| `macos` | `stable` | `repository` | opcional | - |
-| `omarchy` | `system` | `system` | opcional | - |
-| `linux` | `stable` | `repository` | opcional | - |
+| `remote` | `stable` | `repository` | padrão | `essencial`, `remoto` |
+| `macos` | `stable` | `repository` | padrão | `essencial`, `remoto` |
+| `omarchy` | `system` | `system` | padrão | `essencial`, `remoto` |
+| `linux` | `stable` | `repository` | padrão | `essencial`, `remoto` |
 | `server` | `stable` | `repository` | padrão | `essencial` |
 
 | Sistema | Método | Pacote, ferramenta ou origem | Checksum | Sudo |
@@ -33,7 +33,7 @@
 
 ## O que é
 
-O Docker empacota aplicações e dependências em contêineres isolados. No Linux ele roda o Docker Engine com os plugins Buildx e Compose; no macOS entrega o Docker Desktop. Ele está no SetupVibe como base de desenvolvimento em contêineres, suporte ao [Portainer](./portainer.md) e infraestrutura de servidor no perfil `essencial` da edição `server`.
+O Docker empacota aplicações e dependências em contêineres isolados. No Linux ele roda o Docker Engine com os plugins Buildx e Compose; no macOS entrega o Docker Desktop. Ele está no perfil `essencial` de todas as edições com suporte a Docker (`linux`, `remote`, `macos`, `omarchy`, `server` e WSL via `remote`), sempre com Docker Swarm e a rede `network_swarm_public` prontos para desenvolvimento e para o [Portainer](./portainer.md). No Windows, o Docker roda dentro do WSL e o item fica de fora sem erro.
 
 ## Como o SetupVibe instala
 
@@ -41,7 +41,7 @@ O Docker empacota aplicações e dependências em contêineres isolados. No Linu
 - **Arch Linux (`linux`, `remote`, `server`):** instala `docker`, `docker-compose` e `docker-buildx` via `pacman` com sudo e habilita `docker.service`.
 - **Omarchy e Bluefin:** marcado como `preinstalled`. Na Omarchy o Docker já vem pronto; nas imagens Universal Blue, vem nas variantes DX (nas demais, rode `ujust devmode` e reinicie).
 - **macOS (`macos`):** instala o cask `docker-desktop` via Homebrew, sem sudo.
-- **Passos extras no Linux:** depois dos pacotes, o SetupVibe adiciona seu usuário ao grupo `docker` (`sudo usermod --append --groups docker <usuário>`), habilita `docker.service` com `systemctl enable --now docker`, grava as opções do daemon em `/etc/docker/daemon.json`, inicializa o Docker Swarm (`swarm-init`, usando o IP da rota padrão quando `--advertise-addr` não é informado e pulando quando o nó já está `active` ou com `--join` na Server) e cria a rede overlay `network_swarm_public` (`swarm-network`). A associação ao grupo `docker` só entra em vigor após um novo login (ou `newgrp docker` na sessão atual). O [Portainer](./portainer.md) depende do Swarm ativo e da rede `network_swarm_public` e sobe sempre depois dessas etapas.
+- **Passos extras e Swarm em todas as edições com Docker:** no Linux com instalação nativa, o SetupVibe adiciona seu usuário ao grupo `docker` (`sudo usermod --append --groups docker <usuário>`), habilita `docker.service` com `systemctl enable --now docker` e grava as opções do daemon em `/etc/docker/daemon.json`. Em todas as edições com Docker (`linux`, `remote`, `macos`, `omarchy`, `server` e WSL via `remote`), o `auto` inicializa o Docker Swarm (`swarm-init`, usando o IP da rota padrão quando `--advertise-addr` não é informado e pulando quando o nó já está `active` ou com `--join` na Server) e cria a rede overlay `network_swarm_public` (`swarm-network`). Na Omarchy, o passo confirma que `docker.service` está ativo antes do `swarm-init`. No macOS, o passo aguarda o Docker Desktop responder (sem `sudo`) e roda `docker swarm init` sem `--advertise-addr`, porque o Docker Desktop roda o motor numa VM e o IP do Mac não pertence a ela. O [Portainer](./portainer.md) depende do Swarm ativo e da rede `network_swarm_public` e sobe sempre depois dessas etapas.
 - **Versão, verificação e idempotência:** usa a política `repository` (`stable`), ou `system` na Omarchy. O `verify` confere `docker --version` e, fora do macOS, `systemctl is-active --quiet docker`. Numa segunda execução, o repositório APT já existente é reaproveitado, o `daemon.json` é mesclado sem sobrescrever chaves suas e o item é pulado se passar na verificação (use `--force` para reinstalar).
 
 ```bash
@@ -100,7 +100,7 @@ docker system prune
 
 ## Configuração
 
-Em sistemas Linux com instalação nativa, o SetupVibe mescla (sem substituir o arquivo inteiro) `/etc/docker/daemon.json` com rotação de logs (`log-driver: "json-file"`, `max-size: "10m"`, `max-file: "3"`). O SetupVibe não grava `"live-restore": true` nas edições `linux`, `remote` e `server`, porque o modo Docker Swarm recusa `live-restore`. Em variantes remotas expostas da edição `linux`, define `"ip": "127.0.0.1"` quando a chave ainda não existe, evitando publicação acidental de portas em todas as interfaces.
+Em sistemas Linux com instalação nativa, o SetupVibe mescla (sem substituir o arquivo inteiro) `/etc/docker/daemon.json` com rotação de logs (`log-driver: "json-file"`, `max-size: "10m"`, `max-file: "3"`). O SetupVibe não grava `"live-restore": true` porque o modo Docker Swarm recusa `live-restore`. Em variantes remotas expostas da edição `linux`, define `"ip": "127.0.0.1"` quando a chave ainda não existe, evitando publicação acidental de portas em todas as interfaces.
 
 Os commands `setupvibe <edição> docker ...` (em `remote`, `server`, `linux` e `omarchy`) lêem `/var/run/docker.sock` (ou `DOCKER_HOST` quando começa com `unix://`). Quando o serviço web está configurado, a permissão `docker.enabled` da conta controla o acesso a esses commands.
 

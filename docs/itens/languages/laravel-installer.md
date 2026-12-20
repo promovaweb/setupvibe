@@ -23,9 +23,9 @@
 | `macos` | `mise` | `github:laravel/cli-releases@0.5.5` | - | não |
 | `wsl` | `mise` | `github:laravel/cli-releases@0.5.5` | - | não |
 
-- **Dependências:** [Composer](./composer.md)
+- **Dependências:** Nenhuma.
 - **Verificação:** (`remote`, `macos`, `linux`) `laravel --version` (saída esperada: `Laravel CLI 0.5.5`); (`omarchy`) `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" MISE_AUTO_INSTALL=false MISE_LOCKFILE=false mise exec 'github:laravel/cli-releases@0.5.5' -- laravel --version` (saída esperada: `Laravel CLI 0.5.5`)
-- **Kits:** [Laravel](../../kits/laravel.md)
+- **Kits:** [Laravel PHP](../../kits/laravel-php.md), [Laravel Go](../../kits/laravel-go.md), [Laravel Rust](../../kits/laravel-rust.md)
 - **Links oficiais:** [Site oficial](https://laravel.com/), [Documentação oficial](https://laravel.com/docs/installation)
 
 <!-- setupvibe:catalog:end -->
@@ -36,7 +36,7 @@ O Laravel CLI (`laravel`) é a ferramenta oficial de linha de comando do Laravel
 
 ## Como o SetupVibe instala
 
-O item depende de [Composer](composer.md) (e, por extensão, de [PHP](php.md)) e roda sem `sudo` nas edições `linux`, `remote`, `macos` e `omarchy` (em Windows nativo é `unsupported` porque o PHP roda dentro do WSL):
+O item roda sem `sudo` nas edições `linux`, `remote`, `macos` e `omarchy` (em Windows nativo é `unsupported`), sem exigir PHP nem Composer para a instalação do binário (o CLI cria projetos em PHP com `--php`, em Go com `--go` e em Rust com `--rust`):
 
 - **Limpeza do pacote legado (antes da instalação):** o passo `laravel-installer:composer-cleanup` verifica se o antigo `laravel/installer` está instalado no Composer global (`composer global show laravel/installer`) e, se estiver, executa `composer global remove --no-interaction laravel/installer` (passo opcional que não falha a instalação). Isso evita que o binário antigo ganhe precedência no `PATH`.
 - **Em `linux`, `remote` e `macos`:** executa `mise use --global --yes github:laravel/cli-releases@0.5.5` com `MISE_LOCKFILE=false`.
@@ -102,7 +102,7 @@ setupvibe linux remove laravel-installer --dry-run
 
 - [Site oficial](https://laravel.com/)
 - [Documentação oficial de instalação](https://laravel.com/docs/installation)
-- Kits que incluem este item: [Laravel](../../kits/laravel.md)
+- Kits que incluem este item: [Laravel PHP](../../kits/laravel-php.md), [Laravel Go](../../kits/laravel-go.md), [Laravel Rust](../../kits/laravel-rust.md)
 - Itens relacionados: [PHP](php.md), [Composer](composer.md)
 - Conceitos: [mise](../../conceitos/mise.md), [Métodos de instalação](../../conceitos/metodos-de-instalacao.md)
 - Referência de commands: [Linux CLI (`install`)](../../../linux/docs/cli.md#bin-install)

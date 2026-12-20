@@ -22,7 +22,7 @@ import { detectSystem } from "../system/detect.ts";
 import { readState } from "../state/store.ts";
 import { inventoryModel } from "../tui/model.ts";
 import type { SelectedItem } from "../ops/inventory-ops.ts";
-import { bundlesFor, bundleView, hasBundles, installTargets, type BundleRow, type BundleState, type BundleView } from "../bundles.ts";
+import { bundlesFor, bundleView, hasBundles, installTargets, resolveBundleId, type BundleRow, type BundleState, type BundleView } from "../bundles.ts";
 import { installExitCodes, installItemsFor } from "./inventory.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 import { CONFIRM_SECURITY_OPTION } from "./security.ts";
@@ -78,7 +78,8 @@ const isResult = (value: BundleView[] | Result): value is Result => !Array.isArr
 const summary = (v: BundleView) => ({ id: v.id, name: v.name, description: v.description, icon: v.icon, total: v.total, done: v.done, missing: v.missing, outdated: v.outdated, failed: v.failed, state: v.state });
 
 function find(all: BundleView[], id: string | undefined): BundleView | Result {
-  const found = all.find((v) => v.id === id);
+  const resolved = resolveBundleId(id);
+  const found = all.find((v) => v.id === resolved);
   if (found) return found;
   const accepted = all.map((v) => v.id);
   return { code: ExitCode.NOT_FOUND, data: { id: id ?? null, accepted }, text: `✗ Unknown bundle "${id ?? ""}". Bundles of this edition: ${accepted.join(", ")}.` };

@@ -369,9 +369,12 @@ export function miseShims(home: string, windows = process.platform === "win32"):
 }
 
 /**
- * PATH link or unlink steps for one Omarchy item (spec 0080, issue #78; spec 0081).
+ * PATH link or unlink steps for one Omarchy item (spec 0080, issue #78; spec 0081; spec 0085).
  *
  * - `promovaweb` items and `pnpm`: always `<id>:link`.
+ * - `go`: `go:link` (`go`, `gofmt`).
+ * - `python`: `python:link` (`python`, `python3`, `pip`, `pip3`).
+ * - `uv`: `uv:link` (`uv`, `uvx`).
  * - `php`: `php:link` (`php`, `composer`) when `omarchy.exposePhp` is enabled,
  *   or `php:unlink` (removing only symlinks into `~/.setupvibe/omarchy/mise`)
  *   when disabled.
@@ -395,6 +398,15 @@ export function omarchyPathSteps(
     const spec = miseToolSpec(entry, item);
     if (item.category === "promovaweb" || item.id === "pnpm") {
       return [omarchyLinkStep(item, spec, home, [item.id])];
+    }
+    if (item.id === "go") {
+      return [omarchyLinkStep(item, spec, home, ["go", "gofmt"])];
+    }
+    if (item.id === "python") {
+      return [omarchyLinkStep(item, spec, home, ["python", "python3", "pip", "pip3"])];
+    }
+    if (item.id === "uv") {
+      return [omarchyLinkStep(item, spec, home, ["uv", "uvx"])];
     }
     if (item.id === "php") {
       const exposePhp = ctx.exposePhp ?? omarchyExposePhpEnabled();

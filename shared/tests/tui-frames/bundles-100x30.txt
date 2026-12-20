@@ -1,23 +1,23 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- ╭─ v ·   Kits · 12 ─────────────────────────────────────────────────────────────────────────────╮
- │ 12 kits  ● 0 complete  ▲ 0 need attention  ○ 12 not installed                                  │
- │ ╭─   Base ──────────────────────────────────╮ ╭─   Laravel ───────────────────────────────╮█ │
+ ╭─ v ·   Kits · 14 ─────────────────────────────────────────────────────────────────────────────╮
+ │ 14 kits  ● 0 complete  ▲ 0 need attention  ○ 14 not installed                                  │
+ │ ╭─   Base ──────────────────────────────────╮ ╭─   Laravel PHP ───────────────────────────╮█ │
  │ │ ○ 0/17  Productive terminal with zsh, Sta… │ │ ○ 0/6  PHP and Laravel stack with Compose… │█ │
  │ │ build-deps, mise, zsh, oh-my-zsh, 16 more  │ │ php-build-deps, php, composer, 3 more      │█ │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯█ │
+ │ ╭─   Laravel Go ────────────────────────────╮ ╭─   Laravel Rust ──────────────────────────╮█ │
+ │ │ ○ 0/4  Laravel for Go stack with Go 1.27,… │ │ ○ 0/4  Laravel for Rust stack with Rust, … │█ │
+ │ │ go, build-deps, laravel-installer, 2 more  │ │ rust, build-deps, 3 more                   │█ │
+ │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯█ │
  │ ╭─   Node and JavaScript ───────────────────╮ ╭─   Python ────────────────────────────────╮█ │
  │ │ ○ 0/4  JavaScript and TypeScript runtimes… │ │ ○ 0/2  Modern Python environment with mis… │█ │
- │ │ node, bun, pnpm, pm2                       │ │ python, uv                                 │█ │
- │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯█ │
- │ ╭─   Go ────────────────────────────────────╮ ╭─   Rust ──────────────────────────────────╮█ │
- │ │ ○ 0/1  Go toolchain managed by mise with … │ │ ○ 0/1  Rust toolchain via mise (rustc and… │█ │
- │ │ go, build-deps                             │ │ rust, build-deps                           │█ │
- │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯█ │
- │ ╭─   Ruby and Rails ────────────────────────╮ ╭─ 󰚩  AI ────────────────────────────────────╮  │
- │ │ ○ 0/3  Ruby environment via mise ready fo… │ │ ○ 0/11  Terminal coding agents (Claude Co… │  │
- │ │ ruby, bundler, rails                       │ │ claude-code, codex, opencode, 8 more       │  │
+ │ │ node, bun, pnpm, pm2                       │ │ python, uv                                 │  │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯  │
- │ ╭─   Docker and DevOps ─────────────────────╮ ╭─   Network ───────────────────────────────╮  │
+ │ ╭─   Go ────────────────────────────────────╮ ╭─   Rust ──────────────────────────────────╮  │
+ │ │ ○ 0/1  Go toolchain managed by mise with … │ │ ○ 0/1  Rust toolchain via mise (rustc and… │  │
+ │ │ go, build-deps                             │ │ rust, build-deps                           │  │
+ │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯  │
+ │ ╭─   Ruby and Rails ────────────────────────╮ ╭─ 󰚩  AI ────────────────────────────────────╮  │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
  ╭─   Base ──────────────────────────────────────────────────────────────────────────────────────╮
  │ ○ Not installed  Tools: build-deps, mise, zsh, oh-my-zsh, zsh-autosuggestions, zsh-syntax-     │

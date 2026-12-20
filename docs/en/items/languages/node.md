@@ -28,7 +28,7 @@
 
 - **Dependencies:** None.
 - **Verify:** (`remote`, `macos`, `linux`, `server`) `node --version` (expected output: `v24.22.3`); (`windows`, `omarchy`) `node --version`
-- **Kits:** [Laravel](../../kits/laravel.md), [Node and JavaScript](../../kits/javascript.md)
+- **Kits:** [Laravel PHP](../../kits/laravel-php.md), [Laravel Go](../../kits/laravel-go.md), [Laravel Rust](../../kits/laravel-rust.md), [Node and JavaScript](../../kits/javascript.md)
 - **Official links:** [Official website](https://nodejs.org/), [Official documentation](https://nodejs.org/docs/latest/api/)
 
 <!-- setupvibe:catalog:end -->
@@ -106,7 +106,7 @@ setupvibe linux remove node --dry-run
 
 - [Official website](https://nodejs.org/)
 - [Official documentation](https://nodejs.org/docs/latest/api/)
-- Kits that include this item: [Laravel](../../kits/laravel.md), [Node and JavaScript](../../kits/javascript.md)
+- Kits that include this item: [Laravel PHP](../../kits/laravel-php.md), [Laravel Go](../../kits/laravel-go.md), [Laravel Rust](../../kits/laravel-rust.md), [Node and JavaScript](../../kits/javascript.md)
 - Related items: [pnpm](pnpm.md), [Bun](bun.md), [TypeScript](typescript.md)
 - Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
 - Command reference: [Linux CLI (`install`)](../../../../linux/docs/en/cli.md#bin-install), [Linux CLI (`languages`)](../../../../linux/docs/en/cli.md#bin-languages)

@@ -213,10 +213,10 @@ describe("edition rules", () => {
   });
 
   // SPECSFY: SPEC-0002 AC-008 US-003 FR-003
-  test("the development base defaults include Node, PHP and Python", () => {
+  test("the development base defaults include Node, Go, Python, Docker and Tailscale without PHP", () => {
     const defaults = d.items.filter((i) => i.default).map((i) => i.id);
-    for (const id of ["node", "php", "python"]) expect(defaults).toContain(id);
-    for (const id of ["ruby", "go", "rust", "bun"]) expect(defaults).not.toContain(id);
+    for (const id of ["node", "go", "python", "uv", "docker", "tailscale"]) expect(defaults).toContain(id);
+    for (const id of ["php-build-deps", "php", "composer", "ruby", "rust", "bun"]) expect(defaults).not.toContain(id);
   });
 
   // SPECSFY: SPEC-0002 AC-002 US-001 FR-001 NFR-001

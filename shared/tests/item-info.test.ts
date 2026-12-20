@@ -89,8 +89,9 @@ describe("sheet", () => {
   test("AC-003: the sheet computes requires, requiredBy and the bundles of the item", () => {
     const composer = itemInfo("composer", { ...base, selection: [] })!;
     expect(composer.requires.map((r) => r.id)).toEqual(["php"]);
-    expect(composer.requiredBy.map((r) => r.id)).toContain("laravel-installer");
-    expect(composer.bundles.map((b) => b.id)).toContain("laravel");
+    expect(composer.bundles.map((b) => b.id)).toContain("laravel-php");
+    const php = itemInfo("php", { ...base, selection: [] })!;
+    expect(php.requiredBy.map((r) => r.id)).toContain("composer");
     expect(composer.requires[0]).toHaveProperty("name", "PHP");
     expect(composer.requires[0]).toHaveProperty("status");
     const lone = itemInfo("duf", { ...base, selection: [] })!;

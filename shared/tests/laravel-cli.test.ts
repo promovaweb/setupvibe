@@ -31,7 +31,6 @@ describe("SPEC-0081 Laravel CLI", () => {
     expect(linuxItem.name).toBe("Laravel CLI");
     expect(linuxItem.version).toBe("0.5.5");
     expect(linuxItem.versionPolicy).toBe("exact");
-    expect(linuxItem.requires).toContain("composer");
 
     for (const system of ["debian", "ubuntu", "macos", "arch", "bluefin"] as const) {
       const entry = resolveInstall(linuxItem, system);
@@ -48,7 +47,6 @@ describe("SPEC-0081 Laravel CLI", () => {
     expect(omarchyItem.name).toBe("Laravel CLI");
     expect(omarchyItem.version).toBe("0.5.5");
     expect(omarchyItem.versionPolicy).toBe("exact");
-    expect(omarchyItem.requires).toContain("composer");
 
     const omarchyEntry = resolveInstall(omarchyItem, "omarchy");
     expect(omarchyEntry).toEqual({ method: "mise", tool: "github:laravel/cli-releases" });
@@ -253,7 +251,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     expect(guideEn.toLowerCase()).not.toContain("global composer package");
 
     for (const editionId of ["linux", "omarchy"] as const) {
-      const laravelBundle = bundlesFor(editionId, inventoryOf(editionId)).find((b) => b.id === "laravel");
+      const laravelBundle = bundlesFor(editionId, inventoryOf(editionId)).find((b) => b.id === "laravel-php");
       expect(laravelBundle, editionId).toBeDefined();
       expect(laravelBundle!.items).toHaveLength(6);
       expect(laravelBundle!.items).toContain("laravel-installer");

@@ -108,7 +108,9 @@ visão geral em [Kits](../conceitos/kits.md) e o catálogo completo de
 | Id | Pacote | O que traz | Itens | Edições |
 | --- | --- | --- | --- | --- |
 | `base` | [Base](../kits/base.md) | O essencial do terminal: zsh com Oh My Zsh e plugins, Starship, tmux, busca e navegação rápidas, Neovim, lazygit, mise e as ferramentas de compilação. | 20 | R, M, O, L, S |
-| `laravel` | [Laravel](../kits/laravel.md) | PHP compilado pelo mise com as extensões do Laravel, Composer, Laravel CLI, Node.js e pnpm para o front com Vite. | 6 | R, M, O, L |
+| `laravel-php` | [Laravel PHP](../kits/laravel-php.md) | PHP compilado pelo mise com as extensões do Laravel, Composer, Laravel CLI, Node.js e pnpm para o front com Vite. O nome antigo `laravel` continua aceito. | 6 | R, M, O, L |
+| `laravel-go` | [Laravel Go](../kits/laravel-go.md) | Go 1.27 pelo mise, `build-deps`, Laravel CLI (`laravel new --go`), Node.js e pnpm. | 5 | R, M, L |
+| `laravel-rust` | [Laravel Rust](../kits/laravel-rust.md) | Rust pelo mise, `build-deps`, Laravel CLI (`laravel new --rust`), Node.js e pnpm. | 5 | R, M, L |
 | `javascript` | [Node e JavaScript](../kits/javascript.md) | Node.js LTS, Bun, pnpm e PM2 para rodar e manter aplicações JavaScript e TypeScript. | 4 | R, M, O, L, S |
 | `python` | [Python](../kits/python.md) | Python pelo mise e uv para criar ambientes, instalar pacotes e rodar ferramentas. | 2 | R, M, L, S |
 | `go` | [Go](../kits/go.md) | Go pelo mise, com as ferramentas de compilação para o cgo. | 2 | R, M, L |

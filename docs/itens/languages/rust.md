@@ -23,7 +23,7 @@
 
 - **Dependências:** Nenhuma.
 - **Verificação:** `rustc --version` (saída esperada: `1.99.1`)
-- **Kits:** [Rust](../../kits/rust.md)
+- **Kits:** [Laravel Rust](../../kits/laravel-rust.md), [Rust](../../kits/rust.md)
 - **Links oficiais:** [Site oficial](https://www.rust-lang.org/), [Documentação oficial](https://doc.rust-lang.org/book/)
 
 <!-- setupvibe:catalog:end -->

@@ -48,8 +48,8 @@ describe("selection.json helpers", () => {
 describe("explicit selection", () => {
   // SPECSFY: SPEC-0005 AC-001 US-001 FR-001
   test("install <items> pulls requirements in order", () => {
-    const s = selectItems({ inventory: development, system: "ubuntu", headless: false, ids: ["laravel-installer"] });
-    expect(s.items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer"]);
+    const s = selectItems({ inventory: development, system: "ubuntu", headless: false, ids: ["composer"] });
+    expect(s.items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer"]);
   });
 });
 

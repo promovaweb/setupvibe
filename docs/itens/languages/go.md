@@ -6,9 +6,11 @@
 
 | Edição | Versão | Política | Seleção | Perfis |
 | --- | --- | --- | --- | --- |
-| `remote` | `1.27.4` | `exact` | opcional | - |
-| `macos` | `1.27.4` | `exact` | opcional | - |
-| `linux` | `1.27.4` | `exact` | opcional | - |
+| `remote` | `1.27.4` | `exact` | padrão | `essencial`, `remoto` |
+| `macos` | `1.27.4` | `exact` | padrão | `essencial`, `remoto` |
+| `omarchy` | `1.27.4` | `exact` | padrão | `essencial`, `remoto` |
+| `linux` | `1.27.4` | `exact` | padrão | `essencial`, `remoto` |
+| `server` | `1.27.4` | `exact` | padrão | `essencial` |
 
 | Sistema | Método | Pacote, ferramenta ou origem | Checksum | Sudo |
 | --- | --- | --- | --- | --- |
@@ -17,13 +19,14 @@
 | `mint` | `mise` | `go@1.27.4` | - | não |
 | `zorin` | `mise` | `go@1.27.4` | - | não |
 | `arch` | `mise` | `go@1.27.4` | - | não |
+| `omarchy` | `mise` | `go@1.27.4` | - | não |
 | `bluefin` | `mise` | `go@1.27.4` | - | não |
 | `macos` | `mise` | `go@1.27.4` | - | não |
 | `wsl` | `mise` | `go@1.27.4` | - | não |
 
 - **Dependências:** Nenhuma.
 - **Verificação:** `go version` (saída esperada: `go1.27.4`)
-- **Kits:** [Go](../../kits/go.md)
+- **Kits:** [Laravel Go](../../kits/laravel-go.md), [Go](../../kits/go.md)
 - **Links oficiais:** [Site oficial](https://go.dev/), [Documentação oficial](https://go.dev/doc/)
 
 <!-- setupvibe:catalog:end -->
@@ -34,9 +37,10 @@ Go é uma linguagem compilada voltada para serviços de rede, CLIs e ferramentas
 
 ## Como o SetupVibe instala
 
-O SetupVibe instala o Go pelo `mise` nas edições `linux`, `remote` e `macos`, sem `sudo` e sem dependências anteriores (para projetos com `cgo`, o kit [Go](../../kits/go.md) inclui também [Build dependencies](../system/build-deps.md)):
+O SetupVibe instala o Go pelo `mise` nas edições `linux`, `remote`, `macos`, `omarchy` e `server`, sem `sudo` e sem dependências anteriores (para projetos com `cgo`, o kit [Go](../../kits/go.md) inclui também [Build dependencies](../system/build-deps.md)):
 
-- Executa `mise use --global --yes go@1.27.4` com `MISE_LOCKFILE=false`, baixando o tarball oficial do Go para o sistema operacional e arquitetura da máquina.
+- Em `linux`, `remote`, `macos` e `server`, executa `mise use --global --yes go@1.27.4` com `MISE_LOCKFILE=false`, baixando o tarball oficial do Go para o sistema operacional e arquitetura da máquina.
+- Na `omarchy`, instala `go@1.27.4` no `mise` isolado em `~/.setupvibe/omarchy/mise` e cria os links `~/.local/bin/go` e `~/.local/bin/gofmt` sem sobrescrever arquivos próprios do usuário.
 
 O `verify` executa `go version` e espera `go1.27.4`. Numa segunda execução, se `go version` já retornar `go1.27.4`, o SetupVibe pula a instalação, salvo quando `--force` é informado.
 
@@ -46,8 +50,8 @@ setupvibe linux install go --dry-run
 
 ## Onde ficam os arquivos
 
-- **Toolchain:** `~/.local/share/mise/installs/go/1.27.4/`
-- **Shims:** `~/.local/share/mise/shims/go` e `~/.local/share/mise/shims/gofmt`
+- **Toolchain:** `~/.local/share/mise/installs/go/1.27.4/` (ou `~/.setupvibe/omarchy/mise/installs/go/1.27.4/` na Omarchy)
+- **Shims e links:** `~/.local/share/mise/shims/go` e `~/.local/share/mise/shims/gofmt` (`~/.local/bin/go` e `~/.local/bin/gofmt` na Omarchy)
 - **Workspace padrão (`GOPATH`):** `~/go/` (`~/go/bin` para binários instalados via `go install` e `~/go/pkg/mod` para cache de módulos)
 
 ## Guia prático
@@ -88,7 +92,7 @@ O Go armazena variáveis de ambiente persistentes em `~/.config/go/env` (editáv
 
 ## Remover
 
-O `remove` executa `mise unuse --global --yes go`, removendo os shims e a entrada em `~/.config/mise/config.toml`. O cache de módulos em `~/go/pkg/mod` e binários em `~/go/bin` permanecem até serem apagados manualmente.
+O `remove` executa `mise unuse --global --yes go`, removendo os shims e a entrada em `~/.config/mise/config.toml` (na Omarchy, desinstala de `~/.setupvibe/omarchy/mise` e remove `~/.local/bin/go` e `~/.local/bin/gofmt` apenas quando apontam para o `mise` isolado do SetupVibe). O cache de módulos em `~/go/pkg/mod` e binários em `~/go/bin` permanecem até serem apagados manualmente.
 
 ```bash
 setupvibe linux remove go --dry-run

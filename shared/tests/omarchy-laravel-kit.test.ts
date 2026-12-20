@@ -66,7 +66,7 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
     expect(composer!.category).toBe("languages");
     expect(composer!.version).toBe("bundled");
     expect(composer!.versionPolicy).toBe("managed");
-    expect(composer!.default).toBe(true);
+    expect(composer!.default).toBe(false);
     expect(composer!.requires).toEqual(["php"]);
     expect(composer!.install.omarchy?.method).toBe("preinstalled");
     expect(composer!.install.omarchy?.note).toContain("~/.setupvibe/omarchy/mise/installs/php/");
@@ -79,7 +79,6 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
     expect(laravelInstaller!.version).toBe("0.5.5");
     expect(laravelInstaller!.versionPolicy).toBe("exact");
     expect(laravelInstaller!.default).toBe(false);
-    expect(laravelInstaller!.requires).toEqual(["composer"]);
     expect(laravelInstaller!.install.omarchy).toEqual({ method: "mise", tool: "github:laravel/cli-releases" });
     expect(laravelInstaller!.verify.command).toBe(
       `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" MISE_AUTO_INSTALL=false MISE_LOCKFILE=false mise exec 'github:laravel/cli-releases@${laravelInstaller!.version}' -- laravel --version`,
@@ -98,9 +97,9 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
     );
     expect(pnpm!.verify.expect).toBe("12.18.0");
 
-    // Laravel bundle on Omarchy has all 6 items and uses Omarchy-specific details.
+    // Laravel PHP bundle on Omarchy has all 6 items and uses Omarchy-specific details.
     const omarchyBundles = bundlesFor("omarchy", edition("omarchy").inventory as Inventory);
-    const laravelOmarchy = omarchyBundles.find((b) => b.id === "laravel");
+    const laravelOmarchy = omarchyBundles.find((b) => b.id === "laravel-php");
     expect(laravelOmarchy).toBeDefined();
     expect(laravelOmarchy!.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
 
@@ -115,15 +114,15 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
       expect(allText).toContain("setupvibe config set omarchy.exposePhp false");
       expect(allText).not.toContain("—");
     }
-    expect(viewPt.details!.firstSteps).toContain("laravel new meu-app");
+    expect(viewPt.details!.firstSteps).toContain("laravel new --php meu-app");
 
     // Direct bundleView with explicit edition also resolves editionDetails.
-    const rawLaravel = BUNDLES.bundles.find((b) => b.id === "laravel")!;
+    const rawLaravel = BUNDLES.bundles.find((b) => b.id === "laravel-php")!;
     const rawOmarchyView = bundleView(rawLaravel, [], "en", "omarchy");
     expect(rawOmarchyView.details).toEqual(viewEn.details);
 
     // Other editions keep the default details.
-    const linuxLaravel = bundlesFor("linux", edition("linux").inventory as Inventory).find((b) => b.id === "laravel")!;
+    const linuxLaravel = bundlesFor("linux", edition("linux").inventory as Inventory).find((b) => b.id === "laravel-php")!;
     const linuxView = bundleView(linuxLaravel, [], "en");
     expect(linuxView.details!.configures).not.toContain("omarchy.exposePhp");
   });
@@ -140,12 +139,12 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
     expect(bundleProblems(BUNDLES, inventories)).toEqual([]);
 
     const badEdition = JSON.parse(JSON.stringify(BUNDLES)) as BundleCatalog;
-    (badEdition.bundles.find((b) => b.id === "laravel") as unknown as { editionDetails: Record<string, unknown> }).editionDetails.windows =
-      badEdition.bundles.find((b) => b.id === "laravel")!.details;
+    (badEdition.bundles.find((b) => b.id === "laravel-php") as unknown as { editionDetails: Record<string, unknown> }).editionDetails.windows =
+      badEdition.bundles.find((b) => b.id === "laravel-php")!.details;
     expect(bundleProblems(badEdition, inventories).some((p) => p.includes("editionDetails.windows"))).toBe(true);
 
     const missingText = JSON.parse(JSON.stringify(BUNDLES)) as BundleCatalog;
-    const omDetails = missingText.bundles.find((b) => b.id === "laravel")!.editionDetails!.omarchy!;
+    const omDetails = missingText.bundles.find((b) => b.id === "laravel-php")!.editionDetails!.omarchy!;
     omDetails.firstSteps.en = "   ";
     expect(bundleProblems(missingText, inventories).some((p) => p.includes("editionDetails.omarchy.firstSteps"))).toBe(true);
   });
@@ -168,7 +167,7 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
       details: Record<string, { "pt-BR": string; en: string }>;
     };
     expect(bundle.items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
-    const expected = BUNDLES.bundles.find((b) => b.id === "laravel")!.editionDetails!.omarchy!;
+    const expected = BUNDLES.bundles.find((b) => b.id === "laravel-php")!.editionDetails!.omarchy!;
     expect(bundle.details).toEqual(expected);
   });
 });

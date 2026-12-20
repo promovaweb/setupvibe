@@ -81,7 +81,7 @@ describe("item screen", () => {
     const t = await openComposer(200, 60);
     const text = flat(t.frame());
     // Spec 0058 renamed "Bundles" to "Kits" in the item detail view.
-    for (const part of ["Composer", "Requires", "php", "Required by", "laravel-installer", "Kits", "laravel", "Installed on", "2026-12-01", "Binary", "/home/ana/.local/bin/composer", "Command", "setupvibe linux"]) expect(text, part).toContain(part);
+    for (const part of ["Composer", "Requires", "php", "Kits", "laravel-php", "Installed on", "2026-12-01", "Binary", "/home/ana/.local/bin/composer", "Command", "setupvibe linux"]) expect(text, part).toContain(part);
     // The first sentence of the long description is on screen.
     const details = (await import("../../linux/inventory.json")).items.find((i: { id: string }) => i.id === "composer")!.details.en as string;
     expect(text).toContain(details.split(" ").slice(0, 4).join(" "));

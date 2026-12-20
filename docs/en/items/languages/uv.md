@@ -8,6 +8,7 @@
 | --- | --- | --- | --- | --- |
 | `remote` | `0.13.7` | `exact` | default | `essencial`, `remoto` |
 | `macos` | `0.13.7` | `exact` | default | `essencial`, `remoto` |
+| `omarchy` | `0.13.7` | `exact` | default | `essencial`, `remoto` |
 | `linux` | `0.13.7` | `exact` | default | `essencial`, `remoto` |
 | `server` | `0.13.7` | `exact` | default | `essencial` |
 
@@ -18,6 +19,7 @@
 | `mint` | `mise` | `uv@0.13.7` | - | no |
 | `zorin` | `mise` | `uv@0.13.7` | - | no |
 | `arch` | `mise` | `uv@0.13.7` | - | no |
+| `omarchy` | `mise` | `uv@0.13.7` | - | no |
 | `bluefin` | `mise` | `uv@0.13.7` | - | no |
 | `macos` | `mise` | `uv@0.13.7` | - | no |
 | `wsl` | `mise` | `uv@0.13.7` | - | no |
@@ -35,9 +37,10 @@
 
 ## How SetupVibe installs it
 
-SetupVibe installs `uv` through `mise` on `linux`, `remote`, `macos` and `server`, without `sudo` and with no prior dependencies:
+SetupVibe installs `uv` through `mise` on `linux`, `remote`, `macos`, `omarchy` and `server`, without `sudo` and with no prior dependencies:
 
-- Runs `mise use --global --yes uv@0.13.7` with `MISE_LOCKFILE=false`, downloading the official prebuilt binary.
+- On `linux`, `remote`, `macos` and `server`, runs `mise use --global --yes uv@0.13.7` with `MISE_LOCKFILE=false`, downloading the official prebuilt binary.
+- On `omarchy`, installs `uv@0.13.7` into SetupVibe's isolated `mise` at `~/.setupvibe/omarchy/mise` and creates `~/.local/bin/uv` and `~/.local/bin/uvx` symlinks without overwriting user-owned files.
 
 The `verify` check runs `uv --version` and expects `0.13.7`. On a second run, SetupVibe skips installation when `uv --version` already returns `0.13.7`, unless `--force` is passed.
 
@@ -47,8 +50,8 @@ setupvibe linux install uv --dry-run
 
 ## Where the files go
 
-- **Binaries:** `~/.local/share/mise/installs/uv/0.13.7/` (`uv` and `uvx`)
-- **Shims:** `~/.local/share/mise/shims/uv` and `~/.local/share/mise/shims/uvx`
+- **Binaries:** `~/.local/share/mise/installs/uv/0.13.7/` (`uv` and `uvx`, or `~/.setupvibe/omarchy/mise/installs/uv/0.13.7/` on Omarchy)
+- **Shims and links:** `~/.local/share/mise/shims/uv` and `~/.local/share/mise/shims/uvx` (`~/.local/bin/uv` and `~/.local/bin/uvx` on Omarchy)
 - **Package cache:** `~/.cache/uv/`
 - **Tools installed with `uv tool install`:** `~/.local/share/uv/tools/` with executables in `~/.local/bin/`
 
@@ -92,7 +95,7 @@ uvx ruff --version
 
 ## Remove
 
-`remove` runs `mise unuse --global --yes uv`, removing the `mise` shims. The cache in `~/.cache/uv/` and tools installed manually with `uv tool install` stay on disk until removed manually.
+`remove` runs `mise unuse --global --yes uv`, removing the `mise` shims (on Omarchy, it uninstalls from `~/.setupvibe/omarchy/mise` and removes `~/.local/bin/uv` and `~/.local/bin/uvx` only when they point into SetupVibe's isolated `mise`). The cache in `~/.cache/uv/` and tools installed manually with `uv tool install` stay on disk until removed manually.
 
 ```bash
 setupvibe linux remove uv --dry-run

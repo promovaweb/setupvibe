@@ -6,10 +6,10 @@
 
 | Edition | Version | Policy | Selection | Profiles |
 | --- | --- | --- | --- | --- |
-| `remote` | `8.6.0` | `exact` | default | `essencial`, `remoto` |
-| `macos` | `8.6.0` | `exact` | default | `essencial`, `remoto` |
-| `omarchy` | `8.6.0` | `exact` | default | `essencial`, `remoto` |
-| `linux` | `8.6.0` | `exact` | default | `essencial`, `remoto` |
+| `remote` | `8.6.0` | `exact` | optional | - |
+| `macos` | `8.6.0` | `exact` | optional | - |
+| `omarchy` | `8.6.0` | `exact` | optional | - |
+| `linux` | `8.6.0` | `exact` | optional | - |
 
 | System | Method | Package, tool or source | Checksum | Sudo |
 | --- | --- | --- | --- | --- |
@@ -25,7 +25,7 @@
 
 - **Dependencies:** [Build dependencies](../system/build-deps.md), [PHP build dependencies](../system/php-build-deps.md)
 - **Verify:** (`remote`, `macos`, `linux`) `php --version && php -r '$g = function_exists("gd_info") ? gd_info() : []; $m = array_keys(array_filter(["JPEG" => "JPEG Support", "WebP" => "WebP Support", "FreeType" => "FreeType Support"], fn ($k) => empty($g[$k]))); if ($m) { fwrite(STDERR, "GD without " . implode(", ", $m) . "\n"); exit(1); } echo "GD with JPEG, WebP and FreeType\n";'` (expected output: `8.6.0`); (`omarchy`) `p="$HOME/.setupvibe/omarchy/mise/installs/php/{version}/bin/php"; "$p" --version && "$p" -r '$g = function_exists("gd_info") ? gd_info() : []; $m = array_keys(array_filter(["JPEG" => "JPEG Support", "WebP" => "WebP Support", "FreeType" => "FreeType Support"], fn ($k) => empty($g[$k]))); if ($m) { fwrite(STDERR, "GD without " . implode(", ", $m) . "\n"); exit(1); } echo "GD with JPEG, WebP and FreeType\n";'` (expected output: `8.6.0`)
-- **Kits:** [Laravel](../../kits/laravel.md)
+- **Kits:** [Laravel PHP](../../kits/laravel-php.md)
 - **Official links:** [Official website](https://www.php.net/), [Official documentation](https://www.php.net/manual/en/)
 
 <!-- setupvibe:catalog:end -->
@@ -117,7 +117,7 @@ setupvibe linux remove php --dry-run
 
 - [Official website](https://www.php.net/)
 - [Official documentation](https://www.php.net/manual/en/)
-- Kits that include this item: [Laravel](../../kits/laravel.md)
+- Kits that include this item: [Laravel PHP](../../kits/laravel-php.md)
 - Related items: [PHP build dependencies](../system/php-build-deps.md), [Composer](composer.md), [Laravel CLI](laravel-installer.md)
 - Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
 - Command reference: [Linux CLI (`install`)](../../../../linux/docs/en/cli.md#bin-install), [Linux CLI (`languages`)](../../../../linux/docs/en/cli.md#bin-languages)

@@ -43,8 +43,9 @@
       ]
     },
     {
-      "id": "laravel",
-      "name": { "pt-BR": "Laravel", "en": "Laravel" },
+      "id": "laravel-php",
+      "aliases": ["laravel"],
+      "name": { "pt-BR": "Laravel PHP", "en": "Laravel PHP" },
       "description": {
         "pt-BR": "Stack PHP e Laravel com Composer, Laravel CLI oficial, Node.js e pnpm para Vite.",
         "en": "PHP and Laravel stack with Composer, official Laravel CLI, Node.js and pnpm for Vite."
@@ -71,8 +72,8 @@
           "en": "Manages PHP, Laravel CLI, Node.js and pnpm through mise isolated from system packages, keeps Composer on the user PATH, removes the legacy Composer `laravel/installer` when present and records the state in the SetupVibe inventory."
         },
         "firstSteps": {
-          "pt-BR": "Verifique as versões com `php -v`, `composer --version`, `laravel --version` e `pnpm -v`, e crie um projeto de teste com `laravel new meu-app`.",
-          "en": "Verify installed tools with `php -v`, `composer --version`, `laravel --version` and `pnpm -v`, then scaffold a starter project with `laravel new my-app`."
+          "pt-BR": "Verifique as versões com `php -v`, `composer --version`, `laravel --version` e `pnpm -v`, crie um projeto com `laravel new --php meu-app` e rode `composer run dev`.",
+          "en": "Verify installed tools with `php -v`, `composer --version`, `laravel --version` and `pnpm -v`, scaffold a project with `laravel new --php my-app` and run `composer run dev`."
         }
       },
       "editionDetails": {
@@ -98,14 +99,88 @@
             "en": "Keeps PHP 8.6.0 separate from any other PHP inside `~/.setupvibe/omarchy/mise`, always links `pnpm` into `~/.local/bin` and links `php`, `composer` and `laravel` into `~/.local/bin` while the `omarchy.exposePhp` setting is enabled (default), without overwriting user files."
           },
           "firstSteps": {
-            "pt-BR": "Confira as ferramentas com `php -v`, `composer --version`, `laravel --version` e `pnpm -v`, e crie um projeto com `laravel new meu-app`. Se quiser preservar outro PHP no PATH, rode `setupvibe config set omarchy.exposePhp false`.",
-            "en": "Verify the tools with `php -v`, `composer --version`, `laravel --version` and `pnpm -v`, then scaffold a project with `laravel new my-app`. To preserve another PHP on PATH, run `setupvibe config set omarchy.exposePhp false`."
+            "pt-BR": "Confira as ferramentas com `php -v`, `composer --version`, `laravel --version` e `pnpm -v`, crie um projeto com `laravel new --php meu-app` e rode `composer run dev`. Se quiser preservar outro PHP no PATH, rode `setupvibe config set omarchy.exposePhp false`.",
+            "en": "Verify the tools with `php -v`, `composer --version`, `laravel --version` and `pnpm -v`, scaffold a project with `laravel new --php my-app` and run `composer run dev`. To preserve another PHP on PATH, run `setupvibe config set omarchy.exposePhp false`."
           }
         }
       },
       "icon": "php",
       "editions": ["linux", "remote", "macos", "omarchy"],
       "items": ["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]
+    },
+    {
+      "id": "laravel-go",
+      "name": { "pt-BR": "Laravel Go", "en": "Laravel Go" },
+      "description": {
+        "pt-BR": "Stack Laravel for Go com Go 1.27, dependências de compilação, Laravel CLI oficial, Node.js e pnpm.",
+        "en": "Laravel for Go stack with Go 1.27, build dependencies, official Laravel CLI, Node.js and pnpm."
+      },
+      "details": {
+        "purpose": {
+          "pt-BR": "Prepara a máquina para criar, compilar e rodar aplicações Laravel for Go (`go.laravel.com`) com front-end Inertia e Vite, sem instalar PHP nem Composer.",
+          "en": "Prepares the machine to create, build and run Laravel for Go (`go.laravel.com`) applications with an Inertia and Vite front-end, without installing PHP or Composer."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala a toolchain Go gerenciada pelo mise (linha 1.27), garante as dependências nativas de compilação (`build-deps`) para cgo, adiciona o Laravel CLI oficial (`laravel new --go`) pelo mise e disponibiliza Node.js LTS com pnpm.",
+          "en": "Installs the Go toolchain managed by mise (1.27 line), ensures native build dependencies (`build-deps`) for cgo, adds the official Laravel CLI (`laravel new --go`) via mise and provides Node.js LTS with pnpm."
+        },
+        "audience": {
+          "pt-BR": "Feito para quem desenvolve aplicações web, APIs e serviços em Laravel for Go em Linux, Remote ou macOS.",
+          "en": "Made for developers building web apps, APIs and services with Laravel for Go on Linux, Remote or macOS."
+        },
+        "included": {
+          "pt-BR": "Linguagens: go (linha 1.27 pelo mise) e node (linha LTS). Dependências nativas: build-deps. Ferramentas: laravel-installer (Laravel CLI oficial) e pnpm.",
+          "en": "Languages: go (1.27 line via mise) and node (LTS line). Native dependencies: build-deps. Tools: laravel-installer (official Laravel CLI) and pnpm."
+        },
+        "configures": {
+          "pt-BR": "Expõe Go, Laravel CLI, Node.js e pnpm no PATH do usuário pelo mise, de forma isolada do sistema, e grava a seleção no estado do SetupVibe.",
+          "en": "Exposes Go, Laravel CLI, Node.js and pnpm on the user PATH through mise, isolated from system packages, and records the selection in SetupVibe state."
+        },
+        "firstSteps": {
+          "pt-BR": "Confirme as versões com `go version`, `laravel --version` e `pnpm -v`, crie o projeto com `laravel new --go meu-app`, confira `toolchain go1.27.0` no `go.mod` e rode `go run .`.",
+          "en": "Confirm versions with `go version`, `laravel --version` and `pnpm -v`, scaffold the app with `laravel new --go my-app`, check `toolchain go1.27.0` in `go.mod` and run `go run .`."
+        }
+      },
+      "icon": "go",
+      "editions": ["linux", "remote", "macos"],
+      "items": ["go", "build-deps", "laravel-installer", "node", "pnpm"]
+    },
+    {
+      "id": "laravel-rust",
+      "name": { "pt-BR": "Laravel Rust", "en": "Laravel Rust" },
+      "description": {
+        "pt-BR": "Stack Laravel for Rust com Rust, dependências de compilação, Laravel CLI oficial, Node.js e pnpm.",
+        "en": "Laravel for Rust stack with Rust, build dependencies, official Laravel CLI, Node.js and pnpm."
+      },
+      "details": {
+        "purpose": {
+          "pt-BR": "Monta o ambiente para criar, compilar e rodar aplicações Laravel for Rust (`laravel-rust`) com front-end Inertia e Vite, sem instalar PHP nem Composer.",
+          "en": "Sets up the environment to create, build and run Laravel for Rust (`laravel-rust`) applications with an Inertia and Vite front-end, without installing PHP or Composer."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala a toolchain Rust (`rustc` e `cargo`) pelo mise, garante os compiladores nativos (`build-deps`) para ligação de crates, adiciona o Laravel CLI oficial (`laravel new --rust`) pelo mise e disponibiliza Node.js LTS com pnpm.",
+          "en": "Installs the Rust toolchain (`rustc` and `cargo`) via mise, ensures native compilers (`build-deps`) for linking crates, adds the official Laravel CLI (`laravel new --rust`) via mise and provides Node.js LTS with pnpm."
+        },
+        "audience": {
+          "pt-BR": "Indicado para quem desenvolve aplicações web, APIs e serviços em Laravel for Rust em Linux, Remote ou macOS.",
+          "en": "Suited for developers building web apps, APIs and services with Laravel for Rust on Linux, Remote or macOS."
+        },
+        "included": {
+          "pt-BR": "Linguagens: rust (`rustc` e `cargo` pelo mise) e node (linha LTS). Dependências nativas: build-deps. Ferramentas: laravel-installer (Laravel CLI oficial) e pnpm.",
+          "en": "Languages: rust (`rustc` and `cargo` via mise) and node (LTS line). Native dependencies: build-deps. Tools: laravel-installer (official Laravel CLI) and pnpm."
+        },
+        "configures": {
+          "pt-BR": "Mantém `rustc`, `cargo`, `laravel`, `node` e `pnpm` acessíveis no PATH do usuário pelo mise e grava a seleção no estado do SetupVibe.",
+          "en": "Keeps `rustc`, `cargo`, `laravel`, `node` and `pnpm` reachable on the user PATH via mise and records the selection in SetupVibe state."
+        },
+        "firstSteps": {
+          "pt-BR": "Confirme as versões com `rustc --version`, `cargo --version`, `laravel --version` e `pnpm -v`, crie o projeto com `laravel new --rust meu-app` e rode `cargo run`.",
+          "en": "Confirm versions with `rustc --version`, `cargo --version`, `laravel --version` and `pnpm -v`, scaffold the app with `laravel new --rust my-app` and run `cargo run`."
+        }
+      },
+      "icon": "rust",
+      "editions": ["linux", "remote", "macos"],
+      "items": ["rust", "build-deps", "laravel-installer", "node", "pnpm"]
     },
     {
       "id": "javascript",

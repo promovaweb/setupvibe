@@ -370,12 +370,22 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
   }
 
   const dockerItem = ctx.selection.items.find((i) => i.id === "docker");
-  const hasNativeDocker = Boolean(dockerItem && resolveInstall(dockerItem, ctx.system)?.method === "native");
+  const dockerEntry = dockerItem ? resolveInstall(dockerItem, ctx.system) : undefined;
+  const hasNativeDocker = Boolean(dockerEntry?.method === "native");
   if (hasNativeDocker) steps.push(dockerDaemonStep(ctx.edition, ctx.variant));
 
-  const swarmEdition = ctx.edition === "linux" || ctx.edition === "remote" || ctx.edition === "server";
-  if (swarmEdition && (hasNativeDocker || stackItems.length > 0 || (ctx.edition === "server" && (ctx.answers.manager || Boolean(ctx.answers.join))))) {
-    steps.push(...swarmSteps(ctx.answers));
+  const dockerInventoryItem = ctx.inventory.items.find((i) => i.id === "docker");
+  const hasPreinstalledDocker = Boolean(
+    dockerInventoryItem &&
+      resolveInstall(dockerInventoryItem, ctx.system)?.method === "preinstalled" &&
+      ctx.selection.skipped.some((s) => s.id === "docker"),
+  );
+  const hasDocker = Boolean(dockerItem) || hasPreinstalledDocker;
+  if (
+    ctx.system !== "windows" &&
+    (hasDocker || stackItems.length > 0 || (ctx.edition === "server" && (ctx.answers.manager || Boolean(ctx.answers.join))))
+  ) {
+    steps.push(...swarmSteps(ctx.answers, ctx.system));
   }
 
   for (const item of stackItems) steps.push(...configSteps(item, ctx));
@@ -465,11 +475,11 @@ export function autoPlan(ctx: AutoContext): AutoPlan {
 }
 
 /**
- * Docker daemon settings (spec section 11 and spec 0084): log rotation
- * everywhere, without live-restore because dockerd refuses live-restore in
- * Swarm mode (mandatory on linux, remote and server). An existing daemon.json
- * is merged, not replaced, and any previous live-restore flag is cleared on
- * Swarm editions.
+ * Docker daemon settings (spec section 11, spec 0084 and spec 0085): log
+ * rotation everywhere, without live-restore because dockerd refuses
+ * live-restore in Swarm mode (enabled across all Docker editions). An existing
+ * daemon.json is merged, not replaced, and any previous live-restore flag is
+ * cleared.
  */
 export function daemonSettings(edition: EditionId, current: Record<string, unknown> = {}, variant: AutoContext["variant"] = "local"): Record<string, unknown> {
   const next: Record<string, unknown> = {
@@ -480,9 +490,7 @@ export function daemonSettings(edition: EditionId, current: Record<string, unkno
     "log-driver": current["log-driver"] ?? "json-file",
     "log-opts": { "max-size": "10m", "max-file": "3", ...(current["log-opts"] as Record<string, string> | undefined) },
   };
-  if (edition === "linux" || edition === "remote" || edition === "server") {
-    delete next["live-restore"];
-  }
+  delete next["live-restore"];
   return next;
 }
 
@@ -522,9 +530,27 @@ function dockerDaemonStep(edition: EditionId, variant: AutoContext["variant"]): 
 export const SWARM_INIT_DEFAULT_ROUTE =
   'ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk \'{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}\'); [ -n "$ip" ] || ip=$(hostname -I 2>/dev/null | awk \'{print $1}\'); if [ -n "$ip" ]; then docker swarm init --advertise-addr "$ip"; else docker swarm init; fi';
 
+/**
+ * Waits up to 180 seconds for the Docker Desktop daemon on macOS to respond.
+ * Fails with an actionable message if Docker Desktop is not running.
+ */
+export const DOCKER_DESKTOP_WAIT = [
+  "i=0",
+  "until docker info >/dev/null 2>&1; do",
+  "  i=$((i + 1))",
+  '  if [ "$i" -ge 60 ]; then',
+  "    echo 'abra o Docker Desktop e rode de novo' >&2",
+  "    exit 1",
+  "  fi",
+  "  sleep 3",
+  "done",
+].join("\n");
+
 /** Docker Swarm steps: init as manager (default) or join an existing swarm (--join). */
-export function swarmSteps(answers: AutoAnswers): Step[] {
-  const active = { argv: ["sh", "-c", "docker info --format '{{.Swarm.LocalNodeState}}' | grep -qx active"], sudo: true };
+export function swarmSteps(answers: AutoAnswers, system: System = "debian"): Step[] {
+  const sudo = system !== "macos";
+  const withSudo = <T extends Record<string, unknown>>(cmd: T): T & { sudo?: boolean } => (sudo ? { ...cmd, sudo: true } : cmd);
+  const active = withSudo({ argv: ["sh", "-c", "docker info --format '{{.Swarm.LocalNodeState}}' | grep -qx active"] });
   if (answers.join) {
     if (!answers.advertiseAddr) throw new Error("--join needs --advertise-addr with the manager address (host:2377).");
     return [
@@ -532,26 +558,47 @@ export function swarmSteps(answers: AutoAnswers): Step[] {
         id: "swarm-join",
         description: `Join the Docker Swarm managed at ${answers.advertiseAddr}`,
         skipIf: active,
-        commands: [{ argv: ["sh", "-c", 'docker swarm join --token "$SETUPVIBE_SWARM_TOKEN" "$1"', "sh", answers.advertiseAddr], sudo: true, env: { SETUPVIBE_SWARM_TOKEN: answers.join } }],
+        commands: [
+          withSudo({
+            argv: ["sh", "-c", 'docker swarm join --token "$SETUPVIBE_SWARM_TOKEN" "$1"', "sh", answers.advertiseAddr],
+            env: { SETUPVIBE_SWARM_TOKEN: answers.join },
+          }),
+        ],
       },
     ];
   }
+
+  const initCommands = [];
+  if (system === "macos") {
+    initCommands.push({ argv: ["sh", "-c", DOCKER_DESKTOP_WAIT] });
+  } else if (system === "omarchy") {
+    initCommands.push({ argv: ["sh", "-c", "systemctl is-active --quiet docker || systemctl enable --now docker"], sudo: true });
+  }
+  initCommands.push(
+    answers.advertiseAddr
+      ? withSudo({ argv: ["docker", "swarm", "init", "--advertise-addr", answers.advertiseAddr] })
+      : system === "macos"
+        ? // Docker Desktop runs the engine in a VM: the Mac IP is not on its interfaces, so no --advertise-addr.
+          { argv: ["docker", "swarm", "init"] }
+        : withSudo({ argv: ["sh", "-c", SWARM_INIT_DEFAULT_ROUTE] }),
+  );
+
   return [
     {
       id: "swarm-init",
       description: `Initialize Docker Swarm as manager${answers.advertiseAddr ? ` on ${answers.advertiseAddr}` : " using the default-route IP"}`,
       skipIf: active,
-      commands: [
-        answers.advertiseAddr
-          ? { argv: ["docker", "swarm", "init", "--advertise-addr", answers.advertiseAddr], sudo: true }
-          : { argv: ["sh", "-c", SWARM_INIT_DEFAULT_ROUTE], sudo: true },
-      ],
+      commands: initCommands,
     },
     {
       id: "swarm-network",
       description: "Create the overlay network network_swarm_public",
-      skipIf: { argv: ["docker", "network", "inspect", "network_swarm_public"], sudo: true },
-      commands: [{ argv: ["docker", "network", "create", "--driver", "overlay", "--attachable", ...(answers.encryptedNetwork ? ["--opt", "encrypted"] : []), "network_swarm_public"], sudo: true }],
+      skipIf: withSudo({ argv: ["docker", "network", "inspect", "network_swarm_public"] }),
+      commands: [
+        withSudo({
+          argv: ["docker", "network", "create", "--driver", "overlay", "--attachable", ...(answers.encryptedNetwork ? ["--opt", "encrypted"] : []), "network_swarm_public"],
+        }),
+      ],
     },
   ];
 }

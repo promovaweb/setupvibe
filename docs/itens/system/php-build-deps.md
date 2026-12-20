@@ -6,10 +6,10 @@
 
 | Edição | Versão | Política | Seleção | Perfis |
 | --- | --- | --- | --- | --- |
-| `remote` | `distro` | `distro` | padrão | `essencial`, `remoto` |
-| `macos` | `distro` | `distro` | padrão | `essencial`, `remoto` |
-| `omarchy` | `distro` | `distro` | padrão | `essencial`, `remoto` |
-| `linux` | `distro` | `distro` | padrão | `essencial`, `remoto` |
+| `remote` | `distro` | `distro` | opcional | - |
+| `macos` | `distro` | `distro` | opcional | - |
+| `omarchy` | `distro` | `distro` | opcional | - |
+| `linux` | `distro` | `distro` | opcional | - |
 
 | Sistema | Método | Pacote, ferramenta ou origem | Checksum | Sudo |
 | --- | --- | --- | --- | --- |
@@ -25,7 +25,7 @@
 
 - **Dependências:** [Build dependencies](./build-deps.md)
 - **Verificação:** (`remote`, `macos`, `linux`) `command -v re2c >/dev/null && { [ "$(uname)" = Darwin ] \|\| pkg-config --exists libcurl oniguruma libzip icu-i18n libsodium; } && echo ok` (saída esperada: `ok`); (`omarchy`) `m=$(pacman -T base-devel autoconf bison re2c pkgconf libxml2 openssl icu libzip oniguruma curl libpng libjpeg-turbo freetype2 libwebp gmp libsodium readline bzip2 sqlite zlib postgresql-libs); [ -z "$m" ] && echo ok \|\| { echo "missing: $m" >&2; exit 1; }` (saída esperada: `ok`)
-- **Kits:** [Laravel](../../kits/laravel.md)
+- **Kits:** [Laravel PHP](../../kits/laravel-php.md)
 - **Links oficiais:** [Site oficial](https://github.com/jdx/vfox-php)
 
 <!-- setupvibe:catalog:end -->
@@ -58,7 +58,7 @@ Os cabeçalhos e bibliotecas ficam nos caminhos padrão do gerenciador de pacote
 
 ## Guia prático
 
-Esse item é dependência direta de [PHP](../languages/php.md) e entra automaticamente ao instalar o kit [Laravel](../../kits/laravel.md).
+Esse item é dependência direta de [PHP](../languages/php.md) e entra automaticamente ao instalar o kit [Laravel PHP](../../kits/laravel-php.md).
 
 Confirme que o `re2c` está instalado:
 
@@ -106,7 +106,7 @@ setupvibe linux remove php-build-deps --include-native --dry-run
 ## Links
 
 - [Repositório oficial do vfox-php](https://github.com/jdx/vfox-php)
-- Kits que incluem este item: [Laravel](../../kits/laravel.md)
+- Kits que incluem este item: [Laravel PHP](../../kits/laravel-php.md)
 - Itens relacionados: [Build dependencies](build-deps.md), [PHP](../languages/php.md)
 - Conceitos: [mise](../../conceitos/mise.md), [Métodos de instalação](../../conceitos/metodos-de-instalacao.md)
 - Referência de commands: [Linux CLI (`install`)](../../../linux/docs/cli.md#bin-install)

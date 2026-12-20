@@ -6,10 +6,10 @@
 
 | Edition | Version | Policy | Selection | Profiles |
 | --- | --- | --- | --- | --- |
-| `remote` | `stable` | `repository` | optional | - |
-| `macos` | `stable` | `repository` | optional | - |
-| `omarchy` | `system` | `system` | optional | - |
-| `linux` | `stable` | `repository` | optional | - |
+| `remote` | `stable` | `repository` | default | `essencial`, `remoto` |
+| `macos` | `stable` | `repository` | default | `essencial`, `remoto` |
+| `omarchy` | `system` | `system` | default | `essencial`, `remoto` |
+| `linux` | `stable` | `repository` | default | `essencial`, `remoto` |
 | `server` | `stable` | `repository` | default | `essencial` |
 
 | System | Method | Package, tool or source | Checksum | Sudo |
@@ -33,7 +33,7 @@
 
 ## What it is
 
-Docker packages applications and their dependencies into isolated containers. On Linux it runs Docker Engine with the Buildx and Compose plugins; on macOS it installs Docker Desktop. SetupVibe includes it as the container runtime for local development, as the requirement for [Portainer](./portainer.md), and as part of the `essencial` profile on the `server` edition.
+Docker packages applications and their dependencies into isolated containers. On Linux it runs Docker Engine with the Buildx and Compose plugins; on macOS it installs Docker Desktop. SetupVibe includes it in the `essencial` profile on every edition that supports Docker (`linux`, `remote`, `macos`, `omarchy`, `server` and WSL via `remote`), always initializing Docker Swarm and the `network_swarm_public` network for development and [Portainer](./portainer.md). On Windows, Docker runs inside WSL and the item is skipped without error.
 
 ## How SetupVibe installs it
 
@@ -41,7 +41,7 @@ Docker packages applications and their dependencies into isolated containers. On
 - **Arch Linux (`linux`, `remote`, `server`):** installs `docker`, `docker-compose` and `docker-buildx` through `pacman` with sudo and enables `docker.service`.
 - **Omarchy and Bluefin:** marked as `preinstalled`. Omarchy ships Docker ready to use; Universal Blue developer images include it (on non-DX images, run `ujust devmode` and reboot).
 - **macOS (`macos`):** installs the `docker-desktop` Homebrew cask without sudo.
-- **Extra Linux steps:** after installing the packages, SetupVibe adds your user to the `docker` group (`sudo usermod --append --groups docker <user>`), enables `docker.service` via `systemctl enable --now docker`, merges daemon settings into `/etc/docker/daemon.json`, initializes Docker Swarm (`swarm-init`, using the default-route IP when `--advertise-addr` is omitted and skipping when already `active` or when `--join` is passed on Server) and creates the `network_swarm_public` overlay network (`swarm-network`). Membership in the `docker` group takes effect after a new login (or `newgrp docker` in the current shell). [Portainer](./portainer.md) runs only after Swarm and `network_swarm_public` are ready.
+- **Extra steps and Swarm across all Docker editions:** on native Linux installs, SetupVibe adds your user to the `docker` group (`sudo usermod --append --groups docker <user>`), enables `docker.service` via `systemctl enable --now docker` and merges daemon settings into `/etc/docker/daemon.json`. Across every edition with Docker (`linux`, `remote`, `macos`, `omarchy`, `server` and WSL via `remote`), `auto` initializes Docker Swarm (`swarm-init`, using the default-route IP when `--advertise-addr` is omitted and skipping when already `active` or when `--join` is passed on Server) and creates the `network_swarm_public` overlay network (`swarm-network`). On Omarchy, the step ensures `docker.service` is active before `swarm-init`. On macOS, the step waits for Docker Desktop to respond (without `sudo`) and runs `docker swarm init` without `--advertise-addr`, because Docker Desktop runs the engine in a VM and the Mac IP does not belong to it. [Portainer](./portainer.md) runs only after Swarm and `network_swarm_public` are ready.
 - **Version, verify and idempotency:** follows the `repository` (`stable`) policy, or `system` on Omarchy. Verify checks `docker --version` and, outside macOS, `systemctl is-active --quiet docker`. Re-running reuses existing APT sources, merges `daemon.json` without overwriting your keys, and skips installation when verify already passes (use `--force` to reinstall).
 
 ```bash
@@ -100,7 +100,7 @@ docker system prune
 
 ## Configuration
 
-On native Linux installs, SetupVibe merges log rotation (`log-driver: "json-file"`, `max-size: "10m"`, `max-file: "3"`) into `/etc/docker/daemon.json` without replacing the file. SetupVibe omits `"live-restore": true` on `linux`, `remote` and `server` because Docker Swarm rejects `live-restore`. On remote exposed variants of `linux`, it sets `"ip": "127.0.0.1"` when unset so containers do not bind to every interface by default.
+On native Linux installs, SetupVibe merges log rotation (`log-driver: "json-file"`, `max-size: "10m"`, `max-file: "3"`) into `/etc/docker/daemon.json` without replacing the file. SetupVibe omits `"live-restore": true` because Docker Swarm rejects `live-restore`. On remote exposed variants of `linux`, it sets `"ip": "127.0.0.1"` when unset so containers do not bind to every interface by default.
 
 The `setupvibe <edition> docker ...` commands (on `remote`, `server`, `linux` and `omarchy`) connect to `/var/run/docker.sock` (or `DOCKER_HOST` when it uses `unix://`). When the web service has an account, its `docker.enabled` switch governs access.
 

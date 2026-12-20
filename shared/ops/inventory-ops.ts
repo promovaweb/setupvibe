@@ -110,6 +110,9 @@ export interface RemovePlan {
 
 function omarchyMiseLinkNames(item: Item): string[] {
   if (item.category === "promovaweb" || item.id === "pnpm") return [item.id];
+  if (item.id === "go") return ["go", "gofmt"];
+  if (item.id === "python") return ["python", "python3", "pip", "pip3"];
+  if (item.id === "uv") return ["uv", "uvx"];
   if (item.id === "php") return ["php", "composer"];
   if (item.id === "laravel-installer") return ["laravel"];
   return [];

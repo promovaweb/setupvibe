@@ -112,12 +112,12 @@ describe("Bundles view", () => {
     await press("i");
     await Bun.sleep(20);
     await t.setup.renderOnce();
-    expect(runs.at(-1)).toEqual(["bundle", "install", "laravel", "--exclude", "pnpm", "--dry-run", "--json"]);
+    expect(runs.at(-1)).toEqual(["bundle", "install", "laravel-php", "--exclude", "pnpm", "--dry-run", "--json"]);
     expect(frame()).toMatch(/2 steps|Install composer/);
     await press("i");
     await Bun.sleep(20);
     await t.setup.renderOnce();
-    expect(runs.at(-1)).toEqual(["bundle", "install", "laravel", "--exclude", "pnpm", "--json"]);
+    expect(runs.at(-1)).toEqual(["bundle", "install", "laravel-php", "--exclude", "pnpm", "--json"]);
     expect(frame()).toMatch(/✓|done/);
   });
 
@@ -161,7 +161,7 @@ describe("Bundles view", () => {
     t.setup.mockInput.pressEnter();
     await t.setup.renderOnce();
     const lines = frame().split("\n");
-    const panelStart = lines.findIndex((l) => l.includes("Laravel ·"));
+    const panelStart = lines.findIndex((l) => l.includes("Laravel PHP ·"));
     const panel = lines.slice(panelStart).join("\n");
     expect(panel).toMatch(/Tool|Item/i);
     expect(panel).not.toMatch(/Pinned/i);

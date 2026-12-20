@@ -129,11 +129,9 @@
         "mise",
         "sshpass",
         "node",
+        "go",
         "python",
         "uv",
-        "php-build-deps",
-        "php",
-        "composer",
         "pnpm",
         "bat",
         "eza",
@@ -166,13 +164,15 @@
         "calibre",
         "playwright-chromium",
         "windows-essentials",
+        "docker",
         "gh",
         "claude-code",
         "codex",
         "opencode",
         "skills",
         "herdr",
-        "wsl"
+        "wsl",
+        "tailscale"
       ]
     },
     "remoto": {
@@ -184,7 +184,6 @@
       "items": [
         "linger",
         "mosh",
-        "tailscale",
         "openssh-server",
         "swap",
         "ufw",
@@ -482,7 +481,7 @@
       "homepage": "https://github.com/jdx/vfox-php",
       "version": "distro",
       "versionPolicy": "distro",
-      "default": true,
+      "default": false,
       "requires": [
         "build-deps"
       ],
@@ -626,7 +625,7 @@
       "docs": "https://www.php.net/manual/en/",
       "version": "8.6.0",
       "versionPolicy": "exact",
-      "default": true,
+      "default": false,
       "install": {
         "linux": {
           "method": "mise",
@@ -669,7 +668,7 @@
       "docs": "https://getcomposer.org/doc/",
       "version": "2.11.2",
       "versionPolicy": "exact",
-      "default": true,
+      "default": false,
       "requires": [
         "php"
       ],
@@ -713,9 +712,6 @@
       "version": "0.5.5",
       "versionPolicy": "exact",
       "default": false,
-      "requires": [
-        "composer"
-      ],
       "install": {
         "unix": {
           "method": "mise",
@@ -852,7 +848,7 @@
       "docs": "https://go.dev/doc/",
       "version": "1.27.4",
       "versionPolicy": "exact",
-      "default": false,
+      "default": true,
       "install": {
         "all": {
           "method": "mise",
@@ -2307,7 +2303,7 @@
       "docs": "https://docs.docker.com/",
       "version": "stable",
       "versionPolicy": "repository",
-      "default": false,
+      "default": true,
       "install": {
         "debian-family": {
           "method": "native",
@@ -2821,7 +2817,7 @@
       "docs": "https://tailscale.com/kb",
       "version": "stable",
       "versionPolicy": "repository",
-      "default": false,
+      "default": true,
       "install": {
         "debian-family": {
           "method": "native",

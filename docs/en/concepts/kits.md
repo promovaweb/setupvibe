@@ -32,16 +32,18 @@ Full options and exit codes for the `bundle` group are in the [commands index](.
 
 ## Kits in the TUI and web UI
 
-In the TUI, open the **Inventory** module and switch to the kits view to browse the 13 kits supported by the edition, inspect details, uncheck individual items and apply with plan, confirmation and live progress.
+In the TUI, open the **Inventory** module and switch to the kits view to browse the 15 kits supported by the edition, inspect details, uncheck individual items and apply with plan, confirmation and live progress.
 
 In the web interface (on `remote`, `linux`, `omarchy` and `server`), the **Inventory** section provides the same kit list, detail drawer and execution through the same command engine as the TUI.
 
-## The 13 kits
+## The 15 kits
 
 | Kit | Editions | Items | What it delivers |
 | --- | --- | --- | --- |
 | [Base](../kits/base.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 20 | Productive terminal with Zsh, Starship, tmux, Neovim, lazygit, mise and fast search utilities. |
-| [Laravel](../kits/laravel.md) | `linux`, `remote`, `macos`, `omarchy` | 6 | PHP and Laravel stack with Composer, official Laravel CLI via mise, Node.js and pnpm. |
+| [Laravel PHP](../kits/laravel-php.md) | `linux`, `remote`, `macos`, `omarchy` | 6 | PHP and Laravel stack with Composer, official Laravel CLI via mise, Node.js and pnpm. The legacy `laravel` name resolves to this kit. |
+| [Laravel Go](../kits/laravel-go.md) | `linux`, `remote`, `macos` | 5 | Laravel for Go stack with Go 1.27, `build-deps`, official Laravel CLI (`laravel new --go`), Node.js and pnpm. |
+| [Laravel Rust](../kits/laravel-rust.md) | `linux`, `remote`, `macos` | 5 | Laravel for Rust stack with Rust, `build-deps`, official Laravel CLI (`laravel new --rust`), Node.js and pnpm. |
 | [Node and JavaScript](../kits/javascript.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 4 | Node.js LTS, Bun, pnpm and PM2. |
 | [Python](../kits/python.md) | `linux`, `remote`, `macos`, `server` | 2 | Python via mise and uv for fast packages and virtual environments. |
 | [Go](../kits/go.md) | `linux`, `remote`, `macos` | 2 | Go toolchain via mise and build dependencies for cgo. |

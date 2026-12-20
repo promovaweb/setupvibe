@@ -6,10 +6,10 @@
 
 | Edition | Version | Policy | Selection | Profiles |
 | --- | --- | --- | --- | --- |
-| `remote` | `distro` | `distro` | default | `essencial`, `remoto` |
-| `macos` | `distro` | `distro` | default | `essencial`, `remoto` |
-| `omarchy` | `distro` | `distro` | default | `essencial`, `remoto` |
-| `linux` | `distro` | `distro` | default | `essencial`, `remoto` |
+| `remote` | `distro` | `distro` | optional | - |
+| `macos` | `distro` | `distro` | optional | - |
+| `omarchy` | `distro` | `distro` | optional | - |
+| `linux` | `distro` | `distro` | optional | - |
 
 | System | Method | Package, tool or source | Checksum | Sudo |
 | --- | --- | --- | --- | --- |
@@ -25,7 +25,7 @@
 
 - **Dependencies:** [Build dependencies](./build-deps.md)
 - **Verify:** (`remote`, `macos`, `linux`) `command -v re2c >/dev/null && { [ "$(uname)" = Darwin ] \|\| pkg-config --exists libcurl oniguruma libzip icu-i18n libsodium; } && echo ok` (expected output: `ok`); (`omarchy`) `m=$(pacman -T base-devel autoconf bison re2c pkgconf libxml2 openssl icu libzip oniguruma curl libpng libjpeg-turbo freetype2 libwebp gmp libsodium readline bzip2 sqlite zlib postgresql-libs); [ -z "$m" ] && echo ok \|\| { echo "missing: $m" >&2; exit 1; }` (expected output: `ok`)
-- **Kits:** [Laravel](../../kits/laravel.md)
+- **Kits:** [Laravel PHP](../../kits/laravel-php.md)
 - **Official links:** [Official website](https://github.com/jdx/vfox-php)
 
 <!-- setupvibe:catalog:end -->
@@ -58,7 +58,7 @@ Headers and libraries live in each package manager's standard paths:
 
 ## Practical guide
 
-This item is a direct dependency of [PHP](../languages/php.md) and is installed automatically with the [Laravel](../../kits/laravel.md) kit.
+This item is a direct dependency of [PHP](../languages/php.md) and is installed automatically with the [Laravel PHP](../../kits/laravel-php.md) kit.
 
 Confirm that `re2c` is installed:
 
@@ -106,7 +106,7 @@ setupvibe linux remove php-build-deps --include-native --dry-run
 ## Links
 
 - [vfox-php official repository](https://github.com/jdx/vfox-php)
-- Kits that include this item: [Laravel](../../kits/laravel.md)
+- Kits that include this item: [Laravel PHP](../../kits/laravel-php.md)
 - Related items: [Build dependencies](build-deps.md), [PHP](../languages/php.md)
 - Concepts: [mise](../../concepts/mise.md), [Install methods](../../concepts/install-methods.md)
 - Command reference: [Linux CLI (`install`)](../../../../linux/docs/en/cli.md#bin-install)

@@ -89,6 +89,9 @@ export function omarchyCheckProgram(item: Item): string | undefined {
   if (item.id === "composer") return "composer";
   if (item.id === "laravel-installer") return "laravel";
   if (item.id === "pnpm") return "pnpm";
+  if (item.id === "go") return "go";
+  if (item.id === "python") return "python";
+  if (item.id === "uv") return "uv";
   const cmd = item.verify.command.trim();
   const miseExecMatch = cmd.match(/\bmise\s+exec\b[^]*?--\s+([^\s]+)/);
   if (miseExecMatch?.[1]) return miseExecMatch[1];

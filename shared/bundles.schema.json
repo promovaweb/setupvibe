@@ -44,6 +44,12 @@
       "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$", "description": "Unique id, used by bundle show and bundle install." },
+        "aliases": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+          "description": "Legacy or alternative ids that resolve to this bundle in show, install, API, web and MCP without being listed separately."
+        },
         "name": { "$ref": "#/$defs/localized" },
         "description": { "$ref": "#/$defs/localized", "description": "One or two sentences on what the bundle prepares." },
         "details": { "$ref": "#/$defs/details", "description": "Structured long-form guide for the kit detail page, TUI sheet, API and MCP." },

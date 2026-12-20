@@ -26,7 +26,9 @@ Profiles define ready-made selections for `setupvibe <edition> auto --profile <p
 | `linux` | `essencial`, `remoto` | 85 |
 | `server` | `essencial` | 45 |
 
-A profile can extend another through `extends`. Alongside named profiles, `auto` accepts `--profile none` with `--only <items>` or `--exclude <items>` for custom selections.
+A profile can extend another through `extends`. The `essencial` profile is the default selection and includes `node`, `go`, `python`, `uv`, `tailscale` and `docker` (with Docker Swarm and `network_swarm_public`) in every edition whose inventory provides each item. On Windows, Docker runs inside WSL and is skipped without error. Alongside named profiles, `auto` accepts `--profile none` with `--only <items>` or `--exclude <items>` for custom selections.
+
+PHP and Composer are installed through the [Laravel PHP](../kits/laravel-php.md) kit when a project uses that stack.
 
 ## Machine state and selection
 

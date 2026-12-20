@@ -1,17 +1,17 @@
 ────────────────────────────────────────────────────────────────────────────────
- ╭─ v ·   Kits · 12 ─────────────────────────────────────────────────────────╮
- │ 12 kits  ● 0 complete  ▲ 0 need attention  ○ 12 not installed              │
- │ ╭─   Base ────────────────────────╮ ╭─   Laravel ─────────────────────╮█ │
+ ╭─ v ·   Kits · 14 ─────────────────────────────────────────────────────────╮
+ │ 14 kits  ● 0 complete  ▲ 0 need attention  ○ 14 not installed              │
+ │ ╭─   Base ────────────────────────╮ ╭─   Laravel PHP ─────────────────╮█ │
  │ │ ○ 0/17  Productive terminal wit… │ │ ○ 0/6  PHP and Laravel stack wi… │█ │
  │ │ build-deps, mise, zsh, 17 more   │ │ php-build-deps, php, 4 more      │█ │
  │ ╰──────────────────────────────────╯ ╰──────────────────────────────────╯█ │
- │ ╭─   Node and JavaScript ─────────╮ ╭─   Python ──────────────────────╮█ │
+ │ ╭─   Laravel Go ──────────────────╮ ╭─   Laravel Rust ────────────────╮  │
+ │ │ ○ 0/4  Laravel for Go stack wit… │ │ ○ 0/4  Laravel for Rust stack w… │  │
+ │ │ go, build-deps, 3 more           │ │ rust, build-deps, 3 more         │  │
+ │ ╰──────────────────────────────────╯ ╰──────────────────────────────────╯  │
+ │ ╭─   Node and JavaScript ─────────╮ ╭─   Python ──────────────────────╮  │
  │ │ ○ 0/4  JavaScript and TypeScrip… │ │ ○ 0/2  Modern Python environmen… │  │
  │ │ node, bun, pnpm, pm2             │ │ python, uv                       │  │
- │ ╰──────────────────────────────────╯ ╰──────────────────────────────────╯  │
- │ ╭─   Go ──────────────────────────╮ ╭─   Rust ────────────────────────╮  │
- │ │ ○ 0/1  Go toolchain managed by … │ │ ○ 0/1  Rust toolchain via mise … │  │
- │ │ go, build-deps                   │ │ rust, build-deps                 │  │
  ╰────────────────────────────────────────────────────────────────────────────╯
  ╭─   Base ──────────────────────────────────────────────────────────────────╮
  │ ○ Not installed  Tools: build-deps, mise, zsh, oh-my-zsh, zsh-             │

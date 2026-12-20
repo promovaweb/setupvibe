@@ -26,7 +26,9 @@ Perfis definem conjuntos prontos para `setupvibe <edição> auto --profile <perf
 | `linux` | `essencial`, `remoto` | 85 |
 | `server` | `essencial` | 45 |
 
-Um perfil pode estender outro com `extends`. Além dos perfis, `auto` aceita `--profile none` combinado com `--only <itens>` ou `--exclude <itens>` para montar seleções sob medida.
+Um perfil pode estender outro com `extends`. O perfil `essencial` é a seleção padrão e traz `node`, `go`, `python`, `uv`, `tailscale` e `docker` (com Docker Swarm ativo e rede `network_swarm_public`) em toda edição cujo inventário oferece cada item. No Windows, o Docker roda dentro do WSL e fica de fora sem erro. Além dos perfis, `auto` aceita `--profile none` combinado com `--only <itens>` ou `--exclude <itens>` para montar seleções sob medida.
+
+PHP e Composer entram pelo kit [Laravel PHP](../kits/laravel-php.md) quando o projeto usa essa stack.
 
 ## Estado e seleção da máquina
 

@@ -6,12 +6,12 @@
 
 | Edição | Versão | Política | Seleção | Perfis |
 | --- | --- | --- | --- | --- |
-| `remote` | `stable` | `repository` | opcional | `remoto` |
-| `macos` | `stable` | `repository` | opcional | `remoto` |
+| `remote` | `stable` | `repository` | padrão | `essencial`, `remoto` |
+| `macos` | `stable` | `repository` | padrão | `essencial`, `remoto` |
 | `windows` | `stable` | `repository` | padrão | `essencial` |
-| `omarchy` | `stable` | `repository` | opcional | `remoto` |
-| `linux` | `stable` | `repository` | opcional | `remoto` |
-| `server` | `stable` | `repository` | opcional | - |
+| `omarchy` | `stable` | `repository` | padrão | `essencial`, `remoto` |
+| `linux` | `stable` | `repository` | padrão | `essencial`, `remoto` |
+| `server` | `stable` | `repository` | padrão | `essencial` |
 
 | Sistema | Método | Pacote, ferramenta ou origem | Checksum | Sudo |
 | --- | --- | --- | --- | --- |

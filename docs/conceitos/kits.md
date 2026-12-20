@@ -32,16 +32,18 @@ A referência completa de opções e exit codes do grupo `bundle` está no [índ
 
 ## Kits na TUI e na web
 
-Na TUI, abra o módulo **Inventário** e alterne para a visão de pacotes (kits) para ver os 13 kits disponíveis na edição, conferir os detalhes de cada um, desmarcar itens individuais e aplicar com plano, confirmação e progresso ao vivo.
+Na TUI, abra o módulo **Inventário** e alterne para a visão de pacotes (kits) para ver os 15 kits disponíveis na edição, conferir os detalhes de cada um, desmarcar itens individuais e aplicar com plano, confirmação e progresso ao vivo.
 
 Na interface web (nas edições `remote`, `linux`, `omarchy` e `server`), a seção **Inventário** oferece a mesma lista de kits, o painel lateral de detalhes e a execução pelo mesmo motor de comandos da TUI.
 
-## Os 13 kits
+## Os 15 kits
 
 | Kit | Edições | Itens | O que entrega |
 | --- | --- | --- | --- |
 | [Base](../kits/base.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 20 | Terminal produtivo com Zsh, Starship, tmux, Neovim, lazygit, mise e utilitários de busca. |
-| [Laravel](../kits/laravel.md) | `linux`, `remote`, `macos`, `omarchy` | 6 | Stack PHP e Laravel com Composer, Laravel CLI oficial pelo mise, Node.js e pnpm. |
+| [Laravel PHP](../kits/laravel-php.md) | `linux`, `remote`, `macos`, `omarchy` | 6 | Stack PHP e Laravel com Composer, Laravel CLI oficial pelo mise, Node.js e pnpm. O nome antigo `laravel` resolve para este kit. |
+| [Laravel Go](../kits/laravel-go.md) | `linux`, `remote`, `macos` | 5 | Stack Laravel for Go com Go 1.27, `build-deps`, Laravel CLI oficial (`laravel new --go`), Node.js e pnpm. |
+| [Laravel Rust](../kits/laravel-rust.md) | `linux`, `remote`, `macos` | 5 | Stack Laravel for Rust com Rust, `build-deps`, Laravel CLI oficial (`laravel new --rust`), Node.js e pnpm. |
 | [Node e JavaScript](../kits/javascript.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 4 | Node.js LTS, Bun, pnpm e PM2. |
 | [Python](../kits/python.md) | `linux`, `remote`, `macos`, `server` | 2 | Python pelo mise e uv para pacotes e ambientes virtuais. |
 | [Go](../kits/go.md) | `linux`, `remote`, `macos` | 2 | Toolchain Go pelo mise e dependências de compilação para cgo. |

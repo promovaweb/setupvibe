@@ -88,7 +88,7 @@ describe("bundle list and show", () => {
     const r = await run(["bundle", "list"]);
     expect(r.code).toBe(0);
     const bundles = r.data.bundles as Array<Record<string, unknown>>;
-    expect(bundles.map((b) => b.id)).toContain("laravel");
+    expect(bundles.map((b) => b.id)).toContain("laravel-php");
     for (const field of ["id", "name", "description", "icon", "total", "done", "missing", "outdated", "failed", "state"]) expect(bundles[0]).toHaveProperty(field);
     const js = bundles.find((b) => b.id === "javascript")!;
     expect([js.done, js.total, js.state]).toEqual([2, 4, "partial"]);

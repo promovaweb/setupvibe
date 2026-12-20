@@ -109,17 +109,18 @@ describe("selection", () => {
 
   // SPECSFY: SPEC-0004 AC-003 US-001 FR-001
   test("profiles, --only, --exclude and requirements", () => {
-    const s = selectItems({ inventory: development, system: "ubuntu", headless: false, profile: "essencial", only: ["laravel-installer"], exclude: ["nerd-fonts"] });
-    expect(ids(s.items)).toContain("laravel-installer");
+    const s = selectItems({ inventory: development, system: "ubuntu", headless: false, profile: "essencial", only: ["composer"], exclude: ["nerd-fonts"] });
     expect(ids(s.items)).toContain("composer");
+    expect(ids(s.items)).toContain("php");
     expect(ids(s.items)).not.toContain("nerd-fonts");
-    expect(ids(s.items)).not.toContain("docker");
+    expect(ids(s.items)).toContain("docker");
+    expect(ids(s.items)).not.toContain("ruby");
     expect(() => selectItems({ inventory: development, system: "ubuntu", headless: false, only: ["nope"] })).toThrow("Unknown inventory item");
   });
 
   // SPECSFY: SPEC-0004 AC-003 US-001 FR-001
   test("requirements come first", () => {
-    const s = selectItems({ inventory: development, system: "ubuntu", headless: false, profile: "essencial", only: ["rails"] });
+    const s = selectItems({ inventory: development, system: "ubuntu", headless: false, profile: "essencial", only: ["rails", "composer"] });
     const order = ids(s.items);
     expect(order.indexOf("ruby")).toBeLessThan(order.indexOf("bundler"));
     expect(order.indexOf("bundler")).toBeLessThan(order.indexOf("rails"));

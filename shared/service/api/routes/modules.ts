@@ -40,7 +40,7 @@ import { currentGroups, inventoryModel, logEvents, logFiles, statusCounts, sudoW
 import { listAccounts, readAccountDetails } from "../../../users/accounts.ts";
 import { apiError } from "../errors.ts";
 import { bundleViews } from "../../../commands/bundle.ts";
-import { bundlesFor, hasBundles } from "../../../bundles.ts";
+import { bundlesFor, hasBundles, resolveBundleId } from "../../../bundles.ts";
 import { itemInfo } from "../../../item-info.ts";
 import { languageItems, languageRows, lineDepth, miseQuery, miseTool, versionLines } from "../../../languages.ts";
 import { miseCmd } from "../../../install/methods.ts";
@@ -197,7 +197,8 @@ export function bundlesData(edition: EditionId, id?: string) {
       };
     });
     if (id === undefined) return { system: detected.system ?? null, bundles: localized };
-    const found = localized.find((b) => b.id === id);
+    const resolved = resolveBundleId(id);
+    const found = localized.find((b) => b.id === resolved);
     if (!found) throw apiError("not_found", `Unknown bundle: ${id}.`, { field: "id", accepted: localized.map((b) => b.id) });
     return { system: detected.system ?? null, bundle: found };
   });

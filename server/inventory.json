@@ -122,6 +122,8 @@
         "mise",
         "sshpass",
         "node",
+        "python",
+        "go",
         "uv",
         "bat",
         "zoxide",
@@ -153,7 +155,8 @@
         "ufw",
         "fail2ban",
         "unattended-upgrades",
-        "time-sync"
+        "time-sync",
+        "tailscale"
       ]
     }
   },
@@ -314,6 +317,62 @@
       "verify": {
         "command": "node --version",
         "expect": "v24.22.3"
+      }
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "category": "languages",
+      "description": {
+        "en": "Go toolchain.",
+        "pt-BR": "Toolchain do Go."
+      },
+      "details": {
+        "en": "The Go toolchain compiles Go programs into a single binary and brings `go build`, `go test` and the module manager. SetupVibe pins its version through mise.",
+        "pt-BR": "O toolchain do Go compila programas Go num binário único e traz `go build`, `go test` e o gerenciador de módulos. O SetupVibe fixa a versão dele pelo mise."
+      },
+      "homepage": "https://go.dev/",
+      "docs": "https://go.dev/doc/",
+      "version": "1.27.4",
+      "versionPolicy": "exact",
+      "default": true,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "go"
+        }
+      },
+      "verify": {
+        "command": "go version",
+        "expect": "go1.27.4"
+      }
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "category": "languages",
+      "description": {
+        "en": "Python with prebuilt binaries, independent from the system Python.",
+        "pt-BR": "Python com binários pré-compilados, independente do Python do sistema."
+      },
+      "details": {
+        "en": "Python for your own projects, installed from prebuilt binaries by mise. It lives apart from the Python of the system, so updating one never breaks the other.",
+        "pt-BR": "Python para os seus projetos, instalado a partir de binários prontos pelo mise. Ele fica separado do Python do sistema, e atualizar um nunca quebra o outro."
+      },
+      "homepage": "https://www.python.org/",
+      "docs": "https://docs.python.org/3/",
+      "version": "3.14.10",
+      "versionPolicy": "exact",
+      "default": true,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "python"
+        }
+      },
+      "verify": {
+        "command": "python --version",
+        "expect": "3.14.10"
       }
     },
     {
@@ -1303,7 +1362,7 @@
       "docs": "https://tailscale.com/kb",
       "version": "stable",
       "versionPolicy": "repository",
-      "default": false,
+      "default": true,
       "install": {
         "debian-family": {
           "method": "native",

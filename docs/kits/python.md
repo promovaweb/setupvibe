@@ -8,7 +8,7 @@
 
 | Ordem | Item | Categoria | Edições |
 | --- | --- | --- | --- |
-| 1 | [Python](../itens/languages/python.md) | Linguagens | `linux`, `remote`, `macos` |
+| 1 | [Python](../itens/languages/python.md) | Linguagens | `linux`, `remote`, `macos`, `server` |
 | 2 | [uv](../itens/languages/uv.md) | Linguagens | `linux`, `remote`, `macos`, `server` |
 
 <!-- setupvibe:catalog:end -->

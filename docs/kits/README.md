@@ -1,11 +1,13 @@
 # Kits
 
-Kits prontos do SetupVibe (13 kits).
+Kits prontos do SetupVibe (15 kits).
 
 | Kit | Edições | Itens | Descrição |
 | --- | --- | --- | --- |
 | [Base](./base.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 20 | Terminal produtivo com zsh, Starship, tmux, Neovim, lazygit, mise e busca rápida. |
-| [Laravel](./laravel.md) | `linux`, `remote`, `macos`, `omarchy` | 6 | Stack PHP e Laravel com Composer, Laravel CLI oficial, Node.js e pnpm para Vite. |
+| [Laravel PHP](./laravel-php.md) | `linux`, `remote`, `macos`, `omarchy` | 6 | Stack PHP e Laravel com Composer, Laravel CLI oficial, Node.js e pnpm para Vite. |
+| [Laravel Go](./laravel-go.md) | `linux`, `remote`, `macos` | 5 | Stack Laravel for Go com Go 1.27, dependências de compilação, Laravel CLI oficial, Node.js e pnpm. |
+| [Laravel Rust](./laravel-rust.md) | `linux`, `remote`, `macos` | 5 | Stack Laravel for Rust com Rust, dependências de compilação, Laravel CLI oficial, Node.js e pnpm. |
 | [Node e JavaScript](./javascript.md) | `linux`, `remote`, `macos`, `omarchy`, `server` | 4 | Runtimes e gerenciadores JavaScript/TypeScript: Node.js LTS, Bun, pnpm e PM2. |
 | [Python](./python.md) | `linux`, `remote`, `macos`, `server` | 2 | Ambiente Python moderno com mise e uv para pacotes e ambientes virtuais rápidos. |
 | [Go](./go.md) | `linux`, `remote`, `macos` | 2 | Toolchain Go gerenciado pelo mise com dependências de compilação para cgo. |
