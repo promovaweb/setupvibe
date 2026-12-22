@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0085 |
 | Slug | 0085-kits-laravel-essencial |
-| Status | Reviewing |
+| Status | Complete |
 | Effort | 4 |
 | Effort updated at | 2026-12-19 |
 | Effort rationale | Três kits novos com nome antigo aceito, perfil essencial trocado em três inventários, testes e documentação gerada e escrita. |

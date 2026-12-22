@@ -147,7 +147,7 @@ setupvibe linux mcp --list
 ```
 
 ```text
-MCP server setupvibe v2.0.0-dev.97
+MCP server setupvibe v2.0.0-dev.98
 
 Tools:
   about  Version, executable, runtime, platform and credits of the binary.
@@ -277,7 +277,7 @@ Service
   Docker access    off
   API key          none
   MCP URL          off
-  Executable       2.0.0-dev.97
+  Executable       2.0.0-dev.98
 ```
 
 `Address` termina com `(in use)` quando o serviço em execução gravou o

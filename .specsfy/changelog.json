@@ -12,6 +12,61 @@
       "items": []
     },
     {
+      "version": "2.0.0-dev.98",
+      "status": "released",
+      "date": "2026-12-22",
+      "target": null,
+      "summary": "Kits Laravel para PHP, Go e Rust com o essencial revisto (spec 0085), dezesseis itens novos e o kit Astro Sites (spec 0086)",
+      "milestones": [],
+      "items": [
+        {
+          "id": "i-0085-01",
+          "type": "added",
+          "text": "Kits laravel-php, laravel-go e laravel-rust, cada um com a linguagem do kit, o Laravel e as ferramentas de apoio.",
+          "spec": "0085",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-22T20:48:00Z"
+        },
+        {
+          "id": "i-0085-02",
+          "type": "changed",
+          "text": "O perfil essencial passa a instalar Node, Go, Python, uv, Tailscale e Docker com Swarm em todas as edições, e o PHP sai do essencial.",
+          "spec": "0085",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-22T20:48:00Z"
+        },
+        {
+          "id": "i-0086-01",
+          "type": "added",
+          "text": "Dezesseis itens novos no catálogo das edições Linux, Omarchy e Server, entre eles Astro, Cloudflare CLI, n8n CLI, lazydb, pipx, socat, swaptop e diskwatch, com manual em pt-BR e en.",
+          "spec": "0086",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-22T20:48:00Z"
+        },
+        {
+          "id": "i-0086-02",
+          "type": "added",
+          "text": "Kit astro-sites com Node 24, pnpm, Astro, Cloudflare CLI e Playwright Chromium.",
+          "spec": "0086",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-22T20:48:00Z"
+        },
+        {
+          "id": "i-0086-03",
+          "type": "fixed",
+          "text": "Recompilar o PHP reinstala as extensões (xdebug, redis, mongodb, imagick e yaml) fora do Windows, em vez de deixá-las de fora.",
+          "spec": "0086",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-22T20:48:00Z"
+        }
+      ]
+    },
+    {
       "version": "2.0.0-dev.97",
       "status": "released",
       "date": "2026-12-19",

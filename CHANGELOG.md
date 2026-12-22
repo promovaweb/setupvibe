@@ -4,6 +4,24 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.98] - 2026-12-22
+
+Kits Laravel para PHP, Go e Rust com o essencial revisto (spec 0085), dezesseis itens novos e o kit Astro Sites (spec 0086)
+
+### Adicionado
+
+- Kits laravel-php, laravel-go e laravel-rust, cada um com a linguagem do kit, o Laravel e as ferramentas de apoio.
+- Dezesseis itens novos no catálogo das edições Linux, Omarchy e Server, entre eles Astro, Cloudflare CLI, n8n CLI, lazydb, pipx, socat, swaptop e diskwatch, com manual em pt-BR e en.
+- Kit astro-sites com Node 24, pnpm, Astro, Cloudflare CLI e Playwright Chromium.
+
+### Alterado
+
+- O perfil essencial passa a instalar Node, Go, Python, uv, Tailscale e Docker com Swarm em todas as edições, e o PHP sai do essencial.
+
+### Corrigido
+
+- Recompilar o PHP reinstala as extensões (xdebug, redis, mongodb, imagick e yaml) fora do Windows, em vez de deixá-las de fora.
+
 ## [2.0.0-dev.97] - 2026-12-19
 
 Docker Swarm obrigatório com o Portainer como stack, acessível só pela Tailscale nas VPS (spec 0084), e documentação completa no GitHub, com uma página por item, kit, edição e conceito (spec 0083)
