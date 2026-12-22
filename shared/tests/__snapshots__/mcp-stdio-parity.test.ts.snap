@@ -158,6 +158,74 @@ exports[`mcp --list the stdio listing keeps its snapshot and --http adds the sta
       "description": "System, CPU, memory, swap, disks, network rates and the processes using the most CPU.",
       "name": "machine",
     },
+    {
+      "description": "Docker Engine version, container and image counts, Swarm state and disk use.",
+      "name": "docker_info",
+    },
+    {
+      "description": "Docker containers with short ID, image, state, ports, CPU, memory and creation.",
+      "name": "docker_containers",
+    },
+    {
+      "description": "Swarm services with mode, replicas and image (empty outside a Swarm manager).",
+      "name": "docker_services",
+    },
+    {
+      "description": "Docker networks with driver, scope and attached container count.",
+      "name": "docker_networks",
+    },
+    {
+      "description": "Docker volumes with driver, mount point and last measured size.",
+      "name": "docker_volumes",
+    },
+    {
+      "description": "Docker images with tags, size, creation and in-use container count.",
+      "name": "docker_images",
+    },
+    {
+      "description": "Trailing log lines of a container or Swarm service, capped at 1000 lines and 16 KiB per line.",
+      "name": "docker_logs",
+    },
+    {
+      "description": "Starts a container; dry run by default and needs confirm: true to execute.",
+      "name": "docker_container_start",
+    },
+    {
+      "description": "Stops a running container; dry run by default and needs confirm: true to execute.",
+      "name": "docker_container_stop",
+    },
+    {
+      "description": "Restarts a container; dry run by default and needs confirm: true to execute.",
+      "name": "docker_container_restart",
+    },
+    {
+      "description": "Removes a stopped container without force; dry run by default and needs confirm: true to execute.",
+      "name": "docker_container_remove",
+    },
+    {
+      "description": "Scales a replicated Swarm service; dry run by default and needs confirm: true to execute.",
+      "name": "docker_service_scale",
+    },
+    {
+      "description": "Restarts a Swarm service by incrementing ForceUpdate; dry run by default and needs confirm: true to execute.",
+      "name": "docker_service_restart",
+    },
+    {
+      "description": "Removes a standalone Swarm service (refuses stack services); dry run by default and needs confirm: true to execute.",
+      "name": "docker_service_remove",
+    },
+    {
+      "description": "Removes an unused Docker image without force; dry run by default and needs confirm: true to execute.",
+      "name": "docker_image_remove",
+    },
+    {
+      "description": "Removes an unused Docker volume without force; dry run by default and needs confirm: true to execute.",
+      "name": "docker_volume_remove",
+    },
+    {
+      "description": "Removes an unused Docker network without force; dry run by default and needs confirm: true to execute.",
+      "name": "docker_network_remove",
+    },
   ],
 }
 `;

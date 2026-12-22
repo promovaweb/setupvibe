@@ -346,7 +346,7 @@ compartilhar:
 | Módulo | Visões e endereços |
 | --- | --- |
 | Sistema | Resumo (`/machine`), CPU e memória (`/machine/cpu`), Armazenamento (`/machine/storage`), Rede (`/machine/network`) e Processos (`/machine/processes`) |
-| Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Redes (`/docker/networks`), Volumes (`/docker/volumes`) e Imagens (`/docker/images`) |
+| Docker | Contêineres (`/docker`), Serviços (`/docker/services`), Redes (`/docker/networks`), Volumes (`/docker/volumes`), Imagens (`/docker/images`) e Logs ao vivo (`/docker/logs/:kind/:ref`) |
 | Tailscale | Esta máquina (`/tailscale`), Serviços (`/tailscale/services`), Funnel (`/tailscale/funnel`), Painel (`/tailscale/panel`), Configurações (`/tailscale/settings`), Máquinas (`/tailscale/peers`) e Diagnóstico (`/tailscale/check`); Serviços, Funnel, Painel e Configurações só na Remote, na Server, na Linux e na Omarchy |
 | Configurações | Acesso (`/settings`), Segredos (`/settings/secrets`), Edição (`/settings/edition`) e Aparência (`/settings/appearance`) |
 
@@ -431,7 +431,7 @@ Listas vazias dizem o que falta, o motivo e a ação que resolve.
 | Tailscale | `/tailscale` | `5` | Tailscale | vê esta máquina, a tailnet, os serviços publicados e roda o teste de rede |
 | Sistema | `/machine` | `6` | Sistema | acompanha SO, CPU, memória, discos e rede ao vivo |
 | Sobre | `/about` | `7` | Sobre | vê executável, versão, edição, runtime e o aviso de versão nova |
-| Docker | `/docker` | `8` | Docker | lista contêineres, serviços, redes, volumes e imagens; aparece desabilitado com o acesso ao Docker desligado |
+| Docker | `/docker` | `8` | Docker | lista contêineres, serviços, redes, volumes e imagens, abre logs ao vivo (`/docker/logs/:kind/:ref`) e executa ações em contêineres e serviços do Swarm (Escalar, Reiniciar e Remover); aparece desabilitado com o acesso ao Docker desligado |
 | Configurações | `/settings` | `9` | Serviço | troca o PIN, liga e desliga as permissões, gera e revoga a chave da API e a URL do MCP, escolhe a edição padrão e o tema de cores da máquina (`/settings/appearance`) |
 | API | `/api-docs` | sem tecla | Serviço (linhas da API) | abre `/api-docs`, com o endereço base, o `openapi.json` e o Swagger UI para experimentar as rotas |
 | Migração | `/migrate` | `M` | Migração | aparece só enquanto há um SetupVibe 1 a migrar; mostra o que foi encontrado e roda o `migrate` |
@@ -695,6 +695,8 @@ devolve o mesmo conjunto em OpenAPI 3.1, gerado da edição em execução.
 | `GET /api/v1/docker/networks` | sessão ou chave | redes com driver, escopo e contêineres |
 | `GET /api/v1/docker/volumes` | sessão ou chave | volumes com o último tamanho medido |
 | `GET /api/v1/docker/images` | sessão ou chave | imagens com tags e tamanho |
+| `GET /api/v1/docker/logs` | sessão ou chave | últimas linhas do log de um contêiner ou serviço (`kind`, `ref`, `tail`, `since`, `timestamps`), com o fluxo, o horário e, no serviço, a tarefa e o nó |
+| `GET /api/v1/docker/logs/stream` | sessão ou chave | o mesmo log ao vivo por SSE, com os eventos `line` e `end`; no máximo 4 fluxos abertos por sessão (`429 too_many_streams`) |
 | `POST /api/v1/operations` | sessão ou chave | planeja uma operação do catálogo ou executa um plano confirmado |
 | `GET /api/v1/operations` | sessão ou chave | as 50 operações mais novas, sem eventos |
 | `GET /api/v1/operations/:id` | sessão ou chave | uma operação com os eventos |
@@ -829,6 +831,16 @@ traz `topic`, `at` e `data`. O serviço atende até 32 clientes ao vivo e confer
 a credencial de cada um a cada 5 segundos: uma sessão encerrada ou uma chave
 revogada fecha a conexão.
 
+Para logs de contêineres e serviços do Swarm, a API oferece duas rotas dedicadas
+(exigindo sessão ou chave de API e o acesso ao Docker ligado):
+`GET /api/v1/docker/logs?kind=container|service&ref=<id>&tail=<n>&since=<duração>&timestamps=true`
+para ler as últimas linhas (até 5000) e `GET /api/v1/docker/logs/stream` com os
+mesmos parâmetros para receber o fluxo ao vivo por SSE (eventos `line` e `end`).
+Na web, a ação **Logs** em contêineres e serviços abre `/docker/logs/:kind/:ref`,
+e a lista de serviços oferece **Escalar**, **Reiniciar** e **Remover** pelo mesmo
+diálogo de operação (`POST /api/v1/operations`), recusando escalar serviço global
+e recusando remover sozinho um serviço que pertence a uma stack.
+
 ### Estatísticas de 7 dias
 
 A cada minuto, o coletor grava em `service.db` uma amostra de CPU, carga,
@@ -943,8 +955,15 @@ setupvibe linux mcp --list --http
 No ensaio, com o acesso ao Docker desligado, a conexão registrou 26 tools: as
 20 da edição Linux e `stats_live`, `stats_history`, `stats_forecast`,
 `stats_items`, `disks` e `directories`.
-Com o acesso ao Docker ligado, entram `docker_info`, `docker_containers`,
-`docker_services`, `docker_networks`, `docker_volumes` e `docker_images`.
+Com o acesso ao Docker ligado, entram todas as 17 tools de Docker: as 6 leituras
+(`docker_info`, `docker_containers`, `docker_services`, `docker_networks`,
+`docker_volumes` e `docker_images`), `docker_logs` (até 1000 linhas, com `since`)
+e as 10 ações (`docker_container_start`, `docker_container_stop`,
+`docker_container_restart`, `docker_container_remove`, `docker_service_scale`,
+`docker_service_restart`, `docker_service_remove`, `docker_image_remove`,
+`docker_volume_remove` e `docker_network_remove`), todas com `dry_run: true` por
+padrão e `confirm: true` para executar. Com o acesso ao Docker desligado, nenhuma
+tool de Docker aparece por HTTP.
 
 ### Diferença para o MCP por stdio
 

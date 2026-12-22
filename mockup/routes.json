@@ -105,6 +105,14 @@
       "actions": []
     },
     {
+      "path": "/docker/logs/:kind/:ref",
+      "page": "docker-logs",
+      "data": "docker.logs",
+      "variants": ["default", "empty", "error"],
+      "spec": "0082",
+      "actions": []
+    },
+    {
       "path": "/doctor",
       "page": "doctor",
       "data": "doctor.index",

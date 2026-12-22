@@ -144,6 +144,7 @@ export async function handleMcp(ctx: RouteContext, state: State | undefined): Pr
     const { server } = buildServer({
       defaultEdition: options.edition,
       runCli: operationRunner({ edition: options.edition, db: options.db, now: state.now, log: options.log, executor: options.executor, progressMs: options.progressMs, hub: options.hub }),
+      dockerTools: options.dockerEnabled() ? "actions" : "none",
       extraTools: (r) => registerServiceTools(r, { db: options.db, now: state.now, live: options.live, docker: options.docker }, { docker: options.dockerEnabled() }),
       wrapTool: async (name, run, extra) => {
         const meta = (extra as { _meta?: { progressToken?: string | number }; sendNotification?: unknown } | undefined) ?? {};

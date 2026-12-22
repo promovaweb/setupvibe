@@ -185,11 +185,16 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker networks`](#docker-networks) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volumes`](#docker-volumes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker images`](#docker-images) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs`](#docker-logs) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container`](#docker-container) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container start`](#docker-container-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container stop`](#docker-container-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container restart`](#docker-container-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container remove`](#docker-container-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker service`](#docker-service) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker service scale`](#docker-service-scale) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker service restart`](#docker-service-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker service remove`](#docker-service-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker image`](#docker-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker image remove`](#docker-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volume`](#docker-volume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3182,6 +3187,31 @@ Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
 setupvibe server docker images
 ```
 
+### `docker logs`
+
+Read or follow logs of a container or Swarm service.
+
+```bash
+setupvibe server docker logs <kind> <ref> [options]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--follow` | `-f` | boolean | off | no | R, O, L, S | Follows new log lines until interrupted. |
+| `--tail` | `-n` | integer from 1 to 5000 | `200` | no | R, O, L, S | Number of trailing lines to read. |
+| `--since` | – | text | – | no | R, O, L, S | Shows logs since a relative duration (`10m`, `1h`), Unix timestamp or ISO 8601 date. |
+| `--timestamps` | `-t` | boolean | on | no | R, O, L, S | Includes line timestamps. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker logs container web-1 --tail 200
+```
+
 ### `docker container`
 
 Start, stop, restart or remove a container.
@@ -3287,6 +3317,93 @@ Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server docker container remove web-1 --yes
+```
+
+### `docker service`
+
+Scale, restart or remove a Swarm service.
+
+```bash
+setupvibe server docker service <subcommand> [options]
+```
+
+Only global options apply.
+
+Exit codes `0`, `1`, `2`, `11`, `12`.
+
+#### Example
+
+```bash
+setupvibe server docker service scale app_web 3 --dry-run
+```
+
+### `docker service scale`
+
+Scale a replicated Swarm service to a target replica count.
+
+```bash
+setupvibe server docker service scale <service> <replicas> [--service-version <index>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--service-version` | – | integer greater than or equal to 0 | current version | no | R, O, L, S | Expected Swarm service version index from the plan. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker service scale app_web 3 --dry-run
+```
+
+### `docker service restart`
+
+Restart a Swarm service by incrementing `ForceUpdate`.
+
+```bash
+setupvibe server docker service restart <service> [--service-version <index>] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--service-version` | – | integer greater than or equal to 0 | current version | no | R, O, L, S | Expected Swarm service version index from the plan. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker service restart worker --dry-run
+```
+
+### `docker service remove`
+
+Remove a standalone Swarm service (refuses services belonging to a stack).
+
+```bash
+setupvibe server docker service remove <service> [--yes] [--dry-run]
+```
+
+#### Options
+
+| Name | Alias | Type / values | Default¹ | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | boolean | off | no | R, O, L, S | Confirms the removal without asking. |
+| `--dry-run` | – | boolean | off | no | R, O, L, S | Shows the plan without running. |
+
+Exit codes `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Example
+
+```bash
+setupvibe server docker service remove worker --yes
 ```
 
 ### `docker image`

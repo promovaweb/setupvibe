@@ -60,7 +60,7 @@ A lista mostra nome e descrição de cada tool, o URI de cada resource e o promp
 
 Com o serviço rodando (`{{bin}} service run` ou a unit de `{{bin}} service install`), o mesmo servidor MCP também responde por HTTP em `POST /mcp/<hash>`, na porta do serviço. `{{bin}} service mcp-url --rotate` gera a URL e a mostra uma vez; `{{bin}} service mcp-url` mostra o estado sem o hash e `--revoke` desliga o acesso. O hash tem 32 bytes aleatórios e é a única credencial: o serviço guarda só o SHA-256 dele.
 
-A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também `docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes` e `docker_images`. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada.
+A conexão por HTTP registra as tools desta lista e acrescenta `stats_live`, `stats_history`, `stats_forecast`, `stats_items`, `disks` e `directories`. Com o acesso ao Docker ligado em `{{bin}} service settings --docker on`, entram também as 17 tools de Docker (`docker_info`, `docker_containers`, `docker_services`, `docker_networks`, `docker_volumes`, `docker_images`, `docker_logs`, `docker_container_start`, `docker_container_stop`, `docker_container_restart`, `docker_container_remove`, `docker_service_scale`, `docker_service_restart`, `docker_service_remove`, `docker_image_remove`, `docker_volume_remove` e `docker_network_remove`). Com o acesso ao Docker desligado, nenhuma tool de Docker aparece por HTTP. `{{bin}} mcp --list --http` mostra a lista dessa conexão sem iniciar nada.
 
 ```json
 { "mcpServers": { "setupvibe-http": { "type": "http", "url": "http://<host>:7373/mcp/<hash>" } } }
@@ -843,6 +843,429 @@ Campo comum: `edition`, com `remote`, `server`, `linux` ou `omarchy`; sem ele, v
 - **Publicar o Painel:** `tailscale_manage { "operation": { "action": "panel_on", "dry_run": false, "confirm": true } }` publica o SetupVibe em `https://<máquina>.<tailnet>.ts.net`; com outro destino no endereço, a recusa nomeia o destino e pede `replace: true` com `confirm_replace: true`.
 - **Aceitar rotas:** `tailscale_manage { "operation": { "action": "set", "accept_routes": true, "dry_run": false, "confirm": true } }` liga a opção e devolve `changes`.
 - **Desconectar com atraso:** `tailscale_manage { "operation": { "action": "down", "after": 5, "dry_run": false, "confirm": true, "confirm_disconnect": true } }` agenda a desconexão e responde antes da queda.
+
+### Tool `docker_info`
+
+**Finalidade.** Lê a versão da Docker Engine, a contagem de contêineres e imagens, o estado do Swarm e o uso de disco medido pelo serviço.
+
+**Entrada.**
+
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data` trazendo `engine_version`, `api_version`, `os`, `architecture`, `containers`, `running`, `paused`, `stopped`, `images`, `swarm` e uso de disco.
+
+**Efeitos e permissões.** Só leitura pelo socket local do Docker. Exige acesso ao socket e, quando há conta do serviço neste home, o acesso ao Docker ligado.
+
+**Recusas e limites.** Acesso ao Docker desligado ou socket sem permissão devolvem `exitCode: 7`; Docker ausente devolve `6`; Engine sem resposta devolve `5`. Por HTTP, esta tool só aparece com o acesso ao Docker ligado.
+
+**Exemplos.**
+
+- **Conferir a versão da Engine:** `docker_info {}` devolve `engine_version` e `api_version`.
+- **Ver se o Swarm está ativo:** `docker_info {}` traz o campo `swarm` do nó local.
+- **Contar contêineres ativos:** `docker_info {}` mostra `running`, `paused` e `stopped`.
+- **Checar o sistema do daemon:** `docker_info {}` informa `os` e `architecture`.
+- **Escolher a edição:** `docker_info { "edition": "server" }` lê a Engine pela edição Server.
+
+### Tool `docker_containers`
+
+**Finalidade.** Lista os contêineres do Docker local com ID curto, imagem, estado, portas, CPU, memória e criação.
+
+**Entrada.**
+
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.containers`, lista de contêineres com `short_id`, `name`, `image`, `state`, `status`, `ports`, `cpu_percent`, `mem_bytes` e `created`.
+
+**Efeitos e permissões.** Só leitura pelo socket local do Docker. Exige acesso ao socket e acesso ao Docker ligado no serviço quando há conta configurada.
+
+**Recusas e limites.** Sem serviço rodando, `cpu_percent` e `mem_bytes` podem vir nulos. Acesso desligado devolve `exitCode: 7`; Docker ausente devolve `6`; erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Listar todos os contêineres:** `docker_containers {}` devolve a coleção completa.
+- **Encontrar contêineres parados:** filtre `state != "running"` na lista devolvida por `docker_containers {}`.
+- **Conferir portas publicadas:** consulte o campo `ports` de cada item de `docker_containers {}`.
+- **Pegar o ID curto antes de uma ação:** use `short_id` retornado por `docker_containers {}`.
+- **Consultar em outra edição:** `docker_containers { "edition": "linux" }` executa na edição Linux.
+
+### Tool `docker_services`
+
+**Finalidade.** Lista os serviços do Docker Swarm com modo, réplicas e imagem.
+
+**Entrada.**
+
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.services`, lista de serviços com `id`, `name`, `mode`, `replicas` e `image`.
+
+**Efeitos e permissões.** Só leitura pelo socket local do Docker. Exige acesso ao socket e acesso ao Docker ligado no serviço quando há conta configurada.
+
+**Recusas e limites.** Fora de um nó manager do Swarm, a lista sai vazia. Acesso desligado devolve `exitCode: 7`; Docker ausente devolve `6`; erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Listar serviços do Swarm:** `docker_services {}` devolve todos os serviços do cluster.
+- **Identificar serviços globais:** verifique `mode: "global"` nos itens de `docker_services {}`.
+- **Checar réplicas desejadas e ativas:** leia `replicas` antes de escalar um serviço.
+- **Conferir a imagem em execução:** leia `image` de cada serviço retornado.
+- **Consultar pela edição Server:** `docker_services { "edition": "server" }` consulta usando a edição Server.
+
+### Tool `docker_networks`
+
+**Finalidade.** Lista as redes do Docker local com driver, escopo e quantidade de contêineres conectados.
+
+**Entrada.**
+
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.networks`, lista de redes com `id`, `name`, `driver`, `scope` e `containers`.
+
+**Efeitos e permissões.** Só leitura pelo socket local do Docker. Exige acesso ao socket e acesso ao Docker ligado no serviço quando há conta configurada.
+
+**Recusas e limites.** Acesso desligado devolve `exitCode: 7`; Docker ausente devolve `6`; erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Listar todas as redes:** `docker_networks {}` mostra drivers e escopos locais.
+- **Encontrar redes overlay do Swarm:** filtre `driver == "overlay"` no resultado.
+- **Achar redes sem contêineres:** filtre `containers == 0` antes de chamar `docker_network_remove`.
+- **Conferir a rede pública do Swarm:** procure `network_swarm_public` na lista.
+- **Consultar na edição Remote:** `docker_networks { "edition": "remote" }` consulta pela edição Remote.
+
+### Tool `docker_volumes`
+
+**Finalidade.** Lista os volumes do Docker local com driver, ponto de montagem e tamanho da última medição.
+
+**Entrada.**
+
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.volumes`, lista de volumes com `name`, `driver`, `mountpoint`, `size_bytes` e `size_measured_at`.
+
+**Efeitos e permissões.** Só leitura pelo socket local do Docker e pelo banco local do coletor. Exige acesso ao Docker ligado no serviço quando há conta configurada.
+
+**Recusas e limites.** Sem medição prévia do coletor, `size_bytes` vem nulo. Acesso desligado devolve `exitCode: 7`; Docker ausente devolve `6`; erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Listar volumes locais:** `docker_volumes {}` devolve nomes, drivers e tamanhos.
+- **Conferir o ponto de montagem:** leia `mountpoint` de um volume específico.
+- **Identificar volumes maiores:** ordene o retorno por `size_bytes`.
+- **Ver quando o tamanho foi medido:** confira `size_measured_at` em cada item.
+- **Consultar na edição Omarchy:** `docker_volumes { "edition": "omarchy" }` lê na edição Omarchy.
+
+### Tool `docker_images`
+
+**Finalidade.** Lista as imagens do Docker local com tags, tamanho, data de criação e contagem de contêineres em uso.
+
+**Entrada.**
+
+Só o campo comum `edition`: texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.images`, lista de imagens com `id`, `tags`, `size_bytes`, `created` e `in_use`.
+
+**Efeitos e permissões.** Só leitura pelo socket local do Docker. Exige acesso ao socket e acesso ao Docker ligado no serviço quando há conta configurada.
+
+**Recusas e limites.** Acesso desligado devolve `exitCode: 7`; Docker ausente devolve `6`; erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Listar imagens locais:** `docker_images {}` mostra todas as imagens e suas tags.
+- **Achar imagens sem uso:** filtre `in_use == 0` antes de chamar `docker_image_remove`.
+- **Calcular espaço ocupado:** some `size_bytes` dos itens retornados.
+- **Encontrar imagens sem tag:** procure itens com `tags` vazio.
+- **Consultar na edição Linux:** `docker_images { "edition": "linux" }` lê na edição Linux.
+
+### Tool `docker_logs`
+
+**Finalidade.** Lê as últimas linhas de log de um contêiner ou de um serviço do Docker Swarm, sem fluxo contínuo.
+
+**Entrada.**
+
+- `kind`: string (`container` ou `service`); obrigatório: sim; padrão: nenhum. Tipo do alvo.
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID ou nome do contêiner ou serviço.
+- `tail`: inteiro maior ou igual a 1; obrigatório: não; padrão: `200`. Quantidade de linhas finais (limitada a 1000 no MCP).
+- `since`: string; obrigatório: não; padrão: nenhum. Duração relativa (`10m`, `1h`), timestamp Unix ou data ISO 8601.
+- `timestamps`: boolean; obrigatório: não; padrão: `true`. Inclui o horário de cada linha.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.kind`, `data.ref`, `data.lines` (objetos com `ts`, `stream`, `line` e, em serviços, `task` e `node`) e `data.truncated`.
+
+**Efeitos e permissões.** Só leitura pelo socket local do Docker. Exige acesso ao socket e acesso ao Docker ligado no serviço quando há conta configurada.
+
+**Recusas e limites.** No MCP, `tail` é limitado a 1000 linhas e cada linha é cortada em 16 KiB com marca de corte. Não abre fluxo contínuo. Acesso desligado devolve `exitCode: 7`; alvo inexistente devolve `6`; `since` inválido devolve `2`; Swarm inativo ou erro da Engine devolvem `5`.
+
+**Exemplos.**
+
+- **Últimas linhas de um contêiner:** `docker_logs { "kind": "container", "ref": "web-1", "tail": 100 }` lê as últimas 100 linhas.
+- **Filtrar por janela de tempo:** `docker_logs { "kind": "container", "ref": "web-1", "since": "10m" }` traz apenas os últimos 10 minutos.
+- **Logs de um serviço do Swarm:** `docker_logs { "kind": "service", "ref": "app_web", "tail": 200 }` devolve linhas com `task` e `node`.
+- **Omitir horários:** `docker_logs { "kind": "container", "ref": "web-1", "timestamps": false }` remove o timestamp das linhas.
+- **Limite máximo no MCP:** `docker_logs { "kind": "service", "ref": "app_web", "tail": 5000 }` limita a resposta a 1000 linhas.
+
+### Tool `docker_container_start`
+
+**Finalidade.** Inicia um contêiner parado, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do contêiner.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.steps` no plano ou `data.state` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, inicia o contêiner e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Acesso desligado devolve `7`; contêiner inexistente devolve `6`; erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_container_start { "ref": "web-1" }` mostra o plano sem iniciar.
+- **Executar após confirmação:** `docker_container_start { "ref": "web-1", "dry_run": false, "confirm": true }` inicia o contêiner.
+- **Usar ID curto:** `docker_container_start { "ref": "a1b2c3d4e5f6", "dry_run": true }` monta o plano pelo ID curto.
+- **Testar a guarda de confirmação:** `docker_container_start { "ref": "web-1", "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_container_start { "edition": "remote", "ref": "web-1", "dry_run": true }` monta o plano na Remote.
+
+### Tool `docker_container_stop`
+
+**Finalidade.** Para um contêiner em execução, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do contêiner.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.steps` no plano ou `data.state` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, para o contêiner e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Acesso desligado devolve `7`; contêiner inexistente devolve `6`; erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_container_stop { "ref": "web-1" }` mostra o plano sem parar.
+- **Executar após confirmação:** `docker_container_stop { "ref": "web-1", "dry_run": false, "confirm": true }` para o contêiner.
+- **Usar ID curto:** `docker_container_stop { "ref": "a1b2c3d4e5f6", "dry_run": true }` monta o plano pelo ID curto.
+- **Testar a guarda de confirmação:** `docker_container_stop { "ref": "web-1", "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_container_stop { "edition": "server", "ref": "web-1", "dry_run": true }` monta o plano na Server.
+
+### Tool `docker_container_restart`
+
+**Finalidade.** Reinicia um contêiner, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do contêiner.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` executa.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.steps` no plano ou `data.state` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, reinicia o contêiner e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Acesso desligado devolve `7`; contêiner inexistente devolve `6`; erro da Engine devolve `5`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_container_restart { "ref": "web-1" }` mostra o plano sem reiniciar.
+- **Executar após confirmação:** `docker_container_restart { "ref": "web-1", "dry_run": false, "confirm": true }` reinicia o contêiner.
+- **Usar ID curto:** `docker_container_restart { "ref": "a1b2c3d4e5f6", "dry_run": true }` monta o plano pelo ID curto.
+- **Testar a guarda de confirmação:** `docker_container_restart { "ref": "web-1", "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_container_restart { "edition": "linux", "ref": "web-1", "dry_run": true }` monta o plano na Linux.
+
+### Tool `docker_container_remove`
+
+**Finalidade.** Remove um contêiner parado sem forçar, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID completo, ID curto ou nome do contêiner.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` remove.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.steps` no plano ou `data.target`, `data.name` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove o contêiner parado e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Nunca força: um contêiner em execução é recusado pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; contêiner inexistente devolve `6`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_container_remove { "ref": "web-1" }` mostra o plano sem remover.
+- **Remover após confirmação:** `docker_container_remove { "ref": "web-1", "dry_run": false, "confirm": true }` remove o contêiner parado.
+- **Usar ID curto:** `docker_container_remove { "ref": "a1b2c3d4e5f6", "dry_run": true }` monta o plano pelo ID curto.
+- **Testar a guarda de confirmação:** `docker_container_remove { "ref": "web-1", "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_container_remove { "edition": "omarchy", "ref": "web-1", "dry_run": true }` monta o plano na Omarchy.
+
+### Tool `docker_service_scale`
+
+**Finalidade.** Escala um serviço replicado do Docker Swarm, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID ou nome do serviço do Swarm.
+- `replicas`: inteiro de 0 a 100; obrigatório: sim; padrão: nenhum. Quantidade desejada de réplicas.
+- `version`: inteiro maior ou igual a 0; obrigatório: não; padrão: nenhum. Índice de versão esperado do serviço lido no plano (`--service-version`).
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` escala.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.from`, `data.to`, `data.version` e `data.steps` no plano, ou `data.replicas`, `data.version` e `data.log` na execução real.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, atualiza as réplicas no Swarm e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Recusa serviço global com `exitCode: 2`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Fora de um manager do Swarm ou em conflito de versão (`409`), devolve `5`. Acesso desligado devolve `7`; serviço inexistente devolve `6`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_service_scale { "ref": "app_web", "replicas": 3 }` devolve o plano com a versão atual.
+- **Escalar após confirmação:** `docker_service_scale { "ref": "app_web", "replicas": 3, "version": 10, "dry_run": false, "confirm": true }` aplica na versão 10.
+- **Zerar réplicas no plano:** `docker_service_scale { "ref": "app_web", "replicas": 0, "dry_run": true }` mostra o plano para 0 réplicas.
+- **Testar a guarda de confirmação:** `docker_service_scale { "ref": "app_web", "replicas": 2, "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_service_scale { "edition": "server", "ref": "app_web", "replicas": 2, "dry_run": true }` monta o plano na Server.
+
+### Tool `docker_service_restart`
+
+**Finalidade.** Reinicia um serviço do Docker Swarm incrementando `TaskTemplate.ForceUpdate`, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID ou nome do serviço do Swarm.
+- `version`: inteiro maior ou igual a 0; obrigatório: não; padrão: nenhum. Índice de versão esperado do serviço lido no plano (`--service-version`).
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` reinicia.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.forceUpdate`, `data.version` e `data.steps` no plano, ou `data.forceUpdate`, `data.version` e `data.log` na execução real.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, incrementa `ForceUpdate` no Swarm e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Sem `confirm: true` com `dry_run: false`, recusa com `exitCode: 2`. Fora de um manager do Swarm ou em conflito de versão (`409`), devolve `5`. Acesso desligado devolve `7`; serviço inexistente devolve `6`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_service_restart { "ref": "worker" }` devolve o plano com o novo `ForceUpdate` e a versão atual.
+- **Reiniciar após confirmação:** `docker_service_restart { "ref": "worker", "version": 4, "dry_run": false, "confirm": true }` reinicia exigindo a versão 4.
+- **Reiniciar sem fixar versão:** `docker_service_restart { "ref": "worker", "dry_run": false, "confirm": true }` usa a versão lida na hora.
+- **Testar a guarda de confirmação:** `docker_service_restart { "ref": "worker", "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_service_restart { "edition": "remote", "ref": "worker", "dry_run": true }` monta o plano na Remote.
+
+### Tool `docker_service_remove`
+
+**Finalidade.** Remove um serviço avulso do Docker Swarm (recusa serviços de stack), com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID ou nome do serviço avulso do Swarm.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` remove.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.steps` no plano ou `data.target`, `data.name` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove o serviço avulso e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Serviço com o rótulo `com.docker.stack.namespace` é recusado com `exitCode: 2`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Fora de um manager do Swarm devolve `5`; acesso desligado devolve `7`; serviço inexistente devolve `6`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_service_remove { "ref": "worker" }` mostra o plano sem remover.
+- **Remover após confirmação:** `docker_service_remove { "ref": "worker", "dry_run": false, "confirm": true }` remove o serviço avulso.
+- **Recusa em serviço de stack:** `docker_service_remove { "ref": "portainer_portainer", "dry_run": true }` recusa citando a stack.
+- **Testar a guarda de confirmação:** `docker_service_remove { "ref": "worker", "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_service_remove { "edition": "server", "ref": "worker", "dry_run": true }` monta o plano na Server.
+
+### Tool `docker_image_remove`
+
+**Finalidade.** Remove uma imagem sem uso sem forçar, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID ou referência `repositorio:tag` da imagem.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` remove.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.steps` no plano ou `data.target`, `data.name` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove a imagem sem uso e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Nunca força: imagem em uso por contêiner é recusada pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; imagem inexistente devolve `6`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_image_remove { "ref": "nginx:1.27" }` mostra o plano sem remover.
+- **Remover após confirmação:** `docker_image_remove { "ref": "nginx:1.27", "dry_run": false, "confirm": true }` remove a imagem sem uso.
+- **Usar ID da imagem:** `docker_image_remove { "ref": "sha256:abc123", "dry_run": true }` monta o plano pelo ID.
+- **Testar a guarda de confirmação:** `docker_image_remove { "ref": "nginx:1.27", "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_image_remove { "edition": "linux", "ref": "nginx:1.27", "dry_run": true }` monta o plano na Linux.
+
+### Tool `docker_volume_remove`
+
+**Finalidade.** Remove um volume sem uso sem forçar, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. Nome do volume Docker.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` remove.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.steps` no plano ou `data.target`, `data.name` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove o volume sem uso e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Nunca força: volume montado em contêiner é recusado pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; volume inexistente devolve `6`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_volume_remove { "ref": "pgdata" }` mostra o plano sem remover.
+- **Remover após confirmação:** `docker_volume_remove { "ref": "pgdata", "dry_run": false, "confirm": true }` remove o volume sem uso.
+- **Conferir antes com volumes:** use `docker_volumes {}` para confirmar o nome exato.
+- **Testar a guarda de confirmação:** `docker_volume_remove { "ref": "pgdata", "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_volume_remove { "edition": "remote", "ref": "pgdata", "dry_run": true }` monta o plano na Remote.
+
+### Tool `docker_network_remove`
+
+**Finalidade.** Remove uma rede sem contêineres conectados sem forçar, com plano por padrão e confirmação obrigatória para executar.
+
+**Entrada.**
+
+- `ref`: string; obrigatório: sim; padrão: nenhum. ID ou nome da rede Docker.
+- `dry_run`: boolean; obrigatório: não; padrão: `true`. `true` devolve o plano; `false` remove.
+- `confirm`: boolean; obrigatório: não; padrão: `false`. A pessoa revisou o plano e confirmou; obrigatório com `dry_run: false`.
+
+Campo comum: `edition`, texto opcional com a edição do pedido; sem ele, vale a edição da conexão.
+
+**Saída.** Envelope com `data.steps` no plano ou `data.target`, `data.name` e `data.log` na execução real. Sem `confirm: true`, devolve `{ exitCode: 2, ok: false, error }`.
+
+**Efeitos e permissões.** Com `dry_run: true`, nada muda. Com `dry_run: false` e `confirm: true`, remove a rede sem contêineres e grava o registro em `~/.setupvibe/logs/`.
+
+**Recusas e limites.** Nunca força: rede com contêineres conectados ou rede padrão do Docker é recusada pela Engine com `exitCode: 5`. Sem `confirm: true` com `dry_run: false`, recusa com `2`. Acesso desligado devolve `7`; rede inexistente devolve `6`.
+
+**Exemplos.**
+
+- **Ver o plano:** `docker_network_remove { "ref": "app-net" }` mostra o plano sem remover.
+- **Remover após confirmação:** `docker_network_remove { "ref": "app-net", "dry_run": false, "confirm": true }` remove a rede livre.
+- **Conferir antes com redes:** use `docker_networks {}` para checar se `containers` é zero.
+- **Testar a guarda de confirmação:** `docker_network_remove { "ref": "app-net", "dry_run": false }` recusa com código 2.
+- **Informar a edição:** `docker_network_remove { "edition": "server", "ref": "app-net", "dry_run": true }` monta o plano na Server.
 
 ### Resource `setupvibe://inventory`
 

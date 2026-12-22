@@ -43,6 +43,7 @@ import { openServiceDb, serviceDbPath } from "../service/db.ts";
 import { accountExists, getPermissions, hasAuthTables } from "../service/auth/store.ts";
 import { DEFAULT_DOCKER_SOCKET, DockerClient } from "../service/sources/docker.ts";
 import { dockerContainers, dockerImages, dockerInfo, dockerNetworks, dockerServices, dockerVolumes, type DockerReadRuntime } from "../service/api/routes/docker.ts";
+import { DEFAULT_LOG_TAIL, DockerLogsError, MAX_LOG_TAIL, openDockerLogStream, readDockerLogs, type LogLine, type LogTargetKind } from "../docker/logs.ts";
 import { DRY_RUN_OPTION } from "./execute.ts";
 
 /** Editions with the Docker commands and module: the same four as the service. */
@@ -99,6 +100,11 @@ function metricsDb(): Database {
 
 /** Turns an API refusal of the read functions into the exit code of the command. */
 function asAppError(e: unknown): unknown {
+  if (e instanceof DockerLogsError) {
+    if (e.code === "not_found") return error.notFound(e.message);
+    if (e.code === "invalid_since") return error.usage(e.message);
+    return error.network(e.message, { code: e.code });
+  }
   const code = (e as { code?: string })?.code;
   if (code === "docker_disabled") return error.permission(DOCKER_OFF_MESSAGE);
   if (code === "docker_unavailable") {
@@ -274,6 +280,244 @@ async function runAction(ctx: Context, kind: Kind, verb: Verb): Promise<Result> 
 }
 
 const YES_OPTION = { name: "--yes", aliases: ["-y"], description: "Do not ask for confirmation." } as const;
+const VERSION_OPTION = { name: "--service-version", description: "Expected Swarm service version index from the plan.", argument: { name: "index" } } as const;
+
+interface EngineServiceSpec {
+  Name?: string;
+  Labels?: Record<string, string>;
+  Mode?: { Replicated?: { Replicas?: number }; Global?: Record<string, unknown> } & Record<string, unknown>;
+  TaskTemplate?: { ForceUpdate?: number; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
+interface InspectedService {
+  id: string;
+  name: string;
+  version: number;
+  spec: EngineServiceSpec;
+  mode: "replicated" | "global" | "unknown";
+  replicas: number | null;
+  forceUpdate: number;
+  stack?: string;
+}
+
+/** Verifies this Docker Engine is an active Swarm manager before service mutations. */
+async function requireSwarmManager(client: DockerClient): Promise<void> {
+  const info = await client.send("GET", "/info", 5000);
+  if (info.status >= 400) throw error.network(engineMessage(info.body, info.status), { status: info.status });
+  const swarm = (info.body as { Swarm?: { LocalNodeState?: string; ControlAvailable?: boolean } } | null)?.Swarm;
+  if (!(swarm?.LocalNodeState === "active" && swarm.ControlAvailable === true)) {
+    throw error.network("Docker Swarm is not active on this machine.", { code: "swarm_inactive" });
+  }
+}
+
+/** Inspects one Swarm service and returns its spec, version, mode and stack label. */
+async function inspectService(client: DockerClient, ref: string): Promise<InspectedService> {
+  const answer = await client.send("GET", `/services/${encodeURIComponent(ref)}`, 5000);
+  if (answer.status === 404) throw error.notFound(`No service "${ref}" on this Docker.`, { kind: "service", ref });
+  if (answer.status >= 400) throw error.network(engineMessage(answer.body, answer.status), { kind: "service", ref, status: answer.status });
+  const body = (answer.body ?? {}) as { ID?: string; Version?: { Index?: number }; Spec?: EngineServiceSpec };
+  const spec = body.Spec ?? {};
+  const id = body.ID ?? ref;
+  const name = spec.Name ?? id;
+  const version = typeof body.Version?.Index === "number" ? body.Version.Index : 0;
+  const mode = spec.Mode?.Replicated ? "replicated" : spec.Mode?.Global ? "global" : "unknown";
+  const replicas = typeof spec.Mode?.Replicated?.Replicas === "number" ? spec.Mode.Replicated.Replicas : null;
+  const forceUpdate = typeof spec.TaskTemplate?.ForceUpdate === "number" ? spec.TaskTemplate.ForceUpdate : 0;
+  const stack = spec.Labels?.["com.docker.stack.namespace"]?.trim() || undefined;
+  return { id, name, version, spec, mode, replicas, forceUpdate, stack };
+}
+
+function parseVersionOption(raw: string | boolean | undefined, fallback: number): number {
+  if (raw === undefined || raw === false) return fallback;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 0) throw error.usage(`Invalid --service-version value "${String(raw)}".`);
+  return parsed;
+}
+
+function serviceUpdateError(answer: { status: number; body: unknown }, ref: string): AppError {
+  const message = engineMessage(answer.body, answer.status);
+  if (answer.status === 404) return error.notFound(message, { kind: "service", ref, status: answer.status });
+  if (answer.status === 409 || /out of sequence/i.test(message)) {
+    return error.network(`${message} Read the service again and retry.`, { kind: "service", ref, status: answer.status, conflict: true });
+  }
+  return error.network(message, { kind: "service", ref, status: answer.status });
+}
+
+async function runServiceScale(ctx: Context): Promise<Result> {
+  const [ref, rawReplicas] = ctx.args;
+  if (!ref || rawReplicas === undefined) throw error.usage("Give the service id or name and the desired replicas (0-100).");
+  const replicas = Number(rawReplicas);
+  if (!Number.isInteger(replicas) || replicas < 0 || replicas > 100) {
+    throw error.usage(`Replicas must be an integer between 0 and 100 (got "${rawReplicas}").`);
+  }
+  requireAccess();
+  const client = new DockerClient(dockerSocketPath());
+  try {
+    await requireSwarmManager(client);
+    const svc = await inspectService(client, ref);
+    if (svc.mode !== "replicated") {
+      throw error.usage(`Global service "${svc.name}" does not have replicas and cannot be scaled.`, { kind: "service", ref, mode: svc.mode });
+    }
+    const version = parseVersionOption(ctx.options["service-version"], svc.version);
+    const steps = [{ id: "docker-service-scale", description: `Scale service ${svc.name} from ${svc.replicas ?? 0} to ${replicas} replicas (version ${version})` }];
+    if (ctx.options["dry-run"]) {
+      return {
+        data: { dryRun: true, kind: "service", action: "scale", target: svc.id, name: svc.name, version, from: svc.replicas, to: replicas, steps },
+        text: steps.map((s) => `• ${s.description}`).join("\n"),
+      };
+    }
+    const log = openRunLog("docker-service-scale", { json: ctx.json });
+    const started = Date.now();
+    log.event({ item: svc.name, action: "service scale", status: "start" });
+    const nextSpec: EngineServiceSpec = { ...svc.spec, Mode: { ...svc.spec.Mode, Replicated: { ...svc.spec.Mode?.Replicated, Replicas: replicas } } };
+    const answer = await client.send("POST", `/services/${encodeURIComponent(svc.id)}/update?version=${version}`, undefined, nextSpec);
+    if (answer.status >= 400) {
+      const err = serviceUpdateError(answer, ref);
+      log.event({ item: svc.name, action: "service scale", status: "fail", durationMs: Date.now() - started, message: err.message });
+      throw err;
+    }
+    log.event({ item: svc.name, action: "service scale", status: "ok", durationMs: Date.now() - started });
+    return {
+      data: { kind: "service", action: "scale", target: svc.id, name: svc.name, replicas, version, log: log.path },
+      text: `✓ Scale service ${svc.name}: ${replicas} replicas.`,
+    };
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+async function runServiceRestart(ctx: Context): Promise<Result> {
+  const ref = ctx.args[0];
+  if (!ref) throw error.usage("Give the service id or name.");
+  requireAccess();
+  const client = new DockerClient(dockerSocketPath());
+  try {
+    await requireSwarmManager(client);
+    const svc = await inspectService(client, ref);
+    const version = parseVersionOption(ctx.options["service-version"], svc.version);
+    const nextForceUpdate = svc.forceUpdate + 1;
+    const steps = [{ id: "docker-service-restart", description: `Restart service ${svc.name} (ForceUpdate ${nextForceUpdate}, version ${version})` }];
+    if (ctx.options["dry-run"]) {
+      return {
+        data: { dryRun: true, kind: "service", action: "restart", target: svc.id, name: svc.name, version, forceUpdate: nextForceUpdate, steps },
+        text: steps.map((s) => `• ${s.description}`).join("\n"),
+      };
+    }
+    const log = openRunLog("docker-service-restart", { json: ctx.json });
+    const started = Date.now();
+    log.event({ item: svc.name, action: "service restart", status: "start" });
+    const nextSpec: EngineServiceSpec = { ...svc.spec, TaskTemplate: { ...svc.spec.TaskTemplate, ForceUpdate: nextForceUpdate } };
+    const answer = await client.send("POST", `/services/${encodeURIComponent(svc.id)}/update?version=${version}`, undefined, nextSpec);
+    if (answer.status >= 400) {
+      const err = serviceUpdateError(answer, ref);
+      log.event({ item: svc.name, action: "service restart", status: "fail", durationMs: Date.now() - started, message: err.message });
+      throw err;
+    }
+    log.event({ item: svc.name, action: "service restart", status: "ok", durationMs: Date.now() - started });
+    return {
+      data: { kind: "service", action: "restart", target: svc.id, name: svc.name, forceUpdate: nextForceUpdate, version, log: log.path },
+      text: `✓ Restart service ${svc.name}.`,
+    };
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+async function runServiceRemove(ctx: Context): Promise<Result> {
+  const ref = ctx.args[0];
+  if (!ref) throw error.usage("Give the service id or name.");
+  requireAccess();
+  const client = new DockerClient(dockerSocketPath());
+  try {
+    await requireSwarmManager(client);
+    const svc = await inspectService(client, ref);
+    if (svc.stack) {
+      throw error.usage(`Service "${svc.name}" belongs to stack "${svc.stack}" and cannot be removed alone.`, { kind: "service", ref, stack: svc.stack });
+    }
+    const label = `service ${svc.name}`;
+    const steps = [{ id: "docker-service-remove", description: `Remove ${label}` }];
+    if (ctx.options["dry-run"]) {
+      return {
+        data: { dryRun: true, kind: "service", action: "remove", target: svc.id, name: svc.name, steps },
+        text: steps.map((s) => `• ${s.description}`).join("\n"),
+      };
+    }
+    const refusal = await confirmRemoval(ctx, label);
+    if (refusal) return refusal;
+    const log = openRunLog("docker-service-remove", { json: ctx.json });
+    const started = Date.now();
+    log.event({ item: svc.name, action: "service remove", status: "start" });
+    const answer = await client.send("DELETE", `/services/${encodeURIComponent(svc.id)}`);
+    if (answer.status >= 400) {
+      const message = engineMessage(answer.body, answer.status);
+      log.event({ item: svc.name, action: "service remove", status: "fail", durationMs: Date.now() - started, message });
+      if (answer.status === 404) throw error.notFound(message, { kind: "service", ref, status: answer.status });
+      throw error.network(message, { kind: "service", ref, status: answer.status });
+    }
+    log.event({ item: svc.name, action: "service remove", status: "ok", durationMs: Date.now() - started });
+    return {
+      data: { kind: "service", action: "remove", target: svc.id, name: svc.name, log: log.path },
+      text: `✓ Remove ${label}.`,
+    };
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
+
+function formatLogLineText(entry: LogLine, timestamps: boolean): string {
+  const parts: string[] = [];
+  if (timestamps && entry.ts) parts.push(entry.ts);
+  if (entry.task) parts.push(`[${entry.task}${entry.node ? `@${entry.node}` : ""}]`);
+  if (entry.stream === "stderr") parts.push("[stderr]");
+  parts.push(entry.line);
+  return parts.join(" ");
+}
+
+async function runLogs(ctx: Context): Promise<Result> {
+  const [rawKind, ref] = ctx.args;
+  if (rawKind !== "container" && rawKind !== "service") {
+    throw error.usage("Give the target kind (container or service) and its id or name.");
+  }
+  if (!ref) throw error.usage(`Give the ${rawKind} id or name.`);
+  const kind: LogTargetKind = rawKind;
+  let tail = DEFAULT_LOG_TAIL;
+  if (ctx.options.tail !== undefined && ctx.options.tail !== false) {
+    const parsed = Number(ctx.options.tail);
+    if (!Number.isInteger(parsed) || parsed < 1) throw error.usage(`Invalid --tail value "${String(ctx.options.tail)}".`);
+    tail = Math.min(parsed, MAX_LOG_TAIL);
+  }
+  const since = typeof ctx.options.since === "string" && ctx.options.since.trim() ? ctx.options.since.trim() : undefined;
+  const timestamps = ctx.options.timestamps !== false;
+  const follow = ctx.options.follow === true;
+  requireAccess();
+  const client = new DockerClient(dockerSocketPath());
+  try {
+    if (!follow) {
+      const result = await readDockerLogs(client, kind, ref, { tail, since, timestamps });
+      return {
+        data: { kind, ref, lines: result.lines, truncated: result.truncated },
+        text: result.lines.length ? result.lines.map((l) => formatLogLineText(l, timestamps)).join("\n") : "No log lines in this range.",
+      };
+    }
+    const stream = await openDockerLogStream(client, kind, ref, { tail, since, timestamps });
+    const onSigint = () => stream.close();
+    process.once("SIGINT", onSigint);
+    let count = 0;
+    try {
+      for await (const entry of stream.lines) {
+        count += 1;
+        ctx.stdout(ctx.json ? `${JSON.stringify(entry)}\n` : `${formatLogLineText(entry, timestamps)}\n`);
+      }
+    } finally {
+      process.off("SIGINT", onSigint);
+      stream.close();
+    }
+    return { data: { kind, ref, streamed: count }, text: "" };
+  } catch (e) {
+    throw e instanceof AppError ? e : asAppError(e);
+  }
+}
 
 function actionCommand(kind: Kind, verb: Verb, description: string): Command {
   const argument = kind === "volume" ? "name" : kind === "image" ? "image" : kind;
@@ -316,6 +560,26 @@ export const dockerCommand: Command = {
     readCommand("volumes", "Volumes with driver, mount point and the size of the last measurement."),
     readCommand("images", "Images with tags, size, creation and the containers that use them."),
     {
+      name: "logs",
+      description: "Read or follow logs of a container or Swarm service.",
+      arguments: [
+        { name: "kind", description: "Target kind: container or service.", required: true, values: ["container", "service"] },
+        { name: "ref", description: "Container or service id or name.", required: true },
+      ],
+      options: [
+        { name: "--follow", aliases: ["-f"], description: "Follow new log lines until interrupted." },
+        { name: "--tail", aliases: ["-n"], description: "Number of trailing lines to read (default 200, max 5000).", argument: { name: "lines" } },
+        { name: "--since", description: "Show logs since a relative duration (10m, 1h), Unix timestamp or ISO 8601 date.", argument: { name: "duration" } },
+        { name: "--timestamps", aliases: ["-t"], description: "Include line timestamps." },
+      ],
+      exitCodes: ACTION_CODES,
+      examples: [
+        `${manifest.bin} docker logs container web-1 --tail 200`,
+        `${manifest.bin} docker logs service app_web --since 10m --json`,
+      ],
+      run: (ctx) => runLogs(ctx),
+    },
+    {
       name: "container",
       description: "Start, stop, restart or remove a container.",
       subcommands: [
@@ -323,6 +587,51 @@ export const dockerCommand: Command = {
         actionCommand("container", "stop", "Stop a running container."),
         actionCommand("container", "restart", "Restart a container."),
         actionCommand("container", "remove", "Remove a stopped container, without force."),
+      ],
+    },
+    {
+      name: "service",
+      description: "Scale, restart or remove a Swarm service.",
+      subcommands: [
+        {
+          name: "scale",
+          description: "Scale a replicated Swarm service to a target replica count.",
+          arguments: [
+            { name: "service", description: "Service id or name.", required: true },
+            { name: "replicas", description: "Desired replica count (0-100).", required: true },
+          ],
+          options: [VERSION_OPTION, DRY_RUN_OPTION],
+          exitCodes: ACTION_CODES,
+          examples: [
+            `${manifest.bin} docker service scale app_web 3 --dry-run`,
+            `${manifest.bin} docker service scale app_web 3 --json`,
+          ],
+          run: (ctx) => runServiceScale(ctx),
+        },
+        {
+          name: "restart",
+          description: "Restart a Swarm service by incrementing ForceUpdate.",
+          arguments: [{ name: "service", description: "Service id or name.", required: true }],
+          options: [VERSION_OPTION, DRY_RUN_OPTION],
+          exitCodes: ACTION_CODES,
+          examples: [
+            `${manifest.bin} docker service restart worker --dry-run`,
+            `${manifest.bin} docker service restart worker --json`,
+          ],
+          run: (ctx) => runServiceRestart(ctx),
+        },
+        {
+          name: "remove",
+          description: "Remove a standalone Swarm service (refuses services belonging to a stack).",
+          arguments: [{ name: "service", description: "Service id or name.", required: true }],
+          options: [YES_OPTION, DRY_RUN_OPTION],
+          exitCodes: ACTION_CODES,
+          examples: [
+            `${manifest.bin} docker service remove worker --dry-run`,
+            `${manifest.bin} docker service remove worker --yes --json`,
+          ],
+          run: (ctx) => runServiceRemove(ctx),
+        },
       ],
     },
     { name: "image", description: "Remove an image.", subcommands: [actionCommand("image", "remove", "Remove an image that no container uses, without force.")] },

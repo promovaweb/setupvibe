@@ -21,7 +21,7 @@ export const TABS = ["containers", "services", "networks", "volumes", "images"] 
 export type Tab = (typeof TABS)[number];
 export const isTab = (value: string | null): value is Tab => TABS.includes(value as Tab);
 
-export type Verb = "start" | "stop" | "restart" | "remove";
+export type Verb = "logs" | "start" | "stop" | "restart" | "scale" | "remove";
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 /** What the rows of a collection add up to: shares for the bar and totals in text. Only sums and counts of the rows listed. */
@@ -34,7 +34,7 @@ export interface Collection<T> {
   summary?(rows: T[], t: Translate, language: Language): Summary;
   load(): Promise<T[]>;
   /** Kind in the command: `docker <kind> <verb> <id>`. */
-  kind?: "container" | "image" | "volume" | "network";
+  kind?: "container" | "service" | "image" | "volume" | "network";
   id(row: T): string;
   name(row: T): string;
   verbs(row: T): Verb[];
@@ -108,7 +108,7 @@ const containers: Collection<DockerContainer> = {
   kind: "container",
   id: (row) => row.id,
   name: (row) => row.name,
-  verbs: (row) => (row.state === "running" ? ["stop", "restart", "remove"] : ["start", "remove"]),
+  verbs: (row) => (row.state === "running" ? ["logs", "stop", "restart", "remove"] : ["logs", "start", "remove"]),
   columns: (t, language) => [
     { id: "id", header: "ID", accessorKey: "short_id", detail: true, cell: (cell) => mono(cell.row.original.short_id) },
     { id: "name", header: t("dk.c.name"), accessorKey: "name", grow: true, cell: (cell) => <span title={cell.row.original.name} className="block max-w-[14ch] truncate sm:max-w-[28ch] 3xl:max-w-[30ch]">{cell.row.original.name}</span> },
@@ -139,9 +139,10 @@ const containers: Collection<DockerContainer> = {
 const services: Collection<DockerService> = {
   icon: Layers,
   load: api.dockerServices,
+  kind: "service",
   id: (row) => row.id,
   name: (row) => row.name,
-  verbs: () => [],
+  verbs: () => ["logs", "scale", "restart", "remove"],
   columns: (t) => [
     { id: "id", header: "ID", accessorKey: "id", wide: true, cell: (cell) => mono(cell.row.original.id.slice(0, 12)) },
     { id: "name", header: t("dk.c.name"), accessorKey: "name", grow: true, cell: (cell) => name(cell.row.original.name) },

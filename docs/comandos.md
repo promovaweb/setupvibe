@@ -185,11 +185,16 @@ R = Remote, M = macOS, W = Windows, WS = WSL, O = Omarchy, L = Linux, S = Server
 | [`docker networks`](#docker-networks) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volumes`](#docker-volumes) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker images`](#docker-images) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker logs`](#docker-logs) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container`](#docker-container) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container start`](#docker-container-start) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container stop`](#docker-container-stop) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container restart`](#docker-container-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker container remove`](#docker-container-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker service`](#docker-service) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker service scale`](#docker-service-scale) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker service restart`](#docker-service-restart) | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| [`docker service remove`](#docker-service-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker image`](#docker-image) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker image remove`](#docker-image-remove) | ✓ | – | – | – | ✓ | ✓ | ✓ |
 | [`docker volume`](#docker-volume) | ✓ | – | – | – | ✓ | ✓ | ✓ |
@@ -3182,6 +3187,31 @@ Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`.
 setupvibe server docker images
 ```
 
+### `docker logs`
+
+Leia ou acompanhe os logs de um contêiner ou de um serviço do Swarm.
+
+```bash
+setupvibe server docker logs <kind> <ref> [options]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--follow` | `-f` | booleano | desligado | não | R, O, L, S | Acompanha novas linhas até interrupção. |
+| `--tail` | `-n` | inteiro de 1 a 5000 | `200` | não | R, O, L, S | Quantidade de linhas finais a ler. |
+| `--since` | – | texto | – | não | R, O, L, S | Mostra linhas desde uma duração relativa (`10m`, `1h`), timestamp Unix ou data ISO 8601. |
+| `--timestamps` | `-t` | booleano | ligado | não | R, O, L, S | Inclui o horário em cada linha. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker logs container web-1 --tail 200
+```
+
 ### `docker container`
 
 Inicie, pare, reinicie ou remova um contêiner.
@@ -3287,6 +3317,93 @@ Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
 
 ```bash
 setupvibe server docker container remove web-1 --yes
+```
+
+### `docker service`
+
+Escale, reinicie ou remova um serviço do Docker Swarm.
+
+```bash
+setupvibe server docker service <subcomando> [options]
+```
+
+Aceita somente as opções globais.
+
+Códigos de saída `0`, `1`, `2`, `11`, `12`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker service scale app_web 3 --dry-run
+```
+
+### `docker service scale`
+
+Escale um serviço replicado do Swarm para o número de réplicas informado.
+
+```bash
+setupvibe server docker service scale <service> <replicas> [--service-version <index>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--service-version` | – | inteiro maior ou igual a 0 | versão atual | não | R, O, L, S | Índice de versão esperado do serviço no Swarm, lido no plano. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker service scale app_web 3 --dry-run
+```
+
+### `docker service restart`
+
+Reinicie um serviço do Swarm incrementando `ForceUpdate`.
+
+```bash
+setupvibe server docker service restart <service> [--service-version <index>] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--service-version` | – | inteiro maior ou igual a 0 | versão atual | não | R, O, L, S | Índice de versão esperado do serviço no Swarm, lido no plano. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker service restart worker --dry-run
+```
+
+### `docker service remove`
+
+Remova um serviço avulso do Swarm (recusa serviços que pertencem a uma stack).
+
+```bash
+setupvibe server docker service remove <service> [--yes] [--dry-run]
+```
+
+#### Opções
+
+| Nome | Alias | Tipo / valores | Padrão¹ | Obrigatório | Edições | Descrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | booleano | desligado | não | R, O, L, S | Confirma a remoção sem perguntar. |
+| `--dry-run` | – | booleano | desligado | não | R, O, L, S | Mostra o plano sem executar. |
+
+Códigos de saída `0`, `1`, `2`, `5`, `6`, `7`, `11`, `12`, `130`.
+
+#### Exemplo
+
+```bash
+setupvibe server docker service remove worker --yes
 ```
 
 ### `docker image`

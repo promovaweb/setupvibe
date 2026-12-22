@@ -20,6 +20,7 @@ import { SettingsPage } from "../features/settings/SettingsPage.tsx";
 import { SetupPage } from "../features/setup/SetupPage.tsx";
 import { AboutPage } from "../modules/about/AboutPage.tsx";
 import { DockerPage } from "../modules/docker/DockerPage.tsx";
+import { DockerLogsPage } from "../modules/docker/LogsPage.tsx";
 import { DoctorPage } from "../modules/doctor/DoctorPage.tsx";
 import { InventoryPage } from "../modules/inventory/InventoryPage.tsx";
 import { ItemPage } from "../modules/inventory/ItemPage.tsx";
@@ -53,6 +54,7 @@ const MODULE_ROUTES = [
   ["/machine/:view?", ofEdition("machine", MachinePage)],
   ["/about", ofEdition("about", AboutPage)],
   ["/qemu", ofEdition("qemu", QemuPage)],
+  ["/docker/logs/:kind/:ref", ofEdition("docker", DockerLogsPage)],
   ["/docker/:view?", ofEdition("docker", DockerPage)],
 ] as const;
 

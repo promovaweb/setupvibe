@@ -37,12 +37,14 @@ export const mcpCommand: Command = {
     }
     if (ctx.options.list === true) {
       let extraTools: BuildServerOptions["extraTools"];
+      let dockerTools: BuildServerOptions["dockerTools"];
       if (ctx.options.http === true) {
         const { registerServiceTools } = await import("../../../service/mcp-http/tools.ts");
         // Only the catalog is read: the tools are never called here.
         extraTools = (r) => registerServiceTools(r, {} as Parameters<typeof registerServiceTools>[1], { docker: true });
+        dockerTools = "actions";
       }
-      const d = describeServer(ctx.mcpEdition, { extraTools });
+      const d = describeServer(ctx.mcpEdition, { extraTools, dockerTools });
       return {
         data: d,
         text: () =>

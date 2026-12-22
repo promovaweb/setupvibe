@@ -28,7 +28,8 @@ describe("connection", () => {
     expect(client.getServerVersion()).toMatchObject({ name: "setupvibe", version: manifest.version });
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name);
-    for (const t of describeServer("server").tools) expect(names).toContain(t.name);
+    // Spec 0087: with the Docker access off, no docker_* tool is listed over HTTP.
+    for (const t of describeServer("server").tools.filter((tool) => !tool.name.startsWith("docker_"))) expect(names).toContain(t.name);
     for (const t of STATS_TOOLS) expect(names).toContain(t);
     expect(names.some((n) => n.startsWith("docker_"))).toBe(false);
     expect(initMs).toBeLessThan(300);

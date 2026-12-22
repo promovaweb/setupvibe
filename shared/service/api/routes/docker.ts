@@ -17,8 +17,9 @@
 import { z } from "zod";
 import { latestMeasurements } from "../../db.ts";
 import { DockerUnavailable } from "../../sources/docker.ts";
-import { apiError } from "../errors.ts";
+import { ApiError, apiError } from "../errors.ts";
 import type { ApiRoute, ApiRuntime } from "../runtime.ts";
+import { clampTail, DockerLogsError, MAX_LOG_TAIL, openDockerLogStream, readDockerLogs, type LogTargetKind } from "../../../docker/logs.ts";
 
 /** What the reads need from the runtime: the API passes its own, the docker commands a local one. */
 export type DockerReadRuntime = Pick<ApiRuntime, "db" | "docker" | "dockerEnabled">;
@@ -155,8 +156,78 @@ export function dockerImages(runtime: DockerReadRuntime) {
   });
 }
 
+/** Maximum open SSE log streams allowed at the same time per session or key. */
+export const MAX_LOG_STREAMS_PER_SESSION = 4;
+
+const activeLogStreams = new Map<string, number>();
+
+function sessionStreamKey(principal: unknown, ip: string): string {
+  const p = principal as { kind?: string; sessionId?: number; prefix?: string } | undefined;
+  if (p?.kind === "session" && p.sessionId !== undefined) return `session:${p.sessionId}`;
+  if (p?.kind === "key" && p.prefix) return `key:${p.prefix}`;
+  return `ip:${ip}`;
+}
+
+function asLogsApiError(error: unknown): never {
+  if (error instanceof DockerLogsError) {
+    if (error.code === "invalid_since") throw apiError("usage", error.message, { field: "since" });
+    if (error.code === "not_found") throw apiError("not_found", error.message);
+    if (error.code === "swarm_inactive") throw new ApiError("swarm_inactive", error.message, undefined, {}, 409);
+    throw new ApiError("docker_error", error.message, undefined, {}, 502);
+  }
+  if (error instanceof DockerUnavailable || (error as { name?: string })?.name === "DockerUnavailable") {
+    const cause = /\b(ENOENT|EACCES)\b/.exec((error as Error).message)?.[1] ?? (/(No such file|not found|FailedToOpenSocket)/i.test((error as Error).message) ? "ENOENT" : "unavailable");
+    throw apiError("docker_unavailable", "Docker is not reachable through its socket.", { cause });
+  }
+  throw error;
+}
+
+const logsQuery = z.object({
+  kind: z.enum(["container", "service"]).describe("Target kind: container or service."),
+  ref: z.string().min(1).describe("Container or service id or name."),
+  tail: z.string().regex(/^\d+$/).optional().describe("Trailing lines to return (default 200, max 5000)."),
+  since: z.string().min(1).optional().describe("Relative duration (10m, 1h), Unix timestamp or ISO 8601 date."),
+  timestamps: z.enum(["true", "false", "1", "0"]).optional().describe("Include line timestamps; true by default."),
+});
+
+const logLineSchema = z.object({
+  ts: z.string().nullable(),
+  stream: z.enum(["stdout", "stderr", "tty"]),
+  line: z.string(),
+  truncated: z.boolean().optional(),
+  task: z.string().optional(),
+  node: z.string().optional(),
+});
+
+const logsDataSchema = z.object({
+  lines: z.array(logLineSchema),
+  truncated: z.boolean(),
+});
+
+function parseLogQueryOptions(query: Record<string, unknown>) {
+  const kind = query.kind as LogTargetKind;
+  const ref = String(query.ref);
+  const rawTail = query.tail !== undefined ? Number(query.tail) : undefined;
+  const tail = rawTail !== undefined ? clampTail(rawTail, MAX_LOG_TAIL) : undefined;
+  const since = typeof query.since === "string" ? query.since : undefined;
+  const timestamps = !(query.timestamps === "false" || query.timestamps === "0");
+  return { kind, ref, tail, since, timestamps };
+}
+
+/** Trailing logs of a container or Swarm service (one-shot snapshot). */
+export async function dockerLogsSnapshot(runtime: DockerReadRuntime, query: Record<string, unknown>) {
+  if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+  const { kind, ref, tail, since, timestamps } = parseLogQueryOptions(query);
+  try {
+    return await readDockerLogs(runtime.docker(), kind, ref, { tail, since, timestamps });
+  } catch (error) {
+    asLogsApiError(error);
+  }
+}
+
 const list = z.array(z.record(z.string(), z.unknown()));
 const errors = [403, 503];
+const logErrors = [400, 403, 404, 409, 502, 503];
 
 export const dockerRoutes: ApiRoute[] = [
   { method: "GET", path: "/api/v1/docker/info", summary: "Docker Engine version, counts and disk use.", tag: "docker", data: z.record(z.string(), z.unknown()), errors, handler: ({ runtime }) => dockerInfo(runtime) },
@@ -174,4 +245,98 @@ export const dockerRoutes: ApiRoute[] = [
   { method: "GET", path: "/api/v1/docker/networks", summary: "Networks with driver, scope and attached containers.", tag: "docker", data: list, errors, handler: ({ runtime }) => dockerNetworks(runtime) },
   { method: "GET", path: "/api/v1/docker/volumes", summary: "Volumes with the last measured size.", tag: "docker", data: list, errors, handler: ({ runtime }) => dockerVolumes(runtime) },
   { method: "GET", path: "/api/v1/docker/images", summary: "Images with tags and size.", tag: "docker", data: list, errors, handler: ({ runtime }) => dockerImages(runtime) },
+  {
+    method: "GET",
+    path: "/api/v1/docker/logs",
+    summary: "Trailing logs of a container or Swarm service.",
+    tag: "docker",
+    query: logsQuery,
+    data: logsDataSchema,
+    errors: logErrors,
+    handler: ({ runtime, query }) => dockerLogsSnapshot(runtime, query),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/docker/logs/stream",
+    summary: "Live log stream of a container or Swarm service as server-sent events.",
+    tag: "docker",
+    query: logsQuery,
+    raw: "text/event-stream",
+    errors: [...logErrors, 429],
+    handler: async ({ ctx, runtime, query }) => {
+      if (!runtime.dockerEnabled()) throw apiError("docker_disabled", "Docker access is off; turn it on in the service settings.");
+      const key = sessionStreamKey(ctx.principal, ctx.ip);
+      const current = activeLogStreams.get(key) ?? 0;
+      if (current >= MAX_LOG_STREAMS_PER_SESSION) {
+        throw new ApiError("too_many_streams", `At most ${MAX_LOG_STREAMS_PER_SESSION} log streams may stay open per session.`, { limit: MAX_LOG_STREAMS_PER_SESSION }, {}, 429);
+      }
+      activeLogStreams.set(key, current + 1);
+      const decrement = () => {
+        const count = (activeLogStreams.get(key) ?? 1) - 1;
+        if (count <= 0) activeLogStreams.delete(key);
+        else activeLogStreams.set(key, count);
+      };
+      const { kind, ref, tail, since, timestamps } = parseLogQueryOptions(query);
+      let opened: Awaited<ReturnType<typeof openDockerLogStream>>;
+      try {
+        opened = await openDockerLogStream(runtime.docker(), kind, ref, { tail, since, timestamps, signal: ctx.request.signal });
+      } catch (error) {
+        decrement();
+        asLogsApiError(error);
+      }
+      ctx.server?.timeout(ctx.request, 0);
+      let released = false;
+      const release = () => {
+        if (released) return;
+        released = true;
+        opened.close();
+        decrement();
+      };
+      ctx.request.signal.addEventListener("abort", release, { once: true });
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          let endSent = false;
+          const sendEnd = (reason: string) => {
+            if (endSent) return;
+            endSent = true;
+            try {
+              controller.enqueue(encoder.encode(`event: end\ndata: ${JSON.stringify({ reason })}\n\n`));
+            } catch {
+              // Client already disconnected.
+            }
+          };
+          void (async () => {
+            try {
+              for await (const entry of opened.lines) {
+                if (released) break;
+                controller.enqueue(encoder.encode(`event: line\ndata: ${JSON.stringify(entry)}\n\n`));
+              }
+              if (!released) sendEnd("closed");
+            } catch {
+              if (!released) sendEnd("error");
+            } finally {
+              release();
+              try {
+                controller.close();
+              } catch {
+                // Already closed.
+              }
+            }
+          })();
+        },
+        cancel() {
+          release();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+        },
+      });
+    },
+  },
 ];

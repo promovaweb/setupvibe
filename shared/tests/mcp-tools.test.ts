@@ -173,12 +173,21 @@ describe("tool handlers (task 16)", () => {
   // SPECSFY: SPEC-0008 AC-001 US-001 FR-001
   // SPECSFY: SPEC-0013 AC-008 US-003 FR-003
   test("every tool is registered and listed in the catalog", () => {
-    expect(Object.keys(handlers).sort()).toEqual(["bundle_install", "bundles", "check", "doctor", "health", "init", "install", "item", "language_set", "language_versions", "languages", "list", "logs", "machine", "migrate", "migration_status", "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade"]);
+    expect(Object.keys(handlers).sort()).toEqual([
+      "bundle_install", "bundles", "check",
+      "docker_container_remove", "docker_container_restart", "docker_container_start", "docker_container_stop", "docker_containers",
+      "docker_image_remove", "docker_images", "docker_info", "docker_logs",
+      "docker_network_remove", "docker_networks",
+      "docker_service_remove", "docker_service_restart", "docker_service_scale", "docker_services",
+      "docker_volume_remove", "docker_volumes",
+      "doctor", "health", "init", "install", "item", "language_set", "language_versions", "languages", "list", "logs", "machine", "migrate", "migration_status", "remove", "report", "system", "tailscale", "tailscale_manage", "update", "upgrade",
+    ]);
     // Spec 0049: tailscale_manage joins the four editions with the service.
     // Spec 0051: bundles and bundle_install.
     // Spec 0052: item, the sheet of one inventory item.
     // Spec 0068: upgrade, self-updater from root SEMVER.
-    expect(catalog.tools.length).toBe(23); // spec 0077 adds languages, language_versions and language_set
+    // Spec 0087: 17 docker_* tools for parity across CLI, TUI, web and MCP.
+    expect(catalog.tools.length).toBe(40);
     expect(catalog.resources.map((r) => r.name)).toEqual(["inventory", "selection"]);
   });
 

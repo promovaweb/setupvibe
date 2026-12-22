@@ -29,6 +29,11 @@ const docker = (await import("../tui/docker.ts").catch(() => ({}))) as {
     access: () => boolean;
     read: (collection: string) => Promise<unknown[]>;
     run: (args: string[]) => Promise<{ code: number; out: string }>;
+    openLogs: (
+      kind: "container" | "service",
+      ref: string,
+      options?: unknown,
+    ) => Promise<{ lines: AsyncGenerator<{ ts: string | null; stream: "stdout" | "stderr" | "tty"; line: string; task?: string; node?: string }>; close(): void }>;
   };
 };
 
@@ -56,6 +61,10 @@ async function fixture(access: boolean, width = 160, height = 48) {
   resetTuiLanguage();
   const reads: string[] = [];
   const calls: string[][] = [];
+  const logOpens: Array<{ kind: string; ref: string }> = [];
+  let pushLogLine: ((line: { ts: string | null; stream: "stdout" | "stderr" | "tty"; line: string; task?: string; node?: string }) => void) | undefined;
+  let endLogStream: (() => void) | undefined;
+  let logClosed = 0;
   const deps = docker.dockerTuiDeps!;
   const saved = { ...deps };
   deps.access = () => access;
@@ -67,6 +76,40 @@ async function fixture(access: boolean, width = 160, height = 48) {
     calls.push(args);
     if (args.includes("--dry-run")) return { code: 0, out: JSON.stringify({ ok: true, data: { dryRun: true, steps: [{ id: "docker", description: `${args[1]} ${args[2]} ${args[3]}` }] } }) };
     return { code: 0, out: JSON.stringify({ ok: true, data: {} }) };
+  };
+  deps.openLogs = async (kind, ref) => {
+    logOpens.push({ kind, ref });
+    const queue: Array<{ ts: string | null; stream: "stdout" | "stderr" | "tty"; line: string; task?: string; node?: string }> = [];
+    let notify: (() => void) | undefined;
+    let done = false;
+    pushLogLine = (entry) => {
+      queue.push(entry);
+      notify?.();
+      notify = undefined;
+    };
+    endLogStream = () => {
+      done = true;
+      notify?.();
+      notify = undefined;
+    };
+    async function* gen() {
+      while (!done || queue.length > 0) {
+        if (queue.length > 0) {
+          yield queue.shift()!;
+        } else {
+          await new Promise<void>((resolve) => {
+            notify = resolve;
+          });
+        }
+      }
+    }
+    return {
+      lines: gen(),
+      close: () => {
+        logClosed += 1;
+        endLogStream?.();
+      },
+    };
   };
   const ui = await createTestRenderer({ width, height });
   const closed = mountTui(ui.renderer, { initialTab: "docker" });
@@ -92,7 +135,29 @@ async function fixture(access: boolean, width = 160, height = 48) {
     await draw();
   };
   await draw();
-  return { frame: () => ui.captureCharFrame(), key, draw, reads, calls };
+  return {
+    frame: () => ui.captureCharFrame(),
+    key,
+    type: async (text: string) => {
+      for (const ch of text) {
+        ui.mockInput.pressKey(ch);
+      }
+      await draw();
+    },
+    draw,
+    reads,
+    calls,
+    logOpens,
+    pushLog: async (entry: { ts: string | null; stream: "stdout" | "stderr" | "tty"; line: string; task?: string; node?: string }) => {
+      pushLogLine?.(entry);
+      await draw();
+    },
+    endLogs: async () => {
+      endLogStream?.();
+      await draw();
+    },
+    logClosed: () => logClosed,
+  };
 }
 
 describe("Docker module of the TUI", () => {
@@ -180,5 +245,82 @@ describe("Docker module of the TUI", () => {
     await h.key("s");
     expect(h.reads).toEqual([]);
     expect(h.calls).toEqual([]);
+  }, 30_000);
+
+  // SPECSFY: SPEC-0087 AC-001 AC-002 US-001 FR-001 FR-003 NFR-001
+  test("AC-001/AC-002 l abre o painel de logs ao vivo de serviço, pausa com p, filtra com / e Esc volta preservando a seleção", async () => {
+    const h = await fixture(true);
+    // Switch to Services collection and open live logs on "api".
+    await h.key("TAB");
+    expect(h.frame()).toContain("api");
+    await h.key("l");
+    expect(h.logOpens).toEqual([{ kind: "service", ref: "svc1" }]);
+
+    await h.pushLog({ ts: "2026-12-22T17:10:01.000Z", stream: "stdout", task: "api.1", node: "mgr-1", line: "ready on :8080" });
+    await h.pushLog({ ts: "2026-12-22T17:10:02.000Z", stream: "stderr", task: "api.2", node: "wrk-2", line: "upstream timeout" });
+    const liveFrame = h.frame();
+    expect(liveFrame).toContain("Logs · api");
+    expect(liveFrame).toContain("[api.1@mgr-1]");
+    expect(liveFrame).toContain("ready on :8080");
+    expect(liveFrame).toContain("[api.2@wrk-2]");
+    expect(liveFrame).toContain("! upstream timeout");
+
+    // Pause with p, push another line (buffered, not shown yet), then resume.
+    await h.key("p");
+    await h.pushLog({ ts: "2026-12-22T17:10:03.000Z", stream: "stdout", task: "api.1", node: "mgr-1", line: "buffered line" });
+    expect(h.frame()).toContain("paused (1 new)");
+    expect(h.frame()).not.toContain("buffered line");
+    await h.key("p");
+    expect(h.frame()).toContain("buffered line");
+
+    // Filter with / and Enter.
+    await h.key("/");
+    await h.type("timeout");
+    await h.key("RETURN");
+    const filteredFrame = h.frame();
+    expect(filteredFrame).toContain("upstream timeout");
+    expect(filteredFrame).not.toContain("ready on :8080");
+
+    // Esc closes logs and returns to Services with "api" still selected.
+    await h.key("ESCAPE");
+    expect(h.logClosed()).toBe(1);
+    const backFrame = h.frame();
+    expect(backFrame).toContain("Services");
+    expect(backFrame).toContain("api");
+  }, 30_000);
+
+  // SPECSFY: SPEC-0087 AC-004 AC-005 US-002 FR-004 FR-005 FR-006 NFR-002
+  test("AC-004/AC-005 na coleção de serviços s escala, r reinicia e x remove com plano e confirmação", async () => {
+    const h = await fixture(true);
+    await h.key("TAB");
+    expect(h.frame()).toContain("api");
+
+    // Scale: press s, replace 3 with 5, press Enter -> dry-run plan -> press s again -> runs.
+    await h.key("s");
+    expect(h.frame()).toContain("Replicas for api");
+    await h.key("BACKSPACE");
+    await h.type("5");
+    await h.key("RETURN");
+    expect(h.calls.at(-1)).toEqual(["docker", "service", "scale", "svc1", "5", "--dry-run", "--json"]);
+    expect(h.frame()).toContain("Press s again to scale");
+    await h.key("s");
+    expect(h.calls.at(-1)).toEqual(["docker", "service", "scale", "svc1", "5", "--json"]);
+    expect(h.frame()).toContain("✓");
+
+    // Restart: press r -> dry-run plan -> press r again -> runs.
+    await h.key("r");
+    expect(h.calls.at(-1)).toEqual(["docker", "service", "restart", "svc1", "--dry-run", "--json"]);
+    expect(h.frame()).toContain("Press r again to restart");
+    await h.key("r");
+    expect(h.calls.at(-1)).toEqual(["docker", "service", "restart", "svc1", "--json"]);
+    expect(h.frame()).toContain("✓");
+
+    // Remove: press x -> dry-run plan with --yes -> press x again -> runs.
+    await h.key("x");
+    expect(h.calls.at(-1)).toEqual(["docker", "service", "remove", "svc1", "--yes", "--dry-run", "--json"]);
+    expect(h.frame()).toContain("Press x again to remove");
+    await h.key("x");
+    expect(h.calls.at(-1)).toEqual(["docker", "service", "remove", "svc1", "--yes", "--json"]);
+    expect(h.frame()).toContain("✓");
   }, 30_000);
 });

@@ -5683,6 +5683,78 @@ The data hold for the moment of the read. CPU and memory come from the last samp
 {{bin}} docker images --no-color   # table without colors
 ```
 
+### `docker logs`
+
+Reads or follows live logs of a container or Docker Swarm service through the Docker Engine API.
+
+#### Syntax
+
+```bash
+{{bin}} docker logs <kind> <ref> [--follow] [--tail <lines>] [--since <duration>] [--timestamps]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `kind` | – | `container`, `service` | – | yes | R, O, L, S | Target kind for the log query. |
+| `ref` | – | text | – | yes | R, O, L, S | Full ID, short ID or name of the container or service. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--follow` | `-f` | flag | `false` | no | R, O, L, S | Follows new log lines until interrupted. |
+| `--tail` `<lines>` | `-n` | integer from 1 to 5000 | `200` | no | R, O, L, S | Number of trailing lines to read before exiting or following. |
+| `--since` `<duration>` | – | text | – | no | R, O, L, S | Shows logs since a relative duration (`10m`, `1h`), Unix timestamp or ISO 8601 date. |
+| `--timestamps` | `-t` | flag | `true` | no | R, O, L, S | Includes the timestamp of each line in the output. |
+
+#### Output
+
+In text mode, prints each line with timestamp (when enabled), task and node in brackets for Swarm services (`[task@node]`) and `[stderr]` for error lines. When no lines match, prints `No log lines in this range.`. With `--json`, `data` carries `kind`, `ref`, `lines` (objects with `ts`, `stream`, `line` and, for services, `task` and `node`) and `truncated`. With `--follow --json`, emits one JSON line per event and closes with `data.streamed`.
+
+#### Persistent effects
+
+None. Logs are always read from the Engine and are not stored in `service.db`.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or the `unix://` path of `DOCKER_HOST`): root or a user in the `docker` group. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7), without opening the socket. Socket without read permission: `PERMISSION` (7). Docker missing (no socket) or missing target: `NOT_FOUND` (6). Invalid `kind`, `--tail` or `--since`: `USAGE` (2). Engine unreachable, Engine error or Swarm inactive when reading a service: `NETWORK_OR_API` (5). Ctrl+C during `--follow`: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+`--tail` accepts at most 5000 lines and each line is truncated at 16 KiB with a truncation marker. Containers with TTY come with `stream: "tty"`, without stdout and stderr separation.
+
+#### Examples
+
+```bash
+{{bin}} docker logs container web-1 --tail 200   # last 200 lines of the container
+```
+
+```bash
+{{bin}} docker logs service app_web --since 10m --json   # lines from the last 10 minutes in JSON
+```
+
+```bash
+{{bin}} docker logs container web-1 --follow --timestamps   # follows live logs with timestamps
+```
+
+```bash
+{{bin}} docker logs service app_web -n 50 --no-color   # last 50 lines without ANSI colors
+```
+
+```bash
+{{bin}} docker logs service app_web --follow --json   # live stream as NDJSON
+```
+
 ### `docker container`
 
 Groups the actions on a container: `start`, `stop`, `restart` and `remove`.
@@ -6026,6 +6098,278 @@ It never forces: the action matches the Engine one without `force`. SetupVibe do
 
 ```bash
 {{bin}} docker container remove web-1 --yes --dry-run --json   # plan in JSON
+```
+
+### `docker service`
+
+Groups the actions on a Docker Swarm service: `scale`, `restart` and `remove`.
+
+#### Syntax
+
+```bash
+{{bin}} docker service <subcommand> [options]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+None.
+
+##### Options
+
+None.
+
+#### Output
+
+Without a subcommand, the help of the group with the list of subcommands.
+
+#### Persistent effects
+
+None. Each subcommand describes what it writes.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or the `unix://` path of `DOCKER_HOST`): root or a user in the `docker` group, on a Swarm manager node. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Without a subcommand it prints the help of the group and exits with `USAGE` (2).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The group itself does not change Swarm; see the subcommands.
+
+#### Examples
+
+```bash
+{{bin}} docker service scale app_web 3 --dry-run   # plan to scale to 3 replicas
+```
+
+```bash
+{{bin}} docker service restart worker --dry-run   # plan to restart the service
+```
+
+```bash
+{{bin}} docker service remove worker --yes --dry-run   # plan to remove a standalone service
+```
+
+```bash
+{{bin}} docker services --json   # lists Swarm services in JSON
+```
+
+```bash
+{{bin}} docker logs service app_web --tail 100   # trailing logs of the service
+```
+
+### `docker service scale`
+
+Scales a replicated Docker Swarm service to the desired replica count.
+
+#### Syntax
+
+```bash
+{{bin}} docker service scale <service> <replicas> [--service-version <index>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `service` | – | text | – | yes | R, O, L, S | ID or name of the Swarm service. |
+| `replicas` | – | integer from 0 to 100 | – | yes | R, O, L, S | Desired replica count. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--service-version` `<index>` | – | integer greater than or equal to 0 | current version | no | R, O, L, S | Expected Swarm service version index from the plan to prevent overwriting concurrent updates. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan (current replicas, target and version) without updating the service. |
+
+#### Output
+
+Text with `✓`, the service name and the new replica count. `data` carries `kind`, `action`, `target`, `name`, `replicas`, `version` and `log`. With `--dry-run`, `data` carries `dryRun: true`, `from`, `to`, `version` and `steps`.
+
+#### Persistent effects
+
+Updates the replica count in Swarm and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is written.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or the `unix://` path of `DOCKER_HOST`): root or a user in the `docker` group, on a Swarm manager node. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7), without opening the socket. Socket without read permission: `PERMISSION` (7). Docker missing or service not found: `NOT_FOUND` (6). Global service (no replicas), `replicas` outside `0-100` or invalid `--service-version`: `USAGE` (2). Machine outside a Swarm manager, version conflict (`409` / `out of sequence`) or Engine error: `NETWORK_OR_API` (5). Ctrl+C during the action: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Only scales services in `replicated` mode. `global` services are refused because they run one task per node.
+
+#### Examples
+
+```bash
+{{bin}} docker service scale app_web 3 --dry-run   # plan without changing the service
+```
+
+```bash
+{{bin}} docker service scale app_web 3   # scales to 3 replicas
+```
+
+```bash
+{{bin}} docker service scale app_web 3 --json   # result in JSON
+```
+
+```bash
+{{bin}} docker service scale app_web 2 --service-version 14   # requires service version 14
+```
+
+```bash
+{{bin}} docker service scale app_web 0 --dry-run --json   # plan to scale to zero in JSON
+```
+
+### `docker service restart`
+
+Restarts the tasks of a Docker Swarm service by incrementing `TaskTemplate.ForceUpdate`.
+
+#### Syntax
+
+```bash
+{{bin}} docker service restart <service> [--service-version <index>] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `service` | – | text | – | yes | R, O, L, S | ID or name of the Swarm service. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--service-version` `<index>` | – | integer greater than or equal to 0 | current version | no | R, O, L, S | Expected Swarm service version index from the plan to prevent overwriting concurrent updates. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan (`ForceUpdate` and version) without updating the service. |
+
+#### Output
+
+Text with `✓` and the restarted service name. `data` carries `kind`, `action`, `target`, `name`, `forceUpdate`, `version` and `log`. With `--dry-run`, `data` carries `dryRun: true`, `forceUpdate`, `version` and `steps`.
+
+#### Persistent effects
+
+Increments `TaskTemplate.ForceUpdate` in Swarm and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is written.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or the `unix://` path of `DOCKER_HOST`): root or a user in the `docker` group, on a Swarm manager node. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7), without opening the socket. Socket without read permission: `PERMISSION` (7). Docker missing or service not found: `NOT_FOUND` (6). Invalid `--service-version`: `USAGE` (2). Machine outside a Swarm manager, version conflict (`409` / `out of sequence`) or Engine error: `NETWORK_OR_API` (5). Ctrl+C during the action: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+The restart follows the update policy configured on the Swarm service. It does not change image or environment variables.
+
+#### Examples
+
+```bash
+{{bin}} docker service restart worker --dry-run   # plan without restarting
+```
+
+```bash
+{{bin}} docker service restart worker   # restarts the service
+```
+
+```bash
+{{bin}} docker service restart worker --json   # result in JSON
+```
+
+```bash
+{{bin}} docker service restart worker --service-version 8   # requires service version 8
+```
+
+```bash
+{{bin}} docker service restart worker --dry-run --json   # plan in JSON
+```
+
+### `docker service remove`
+
+Removes a standalone Docker Swarm service; services belonging to a stack are refused.
+
+#### Syntax
+
+```bash
+{{bin}} docker service remove <service> [--yes] [--dry-run]
+```
+
+#### Arguments and options
+
+##### Positional arguments
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `service` | – | text | – | yes | R, O, L, S | ID or name of the standalone Swarm service. |
+
+##### Options
+
+| Name | Alias | Type / values | Default | Required | Editions | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--yes` | `-y` | flag | `false` | no | R, O, L, S | Confirms the removal without asking. Required outside an interactive terminal. |
+| `--dry-run` | – | flag | `false` | no | R, O, L, S | Shows the plan without removing the service. |
+
+#### Output
+
+Text with `✓` and the removed service name. `data` carries `kind`, `action`, `target`, `name` and `log`. With `--dry-run`, `data` carries `dryRun: true` and `steps`.
+
+#### Persistent effects
+
+Removes the service from Swarm and writes the run log in `~/.setupvibe/logs/`. With `--dry-run`, nothing is written.
+
+#### Permissions
+
+Access to the Docker socket (`/var/run/docker.sock`, or the `unix://` path of `DOCKER_HOST`): root or a user in the `docker` group, on a Swarm manager node. With a service account in this home, the Docker access of the service settings must be on.
+
+#### Refusals and exit codes
+
+Docker access off in the service settings: `PERMISSION` (7), without opening the socket. Socket without read permission: `PERMISSION` (7). Docker missing or service not found: `NOT_FOUND` (6). Service with the `com.docker.stack.namespace` label (belongs to a stack) or missing `--yes` outside an interactive terminal: `USAGE` (2). Machine outside a Swarm manager or Engine error: `NETWORK_OR_API` (5). Confirmation declined or Ctrl+C: `INTERRUPTED` (130).
+
+Before running, the startup check refuses with `UNSUPPORTED_SYSTEM` (11) outside the Debian and Ubuntu versions in the inventory, and with `ROOT` (12) when the process runs as root. `--help` skips this check.
+
+#### Limits
+
+Never removes a service that belongs to a Swarm stack on its own and never deletes associated volumes or networks.
+
+#### Examples
+
+```bash
+{{bin}} docker service remove worker --dry-run   # plan without removing
+```
+
+```bash
+{{bin}} docker service remove worker --yes   # removes with confirmation
+```
+
+```bash
+{{bin}} docker service remove worker --yes --json   # result in JSON
+```
+
+```bash
+{{bin}} docker service remove worker   # asks before removing (interactive terminal)
+```
+
+```bash
+{{bin}} docker service remove worker --yes --dry-run --json   # plan in JSON
 ```
 
 ### `docker image`

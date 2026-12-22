@@ -27,6 +27,13 @@ carries the web module in the same spec, and a web change carries the TUI.
 Both read the same modules and run the same registered commands (plan,
 confirmation, progress, result); the web never runs a parallel shell path.
 
+MCP parity (owner rule of 2026-12-22, "tudo tem que ter paridade com o
+mcp"): every datum and action of the TUI and the web also exists as an MCP
+tool, over stdio and over HTTP, calling the same registered command. A spec
+that adds a screen, an action or an API route carries the MCP tool in the
+same spec. Live streams (logs, progress) appear in the MCP as the last lines
+or events with a time filter.
+
 ### Subagents: Opus, Codex and Antigravity through Herdrfy
 
 By Luiz's instruction on 2026-12-05, SetupVibe is always developed with

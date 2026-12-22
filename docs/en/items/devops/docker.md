@@ -104,6 +104,14 @@ On native Linux installs, SetupVibe merges log rotation (`log-driver: "json-file
 
 The `setupvibe <edition> docker ...` commands (on `remote`, `server`, `linux` and `omarchy`) connect to `/var/run/docker.sock` (or `DOCKER_HOST` when it uses `unix://`). When the web service has an account, its `docker.enabled` switch governs access.
 
+## Swarm logs and service actions with SetupVibe
+
+On `remote`, `server`, `linux` and `omarchy`, you can follow logs and operate Swarm services without calling the `docker` CLI directly:
+
+- **Live logs:** `setupvibe <edition> docker logs <container|service> <ref>` supports `--follow`, `--tail` (up to 5000 lines), `--since` and `--timestamps`. On the web, open `/docker/logs/:kind/:ref` from the **Logs** action; in the TUI, press `l` (`p` pauses, `/` filters, `Esc` goes back).
+- **Swarm service actions:** `docker service scale <ref> <replicas>`, `docker service restart <ref>` and `docker service remove <ref>` support `--dry-run`, `--service-version` (on scale and restart) and `--yes` (on remove). Global services cannot be scaled and services belonging to a stack are not removed alone. In the TUI, use `s`, `r` and `x` on the Services tab; on the web, use **Scale**, **Restart** and **Remove**.
+- **MCP:** all 17 Docker tools (`docker_info`, reads, `docker_logs` capped at 1000 lines and the 10 actions with `dry_run` and `confirm`) work over stdio and over HTTP when Docker access is enabled.
+
 ## Remove
 
 ```bash

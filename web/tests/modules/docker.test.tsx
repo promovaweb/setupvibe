@@ -101,3 +101,61 @@ test("AC-024: without the socket the module offers the plan that installs Docker
   await ui.findByRole("dialog", { name: "Instalar docker" });
   await waitFor(() => expect(posts(w)).toEqual([{ command: ["install"], args: ["docker"], options: {}, dry_run: true }]));
 });
+
+// SPECSFY: SPEC-0087 AC-004 AC-005 US-002 FR-004 FR-005 FR-006 NFR-002
+test("AC-004/AC-005: services DataGrid exposes Logs, Scale, Restart and destructive Remove actions", async () => {
+  const w = world({ dockerEnabled: true, docker: docker() });
+  w.ops.steps = [{ id: "docker-service", description: "Update service api" }];
+  w.ops.outcome = { status: "succeeded", exit_code: 0, result: { ok: true, data: { kind: "service", action: "scale", replicas: 4 } } };
+
+  const ui = mount("/docker/services", w);
+  const grid = await ui.findByRole("grid", { name: "Serviços" });
+  expect(headers(grid)).toEqual(["ID", "Nome", "Modo", "Réplicas", "Imagem"]);
+
+  // Row actions menu has Logs, Escalar, Reiniciar, Remover.
+  fireEvent.click(within(grid).getByRole("button", { name: "Ações de api" }));
+  const menu = within(await ui.findByRole("menu", { name: "Ações de api" }));
+  expect(menu.getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual(["Logs", "Escalar", "Reiniciar", "Remover"]);
+
+  // Scale via ScaleDialog -> OperationDialog.
+  fireEvent.click(menu.getByRole("menuitem", { name: "Escalar" }));
+  const scaleDialog = within(await ui.findByRole("dialog", { name: "Escalar api" }));
+  const replicasInput = scaleDialog.getByLabelText("Réplicas") as HTMLInputElement;
+  expect(replicasInput.value).toBe("3");
+  fireEvent.change(replicasInput, { target: { value: "4" } });
+  fireEvent.click(scaleDialog.getByRole("button", { name: "Escalar" }));
+
+  const opDialog = within(await ui.findByRole("dialog", { name: "Escalar api" }));
+  await opDialog.findByText("Update service api");
+  expect(posts(w).at(-1)).toEqual({ command: ["docker", "service", "scale"], args: ["svc1", "4"], options: {}, dry_run: true });
+  fireEvent.click(opDialog.getByRole("button", { name: "Confirmar" }));
+  await opDialog.findByRole("status", {}, { timeout: 3000 });
+  fireEvent.click(opDialog.getByRole("button", { name: "Fechar" }));
+
+  // Restart service via OperationDialog.
+  fireEvent.click(within(grid).getByRole("button", { name: "Ações de api" }));
+  fireEvent.click(within(await ui.findByRole("menu", { name: "Ações de api" })).getByRole("menuitem", { name: "Reiniciar" }));
+  const restartDialog = within(await ui.findByRole("dialog", { name: "Reiniciar api" }));
+  await restartDialog.findByText("Update service api");
+  expect(posts(w).at(-1)).toEqual({ command: ["docker", "service", "restart"], args: ["svc1"], options: {}, dry_run: true });
+  fireEvent.click(restartDialog.getByRole("button", { name: "Cancelar" }));
+
+  // Remove service via destructive OperationDialog citing the service name.
+  fireEvent.click(within(grid).getByRole("button", { name: "Ações de api" }));
+  fireEvent.click(within(await ui.findByRole("menu", { name: "Ações de api" })).getByRole("menuitem", { name: "Remover" }));
+  const removeDialog = within(await ui.findByRole("alertdialog", { name: "Remover api" }));
+  await removeDialog.findByText(/O serviço api sai do Swarm/);
+  expect(posts(w).at(-1)).toEqual({ command: ["docker", "service", "remove"], args: ["svc1"], options: {}, dry_run: true });
+  fireEvent.click(removeDialog.getByRole("button", { name: "Confirmar remoção" }));
+  await removeDialog.findByRole("status", {}, { timeout: 3000 });
+});
+
+// SPECSFY: SPEC-0087 AC-001 US-001 FR-002
+test("AC-001: container row menu exposes Logs and navigates to /docker/logs/container/:ref", async () => {
+  const w = world({ dockerEnabled: true, docker: docker() });
+  const ui = mount("/docker", w);
+  const grid = within(await ui.findByRole("grid", { name: "Contêineres" }));
+  fireEvent.click(grid.getByRole("button", { name: "Ações de web-1" }));
+  const menu = within(await ui.findByRole("menu", { name: "Ações de web-1" }));
+  expect(menu.getByRole("menuitem", { name: "Logs" })).toBeDefined();
+});

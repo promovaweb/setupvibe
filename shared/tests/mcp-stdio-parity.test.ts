@@ -45,10 +45,12 @@ describe("catalog parity", () => {
     // SPECSFY: SPEC-0032 AC-015 US-002 US-005 FR-004 FR-009 NFR-004
     test(`${edition}: every stdio tool is in the HTTP catalog with the same input schema`, async () => {
       const stdio = await listed(buildServer({ defaultEdition: edition }));
-      const http = await listed(buildServer({ defaultEdition: edition, extraTools: (r) => registerServiceTools(r, idleDeps, { docker: true }) }));
-      for (const [name, schema] of stdio) expect(http.get(name)).toEqual(schema);
+      const http = await listed(buildServer({ defaultEdition: edition, dockerTools: "actions", extraTools: (r) => registerServiceTools(r, idleDeps, { docker: true }) }));
+      // Spec 0087: the six Docker reads come from the service catalog over HTTP, with its own input.
+      for (const [name, schema] of stdio) if (!DOCKER.includes(name)) expect(http.get(name)).toEqual(schema);
+      for (const name of DOCKER) expect(http.has(name)).toBe(true);
       const extra = [...http.keys()].filter((n) => !stdio.has(n)).sort();
-      expect(extra).toEqual([...STATS, ...DOCKER].sort());
+      expect(extra).toEqual([...STATS].sort());
     });
   }
 });
@@ -63,7 +65,9 @@ describe("mcp --list", () => {
       const { version: _version, ...catalog } = plain.json.data;
       expect(catalog).toMatchSnapshot();
       const names = (catalog.tools as Array<{ name: string }>).map((t) => t.name);
-      expect(names.some((n) => n.startsWith("stats_") || n.startsWith("docker_"))).toBe(false);
+      expect(names.some((n) => n.startsWith("stats_"))).toBe(false);
+      // Spec 0087 (MCP parity): the stdio catalog carries the Docker tools.
+      for (const n of DOCKER) expect(names).toContain(n);
       const http = cli(["server", "mcp", "--list", "--http", "--json"], home);
       expect(http.code).toBe(0);
       const tools = http.json.data.tools as Array<{ name: string; requires?: string }>;
@@ -104,7 +108,7 @@ describe("stdio isolation", () => {
   // SPECSFY: SPEC-0032 AC-017 US-005 FR-009
   test("the stdio server answers initialize and tools/list without a TCP socket and without service.db", async () => {
     const stdioCatalog = await listed(buildServer({ defaultEdition: "server" }));
-    expect([...stdioCatalog.keys()].some((n) => n.startsWith("stats_") || n.startsWith("docker_"))).toBe(false);
+    expect([...stdioCatalog.keys()].some((n) => n.startsWith("stats_"))).toBe(false);
     const home = mkdtempSync(join(tmpdir(), "sv-stdio-"));
     const transport = new StdioClientTransport({ command: process.execPath, args: [join(repo, "main.ts"), "server", "mcp"], env: { ...process.env, [HOME_VARIABLE]: join(home, ".setupvibe") } as Record<string, string>, stderr: "ignore" });
     const client = new Client({ name: "stdio-isolation", version: "1.0.0" });

@@ -68,6 +68,7 @@ import { migrationStatus } from "../legacy/migration.ts";
 import { commandShape } from "../core/cli/lookup.ts";
 import { lastEnvelope as finalEnvelope } from "../core/cli/envelope.ts";
 import { declaresElevation, elevationArgs, ELEVATION_NOTICE } from "../commands/elevation.ts";
+import { MAX_MCP_LOG_TAIL } from "../docker/logs.ts";
 
 /** Result of a CLI run with `--json`. */
 export interface CliRun {
@@ -165,7 +166,14 @@ function meets(shape: { options: string[]; arguments: string[] }, need: FieldNee
 }
 
 /** Registers the SetupVibe tools on the MCP server. */
-export function registerSetupVibeTools({ server, catalog, defaultEdition }: Registrar, runCli: (args: string[]) => Promise<CliRun> = runCliJson): void {
+/**
+ * Which Docker tools to register: `all` on stdio; `actions` on the MCP over
+ * HTTP, whose six read tools come from the service catalog (spec 0030);
+ * `none` there while the Docker access of the service is off.
+ */
+export type DockerToolMode = "all" | "actions" | "none";
+
+export function registerSetupVibeTools({ server, catalog, defaultEdition }: Registrar, runCli: (args: string[]) => Promise<CliRun> = runCliJson, options: { docker?: DockerToolMode } = {}): void {
   const run = async (requested: EditionId | undefined, args: string[]) => {
     try {
       return reply(await runCli([mcpEdition(requested, defaultEdition), ...args]));
@@ -492,6 +500,192 @@ export function registerSetupVibeTools({ server, catalog, defaultEdition }: Regi
   }));
 
   const scheme = manifest.bin;
+  // Spec 0087: 17 Docker tools calling the registered `docker` commands.
+  const dockerMode = options.docker ?? "all";
+  const DOCKER_READS = new Set(["docker_info", "docker_containers", "docker_services", "docker_networks", "docker_volumes", "docker_images"]);
+  const dockerCommand: typeof command = (spec) => {
+    if (dockerMode === "none" || (dockerMode === "actions" && DOCKER_READS.has(spec.name))) return;
+    command(spec);
+  };
+  const dockerConfirmGuard = (action: string) => ({ dry_run, confirm }: Record<string, unknown>) =>
+    dry_run === false && !confirm
+      ? json({ exitCode: 2, ok: false, error: `${action} needs confirm: true. Show the dry-run plan to the user and ask first.` }, true)
+      : undefined;
+
+  dockerCommand({
+    name: "docker_info", path: ["docker", "info"], title: "Docker Engine info",
+    summary: "Docker Engine version, container and image counts, Swarm state and disk use.",
+    description: "Runs docker info through the local Engine socket. Read-only.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["docker", "info"],
+  });
+  dockerCommand({
+    name: "docker_containers", path: ["docker", "containers"], title: "Docker containers",
+    summary: "Docker containers with short ID, image, state, ports, CPU, memory and creation.",
+    description: "Runs docker containers through the local Engine socket. Read-only.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["docker", "containers"],
+  });
+  dockerCommand({
+    name: "docker_services", path: ["docker", "services"], title: "Docker Swarm services",
+    summary: "Swarm services with mode, replicas and image (empty outside a Swarm manager).",
+    description: "Runs docker services through the local Engine socket. Read-only.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["docker", "services"],
+  });
+  dockerCommand({
+    name: "docker_networks", path: ["docker", "networks"], title: "Docker networks",
+    summary: "Docker networks with driver, scope and attached container count.",
+    description: "Runs docker networks through the local Engine socket. Read-only.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["docker", "networks"],
+  });
+  dockerCommand({
+    name: "docker_volumes", path: ["docker", "volumes"], title: "Docker volumes",
+    summary: "Docker volumes with driver, mount point and last measured size.",
+    description: "Runs docker volumes through the local Engine socket. Read-only.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["docker", "volumes"],
+  });
+  dockerCommand({
+    name: "docker_images", path: ["docker", "images"], title: "Docker images",
+    summary: "Docker images with tags, size, creation and in-use container count.",
+    description: "Runs docker images through the local Engine socket. Read-only.",
+    input: {}, annotations: { readOnlyHint: true },
+    args: () => ["docker", "images"],
+  });
+  dockerCommand({
+    name: "docker_logs", path: ["docker", "logs"], title: "Docker logs",
+    summary: "Trailing log lines of a container or Swarm service, capped at 1000 lines and 16 KiB per line.",
+    description: "Runs docker logs <kind> <ref> without streaming. Returns at most 1000 lines with stream, timestamp, and for Swarm services task and node.",
+    input: {
+      kind: z.enum(["container", "service"]).describe("Target kind: container or service."),
+      ref: z.string().min(1).describe("Container or service id or name."),
+      tail: z.number().int().min(1).default(200).describe(`Trailing lines to read (capped at ${MAX_MCP_LOG_TAIL}).`),
+      since: z.string().optional().describe("Relative duration (10m, 1h), Unix timestamp or ISO 8601 date."),
+      timestamps: z.boolean().default(true).describe("Include line timestamps."),
+    },
+    annotations: { readOnlyHint: true },
+    args: ({ kind, ref, tail, since, timestamps }) => {
+      const capped = Math.min(Math.max(1, Math.trunc(Number(tail ?? 200))), MAX_MCP_LOG_TAIL);
+      return [
+        "docker", "logs", String(kind), String(ref),
+        "--tail", String(capped),
+        ...(since ? ["--since", String(since)] : []),
+        ...(timestamps !== false ? ["--timestamps"] : []),
+      ];
+    },
+  });
+
+  const dockerRef = z.string().min(1).describe("Target id or name.");
+  const dockerDryRun = z.boolean().default(true).describe("Preview the plan without changing Docker.");
+  const dockerConfirm = z.boolean().default(false).describe("The user reviewed the plan and confirmed execution.");
+
+  dockerCommand({
+    name: "docker_container_start", path: ["docker", "container", "start"], title: "Start Docker container",
+    summary: "Starts a container; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker container start <ref>. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: { ref: dockerRef, dry_run: dockerDryRun, confirm: dockerConfirm },
+    guard: dockerConfirmGuard("Starting a container"),
+    args: ({ ref, dry_run }) => ["docker", "container", "start", String(ref), ...(dry_run !== false ? ["--dry-run"] : [])],
+  });
+  dockerCommand({
+    name: "docker_container_stop", path: ["docker", "container", "stop"], title: "Stop Docker container",
+    summary: "Stops a running container; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker container stop <ref>. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: { ref: dockerRef, dry_run: dockerDryRun, confirm: dockerConfirm },
+    annotations: { destructiveHint: true },
+    guard: dockerConfirmGuard("Stopping a container"),
+    args: ({ ref, dry_run }) => ["docker", "container", "stop", String(ref), ...(dry_run !== false ? ["--dry-run"] : [])],
+  });
+  dockerCommand({
+    name: "docker_container_restart", path: ["docker", "container", "restart"], title: "Restart Docker container",
+    summary: "Restarts a container; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker container restart <ref>. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: { ref: dockerRef, dry_run: dockerDryRun, confirm: dockerConfirm },
+    guard: dockerConfirmGuard("Restarting a container"),
+    args: ({ ref, dry_run }) => ["docker", "container", "restart", String(ref), ...(dry_run !== false ? ["--dry-run"] : [])],
+  });
+  dockerCommand({
+    name: "docker_container_remove", path: ["docker", "container", "remove"], title: "Remove Docker container",
+    summary: "Removes a stopped container without force; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker container remove <ref> --yes. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: { ref: dockerRef, dry_run: dockerDryRun, confirm: dockerConfirm },
+    annotations: { destructiveHint: true },
+    guard: dockerConfirmGuard("Removing a container"),
+    args: ({ ref, dry_run }) => ["docker", "container", "remove", String(ref), "--yes", ...(dry_run !== false ? ["--dry-run"] : [])],
+  });
+  dockerCommand({
+    name: "docker_service_scale", path: ["docker", "service", "scale"], title: "Scale Swarm service",
+    summary: "Scales a replicated Swarm service; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker service scale <ref> <replicas>. Refuses global services. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      ref: dockerRef,
+      replicas: z.number().int().min(0).max(100).describe("Desired replica count (0-100)."),
+      version: z.number().int().min(0).optional().describe("Expected Swarm service version index from the plan."),
+      dry_run: dockerDryRun,
+      confirm: dockerConfirm,
+    },
+    guard: dockerConfirmGuard("Scaling a service"),
+    args: ({ ref, replicas, version, dry_run }) => [
+      "docker", "service", "scale", String(ref), String(replicas),
+      ...(version !== undefined ? ["--service-version", String(version)] : []),
+      ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
+  });
+  dockerCommand({
+    name: "docker_service_restart", path: ["docker", "service", "restart"], title: "Restart Swarm service",
+    summary: "Restarts a Swarm service by incrementing ForceUpdate; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker service restart <ref>. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: {
+      ref: dockerRef,
+      version: z.number().int().min(0).optional().describe("Expected Swarm service version index from the plan."),
+      dry_run: dockerDryRun,
+      confirm: dockerConfirm,
+    },
+    guard: dockerConfirmGuard("Restarting a service"),
+    args: ({ ref, version, dry_run }) => [
+      "docker", "service", "restart", String(ref),
+      ...(version !== undefined ? ["--service-version", String(version)] : []),
+      ...(dry_run !== false ? ["--dry-run"] : []),
+    ],
+  });
+  dockerCommand({
+    name: "docker_service_remove", path: ["docker", "service", "remove"], title: "Remove Swarm service",
+    summary: "Removes a standalone Swarm service (refuses stack services); dry run by default and needs confirm: true to execute.",
+    description: "Runs docker service remove <ref> --yes. Refuses services belonging to a stack. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: { ref: dockerRef, dry_run: dockerDryRun, confirm: dockerConfirm },
+    annotations: { destructiveHint: true },
+    guard: dockerConfirmGuard("Removing a service"),
+    args: ({ ref, dry_run }) => ["docker", "service", "remove", String(ref), "--yes", ...(dry_run !== false ? ["--dry-run"] : [])],
+  });
+  dockerCommand({
+    name: "docker_image_remove", path: ["docker", "image", "remove"], title: "Remove Docker image",
+    summary: "Removes an unused Docker image without force; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker image remove <ref> --yes. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: { ref: dockerRef, dry_run: dockerDryRun, confirm: dockerConfirm },
+    annotations: { destructiveHint: true },
+    guard: dockerConfirmGuard("Removing an image"),
+    args: ({ ref, dry_run }) => ["docker", "image", "remove", String(ref), "--yes", ...(dry_run !== false ? ["--dry-run"] : [])],
+  });
+  dockerCommand({
+    name: "docker_volume_remove", path: ["docker", "volume", "remove"], title: "Remove Docker volume",
+    summary: "Removes an unused Docker volume without force; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker volume remove <ref> --yes. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: { ref: dockerRef, dry_run: dockerDryRun, confirm: dockerConfirm },
+    annotations: { destructiveHint: true },
+    guard: dockerConfirmGuard("Removing a volume"),
+    args: ({ ref, dry_run }) => ["docker", "volume", "remove", String(ref), "--yes", ...(dry_run !== false ? ["--dry-run"] : [])],
+  });
+  dockerCommand({
+    name: "docker_network_remove", path: ["docker", "network", "remove"], title: "Remove Docker network",
+    summary: "Removes an unused Docker network without force; dry run by default and needs confirm: true to execute.",
+    description: "Runs docker network remove <ref> --yes. Returns the plan when dry_run is true (default); requires confirm: true when dry_run is false.",
+    input: { ref: dockerRef, dry_run: dockerDryRun, confirm: dockerConfirm },
+    annotations: { destructiveHint: true },
+    guard: dockerConfirmGuard("Removing a network"),
+    args: ({ ref, dry_run }) => ["docker", "network", "remove", String(ref), "--yes", ...(dry_run !== false ? ["--dry-run"] : [])],
+  });
   catalog.resources.push({ uri: `${scheme}://inventory`, name: "inventory", description: "The edition inventory (items, versions, install methods) as JSON." });
   server.registerResource("inventory", `${scheme}://inventory`, { title: "Inventory", description: "The edition inventory as JSON.", mimeType: "application/json" }, async (uri) => ({
     contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(edition(mcpEdition(undefined, defaultEdition)).inventory, null, 2) }],

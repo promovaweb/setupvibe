@@ -17,7 +17,7 @@
  * Keys: `u` reads again; `[` and `]` (the shell) move between the collections.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
-import { Box, Download, Ellipsis, Lock, Play, RefreshCw, RotateCw, Settings, Square, Trash2, Unplug, type LucideIcon } from "lucide-react";
+import { Box, Download, Ellipsis, Lock, Play, RefreshCw, RotateCw, Scaling, ScrollText, Settings, Square, Trash2, Unplug, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { viewIdOf } from "../../app/modules.ts";
 import { useApp } from "../../app/state.tsx";
@@ -35,15 +35,17 @@ import { conceptIcon } from "../../lib/icons.ts";
 import { ApiError } from "../../lib/api.ts";
 import { useI18n } from "../../lib/i18n.tsx";
 import { isTextTarget } from "../../lib/shortcuts.ts";
+import type { DockerService } from "../../lib/types.ts";
 import { useUrlState } from "../../lib/url.ts";
 import { COLLECTIONS, isTab, type Tab, type Verb } from "./collections.tsx";
+import { ScaleDialog } from "./ScaleDialog.tsx";
 
 /** Address of a collection: the containers at `/docker`, the others below it. */
 export const collectionRoute = (tab: Tab) => (tab === "containers" ? "/docker" : `/docker/${tab}`);
 
 /** Same pace as the Docker screen of the TUI. */
 export const REFRESH_MS = 5000;
-const VERB_ICONS: Record<Verb, LucideIcon> = { start: Play, stop: Square, restart: RotateCw, remove: Trash2 };
+const VERB_ICONS: Record<Verb, LucideIcon> = { logs: ScrollText, start: Play, stop: Square, restart: RotateCw, scale: Scaling, remove: Trash2 };
 
 /** A reading belongs to the collection it was asked for; the one of another tab counts as loading. */
 type Reading = { tab?: Tab } & ({ state: "loading" } | { state: "ready"; rows: unknown[] } | { state: "missing" } | { state: "off" } | { state: "error"; message?: string });
@@ -67,6 +69,7 @@ export function DockerPage() {
   const reading: Reading = held.state === "ready" && held.tab !== tab ? { state: "loading" } : held;
   const [turn, setTurn] = useState(0);
   const [ask, setAsk] = useState<OperationAsk>();
+  const [scaling, setScaling] = useState<DockerService>();
 
   useEffect(() => {
     if (!enabled) return;
@@ -104,11 +107,22 @@ export function DockerPage() {
   const rows = reading.state === "ready" ? reading.rows : [];
   const summary = rows.length ? collection.summary?.(rows, t, language) : undefined;
   const open = rows.find((row) => collection.id(row) === url.get("row"));
+  const logsHref = (row: unknown) =>
+    `/docker/logs/${collection.kind}/${encodeURIComponent(collection.id(row))}?name=${encodeURIComponent(collection.name(row))}`;
+
   const act = (verb: Verb, row: unknown) => {
     const name = collection.name(row);
+    if (verb === "logs") {
+      navigate(logsHref(row));
+      return;
+    }
+    if (verb === "scale") {
+      setScaling(row as DockerService);
+      return;
+    }
     const title = t(`dk.op.${verb}`, { name });
     const request = { command: ["docker", collection.kind!, verb], args: [collection.id(row)] };
-    if (verb === "remove") setAsk(removal(title, { ...request, fixed: ["--yes"] }, t(`dk.w.${collection.kind}`)));
+    if (verb === "remove") setAsk(removal(title, { ...request, fixed: ["--yes"] }, t(`dk.w.${collection.kind}`, { name })));
     else
       setAsk({
         title,
@@ -200,9 +214,42 @@ export function DockerPage() {
                 actionsLabel={collection.kind ? t("mod.actions") : undefined}
                 actions={collection.kind ? (row) => <DropdownMenu label={t("mod.actionsOf", { name: collection.name(row) })} trigger={<Ellipsis size={16} aria-hidden="true" />} items={collection.verbs(row).map((verb: Verb) => ({ label: t(`dk.v.${verb}`), icon: VERB_ICONS[verb], onSelect: () => act(verb, row) }))} /> : undefined}
               />
-              {tab === "services" ? <p className="px-4 py-3 text-sm text-ink-2">{t("dk.noRemove")}</p> : null}
               </Panel>
-              {open ? <RowDetail title={collection.name(open)} row={open} columns={columns} closeHref={url.href({ row: null })} closeLabel={t("detail.close")} /> : null}
+              {open ? (
+                <RowDetail
+                  title={collection.name(open)}
+                  row={open}
+                  columns={columns}
+                  closeHref={url.href({ row: null })}
+                  closeLabel={t("detail.close")}
+                  footer={
+                    tab === "containers" || tab === "services" ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Link href={logsHref(open)} data-hit className={buttonVariants({ className: "no-underline" })}>
+                          <ScrollText size={16} aria-hidden="true" />
+                          {t("dk.v.logs")}
+                        </Link>
+                        {tab === "services" ? (
+                          <>
+                            <Button type="button" onClick={() => act("scale", open)}>
+                              <Scaling size={16} aria-hidden="true" />
+                              {t("dk.v.scale")}
+                            </Button>
+                            <Button type="button" onClick={() => act("restart", open)}>
+                              <RotateCw size={16} aria-hidden="true" />
+                              {t("dk.v.restart")}
+                            </Button>
+                            <Button type="button" variant="danger" onClick={() => act("remove", open)}>
+                              <Trash2 size={16} aria-hidden="true" />
+                              {t("dk.v.remove")}
+                            </Button>
+                          </>
+                        ) : null}
+                      </div>
+                    ) : undefined
+                  }
+                />
+              ) : null}
             </div>
           ) : (
             <EmptyNote
@@ -219,6 +266,21 @@ export function DockerPage() {
           )}
         </div>
       )}
+      {scaling ? (
+        <ScaleDialog
+          service={scaling}
+          onClose={() => setScaling(undefined)}
+          onConfirm={(replicas) => {
+            const target = scaling;
+            setScaling(undefined);
+            setAsk({
+              title: t("dk.op.scale", { name: target.name }),
+              request: { command: ["docker", "service", "scale"], args: [target.id, String(replicas)] },
+              done: t("dk.scale.done", { replicas }),
+            });
+          }}
+        />
+      ) : null}
       {ask ? (
         <OperationDialog
           ask={ask}

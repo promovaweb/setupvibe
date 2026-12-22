@@ -21,15 +21,17 @@
  * the web. With the Docker access of the service off the module shows the
  * warning of the web and never opens the socket.
  */
-import { BoxRenderable, ScrollBoxRenderable, StyledText, TextRenderable, bg, bold, fg, t, type CliRenderer } from "@opentui/core";
+import { BoxRenderable, InputRenderable, InputRenderableEvents, ScrollBoxRenderable, StyledText, TextRenderable, bg, bold, fg, t, type CliRenderer } from "@opentui/core";
 import { selfArgv } from "../commands/auto.ts";
-import { DOCKER_COLLECTIONS, dockerAccessAllowed, portText, readDocker, type DockerCollection } from "../commands/docker.ts";
+import { DOCKER_COLLECTIONS, dockerAccessAllowed, dockerSocketPath, portText, readDocker, type DockerCollection } from "../commands/docker.ts";
 import { AppError } from "../core/app/errors.ts";
 import { ExitCode } from "../core/app/exit-codes.ts";
 import { manifest } from "../core/app/manifest.ts";
 import { panel } from "../core/tui/components.ts";
-import type { Screen } from "../core/tui/screen.ts";
+import type { Screen, ScreenContext, ScreenKey } from "../core/tui/screen.ts";
 import type { Theme } from "../core/tui/theme.ts";
+import { MAX_LOG_TAIL, openDockerLogStream, type LogLine, type LogTargetKind, type ReadLogsOptions } from "../docker/logs.ts";
+import { DockerClient } from "../service/sources/docker.ts";
 import { formatBytes } from "../tailscale/status.ts";
 import { setDockerAccess, setDockerCounts, type DockerCounts } from "./docker-summary.ts";
 import { tr, type TextKey } from "./i18n.ts";
@@ -45,19 +47,60 @@ async function runCli(args: string[]): Promise<{ code: number; out: string }> {
   return { code: await proc.exited, out };
 }
 
-/** Replaceable parts of the module, for tests: the access switch, the reads and the CLI. */
+/** Replaceable parts of the module, for tests: the access switch, the reads, the CLI and live logs. */
 export const dockerTuiDeps = {
   access: (): boolean => dockerAccessAllowed(),
   read: (collection: DockerCollection): Promise<Row[]> => readDocker(collection),
   run: runCli,
+  openLogs: (kind: LogTargetKind, ref: string, options?: ReadLogsOptions): Promise<{ lines: AsyncGenerator<LogLine>; close(): void }> =>
+    openDockerLogStream(new DockerClient(dockerSocketPath()), kind, ref, options),
 };
 
 // The Home card reads the access switch through the summary module.
 setDockerAccess(() => dockerTuiDeps.access());
 
-type Verb = "stop" | "start" | "restart" | "remove";
-const KEY_VERB: Record<string, Verb> = { s: "stop", S: "start", R: "restart", x: "remove" };
-const KIND: Partial<Record<DockerCollection, "container" | "image" | "volume" | "network">> = { containers: "container", images: "image", volumes: "volume", networks: "network" };
+type Verb = "stop" | "start" | "restart" | "remove" | "scale";
+const KIND: Record<DockerCollection, "container" | "service" | "image" | "volume" | "network"> = {
+  containers: "container",
+  services: "service",
+  images: "image",
+  volumes: "volume",
+  networks: "network",
+};
+
+interface LogsState {
+  id: number;
+  kind: LogTargetKind;
+  ref: string;
+  name: string;
+  lines: LogLine[];
+  pending: LogLine[];
+  paused: boolean;
+  filter: string;
+  filtering: boolean;
+  loading: boolean;
+  ended: boolean;
+  error?: string;
+  close?: () => void;
+  scrollOffset: number;
+}
+
+/** Appends lines into a ring buffer capped at `MAX_LOG_TAIL` (5000). */
+function appendCapped(buffer: LogLine[], incoming: LogLine | readonly LogLine[]): void {
+  if (Array.isArray(incoming)) buffer.push(...incoming);
+  else buffer.push(incoming as LogLine);
+  if (buffer.length > MAX_LOG_TAIL) buffer.splice(0, buffer.length - MAX_LOG_TAIL);
+}
+
+/** Matches a log line against a case-insensitive substring filter. */
+function matchesFilter(entry: LogLine, query: string): boolean {
+  if (!query) return true;
+  const needle = query.toLowerCase();
+  if (entry.line.toLowerCase().includes(needle)) return true;
+  if (entry.task && entry.task.toLowerCase().includes(needle)) return true;
+  if (entry.node && entry.node.toLowerCase().includes(needle)) return true;
+  return false;
+}
 
 /** Target of an action on a row: the container or network id, the volume name, the first tag or id of an image. */
 function target(collection: DockerCollection, row: Row): string {
@@ -151,12 +194,31 @@ export function createDockerScreen(): Screen {
   /** Why the collections are not shown: access off, Docker missing or a failed read. */
   let blocked: { kind: "off" | "missing" | "failed"; message?: string } | undefined;
   let pending: { key: string; verb: Verb; args: string[]; name: string; steps: string[] } | undefined;
+  let scalePrompt: { ref: string; name: string; initial: string } | undefined;
+  let logsState: LogsState | undefined;
+  let logsSeq = 0;
   let busy = false;
   let message: { text: string; level: "info" | "ok" | "error" } | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
   let request = 0;
+  let screenCtx: ScreenContext | undefined;
+  let activeEditor: InputRenderable | undefined;
   let refresh = () => {};
   const current = (): Row | undefined => rows.get(collection)?.[row];
+
+  const closeEditor = () => {
+    if (!activeEditor) return;
+    activeEditor.blur();
+    activeEditor = undefined;
+  };
+
+  const closeLogs = () => {
+    if (!logsState) return;
+    closeEditor();
+    logsState.close?.();
+    logsState = undefined;
+    screenCtx?.refreshKeys?.();
+  };
 
   const load = () => {
     const id = ++request;
@@ -194,16 +256,7 @@ export function createDockerScreen(): Screen {
     refresh();
   };
 
-  const act = (key: string) => {
-    if (busy || blocked || loading) return;
-    const verb = KEY_VERB[key]!;
-    const kind = KIND[collection];
-    if (verb !== "remove" && collection !== "containers") return say(tr("dk.containersOnly"));
-    if (!kind) return say(tr("dk.noRemove"));
-    const item = current();
-    if (!item) return say(tr("dk.empty"));
-    const args = ["docker", kind, verb, target(collection, item), ...(verb === "remove" ? ["--yes"] : [])];
-    const name = label(collection, item);
+  const planOrRun = (key: string, verb: Verb, args: string[], name: string) => {
     const verbText = tr(`dk.verb.${verb}` as TextKey);
     busy = true;
     if (!(pending && pending.key === key && pending.args.join(" ") === args.join(" "))) {
@@ -228,24 +281,154 @@ export function createDockerScreen(): Screen {
     });
   };
 
+  const openLogs = () => {
+    if (busy || blocked || loading) return;
+    if (collection !== "containers" && collection !== "services") return say(tr("dk.logsOnly"));
+    const item = current();
+    if (!item) return say(tr("dk.empty"));
+    pending = undefined;
+    scalePrompt = undefined;
+    closeEditor();
+    const kind: LogTargetKind = collection === "services" ? "service" : "container";
+    const ref = target(collection, item);
+    const name = label(collection, item);
+    const id = ++logsSeq;
+    const state: LogsState = {
+      id,
+      kind,
+      ref,
+      name,
+      lines: [],
+      pending: [],
+      paused: false,
+      filter: "",
+      filtering: false,
+      loading: true,
+      ended: false,
+      scrollOffset: 0,
+    };
+    logsState = state;
+    screenCtx?.refreshKeys?.();
+    refresh();
+    void (async () => {
+      try {
+        const handle = await dockerTuiDeps.openLogs(kind, ref, { tail: 200, timestamps: true });
+        if (logsState?.id !== id) {
+          handle.close();
+          return;
+        }
+        state.close = handle.close;
+        state.loading = false;
+        refresh();
+        for await (const entry of handle.lines) {
+          if (logsState?.id !== id) break;
+          if (state.paused) appendCapped(state.pending, entry);
+          else appendCapped(state.lines, entry);
+          refresh();
+        }
+        if (logsState?.id === id) {
+          state.ended = true;
+          state.loading = false;
+          refresh();
+        }
+      } catch (error) {
+        if (logsState?.id !== id) return;
+        state.loading = false;
+        state.error = error instanceof Error ? error.message : String(error);
+        refresh();
+      }
+    })();
+  };
+
+  const act = (key: string) => {
+    if (busy || blocked || loading) return;
+    const item = current();
+    if (!item) return say(tr("dk.empty"));
+    const kind = KIND[collection];
+    const ref = target(collection, item);
+    const name = label(collection, item);
+
+    if (collection === "services") {
+      if (key === "s") {
+        if (pending && pending.key === "s" && pending.verb === "scale" && pending.args[3] === ref) {
+          planOrRun("s", "scale", pending.args, name);
+          return;
+        }
+        pending = undefined;
+        message = undefined;
+        scalePrompt = { ref, name, initial: String(typeof item.replicas === "number" ? item.replicas : 1) };
+        refresh();
+        return;
+      }
+      if (key === "r") {
+        planOrRun("r", "restart", ["docker", "service", "restart", ref], name);
+        return;
+      }
+      if (key === "x") {
+        planOrRun("x", "remove", ["docker", "service", "remove", ref, "--yes"], name);
+        return;
+      }
+      return say(tr("dk.containersOnly"));
+    }
+
+    if (key === "x") {
+      planOrRun("x", "remove", ["docker", kind, "remove", ref, "--yes"], name);
+      return;
+    }
+    if (collection !== "containers") return say(tr("dk.containersOnly"));
+    const verb: Verb | undefined = key === "s" ? "stop" : key === "S" ? "start" : key === "R" ? "restart" : undefined;
+    if (!verb) return;
+    planOrRun(key, verb, ["docker", "container", verb, ref], name);
+  };
+
   return {
     id: "docker",
     get title() {
       return tr("tab.docker");
     },
-    description: "Containers, services, networks, volumes and images of the local Docker, with start, stop, restart and remove",
-    get keys() {
+    description: "Containers, services, networks, volumes and images of the local Docker, with live logs, service actions and container actions",
+    get keys(): ReadonlyArray<ScreenKey> {
+      if (logsState) {
+        return [
+          { key: "p", action: tr(logsState.paused ? "dk.logs.key.resume" : "dk.logs.key.pause"), press: "p" },
+          { key: "/", action: tr("dk.logs.key.filter"), press: "/" },
+          { key: "j/k", action: tr("dk.logs.key.scroll"), press: "j" },
+          { key: "Esc", action: tr("dk.logs.key.back"), press: "escape" },
+        ];
+      }
+      if (collection === "services") {
+        return [
+          { key: "Tab", action: tr("dk.collection"), press: "tab" },
+          { key: "j/k", action: tr("key.item"), press: "j" },
+          { key: "l", action: tr("dk.verb.logs"), press: "l" },
+          { key: "s", action: tr("dk.verb.scale"), press: "s" },
+          { key: "r", action: tr("dk.verb.restart"), press: "r" },
+          { key: "x", action: tr("dk.verb.remove"), press: "x" },
+          { key: "u", action: tr("key.refresh"), press: "u" },
+        ];
+      }
+      if (collection === "containers") {
+        return [
+          { key: "Tab", action: tr("dk.collection"), press: "tab" },
+          { key: "j/k", action: tr("key.item"), press: "j" },
+          { key: "l", action: tr("dk.verb.logs"), press: "l" },
+          { key: "s", action: tr("dk.verb.stop"), press: "s" },
+          { key: "S", action: tr("dk.verb.start"), press: "S" },
+          { key: "R", action: tr("dk.verb.restart"), press: "R" },
+          { key: "x", action: tr("dk.verb.remove"), press: "x" },
+          { key: "u", action: tr("key.refresh"), press: "u" },
+        ];
+      }
       return [
         { key: "Tab", action: tr("dk.collection"), press: "tab" },
         { key: "j/k", action: tr("key.item"), press: "j" },
-        { key: "s", action: tr("dk.verb.stop"), press: "s" },
-        { key: "S", action: tr("dk.verb.start"), press: "S" },
-        { key: "R", action: tr("dk.verb.restart"), press: "R" },
         { key: "x", action: tr("dk.verb.remove"), press: "x" },
         { key: "u", action: tr("key.refresh"), press: "u" },
       ];
     },
-    mount: ({ renderer, theme }) => {
+    mount: (ctx) => {
+      screenCtx = ctx;
+      const { renderer, theme } = ctx;
       const root = new BoxRenderable(renderer, { flexDirection: "column", flexGrow: 1, gap: 1, paddingTop: 1 });
       const list = panel(renderer, theme, { title: "", flexGrow: 1, active: true });
       const tabs = line(renderer, theme, 1);
@@ -257,17 +440,151 @@ export function createDockerScreen(): Screen {
       list.add(body);
       const detail = panel(renderer, theme, { title: "", height: 9 });
       const detailText = new TextRenderable(renderer, { content: "", fg: theme.text, wrapMode: "word", flexGrow: 1 });
+      const detailInputSlot = new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0 });
       const status = line(renderer, theme, 1);
       detail.add(new BoxRenderable(renderer, { height: 1, flexShrink: 0 }));
       detail.add(detailText);
+      detail.add(detailInputSlot);
       detail.add(status);
+
+      const logsPanel = panel(renderer, theme, { title: "", flexGrow: 1, active: true });
+      const logsBody = new ScrollBoxRenderable(renderer, { flexGrow: 1, minHeight: 0, scrollY: true, scrollX: false, backgroundColor: theme.surface, contentOptions: { flexDirection: "column" } });
+      const logsBarSlot = new BoxRenderable(renderer, { flexDirection: "column", flexShrink: 0 });
+      const logsStatus = line(renderer, theme, 1);
+      logsPanel.add(logsBody);
+      logsPanel.add(logsBarSlot);
+      logsPanel.add(logsStatus);
+
+      let showingLogs = false;
       root.add(list);
       root.add(detail);
 
       const dim = fg(theme.textDim);
       const strong = fg(theme.textStrong);
+
+      const setRootView = (wantLogs: boolean) => {
+        if (wantLogs === showingLogs) return;
+        showingLogs = wantLogs;
+        for (const child of root.getChildren()) root.remove(child);
+        if (wantLogs) {
+          root.add(logsPanel);
+        } else {
+          root.add(list);
+          root.add(detail);
+        }
+      };
+
+      const clearSlots = () => {
+        for (const child of detailInputSlot.getChildren()) detailInputSlot.remove(child);
+        for (const child of logsBarSlot.getChildren()) logsBarSlot.remove(child);
+      };
+
+      const mountScaleEditor = (prompt: { ref: string; name: string; initial: string }) => {
+        if (activeEditor) return;
+        const editor = new InputRenderable(renderer, { value: prompt.initial, maxLength: 4, backgroundColor: theme.surfaceHigh, textColor: theme.textStrong });
+        editor.on(InputRenderableEvents.ENTER, () => {
+          const raw = editor.value.trim();
+          if (!/^\d+$/.test(raw) || Number(raw) < 0 || Number(raw) > 100) {
+            say(tr("dk.scaleInvalid"), "error");
+            return;
+          }
+          const targetRef = prompt.ref;
+          const targetName = prompt.name;
+          closeEditor();
+          scalePrompt = undefined;
+          message = undefined;
+          planOrRun("s", "scale", ["docker", "service", "scale", targetRef, String(Number(raw))], targetName);
+        });
+        activeEditor = editor;
+        detailInputSlot.add(editor);
+        editor.focus();
+      };
+
+      const mountFilterEditor = (state: LogsState) => {
+        if (activeEditor) return;
+        const editor = new InputRenderable(renderer, { value: state.filter, maxLength: 128, backgroundColor: theme.surfaceHigh, textColor: theme.textStrong });
+        editor.on(InputRenderableEvents.ENTER, () => {
+          state.filter = editor.value.trim();
+          state.filtering = false;
+          state.scrollOffset = 0;
+          closeEditor();
+          refresh();
+        });
+        activeEditor = editor;
+        logsBarSlot.add(editor);
+        editor.focus();
+      };
+
       refresh = () => {
         if (renderer.isDestroyed) return;
+        if (logsState) {
+          setRootView(true);
+          const state = logsState;
+          const tag = state.paused
+            ? tr("dk.logs.paused", { n: state.pending.length })
+            : state.ended
+              ? tr("dk.logs.ended")
+              : tr("dk.logs.live");
+          const filterSuffix = state.filter ? ` · /${state.filter}` : "";
+          logsPanel.title = ` ${icon("details")}  ${tr("dk.logs.title", { name: state.name })} · ${tag}${filterSuffix} `;
+
+          for (const child of logsBody.getChildren()) logsBody.remove(child);
+          const filtered = state.lines.filter((entry) => matchesFilter(entry, state.filter));
+          const pageHeight = Math.max(4, renderer.height - 10);
+          const maxOffset = Math.max(0, filtered.length - pageHeight);
+          state.scrollOffset = Math.min(state.scrollOffset, maxOffset);
+          const end = Math.max(0, filtered.length - state.scrollOffset);
+          const start = Math.max(0, end - pageHeight);
+          const slice = filtered.slice(start, end);
+
+          if (state.loading && !filtered.length) {
+            const l = line(renderer, theme, 1);
+            l.content = t`${dim(`  ${tr("dk.logs.loading")}`)}`;
+            logsBody.add(l);
+          } else if (state.error) {
+            const l = line(renderer, theme, 1);
+            l.content = t`${fg(theme.error)(`✗ ${state.error}`)}`;
+            logsBody.add(l);
+          } else if (!slice.length) {
+            const l = line(renderer, theme, 1);
+            l.content = t`${dim(`  ${tr(state.filter ? "dk.logs.noMatch" : "dk.logs.empty")}`)}`;
+            logsBody.add(l);
+          } else {
+            for (const entry of slice) {
+              const l = line(renderer, theme, 1);
+              const parts: unknown[] = [];
+              if (entry.ts) {
+                const time = entry.ts.length >= 19 ? entry.ts.slice(11, 19) : entry.ts;
+                parts.push(dim(`${time} `));
+              }
+              if (entry.task || entry.node) {
+                const origin = [entry.task, entry.node].filter(Boolean).join("@");
+                parts.push(fg(theme.accentSecondary)(`[${origin}] `));
+              }
+              if (entry.stream === "stderr") {
+                parts.push(fg(theme.error)(`! ${entry.line}`));
+              } else {
+                parts.push(fg(theme.text)(entry.line));
+              }
+              l.content = new StyledText(parts as never);
+              logsBody.add(l);
+            }
+          }
+
+          if (state.filtering) {
+            logsStatus.content = t`${fg(theme.accent)(tr("dk.logs.filterPrompt"))}`;
+            mountFilterEditor(state);
+          } else {
+            clearSlots();
+            if (state.error) logsStatus.content = t`${fg(theme.error)(`✗ ${state.error}`)}`;
+            else if (state.ended) logsStatus.content = t`${fg(theme.warn)(`! ${tr("dk.logs.ended")}`)}`;
+            else if (state.paused) logsStatus.content = t`${fg(theme.warn)(`! ${tr("dk.logs.paused", { n: state.pending.length })}`)}`;
+            else logsStatus.content = t`${dim(`${filtered.length}/${state.lines.length}`)}`;
+          }
+          return;
+        }
+
+        setRootView(false);
         for (const child of body.getChildren()) body.remove(child);
         const name = tr(`dk.${collection}` as TextKey);
         const colKey = (c: DockerCollection) => (c === "containers" ? "containers" : c === "services" ? "services" : c === "networks" ? "network" : c === "volumes" ? "volumes" : "images");
@@ -284,6 +601,7 @@ export function createDockerScreen(): Screen {
         status.content = message ? t`${fg(message.level === "ok" ? theme.ok : message.level === "error" ? theme.error : theme.textStrong)(message.text)}` : "";
 
         if (blocked) {
+          clearSlots();
           header.content = "";
           detail.title = ` ${icon("details")}  ${tr("dk.details")} `;
           if (blocked.kind === "off") detailText.content = t`${fg(theme.warn)(`! ${tr("dk.off")}`)}\n${dim(tr("dk.offHint"))}`;
@@ -292,6 +610,7 @@ export function createDockerScreen(): Screen {
           return;
         }
         if (loading) {
+          clearSlots();
           header.content = "";
           detailText.content = t`${dim(tr("dk.loading"))}`;
           return;
@@ -327,12 +646,22 @@ export function createDockerScreen(): Screen {
           l.onMouseDown = () => {
             row = i;
             pending = undefined;
+            scalePrompt = undefined;
+            closeEditor();
             refresh();
           };
           body.add(l);
           if (active) selected = l;
         });
         if (selected) body.scrollChildIntoView(selected);
+
+        if (scalePrompt) {
+          detail.title = ` ${icon("plan")}  ${tr("dk.verb.scale")} · ${scalePrompt.name} `;
+          detailText.content = t`${fg(theme.accent)(tr("dk.scalePrompt", { name: scalePrompt.name }))}`;
+          mountScaleEditor(scalePrompt);
+          return;
+        }
+        clearSlots();
 
         if (pending) {
           detail.title = ` ${icon("plan")}  ${tr("dk.plan")} · ${tr(`dk.verb.${pending.verb}` as TextKey)} ${pending.name} `;
@@ -356,29 +685,98 @@ export function createDockerScreen(): Screen {
       refresh();
       return root;
     },
-    onEnter: () => {
+    onEnter: (ctx) => {
+      screenCtx = ctx;
       visible = true;
       // Each visit opens on the first container, as the Home card promises.
       collection = "containers";
       row = 0;
       pending = undefined;
+      scalePrompt = undefined;
+      closeLogs();
       message = undefined;
+      ctx.refreshKeys?.();
       load();
       if (timer) clearInterval(timer);
       // Like the docker channel of the web: every 5 s while the module is open.
       timer = setInterval(() => {
-        if (!busy && !pending) load();
+        if (!busy && !pending && !scalePrompt && !logsState) load();
       }, 5000);
       timer.unref?.();
     },
     onLeave: () => {
       visible = false;
       ++request;
+      scalePrompt = undefined;
+      closeLogs();
       if (timer) clearInterval(timer);
       timer = undefined;
     },
-    onKey: (name) => {
-      if (name in KEY_VERB) {
+    onKey: (name, ctx) => {
+      screenCtx = ctx;
+      if (scalePrompt) {
+        if (name === "escape") {
+          closeEditor();
+          scalePrompt = undefined;
+          message = undefined;
+          refresh();
+          return true;
+        }
+        return false;
+      }
+      if (logsState) {
+        if (logsState.filtering) {
+          if (name === "escape") {
+            closeEditor();
+            logsState.filtering = false;
+            refresh();
+            return true;
+          }
+          return false;
+        }
+        if (name === "escape") {
+          closeLogs();
+          refresh();
+          return true;
+        }
+        if (name === "p") {
+          logsState.paused = !logsState.paused;
+          if (!logsState.paused && logsState.pending.length) {
+            appendCapped(logsState.lines, logsState.pending);
+            logsState.pending = [];
+            logsState.scrollOffset = 0;
+          }
+          ctx.refreshKeys?.();
+          refresh();
+          return true;
+        }
+        if (name === "/") {
+          logsState.filtering = true;
+          refresh();
+          return true;
+        }
+        if (name === "k" || name === "up") {
+          logsState.scrollOffset += 1;
+          refresh();
+          return true;
+        }
+        if (name === "j" || name === "down") {
+          logsState.scrollOffset = Math.max(0, logsState.scrollOffset - 1);
+          refresh();
+          return true;
+        }
+        return false;
+      }
+
+      if (name === "l") {
+        openLogs();
+        return true;
+      }
+      if (name === "s" || name === "S" || name === "R" || name === "r" || name === "x") {
+        if (name === "r" && collection !== "services") {
+          // On non-service collections, lowercase r is not an action.
+          return false;
+        }
         act(name);
         return true;
       }
@@ -390,6 +788,7 @@ export function createDockerScreen(): Screen {
       if (name === "tab") {
         collection = DOCKER_COLLECTIONS[(DOCKER_COLLECTIONS.indexOf(collection) + 1) % DOCKER_COLLECTIONS.length]!;
         row = 0;
+        ctx.refreshKeys?.();
       } else if (name === "j" || name === "down") row = Math.min(row + 1, Math.max(total - 1, 0));
       else if (name === "k" || name === "up") row = Math.max(row - 1, 0);
       else if (name === "u") load();

@@ -732,6 +732,16 @@ export interface DockerImage {
   in_use: number;
 }
 
+/** One line emitted by `GET /api/v1/docker/logs` or SSE `GET /api/v1/docker/logs/stream` (spec 0087). */
+export interface DockerLogLine {
+  ts: string | null;
+  stream: "stdout" | "stderr" | "tty";
+  line: string;
+  truncated?: boolean;
+  task?: string;
+  node?: string;
+}
+
 /* ───────────── Operations (spec 0031): plan, confirmation, progress and result ───────────── */
 
 /** What a module asks the service to run: the command path, its arguments and its options. */

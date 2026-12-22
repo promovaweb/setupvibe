@@ -23,7 +23,7 @@ import { registerBaseTools } from "./tools/base.ts";
 import { registerConfigTools } from "./tools/config.ts";
 import { registerResources } from "./resources/base.ts";
 import { registerPrompts } from "./prompts.ts";
-import { registerSetupVibeTools, type CliRun } from "../../mcp/tools.ts";
+import { registerSetupVibeTools, type CliRun, type DockerToolMode } from "../../mcp/tools.ts";
 
 /** Metadata collected during registration, for `mcp --list`. */
 export interface Catalog {
@@ -54,11 +54,13 @@ export interface BuildServerOptions {
   extraTools?: (registrar: Registrar) => void;
   /** Wraps every tool call. */
   wrapTool?: ToolWrapper;
+  /** Docker tools of the stdio catalog to register (spec 0087). */
+  dockerTools?: DockerToolMode;
 }
 
 /** Builds the MCP server with its tools, resources and prompts. */
 export function buildServer(options: BuildServerOptions = {}): Registrar {
-  const { defaultEdition, runCli, extraTools, wrapTool } = options;
+  const { defaultEdition, runCli, extraTools, wrapTool, dockerTools } = options;
   const server = new McpServer(
     { name: manifest.bin, version: manifest.version },
     {
@@ -76,16 +78,16 @@ export function buildServer(options: BuildServerOptions = {}): Registrar {
       register(name, config, (...args: unknown[]) => wrapTool(name, async () => callback(...args), args.at(-1)));
   }
   const registrar: Registrar = { server, catalog, defaultEdition };
-  registerAll(registrar, runCli);
+  registerAll(registrar, runCli, dockerTools);
   extraTools?.(registrar);
   return registrar;
 }
 
-function registerAll(r: Registrar, runCli?: (args: string[]) => Promise<CliRun>): void {
+function registerAll(r: Registrar, runCli?: (args: string[]) => Promise<CliRun>, dockerTools?: DockerToolMode): void {
   registerBaseTools(r);
   registerConfigTools(r);
   // undefined keeps the default subprocess runner.
-  registerSetupVibeTools(r, runCli);
+  registerSetupVibeTools(r, runCli, { docker: dockerTools });
   registerResources(r);
   registerPrompts(r);
 }
@@ -94,8 +96,8 @@ function registerAll(r: Registrar, runCli?: (args: string[]) => Promise<CliRun>)
  * Describes the server without opening a transport. `extraTools` adds the
  * tools of another catalog (`mcp --list --http`).
  */
-export function describeServer(defaultEdition?: EditionId, options: Pick<BuildServerOptions, "extraTools"> = {}): Catalog {
-  return buildServer({ defaultEdition, extraTools: options.extraTools }).catalog;
+export function describeServer(defaultEdition?: EditionId, options: Pick<BuildServerOptions, "extraTools" | "dockerTools"> = {}): Catalog {
+  return buildServer({ defaultEdition, extraTools: options.extraTools, dockerTools: options.dockerTools }).catalog;
 }
 
 /** Starts the server on stdio and waits for the transport to close. */

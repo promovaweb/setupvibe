@@ -149,10 +149,12 @@ A barra inferior acompanha o modo do módulo: num campo ou no filtro mostra
 | QEMU | `PgUp` `PgDn` | rola o painel de detalhes |
 | Docker | `Tab` | troca a coleção: contêineres, serviços, redes, volumes e imagens |
 | Docker | `j` `k`, `↓` `↑` | escolhe o item da coleção |
-| Docker | `s` | para o contêiner selecionado; a primeira tecla monta o plano e a segunda executa |
+| Docker | `l` | abre o painel de logs ao vivo do contêiner ou serviço selecionado (`p` pausa, `/` filtra, `Esc` volta) |
+| Docker | `s` | para o contêiner selecionado ou escala o serviço replicado selecionado; a primeira tecla monta o plano e a segunda executa |
 | Docker | `S` | inicia o contêiner selecionado, com plano e confirmação |
 | Docker | `R` | reinicia o contêiner selecionado, com plano e confirmação |
-| Docker | `x` | remove o contêiner, a imagem, o volume ou a rede selecionada, sem forçar, com plano e confirmação |
+| Docker | `r` | reinicia o serviço do Swarm selecionado (`ForceUpdate`), com plano e confirmação |
+| Docker | `x` | remove o contêiner, o serviço avulso do Swarm, a imagem, o volume ou a rede selecionada, sem forçar, com plano e confirmação |
 | Docker | `u` | relê as coleções; o módulo também relê sozinho a cada 5 segundos |
 | Serviço | `k` | gera uma chave nova da API: a primeira tecla mostra o plano, `s` executa e a chave aparece uma vez |
 | Serviço | `m` | gera uma URL nova do MCP, com o mesmo plano e confirmação; a URL aparece uma vez |
@@ -300,7 +302,7 @@ Abra o cartão 0 ou execute `{{bin}} tui --tab service`. O módulo **Serviço** 
 
 Abra o cartão 9 ou execute `{{bin}} tui --tab docker`. O módulo mostra o Docker local em cinco coleções, trocadas com `Tab`: **Contêineres** (ID curto, nome, imagem, estado com símbolo, situação, portas, CPU, memória e criação), **Serviços** do Swarm (modo, réplicas e imagem), **Redes** (driver, escopo e contêineres), **Volumes** (driver, montagem e o tamanho medido pelo serviço, ou `medindo`) e **Imagens** (tags, tamanho, criação e uso). O painel de baixo mostra os campos do item selecionado.
 
-As ações seguem o padrão do Inventário: a primeira tecla (`s`, `S`, `R` ou `x`) roda o command `docker` com `--dry-run` e mostra o plano; a mesma tecla de novo executa; qualquer outra tecla cancela. Iniciar, parar e reiniciar valem para contêineres; `x` remove contêiner, imagem, volume ou rede, sempre sem forçar. Os serviços do Swarm não têm ações aqui. As ações rodam o CLI em outro processo, o mesmo caminho da web e do `{{bin}} docker`.
+As ações seguem o padrão do Inventário: a primeira tecla (`s`, `S`, `R`, `r` ou `x`) roda o command `docker` com `--dry-run` e mostra o plano; a mesma tecla de novo executa; qualquer outra tecla cancela. Em contêineres, `s` para, `S` inicia e `R` reinicia. Em serviços do Swarm, `s` pede a quantidade de réplicas para escalar (recusa serviços globais), `r` reinicia incrementando `ForceUpdate` e `x` remove serviços avulsos (recusa serviços que pertencem a uma stack). `x` também remove contêiner, imagem, volume ou rede, sempre sem forçar. Em contêineres e serviços, `l` abre os logs ao vivo no painel de detalhes, com `p` para pausar ou retomar, `/` para filtrar texto e `Esc` para voltar à lista. As ações rodam o CLI em outro processo, o mesmo caminho da web e do `{{bin}} docker`.
 
 Com o acesso ao Docker desligado nas configurações do serviço, o módulo mostra o aviso da web e não abre o socket. Sem Docker na máquina, mostra o comando `{{bin}} install docker` da edição. A web tem o mesmo módulo, em `/docker`, com os mesmos dados e ações.
 

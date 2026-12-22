@@ -66,6 +66,7 @@ const STATUS_TEXT: Record<number, string> = {
   415: "Body is not JSON",
   423: "Entry locked after too many wrong PINs (login_locked)",
   429: "Too many failed attempts",
+  502: "Bad gateway (Docker Engine error)",
   503: "Unavailable",
 };
 
@@ -118,6 +119,8 @@ const SUMMARIES: Record<string, string> = {
   "GET /api/v1/docker/networks": "List Docker networks",
   "GET /api/v1/docker/volumes": "List Docker volumes",
   "GET /api/v1/docker/images": "List Docker images",
+  "GET /api/v1/docker/logs": "Read container or Swarm service logs",
+  "GET /api/v1/docker/logs/stream": "Stream container or Swarm service logs as server-sent events",
   "POST /api/v1/operations": "Plan or run an operation of the catalog",
   "GET /api/v1/operations": "List the newest operations",
   "GET /api/v1/operations/{id}": "Read one operation with its events",
@@ -133,6 +136,8 @@ const MORE: Record<string, string> = {
     "Two steps, always. 1) Plan: send `command`, `args` and `options` with `dry_run: true` (or without `confirm`); the answer is 201 with the plan id, valid for 10 minutes, and `plan.sudo` says whether sudo asks for a password. 2) Run: send the same command with `confirm: true` and the `plan_id`; the answer is 202 and the progress comes in the `operations` topic. `stdin_secret` (password of `user create`) and `sudo_secret` (sudo password) go only on the confirmed run and only with a browser session; they are never stored, logged or returned. The command must be in the catalog (403 `command_not_allowed`) and only one run holds the machine at a time (409 `locked`).",
   "DELETE /api/v1/operations/{id}": "Sends SIGINT to the command of the running operation and waits up to 5 seconds for it to end.",
   "GET /api/v1/events": "The stream sends `event: <topic>` lines with JSON data; pick the topics with `?topics=stats,docker`.",
+  "GET /api/v1/docker/logs": "Returns the trailing lines (`tail`, default 200, max 5000) of a container or Swarm service with `stream` (`stdout`, `stderr`, `tty`), optional `ts`, and `task`/`node` for Swarm services. Lines longer than 16 KiB are truncated.",
+  "GET /api/v1/docker/logs/stream": "Streams `event: line` JSON frames and a final `event: end` when the target stops or vanishes. At most 4 streams may stay open per session (429 `too_many_streams`).",
 };
 
 const WRITES = "**Changes this machine.**";

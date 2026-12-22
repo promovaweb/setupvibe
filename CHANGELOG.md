@@ -4,6 +4,12 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+### Adicionado
+
+- Logs ao vivo de contêineres e serviços do Swarm na TUI (tecla l), na web (/docker/logs/:kind/:ref) e na API, com pausa, filtro e as últimas linhas no MCP.
+- Escalar, reiniciar e remover serviços do Swarm pela TUI, pela web, pelo CLI (docker service scale|restart|remove) e pelo MCP, com plano e confirmação; serviço global não escala e serviço de stack não é removido sozinho.
+- Dezessete tools de Docker no MCP por stdio, com as mesmas leituras e ações da web; por HTTP, elas somem com o acesso ao Docker desligado.
+
 ## [2.0.0-dev.98] - 2026-12-22
 
 Kits Laravel para PHP, Go e Rust com o essencial revisto (spec 0085), dezesseis itens novos e o kit Astro Sites (spec 0086)

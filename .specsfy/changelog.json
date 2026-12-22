@@ -9,7 +9,35 @@
       "target": null,
       "summary": null,
       "milestones": [],
-      "items": []
+      "items": [
+        {
+          "id": "i-0087-01",
+          "type": "added",
+          "text": "Logs ao vivo de contêineres e serviços do Swarm na TUI (tecla l), na web (/docker/logs/:kind/:ref) e na API, com pausa, filtro e as últimas linhas no MCP.",
+          "spec": "0087",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-22T22:48:21Z"
+        },
+        {
+          "id": "i-0087-02",
+          "type": "added",
+          "text": "Escalar, reiniciar e remover serviços do Swarm pela TUI, pela web, pelo CLI (docker service scale|restart|remove) e pelo MCP, com plano e confirmação; serviço global não escala e serviço de stack não é removido sozinho.",
+          "spec": "0087",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-22T22:48:21Z"
+        },
+        {
+          "id": "i-0087-03",
+          "type": "added",
+          "text": "Dezessete tools de Docker no MCP por stdio, com as mesmas leituras e ações da web; por HTTP, elas somem com o acesso ao Docker desligado.",
+          "spec": "0087",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-22T22:48:21Z"
+        }
+      ]
     },
     {
       "version": "2.0.0-dev.98",

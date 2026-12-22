@@ -12,6 +12,14 @@ Service mode is available on Linux editions with systemd: `remote`, `linux`, `om
 - **Authentication and permissions:** on first launch, the terminal prints a one-time setup code to choose a 6-digit PIN in the web interface. Passwords use `argon2id`, sessions use an `HttpOnly` + `SameSite=Strict` cookie, and the HTTP API, Docker socket access and HTTP MCP endpoint stay off until you turn them on in the panel. The service does not terminate TLS: publish it over Tailscale (`tailscale panel on` or `tailscale serve`) or behind a reverse proxy.
 - **TUI and web parity:** everything the edition's TUI shows or runs (inventory, kits, plan, confirmation, progress, Docker, Tailscale, users, logs and doctor) exists in the web UI using the same command engine.
 
+## Docker Swarm logs and service actions
+
+With Docker access enabled in `service settings --docker on`, the web service, TUI and CLI provide live log streaming and Swarm service actions:
+
+- **Live logs:** `GET /api/v1/docker/logs` returns trailing lines (`tail` up to 5000, `since`, `timestamps`) and `GET /api/v1/docker/logs/stream` streams new lines over SSE (`line` and `end` events), including task and node for Swarm services. On the web, `/docker/logs/:kind/:ref` opens from the **Logs** action on containers and services; in the TUI, `l` opens the live logs panel (`p` pauses, `/` filters, `Esc` goes back).
+- **Swarm service actions:** `docker service scale <ref> <replicas>`, `docker service restart <ref>` and `docker service remove <ref>` run through the CLI, the TUI (`s`, `r` and `x` on the Services tab) and the web (**Scale**, **Restart** and **Remove** through `POST /api/v1/operations`), always with a plan and confirmation. Global services cannot be scaled and services belonging to a stack are not removed alone.
+- **17 Docker tools in MCP:** over stdio and HTTP (when Docker access is on), MCP exposes the 6 reads, `docker_logs` (up to 1000 lines, no stream) and the 10 container, service, image, volume and network actions, all defaulting to `dry_run: true` and requiring `confirm: true` to execute. Over HTTP, no Docker tool appears when Docker access is off.
+
 ```bash
 setupvibe remote service run --port 7373
 setupvibe remote service install --dry-run

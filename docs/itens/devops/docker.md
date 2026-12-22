@@ -104,6 +104,14 @@ Em sistemas Linux com instalação nativa, o SetupVibe mescla (sem substituir o 
 
 Os commands `setupvibe <edição> docker ...` (em `remote`, `server`, `linux` e `omarchy`) lêem `/var/run/docker.sock` (ou `DOCKER_HOST` quando começa com `unix://`). Quando o serviço web está configurado, a permissão `docker.enabled` da conta controla o acesso a esses commands.
 
+## Logs e serviços do Swarm pelo SetupVibe
+
+Nas edições `remote`, `server`, `linux` e `omarchy`, você acompanha logs e opera serviços do Swarm sem abrir o CLI `docker` diretamente:
+
+- **Logs ao vivo:** `setupvibe <edição> docker logs <container|service> <ref>` aceita `--follow`, `--tail` (até 5000 linhas), `--since` e `--timestamps`. Na web, abra `/docker/logs/:kind/:ref` pela ação **Logs**; na TUI, pressione `l` (`p` pausa, `/` filtra, `Esc` volta).
+- **Ações de serviços do Swarm:** `docker service scale <ref> <réplicas>`, `docker service restart <ref>` e `docker service remove <ref>` aceitam `--dry-run`, `--service-version` (em scale e restart) e `--yes` (em remove). Serviços globais não escalam e serviços que pertencem a uma stack não são removidos sozinhos. Na TUI, use `s`, `r` e `x` na aba Serviços; na web, use **Escalar**, **Reiniciar** e **Remover**.
+- **MCP:** as 17 tools de Docker (`docker_info`, leituras, `docker_logs` com limite de 1000 linhas e as 10 ações com `dry_run` e `confirm`) funcionam por stdio e por HTTP quando o acesso ao Docker está ligado.
+
 ## Remover
 
 ```bash

@@ -148,10 +148,12 @@ The bottom bar follows the mode of the module: in a field or the filter it shows
 | QEMU | `PgUp` `PgDn` | scroll the detail panel |
 | Docker | `Tab` | switches the collection: containers, services, networks, volumes and images |
 | Docker | `j` `k`, `↓` `↑` | chooses the item of the collection |
-| Docker | `s` | stops the selected container; the first press builds the plan and the second runs it |
+| Docker | `l` | opens the live logs panel for the selected container or service (`p` pauses, `/` filters, `Esc` goes back) |
+| Docker | `s` | stops the selected container or scales the selected replicated service; the first press builds the plan and the second runs it |
 | Docker | `S` | starts the selected container, with plan and confirmation |
 | Docker | `R` | restarts the selected container, with plan and confirmation |
-| Docker | `x` | removes the selected container, image, volume or network, without force, with plan and confirmation |
+| Docker | `r` | restarts the selected Swarm service (`ForceUpdate`), with plan and confirmation |
+| Docker | `x` | removes the selected container, standalone Swarm service, image, volume or network, without force, with plan and confirmation |
 | Docker | `u` | reads the collections again; the module also reads them every 5 seconds |
 | Service | `k` | creates a new API key: the first key shows the plan, `s` runs it and the key appears once |
 | Service | `m` | creates a new MCP URL, with the same plan and confirmation; the URL appears once |
@@ -301,7 +303,7 @@ Open card 0 or run `{{bin}} tui --tab service`. The **Service** module (`service
 
 Open card 9 or run `{{bin}} tui --tab docker`. The module shows the local Docker in five collections, switched with `Tab`: **Containers** (short ID, name, image, state with a symbol, status, ports, CPU, memory and creation), Swarm **Services** (mode, replicas and image), **Networks** (driver, scope and containers), **Volumes** (driver, mount point and the size measured by the service, or `measuring`) and **Images** (tags, size, creation and use). The bottom panel shows the fields of the selected item.
 
-Actions follow the Inventory pattern: the first press (`s`, `S`, `R` or `x`) runs the `docker` command with `--dry-run` and shows the plan; the same key again runs it; any other key cancels. Start, stop and restart apply to containers; `x` removes a container, image, volume or network, never with force. Swarm services have no actions here. Actions run the CLI in another process, the same path as the web and `{{bin}} docker`.
+Actions follow the Inventory pattern: the first press (`s`, `S`, `R`, `r` or `x`) runs the `docker` command with `--dry-run` and shows the plan; the same key again runs it; any other key cancels. On containers, `s` stops, `S` starts and `R` restarts. On Swarm services, `s` asks for the desired replica count to scale (refuses global services), `r` restarts by incrementing `ForceUpdate` and `x` removes standalone services (refuses services belonging to a stack). `x` also removes a container, image, volume or network, never with force. On containers and services, `l` opens live logs in the details panel, with `p` to pause or resume, `/` to filter text and `Esc` to return to the list. Actions run the CLI in another process, the same path as the web and `{{bin}} docker`.
 
 With the Docker access off in the service settings, the module shows the warning of the web and does not open the socket. Without Docker on the machine, it shows the `{{bin}} install docker` command of the edition. The web has the same module, at `/docker`, with the same data and actions.
 

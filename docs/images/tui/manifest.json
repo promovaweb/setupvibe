@@ -37,7 +37,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "9df5fdace8b8e4f819e8ab2991f843a4718ccad72e3fc505f04619e587842afc"
+    "hash": "1bbbf263abae9642017f7a997f7aae336ba8a3d86e9b6c3d11c419cf1d6d823b"
   },
   {
     "file": "en/linux-docker-plano.png",
@@ -47,7 +47,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "959ffa2122a7277e43e5a10f329f96485fabec02d9c0e445d95bf1415a60a9b9"
+    "hash": "80051799dc90863ab23a8e172754c5da8dced011c600078d03cdd2d1fe9240c5"
   },
   {
     "file": "en/linux-docker.png",
@@ -57,7 +57,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "3f517b5181fc5a177dc8a2a8b46e258a275d1dd3d4fb9055f5683e93905129dd"
+    "hash": "1032a489292faeec6a2aa1ce6c817b6c303ad6dd8d4ea17687bc00d03eb80c0a"
   },
   {
     "file": "en/linux-doctor.png",
@@ -517,7 +517,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "29ffc45aef96e0a9a649381be403f7f5c6622b320d4f42683cf4c926b7e6d836"
+    "hash": "ade1473d3b92e56f9a216b212c50ad8798372197c24bfc0adaf0be009eda02b5"
   },
   {
     "file": "en/omarchy-docker-plano.png",
@@ -527,7 +527,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "68269a1753c35bba781426eedf42e0f12710de5fb6373c394690b147b5a7c9d1"
+    "hash": "f5025b4a6b1cd6835e13f941f8255c4dc5e670baca035c685c905d2bbb77faca"
   },
   {
     "file": "en/omarchy-docker.png",
@@ -537,7 +537,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "80edc3b4f73983fed5ce00469efebfc486e2b31e18e70ac62865995af985c055"
+    "hash": "c628cda93d5b055b3e1d73c40df9061f7195555786f8c90eaffc2e971cb7d565"
   },
   {
     "file": "en/omarchy-doctor.png",
@@ -857,7 +857,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "86160e53215413e0508cb720924e6f4ea6a56df3035ef36f3a3e517358e4c994"
+    "hash": "87262be66c8a8bd01cca0e28ea0167ebd03a0e93905907913439c2f852cb40c9"
   },
   {
     "file": "en/remote-docker-plano.png",
@@ -867,7 +867,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "53864f720d3f877c32b0ff0788a732a00a755b475aa6a1df5dbdcd5d2057b503"
+    "hash": "2e6bdbb48b1eb0482a8942db9be2e07230c0185e58b22c5a5531bfa6344083eb"
   },
   {
     "file": "en/remote-docker.png",
@@ -877,7 +877,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "4dea36e1926f9fd23fabaad1038cb8b8b5ddbf24d6e89257def6fabcfbff2968"
+    "hash": "809c605573700cc0870b920b4aff4aa95829e1f2e6e34173e918e849f0fe5c27"
   },
   {
     "file": "en/remote-doctor.png",
@@ -1107,7 +1107,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "d7f2d48645cb67c9817c6ae1f6e8cc7e22b2798529d84dda1610785f24274d0d"
+    "hash": "9b5d1740aeb6085e5e13e0a461a3ec7c9e0bdc39c1ab50b6fdd70da3487da782"
   },
   {
     "file": "en/server-docker-plano.png",
@@ -1117,7 +1117,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "9d2bc14067fb298d0955bfe871ff3cc84e6cdc08c72172546e8566f88881c3ca"
+    "hash": "5eff7df9e28bbe1091592f56ace5a8564af9f15fae17151a194b78c1ea4d3761"
   },
   {
     "file": "en/server-docker.png",
@@ -1127,7 +1127,7 @@
     "lang": "en",
     "cols": 100,
     "rows": 30,
-    "hash": "5b02dc08b38b8c8fa8cfdf74c279320028ff554db4cd26b2c94d2dd5599e708a"
+    "hash": "405cc8c316d2d35763bb2999575489afefca1d902697cf4af24343cfb817bcab"
   },
   {
     "file": "en/server-doctor.png",
@@ -1847,7 +1847,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "2484061e2c5a027d2ae9b1cfc882c5d445b41f1ede67a9ede400efdcb7cd07cb"
+    "hash": "137945d1403e0452c5ab951f0a956a7d2534abd2d67f99659a4fcbc97998544f"
   },
   {
     "file": "linux-docker-plano.png",
@@ -1857,7 +1857,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "994b438a2370c4816650fa974efd80027b1ba8ee2d7a2816b2896f35424b3403"
+    "hash": "6375cfcde504e3c572cc1e5fb1434e4ff1062bd7df9cf5c578dae741f8a21946"
   },
   {
     "file": "linux-docker.png",
@@ -1867,7 +1867,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "56923cd4c590d895ba1291fcaf417532ecb8be3fe7fbc0e334081168fa0801e9"
+    "hash": "e3db4d5a8538d3fa3a5577e8ef58e9c3193252222f43e590bb137e51326104df"
   },
   {
     "file": "linux-doctor.png",
@@ -2327,7 +2327,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "d1aa6cefcc9b3f42619ad80733bf43a9bdac0c6e6c71de1cd78df3c7c1bf12f9"
+    "hash": "37bd9f6a7fe46a8c281598e7a9d5d22550d7ec61e8e32ad7ca151a9d788a279b"
   },
   {
     "file": "omarchy-docker-plano.png",
@@ -2337,7 +2337,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a30df10849dd924300c225c8eff8a68108a0e497d964f192818f88a2ce2bc30b"
+    "hash": "941c9983147fc5db2b8098286771efceb2befb21638913938323fb66cd8f90b8"
   },
   {
     "file": "omarchy-docker.png",
@@ -2347,7 +2347,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "b472969e84f7f74baa097790ac76e7d5b04d85f1bf017cb2ee1f3d69b3f6bcc9"
+    "hash": "7a90b4dc3aa4a9fdffdac5a358ad5234513dd492ba755ae97f4492d581feead4"
   },
   {
     "file": "omarchy-doctor.png",
@@ -2667,7 +2667,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "827e28a27db94b3754a1fc6c8afd72786dc4b0f04273395e418bda7928052f53"
+    "hash": "a6eb0bd3c8a966f78e6247fc81c52a55bbaed7a909106a0b65defc79c1e6f3a4"
   },
   {
     "file": "remote-docker-plano.png",
@@ -2677,7 +2677,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a8b5e7ea8d6918b8003a5b2fe1b56d0548b1c716c4c78a26279a97d404e2474b"
+    "hash": "5456e7ec43e68b4dcc39b6a92cf3a102421d2b128f7f9fb61d8880366466581b"
   },
   {
     "file": "remote-docker.png",
@@ -2687,7 +2687,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "ad96844688e446e85cd1e61d733955f3fff4e9522cc38a5bc18fd2a8ce83d1b4"
+    "hash": "c2af0e4ae716e31e1749b9d3fee3c937d180723db81799a844514cf331bfa8ec"
   },
   {
     "file": "remote-doctor.png",
@@ -2917,7 +2917,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "62d9b47ad16fba3c2cc6891ef2682feda0258a29de5927e0e5cf0fb9e1b2caf7"
+    "hash": "590584bb5e9078ce913700a30b5fa9bbd9c27262850a9e701c35d825f208b74a"
   },
   {
     "file": "server-docker-plano.png",
@@ -2927,7 +2927,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "f6204790fd75ffaefd96304b1d33ffde53982ef5d17a5073e8e78f2458c3c0fc"
+    "hash": "6f8b153d760b90c138830b584da9cf2b813d631ed154aa0ad6038fa59bd9a610"
   },
   {
     "file": "server-docker.png",
@@ -2937,7 +2937,7 @@
     "lang": "pt-BR",
     "cols": 100,
     "rows": 30,
-    "hash": "a97bac99fea0a892e11466ef48136557e510f03c01a0288a7af9a709bde08c37"
+    "hash": "a384cc0a274ebc931315b3c771482262a8b7e760fac005e5ecd6d87649ac3c32"
   },
   {
     "file": "server-doctor.png",

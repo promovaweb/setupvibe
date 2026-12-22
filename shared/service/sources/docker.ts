@@ -72,14 +72,20 @@ export class DockerClient {
   constructor(readonly socketPath: string = DEFAULT_DOCKER_SOCKET, private readonly now: () => number = Date.now) {}
 
   /** One request on the socket; a connection failure or a timeout becomes DockerUnavailable. */
-  private async fetchOn(path: string, timeoutMs: number, init: { method?: string; signal?: AbortSignal } = {}): Promise<Response> {
-    const timeout = AbortSignal.timeout(timeoutMs);
+  private async fetchOn(path: string, timeoutMs: number | undefined, init: { method?: string; signal?: AbortSignal; body?: string; headers?: Record<string, string> } = {}): Promise<Response> {
+    const timeout = timeoutMs !== undefined ? AbortSignal.timeout(timeoutMs) : undefined;
     const signal = init.signal;
-    const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    const combined = signal && timeout ? AbortSignal.any([signal, timeout]) : (signal ?? timeout);
     try {
-      return await fetch(`http://docker${path}`, { unix: this.socketPath, method: init.method ?? "GET", signal: combined });
+      return await fetch(`http://docker${path}`, {
+        unix: this.socketPath,
+        method: init.method ?? "GET",
+        ...(init.body !== undefined ? { body: init.body } : {}),
+        ...(init.headers ? { headers: init.headers } : {}),
+        ...(combined ? { signal: combined } : {}),
+      });
     } catch (error) {
-      if (timeout.aborted) throw new DockerUnavailable(`Docker did not answer ${path.split("?")[0]} within ${Math.round(timeoutMs / 1000)} s.`);
+      if (timeout?.aborted) throw new DockerUnavailable(`Docker did not answer ${path.split("?")[0]} within ${Math.round((timeoutMs ?? 0) / 1000)} s.`);
       if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error("aborted");
       const code = (error as { code?: string }).code;
       throw new DockerUnavailable(`Cannot connect to the Docker socket ${this.socketPath}${code ? ` (${code})` : ""}.`);
@@ -118,17 +124,30 @@ export class DockerClient {
    * instead of throwing on an Engine error, so the caller can pass the
    * Engine message on (spec 0034: actions, 60 s, no retry).
    */
-  async send(method: "GET" | "POST" | "DELETE", path: string, timeoutMs = DOCKER_ACTION_TIMEOUT_MS): Promise<DockerAnswer> {
+  async send(method: "GET" | "POST" | "DELETE", path: string, timeoutMs = DOCKER_ACTION_TIMEOUT_MS, body?: unknown): Promise<DockerAnswer> {
     const version = await this.negotiate();
-    const response = await this.fetchOn(`/v${version}${path}`, timeoutMs, { method });
+    const init = body !== undefined
+      ? { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }
+      : { method };
+    const response = await this.fetchOn(`/v${version}${path}`, timeoutMs, init);
     const text = await response.text().catch(() => "");
-    let body: unknown = null;
+    let parsed: unknown = null;
     try {
-      body = text ? JSON.parse(text) : null;
+      parsed = text ? JSON.parse(text) : null;
     } catch {
-      body = null;
+      parsed = null;
     }
-    return { status: response.status, body };
+    return { status: response.status, body: parsed };
+  }
+
+  /**
+   * Opens a streaming GET on the negotiated API version without a short
+   * timeout, aborted when `signal` aborts (spec 0087: live container and
+   * service logs).
+   */
+  async stream(path: string, signal?: AbortSignal): Promise<Response> {
+    const version = await this.negotiate();
+    return this.fetchOn(`/v${version}${path}`, undefined, { method: "GET", signal });
   }
 
   /** Totals and usage of each running container, for one cycle. */
