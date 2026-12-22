@@ -268,6 +268,70 @@ function envNote(entry: InstallEntry): string {
 }
 
 /**
+ * PECL extensions installed by SetupVibe on top of the mise PHP build
+ * (spec 0086). `pgsql` is compiled directly via PHP_EXTRA_CONFIGURE_OPTIONS.
+ */
+const PHP_PECL_EXTENSIONS = [
+  { name: "xdebug", directive: "zend_extension" },
+  { name: "redis", directive: "extension" },
+  { name: "mongodb", directive: "extension" },
+  { name: "imagick", directive: "extension" },
+  { name: "yaml", directive: "extension" },
+] as const;
+
+/**
+ * Step that installs and enables the PECL extensions (xdebug, redis, mongodb,
+ * imagick, yaml) for a mise-built PHP version (spec 0086). Idempotent: skips
+ * any extension already loaded by `php -m` and preserves user php.ini lines.
+ */
+function phpExtensionsStep(home: string, system: System, version: string): Step {
+  const dir = phpInstallDir(home, system, version);
+  const binDir = join(dir, "bin");
+  const iniFile = join(dir, "conf.d", "php.ini");
+  const names = PHP_PECL_EXTENSIONS.map((e) => e.name).join(", ");
+  return {
+    id: "php:extensions",
+    description: `Install PHP extensions via PECL (${names}) and enable them in ${iniFile}`,
+    commands: [],
+    actionDescription: `install missing PECL extensions (${names}) with ${join(binDir, "pecl")} and enable them in ${iniFile}`,
+    action: async (runner) => {
+      if (!existsSync(dir)) throw new Error(`PHP ${version} is not installed in ${dir}.`);
+      const envPath = [binDir, process.env.PATH ?? ""].filter(Boolean).join(":");
+      const env = { PATH: envPath };
+      const modRes = await runner.exec({ argv: [join(binDir, "php"), "-m"], env });
+      const loaded = new Set(
+        modRes.stdout
+          .split(/\r?\n/)
+          .map((l) => l.trim().toLowerCase())
+          .filter(Boolean),
+      );
+      mkdirSync(dirname(iniFile), { recursive: true });
+      let ini = existsSync(iniFile) ? readFileSync(iniFile, "utf8") : "";
+      let changed = false;
+      for (const ext of PHP_PECL_EXTENSIONS) {
+        if (!loaded.has(ext.name)) {
+          const res = await runner.exec({
+            argv: [join(binDir, "pecl"), "install", "-f", ext.name],
+            env,
+            input: "\n\n\n\n",
+          });
+          if (res.code !== 0) {
+            throw new Error(`pecl install ${ext.name} failed: ${(res.stderr || res.stdout).trim().split("\n").pop()}`);
+          }
+        }
+        const line = `${ext.directive}=${ext.name}.so ; managed by SetupVibe`;
+        const pattern = new RegExp(`^\\s*${ext.directive}\\s*=\\s*["']?.*${ext.name}(?:\\.so)?["']?`, "m");
+        if (!pattern.test(ini)) {
+          ini = ini === "" || ini.endsWith("\n") ? `${ini}${line}\n` : `${ini}\n${line}\n`;
+          changed = true;
+        }
+      }
+      if (changed) writeFileSync(iniFile, ini);
+    },
+  };
+}
+
+/**
  * Steps that rebuild an installed PHP version from source with the options of
  * its install entry, then write the managed php.ini line again: the rebuild
  * recreates the version folder. Used by `doctor --fix` when GD is incomplete.
@@ -278,7 +342,7 @@ export function phpRebuildSteps(item: Item, system: System, version: string, hom
   const v = version.replace(/^v/, "");
   const spec = `${(entry.tool ?? item.id).replace(/@.*$/, "")}@${v}`;
   const mise = system === "omarchy" ? "mise" : miseCmd(home, system);
-  return [
+  const steps: Step[] = [
     {
       id: "php:rebuild",
       description: `Rebuild ${spec} with mise${envNote(entry)}; this takes a few minutes`,
@@ -286,6 +350,8 @@ export function phpRebuildSteps(item: Item, system: System, version: string, hom
     },
     phpIniStep(home, system, v),
   ];
+  if (system !== "windows") steps.push(phpExtensionsStep(home, system, v));
+  return steps;
 }
 
 /**
@@ -385,6 +451,23 @@ export function miseShims(home: string, windows = process.platform === "win32"):
  *   when disabled.
  * - Other systems and items: empty list.
  */
+const OMARCHY_MISE_LINKS: Record<string, string[]> = {
+  go: ["go", "gofmt"],
+  python: ["python", "python3", "pip", "pip3"],
+  uv: ["uv", "uvx"],
+  "n8n-cli": ["n8n-cli"],
+  yazi: ["yazi", "ya"],
+  lazydb: ["lazydb"],
+  revdiff: ["revdiff"],
+  diskwatch: ["diskwatch"],
+  syswatch: ["syswatch"],
+  swaptop: ["swaptop"],
+  "markdownlint-cli": ["markdownlint"],
+  pipx: ["pipx"],
+  astro: ["astro"],
+  "cloudflare-cli": ["cf", "cloudflare"],
+};
+
 export function omarchyPathSteps(
   item: Item,
   system: System,
@@ -399,14 +482,9 @@ export function omarchyPathSteps(
     if (item.category === "promovaweb" || item.id === "pnpm") {
       return [omarchyLinkStep(item, spec, home, [item.id])];
     }
-    if (item.id === "go") {
-      return [omarchyLinkStep(item, spec, home, ["go", "gofmt"])];
-    }
-    if (item.id === "python") {
-      return [omarchyLinkStep(item, spec, home, ["python", "python3", "pip", "pip3"])];
-    }
-    if (item.id === "uv") {
-      return [omarchyLinkStep(item, spec, home, ["uv", "uvx"])];
+    const mappedBins = OMARCHY_MISE_LINKS[item.id];
+    if (mappedBins) {
+      return [omarchyLinkStep(item, spec, home, mappedBins)];
     }
     if (item.id === "php") {
       const exposePhp = ctx.exposePhp ?? omarchyExposePhpEnabled();
@@ -561,7 +639,10 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
       // Item-specific post-install steps: php.ini, ansible venv/links (#69),
       // rustscan nested .tar.gz (#70) and agentlytics better-sqlite3 (#71).
       const after: Step[] = [];
-      if (id === "php") after.push(phpIniStep(home, system, v));
+      if (id === "php") {
+        after.push(phpIniStep(home, system, v));
+        if (system !== "windows") after.push(phpExtensionsStep(home, system, v));
+      }
       if (id === "ansible" && system !== "windows") after.push(ansibleEnvStep(home, system, v));
       if (id === "rustscan" && system !== "windows") after.push(rustscanExtractStep(home, system, v));
       if (id === "agentlytics") after.push(agentlyticsNativeStep(home, system, v));
@@ -695,6 +776,21 @@ export function itemSteps(item: Item, system: System, ctx: { arch: string; inven
             actionDescription: `fetch ${url}, verify payload SHA-512, install ~/.local/bin/agy and run agy install ${args.join(" ")}`.trimEnd(),
             action: async (runner) => {
               await installFromManifest(runner, url, args, home, system);
+            },
+          },
+        ];
+      }
+      if (entry.path) {
+        const dest = expandHome(entry.path, home);
+        const digestUrl = entry.checksum?.startsWith("https://") ? entry.checksum : undefined;
+        return [
+          {
+            id,
+            description: `Download the official launcher ${url} to ${entry.path}${entry.checksum && entry.checksum !== "none-official" ? ` (checksum: ${entry.checksum})` : ""}`,
+            commands: [],
+            actionDescription: `download ${url} to ${dest}${digestUrl ? `, verify it with ${digestUrl} (${entry.checksumAlgorithm ?? "sha256"})` : ""} and mark it executable (no login during install)`,
+            action: async () => {
+              await downloadVerified(url, dest, { digestUrl, algorithm: entry.checksumAlgorithm }, 0o755);
             },
           },
         ];

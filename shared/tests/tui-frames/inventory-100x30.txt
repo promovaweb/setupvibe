@@ -1,18 +1,18 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 14 ───────────────────────────────────────────╮
- │ ▌   System        0/2 █ │  │  ↑ 1  ○ 13                          a  Mark visible   s  Filter  │
+ ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 17 ───────────────────────────────────────────╮
+ │ ▌   System        0/2 █ │  │  ↑ 1  ○ 16                          a  Mark visible   s  Filter  │
  │ ▌ ───────────────────  █ │  │ ▌ 󰄱  Node.js                                       ↑ outdated  █ │
- │ ▌   Languages    1/14 █ │  │ ▌    JavaScript runtime, LTS line.            1.0.0 → 24.22.3  █ │
+ │ ▌   Languages    1/17 █ │  │ ▌    JavaScript runtime, LTS line.            1.0.0 → 24.22.3  █ │
  │ ▌ ━──────────────────  █ │  │   󰄱  Python                                       ○ available  █ │
- │ ▌   Terminal to… 0/25 █ │  │      Python with prebuilt binaries, independent fro…  3.14.10  █ │
+ │ ▌   Terminal to… 0/29 █ │  │      Python with prebuilt binaries, independent fro…  3.14.10  █ │
  │ ▌ ───────────────────  █ │  │   󰄱  uv                                           ○ available  █ │
  │ ▌   Shell         0/8 █ │  │      Python package and tool manager. It downloads i…  0.13.7  █ │
- │ ▌ ───────────────────  █ │  │   󰄱  PHP                                          ○ available  █ │
- │ ▌   DevOps        0/7 █ │  │      PHP built by mise from the official source, with…  8.6.0  █ │
+ │ ▌ ───────────────────  █ │  │   󰄱  PHP                                          ○ available  ▀ │
+ │ ▌   DevOps        0/9 █ │  │      PHP built by mise from the official source, with…  8.6.0    │
  │ ▌ ───────────────────  █ │  │   󰄱  Composer                                     ○ available    │
- │ ▌   Network and … 0/8 █ │  │      PHP dependency manager, from the official insta…  2.11.2    │
+ │ ▌   Network and… 0/12 █ │  │      PHP dependency manager, from the official insta…  2.11.2    │
  │ ▌ ───────────────────  █ │  │   󰄱  Laravel CLI                                  ○ available    │
- │ ▌ 󰚩  AI agents   0/11  █ │  │      Official Laravel CLI (laravel new, dev, artisan).  0.5.5    │
+ │ ▌ 󰚩  AI agents   0/13  █ │  │      Official Laravel CLI (laravel new, dev, artisan).  0.5.5    │
  │ ▌ ───────────────────  █ │  │   󰄱  Ruby                                         ○ available    │
  │ ▌   Security      0/4   │  │      Ruby built by mise.                               3.4.13    │
  │ ▌ ───────────────────    │  │   󰄱  Bundler                                      ○ available    │
@@ -24,5 +24,5 @@
  │ Update to the pinned one.                        Status      ↑ outdated                        │
  │  U  Update    r  Remove    Enter  Details        Site        https://nodejs.org/               │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ● 0 installed    ↑ 1 outdated    ○ 79 available    ◐ 0 from another manager
+  ● 0 installed    ↑ 1 outdated    ○ 94 available    ◐ 0 from another manager
   v  kits   c  categories   f  tools   j/k  item   e  explain  │   ?  help   q  quit

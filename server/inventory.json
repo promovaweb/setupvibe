@@ -2,7 +2,7 @@
   "$schema": "../shared/inventory.schema.json",
   "schemaVersion": 1,
   "edition": "server",
-  "updated": "2026-11-22",
+  "updated": "2026-12-19",
   "systems": [
     "ubuntu",
     "debian"
@@ -1836,6 +1836,353 @@
       },
       "verify": {
         "command": "timedatectl show --property=NTPSynchronized"
+      }
+    },
+    {
+      "id": "n8n-cli",
+      "name": "n8n CLI",
+      "category": "ai",
+      "description": {
+        "en": "Official client CLI (`@n8n/cli`) to manage n8n workflows, executions and credentials from the terminal.",
+        "pt-BR": "CLI oficial (`@n8n/cli`) para gerenciar fluxos, execuções e credenciais do n8n pelo terminal."
+      },
+      "details": {
+        "en": "n8n CLI (`n8n-cli`, npm package `@n8n/cli`) connects to an n8n instance from the terminal to list, run, export and manage workflows, executions and credentials. SetupVibe installs the pinned npm release through mise on top of Node.js.",
+        "pt-BR": "O n8n CLI (`n8n-cli`, pacote npm `@n8n/cli`) conecta a uma instância n8n pelo terminal para listar, executar, exportar e gerenciar fluxos, execuções e credenciais. O SetupVibe instala a release fixada no npm pelo mise sobre o Node.js."
+      },
+      "homepage": "https://n8n.io",
+      "docs": "https://docs.n8n.io/",
+      "version": "1.6.1",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "node"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "npm:@n8n/cli"
+        }
+      },
+      "verify": {
+        "command": "n8n-cli --version",
+        "expect": "1.6.1"
+      }
+    },
+    {
+      "id": "yazi",
+      "name": "Yazi",
+      "category": "terminal",
+      "description": {
+        "en": "Fast asynchronous terminal file manager written in Rust (`yazi` and `ya`).",
+        "pt-BR": "Gerenciador de arquivos assíncrono e rápido no terminal, escrito em Rust (`yazi` e `ya`)."
+      },
+      "details": {
+        "en": "Yazi is a terminal file manager written in Rust with async I/O, previews, bulk rename and plugin support via `ya`. SetupVibe installs the pinned release through mise.",
+        "pt-BR": "O Yazi é um gerenciador de arquivos no terminal escrito em Rust com E/S assíncrona, pré-visualização, renomeação em lote e plugins pelo `ya`. O SetupVibe instala a release fixada pelo mise."
+      },
+      "homepage": "https://yazi-rs.github.io/",
+      "docs": "https://yazi-rs.github.io/docs/installation",
+      "version": "26.9.1",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "yazi"
+        }
+      },
+      "verify": {
+        "command": "yazi --version",
+        "expect": "26.9.1"
+      }
+    },
+    {
+      "id": "lazydb",
+      "name": "LazyDB",
+      "category": "devops",
+      "description": {
+        "en": "Terminal UI client for browsing and querying databases (`lazydb`).",
+        "pt-BR": "Interface de terminal para inspecionar e consultar bancos de dados (`lazydb`)."
+      },
+      "details": {
+        "en": "LazyDB is a keyboard-driven terminal client for SQL databases, with table browsing, query history and workspaces. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O LazyDB é um cliente de terminal operado pelo teclado para bancos de dados SQL, com navegação de tabelas, histórico de consultas e workspaces. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://github.com/yelog/lazydb",
+      "version": "0.3.8",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "github:yelog/lazydb"
+        }
+      },
+      "verify": {
+        "command": "lazydb --version",
+        "expect": "0.3.8"
+      }
+    },
+    {
+      "id": "revdiff",
+      "name": "revdiff",
+      "category": "terminal",
+      "description": {
+        "en": "Terminal UI for reviewing Git diffs, files and documents with inline annotations.",
+        "pt-BR": "Interface de terminal para revisar diffs do Git, arquivos e documentos com anotações inline."
+      },
+      "details": {
+        "en": "revdiff opens Git diffs or local files in a TUI so you can inspect changes and record inline review comments for humans or coding agents. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O revdiff abre diffs do Git ou arquivos locais em uma TUI para revisar alterações e registrar comentários inline para pessoas ou agentes de código. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://github.com/umputun/revdiff",
+      "version": "1.15.0",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "github:umputun/revdiff"
+        }
+      },
+      "verify": {
+        "command": "revdiff --version",
+        "expect": "1.15.0"
+      }
+    },
+    {
+      "id": "diskwatch",
+      "name": "diskwatch",
+      "category": "network",
+      "description": {
+        "en": "Cross-platform terminal UI for disk usage, partitions and I/O diagnostics.",
+        "pt-BR": "Interface de terminal multiplataforma para diagnóstico de discos, partições e E/S."
+      },
+      "details": {
+        "en": "diskwatch monitors block devices, mount points, SMART health and real-time disk I/O from the terminal. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O diskwatch monitora dispositivos de bloco, pontos de montagem, saúde SMART e E/S de disco em tempo real pelo terminal. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://www.netwatchlabs.com/labs/diskwatch",
+      "docs": "https://github.com/matthart1983/diskwatch",
+      "version": "0.7.3",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "github:matthart1983/diskwatch"
+        }
+      },
+      "verify": {
+        "command": "diskwatch --version",
+        "expect": "0.7.3"
+      }
+    },
+    {
+      "id": "syswatch",
+      "name": "syswatch",
+      "category": "network",
+      "description": {
+        "en": "Terminal UI for real-time CPU, memory, processes and system diagnostics.",
+        "pt-BR": "Interface de terminal para diagnóstico em tempo real de CPU, memória, processos e sistema."
+      },
+      "details": {
+        "en": "syswatch inspects CPU load, memory pressure, processes, temperatures and system metrics in a single terminal interface. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O syswatch inspeciona carga de CPU, uso de memória, processos, temperaturas e métricas do sistema em uma única interface de terminal. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://www.netwatchlabs.com/labs/syswatch",
+      "docs": "https://github.com/matthart1983/syswatch",
+      "version": "0.14.7",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "github:matthart1983/syswatch"
+        }
+      },
+      "verify": {
+        "command": "syswatch --version",
+        "expect": "0.14.7"
+      }
+    },
+    {
+      "id": "swaptop",
+      "name": "swaptop",
+      "category": "network",
+      "description": {
+        "en": "Terminal UI to monitor per-process swap usage in real time.",
+        "pt-BR": "Interface de terminal para monitorar o uso de swap por processo em tempo real."
+      },
+      "details": {
+        "en": "swaptop ranks running processes by swap consumption so you can spot memory pressure on Linux or Windows hosts. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O swaptop ordena os processos em execução pelo consumo de swap para identificar pressão de memória em máquinas Linux ou Windows. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://github.com/luis-ota/swaptop",
+      "version": "1.0.6",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "github:luis-ota/swaptop"
+        }
+      },
+      "verify": {
+        "command": "command -v swaptop"
+      }
+    },
+    {
+      "id": "shellcheck",
+      "name": "ShellCheck",
+      "category": "terminal",
+      "description": {
+        "en": "Static analysis and lint tool for sh and bash scripts.",
+        "pt-BR": "Ferramenta de análise estática e lint para scripts sh e bash."
+      },
+      "details": {
+        "en": "ShellCheck detects quoting bugs, syntax pitfalls and portability issues in shell scripts before they run. SetupVibe installs the official system package on Linux and Omarchy, Homebrew on macOS and Bluefin, and WinGet on Windows.",
+        "pt-BR": "O ShellCheck aponta erros de aspas, armadilhas de sintaxe e problemas de portabilidade em scripts shell antes da execução. O SetupVibe instala o pacote oficial do sistema no Linux e na Omarchy, via Homebrew no macOS e Bluefin, e via WinGet no Windows."
+      },
+      "homepage": "https://www.shellcheck.net/",
+      "docs": "https://github.com/koalaman/shellcheck",
+      "version": "distro",
+      "versionPolicy": "distro",
+      "default": false,
+      "install": {
+        "debian-family": {
+          "method": "native",
+          "packages": [
+            "shellcheck"
+          ]
+        }
+      },
+      "verify": {
+        "command": "shellcheck --version",
+        "expect": "ShellCheck"
+      }
+    },
+    {
+      "id": "markdownlint-cli",
+      "name": "markdownlint-cli",
+      "category": "terminal",
+      "description": {
+        "en": "Command-line linter for Markdown files (`markdownlint`).",
+        "pt-BR": "Linter de linha de comando para arquivos Markdown (`markdownlint`)."
+      },
+      "details": {
+        "en": "markdownlint-cli checks Markdown files against formatting and style rules from the terminal or CI. SetupVibe installs the pinned npm release through mise on top of Node.js.",
+        "pt-BR": "O markdownlint-cli valida arquivos Markdown contra regras de formatação e estilo pelo terminal ou no CI. O SetupVibe instala a release fixada no npm pelo mise sobre o Node.js."
+      },
+      "homepage": "https://github.com/igorshubovych/markdownlint-cli",
+      "version": "0.50.1",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "node"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "npm:markdownlint-cli"
+        }
+      },
+      "verify": {
+        "command": "markdownlint --version",
+        "expect": "0.50.1"
+      }
+    },
+    {
+      "id": "pipx",
+      "name": "pipx",
+      "category": "languages",
+      "description": {
+        "en": "Install and run Python CLI applications in isolated environments.",
+        "pt-BR": "Instala e executa aplicativos Python de linha de comando em ambientes isolados."
+      },
+      "details": {
+        "en": "pipx creates a dedicated virtual environment for each Python CLI tool and exposes only its entry-point executables on PATH. SetupVibe installs the pinned release through mise on top of Python.",
+        "pt-BR": "O pipx cria um ambiente virtual dedicado para cada ferramenta CLI em Python e expõe apenas os executáveis no PATH. O SetupVibe instala a release fixada pelo mise sobre o Python."
+      },
+      "homepage": "https://pipx.pypa.io/",
+      "docs": "https://pipx.pypa.io/stable/",
+      "version": "1.22.0",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "python"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "pipx"
+        }
+      },
+      "verify": {
+        "command": "pipx --version",
+        "expect": "1.22.0"
+      }
+    },
+    {
+      "id": "socat",
+      "name": "socat",
+      "category": "network",
+      "description": {
+        "en": "Multipurpose bidirectional relay for TCP, UDP, Unix sockets, files and pipes.",
+        "pt-BR": "Relay bidirecional multipropósito para TCP, UDP, sockets Unix, arquivos e pipes."
+      },
+      "details": {
+        "en": "socat connects two independent data channels such as TCP ports, Unix domain sockets, serial lines or stdio for debugging and port forwarding. SetupVibe installs the official system package on Linux and Omarchy, and Homebrew on macOS and Bluefin.",
+        "pt-BR": "O socat liga dois canais de dados independentes, como portas TCP, sockets Unix, linhas seriais ou entrada e saída padrão, para depuração e encaminhamento de portas. O SetupVibe instala o pacote oficial do sistema no Linux e na Omarchy, e via Homebrew no macOS e Bluefin."
+      },
+      "homepage": "https://repo.or.cz/socat.git",
+      "version": "distro",
+      "versionPolicy": "distro",
+      "default": false,
+      "install": {
+        "debian-family": {
+          "method": "native",
+          "packages": [
+            "socat"
+          ]
+        }
+      },
+      "verify": {
+        "command": "socat -V",
+        "expect": "socat version"
+      },
+      "docs": "https://www.dest-unreach.org/socat/doc/socat.html"
+    },
+    {
+      "id": "cloudflare-cli",
+      "name": "Cloudflare CLI",
+      "category": "devops",
+      "description": {
+        "en": "Official Cloudflare CLI (`cf`, npm package `cf`) for Workers, Pages, DNS and account operations.",
+        "pt-BR": "CLI oficial da Cloudflare (`cf`, pacote npm `cf`) para Workers, Pages, DNS e operações da conta."
+      },
+      "details": {
+        "en": "The official Cloudflare CLI (`cf`, also exposed as `cloudflare`) manages Cloudflare accounts, Workers, Pages, DNS zones and deployments from the terminal. SetupVibe installs the pinned `cf` npm package through mise on top of Node.js.",
+        "pt-BR": "O CLI oficial da Cloudflare (`cf`, também exposto como `cloudflare`) gerencia contas Cloudflare, Workers, Pages, zonas DNS e deploys pelo terminal. O SetupVibe instala a versão fixada do pacote npm `cf` pelo mise sobre o Node.js."
+      },
+      "homepage": "https://github.com/cloudflare/cf",
+      "docs": "https://developers.cloudflare.com/",
+      "version": "1.2.0",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "node"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "npm:cf"
+        }
+      },
+      "verify": {
+        "command": "cf --version",
+        "expect": "1.2.0"
       }
     }
   ]

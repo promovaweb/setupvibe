@@ -67,8 +67,8 @@ test("AC-003: TUI Enter opens the kit sheet and i triggers the install plan", as
 });
 
 // SPECSFY: SPEC-0067 AC-004 US-002 FR-003 FR-004 NFR-002 NFR-003
-test("AC-004: all 15 kits in shared/bundles.json have complete pt-BR and en details validated by schema and bundleProblems", () => {
-  expect(BUNDLES.bundles.length).toBe(15);
+test("AC-004: all 16 kits in shared/bundles.json have complete pt-BR and en details validated by schema and bundleProblems", () => {
+  expect(BUNDLES.bundles.length).toBe(16);
   const schema = JSON.parse(readFileSync(join(ROOT, "shared/bundles.schema.json"), "utf8")) as {
     $defs: { bundle: { required: string[]; properties: Record<string, unknown> } };
   };

@@ -11,3 +11,5 @@ Items in the DevOps category of the SetupVibe catalog.
 | [Portainer](./portainer.md) | `remote`, `linux`, `server` | Docker Swarm web UI deployed as a stack on port 9443, restricted to Tailscale on Remote and Server. |
 | [ctop](./ctop.md) | `remote`, `macos`, `linux`, `server` | Top-like view of containers. |
 | [lazydocker](./lazydocker.md) | `remote`, `macos`, `omarchy`, `linux` | Terminal UI for Docker. |
+| [LazyDB](./lazydb.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | Terminal UI client for browsing and querying databases (`lazydb`). |
+| [Cloudflare CLI](./cloudflare-cli.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | Official Cloudflare CLI (`cf`, npm package `cf`) for Workers, Pages, DNS and account operations. |

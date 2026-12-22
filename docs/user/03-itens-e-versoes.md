@@ -107,29 +107,30 @@ visão geral em [Kits](../conceitos/kits.md) e o catálogo completo de
 
 | Id | Pacote | O que traz | Itens | Edições |
 | --- | --- | --- | --- | --- |
-| `base` | [Base](../kits/base.md) | O essencial do terminal: zsh com Oh My Zsh e plugins, Starship, tmux, busca e navegação rápidas, Neovim, lazygit, mise e as ferramentas de compilação. | 20 | R, M, O, L, S |
-| `laravel-php` | [Laravel PHP](../kits/laravel-php.md) | PHP compilado pelo mise com as extensões do Laravel, Composer, Laravel CLI, Node.js e pnpm para o front com Vite. O nome antigo `laravel` continua aceito. | 6 | R, M, O, L |
+| `base` | [Base](../kits/base.md) | O essencial do terminal: zsh com Oh My Zsh e plugins, Starship, tmux, busca e navegação rápidas, Neovim, lazygit, yazi, revdiff, shellcheck, mise e as ferramentas de compilação. | 23 | R, M, O, L, S |
+| `laravel-php` | [Laravel PHP](../kits/laravel-php.md) | PHP compilado pelo mise com as extensões do Laravel, Composer, Laravel CLI, Node.js, pnpm e Carbon CLI para o front com Vite e datas no terminal. O nome antigo `laravel` continua aceito. | 7 | R, M, O, L |
 | `laravel-go` | [Laravel Go](../kits/laravel-go.md) | Go 1.27 pelo mise, `build-deps`, Laravel CLI (`laravel new --go`), Node.js e pnpm. | 5 | R, M, L |
 | `laravel-rust` | [Laravel Rust](../kits/laravel-rust.md) | Rust pelo mise, `build-deps`, Laravel CLI (`laravel new --rust`), Node.js e pnpm. | 5 | R, M, L |
-| `javascript` | [Node e JavaScript](../kits/javascript.md) | Node.js LTS, Bun, pnpm e PM2 para rodar e manter aplicações JavaScript e TypeScript. | 4 | R, M, O, L, S |
-| `python` | [Python](../kits/python.md) | Python pelo mise e uv para criar ambientes, instalar pacotes e rodar ferramentas. | 2 | R, M, L, S |
+| `javascript` | [Node e JavaScript](../kits/javascript.md) | Node.js LTS, Bun, pnpm, PM2 e Astro CLI para criar, rodar e manter aplicações JavaScript e TypeScript. | 5 | R, M, O, L, S |
+| `astro-sites` | [Astro Sites](../kits/astro-sites.md) | Node.js, pnpm, Astro CLI, Cloudflare CLI e o Chromium do Playwright para criar, testar e publicar sites em Astro na Cloudflare. | 5 | R, M, O, L |
+| `python` | [Python](../kits/python.md) | Python pelo mise, uv e pipx para criar ambientes, instalar pacotes e rodar ferramentas isoladas. | 3 | R, M, L, S |
 | `go` | [Go](../kits/go.md) | Go pelo mise, com as ferramentas de compilação para o cgo. | 2 | R, M, L |
 | `rust` | [Rust](../kits/rust.md) | Rust pelo mise (rustc e cargo), com as ferramentas de compilação que o cargo usa para ligar binários. | 2 | R, M, L |
 | `ruby` | [Ruby e Rails](../kits/ruby.md) | Ruby pelo mise, Bundler e Rails. | 3 | R, M, O, L |
-| `ai` | [IA](../kits/ai.md) | Agentes de código no terminal (Claude Code, Codex, OpenCode, Copilot, Kimi, Antigravity, Hermes), skills, Herdr, Agentlytics e o Spec Kit. | 11 | R, M, O, L, S |
-| `devops` | [Docker e DevOps](../kits/devops.md) | Docker com lazydocker, ctop e Portainer, Ansible e o GitHub CLI. | 6 | R, M, O, L, S |
-| `network` | [Rede](../kits/network.md) | Tailscale, servidor SSH, mosh e as ferramentas de diagnóstico de rede (gping, bandwhich, trippy, rustscan). | 8 | R, M, O, L, S |
+| `ai` | [IA](../kits/ai.md) | Agentes de código no terminal (Claude Code, Codex, OpenCode, Copilot, Kimi, Antigravity, Hermes, Muse Code), skills, Herdr, Agentlytics, Spec Kit e n8n CLI. | 13 | R, M, O, L, S |
+| `devops` | [Docker e DevOps](../kits/devops.md) | Docker com lazydocker, ctop e Portainer, Ansible, GitHub CLI, lazydb e Cloudflare CLI. | 8 | R, M, O, L, S |
+| `network` | [Rede](../kits/network.md) | Tailscale, servidor SSH, mosh, socat e as ferramentas de diagnóstico e monitoramento (gping, bandwhich, trippy, rustscan, diskwatch, syswatch, swaptop). | 12 | R, M, O, L, S |
 | `security` | [Segurança](../kits/security.md) | Firewall UFW, fail2ban, atualizações automáticas de segurança e sincronia do relógio. | 4 | L, S |
-| `documents` | [Documentos](../kits/documents.md) | Conversão e geração de documentos: Pandoc, WeasyPrint, Poppler, xmllint, fontconfig, Calibre, ImageMagick e o Chromium do Playwright. | 8 | R, M, O, L, S |
+| `documents` | [Documentos](../kits/documents.md) | Conversão, conferência e geração de documentos: Pandoc, WeasyPrint, Poppler, xmllint, fontconfig, Calibre, ImageMagick, Chromium do Playwright e markdownlint-cli. | 9 | R, M, O, L, S |
 | `promovaweb` | [Ecossistema Promovaweb](../kits/promovaweb.md) | Os CLIs da Promovaweb: Specsfy, ClickUpfy, Designfy, Discordfy, Inboundfy, PageSpeedfy, Astrofy, Ebookfy, MVPfy e Stacksfy. | 10 | R, M, O |
 
 As letras das edições: R (Remote), M (macOS), O (Omarchy), L (Linux) e S (Server).
 
-Na Omarchy, o pacote `laravel` tem os seis itens e um texto próprio da edição:
+Na Omarchy, o pacote `laravel` tem os sete itens e um texto próprio da edição:
 `php-build-deps`, `php` (8.6.0 compilado pelo mise no diretório do SetupVibe),
 `composer` (vem com esse PHP), `laravel-installer` (Laravel CLI pelo mise do
-SetupVibe), `node` (do sistema, gerenciado pela Omarchy) e `pnpm` (pelo mise do
-SetupVibe).
+SetupVibe), `node` (do sistema, gerenciado pela Omarchy), `pnpm` (pelo mise do
+SetupVibe) e `carbon` (Carbon CLI pelo Composer).
 
 ## Remover
 

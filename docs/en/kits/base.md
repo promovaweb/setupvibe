@@ -28,6 +28,9 @@
 | 18 | [lazygit](../items/terminal/lazygit.md) | Terminal tools | `linux`, `remote`, `macos`, `omarchy` |
 | 19 | [UnZip](../items/terminal/unzip.md) | Terminal tools | `linux`, `remote`, `macos`, `omarchy`, `server` |
 | 20 | [Nerd Fonts](../items/shell/nerd-fonts.md) | Shell | `linux`, `macos`, `omarchy` |
+| 21 | [Yazi](../items/terminal/yazi.md) | Terminal tools | `linux`, `remote`, `macos`, `omarchy`, `server` |
+| 22 | [revdiff](../items/terminal/revdiff.md) | Terminal tools | `linux`, `remote`, `macos`, `omarchy`, `server` |
+| 23 | [ShellCheck](../items/terminal/shellcheck.md) | Terminal tools | `linux`, `remote`, `macos`, `omarchy`, `server` |
 
 <!-- setupvibe:catalog:end -->
 

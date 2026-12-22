@@ -36,7 +36,7 @@ describe("API", () => {
       const one = await fx.call("GET", "/api/v1/bundles/laravel");
       expect(one.status, one.text).toBe(200);
       const items = one.json.data.bundle.items as Array<{ id: string; name: string; description?: { en: string; "pt-BR": string } }>;
-      expect(items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+      expect(items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm", "carbon"]);
       for (const item of items) {
         expect(item.description?.["pt-BR"]?.length ?? 0, `${item.id} pt-BR description`).toBeGreaterThan(3);
         expect(item.description?.en?.length ?? 0, `${item.id} en description`).toBeGreaterThan(3);

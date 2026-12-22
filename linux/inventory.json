@@ -2,7 +2,7 @@
   "$schema": "../shared/inventory.schema.json",
   "schemaVersion": 1,
   "edition": "linux",
-  "updated": "2026-11-27",
+  "updated": "2026-12-19",
   "systems": [
     "ubuntu",
     "debian",
@@ -509,7 +509,9 @@
             "libbz2-dev",
             "libsqlite3-dev",
             "zlib1g-dev",
-            "libpq-dev"
+            "libpq-dev",
+            "libmagickwand-dev",
+            "libyaml-dev"
           ]
         },
         "arch": {
@@ -535,7 +537,9 @@
             "bzip2",
             "sqlite",
             "zlib",
-            "postgresql-libs"
+            "postgresql-libs",
+            "imagemagick",
+            "libyaml"
           ]
         },
         "bluefin": {
@@ -565,7 +569,9 @@
             "gettext",
             "readline",
             "bzip2",
-            "libpq"
+            "libpq",
+            "imagemagick",
+            "libyaml"
           ]
         },
         "macos": {
@@ -596,7 +602,9 @@
             "readline",
             "bzip2",
             "libiconv",
-            "libpq"
+            "libpq",
+            "imagemagick",
+            "libyaml"
           ]
         },
         "windows": {
@@ -614,12 +622,12 @@
       "name": "PHP",
       "category": "languages",
       "description": {
-        "en": "PHP built by mise from the official source, with the extensions Laravel needs. Composer is a separate item.",
-        "pt-BR": "PHP compilado pelo mise a partir do código oficial, com as extensões de que o Laravel precisa. O Composer é um item à parte."
+        "en": "PHP built by mise from the official source, with GD, pgsql and PECL extensions (xdebug, redis, mongodb, imagick, yaml). Composer is a separate item.",
+        "pt-BR": "PHP compilado pelo mise a partir do código oficial, com GD, pgsql e extensões PECL (xdebug, redis, mongodb, imagick, yaml). O Composer é um item à parte."
       },
       "details": {
-        "en": "PHP is the language Laravel runs on. SetupVibe builds it with mise from the official source, with GD (JPEG, WebP and FreeType) and the other extensions Laravel needs; Composer is a separate item.",
-        "pt-BR": "O PHP é a linguagem em que o Laravel roda. O SetupVibe o compila com o mise a partir do código oficial, com o GD (JPEG, WebP e FreeType) e as demais extensões que o Laravel pede; o Composer é um item à parte."
+        "en": "PHP is the language Laravel runs on. SetupVibe builds it with mise from the official source with GD (JPEG, WebP and FreeType) and pgsql, then installs and enables xdebug, redis, mongodb, imagick and yaml via PECL; Composer is a separate item.",
+        "pt-BR": "O PHP é a linguagem em que o Laravel roda. O SetupVibe o compila com o mise a partir do código oficial com GD (JPEG, WebP e FreeType) e pgsql, e instala e habilita xdebug, redis, mongodb, imagick e yaml via PECL; o Composer é um item à parte."
       },
       "homepage": "https://www.php.net/",
       "docs": "https://www.php.net/manual/en/",
@@ -631,12 +639,15 @@
           "method": "mise",
           "tool": "php",
           "env": {
-            "PHP_EXTRA_CONFIGURE_OPTIONS": "--with-jpeg --with-webp --with-freetype"
+            "PHP_EXTRA_CONFIGURE_OPTIONS": "--with-jpeg --with-webp --with-freetype --with-pgsql"
           }
         },
         "macos": {
           "method": "mise",
-          "tool": "php"
+          "tool": "php",
+          "env": {
+            "PHP_EXTRA_CONFIGURE_OPTIONS": "--with-pgsql"
+          }
         },
         "windows": {
           "method": "unsupported",
@@ -3631,6 +3642,504 @@
       },
       "verify": {
         "command": "wsl --status"
+      }
+    },
+    {
+      "id": "n8n-cli",
+      "name": "n8n CLI",
+      "category": "ai",
+      "description": {
+        "en": "Official client CLI (`@n8n/cli`) to manage n8n workflows, executions and credentials from the terminal.",
+        "pt-BR": "CLI oficial (`@n8n/cli`) para gerenciar fluxos, execuções e credenciais do n8n pelo terminal."
+      },
+      "details": {
+        "en": "n8n CLI (`n8n-cli`, npm package `@n8n/cli`) connects to an n8n instance from the terminal to list, run, export and manage workflows, executions and credentials. SetupVibe installs the pinned npm release through mise on top of Node.js.",
+        "pt-BR": "O n8n CLI (`n8n-cli`, pacote npm `@n8n/cli`) conecta a uma instância n8n pelo terminal para listar, executar, exportar e gerenciar fluxos, execuções e credenciais. O SetupVibe instala a release fixada no npm pelo mise sobre o Node.js."
+      },
+      "homepage": "https://n8n.io",
+      "docs": "https://docs.n8n.io/",
+      "version": "1.6.1",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "node"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "npm:@n8n/cli"
+        }
+      },
+      "verify": {
+        "command": "n8n-cli --version",
+        "expect": "1.6.1"
+      }
+    },
+    {
+      "id": "yazi",
+      "name": "Yazi",
+      "category": "terminal",
+      "description": {
+        "en": "Fast asynchronous terminal file manager written in Rust (`yazi` and `ya`).",
+        "pt-BR": "Gerenciador de arquivos assíncrono e rápido no terminal, escrito em Rust (`yazi` e `ya`)."
+      },
+      "details": {
+        "en": "Yazi is a terminal file manager written in Rust with async I/O, previews, bulk rename and plugin support via `ya`. SetupVibe installs the pinned release through mise.",
+        "pt-BR": "O Yazi é um gerenciador de arquivos no terminal escrito em Rust com E/S assíncrona, pré-visualização, renomeação em lote e plugins pelo `ya`. O SetupVibe instala a release fixada pelo mise."
+      },
+      "homepage": "https://yazi-rs.github.io/",
+      "docs": "https://yazi-rs.github.io/docs/installation",
+      "version": "26.9.1",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "yazi"
+        }
+      },
+      "verify": {
+        "command": "yazi --version",
+        "expect": "26.9.1"
+      }
+    },
+    {
+      "id": "lazydb",
+      "name": "LazyDB",
+      "category": "devops",
+      "description": {
+        "en": "Terminal UI client for browsing and querying databases (`lazydb`).",
+        "pt-BR": "Interface de terminal para inspecionar e consultar bancos de dados (`lazydb`)."
+      },
+      "details": {
+        "en": "LazyDB is a keyboard-driven terminal client for SQL databases, with table browsing, query history and workspaces. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O LazyDB é um cliente de terminal operado pelo teclado para bancos de dados SQL, com navegação de tabelas, histórico de consultas e workspaces. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://github.com/yelog/lazydb",
+      "version": "0.3.8",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "github:yelog/lazydb"
+        }
+      },
+      "verify": {
+        "command": "lazydb --version",
+        "expect": "0.3.8"
+      }
+    },
+    {
+      "id": "revdiff",
+      "name": "revdiff",
+      "category": "terminal",
+      "description": {
+        "en": "Terminal UI for reviewing Git diffs, files and documents with inline annotations.",
+        "pt-BR": "Interface de terminal para revisar diffs do Git, arquivos e documentos com anotações inline."
+      },
+      "details": {
+        "en": "revdiff opens Git diffs or local files in a TUI so you can inspect changes and record inline review comments for humans or coding agents. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O revdiff abre diffs do Git ou arquivos locais em uma TUI para revisar alterações e registrar comentários inline para pessoas ou agentes de código. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://github.com/umputun/revdiff",
+      "version": "1.15.0",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "unix": {
+          "method": "mise",
+          "tool": "github:umputun/revdiff"
+        },
+        "windows": {
+          "method": "unsupported",
+          "reason": "revdiff publishes official release archives only for Linux and macOS."
+        }
+      },
+      "verify": {
+        "command": "revdiff --version",
+        "expect": "1.15.0"
+      }
+    },
+    {
+      "id": "diskwatch",
+      "name": "diskwatch",
+      "category": "network",
+      "description": {
+        "en": "Cross-platform terminal UI for disk usage, partitions and I/O diagnostics.",
+        "pt-BR": "Interface de terminal multiplataforma para diagnóstico de discos, partições e E/S."
+      },
+      "details": {
+        "en": "diskwatch monitors block devices, mount points, SMART health and real-time disk I/O from the terminal. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O diskwatch monitora dispositivos de bloco, pontos de montagem, saúde SMART e E/S de disco em tempo real pelo terminal. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://www.netwatchlabs.com/labs/diskwatch",
+      "docs": "https://github.com/matthart1983/diskwatch",
+      "version": "0.7.3",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "github:matthart1983/diskwatch"
+        }
+      },
+      "verify": {
+        "command": "diskwatch --version",
+        "expect": "0.7.3"
+      }
+    },
+    {
+      "id": "syswatch",
+      "name": "syswatch",
+      "category": "network",
+      "description": {
+        "en": "Terminal UI for real-time CPU, memory, processes and system diagnostics.",
+        "pt-BR": "Interface de terminal para diagnóstico em tempo real de CPU, memória, processos e sistema."
+      },
+      "details": {
+        "en": "syswatch inspects CPU load, memory pressure, processes, temperatures and system metrics in a single terminal interface. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O syswatch inspeciona carga de CPU, uso de memória, processos, temperaturas e métricas do sistema em uma única interface de terminal. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://www.netwatchlabs.com/labs/syswatch",
+      "docs": "https://github.com/matthart1983/syswatch",
+      "version": "0.14.7",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "unix": {
+          "method": "mise",
+          "tool": "github:matthart1983/syswatch"
+        },
+        "windows": {
+          "method": "unsupported",
+          "reason": "syswatch publishes official release archives only for Linux and macOS."
+        }
+      },
+      "verify": {
+        "command": "syswatch --version",
+        "expect": "0.14.7"
+      }
+    },
+    {
+      "id": "swaptop",
+      "name": "swaptop",
+      "category": "network",
+      "description": {
+        "en": "Terminal UI to monitor per-process swap usage in real time.",
+        "pt-BR": "Interface de terminal para monitorar o uso de swap por processo em tempo real."
+      },
+      "details": {
+        "en": "swaptop ranks running processes by swap consumption so you can spot memory pressure on Linux or Windows hosts. SetupVibe installs the pinned GitHub release binary through mise.",
+        "pt-BR": "O swaptop ordena os processos em execução pelo consumo de swap para identificar pressão de memória em máquinas Linux ou Windows. O SetupVibe instala o binário fixado da release no GitHub pelo mise."
+      },
+      "homepage": "https://github.com/luis-ota/swaptop",
+      "version": "1.0.6",
+      "versionPolicy": "exact",
+      "default": false,
+      "install": {
+        "linux": {
+          "method": "mise",
+          "tool": "github:luis-ota/swaptop"
+        },
+        "windows": {
+          "method": "mise",
+          "tool": "github:luis-ota/swaptop"
+        },
+        "macos": {
+          "method": "unsupported",
+          "reason": "swaptop targets Linux and Windows only and publishes no macOS binary."
+        }
+      },
+      "verify": {
+        "command": "command -v swaptop"
+      }
+    },
+    {
+      "id": "shellcheck",
+      "name": "ShellCheck",
+      "category": "terminal",
+      "description": {
+        "en": "Static analysis and lint tool for sh and bash scripts.",
+        "pt-BR": "Ferramenta de análise estática e lint para scripts sh e bash."
+      },
+      "details": {
+        "en": "ShellCheck detects quoting bugs, syntax pitfalls and portability issues in shell scripts before they run. SetupVibe installs the official system package on Linux and Omarchy, Homebrew on macOS and Bluefin, and WinGet on Windows.",
+        "pt-BR": "O ShellCheck aponta erros de aspas, armadilhas de sintaxe e problemas de portabilidade em scripts shell antes da execução. O SetupVibe instala o pacote oficial do sistema no Linux e na Omarchy, via Homebrew no macOS e Bluefin, e via WinGet no Windows."
+      },
+      "homepage": "https://www.shellcheck.net/",
+      "docs": "https://github.com/koalaman/shellcheck",
+      "version": "distro",
+      "versionPolicy": "distro",
+      "default": false,
+      "install": {
+        "debian-family": {
+          "method": "native",
+          "packages": [
+            "shellcheck"
+          ]
+        },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "shellcheck"
+          ]
+        },
+        "bluefin": {
+          "method": "brew",
+          "formula": "shellcheck"
+        },
+        "macos": {
+          "method": "brew",
+          "formula": "shellcheck"
+        },
+        "windows": {
+          "method": "winget",
+          "id": "koalaman.shellcheck"
+        }
+      },
+      "verify": {
+        "command": "shellcheck --version",
+        "expect": "ShellCheck"
+      }
+    },
+    {
+      "id": "markdownlint-cli",
+      "name": "markdownlint-cli",
+      "category": "terminal",
+      "description": {
+        "en": "Command-line linter for Markdown files (`markdownlint`).",
+        "pt-BR": "Linter de linha de comando para arquivos Markdown (`markdownlint`)."
+      },
+      "details": {
+        "en": "markdownlint-cli checks Markdown files against formatting and style rules from the terminal or CI. SetupVibe installs the pinned npm release through mise on top of Node.js.",
+        "pt-BR": "O markdownlint-cli valida arquivos Markdown contra regras de formatação e estilo pelo terminal ou no CI. O SetupVibe instala a release fixada no npm pelo mise sobre o Node.js."
+      },
+      "homepage": "https://github.com/igorshubovych/markdownlint-cli",
+      "version": "0.50.1",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "node"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "npm:markdownlint-cli"
+        }
+      },
+      "verify": {
+        "command": "markdownlint --version",
+        "expect": "0.50.1"
+      }
+    },
+    {
+      "id": "pipx",
+      "name": "pipx",
+      "category": "languages",
+      "description": {
+        "en": "Install and run Python CLI applications in isolated environments.",
+        "pt-BR": "Instala e executa aplicativos Python de linha de comando em ambientes isolados."
+      },
+      "details": {
+        "en": "pipx creates a dedicated virtual environment for each Python CLI tool and exposes only its entry-point executables on PATH. SetupVibe installs the pinned release through mise on top of Python.",
+        "pt-BR": "O pipx cria um ambiente virtual dedicado para cada ferramenta CLI em Python e expõe apenas os executáveis no PATH. O SetupVibe instala a release fixada pelo mise sobre o Python."
+      },
+      "homepage": "https://pipx.pypa.io/",
+      "docs": "https://pipx.pypa.io/stable/",
+      "version": "1.22.0",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "python"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "pipx"
+        }
+      },
+      "verify": {
+        "command": "pipx --version",
+        "expect": "1.22.0"
+      }
+    },
+    {
+      "id": "astro",
+      "name": "Astro CLI",
+      "category": "languages",
+      "description": {
+        "en": "Global Astro CLI (`astro dev`, `astro build`, `astro check`) for building content-focused websites.",
+        "pt-BR": "CLI global do Astro (`astro dev`, `astro build`, `astro check`) para criar sites focados em conteúdo."
+      },
+      "details": {
+        "en": "Astro CLI runs the development server, type checks, static or server builds and previews for Astro projects. SetupVibe installs the pinned `astro` npm release globally through mise on top of Node.js.",
+        "pt-BR": "O Astro CLI executa o servidor de desenvolvimento, checagens de tipo, builds estáticos ou híbridos e prévias em projetos Astro. O SetupVibe instala a release fixada do pacote npm `astro` pelo mise sobre o Node.js."
+      },
+      "homepage": "https://astro.build/",
+      "docs": "https://docs.astro.build/en/reference/cli-reference/",
+      "version": "7.5.2",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "node"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "npm:astro"
+        }
+      },
+      "verify": {
+        "command": "astro --version",
+        "expect": "7.5.2"
+      }
+    },
+    {
+      "id": "carbon",
+      "name": "Carbon CLI",
+      "category": "languages",
+      "description": {
+        "en": "Global Composer installation of `nesbot/carbon` with the `carbon` CLI helper for PHP.",
+        "pt-BR": "Instalação global via Composer do `nesbot/carbon` com o comando `carbon` para PHP."
+      },
+      "details": {
+        "en": "Carbon (`nesbot/carbon`) is the PHP DateTime extension used across Laravel projects, shipping the `carbon` CLI binary in Composer's global bin directory. SetupVibe installs the pinned Packagist version through Composer on top of PHP.",
+        "pt-BR": "O Carbon (`nesbot/carbon`) é a extensão de DateTime do PHP usada em projetos Laravel, trazendo o comando `carbon` no diretório global do Composer. O SetupVibe instala a versão fixada do Packagist pelo Composer sobre o PHP."
+      },
+      "homepage": "https://carbon.nesbot.com/",
+      "docs": "https://carbon.nesbot.com/docs/",
+      "version": "3.16.0",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "composer"
+      ],
+      "install": {
+        "unix": {
+          "method": "composer",
+          "package": "nesbot/carbon"
+        },
+        "windows": {
+          "method": "unsupported",
+          "reason": "PHP and Composer run inside WSL on Windows."
+        }
+      },
+      "verify": {
+        "command": "composer global show nesbot/carbon",
+        "expect": "3.16.0"
+      }
+    },
+    {
+      "id": "socat",
+      "name": "socat",
+      "category": "network",
+      "description": {
+        "en": "Multipurpose bidirectional relay for TCP, UDP, Unix sockets, files and pipes.",
+        "pt-BR": "Relay bidirecional multipropósito para TCP, UDP, sockets Unix, arquivos e pipes."
+      },
+      "details": {
+        "en": "socat connects two independent data channels such as TCP ports, Unix domain sockets, serial lines or stdio for debugging and port forwarding. SetupVibe installs the official system package on Linux and Omarchy, and Homebrew on macOS and Bluefin.",
+        "pt-BR": "O socat liga dois canais de dados independentes, como portas TCP, sockets Unix, linhas seriais ou entrada e saída padrão, para depuração e encaminhamento de portas. O SetupVibe instala o pacote oficial do sistema no Linux e na Omarchy, e via Homebrew no macOS e Bluefin."
+      },
+      "homepage": "https://repo.or.cz/socat.git",
+      "version": "distro",
+      "versionPolicy": "distro",
+      "default": false,
+      "install": {
+        "debian-family": {
+          "method": "native",
+          "packages": [
+            "socat"
+          ]
+        },
+        "arch": {
+          "method": "native",
+          "packages": [
+            "socat"
+          ]
+        },
+        "bluefin": {
+          "method": "brew",
+          "formula": "socat"
+        },
+        "macos": {
+          "method": "brew",
+          "formula": "socat"
+        },
+        "windows": {
+          "method": "unsupported",
+          "reason": "socat is a Unix socket relay; use WSL on Windows."
+        }
+      },
+      "verify": {
+        "command": "socat -V",
+        "expect": "socat version"
+      },
+      "docs": "https://www.dest-unreach.org/socat/doc/socat.html"
+    },
+    {
+      "id": "cloudflare-cli",
+      "name": "Cloudflare CLI",
+      "category": "devops",
+      "description": {
+        "en": "Official Cloudflare CLI (`cf`, npm package `cf`) for Workers, Pages, DNS and account operations.",
+        "pt-BR": "CLI oficial da Cloudflare (`cf`, pacote npm `cf`) para Workers, Pages, DNS e operações da conta."
+      },
+      "details": {
+        "en": "The official Cloudflare CLI (`cf`, also exposed as `cloudflare`) manages Cloudflare accounts, Workers, Pages, DNS zones and deployments from the terminal. SetupVibe installs the pinned `cf` npm package through mise on top of Node.js.",
+        "pt-BR": "O CLI oficial da Cloudflare (`cf`, também exposto como `cloudflare`) gerencia contas Cloudflare, Workers, Pages, zonas DNS e deploys pelo terminal. O SetupVibe instala a versão fixada do pacote npm `cf` pelo mise sobre o Node.js."
+      },
+      "homepage": "https://github.com/cloudflare/cf",
+      "docs": "https://developers.cloudflare.com/",
+      "version": "1.2.0",
+      "versionPolicy": "exact",
+      "default": false,
+      "requires": [
+        "node"
+      ],
+      "install": {
+        "all": {
+          "method": "mise",
+          "tool": "npm:cf"
+        }
+      },
+      "verify": {
+        "command": "cf --version",
+        "expect": "1.2.0"
+      }
+    },
+    {
+      "id": "muse",
+      "name": "Muse Code",
+      "category": "ai",
+      "description": {
+        "en": "Meta coding agent installed via the official launcher (`~/.local/bin/muse`); sign in with a Meta account on first run.",
+        "pt-BR": "Agente de código da Meta instalado pelo launcher oficial (`~/.local/bin/muse`); o login na conta Meta acontece na primeira execução."
+      },
+      "details": {
+        "en": "Muse Code is Meta's terminal coding agent. SetupVibe downloads the official launcher (`https://api.meta.ai/muse-launcher.sh`) to `~/.local/bin/muse` without running interactive login; on first run, `muse` prompts you to sign in with your Meta account and downloads the active binary.",
+        "pt-BR": "O Muse Code é o agente de código de terminal da Meta. O SetupVibe baixa o launcher oficial (`https://api.meta.ai/muse-launcher.sh`) em `~/.local/bin/muse` sem fazer login durante a instalação; na primeira execução, `muse` pede login na sua conta Meta e baixa o binário ativo."
+      },
+      "homepage": "https://api.meta.ai/muse-launcher.sh",
+      "version": "launcher-4",
+      "versionPolicy": "managed",
+      "default": false,
+      "install": {
+        "unix": {
+          "method": "installer",
+          "url": "https://api.meta.ai/muse-launcher.sh",
+          "path": "~/.local/bin/muse",
+          "checksum": "none-official"
+        },
+        "windows": {
+          "method": "unsupported",
+          "reason": "Muse Code launcher supports Linux and macOS (bash)."
+        }
+      },
+      "verify": {
+        "command": "test -x \"$HOME/.local/bin/muse\" && grep -q 'muse-code/launcher-' \"$HOME/.local/bin/muse\" && echo 'muse launcher ready'",
+        "expect": "muse launcher ready"
       }
     }
   ]

@@ -1,34 +1,34 @@
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
- ╭─ v ·   Kits · 14 ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
- │ 14 kits  ● 0 complete  ▲ 0 need attention  ○ 14 not installed                                                                │
+ ╭─ v ·   Kits · 15 ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │ 15 kits  ● 0 complete  ▲ 0 need attention  ○ 15 not installed                                                                │
  │ ╭─   Base ────────────────────────────╮ ╭─   Laravel PHP ──────────────────────╮ ╭─   Laravel Go ──────────────────────╮█ │
  │ │ Productive terminal with zsh, Stars… │ │ PHP and Laravel stack with Composer…  │ │ Laravel for Go stack with Go 1.27, … │█ │
- │ │ build-deps, mise, zsh, 17 more       │ │ php-build-deps, php, 4 more           │ │ go, build-deps, 3 more               │█ │
- │ │ ○ Not installed  0/17                │ │ ○ Not installed  0/6                  │ │ ○ Not installed  0/4                 │█ │
+ │ │ build-deps, mise, zsh, 20 more       │ │ php-build-deps, php, 5 more           │ │ go, build-deps, 3 more               │█ │
+ │ │ ○ Not installed  0/20                │ │ ○ Not installed  0/7                  │ │ ○ Not installed  0/4                 │█ │
  │ ╰──────────────────────────────────────╯ ╰───────────────────────────────────────╯ ╰──────────────────────────────────────╯█ │
- │ ╭─   Laravel Rust ────────────────────╮ ╭─   Node and JavaScript ──────────────╮ ╭─   Python ──────────────────────────╮█ │
- │ │ Laravel for Rust stack with Rust, b… │ │ JavaScript and TypeScript runtimes …  │ │ Modern Python environment with mise… │█ │
- │ │ rust, build-deps, 3 more             │ │ node, bun, pnpm, pm2                  │ │ python, uv                           │█ │
- │ │ ○ Not installed  0/4                 │ │ ○ Not installed  0/4                  │ │ ○ Not installed  0/2                 │█ │
+ │ ╭─   Laravel Rust ────────────────────╮ ╭─   Node and JavaScript ──────────────╮ ╭─   Astro Sites ─────────────────────╮█ │
+ │ │ Laravel for Rust stack with Rust, b… │ │ JavaScript and TypeScript runtimes …  │ │ Environment to build, test and depl… │█ │
+ │ │ rust, build-deps, 3 more             │ │ node, bun, pnpm, pm2, astro           │ │ node, pnpm, astro, 2 more            │█ │
+ │ │ ○ Not installed  0/4                 │ │ ○ Not installed  0/5                  │ │ ○ Not installed  0/5                 │█ │
  │ ╰──────────────────────────────────────╯ ╰───────────────────────────────────────╯ ╰──────────────────────────────────────╯█ │
- │ ╭─   Go ──────────────────────────────╮ ╭─   Rust ─────────────────────────────╮ ╭─   Ruby and Rails ──────────────────╮█ │
- │ │ Go toolchain managed by mise with b… │ │ Rust toolchain via mise (rustc and …  │ │ Ruby environment via mise ready for… │█ │
- │ │ go, build-deps                       │ │ rust, build-deps                      │ │ ruby, bundler, rails                 │█ │
- │ │ ○ Not installed  0/1                 │ │ ○ Not installed  0/1                  │ │ ○ Not installed  0/3                 │█ │
+ │ ╭─   Python ──────────────────────────╮ ╭─   Go ───────────────────────────────╮ ╭─   Rust ────────────────────────────╮█ │
+ │ │ Modern Python environment with mise… │ │ Go toolchain managed by mise with b…  │ │ Rust toolchain via mise (rustc and … │█ │
+ │ │ python, uv, pipx                     │ │ go, build-deps                        │ │ rust, build-deps                     │█ │
+ │ │ ○ Not installed  0/3                 │ │ ○ Not installed  0/1                  │ │ ○ Not installed  0/1                 │█ │
  │ ╰──────────────────────────────────────╯ ╰───────────────────────────────────────╯ ╰──────────────────────────────────────╯█ │
- │ ╭─ 󰚩  AI ──────────────────────────────╮ ╭─   Docker and DevOps ────────────────╮ ╭─   Network ─────────────────────────╮█ │
- │ │ Terminal coding agents (Claude Code… │ │ Containers and automation: Docker, …  │ │ Remote access and network diagnosti… │█ │
- │ │ claude-code, codex, opencode, 8 more │ │ docker, lazydocker, ctop, 3 more      │ │ tailscale, openssh-server, 6 more    │▀ │
- │ │ ○ Not installed  0/11                │ │ ○ Not installed  0/6                  │ │ ○ Not installed  0/8                 │  │
+ │ ╭─   Ruby and Rails ──────────────────╮ ╭─ 󰚩  AI ───────────────────────────────╮ ╭─   Docker and DevOps ───────────────╮█ │
+ │ │ Ruby environment via mise ready for… │ │ Terminal coding agents (Claude Code…  │ │ Containers and automation: Docker, … │█ │
+ │ │ ruby, bundler, rails                 │ │ claude-code, codex, 11 more           │ │ docker, lazydocker, ctop, 5 more     │▀ │
+ │ │ ○ Not installed  0/3                 │ │ ○ Not installed  0/13                 │ │ ○ Not installed  0/8                 │  │
  │ ╰──────────────────────────────────────╯ ╰───────────────────────────────────────╯ ╰──────────────────────────────────────╯  │
- │ ╭─   Security ─────────────────────────────────────────────╮ ╭─   Documents ────────────────────────────────────────────╮  │
+ │ ╭─   Network ─────────────────────────╮ ╭─   Security ─────────────────────────╮ ╭─   Documents ───────────────────────╮  │
  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
  ╭─   Base ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
  │ Productive terminal with zsh, Starship, tmux, Neovim, lazygit, mise and fast search.                                         │
  │ ○ Not installed  Tools: build-deps, mise, zsh, oh-my-zsh, zsh-autosuggestions, zsh-syntax-highlighting, starship, tmux, tpm, │
- │ bat, eza, zoxide, fzf, ripgrep, fd, jq, neovim, lazygit, unzip, nerd-fonts                                                   │
+ │ bat, eza, zoxide, fzf, ripgrep, fd, jq, neovim, lazygit, unzip, nerd-fonts, yazi, revdiff, shellcheck                        │
  │                                                                                                                              │
  │                                                                                                                              │
  │  i  install    Enter  open    v  tools                                                                                       │

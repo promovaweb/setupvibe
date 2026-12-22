@@ -26,7 +26,7 @@
 
 - **Dependencies:** [Node.js](../languages/node.md)
 - **Verify:** `node -e "const p=require('path').join(require('os').homedir(),'.setupvibe','playwright','node_modules','playwright');require(p).chromium.launch().then(async b=>{try{await (await b.newPage()).pdf()}finally{await b.close()}}).then(()=>console.log(require(p+'/package.json').version)).catch(e=>{console.error(e);process.exit(1)})"` (expected output: `1.63.0`)
-- **Kits:** [Documents](../../kits/documents.md)
+- **Kits:** [Astro Sites](../../kits/astro-sites.md), [Documents](../../kits/documents.md)
 - **Official links:** [Official website](https://playwright.dev/), [Official documentation](https://playwright.dev/docs/intro)
 
 <!-- setupvibe:catalog:end -->

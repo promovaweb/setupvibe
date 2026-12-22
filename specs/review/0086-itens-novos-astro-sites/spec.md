@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0086 |
 | Slug | 0086-itens-novos-astro-sites |
-| Status | Implementing |
+| Status | Reviewing |
 | Effort | 6 |
 | Effort updated at | 2026-12-19 |
 | Effort rationale | Quinze itens novos e as extensões do PHP, com instalação por sistema e versão fixada em cada um, kit novo, testes e uma página de doc por item. |
@@ -272,13 +272,13 @@ Não se aplica.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001 | Unidade | `shared/tests/itens-novos.test.ts` | Pending |
-| FR-002 | AC-002 | Unidade | `shared/tests/itens-novos.test.ts` | Pending |
-| FR-003 | AC-002 | Unidade | `shared/tests/itens-novos.test.ts` | Pending |
-| FR-004 | AC-003 | Unidade | `shared/tests/itens-novos.test.ts` | Pending |
-| FR-005 | AC-004 | Integração | `bun run docs:coverage` | Pending |
-| NFR-001 | AC-001 | Unidade | `bun test shared/tests/itens-novos.test.ts` | Pending |
-| NFR-002 | AC-004 | Regressão | `bun run validate` | Pending |
+| FR-001 | AC-001 | Unidade | `shared/tests/itens-novos.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| FR-002 | AC-002 | Unidade | `shared/tests/itens-novos.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| FR-003 | AC-002 | Unidade | `shared/tests/itens-novos.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| FR-004 | AC-003 | Unidade | `shared/tests/itens-novos.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| FR-005 | AC-004 | Integração | `bun run docs:coverage` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| NFR-001 | AC-001 | Unidade | `bun test shared/tests/itens-novos.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| NFR-002 | AC-004 | Regressão | `bun run validate` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
 
 ### 13. Validações
 
@@ -302,53 +302,55 @@ Pending
 
 ### 14. Tarefas
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever testes dos itens novos em `shared/tests/itens-novos.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever testes dos itens novos em `shared/tests/itens-novos.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001 — Depends: none
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-002] Escrever testes do kit astro-sites e dos kits atualizados em `shared/tests/itens-novos.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-002] Escrever testes do kit astro-sites e dos kits atualizados em `shared/tests/itens-novos.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-002 — Depends: none
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-003] Escrever testes das extensões do PHP em `shared/tests/itens-novos.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-003] Escrever testes das extensões do PHP em `shared/tests/itens-novos.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-003 — Depends: none
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [CODE] [US-001] Implementar itens, kits e extensões em `linux/inventory.json`, `omarchy/inventory.json`, `server/inventory.json` e `shared/bundles.json` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001, AC-002, AC-003 — Depends: T001, T002, T003
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [CODE] [US-001] Implementar itens, kits e extensões em `linux/inventory.json`, `omarchy/inventory.json`, `server/inventory.json` e `shared/bundles.json` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001, AC-002, AC-003 — Depends: T001, T002, T003
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Itens, kit astro-sites e extensões do PHP com php:extensions também no rebuild; bun run validate 1991 pass, 0 fail; relatório em relatorio-lote-testes.md (2026-12-22).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T005 [DOC] [US-001] Escrever as páginas em `docs/itens/`, `docs/kits/astro-sites.md` e espelhos em `docs/en/` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-004 — Depends: T001, T002, T003, T004
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T004","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","NFR-001","NFR-002","AC-001","AC-002","AC-003"],"files":["shared/bundles.json","linux/inventory.json","omarchy/inventory.json","server/inventory.json","shared/install/methods.ts"],"commands":[{"run":"bun test shared/tests/itens-novos.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
-- [ ] T006 [TEST] [US-002] Rodar `bun run validate`, `docs:catalog --check` e `docs:coverage` em `shared/tests/itens-novos.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004 — Depends: T001, T002, T003, T004, T005
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [DOC] [US-001] Escrever as páginas em `docs/itens/`, `docs/kits/astro-sites.md` e espelhos em `docs/en/` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-004 — Depends: T001, T002, T003, T004
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+- [x] T006 [TEST] [US-002] Rodar `bun run validate`, `docs:catalog --check` e `docs:coverage` em `shared/tests/itens-novos.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004 — Depends: T001, T002, T003, T004, T005
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/itens-novos.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 ### 15. Ordem de execução
 

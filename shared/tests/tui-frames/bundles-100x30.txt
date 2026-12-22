@@ -1,23 +1,23 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- ╭─ v ·   Kits · 14 ─────────────────────────────────────────────────────────────────────────────╮
- │ 14 kits  ● 0 complete  ▲ 0 need attention  ○ 14 not installed                                  │
+ ╭─ v ·   Kits · 15 ─────────────────────────────────────────────────────────────────────────────╮
+ │ 15 kits  ● 0 complete  ▲ 0 need attention  ○ 15 not installed                                  │
  │ ╭─   Base ──────────────────────────────────╮ ╭─   Laravel PHP ───────────────────────────╮█ │
- │ │ ○ 0/17  Productive terminal with zsh, Sta… │ │ ○ 0/6  PHP and Laravel stack with Compose… │█ │
- │ │ build-deps, mise, zsh, oh-my-zsh, 16 more  │ │ php-build-deps, php, composer, 3 more      │█ │
+ │ │ ○ 0/20  Productive terminal with zsh, Sta… │ │ ○ 0/7  PHP and Laravel stack with Compose… │█ │
+ │ │ build-deps, mise, zsh, oh-my-zsh, 19 more  │ │ php-build-deps, php, composer, 4 more      │█ │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯█ │
  │ ╭─   Laravel Go ────────────────────────────╮ ╭─   Laravel Rust ──────────────────────────╮█ │
  │ │ ○ 0/4  Laravel for Go stack with Go 1.27,… │ │ ○ 0/4  Laravel for Rust stack with Rust, … │█ │
  │ │ go, build-deps, laravel-installer, 2 more  │ │ rust, build-deps, 3 more                   │█ │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯█ │
- │ ╭─   Node and JavaScript ───────────────────╮ ╭─   Python ────────────────────────────────╮█ │
- │ │ ○ 0/4  JavaScript and TypeScript runtimes… │ │ ○ 0/2  Modern Python environment with mis… │█ │
- │ │ node, bun, pnpm, pm2                       │ │ python, uv                                 │  │
+ │ ╭─   Node and JavaScript ───────────────────╮ ╭─   Astro Sites ───────────────────────────╮█ │
+ │ │ ○ 0/5  JavaScript and TypeScript runtimes… │ │ ○ 0/5  Environment to build, test and dep… │  │
+ │ │ node, bun, pnpm, pm2, astro                │ │ node, pnpm, astro, cloudflare-cli, 1 more  │  │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯  │
- │ ╭─   Go ────────────────────────────────────╮ ╭─   Rust ──────────────────────────────────╮  │
- │ │ ○ 0/1  Go toolchain managed by mise with … │ │ ○ 0/1  Rust toolchain via mise (rustc and… │  │
- │ │ go, build-deps                             │ │ rust, build-deps                           │  │
+ │ ╭─   Python ────────────────────────────────╮ ╭─   Go ────────────────────────────────────╮  │
+ │ │ ○ 0/3  Modern Python environment with mis… │ │ ○ 0/1  Go toolchain managed by mise with … │  │
+ │ │ python, uv, pipx                           │ │ go, build-deps                             │  │
  │ ╰────────────────────────────────────────────╯ ╰────────────────────────────────────────────╯  │
- │ ╭─   Ruby and Rails ────────────────────────╮ ╭─ 󰚩  AI ────────────────────────────────────╮  │
+ │ ╭─   Rust ──────────────────────────────────╮ ╭─   Ruby and Rails ────────────────────────╮  │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
  ╭─   Base ──────────────────────────────────────────────────────────────────────────────────────╮
  │ ○ Not installed  Tools: build-deps, mise, zsh, oh-my-zsh, zsh-autosuggestions, zsh-syntax-     │

@@ -2,7 +2,7 @@
 
 <!-- setupvibe:catalog:start -->
 
-**PHP**: PHP compilado pelo mise a partir do código oficial, com as extensões de que o Laravel precisa. O Composer é um item à parte.
+**PHP**: PHP compilado pelo mise a partir do código oficial, com GD, pgsql e extensões PECL (xdebug, redis, mongodb, imagick, yaml). O Composer é um item à parte.
 
 | Edição | Versão | Política | Seleção | Perfis |
 | --- | --- | --- | --- | --- |
@@ -38,9 +38,9 @@ O PHP é o runtime de servidor usado por projetos Laravel, WordPress e aplicaç�
 
 O SetupVibe instala o PHP pelo `mise` (`vfox-php`) nas edições `linux`, `remote`, `macos` e `omarchy` (em Windows nativo o item é `unsupported` porque o PHP roda dentro do WSL), exigindo antes [Build dependencies](../system/build-deps.md) e [PHP build dependencies](../system/php-build-deps.md):
 
-- Em **Linux e WSL** (`linux`, `remote`): roda `mise use --global --yes php@8.6.0` com `MISE_LOCKFILE=false` e `PHP_EXTRA_CONFIGURE_OPTIONS="--with-jpeg --with-webp --with-freetype"`, sem `sudo` (o `sudo` só é pedido nas dependências nativas). Em seguida, executa o passo `php:ini` para gravar `memory_limit = 2G ; managed by SetupVibe` no `conf.d/php.ini` da instalação.
-- No **macOS** (`macos`): roda `mise use --global --yes php@8.6.0` sem `sudo`, usando as bibliotecas do Homebrew instaladas por `php-build-deps`, e aplica o mesmo passo `php:ini`.
-- Na **Omarchy** (`omarchy`): roda `mise install --yes php@8.6.0` no diretório isolado `MISE_DATA_DIR=~/.setupvibe/omarchy/mise` com `PHP_EXTRA_CONFIGURE_OPTIONS="--with-jpeg --with-webp --with-freetype"`, grava o `php.ini` e, enquanto `omarchy.exposePhp` estiver ativo (padrão `true`), cria os links simbólicos `php` e `composer` em `~/.local/bin`.
+- Em **Linux e WSL** (`linux`, `remote`): roda `mise use --global --yes php@8.6.0` com `MISE_LOCKFILE=false` e `PHP_EXTRA_CONFIGURE_OPTIONS="--with-jpeg --with-webp --with-freetype --with-pgsql"`, sem `sudo` (o `sudo` só é pedido nas dependências nativas). Em seguida, executa `php:ini` para gravar `memory_limit = 2G ; managed by SetupVibe` em `conf.d/php.ini` e `php:extensions` para instalar e habilitar via PECL `xdebug`, `redis`, `mongodb`, `imagick` e `yaml`.
+- No **macOS** (`macos`): roda `mise use --global --yes php@8.6.0` com `PHP_EXTRA_CONFIGURE_OPTIONS="--with-pgsql"`, sem `sudo`, usando as bibliotecas do Homebrew instaladas por `php-build-deps`, e aplica os passos `php:ini` e `php:extensions`.
+- Na **Omarchy** (`omarchy`): roda `mise install --yes php@8.6.0` no diretório isolado `MISE_DATA_DIR=~/.setupvibe/omarchy/mise` com `PHP_EXTRA_CONFIGURE_OPTIONS="--with-jpeg --with-webp --with-freetype --with-pgsql"`, aplica `php:ini` e `php:extensions` e, enquanto `omarchy.exposePhp` estiver ativo (padrão `true`), cria os links simbólicos `php` e `composer` em `~/.local/bin`.
 
 O `verify` confere `php --version` (esperando `8.6.0`) e executa uma sonda em PHP validando que `gd_info()` tem `JPEG Support`, `WebP Support` e `FreeType Support`. Numa segunda execução, se o `verify` já passar, o SetupVibe pula a compilação.
 

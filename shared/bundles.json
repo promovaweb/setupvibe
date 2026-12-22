@@ -4,7 +4,10 @@
   "bundles": [
     {
       "id": "base",
-      "name": { "pt-BR": "Base", "en": "Base" },
+      "name": {
+        "pt-BR": "Base",
+        "en": "Base"
+      },
       "description": {
         "pt-BR": "Terminal produtivo com zsh, Starship, tmux, Neovim, lazygit, mise e busca rápida.",
         "en": "Productive terminal with zsh, Starship, tmux, Neovim, lazygit, mise and fast search."
@@ -36,16 +39,48 @@
         }
       },
       "icon": "terminal",
-      "editions": ["linux", "remote", "macos", "omarchy", "server"],
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "omarchy",
+        "server"
+      ],
       "items": [
-        "build-deps", "mise", "zsh", "oh-my-zsh", "zsh-autosuggestions", "zsh-syntax-highlighting", "starship", "tmux", "tpm",
-        "bat", "eza", "zoxide", "fzf", "ripgrep", "fd", "jq", "neovim", "lazygit", "unzip", "nerd-fonts"
+        "build-deps",
+        "mise",
+        "zsh",
+        "oh-my-zsh",
+        "zsh-autosuggestions",
+        "zsh-syntax-highlighting",
+        "starship",
+        "tmux",
+        "tpm",
+        "bat",
+        "eza",
+        "zoxide",
+        "fzf",
+        "ripgrep",
+        "fd",
+        "jq",
+        "neovim",
+        "lazygit",
+        "unzip",
+        "nerd-fonts",
+        "yazi",
+        "revdiff",
+        "shellcheck"
       ]
     },
     {
       "id": "laravel-php",
-      "aliases": ["laravel"],
-      "name": { "pt-BR": "Laravel PHP", "en": "Laravel PHP" },
+      "aliases": [
+        "laravel"
+      ],
+      "name": {
+        "pt-BR": "Laravel PHP",
+        "en": "Laravel PHP"
+      },
       "description": {
         "pt-BR": "Stack PHP e Laravel com Composer, Laravel CLI oficial, Node.js e pnpm para Vite.",
         "en": "PHP and Laravel stack with Composer, official Laravel CLI, Node.js and pnpm for Vite."
@@ -105,12 +140,28 @@
         }
       },
       "icon": "php",
-      "editions": ["linux", "remote", "macos", "omarchy"],
-      "items": ["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "omarchy"
+      ],
+      "items": [
+        "php-build-deps",
+        "php",
+        "composer",
+        "laravel-installer",
+        "node",
+        "pnpm",
+        "carbon"
+      ]
     },
     {
       "id": "laravel-go",
-      "name": { "pt-BR": "Laravel Go", "en": "Laravel Go" },
+      "name": {
+        "pt-BR": "Laravel Go",
+        "en": "Laravel Go"
+      },
       "description": {
         "pt-BR": "Stack Laravel for Go com Go 1.27, dependências de compilação, Laravel CLI oficial, Node.js e pnpm.",
         "en": "Laravel for Go stack with Go 1.27, build dependencies, official Laravel CLI, Node.js and pnpm."
@@ -142,12 +193,25 @@
         }
       },
       "icon": "go",
-      "editions": ["linux", "remote", "macos"],
-      "items": ["go", "build-deps", "laravel-installer", "node", "pnpm"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos"
+      ],
+      "items": [
+        "go",
+        "build-deps",
+        "laravel-installer",
+        "node",
+        "pnpm"
+      ]
     },
     {
       "id": "laravel-rust",
-      "name": { "pt-BR": "Laravel Rust", "en": "Laravel Rust" },
+      "name": {
+        "pt-BR": "Laravel Rust",
+        "en": "Laravel Rust"
+      },
       "description": {
         "pt-BR": "Stack Laravel for Rust com Rust, dependências de compilação, Laravel CLI oficial, Node.js e pnpm.",
         "en": "Laravel for Rust stack with Rust, build dependencies, official Laravel CLI, Node.js and pnpm."
@@ -179,12 +243,25 @@
         }
       },
       "icon": "rust",
-      "editions": ["linux", "remote", "macos"],
-      "items": ["rust", "build-deps", "laravel-installer", "node", "pnpm"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos"
+      ],
+      "items": [
+        "rust",
+        "build-deps",
+        "laravel-installer",
+        "node",
+        "pnpm"
+      ]
     },
     {
       "id": "javascript",
-      "name": { "pt-BR": "Node e JavaScript", "en": "Node and JavaScript" },
+      "name": {
+        "pt-BR": "Node e JavaScript",
+        "en": "Node and JavaScript"
+      },
       "description": {
         "pt-BR": "Runtimes e gerenciadores JavaScript/TypeScript: Node.js LTS, Bun, pnpm e PM2.",
         "en": "JavaScript and TypeScript runtimes and managers: Node.js LTS, Bun, pnpm and PM2."
@@ -216,12 +293,78 @@
         }
       },
       "icon": "node",
-      "editions": ["linux", "remote", "macos", "omarchy", "server"],
-      "items": ["node", "bun", "pnpm", "pm2"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "omarchy",
+        "server"
+      ],
+      "items": [
+        "node",
+        "bun",
+        "pnpm",
+        "pm2",
+        "astro"
+      ]
+    },
+    {
+      "id": "astro-sites",
+      "name": {
+        "pt-BR": "Astro Sites",
+        "en": "Astro Sites"
+      },
+      "description": {
+        "pt-BR": "Ambiente para criar, validar e publicar sites em Astro na Cloudflare com Node.js, pnpm, Astro CLI, Cloudflare CLI e Playwright Chromium.",
+        "en": "Environment to build, test and deploy Astro sites on Cloudflare with Node.js, pnpm, Astro CLI, Cloudflare CLI and Playwright Chromium."
+      },
+      "details": {
+        "purpose": {
+          "pt-BR": "Entrega o conjunto enxuto para criar projetos Astro, rodar o servidor local, validar páginas em navegador headless e publicar diretamente na Cloudflare.",
+          "en": "Delivers a lean setup to scaffold Astro projects, run the local dev server, validate pages in a headless browser and deploy straight to Cloudflare."
+        },
+        "whatItDoes": {
+          "pt-BR": "Instala Node.js LTS, pnpm, Astro CLI (`astro`), Cloudflare CLI (`cf`) pelo mise e o Playwright Chromium headless em `~/.setupvibe/playwright`.",
+          "en": "Installs Node.js LTS, pnpm, Astro CLI (`astro`) and Cloudflare CLI (`cf`) through mise, plus headless Playwright Chromium in `~/.setupvibe/playwright`."
+        },
+        "audience": {
+          "pt-BR": "Indicado para quem cria sites estáticos, blogs, documentações e landing pages em Astro e publica na Cloudflare Pages ou Workers.",
+          "en": "Built for developers creating static sites, blogs, docs and landing pages with Astro and deploying to Cloudflare Pages or Workers."
+        },
+        "included": {
+          "pt-BR": "Runtime e gerenciador: node e pnpm. Framework e deploy: astro (Astro CLI) e cloudflare-cli (`cf`). Validação e captura: playwright-chromium.",
+          "en": "Runtime and manager: node and pnpm. Framework and deploy: astro (Astro CLI) and cloudflare-cli (`cf`). Validation and capture: playwright-chromium."
+        },
+        "configures": {
+          "pt-BR": "Expõe `node`, `pnpm`, `astro` e `cf` no PATH do usuário pelo mise, instala o Chromium headless em `~/.setupvibe/playwright` e registra a seleção no estado do SetupVibe.",
+          "en": "Exposes `node`, `pnpm`, `astro` and `cf` on the user PATH via mise, installs headless Chromium in `~/.setupvibe/playwright` and records the selection in SetupVibe state."
+        },
+        "firstSteps": {
+          "pt-BR": "Crie um site com `pnpm create astro`, rode `astro dev` para desenvolvimento local, gere o build com `astro build` e publique na Cloudflare com `cf`.",
+          "en": "Create a site with `pnpm create astro`, run `astro dev` for local development, build with `astro build` and deploy to Cloudflare with `cf`."
+        }
+      },
+      "icon": "node",
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "omarchy"
+      ],
+      "items": [
+        "node",
+        "pnpm",
+        "astro",
+        "cloudflare-cli",
+        "playwright-chromium"
+      ]
     },
     {
       "id": "python",
-      "name": { "pt-BR": "Python", "en": "Python" },
+      "name": {
+        "pt-BR": "Python",
+        "en": "Python"
+      },
       "description": {
         "pt-BR": "Ambiente Python moderno com mise e uv para pacotes e ambientes virtuais rápidos.",
         "en": "Modern Python environment with mise and uv for fast packages and virtualenvs."
@@ -253,12 +396,24 @@
         }
       },
       "icon": "python",
-      "editions": ["linux", "remote", "macos", "server"],
-      "items": ["python", "uv"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "server"
+      ],
+      "items": [
+        "python",
+        "uv",
+        "pipx"
+      ]
     },
     {
       "id": "go",
-      "name": { "pt-BR": "Go", "en": "Go" },
+      "name": {
+        "pt-BR": "Go",
+        "en": "Go"
+      },
       "description": {
         "pt-BR": "Toolchain Go gerenciado pelo mise com dependências de compilação para cgo.",
         "en": "Go toolchain managed by mise with build dependencies for cgo."
@@ -290,12 +445,22 @@
         }
       },
       "icon": "go",
-      "editions": ["linux", "remote", "macos"],
-      "items": ["go", "build-deps"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos"
+      ],
+      "items": [
+        "go",
+        "build-deps"
+      ]
     },
     {
       "id": "rust",
-      "name": { "pt-BR": "Rust", "en": "Rust" },
+      "name": {
+        "pt-BR": "Rust",
+        "en": "Rust"
+      },
       "description": {
         "pt-BR": "Toolchain Rust pelo mise (rustc e cargo) com compiladores para ligação nativa.",
         "en": "Rust toolchain via mise (rustc and cargo) with native linker build tools."
@@ -327,12 +492,22 @@
         }
       },
       "icon": "rust",
-      "editions": ["linux", "remote", "macos"],
-      "items": ["rust", "build-deps"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos"
+      ],
+      "items": [
+        "rust",
+        "build-deps"
+      ]
     },
     {
       "id": "ruby",
-      "name": { "pt-BR": "Ruby e Rails", "en": "Ruby and Rails" },
+      "name": {
+        "pt-BR": "Ruby e Rails",
+        "en": "Ruby and Rails"
+      },
       "description": {
         "pt-BR": "Ambiente Ruby pelo mise pronto para web com Bundler e Ruby on Rails.",
         "en": "Ruby environment via mise ready for web apps with Bundler and Ruby on Rails."
@@ -364,12 +539,24 @@
         }
       },
       "icon": "ruby",
-      "editions": ["linux", "remote", "macos", "omarchy"],
-      "items": ["ruby", "bundler", "rails"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "omarchy"
+      ],
+      "items": [
+        "ruby",
+        "bundler",
+        "rails"
+      ]
     },
     {
       "id": "ai",
-      "name": { "pt-BR": "IA", "en": "AI" },
+      "name": {
+        "pt-BR": "IA",
+        "en": "AI"
+      },
       "description": {
         "pt-BR": "Agentes de código no terminal (Claude Code, Codex, OpenCode, Antigravity), skills e Herdr.",
         "en": "Terminal coding agents (Claude Code, Codex, OpenCode, Antigravity), skills and Herdr."
@@ -401,12 +588,35 @@
         }
       },
       "icon": "ai",
-      "editions": ["linux", "remote", "macos", "omarchy", "server"],
-      "items": ["claude-code", "codex", "opencode", "copilot", "kimi", "antigravity", "skills", "herdr", "agentlytics", "hermes", "spec-kit"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "omarchy",
+        "server"
+      ],
+      "items": [
+        "claude-code",
+        "codex",
+        "opencode",
+        "copilot",
+        "kimi",
+        "antigravity",
+        "skills",
+        "herdr",
+        "agentlytics",
+        "hermes",
+        "spec-kit",
+        "n8n-cli",
+        "muse"
+      ]
     },
     {
       "id": "devops",
-      "name": { "pt-BR": "Docker e DevOps", "en": "Docker and DevOps" },
+      "name": {
+        "pt-BR": "Docker e DevOps",
+        "en": "Docker and DevOps"
+      },
       "description": {
         "pt-BR": "Contêineres e automação: Docker, lazydocker, ctop, Portainer, Ansible e GitHub CLI.",
         "en": "Containers and automation: Docker, lazydocker, ctop, Portainer, Ansible and GitHub CLI."
@@ -438,12 +648,30 @@
         }
       },
       "icon": "docker",
-      "editions": ["linux", "remote", "macos", "omarchy", "server"],
-      "items": ["docker", "lazydocker", "ctop", "portainer", "ansible", "gh"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "omarchy",
+        "server"
+      ],
+      "items": [
+        "docker",
+        "lazydocker",
+        "ctop",
+        "portainer",
+        "ansible",
+        "gh",
+        "lazydb",
+        "cloudflare-cli"
+      ]
     },
     {
       "id": "network",
-      "name": { "pt-BR": "Rede", "en": "Network" },
+      "name": {
+        "pt-BR": "Rede",
+        "en": "Network"
+      },
       "description": {
         "pt-BR": "Acesso remoto e diagnóstico de rede: Tailscale, OpenSSH, mosh, gping e trippy.",
         "en": "Remote access and network diagnostics: Tailscale, OpenSSH, mosh, gping and trippy."
@@ -475,12 +703,34 @@
         }
       },
       "icon": "network",
-      "editions": ["linux", "remote", "macos", "omarchy", "server"],
-      "items": ["tailscale", "openssh-server", "mosh", "network-tools", "gping", "bandwhich", "trippy", "rustscan"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "omarchy",
+        "server"
+      ],
+      "items": [
+        "tailscale",
+        "openssh-server",
+        "mosh",
+        "network-tools",
+        "gping",
+        "bandwhich",
+        "trippy",
+        "rustscan",
+        "diskwatch",
+        "syswatch",
+        "swaptop",
+        "socat"
+      ]
     },
     {
       "id": "security",
-      "name": { "pt-BR": "Segurança", "en": "Security" },
+      "name": {
+        "pt-BR": "Segurança",
+        "en": "Security"
+      },
       "description": {
         "pt-BR": "Proteção básica do servidor: firewall UFW, fail2ban, atualizações automáticas e NTP.",
         "en": "Baseline server hardening: UFW firewall, fail2ban, unattended upgrades and clock sync."
@@ -512,12 +762,23 @@
         }
       },
       "icon": "security",
-      "editions": ["linux", "server"],
-      "items": ["ufw", "fail2ban", "unattended-upgrades", "time-sync"]
+      "editions": [
+        "linux",
+        "server"
+      ],
+      "items": [
+        "ufw",
+        "fail2ban",
+        "unattended-upgrades",
+        "time-sync"
+      ]
     },
     {
       "id": "documents",
-      "name": { "pt-BR": "Documentos", "en": "Documents" },
+      "name": {
+        "pt-BR": "Documentos",
+        "en": "Documents"
+      },
       "description": {
         "pt-BR": "Conversão de documentos e mídia: Pandoc, WeasyPrint, Poppler, Calibre e ImageMagick.",
         "en": "Document and media conversion: Pandoc, WeasyPrint, Poppler, Calibre and ImageMagick."
@@ -549,12 +810,31 @@
         }
       },
       "icon": "documents",
-      "editions": ["linux", "remote", "macos", "omarchy", "server"],
-      "items": ["pandoc", "weasyprint", "poppler", "xmllint", "fontconfig", "calibre", "imagemagick", "playwright-chromium"]
+      "editions": [
+        "linux",
+        "remote",
+        "macos",
+        "omarchy",
+        "server"
+      ],
+      "items": [
+        "pandoc",
+        "weasyprint",
+        "poppler",
+        "xmllint",
+        "fontconfig",
+        "calibre",
+        "imagemagick",
+        "playwright-chromium",
+        "markdownlint-cli"
+      ]
     },
     {
       "id": "promovaweb",
-      "name": { "pt-BR": "Ecossistema Promovaweb", "en": "Promovaweb ecosystem" },
+      "name": {
+        "pt-BR": "Ecossistema Promovaweb",
+        "en": "Promovaweb ecosystem"
+      },
       "description": {
         "pt-BR": "CLIs internos da Promovaweb: Specsfy, ClickUpfy, Designfy, Inboundfy, Astrofy e mais.",
         "en": "Promovaweb internal CLIs: Specsfy, ClickUpfy, Designfy, Inboundfy, Astrofy and more."
@@ -586,8 +866,23 @@
         }
       },
       "icon": "promovaweb",
-      "editions": ["remote", "macos", "omarchy"],
-      "items": ["specsfy", "clickupfy", "designfy", "discordfy", "inboundfy", "pagespeedfy", "astrofy", "ebookfy", "mvpfy", "stacksfy"]
+      "editions": [
+        "remote",
+        "macos",
+        "omarchy"
+      ],
+      "items": [
+        "specsfy",
+        "clickupfy",
+        "designfy",
+        "discordfy",
+        "inboundfy",
+        "pagespeedfy",
+        "astrofy",
+        "ebookfy",
+        "mvpfy",
+        "stacksfy"
+      ]
     }
   ]
 }

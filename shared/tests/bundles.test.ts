@@ -20,7 +20,7 @@ describe("catalog", () => {
   // SPECSFY: SPEC-0051 AC-001 US-003 FR-001 NFR-001
   test("AC-001: the catalog is valid and every broken rule names the bundle", () => {
     expect(bundleProblems(BUNDLES, inventories)).toEqual([]);
-    expect(BUNDLES.bundles.map((b) => b.id)).toEqual(["base", "laravel-php", "laravel-go", "laravel-rust", "javascript", "python", "go", "rust", "ruby", "ai", "devops", "network", "security", "documents", "promovaweb"]);
+    expect(BUNDLES.bundles.map((b) => b.id)).toEqual(["base", "laravel-php", "laravel-go", "laravel-rust", "javascript", "astro-sites", "python", "go", "rust", "ruby", "ai", "devops", "network", "security", "documents", "promovaweb"]);
 
     const unknown = clone();
     unknown.bundles[1]!.items.push("no-such-item");
@@ -64,9 +64,9 @@ describe("bundles of an edition", () => {
   // SPECSFY: SPEC-0051 AC-002 US-001 FR-001 FR-002
   test("AC-002: each edition keeps only its items and drops a bundle without any", () => {
     const omarchy = bundlesFor("omarchy", inventories.omarchy);
-    expect(omarchy.find((b) => b.id === "laravel-php")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+    expect(omarchy.find((b) => b.id === "laravel-php")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm", "carbon"]);
     for (const id of ["go", "rust", "python", "security"]) expect(omarchy.some((b) => b.id === id)).toBe(false);
-    expect(bundlesFor("linux", inventories.linux).find((b) => b.id === "laravel-php")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+    expect(bundlesFor("linux", inventories.linux).find((b) => b.id === "laravel-php")?.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm", "carbon"]);
     expect(bundlesFor("server", inventories.server).some((b) => b.id === "laravel-php")).toBe(false);
     expect(bundlesFor("remote", inventories.remote).some((b) => b.id === "promovaweb")).toBe(true);
     expect(bundlesFor("windows", edition("windows").inventory as Inventory)).toEqual([]);

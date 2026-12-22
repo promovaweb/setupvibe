@@ -121,10 +121,10 @@ describe("install methods", () => {
     const php = item(development, "php");
     expect(php.requires).toEqual(["build-deps", "php-build-deps"]);
     const steps = itemSteps(php, "debian", { arch: "x64", inventory: development, distro: debianDistro, home: HOME });
-    expect(steps.map((s) => s.id)).toEqual(["php", "php:ini"]);
+    expect(steps.map((s) => s.id)).toEqual(["php", "php:ini", "php:extensions"]);
     expect(steps[0]!.commands[0]!.argv.slice(-1)).toEqual([`php@${php.version}`]);
-    // An older lockfile listing other platforms must not break the build; GD gets JPEG, WebP and FreeType.
-    expect(steps[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false", PHP_EXTRA_CONFIGURE_OPTIONS: "--with-jpeg --with-webp --with-freetype" });
+    // An older lockfile listing other platforms must not break the build; GD gets JPEG, WebP, FreeType and PostgreSQL.
+    expect(steps[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false", PHP_EXTRA_CONFIGURE_OPTIONS: "--with-jpeg --with-webp --with-freetype --with-pgsql" });
     expect(misePlatform("debian", "x64")).toBe("linux-x64");
     expect(misePlatform("omarchy", "x64")).toBe("linux-x64");
     expect(misePlatform("macos", "arm64")).toBe("macos-arm64");
@@ -598,7 +598,7 @@ describe("sudo check before a plan", () => {
 });
 
 describe("PHP with complete GD and memory_limit (spec 0022)", () => {
-  const GD = "--with-jpeg --with-webp --with-freetype";
+  const GD = "--with-jpeg --with-webp --with-freetype --with-pgsql";
   const ctx = { arch: "x64", inventory: development, distro: debianDistro, home: HOME };
 
   // SPECSFY: SPEC-0022 AC-001 US-001 FR-001 NFR-001
@@ -608,10 +608,10 @@ describe("PHP with complete GD and memory_limit (spec 0022)", () => {
       expect(itemSteps(php, system, ctx)[0]!.commands[0]!.env?.PHP_EXTRA_CONFIGURE_OPTIONS, system).toBe(GD);
     }
     const mac = itemSteps(php, "macos", ctx);
-    expect(mac[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false" });
+    expect(mac[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false", PHP_EXTRA_CONFIGURE_OPTIONS: "--with-pgsql" });
     expect(itemSteps(php, "debian", ctx)[0]!.description).toBe(`Install php@8.6.0 with mise (PHP_EXTRA_CONFIGURE_OPTIONS=${GD})`);
-    expect(mac[0]!.description).toBe("Install php@8.6.0 with mise");
-    expect(mac.map((s) => s.id)).toEqual(["php", "php:ini"]);
+    expect(mac[0]!.description).toBe("Install php@8.6.0 with mise (PHP_EXTRA_CONFIGURE_OPTIONS=--with-pgsql)");
+    expect(mac.map((s) => s.id)).toEqual(["php", "php:ini", "php:extensions"]);
     const arch = itemSteps(item(omarchy, "php"), "omarchy", { ...ctx, inventory: omarchy });
     expect(arch[0]!.commands[0]!.env).toEqual({ PHP_EXTRA_CONFIGURE_OPTIONS: GD, MISE_DATA_DIR: join(HOME, ".setupvibe", "omarchy", "mise"), MISE_LOCKFILE: "false" });
     expect(arch[1]!.description).toContain(join(HOME, ".setupvibe", "omarchy", "mise", "installs", "php", "8.6.0", "conf.d", "php.ini"));
@@ -685,7 +685,7 @@ describe("PHP with complete GD and memory_limit (spec 0022)", () => {
   // SPECSFY: SPEC-0022 AC-009 US-003 FR-003
   test("the rebuild forces mise to compile the installed version again, then writes php.ini", () => {
     const steps = phpRebuildSteps(item(development, "php"), "debian", "8.6.0", HOME);
-    expect(steps.map((s) => s.id)).toEqual(["php:rebuild", "php:ini"]);
+    expect(steps.map((s) => s.id)).toEqual(["php:rebuild", "php:ini", "php:extensions"]);
     expect(steps[0]!.commands[0]!.argv).toEqual([join(HOME, ".local", "bin", "mise"), "install", "--force", "--yes", "php@8.6.0"]);
     expect(steps[0]!.commands[0]!.env).toEqual({ MISE_LOCKFILE: "false", PHP_EXTRA_CONFIGURE_OPTIONS: GD });
     const arch = phpRebuildSteps(item(omarchy, "php"), "omarchy", "8.6.0", HOME);

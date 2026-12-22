@@ -5,7 +5,7 @@
 | Formato | Specsfy/2.0 |
 | ID | SPEC-0085 |
 | Slug | 0085-kits-laravel-essencial |
-| Status | Implementing |
+| Status | Reviewing |
 | Effort | 4 |
 | Effort updated at | 2026-12-19 |
 | Effort rationale | Três kits novos com nome antigo aceito, perfil essencial trocado em três inventários, testes e documentação gerada e escrita. |
@@ -279,13 +279,13 @@ Não se aplica.
 
 | Requisito | Cenário BDD | Nível | Arquivo/comando esperado | Evidência |
 | --- | --- | --- | --- | --- |
-| FR-001 | AC-001 | Unidade | `shared/tests/kits-laravel.test.ts` | Pending |
-| FR-002 | AC-003 | Unidade | `shared/tests/kits-laravel.test.ts` | Pending |
-| FR-003 | AC-002 | Unidade | `shared/tests/kits-laravel.test.ts` | Pending |
-| FR-004 | AC-002 | Unidade | `shared/tests/kits-laravel.test.ts` | Pending |
-| FR-005 | AC-004 | Integração | `bun run docs:coverage` | Pending |
-| NFR-001 | AC-001 | Unidade | `bun test shared/tests/kits-laravel.test.ts` | Pending |
-| NFR-002 | AC-004 | Regressão | `bun run validate` | Pending |
+| FR-001 | AC-001 | Unidade | `shared/tests/kits-laravel.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| FR-002 | AC-003 | Unidade | `shared/tests/kits-laravel.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| FR-003 | AC-002 | Unidade | `shared/tests/kits-laravel.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| FR-004 | AC-002 | Unidade | `shared/tests/kits-laravel.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| FR-005 | AC-004 | Integração | `bun run docs:coverage` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| NFR-001 | AC-001 | Unidade | `bun test shared/tests/kits-laravel.test.ts` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
+| NFR-002 | AC-004 | Regressão | `bun run validate` | Passed: bun run validate 1991 pass, 8 skip, 0 fail; docs:coverage 100% (2026-12-22) |
 
 ### 13. Validações
 
@@ -309,53 +309,55 @@ Pending
 
 ### 14. Tarefas
 
-- [ ] T001 [TEST] [TDD] [US-001] Escrever testes dos três kits em `shared/tests/kits-laravel.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001 — Depends: none
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T001 [TEST] [TDD] [US-001] Escrever testes dos três kits em `shared/tests/kits-laravel.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001 — Depends: none
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T002 [TEST] [TDD] [US-002] Escrever testes do perfil essencial por edição em `shared/tests/kits-laravel.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-002 — Depends: none
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T002 [TEST] [TDD] [US-002] Escrever testes do perfil essencial por edição em `shared/tests/kits-laravel.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-002 — Depends: none
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T003 [TEST] [TDD] [US-003] Escrever testes do nome antigo `laravel` em `shared/tests/kits-laravel.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-003 — Depends: none
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T003 [TEST] [TDD] [US-003] Escrever testes do nome antigo `laravel` em `shared/tests/kits-laravel.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-003 — Depends: none
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T004 [CODE] [US-001] Implementar kits, nome antigo e perfil em `shared/bundles.json`, `linux/inventory.json`, `omarchy/inventory.json` e `server/inventory.json` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001, AC-002, AC-003 — Depends: T001, T002, T003
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T004 [CODE] [US-001] Implementar kits, nome antigo e perfil em `shared/bundles.json`, `linux/inventory.json`, `omarchy/inventory.json` e `server/inventory.json` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001, AC-002, AC-003 — Depends: T001, T002, T003
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Kits laravel-php, laravel-go e laravel-rust, nome antigo laravel e perfil essencial no commit 9b8e442; bun run validate 1991 pass, 0 fail (2026-12-22).
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
-- [ ] T005 [DOC] [US-001] Escrever `docs/kits/laravel-php.md`, `docs/kits/laravel-go.md`, `docs/kits/laravel-rust.md`, espelhos em `docs/en/kits/`, manuais e páginas do perfil — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-004 — Depends: T001, T002, T003, T004
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+  <!-- specsfy:evidence {"task":"T004","refs":["US-001","US-002","US-003","FR-001","FR-002","FR-003","FR-004","FR-005","NFR-001","NFR-002","AC-001","AC-002","AC-003"],"files":["shared/bundles.json","linux/inventory.json","omarchy/inventory.json","server/inventory.json","shared/install/methods.ts"],"commands":[{"run":"bun test shared/tests/kits-laravel.test.ts","exit":0},{"run":"bun run validate","exit":0}]} -->
 
-- [ ] T006 [TEST] [US-002] Rodar `bun run validate`, `docs:catalog --check` e `docs:coverage` em `shared/tests/kits-laravel.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004 — Depends: T001, T002, T003, T004, T005
-  - [ ] **PREP**: Ler o código citado e a spec.
-  - [ ] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
-  - [ ] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
-  - [ ] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
-  - [ ] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
-  - [ ] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+- [x] T005 [DOC] [US-001] Escrever `docs/kits/laravel-php.md`, `docs/kits/laravel-go.md`, `docs/kits/laravel-rust.md`, espelhos em `docs/en/kits/`, manuais e páginas do perfil — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-004 — Depends: T001, T002, T003, T004
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
+
+- [x] T006 [TEST] [US-002] Rodar `bun run validate`, `docs:catalog --check` e `docs:coverage` em `shared/tests/kits-laravel.test.ts` — Refs: US-001, US-002, US-003, FR-001, FR-002, FR-003, FR-004, FR-005, NFR-001, NFR-002, AC-001, AC-002, AC-003, AC-004 — Depends: T001, T002, T003, T004, T005
+  - [x] **PREP**: Ler o código citado e a spec.
+  - [x] **EXECUTE**: Fazer o que a tarefa descreve, nos arquivos citados.
+  - [x] **VERIFY**: Rodar `bun test shared/tests/kits-laravel.test.ts`.
+  - [x] **VISUAL**: Não aplicável: a tarefa não altera superfície visual da TUI nem da web.
+  - [x] **EVIDENCE**: Registrar comandos e resultados no relatório do lote.
+  - [x] **IMPROVE**: Corrigir o que a revisão do orquestrador apontar.
 
 ### 15. Ordem de execução
 

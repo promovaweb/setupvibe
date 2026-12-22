@@ -16,6 +16,10 @@
 | 6 | [bandwhich](../items/network/bandwhich.md) | Network and monitoring | `linux`, `remote`, `macos` |
 | 7 | [trippy](../items/network/trippy.md) | Network and monitoring | `linux`, `remote`, `macos` |
 | 8 | [rustscan](../items/network/rustscan.md) | Network and monitoring | `linux`, `remote`, `macos` |
+| 9 | [diskwatch](../items/network/diskwatch.md) | Network and monitoring | `linux`, `remote`, `macos`, `omarchy`, `server` |
+| 10 | [syswatch](../items/network/syswatch.md) | Network and monitoring | `linux`, `remote`, `macos`, `omarchy`, `server` |
+| 11 | [swaptop](../items/network/swaptop.md) | Network and monitoring | `linux`, `remote`, `omarchy`, `server` |
+| 12 | [socat](../items/network/socat.md) | Network and monitoring | `linux`, `remote`, `macos`, `omarchy`, `server` |
 
 <!-- setupvibe:catalog:end -->
 

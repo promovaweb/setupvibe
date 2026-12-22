@@ -14,6 +14,7 @@
 | 4 | [Laravel CLI](../items/languages/laravel-installer.md) | Languages | `linux`, `remote`, `macos`, `omarchy` |
 | 5 | [Node.js](../items/languages/node.md) | Languages | `linux`, `remote`, `macos`, `omarchy` |
 | 6 | [pnpm](../items/languages/pnpm.md) | Languages | `linux`, `remote`, `macos`, `omarchy` |
+| 7 | [Carbon CLI](../items/languages/carbon.md) | Languages | `linux`, `remote`, `macos`, `omarchy` |
 
 <!-- setupvibe:catalog:end -->
 

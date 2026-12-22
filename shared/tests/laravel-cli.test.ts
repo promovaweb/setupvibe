@@ -253,7 +253,7 @@ describe("SPEC-0081 Laravel CLI", () => {
     for (const editionId of ["linux", "omarchy"] as const) {
       const laravelBundle = bundlesFor(editionId, inventoryOf(editionId)).find((b) => b.id === "laravel-php");
       expect(laravelBundle, editionId).toBeDefined();
-      expect(laravelBundle!.items).toHaveLength(6);
+      expect(laravelBundle!.items).toHaveLength(7);
       expect(laravelBundle!.items).toContain("laravel-installer");
       const textPt = JSON.stringify(laravelBundle!.details);
       expect(textPt, editionId).toContain("Laravel CLI");

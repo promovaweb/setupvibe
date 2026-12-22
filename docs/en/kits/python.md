@@ -10,6 +10,7 @@
 | --- | --- | --- | --- |
 | 1 | [Python](../items/languages/python.md) | Languages | `linux`, `remote`, `macos`, `server` |
 | 2 | [uv](../items/languages/uv.md) | Languages | `linux`, `remote`, `macos`, `server` |
+| 3 | [pipx](../items/languages/pipx.md) | Languages | `linux`, `remote`, `macos`, `server` |
 
 <!-- setupvibe:catalog:end -->
 

@@ -29,4 +29,8 @@ Itens da categoria Ferramentas de terminal no catálogo do SetupVibe.
 | [ffmpeg and ImageMagick](./media-tools.md) | `remote`, `macos`, `omarchy`, `linux` | Conversão de áudio, vídeo e imagem. |
 | [cronboard](./cronboard.md) | `remote`, `macos`, `linux` | Interface de terminal para tarefas do cron. |
 | [qrcode](./qrcode.md) | `remote`, `macos`, `linux` | Comando `qr` para gerar QR codes no terminal. |
+| [Yazi](./yazi.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | Gerenciador de arquivos assíncrono e rápido no terminal, escrito em Rust (`yazi` e `ya`). |
+| [revdiff](./revdiff.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | Interface de terminal para revisar diffs do Git, arquivos e documentos com anotações inline. |
+| [ShellCheck](./shellcheck.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | Ferramenta de análise estática e lint para scripts sh e bash. |
+| [markdownlint-cli](./markdownlint-cli.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | Linter de linha de comando para arquivos Markdown (`markdownlint`). |
 | [Windows essentials](./windows-essentials.md) | `linux` | 7-Zip, PowerShell 7 e Windows Terminal. |

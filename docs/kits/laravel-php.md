@@ -14,6 +14,7 @@
 | 4 | [Laravel CLI](../itens/languages/laravel-installer.md) | Linguagens | `linux`, `remote`, `macos`, `omarchy` |
 | 5 | [Node.js](../itens/languages/node.md) | Linguagens | `linux`, `remote`, `macos`, `omarchy` |
 | 6 | [pnpm](../itens/languages/pnpm.md) | Linguagens | `linux`, `remote`, `macos`, `omarchy` |
+| 7 | [Carbon CLI](../itens/languages/carbon.md) | Linguagens | `linux`, `remote`, `macos`, `omarchy` |
 
 <!-- setupvibe:catalog:end -->
 

@@ -14,6 +14,8 @@
 | 4 | [Portainer](../itens/devops/portainer.md) | DevOps | `linux`, `remote`, `server` |
 | 5 | [Ansible](../itens/devops/ansible.md) | DevOps | `linux`, `remote`, `macos`, `server` |
 | 6 | [GitHub CLI](../itens/devops/gh.md) | DevOps | `linux`, `remote`, `macos`, `omarchy`, `server` |
+| 7 | [LazyDB](../itens/devops/lazydb.md) | DevOps | `linux`, `remote`, `macos`, `omarchy`, `server` |
+| 8 | [Cloudflare CLI](../itens/devops/cloudflare-cli.md) | DevOps | `linux`, `remote`, `macos`, `omarchy`, `server` |
 
 <!-- setupvibe:catalog:end -->
 

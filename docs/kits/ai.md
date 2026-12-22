@@ -19,6 +19,8 @@
 | 9 | [Agentlytics](../itens/ai/agentlytics.md) | Agentes de IA | `linux`, `remote`, `macos` |
 | 10 | [Hermes Agent](../itens/ai/hermes.md) | Agentes de IA | `linux`, `remote`, `macos` |
 | 11 | [Spec Kit](../itens/ai/spec-kit.md) | Agentes de IA | `linux`, `remote`, `macos` |
+| 12 | [n8n CLI](../itens/ai/n8n-cli.md) | Agentes de IA | `linux`, `remote`, `macos`, `omarchy`, `server` |
+| 13 | [Muse Code](../itens/ai/muse.md) | Agentes de IA | `linux`, `remote`, `macos`, `omarchy` |
 
 <!-- setupvibe:catalog:end -->
 

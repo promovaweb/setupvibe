@@ -15,3 +15,5 @@ Itens da categoria Agentes de IA no catálogo do SetupVibe.
 | [Antigravity CLI](./antigravity.md) | `remote`, `macos`, `linux` | Agente de código do Google (`agy`), pelo manifesto oficial com SHA-512. |
 | [Hermes Agent](./hermes.md) | `remote`, `macos`, `linux` | Agente da Nous Research. O instalador dele altera o .bashrc e o .profile. |
 | [Spec Kit](./spec-kit.md) | `remote`, `macos`, `linux` | Spec Kit do GitHub (`specify`), pelo repositório oficial. |
+| [n8n CLI](./n8n-cli.md) | `remote`, `macos`, `omarchy`, `linux`, `server` | CLI oficial (`@n8n/cli`) para gerenciar fluxos, execuções e credenciais do n8n pelo terminal. |
+| [Muse Code](./muse.md) | `remote`, `macos`, `omarchy`, `linux` | Agente de código da Meta instalado pelo launcher oficial (`~/.local/bin/muse`); o login na conta Meta acontece na primeira execução. |

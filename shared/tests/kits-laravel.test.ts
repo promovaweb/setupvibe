@@ -54,7 +54,7 @@ describe("SPEC-0085: AC-001 Laravel kits", () => {
     const goKit = BUNDLES.bundles.find((b) => b.id === "laravel-go")!;
     const rustKit = BUNDLES.bundles.find((b) => b.id === "laravel-rust")!;
 
-    expect(phpKit.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+    expect(phpKit.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm", "carbon"]);
     expect(goKit.items).toEqual(["go", "build-deps", "laravel-installer", "node", "pnpm"]);
     expect(rustKit.items).toEqual(["rust", "build-deps", "laravel-installer", "node", "pnpm"]);
 
@@ -85,6 +85,7 @@ describe("SPEC-0085: AC-001 Laravel kits", () => {
       "laravel-installer",
       "node",
       "pnpm",
+      "carbon",
     ]);
   });
 
@@ -358,6 +359,7 @@ describe("SPEC-0085: AC-003 Legacy laravel alias", () => {
       "laravel-installer",
       "node",
       "pnpm",
+      "carbon",
     ]);
 
     const origInstall = bundleDeps.install;

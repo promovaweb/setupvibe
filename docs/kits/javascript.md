@@ -12,6 +12,7 @@
 | 2 | [Bun](../itens/languages/bun.md) | Linguagens | `linux`, `remote`, `macos` |
 | 3 | [pnpm](../itens/languages/pnpm.md) | Linguagens | `linux`, `remote`, `macos`, `omarchy` |
 | 4 | [PM2](../itens/devops/pm2.md) | DevOps | `linux`, `remote`, `macos` |
+| 5 | [Astro CLI](../itens/languages/astro.md) | Linguagens | `linux`, `remote`, `macos`, `omarchy` |
 
 <!-- setupvibe:catalog:end -->
 

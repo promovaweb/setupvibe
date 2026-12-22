@@ -88,8 +88,8 @@
 | 81 | 0082-specsfy-v2-full-adoption | Complete | — |
 | 82 | 0083-docs-completas-github | Complete | — |
 | 83 | 0084-docker-swarm-portainer-stack | Complete | — |
-| 84 | 0085-kits-laravel-essencial | Implementing | — |
-| 85 | 0086-itens-novos-astro-sites | Implementing | — |
+| 84 | 0085-kits-laravel-essencial | Reviewing | — |
+| 85 | 0086-itens-novos-astro-sites | Reviewing | — |
 
 ## Marcos
 

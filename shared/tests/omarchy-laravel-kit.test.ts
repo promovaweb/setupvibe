@@ -97,11 +97,11 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
     );
     expect(pnpm!.verify.expect).toBe("12.18.0");
 
-    // Laravel PHP bundle on Omarchy has all 6 items and uses Omarchy-specific details.
+    // Laravel PHP bundle on Omarchy has all 7 items and uses Omarchy-specific details.
     const omarchyBundles = bundlesFor("omarchy", edition("omarchy").inventory as Inventory);
     const laravelOmarchy = omarchyBundles.find((b) => b.id === "laravel-php");
     expect(laravelOmarchy).toBeDefined();
-    expect(laravelOmarchy!.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+    expect(laravelOmarchy!.items).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm", "carbon"]);
 
     const viewPt = bundleView(laravelOmarchy!, [], "pt-BR");
     const viewEn = bundleView(laravelOmarchy!, [], "en");
@@ -166,7 +166,7 @@ describe("Omarchy Laravel kit inventory and edition details", () => {
       items: Array<{ id: string }>;
       details: Record<string, { "pt-BR": string; en: string }>;
     };
-    expect(bundle.items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+    expect(bundle.items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm", "carbon"]);
     const expected = BUNDLES.bundles.find((b) => b.id === "laravel-php")!.editionDetails!.omarchy!;
     expect(bundle.details).toEqual(expected);
   });

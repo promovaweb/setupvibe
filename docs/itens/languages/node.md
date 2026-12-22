@@ -28,7 +28,7 @@
 
 - **Dependências:** Nenhuma.
 - **Verificação:** (`remote`, `macos`, `linux`, `server`) `node --version` (saída esperada: `v24.22.3`); (`windows`, `omarchy`) `node --version`
-- **Kits:** [Laravel PHP](../../kits/laravel-php.md), [Laravel Go](../../kits/laravel-go.md), [Laravel Rust](../../kits/laravel-rust.md), [Node e JavaScript](../../kits/javascript.md)
+- **Kits:** [Laravel PHP](../../kits/laravel-php.md), [Laravel Go](../../kits/laravel-go.md), [Laravel Rust](../../kits/laravel-rust.md), [Node e JavaScript](../../kits/javascript.md), [Astro Sites](../../kits/astro-sites.md)
 - **Links oficiais:** [Site oficial](https://nodejs.org/), [Documentação oficial](https://nodejs.org/docs/latest/api/)
 
 <!-- setupvibe:catalog:end -->

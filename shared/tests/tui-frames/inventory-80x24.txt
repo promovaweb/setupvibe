@@ -1,14 +1,14 @@
 ────────────────────────────────────────────────────────────────────────────────
- ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 14 ───────────────────────╮
- │ ▌   System        0/2 █ │  │  ↑ 1  ○ 13      a  Mark visible   s  Filter  │
+ ╭─ c ·   Categories ──────╮  ╭─ f ·  Languages · 17 ───────────────────────╮
+ │ ▌   System        0/2 █ │  │  ↑ 1  ○ 16      a  Mark visible   s  Filter  │
  │ ▌ ───────────────────  █ │  │ ▌ 󰄱  Node.js                   ↑ outdated  █ │
- │ ▌   Languages    1/14 █ │  │ ▌    JavaScript runtime…  1.0.0 → 24.22.3  █ │
- │ ▌ ━──────────────────  █ │  │   󰄱  Python                   ○ available  ▀ │
- │ ▌   Terminal to… 0/25 █ │  │      Python with prebuilt binar…  3.14.10    │
+ │ ▌   Languages    1/17 █ │  │ ▌    JavaScript runtime…  1.0.0 → 24.22.3  █ │
+ │ ▌ ━──────────────────  █ │  │   󰄱  Python                   ○ available    │
+ │ ▌   Terminal to… 0/29 █ │  │      Python with prebuilt binar…  3.14.10    │
  │ ▌ ───────────────────  ▀ │  │   󰄱  uv                       ○ available    │
  │ ▌   Shell         0/8   │  │      Python package and tool man…  0.13.7    │
  │ ▌ ───────────────────    │  │   󰄱  PHP                      ○ available    │
- │ ▌   DevOps        0/7   │  │      PHP built by mise from the o…  8.6.0    │
+ │ ▌   DevOps        0/9   │  │      PHP built by mise from the o…  8.6.0    │
  │ ▌ ───────────────────    │  │   󰄱  Composer                 ○ available    │
  ╰──────────────────────────╯  ╰──────────────────────────────────────────────╯
  ╭─   Details ───────────────────────────────────────────────────────────────╮
@@ -18,5 +18,5 @@
  │ Update to the pinned one.                  Status      ↑ outdated          │
  │  U Update   r Remove   Enter Details       Site        https://nodejs.org/ │
  ╰────────────────────────────────────────────────────────────────────────────╯
-  ● 0 installed    ↑ 1 outdated    ○ 79 available    ◐ 0 from another manager
+  ● 0 installed    ↑ 1 outdated    ○ 94 available    ◐ 0 from another manager
   v  kits   c  categories   f  tools   j/k  item  │   ?  help   q  quit

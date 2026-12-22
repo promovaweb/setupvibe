@@ -91,8 +91,8 @@ describe("bundle list and show", () => {
     expect(bundles.map((b) => b.id)).toContain("laravel-php");
     for (const field of ["id", "name", "description", "icon", "total", "done", "missing", "outdated", "failed", "state"]) expect(bundles[0]).toHaveProperty(field);
     const js = bundles.find((b) => b.id === "javascript")!;
-    expect([js.done, js.total, js.state]).toEqual([2, 4, "partial"]);
-    expect(r.text).toMatch(/2\/4/);
+    expect([js.done, js.total, js.state]).toEqual([2, 5, "partial"]);
+    expect(r.text).toMatch(/2\/5/);
     expect(r.text).toContain("Node and JavaScript");
   });
 
@@ -101,7 +101,7 @@ describe("bundle list and show", () => {
     const r = await run(["bundle", "show"], {}, ["laravel"]);
     expect(r.code).toBe(0);
     const items = r.data.bundle.items as Array<Record<string, unknown>>;
-    expect(items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm"]);
+    expect(items.map((i) => i.id)).toEqual(["php-build-deps", "php", "composer", "laravel-installer", "node", "pnpm", "carbon"]);
     for (const field of ["status", "version", "method"]) expect(items[1]).toHaveProperty(field);
     const missing = await run(["bundle", "show"], {}, ["nada"]);
     expect(missing.code).toBe(ExitCode.NOT_FOUND);
@@ -117,9 +117,9 @@ describe("bundle install", () => {
     record();
     const r = await run(["bundle", "install"], { "dry-run": true }, ["laravel"]);
     expect(r.code).toBe(0);
-    expect(calls).toEqual([{ ids: ["php-build-deps", "composer", "laravel-installer", "pnpm"], options: { "dry-run": true } }]);
-    expect(r.data.bundle.targets).toEqual(["php-build-deps", "composer", "laravel-installer", "pnpm"]);
-    expect(r.data.steps).toHaveLength(4);
+    expect(calls).toEqual([{ ids: ["php-build-deps", "composer", "laravel-installer", "pnpm", "carbon"], options: { "dry-run": true } }]);
+    expect(r.data.bundle.targets).toEqual(["php-build-deps", "composer", "laravel-installer", "pnpm", "carbon"]);
+    expect(r.data.steps).toHaveLength(5);
   });
 
   // SPECSFY: SPEC-0051 AC-006 US-002 NFR-001
@@ -127,7 +127,7 @@ describe("bundle install", () => {
     initDone();
     const r = await run(["bundle", "install"], { "dry-run": true }, ["python"]);
     expect([0, ExitCode.UNSUPPORTED_SYSTEM]).toContain(r.code);
-    if (r.code === 0) expect(r.data.bundle.targets).toEqual(["python", "uv"]);
+    if (r.code === 0) expect(r.data.bundle.targets).toEqual(["python", "uv", "pipx"]);
   });
 
   // SPECSFY: SPEC-0051 AC-007 US-002 FR-003
@@ -149,7 +149,7 @@ describe("bundle install", () => {
   // SPECSFY: SPEC-0051 AC-008 US-002 FR-003 NFR-001
   test("AC-008: a complete bundle installs nothing and exits 0", async () => {
     initDone();
-    installed("python", "uv");
+    installed("python", "uv", "pipx");
     record();
     const r = await run(["bundle", "install"], {}, ["python"]);
     expect(r.code).toBe(0);

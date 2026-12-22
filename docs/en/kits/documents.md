@@ -16,6 +16,7 @@
 | 6 | [Calibre](../items/terminal/calibre.md) | Terminal tools | `linux`, `remote`, `macos`, `omarchy`, `server` |
 | 7 | [ImageMagick](../items/terminal/imagemagick.md) | Terminal tools | `linux`, `remote`, `macos`, `omarchy`, `server` |
 | 8 | [Playwright Chromium](../items/terminal/playwright-chromium.md) | Terminal tools | `linux`, `remote`, `macos`, `omarchy`, `server` |
+| 9 | [markdownlint-cli](../items/terminal/markdownlint-cli.md) | Terminal tools | `linux`, `remote`, `macos`, `omarchy`, `server` |
 
 <!-- setupvibe:catalog:end -->
 

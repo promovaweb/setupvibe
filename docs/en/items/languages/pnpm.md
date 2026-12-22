@@ -25,7 +25,7 @@
 
 - **Dependencies:** [Node.js](./node.md)
 - **Verify:** (`remote`, `macos`, `linux`) `pnpm --version` (expected output: `12.18.0`); (`omarchy`) `MISE_DATA_DIR="$HOME/.setupvibe/omarchy/mise" MISE_AUTO_INSTALL=false MISE_LOCKFILE=false mise exec 'pnpm@12.18.0' -- pnpm --version` (expected output: `12.18.0`)
-- **Kits:** [Laravel PHP](../../kits/laravel-php.md), [Laravel Go](../../kits/laravel-go.md), [Laravel Rust](../../kits/laravel-rust.md), [Node and JavaScript](../../kits/javascript.md)
+- **Kits:** [Laravel PHP](../../kits/laravel-php.md), [Laravel Go](../../kits/laravel-go.md), [Laravel Rust](../../kits/laravel-rust.md), [Node and JavaScript](../../kits/javascript.md), [Astro Sites](../../kits/astro-sites.md)
 - **Official links:** [Official website](https://pnpm.io/), [Official documentation](https://pnpm.io/motivation)
 
 <!-- setupvibe:catalog:end -->

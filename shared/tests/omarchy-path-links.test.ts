@@ -284,7 +284,7 @@ describe("SPEC-0080 Lote 1 — Omarchy mise PATH links (AC-001, AC-002, AC-003)"
     const inv = makeInventory("omarchy");
 
     const stepsOn = itemSteps(phpItem, "omarchy", { arch: "x64", inventory: inv, home, exposePhp: true });
-    expect(stepsOn.map((s) => s.id)).toEqual(["php", "php:ini", "php:link"]);
+    expect(stepsOn.map((s) => s.id)).toEqual(["php", "php:ini", "php:extensions", "php:link"]);
 
     const phpDir = join(home, ".setupvibe", "omarchy", "mise", "installs", "php", "8.6.0");
     makeExecutable(join(phpDir, "bin", "php"));
@@ -295,16 +295,16 @@ describe("SPEC-0080 Lote 1 — Omarchy mise PATH links (AC-001, AC-002, AC-003)"
       return { code: 1 };
     });
 
-    await stepsOn[2]!.action!(runner);
+    await stepsOn[3]!.action!(runner);
     expect(readlinkSync(join(home, ".local", "bin", "php"))).toBe(join(phpDir, "bin", "php"));
     expect(readlinkSync(join(home, ".local", "bin", "composer"))).toBe(join(phpDir, "bin", "composer"));
 
     const stepsOff = itemSteps(phpItem, "omarchy", { arch: "x64", inventory: inv, home, exposePhp: false });
-    expect(stepsOff.map((s) => s.id)).toEqual(["php", "php:ini", "php:unlink"]);
+    expect(stepsOff.map((s) => s.id)).toEqual(["php", "php:ini", "php:extensions", "php:unlink"]);
 
     // Non-Omarchy never gets php:link or php:unlink
     const debianSteps = itemSteps(phpItem, "debian", { arch: "x64", inventory: makeInventory("linux"), home, exposePhp: true });
-    expect(debianSteps.map((s) => s.id)).toEqual(["php", "php:ini"]);
+    expect(debianSteps.map((s) => s.id)).toEqual(["php", "php:ini", "php:extensions"]);
   });
 
   // SPECSFY: SPEC-0080 AC-002 US-001 FR-002 FR-005
