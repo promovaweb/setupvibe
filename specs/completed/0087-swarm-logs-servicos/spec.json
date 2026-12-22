@@ -9,5 +9,6 @@
     }
   },
   "stages": {},
-  "reviews": []
+  "reviews": [],
+  "release": "2.0.0-dev.99"
 }

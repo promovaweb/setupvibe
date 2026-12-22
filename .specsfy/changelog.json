@@ -9,6 +9,15 @@
       "target": null,
       "summary": null,
       "milestones": [],
+      "items": []
+    },
+    {
+      "version": "2.0.0-dev.99",
+      "status": "released",
+      "date": "2026-12-22",
+      "target": null,
+      "summary": "Logs ao vivo e ações de serviço do Swarm na TUI, na web, na API e no MCP (spec 0087)",
+      "milestones": [],
       "items": [
         {
           "id": "i-0087-01",
@@ -37,7 +46,9 @@
           "mvp": [],
           "at": "2026-12-22T22:48:21Z"
         }
-      ]
+      ],
+      "tag": null,
+      "cutAt": "2026-12-22T22:55:39Z"
     },
     {
       "version": "2.0.0-dev.98",

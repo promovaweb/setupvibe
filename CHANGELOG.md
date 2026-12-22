@@ -4,6 +4,10 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.99] - 2026-12-22
+
+Logs ao vivo e ações de serviço do Swarm na TUI, na web, na API e no MCP (spec 0087)
+
 ### Adicionado
 
 - Logs ao vivo de contêineres e serviços do Swarm na TUI (tecla l), na web (/docker/logs/:kind/:ref) e na API, com pausa, filtro e as últimas linhas no MCP.
