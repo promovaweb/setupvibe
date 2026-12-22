@@ -4,6 +4,10 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+### Corrigido
+
+- Uma extensão PECL que não compila na versão do PHP, como o xdebug no PHP 8.6, vira aviso e fica fora do php.ini, sem derrubar a instalação do PHP; o teste em contêiner da edição Linux instala o PHP antes de conferir GD e php.ini.
+
 ## [2.0.0-dev.99] - 2026-12-22
 
 Logs ao vivo e ações de serviço do Swarm na TUI, na web, na API e no MCP (spec 0087)

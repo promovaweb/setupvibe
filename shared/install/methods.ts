@@ -283,8 +283,14 @@ const PHP_PECL_EXTENSIONS = [
  * Step that installs and enables the PECL extensions (xdebug, redis, mongodb,
  * imagick, yaml) for a mise-built PHP version (spec 0086). Idempotent: skips
  * any extension already loaded by `php -m` and preserves user php.ini lines.
+ * An extension that fails to build is reported through `warn` and skipped.
  */
-function phpExtensionsStep(home: string, system: System, version: string): Step {
+export function phpExtensionsStep(
+  home: string,
+  system: System,
+  version: string,
+  warn: (message: string) => void = (message) => process.stderr.write(`! ${message}\n`),
+): Step {
   const dir = phpInstallDir(home, system, version);
   const binDir = join(dir, "bin");
   const iniFile = join(dir, "conf.d", "php.ini");
@@ -316,7 +322,11 @@ function phpExtensionsStep(home: string, system: System, version: string): Step 
             input: "\n\n\n\n",
           });
           if (res.code !== 0) {
-            throw new Error(`pecl install ${ext.name} failed: ${(res.stderr || res.stdout).trim().split("\n").pop()}`);
+            // One extension that does not build for this PHP (xdebug lags behind a new
+            // minor) must not fail the PHP install: warn, leave it out of php.ini, go on.
+            const reason = (res.stderr || res.stdout).trim().split("\n").pop() ?? "";
+            warn(`pecl install ${ext.name} failed for PHP ${version}; skipped: ${reason}`);
+            continue;
           }
         }
         const line = `${ext.directive}=${ext.name}.so ; managed by SetupVibe`;

@@ -9,7 +9,17 @@
       "target": null,
       "summary": null,
       "milestones": [],
-      "items": []
+      "items": [
+        {
+          "id": "i-0086-04",
+          "type": "fixed",
+          "text": "Uma extensão PECL que não compila na versão do PHP, como o xdebug no PHP 8.6, vira aviso e fica fora do php.ini, sem derrubar a instalação do PHP; o teste em contêiner da edição Linux instala o PHP antes de conferir GD e php.ini.",
+          "spec": "0086",
+          "milestone": null,
+          "mvp": [],
+          "at": "2026-12-22T22:59:17Z"
+        }
+      ]
     },
     {
       "version": "2.0.0-dev.99",
