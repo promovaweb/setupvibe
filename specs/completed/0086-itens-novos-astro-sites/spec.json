@@ -23,5 +23,6 @@
       "to": "in-progress",
       "by": "claude-code"
     }
-  ]
+  ],
+  "release": "2.0.0-dev.100"
 }

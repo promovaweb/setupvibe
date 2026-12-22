@@ -4,6 +4,10 @@ All notable changes to **SetupVibe** are documented in this file.
 <!-- specsfy:changelog:start -->
 ## [Não lançado]
 
+## [2.0.0-dev.100] - 2026-12-22
+
+Correção da instalação do PHP com extensão PECL que não compila e do teste em contêiner da edição Linux (spec 0086)
+
 ### Corrigido
 
 - Uma extensão PECL que não compila na versão do PHP, como o xdebug no PHP 8.6, vira aviso e fica fora do php.ini, sem derrubar a instalação do PHP; o teste em contêiner da edição Linux instala o PHP antes de conferir GD e php.ini.

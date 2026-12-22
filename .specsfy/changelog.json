@@ -9,6 +9,15 @@
       "target": null,
       "summary": null,
       "milestones": [],
+      "items": []
+    },
+    {
+      "version": "2.0.0-dev.100",
+      "status": "released",
+      "date": "2026-12-22",
+      "target": null,
+      "summary": "Correção da instalação do PHP com extensão PECL que não compila e do teste em contêiner da edição Linux (spec 0086)",
+      "milestones": [],
       "items": [
         {
           "id": "i-0086-04",
@@ -19,7 +28,9 @@
           "mvp": [],
           "at": "2026-12-22T22:59:17Z"
         }
-      ]
+      ],
+      "tag": null,
+      "cutAt": "2026-12-22T23:07:27Z"
     },
     {
       "version": "2.0.0-dev.99",
